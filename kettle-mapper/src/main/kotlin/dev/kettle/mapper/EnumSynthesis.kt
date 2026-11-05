@@ -6,7 +6,8 @@ import dev.kettle.model.scala3.Scala3EnumCase
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.TermOwnerArg
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 
 /**
  * Synthesizes the Scala 3 enum shape from a Kotlin enum class's entries — mirrors [CaseClassSynthesis]'s
@@ -19,7 +20,7 @@ import dev.kettle.util.Name
  */
 internal object EnumSynthesis {
     /** One `@scala.annotation.internal.Child` per case, in ordinal order, pointing at the companion's val. */
-    fun childAnnotations(companionType: Scala3TypeRef, entryNames: List<Name>): List<Scala3Annotation> =
+    fun childAnnotations(companionType: Scala3TypeRef, entryNames: List<NonEmptyString>): List<Scala3Annotation> =
         entryNames.map { name ->
             Scala3Annotation(argument = TermOwnerArg(companionType, name))
         }
@@ -31,13 +32,25 @@ internal object EnumSynthesis {
      * instances.
      */
     fun companionMembers(enumType: Scala3TypeRef): List<Scala3DefDef> = [
-        Scala3DefDef(Name("values"), Scala3TypeRef.array(enumType), hasParamClause = false),
-        Scala3DefDef(Name("valueOf"), enumType, params = [Scala3Param(Name($$"$name"), Scala3TypeRef.STRING)]),
-        Scala3DefDef(Name("fromOrdinal"), enumType, params = [Scala3Param(Name("ordinal"), Scala3TypeRef.INT)]),
-        Scala3DefDef(Name("ordinal"), Scala3TypeRef.INT, params = [Scala3Param(Name($$"x$0"), enumType)]),
+        Scala3DefDef(NES("values"), Scala3TypeRef.array(enumType), hasParamClause = false),
+        Scala3DefDef(
+            NES("valueOf"),
+            enumType,
+            params = [Scala3Param(NES($$"$name"), Scala3TypeRef.STRING)],
+        ),
+        Scala3DefDef(
+            NES("fromOrdinal"),
+            enumType,
+            params = [Scala3Param(NES("ordinal"), Scala3TypeRef.INT)],
+        ),
+        Scala3DefDef(
+            NES("ordinal"),
+            Scala3TypeRef.INT,
+            params = [Scala3Param(NES($$"x$0"), enumType)],
+        ),
     ]
 
     /** One [Scala3EnumCase] per entry, ordinals 0..n-1 in declaration order. */
-    fun enumCases(enumType: Scala3TypeRef, entryNames: List<Name>): List<Scala3EnumCase> =
+    fun enumCases(enumType: Scala3TypeRef, entryNames: List<NonEmptyString>): List<Scala3EnumCase> =
         entryNames.mapIndexed { index, name -> Scala3EnumCase(name, index, enumType) }
 }

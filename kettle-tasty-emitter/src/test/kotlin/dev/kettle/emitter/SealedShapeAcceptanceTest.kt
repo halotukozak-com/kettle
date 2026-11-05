@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Proves the sealed-hierarchy TASTY shape through a real Scala 3 compiler over hand-built
@@ -290,17 +290,17 @@ class SealedShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
         // ---- hierarchy 1: Shape (sealed trait) / Circle, Square (case-class children) ----------
 
-        val SHAPE = Scala3TypeRef(PKG, Name("Shape"))
-        val CIRCLE = Scala3TypeRef(PKG, Name("Circle"))
-        val SQUARE = Scala3TypeRef(PKG, Name("Square"))
+        val SHAPE = Scala3TypeRef(PKG, NES("Shape"))
+        val CIRCLE = Scala3TypeRef(PKG, NES("Circle"))
+        val SQUARE = Scala3TypeRef(PKG, NES("Square"))
 
         val SHAPE_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Shape"),
+            simpleName = NES("Shape"),
             kind = Scala3Trait,
             // Mandatory: 03-08 measured that a trait needs java.lang.Object explicit in its own
             // parents or real scalac's Erasure phase rejects it with "bad parents".
@@ -311,92 +311,92 @@ class SealedShapeAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(SQUARE)),
             ],
         )
-        val SHAPE_UNIT = Scala3SourceUnit(PKG, Name("Shape"), classDef = SHAPE_CLASS)
+        val SHAPE_UNIT = Scala3SourceUnit(PKG, NES("Shape"), classDef = SHAPE_CLASS)
 
         val CIRCLE_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Circle"),
+            simpleName = NES("Circle"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, SHAPE],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("radius"), Scala3TypeRef.DOUBLE)]),
-            ctorParams = [Scala3Param(Name("radius"), Scala3TypeRef.DOUBLE)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("radius"), Scala3TypeRef.DOUBLE)]),
+            ctorParams = [Scala3Param(NES("radius"), Scala3TypeRef.DOUBLE)],
         )
         val CIRCLE_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Circle"),
+            simpleName = NES("Circle"),
             methods = [
-                Scala3DefDef(Name("apply"), CIRCLE, params = [Scala3Param(Name("radius"), Scala3TypeRef.DOUBLE)]),
-                Scala3DefDef(Name("unapply"), CIRCLE, params = [Scala3Param(Name($$"x$1"), CIRCLE)]),
+                Scala3DefDef(NES("apply"), CIRCLE, params = [Scala3Param(NES("radius"), Scala3TypeRef.DOUBLE)]),
+                Scala3DefDef(NES("unapply"), CIRCLE, params = [Scala3Param(NES($$"x$1"), CIRCLE)]),
             ],
         )
-        val CIRCLE_UNIT = Scala3SourceUnit(PKG, Name("Circle"), CIRCLE_CLASS, CIRCLE_OBJECT)
+        val CIRCLE_UNIT = Scala3SourceUnit(PKG, NES("Circle"), CIRCLE_CLASS, CIRCLE_OBJECT)
 
         val SQUARE_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Square"),
+            simpleName = NES("Square"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, SHAPE],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("side"), Scala3TypeRef.DOUBLE)]),
-            ctorParams = [Scala3Param(Name("side"), Scala3TypeRef.DOUBLE)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("side"), Scala3TypeRef.DOUBLE)]),
+            ctorParams = [Scala3Param(NES("side"), Scala3TypeRef.DOUBLE)],
         )
         val SQUARE_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Square"),
+            simpleName = NES("Square"),
             methods = [
-                Scala3DefDef(Name("apply"), SQUARE, params = [Scala3Param(Name("side"), Scala3TypeRef.DOUBLE)]),
-                Scala3DefDef(Name("unapply"), SQUARE, params = [Scala3Param(Name($$"x$1"), SQUARE)]),
+                Scala3DefDef(NES("apply"), SQUARE, params = [Scala3Param(NES("side"), Scala3TypeRef.DOUBLE)]),
+                Scala3DefDef(NES("unapply"), SQUARE, params = [Scala3Param(NES($$"x$1"), SQUARE)]),
             ],
         )
-        val SQUARE_UNIT = Scala3SourceUnit(PKG, Name("Square"), SQUARE_CLASS, SQUARE_OBJECT)
+        val SQUARE_UNIT = Scala3SourceUnit(PKG, NES("Square"), SQUARE_CLASS, SQUARE_OBJECT)
 
         // ---- hierarchy 2: Result (sealed trait) / Loaded (case class), Loading (object) --------
 
-        val RESULT = Scala3TypeRef(PKG, Name("Result"))
-        val LOADED = Scala3TypeRef(PKG, Name("Loaded"))
+        val RESULT = Scala3TypeRef(PKG, NES("Result"))
+        val LOADED = Scala3TypeRef(PKG, NES("Loaded"))
 
         val RESULT_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Result"),
+            simpleName = NES("Result"),
             kind = Scala3Trait,
             traitParents = [Scala3TypeRef.OBJECT],
             isSealed = true,
             annotations = [
                 Scala3Annotation(argument = TypeArg(LOADED)),
-                Scala3Annotation(argument = TermPackageArg(Name("kettle.emitted"), Name("Loading"))),
+                Scala3Annotation(argument = TermPackageArg(NES("kettle.emitted"), NES("Loading"))),
             ],
         )
-        val RESULT_UNIT = Scala3SourceUnit(PKG, Name("Result"), classDef = RESULT_CLASS)
+        val RESULT_UNIT = Scala3SourceUnit(PKG, NES("Result"), classDef = RESULT_CLASS)
 
         val LOADED_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Loaded"),
+            simpleName = NES("Loaded"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, RESULT],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.INT)]),
-            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("value"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("value"), Scala3TypeRef.INT)],
         )
         val LOADED_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Loaded"),
+            simpleName = NES("Loaded"),
             methods = [
-                Scala3DefDef(Name("apply"), LOADED, params = [Scala3Param(Name("value"), Scala3TypeRef.INT)]),
-                Scala3DefDef(Name("unapply"), LOADED, params = [Scala3Param(Name($$"x$1"), LOADED)]),
+                Scala3DefDef(NES("apply"), LOADED, params = [Scala3Param(NES("value"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), LOADED, params = [Scala3Param(NES($$"x$1"), LOADED)]),
             ],
         )
-        val LOADED_UNIT = Scala3SourceUnit(PKG, Name("Loaded"), LOADED_CLASS, LOADED_OBJECT)
+        val LOADED_UNIT = Scala3SourceUnit(PKG, NES("Loaded"), LOADED_CLASS, LOADED_OBJECT)
 
         val LOADING_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Loading"),
+            simpleName = NES("Loading"),
             traitParents = [RESULT],
         )
-        val LOADING_UNIT = Scala3SourceUnit(PKG, Name("Loading"), objectDef = LOADING_OBJECT)
+        val LOADING_UNIT = Scala3SourceUnit(PKG, NES("Loading"), objectDef = LOADING_OBJECT)
 
         // ---- hierarchy 3: Expr (sealed ABSTRACT CLASS) / Num (case class extending Expr) -------
 
-        val EXPR = Scala3TypeRef(PKG, Name("Expr"))
-        val NUM = Scala3TypeRef(PKG, Name("Num"))
-        val NEG = Scala3TypeRef(PKG, Name("Neg"))
+        val EXPR = Scala3TypeRef(PKG, NES("Expr"))
+        val NUM = Scala3TypeRef(PKG, NES("Num"))
+        val NEG = Scala3TypeRef(PKG, NES("Neg"))
 
         // Expr needs TWO children, not one: Scala 3 syntax has no "truly empty" match { } (that is a
         // parser error, not a semantic exhaustivity diagnostic) — with only one child, any syntactically
@@ -404,7 +404,7 @@ class SealedShapeAcceptanceTest {
         // match (covering Num but not Neg) can exist to be diagnosed.
         val EXPR_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Expr"),
+            simpleName = NES("Expr"),
             classParent = Scala3TypeRef.OBJECT,
             isSealed = true,
             isAbstract = true,
@@ -413,44 +413,44 @@ class SealedShapeAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(NEG)),
             ],
         )
-        val EXPR_UNIT = Scala3SourceUnit(PKG, Name("Expr"), classDef = EXPR_CLASS)
+        val EXPR_UNIT = Scala3SourceUnit(PKG, NES("Expr"), classDef = EXPR_CLASS)
 
         val NUM_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Num"),
+            simpleName = NES("Num"),
             // Parents through the CLASS slot, not a trait mixin — Num's real superclass is Expr
             // itself, not java.lang.Object (05-03's own load-bearing distinction from Circle/Square).
             classParent = EXPR,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.INT)]),
-            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("value"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("value"), Scala3TypeRef.INT)],
         )
         val NUM_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Num"),
+            simpleName = NES("Num"),
             methods = [
-                Scala3DefDef(Name("apply"), NUM, params = [Scala3Param(Name("value"), Scala3TypeRef.INT)]),
-                Scala3DefDef(Name("unapply"), NUM, params = [Scala3Param(Name($$"x$1"), NUM)]),
+                Scala3DefDef(NES("apply"), NUM, params = [Scala3Param(NES("value"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), NUM, params = [Scala3Param(NES($$"x$1"), NUM)]),
             ],
         )
-        val NUM_UNIT = Scala3SourceUnit(PKG, Name("Num"), NUM_CLASS, NUM_OBJECT)
+        val NUM_UNIT = Scala3SourceUnit(PKG, NES("Num"), NUM_CLASS, NUM_OBJECT)
 
         val NEG_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Neg"),
+            simpleName = NES("Neg"),
             classParent = EXPR,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.INT)]),
-            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.INT)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("value"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("value"), Scala3TypeRef.INT)],
         )
         val NEG_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Neg"),
+            simpleName = NES("Neg"),
             methods = [
-                Scala3DefDef(Name("apply"), NEG, params = [Scala3Param(Name("value"), Scala3TypeRef.INT)]),
-                Scala3DefDef(Name("unapply"), NEG, params = [Scala3Param(Name($$"x$1"), NEG)]),
+                Scala3DefDef(NES("apply"), NEG, params = [Scala3Param(NES("value"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), NEG, params = [Scala3Param(NES($$"x$1"), NEG)]),
             ],
         )
-        val NEG_UNIT = Scala3SourceUnit(PKG, Name("Neg"), NEG_CLASS, NEG_OBJECT)
+        val NEG_UNIT = Scala3SourceUnit(PKG, NES("Neg"), NEG_CLASS, NEG_OBJECT)
     }
 }

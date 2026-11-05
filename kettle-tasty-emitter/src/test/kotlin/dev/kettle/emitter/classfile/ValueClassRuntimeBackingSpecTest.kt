@@ -11,7 +11,8 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3SourceUnit
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -36,12 +37,12 @@ class ValueClassRuntimeBackingSpecTest {
     private fun mapMeters(visibility: KVisibility = KVisibility.PUBLIC): Scala3SourceUnit {
         val meters = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Meters"),
+            simpleName = NES("Meters"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorVisibility = visibility,
-            primaryConstructorParams = [KValueParam(Name("v"), KTypeRef.DOUBLE)],
+            primaryConstructorParams = [KValueParam(NES("v"), KTypeRef.DOUBLE)],
         )
-        val file = KFileDecl(PKG, Name("Meters.kt"), classes = [meters])
+        val file = KFileDecl(PKG, NES("Meters.kt"), classes = [meters])
         val mapped = KModule([file]).mapped()
         return mapped.units.single().unit
     }
@@ -56,10 +57,10 @@ class ValueClassRuntimeBackingSpecTest {
             object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
                     access: AccessFlag,
-                    name: Name,
-                    descriptor: Name,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
                     signature: String?,
-                    exceptions: List<Name>,
+                    exceptions: List<NonEmptyString>,
                 ): MethodVisitor? = ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
                     object : MethodVisitor(APIVersion.ASM9) {
                         override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
@@ -72,9 +73,9 @@ class ValueClassRuntimeBackingSpecTest {
 
                         override fun visitMethodInsn(
                             opcode: Opcode,
-                            owner: Name,
-                            name: Name,
-                            descriptor: Name,
+                            owner: NonEmptyString,
+                            name: NonEmptyString,
+                            descriptor: NonEmptyString,
                             isInterface: Boolean,
                         ) {
                             val op = if (opcode == Opcode.INVOKESTATIC) "INVOKESTATIC" else "OP_$opcode"
@@ -93,7 +94,7 @@ class ValueClassRuntimeBackingSpecTest {
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         assertEquals("kettle/sample/Meters", spec.rootInternalName.toString())
         assertEquals("kettle/sample/Meters\$", spec.moduleInternalName?.toString())
-        assertEquals(listOf(RuntimeBackingSpec.Accessor(Name("v"), Name("D"))), spec.accessors)
+        assertEquals(listOf(RuntimeBackingSpec.Accessor(NES("v"), NES("D"))), spec.accessors)
     }
 
     @Test
@@ -101,7 +102,7 @@ class ValueClassRuntimeBackingSpecTest {
         val unit = mapMeters()
         val facade = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         assertTrue(
-            facade.facade.forwarders.none { it.name == Name("apply") },
+            facade.facade.forwarders.none { it.name == NES("apply") },
             "the synthesized value-class apply must not ALSO be treated as an ordinary companion forwarder: " +
                 facade.facade.forwarders,
         )
@@ -137,14 +138,14 @@ class ValueClassRuntimeBackingSpecTest {
     }
 
     private fun mapNestedOuter(): Scala3SourceUnit {
-        val inner = KTypeRef(PKG, Name("Inner"), isValueClass = true, valueClassUnderlying = KTypeRef.INT)
+        val inner = KTypeRef(PKG, NES("Inner"), isValueClass = true, valueClassUnderlying = KTypeRef.INT)
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Outer"),
+            simpleName = NES("Outer"),
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = [KValueParam(Name("i"), inner)],
+            primaryConstructorParams = [KValueParam(NES("i"), inner)],
         )
-        return KModule([KFileDecl(PKG, Name("Outer.kt"), classes = [outer])])
+        return KModule([KFileDecl(PKG, NES("Outer.kt"), classes = [outer])])
             .mapped()
             .units
             .single()
@@ -158,7 +159,7 @@ class ValueClassRuntimeBackingSpecTest {
                 mapNestedOuter(),
             ).filterIsInstance<RuntimeBackingSpec.ValueClass>()
             .single()
-        assertEquals(listOf(RuntimeBackingSpec.Accessor(Name("i"), Name("I"))), spec.accessors)
+        assertEquals(listOf(RuntimeBackingSpec.Accessor(NES("i"), NES("I"))), spec.accessors)
         val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!, []) {}
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
@@ -185,6 +186,6 @@ class ValueClassRuntimeBackingSpecTest {
     }
 
     companion {
-        private val PKG = Name("kettle.sample")
+        private val PKG = NES("kettle.sample")
     }
 }

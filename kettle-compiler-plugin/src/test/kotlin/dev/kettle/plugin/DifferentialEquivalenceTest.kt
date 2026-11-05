@@ -7,7 +7,7 @@ import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KModuleNormalizer
 import dev.kettle.plugin.support.KettleCompilation
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import dev.kettle.util.substringAfterLast
 import dev.kettle.util.plus
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -134,17 +134,17 @@ class DifferentialEquivalenceTest {
     fun `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file`() {
         val oracleUtilsFiles = oracle.files
             .filter {
-                it.jvmFacadeInternalName == "kettle/core/Utils"
+                it.jvmFacadeInternalName == NES("kettle/core/Utils")
             }.map { it.fileName }
             .toSet()
-        assertEquals(setOf(Name("UtilsA.kt"), Name("UtilsB.kt")), oracleUtilsFiles)
+        assertEquals(setOf(NES("UtilsA.kt"), NES("UtilsB.kt")), oracleUtilsFiles)
 
         val metadataUtilsFiles = metadata.module.files
             .filter {
-                it.jvmFacadeInternalName == "kettle/core/Utils"
+                it.jvmFacadeInternalName == NES("kettle/core/Utils")
             }.map { it.fileName }
             .toSet()
-        assertEquals(setOf(Name("Utils.kt")), metadataUtilsFiles)
+        assertEquals(setOf(NES("Utils.kt")), metadataUtilsFiles)
     }
 
     @Test
@@ -184,7 +184,7 @@ class DifferentialEquivalenceTest {
     private fun classIn(module: KModule, simpleName: String): KClassDecl {
         fun search(classes: List<KClassDecl>): KClassDecl? {
             for (c in classes) {
-                if (c.simpleName == Name(simpleName)) return c
+                if (c.simpleName == NES(simpleName)) return c
                 search(c.nested)?.let { return it }
             }
             return null
@@ -197,14 +197,14 @@ class DifferentialEquivalenceTest {
 
     private fun fileIn(module: KModule, fileName: String): KFileDecl = module.files.single {
         it.fileName ==
-            Name(fileName)
+            NES(fileName)
     }
 
     /** Normalizes a single extracted class by wrapping it in a throwaway one-class [KModule] and reusing the
      * PUBLIC [KModuleNormalizer.normalize] entry point -- keeps this file from reaching into that object's
      * private per-class helper. */
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(KModule(files = [KFileDecl(packageName = Name("x"), fileName = Name("x.kt"), classes = [c])]))
+        .normalize(KModule(files = [KFileDecl(packageName = NES("x"), fileName = NES("x.kt"), classes = [c])]))
         .files
         .single()
         .classes
@@ -219,14 +219,14 @@ class DifferentialEquivalenceTest {
         newName: String,
     ): KModule = module.copy(
         files = module.files.map { f ->
-            if (f.packageName == Name(packageName) && f.fileName == Name(fileName)) {
+            if (f.packageName == NES(packageName) && f.fileName == NES(fileName)) {
                 f.copy(
                     classes = f.classes.map { c ->
-                        if (c.simpleName == Name(className)) {
+                        if (c.simpleName == NES(className)) {
                             c.copy(
                                 functions = c.functions.map { fn ->
-                                    if (fn.name == Name(oldName)) {
-                                        fn.copy(name = Name(newName))
+                                    if (fn.name == NES(oldName)) {
+                                        fn.copy(name = NES(newName))
                                     } else {
                                         fn
                                     }
@@ -262,7 +262,7 @@ private fun mergeMultifileFacades(module: KModule): KModule {
             val [packageName, facade] = key
             KFileDecl(
                 packageName = packageName,
-                fileName = Name(facade.substringAfterLast('/') + ".kt"),
+                fileName = facade.substringAfterLast('/') + ".kt",
                 classes = parts.flatMap { it.classes },
                 topLevelFunctions = parts.flatMap { it.topLevelFunctions },
                 topLevelProperties = parts.flatMap { it.topLevelProperties },

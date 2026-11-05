@@ -1,11 +1,11 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import dev.kettle.util.Name
 
 /**
  * Proves the metadata-path `@JvmInline value class` exclusion is lifted against the REAL, pinned
@@ -21,7 +21,7 @@ class ValueClassMetadataExtractionTest {
 
     @Test
     fun `real kotlin time Duration is extracted as a genuine value-class KClassDecl`() {
-        val resolved = index.resolve(Name("kotlin/time/Duration")) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(NES("kotlin/time/Duration")) as ResolvedClassifier.KotlinAuthored
 
         val decl = extractor.extractClass(resolved.classFile, resolved.kmClass)
 
@@ -33,19 +33,19 @@ class ValueClassMetadataExtractionTest {
             "Duration's real primary constructor is internal",
         )
 
-        val compareTo = decl.functions.single { it.name == Name("compareTo") }
+        val compareTo = decl.functions.single { it.name == NES("compareTo") }
         assertTrue(
             compareTo.hasDispatchableTwin,
             "compareTo (a real declared Comparable override) must carry hasDispatchableTwin=true",
         )
 
-        val plus = decl.functions.single { it.name == Name("plus") }
+        val plus = decl.functions.single { it.name == NES("plus") }
         assertFalse(
             plus.hasDispatchableTwin,
             "plus (an ordinary arithmetic member) must carry hasDispatchableTwin=false",
         )
 
-        val equals = decl.functions.single { it.name == Name("equals") }
+        val equals = decl.functions.single { it.name == NES("equals") }
         assertTrue(
             equals.hasDispatchableTwin,
             "equals' real jvmMethodName points at its own unrelated static \"-impl\" companion " +

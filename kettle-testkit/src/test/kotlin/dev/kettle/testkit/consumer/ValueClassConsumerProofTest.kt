@@ -4,7 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -60,7 +60,7 @@ class ValueClassConsumerProofTest {
         println("  mapperUnsupported = ${d.mapperUnsupported.map { it.render() }}")
         // Every mapper refusal must be located (never a silent, unlocated gap).
         assertTrue(
-            d.mapperUnsupported.all { it.location.fileName != Name("<unknown>") },
+            d.mapperUnsupported.all { it.location.fileName != NES("<unknown>") },
             "unlocated mapper refusal: ${d.mapperUnsupported.map { it.render() }}",
         )
     }
@@ -98,7 +98,7 @@ class ValueClassConsumerProofTest {
             println("[ValueClassConsumerProofTest] $label SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
         } else {
             assertTrue(
-                refusals.all { it.location.fileName != Name("<unknown>") },
+                refusals.all { it.location.fileName != NES("<unknown>") },
                 "$label LOCATED SKIP: every refusal must name a real source file: ${refusals.map { it.render() }}",
             )
             assertTrue(
@@ -223,11 +223,11 @@ class ValueClassConsumerProofTest {
         val located = d.frontEndDiagnostics.filter { it.subject.contains("AppliedIntRepo") } +
             d.mapperUnsupported
                 .filter { it.declarationName.toString().contains("AppliedIntRepo") }
-                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason, it.location) }
+                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason.toString(), it.location) }
         if (located.isNotEmpty()) {
             assertTrue(
                 located.all {
-                    it.location.fileName != Name("<unknown>")
+                    it.location.fileName != NES("<unknown>")
                 },
                 "the AppliedIntRepo refusal must be LOCATED: $located",
             )
@@ -297,10 +297,10 @@ class ValueClassConsumerProofTest {
         val located = d.frontEndDiagnostics.filter { it.subject.contains("IntComparator") } +
             d.mapperUnsupported
                 .filter { it.declarationName.toString().contains("IntComparator") }
-                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason, it.location) }
+                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason.toString(), it.location) }
         if (located.isNotEmpty()) {
             assertTrue(
-                located.all { it.location.fileName != Name("<unknown>") },
+                located.all { it.location.fileName != NES("<unknown>") },
                 "the IntComparator refusal must be LOCATED: $located",
             )
             assertTrue(
@@ -351,10 +351,10 @@ class ValueClassConsumerProofTest {
         val located = d.frontEndDiagnostics.filter { it.subject.contains("IntBox") } +
             d.mapperUnsupported
                 .filter { it.declarationName.toString().contains("IntBox") }
-                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason, it.location) }
+                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason.toString(), it.location) }
         if (located.isNotEmpty()) {
             assertTrue(
-                located.all { it.location.fileName != Name("<unknown>") },
+                located.all { it.location.fileName != NES("<unknown>") },
                 "the IntBox refusal must be LOCATED: $located",
             )
             assertTrue(

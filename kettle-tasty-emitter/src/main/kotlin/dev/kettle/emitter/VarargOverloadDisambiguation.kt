@@ -5,7 +5,7 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.JvmDescriptors
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
-import dev.kettle.util.Name
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.removeSuffix
 import dev.kettle.util.removePrefix
 import dev.kettle.util.catchToNull
@@ -23,9 +23,9 @@ internal object VarargOverloadDisambiguation {
      *  diverge on a `Nothing` component (facade keeps `scala.runtime.Nothing$`, host erases to
      *  `java.lang.Void`), and are identical for every other ordinary, non-vararg, Nothing-free def. */
     data class ForwarderDescriptors(
-        val facade: Name,
-        val host: Name,
-        val varargElementInternalName: Name?,
+        val facade: NonEmptyString,
+        val host: NonEmptyString,
+        val varargElementInternalName: NonEmptyString?,
     )
 
     /**
@@ -117,6 +117,6 @@ internal object VarargOverloadDisambiguation {
         return result
     }
 
-    private fun simpleElementName(internalName: Name): Name =
+    private fun simpleElementName(internalName: NonEmptyString): NonEmptyString =
         internalName.substringAfterLast('/').substringAfterLast('$')
 }

@@ -21,7 +21,8 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3SourceUnit
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -42,7 +43,7 @@ import java.nio.file.Path
  */
 class ValueClassMemberBridgeRuntimeBackingTest {
     private val metersRef =
-        KTypeRef(PKG, Name("Meters"), isValueClass = true, valueClassUnderlying = KTypeRef.DOUBLE)
+        KTypeRef(PKG, NES("Meters"), isValueClass = true, valueClassUnderlying = KTypeRef.DOUBLE)
 
     /** Builds a value class named Meters, with a Comparable<Meters> supertype when [withComparable]. */
     private fun mapMeters(
@@ -53,18 +54,18 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val metersSelfRef = metersRef.copy(valueClassHasExtraSupertype = withComparable)
         val meters = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Meters"),
+            simpleName = NES("Meters"),
             shape = KPlainClass(isValueClass = true),
             primaryConstructorVisibility = visibility,
-            primaryConstructorParams = [KValueParam(Name("v"), KTypeRef.DOUBLE)],
+            primaryConstructorParams = [KValueParam(NES("v"), KTypeRef.DOUBLE)],
             superInterfaces = if (withComparable) {
-                [KTypeRef(Name("kotlin"), Name("Comparable"), typeArguments = [metersSelfRef])]
+                [KTypeRef(NES("kotlin"), NES("Comparable"), typeArguments = [metersSelfRef])]
             } else {
                 []
             },
             functions = functions(metersSelfRef),
         )
-        val file = KFileDecl(PKG, Name("Meters.kt"), classes = [meters])
+        val file = KFileDecl(PKG, NES("Meters.kt"), classes = [meters])
         val mapped = KModule([file]).mapped()
         return mapped.units.single().unit
     }
@@ -73,25 +74,25 @@ class ValueClassMemberBridgeRuntimeBackingTest {
      *  `compareTo(other: Meters): Int` (twin=true), `toString(): String` (twin=true), in declaration order. */
     private fun standardMembers(metersSelfRef: KTypeRef): List<KFunctionDecl> = [
         KFunctionDecl(
-            Name("plus"),
+            NES("plus"),
             metersSelfRef,
-            valueParameters = [KValueParam(Name("other"), metersSelfRef)],
+            valueParameters = [KValueParam(NES("other"), metersSelfRef)],
             hasDispatchableTwin = false,
         ),
         KFunctionDecl(
-            Name("scaled"),
+            NES("scaled"),
             KTypeRef.DOUBLE,
-            valueParameters = [KValueParam(Name("factor"), KTypeRef.INT)],
+            valueParameters = [KValueParam(NES("factor"), KTypeRef.INT)],
             hasDispatchableTwin = false,
         ),
         KFunctionDecl(
-            Name("compareTo"),
+            NES("compareTo"),
             KTypeRef.INT,
-            valueParameters = [KValueParam(Name("other"), metersSelfRef)],
+            valueParameters = [KValueParam(NES("other"), metersSelfRef)],
             hasDispatchableTwin = true,
         ),
         KFunctionDecl(
-            Name("toString"),
+            NES("toString"),
             KTypeRef.STRING,
             hasDispatchableTwin = true,
         ),
@@ -110,31 +111,31 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         assertEquals(
             listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge(
-                    Name("plus"),
-                    Name("(D)D"),
-                    Name("kettle/sample/Meters"),
-                    Name("plus"),
-                    Name("v"),
+                    NES("plus"),
+                    NES("(D)D"),
+                    NES("kettle/sample/Meters"),
+                    NES("plus"),
+                    NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
-                    Name("scaled"),
-                    Name("(I)D"),
-                    Name("kettle/sample/Meters"),
-                    Name("scaled"),
-                    Name("v"),
+                    NES("scaled"),
+                    NES("(I)D"),
+                    NES("kettle/sample/Meters"),
+                    NES("scaled"),
+                    NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
-                    Name("compareTo"),
-                    Name("(D)I"),
-                    Name("kettle/sample/Meters"),
-                    Name("compareTo"),
-                    Name("v"),
+                    NES("compareTo"),
+                    NES("(D)I"),
+                    NES("kettle/sample/Meters"),
+                    NES("compareTo"),
+                    NES("v"),
                 ),
             ),
             spec.valueClassMemberBridges,
         )
         assertTrue(
-            spec.valueClassMemberBridges.none { it.name == Name("toString") },
+            spec.valueClassMemberBridges.none { it.name == NES("toString") },
             "toString has an unmangled dispatchable twin and must not be bridged: ${spec.valueClassMemberBridges}",
         )
     }
@@ -146,15 +147,15 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             withComparable = false,
             functions = {
                 [
-                    KFunctionDecl(Name("toString"), KTypeRef.STRING, hasDispatchableTwin = true),
-                    KFunctionDecl(Name("hashCode"), KTypeRef.INT, hasDispatchableTwin = true),
+                    KFunctionDecl(NES("toString"), KTypeRef.STRING, hasDispatchableTwin = true),
+                    KFunctionDecl(NES("hashCode"), KTypeRef.INT, hasDispatchableTwin = true),
                     KFunctionDecl(
-                        Name("equals"),
+                        NES("equals"),
                         KTypeRef.BOOLEAN,
                         valueParameters = [
                             KValueParam(
-                                Name("other"),
-                                KTypeRef(Name("kotlin"), Name("Any"), isNullable = true),
+                                NES("other"),
+                                KTypeRef(NES("kotlin"), NES("Any"), isNullable = true),
                             ),
                         ],
                         hasDispatchableTwin = true,
@@ -186,17 +187,17 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val publicSpecs = RuntimeBackingSpec.allFor(publicUnit)
         val publicValueClassSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         assertEquals("kettle/sample/Meters\$", publicValueClassSpec.moduleInternalName?.toString())
-        assertEquals(listOf(RuntimeBackingSpec.Accessor(Name("v"), Name("D"))), publicValueClassSpec.accessors)
+        assertEquals(listOf(RuntimeBackingSpec.Accessor(NES("v"), NES("D"))), publicValueClassSpec.accessors)
 
         val bridgeSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>().single()
         assertEquals(
             listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge(
-                    Name("plus"),
-                    Name("(D)D"),
-                    Name("kettle/sample/Meters"),
-                    Name("plus"),
-                    Name("v"),
+                    NES("plus"),
+                    NES("(D)D"),
+                    NES("kettle/sample/Meters"),
+                    NES("plus"),
+                    NES("v"),
                 ),
             ),
             bridgeSpec.valueClassMemberBridges,
@@ -206,30 +207,30 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     @Test
     fun `a VALUE_CLASS_MEMBER_BRIDGE spec round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassMemberBridgeRoot(
-            rootInternalName = Name("kettle/sample/Meters"),
+            rootInternalName = NES("kettle/sample/Meters"),
             moduleInternalName = null,
-            simpleName = Name("Meters"),
+            simpleName = NES("Meters"),
             valueClassMemberBridges = [
                 RuntimeBackingSpec.ValueClassMemberBridge(
-                    Name("plus"),
-                    Name("(D)D"),
-                    Name("kettle/sample/Meters"),
-                    Name("plus"),
-                    Name("v"),
+                    NES("plus"),
+                    NES("(D)D"),
+                    NES("kettle/sample/Meters"),
+                    NES("plus"),
+                    NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
-                    Name("scaled"),
-                    Name("(I)D"),
-                    Name("kettle/sample/Meters"),
-                    Name("scaled"),
-                    Name("v"),
+                    NES("scaled"),
+                    NES("(I)D"),
+                    NES("kettle/sample/Meters"),
+                    NES("scaled"),
+                    NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
-                    Name("compareTo"),
-                    Name("(D)I"),
-                    Name("kettle/sample/Meters"),
-                    Name("compareTo"),
-                    Name("v"),
+                    NES("compareTo"),
+                    NES("(D)I"),
+                    NES("kettle/sample/Meters"),
+                    NES("compareTo"),
+                    NES("v"),
                 ),
             ],
         )
@@ -244,18 +245,18 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         hostName: String = name,
         underlyingFieldName: String = "v",
     ) = RuntimeBackingSpec.ValueClassMemberBridge(
-        Name(name),
-        Name(descriptor),
+        NES(name),
+        NES(descriptor),
         ROOT,
-        Name(hostName),
-        Name(underlyingFieldName),
+        NES(hostName),
+        NES(underlyingFieldName),
     )
 
     private fun specFor(vararg bridges: RuntimeBackingSpec.ValueClassMemberBridge) =
         RuntimeBackingSpec.ValueClassMemberBridgeRoot(
             rootInternalName = ROOT,
             moduleInternalName = null,
-            simpleName = Name("Meters"),
+            simpleName = NES("Meters"),
             valueClassMemberBridges = bridges.toList(),
         )
 
@@ -301,7 +302,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
      *  -- just enough for [ClassMemberTable.read]/[ValueClassMemberBridgeRuntimeBacking.resolve] to see the
      *  real declared shape a synthetic value-class root would carry. */
     private fun buildRootBytes(
-        internalName: Name,
+        internalName: NonEmptyString,
         fields: List<String> = [],
         methods: List<StubMethod> = [],
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
@@ -309,27 +310,27 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
             internalName,
-            superName = Name("java/lang/Object"),
+            superName = NES("java/lang/Object"),
         )
 
-        with(visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("()V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+            visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
 
         for (field in fields) {
-            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, Name(field), Name("D"))
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES(field), NES("D"))
         }
 
         for ((name, descriptor, isStatic) in methods) {
             val access = AccessFlag.PUBLIC or (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
-            val mv = visitMethod(access, Name(name), Name(descriptor))!!
+            val mv = visitMethod(access, NES(name), NES(descriptor))!!
             mv.visitCode()
-            mv.stubReturn(Type.getReturnType(Name(descriptor)))
+            mv.stubReturn(Type.getReturnType(NES(descriptor)))
             with(mv) {
                 visitMaxs(0, 0)
                 visitEnd()
@@ -350,10 +351,10 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
                     access: AccessFlag,
-                    name: Name,
-                    descriptor: Name,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
                     signature: String?,
-                    exceptions: List<Name>,
+                    exceptions: List<NonEmptyString>,
                 ): MethodVisitor? =
                     ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
                         object : MethodVisitor(APIVersion.ASM9) {
@@ -367,18 +368,18 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
                             override fun visitFieldInsn(
                                 opcode: Opcode,
-                                owner: Name,
-                                name: Name,
-                                descriptor: Name,
+                                owner: NonEmptyString,
+                                name: NonEmptyString,
+                                descriptor: NonEmptyString,
                             ) {
                                 insns += "FIELD_$opcode $owner.$name:$descriptor"
                             }
 
                             override fun visitMethodInsn(
                                 opcode: Opcode,
-                                owner: Name,
-                                name: Name,
-                                descriptor: Name,
+                                owner: NonEmptyString,
+                                name: NonEmptyString,
+                                descriptor: NonEmptyString,
                                 isInterface: Boolean,
                             ) {
                                 val op = when (opcode) {
@@ -406,10 +407,10 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
                     access: AccessFlag,
-                    name: Name,
-                    descriptor: Name,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
                     signature: String?,
-                    exceptions: List<Name>,
+                    exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
                     if (name.toString() == methodName && descriptor.toString() == methodDescriptor) {
                         found = true
@@ -827,7 +828,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     }
 
     companion {
-        private val PKG = Name("kettle.sample")
-        private val ROOT = Name("kettle/sample/Meters")
+        private val PKG = NES("kettle.sample")
+        private val ROOT = NES("kettle/sample/Meters")
     }
 }

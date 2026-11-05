@@ -6,7 +6,7 @@ import dev.kettle.emitter.Opcode
 import dev.kettle.emitter.Type
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.isConstructor
-import dev.kettle.util.Name
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason
@@ -31,7 +31,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
     /** `<init>` descriptor -> true when declared NON-static (an `<init>` is never static; kept for symmetry
      *  with [DefaultForwarderRuntimeBacking.readStaticMembers]'s own shape), built via the shared
      *  [readDeclaredMembers] walker. */
-    private fun readInstanceInitDescriptors(classBytes: ByteArray): Map<Name, Boolean> = buildMap {
+    private fun readInstanceInitDescriptors(classBytes: ByteArray): Map<NonEmptyString, Boolean> = buildMap {
         ClassReader(classBytes).visit(
             onMethod = { access, name, descriptor ->
                 if (name.isConstructor) this[descriptor] = !access.isStatic
@@ -81,7 +81,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
      * structurally, only the final invoke differs: `INVOKESPECIAL` into a real second `<init>`, never
      * `INVOKESTATIC` into a static `$default` — no such method ever exists for a constructor).
      */
-    fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootInternalName: Name) {
+    fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootInternalName: NonEmptyString) {
         visitVarInsn(Opcode.ALOAD, 0)
 
         val originalArgTypes = Type.getArgumentTypes(forwarder.defaultCtorDescriptor)
@@ -96,7 +96,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
         }
         var slot = 1
         var droppedIndex = 0
-        for (i in 0 until originalParamCount) {
+        repeat(originalParamCount) { i ->
             if (forwarder.mask and (1 shl i) != 0) {
                 pushDummy(forwarder.droppedParamDescriptors[droppedIndex])
                 droppedIndex++
@@ -132,7 +132,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
     ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
         val ok = spec.ctorDefaultForwarders.filter { forwarder ->
-            verify(forwarder, rootClassBytes)?.let { skipped += it } == null
+            verify(forwarder, rootClassBytes)?.also { skipped += it } == null
         }
         return when {
             ok.isEmpty() -> {

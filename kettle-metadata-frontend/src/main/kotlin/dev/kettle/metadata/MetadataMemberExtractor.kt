@@ -5,12 +5,14 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KValueParam
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.holds
 import dev.kettle.util.nn
 import dev.kettle.util.substringAfterLast
+import dev.kettle.util.toNonEmpty
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
 import kotlin.metadata.KmProperty
@@ -103,12 +105,12 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                     }
                 }
                 KFunctionDecl(
-                    name = Name(fn.name),
+                    name = NES(fn.name),
                     returnType = returnType,
                     typeParameters = fn.typeParameters.map { it.toKotlin() },
                     valueParameters = fn.valueParameters.map { it.toKotlin() },
                     extensionReceiver = fn.receiverParameterType?.let { receiverType ->
-                        KValueParam(name = Name(receiverName(takenNames)), type = receiverType.toKotlin())
+                        KValueParam(name = NES(receiverName(takenNames)), type = receiverType.toKotlin())
                     },
                     // Named, Kotlin 2.2+ metadata (`KmFunction.contextParameters`) -- unlike the receiver, these are
                     // named at the metadata level already, matching IR's own behavior exactly, so no synthesis is
@@ -123,7 +125,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                     visibility = fn.visibility.toKotlin(),
                     skippedParameterKinds = [],
                     location = location,
-                    jvmOwnerInternalName = ownerInternalName,
+                    jvmOwnerInternalName = ownerInternalName.toNonEmpty(),
                     isOperator = fn.isOperator,
                     isSuspend = fn.isSuspend,
                     jvmMethodName = fn.jvmName()?.takeIf { it.toString() != fn.name },
@@ -173,20 +175,20 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         }
 
         else -> {
-            val getterDescriptor = property.getterSignature?.descriptor?.let { Name(it) }
+            val getterDescriptor = property.getterSignature?.descriptor?.toNonEmpty()
             val boxedReturn =
                 property.kind == MemberKind.DELEGATION && returnsOwnBox(property.returnType, getterDescriptor)
             val type = property.returnType.toKotlin().let { t ->
                 if (boxedReturn) t.copy(overridesPrimitiveGenericSupertypeMember = true) else t
             }
             KPropertyDecl(
-                name = Name(property.name),
+                name = NES(property.name),
                 type = type,
                 isMutable = property.isVar,
                 isAbstract = property.modality == Modality.ABSTRACT,
                 visibility = property.visibility.toKotlin(),
                 location = location,
-                jvmOwnerInternalName = ownerInternalName,
+                jvmOwnerInternalName = ownerInternalName.toNonEmpty(),
                 jvmGetterName = property.getterName(),
                 jvmFieldName = property.fieldName(),
                 isOverride = property.kind == MemberKind.DELEGATION,
@@ -207,7 +209,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
      *  returned as `Ljava/lang/Integer;`): kotlinc boxes a delegated member that overrides a generic `T` return,
      *  and the metadata descriptor is what it actually compiled -- including for classfile-less built-in
      *  supertypes (`List`, `Function1`) where no interface signature can be read. */
-    private fun returnsOwnBox(type: KmType, descriptor: Name?): Boolean = holds {
+    private fun returnsOwnBox(type: KmType, descriptor: NonEmptyString?): Boolean = holds {
         assume(descriptor != null && !type.isNullable)
         val classifier = type.classifier
             .asInstanceOf<KmClassifier.Class>()

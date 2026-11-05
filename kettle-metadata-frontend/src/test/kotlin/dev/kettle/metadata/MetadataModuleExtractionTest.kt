@@ -1,6 +1,6 @@
 package dev.kettle.metadata
 
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -28,7 +28,12 @@ class MetadataModuleExtractionTest {
         val result = extractCoreFixture()
 
         assertEquals(
-            setOf(Name("Shapes.kt"), Name("Variance.kt"), Name("Registry.kt"), Name("Utils.kt")),
+            setOf(
+                NES("Shapes.kt"),
+                NES("Variance.kt"),
+                NES("Registry.kt"),
+                NES("Utils.kt"),
+            ),
             result.module.files
                 .map {
                     it.fileName
@@ -41,8 +46,11 @@ class MetadataModuleExtractionTest {
     fun `Shapes kt groups exactly Greeter, Point and EnglishGreeter, one KFileDecl per source file`() {
         val result = extractCoreFixture()
 
-        val shapes = result.module.files.single { it.fileName == Name("Shapes.kt") }
-        assertEquals(setOf("Greeter", "Point", "EnglishGreeter"), shapes.classes.map { it.simpleName.toString() }.toSet())
+        val shapes = result.module.files.single { it.fileName == NES("Shapes.kt") }
+        assertEquals(
+            setOf("Greeter", "Point", "EnglishGreeter"),
+            shapes.classes.map { it.simpleName.toString() }.toSet(),
+        )
     }
 
     @Test
@@ -55,10 +63,10 @@ class MetadataModuleExtractionTest {
         // A DECLARATION's own simpleName is the BARE relative name ("Companion", never "Widget.Companion") --
         // the differential test caught the pre-fix dot-qualified value as a genuine divergence from the IR
         // oracle.
-        assertTrue(Name("Companion") !in allTopLevelSimpleNames)
-        val registryFile = result.module.files.single { it.fileName == Name("Registry.kt") }
-        val widget = registryFile.classes.single { it.simpleName == Name("Widget") }
-        assertTrue(widget.nested.any { it.simpleName == Name("Companion") && it.isCompanion })
+        assertTrue(NES("Companion") !in allTopLevelSimpleNames)
+        val registryFile = result.module.files.single { it.fileName == NES("Registry.kt") }
+        val widget = registryFile.classes.single { it.simpleName == NES("Widget") }
+        assertTrue(widget.nested.any { it.simpleName == NES("Companion") && it.isCompanion })
     }
 
     /**
@@ -72,24 +80,24 @@ class MetadataModuleExtractionTest {
     fun `the two JvmMultifileClass parts merge into ONE Utils kt KFileDecl carrying both halves`() {
         val result = extractCoreFixture()
 
-        val utils = result.module.files.single { it.fileName == Name("Utils.kt") }
+        val utils = result.module.files.single { it.fileName == NES("Utils.kt") }
         assertEquals(listOf("alpha", "beta"), utils.topLevelFunctions.map { it.name.toString() }.sorted())
         assertEquals(listOf("alphaTag", "betaTag"), utils.topLevelProperties.map { it.name.toString() }.sorted())
-        assertEquals("kettle/core/Utils", utils.jvmFacadeInternalName)
-        assertEquals(Name("Utils"), utils.facadeBaseName)
+        assertEquals(NES("kettle/core/Utils"), utils.jvmFacadeInternalName)
+        assertEquals(NES("Utils"), utils.facadeBaseName)
         for (function in utils.topLevelFunctions) {
-            assertEquals("kettle/core/Utils", function.jvmOwnerInternalName)
+            assertEquals(NES("kettle/core/Utils"), function.jvmOwnerInternalName)
         }
         for (property in utils.topLevelProperties) {
-            assertEquals("kettle/core/Utils", property.jvmOwnerInternalName)
+            assertEquals(NES("kettle/core/Utils"), property.jvmOwnerInternalName)
         }
 
         // Per-member source locations are PRESERVED across the merge -- grouping changed, diagnostic
         // location quality did not.
-        val alpha = utils.topLevelFunctions.single { it.name == Name("alpha") }
-        val beta = utils.topLevelFunctions.single { it.name == Name("beta") }
-        assertEquals(Name("UtilsA.kt"), alpha.location.fileName)
-        assertEquals(Name("UtilsB.kt"), beta.location.fileName)
+        val alpha = utils.topLevelFunctions.single { it.name == NES("alpha") }
+        val beta = utils.topLevelFunctions.single { it.name == NES("beta") }
+        assertEquals(NES("UtilsA.kt"), alpha.location.fileName)
+        assertEquals(NES("UtilsB.kt"), beta.location.fileName)
     }
 
     @Test
@@ -97,7 +105,7 @@ class MetadataModuleExtractionTest {
         val result = extractCoreFixture()
 
         for (name in ["Shapes.kt", "Variance.kt", "Registry.kt"]) {
-            val file = result.module.files.single { it.fileName == Name(name) }
+            val file = result.module.files.single { it.fileName == NES(name) }
             assertNull(file.jvmFacadeInternalName)
             assertTrue(file.topLevelFunctions.isEmpty())
             assertTrue(file.topLevelProperties.isEmpty())
@@ -151,9 +159,9 @@ class MetadataModuleExtractionTest {
         val index = ClasspathIndex.of([tempDir, kotlinStdlibJar])
         val result = MetadataModuleExtractor(index).extract(tempDir)
 
-        val shapes = result.module.files.single { it.fileName == Name("Shapes.kt") }
+        val shapes = result.module.files.single { it.fileName == NES("Shapes.kt") }
         assertEquals(setOf("Greeter", "EnglishGreeter"), shapes.classes.map { it.simpleName.toString() }.toSet())
         assertTrue(result.diagnostics.any { it.subject == "kettle/core/Point" })
-        assertNotNull(result.module.files.single { it.fileName == Name("Variance.kt") })
+        assertNotNull(result.module.files.single { it.fileName == NES("Variance.kt") })
     }
 }

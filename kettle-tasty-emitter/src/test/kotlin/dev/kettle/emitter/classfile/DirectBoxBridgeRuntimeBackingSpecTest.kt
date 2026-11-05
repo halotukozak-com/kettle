@@ -10,13 +10,13 @@ import dev.kettle.emitter.ClassVisitor
 import dev.kettle.emitter.ClassWriter
 import dev.kettle.emitter.MethodVisitor
 import dev.kettle.emitter.Opcode
-import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -34,15 +34,16 @@ import org.objectweb.asm.Type
  * `KotlinToScala3Mapper.mapFile` produces.
  */
 class DirectBoxBridgeRuntimeBackingSpecTest {
-    private val pkg = Name("kettle.sample")
-    private val resultOfInt = Scala3TypeRef(Name("kotlin"), Name("Result"), typeArguments = [Scala3TypeRef.INT])
-    private val hostInternalName = "kettle/sample/BridgeKt"
+    private val pkg = NES("kettle.sample")
+    private val resultOfInt =
+        Scala3TypeRef(NES("kotlin"), NES("Result"), typeArguments = [Scala3TypeRef.INT])
+    private val hostInternalName = NES("kettle/sample/BridgeKt")
     private val function1Ref = Scala3TypeRef(
-        Name("kotlin.jvm.functions"),
-        Name("Function1"),
+        NES("kotlin.jvm.functions"),
+        NES("Function1"),
         typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.INT],
     )
-    private val resultRaiseRef = Scala3TypeRef(Name("arrow.core.raise"), Name("ResultRaise"))
+    private val resultRaiseRef = Scala3TypeRef(NES("arrow.core.raise"), NES("ResultRaise"))
 
     private fun instructionsOf(
         classBytes: ByteArray,
@@ -52,26 +53,39 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val insns = mutableListOf<String>()
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
-                override fun visitMethod(access: AccessFlag, name: Name, descriptor: Name, signature: String?, exceptions: List<Name>): MethodVisitor? = ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
-                    object : MethodVisitor(APIVersion.ASM9) {
-                        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
-                            insns += "VAR_$opcode $varIndex"
-                        }
-
-                        override fun visitInsn(opcode: Opcode) {
-                            insns += "INSN_$opcode"
-                        }
-
-                        override fun visitMethodInsn(opcode: Opcode, owner: Name, name: Name, descriptor: Name, isInterface: Boolean) {
-                            val op = when (opcode) {
-                                Opcode.INVOKESTATIC -> "INVOKESTATIC"
-                                Opcode.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
-                                else -> "OP_$opcode"
+                override fun visitMethod(
+                    access: AccessFlag,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
+                    signature: String?,
+                    exceptions: List<NonEmptyString>
+                ): MethodVisitor? =
+                    ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
+                        object : MethodVisitor(APIVersion.ASM9) {
+                            override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
+                                insns += "VAR_$opcode $varIndex"
                             }
-                            insns += "$op $owner.$name$descriptor"
+
+                            override fun visitInsn(opcode: Opcode) {
+                                insns += "INSN_$opcode"
+                            }
+
+                            override fun visitMethodInsn(
+                                opcode: Opcode,
+                                owner: NonEmptyString,
+                                name: NonEmptyString,
+                                descriptor: NonEmptyString,
+                                isInterface: Boolean
+                            ) {
+                                val op = when (opcode) {
+                                    Opcode.INVOKESTATIC -> "INVOKESTATIC"
+                                    Opcode.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
+                                    else -> "OP_$opcode"
+                                }
+                                insns += "$op $owner.$name$descriptor"
+                            }
                         }
                     }
-                }
             },
         )
         return insns
@@ -87,19 +101,30 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         methodDescriptor: String,
         isStatic: Boolean,
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-        visit(ClassFileVersion.V1_8, AccessFlag.PUBLIC or AccessFlag.SUPER, Name(internalName), superName = Name("java/lang/Object"))
+        visit(
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC or AccessFlag.SUPER,
+            NES(internalName),
+            superName = NES("java/lang/Object"),
+        )
 
-        with(visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("()V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+            visitMethodInsn(
+                Opcode.INVOKESPECIAL,
+                NES("java/lang/Object"),
+                NES("<init>"),
+                NES("()V"),
+                false,
+            )
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
 
         val access = AccessFlag.PUBLIC or (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
-        with(visitMethod(access, Name(methodName), Name(methodDescriptor))!!) {
+        with(visitMethod(access, NES(methodName), NES(methodDescriptor))!!) {
             visitCode()
             when (Type.getReturnType(methodDescriptor).sort) {
                 Type.OBJECT, Type.ARRAY -> {
@@ -126,10 +151,10 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
 
     private fun facadeUnit(vararg methods: Scala3DefDef): Scala3SourceUnit = Scala3SourceUnit(
         pkg,
-        Name($$"Bridge$package"),
+        NES($$"Bridge$package"),
         objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = Name($$"Bridge$package"),
+            simpleName = NES($$"Bridge$package"),
             isSynthetic = true,
             methods = methods.toList(),
             jvmFacadeInternalName = hostInternalName,
@@ -141,16 +166,16 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `allFor builds a return-bridged DirectBoxBridge for a top-level function returning Result directly`() {
         val f = Scala3DefDef(
-            name = Name("f"),
+            name = NES("f"),
             returnType = resultOfInt,
-            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+            params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(f)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
-        val bridge = spec.facade.directBoxBridges.single { it.name == Name("f") }
-        assertEquals(Name("(I)Lkotlin/Result;"), bridge.descriptor)
-        assertEquals(Name("(I)Ljava/lang/Object;"), bridge.hostDescriptor)
+        val bridge = spec.facade.directBoxBridges.single { it.name == NES("f") }
+        assertEquals(NES("(I)Lkotlin/Result;"), bridge.descriptor)
+        assertEquals(NES("(I)Ljava/lang/Object;"), bridge.hostDescriptor)
         assertTrue(bridge.returnBridged)
         assertTrue(bridge.paramBridgedIndices.isEmpty())
         assertEquals(DefaultReceiverSource.NONE, bridge.receiverSource)
@@ -159,16 +184,16 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `allFor builds a param-bridged DirectBoxBridge for a direct-position Result parameter`() {
         val g = Scala3DefDef(
-            name = Name("g"),
+            name = NES("g"),
             returnType = Scala3TypeRef.BOOLEAN,
-            params = [Scala3Param(Name("r"), resultOfInt)],
+            params = [Scala3Param(NES("r"), resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeParamIndices = [0],
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(g)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
-        val bridge = spec.facade.directBoxBridges.single { it.name == Name("g") }
-        assertEquals(Name("(Lkotlin/Result;)Z"), bridge.descriptor)
-        assertEquals(Name("(Ljava/lang/Object;)Z"), bridge.hostDescriptor)
+        val bridge = spec.facade.directBoxBridges.single { it.name == NES("g") }
+        assertEquals(NES("(Lkotlin/Result;)Z"), bridge.descriptor)
+        assertEquals(NES("(Ljava/lang/Object;)Z"), bridge.hostDescriptor)
         assertFalse(bridge.returnBridged)
         assertEquals(setOf(0), bridge.paramBridgedIndices)
         assertEquals(DefaultReceiverSource.NONE, bridge.receiverSource)
@@ -177,9 +202,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `an ordinary function untouched by Result gets no DirectBoxBridge at all`() {
         val plain = Scala3DefDef(
-            name = Name("plain"),
+            name = NES("plain"),
             returnType = Scala3TypeRef.INT,
-            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+            params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
         )
         val spec = RuntimeBackingSpec
@@ -195,14 +220,14 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `ModuleFacadeRuntimeBacking emits the exact box-impl instruction sequence for the return-only case`() {
         val f = Scala3DefDef(
-            name = Name("f"),
+            name = NES("f"),
             returnType = resultOfInt,
-            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+            params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(f)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
-        val bridge = spec.facade.directBoxBridges.single { it.name == Name("f") }
+        val bridge = spec.facade.directBoxBridges.single { it.name == NES("f") }
         val hostBytes = stubHostBytes(
             bridge.hostInternalName.toString(),
             bridge.hostName.toString(),
@@ -230,14 +255,14 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `ModuleFacadeRuntimeBacking emits the exact unbox-impl instruction sequence for the parameter-only case`() {
         val g = Scala3DefDef(
-            name = Name("g"),
+            name = NES("g"),
             returnType = Scala3TypeRef.BOOLEAN,
-            params = [Scala3Param(Name("r"), resultOfInt)],
+            params = [Scala3Param(NES("r"), resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeParamIndices = [0],
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(g)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
-        val bridge = spec.facade.directBoxBridges.single { it.name == Name("g") }
+        val bridge = spec.facade.directBoxBridges.single { it.name == NES("g") }
         val hostBytes = stubHostBytes(
             bridge.hostInternalName.toString(),
             bridge.hostName.toString(),
@@ -267,17 +292,17 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `DirectBoxBridgeRuntimeBacking patches a real root class directly, ALOAD_THIS receiver`() {
         val bridge = RuntimeBackingSpec.DirectBoxBridge(
-            name = Name("f"),
-            descriptor = Name("(I)Lkotlin/Result;"),
-            hostInternalName = Name("kettle/sample/Container"),
-            hostDescriptor = Name("(I)Ljava/lang/Object;"),
+            name = NES("f"),
+            descriptor = NES("(I)Lkotlin/Result;"),
+            hostInternalName = NES("kettle/sample/Container"),
+            hostDescriptor = NES("(I)Ljava/lang/Object;"),
             returnBridged = true,
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
-            rootInternalName = Name("kettle/sample/Container"),
+            rootInternalName = NES("kettle/sample/Container"),
             moduleInternalName = null,
-            simpleName = Name("Container"),
+            simpleName = NES("Container"),
             directBoxBridges = [bridge],
         )
         val hostBytes = stubHostBytes("kettle/sample/Container", "f", "(I)Ljava/lang/Object;", isStatic = false)
@@ -311,18 +336,28 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.SUPER or AccessFlag.ABSTRACT,
-            Name(internalName),
-            superName = Name("java/lang/Object"),
+            NES(internalName),
+            superName = NES("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, Name("<init>"), Name("()V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESPECIAL, Name("java/lang/Object"), Name("<init>"), Name("()V"), false)
+            visitMethodInsn(
+                Opcode.INVOKESPECIAL,
+                NES("java/lang/Object"),
+                NES("<init>"),
+                NES("()V"),
+                false,
+            )
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
-        visitMethod(AccessFlag.PUBLIC or AccessFlag.ABSTRACT, Name(methodName), Name(methodDescriptor))!!.visitEnd()
+        visitMethod(
+            AccessFlag.PUBLIC or AccessFlag.ABSTRACT,
+            NES(methodName),
+            NES(methodDescriptor),
+        )!!.visitEnd()
         visitEnd()
         toByteArray()
     }
@@ -334,18 +369,18 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         // parameter swap inside emitReverseBody's foldIndexed would corrupt. The second parameter is the
         // one marked bridged, so both the loaded slot AND the box-impl placement are checked at once.
         val bridge = RuntimeBackingSpec.DirectBoxBridge(
-            name = Name("f"),
-            descriptor = Name("(JLkotlin/Result;)V"),
-            hostInternalName = Name("kettle/sample/Container"),
-            hostDescriptor = Name("(JLjava/lang/Object;)V"),
+            name = NES("f"),
+            descriptor = NES("(JLkotlin/Result;)V"),
+            hostInternalName = NES("kettle/sample/Container"),
+            hostDescriptor = NES("(JLjava/lang/Object;)V"),
             returnBridged = false,
             paramBridgedIndices = [1],
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
-            rootInternalName = Name("kettle/sample/Container"),
+            rootInternalName = NES("kettle/sample/Container"),
             moduleInternalName = null,
-            simpleName = Name("Container"),
+            simpleName = NES("Container"),
             directBoxBridges = [bridge],
         )
         val hostBytes = abstractHostBytes("kettle/sample/Container", "f", bridge.hostDescriptor.toString())
@@ -371,17 +406,17 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `DirectBoxBridgeRuntimeBacking is skipped, never crashes, when the real host method genuinely does not exist`() {
         val bridge = RuntimeBackingSpec.DirectBoxBridge(
-            name = Name("f"),
-            descriptor = Name("(I)Lkotlin/Result;"),
-            hostInternalName = Name("kettle/sample/Container"),
-            hostDescriptor = Name("(I)Ljava/lang/Object;"),
+            name = NES("f"),
+            descriptor = NES("(I)Lkotlin/Result;"),
+            hostInternalName = NES("kettle/sample/Container"),
+            hostDescriptor = NES("(I)Ljava/lang/Object;"),
             returnBridged = true,
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
-            rootInternalName = Name("kettle/sample/Container"),
+            rootInternalName = NES("kettle/sample/Container"),
             moduleInternalName = null,
-            simpleName = Name("Container"),
+            simpleName = NES("Container"),
             directBoxBridges = [bridge],
         )
         // A host that declares no "f" method at all -- must SKIP, never throw.
@@ -397,10 +432,10 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `a Result receiver is part of the bridge descriptor and is unboxed`() {
         val flatMapR = Scala3DefDef(
-            name = Name("flatMapR"),
+            name = NES("flatMapR"),
             returnType = resultOfInt,
-            receiverParam = Scala3Param(Name("receiver"), resultOfInt),
-            params = [Scala3Param(Name("transform"), function1Ref)],
+            receiverParam = Scala3Param(NES("receiver"), resultOfInt),
+            params = [Scala3Param(NES("transform"), function1Ref)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
             directBridgeReceiver = true,
@@ -410,10 +445,13 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                 facadeUnit(flatMapR),
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        val bridge = spec.facade.directBoxBridges.single { it.name == Name("flatMapR") }
-        assertEquals(Name("(Lkotlin/Result;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;"), bridge.descriptor)
+        val bridge = spec.facade.directBoxBridges.single { it.name == NES("flatMapR") }
         assertEquals(
-            Name("(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"),
+            NES("(Lkotlin/Result;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;"),
+            bridge.descriptor,
+        )
+        assertEquals(
+            NES("(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"),
             bridge.hostDescriptor,
         )
         assertEquals(setOf(0), bridge.paramBridgedIndices)
@@ -426,9 +464,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         // happens to be the real host of a DIFFERENT, zero-arg overload -- a silent miswire, not just a
         // missing bridge.
         val toResultFn = Scala3DefDef(
-            name = Name("toResult"),
+            name = NES("toResult"),
             returnType = resultOfInt,
-            receiverParam = Scala3Param(Name("receiver"), function1Ref),
+            receiverParam = Scala3Param(NES("receiver"), function1Ref),
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
         )
@@ -436,9 +474,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             .allFor(facadeUnit(toResultFn))
             .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        val bridge = spec.facade.directBoxBridges.single { it.name == Name("toResult") }
-        assertEquals(Name("(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;"), bridge.descriptor)
-        assertEquals(Name("(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"), bridge.hostDescriptor)
+        val bridge = spec.facade.directBoxBridges.single { it.name == NES("toResult") }
+        assertEquals(NES("(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;"), bridge.descriptor)
+        assertEquals(NES("(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"), bridge.hostDescriptor)
         assertTrue(bridge.paramBridgedIndices.isEmpty())
     }
 
@@ -447,10 +485,10 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         // The bind shape: context(_: ResultRaise) fun Result.bind(): A -- kotlinc places the context
         // parameter BEFORE the receiver, so the receiver's own bridged index is 1, never 0.
         val bind = Scala3DefDef(
-            name = Name("bind"),
+            name = NES("bind"),
             returnType = Scala3TypeRef.INT,
-            contextParams = [Scala3Param(Name("raise"), resultRaiseRef)],
-            receiverParam = Scala3Param(Name("receiver"), resultOfInt),
+            contextParams = [Scala3Param(NES("raise"), resultRaiseRef)],
+            receiverParam = Scala3Param(NES("receiver"), resultOfInt),
             jvmOwnerInternalName = hostInternalName,
             directBridgeReceiver = true,
         )
@@ -459,19 +497,19 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                 facadeUnit(bind),
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        val bridge = spec.facade.directBoxBridges.single { it.name == Name("bind") }
-        assertEquals(Name("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)I"), bridge.descriptor)
-        assertEquals(Name("(Larrow/core/raise/ResultRaise;Ljava/lang/Object;)I"), bridge.hostDescriptor)
+        val bridge = spec.facade.directBoxBridges.single { it.name == NES("bind") }
+        assertEquals(NES("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)I"), bridge.descriptor)
+        assertEquals(NES("(Larrow/core/raise/ResultRaise;Ljava/lang/Object;)I"), bridge.hostDescriptor)
         assertEquals(setOf(1), bridge.paramBridgedIndices)
     }
 
     @Test
     fun `a context parameter shifts a bridged value-parameter index`() {
         val def = Scala3DefDef(
-            name = Name("r"),
+            name = NES("r"),
             returnType = Scala3TypeRef.BOOLEAN,
-            contextParams = [Scala3Param(Name("raise"), resultRaiseRef)],
-            params = [Scala3Param(Name("r"), resultOfInt)],
+            contextParams = [Scala3Param(NES("raise"), resultRaiseRef)],
+            params = [Scala3Param(NES("r"), resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeParamIndices = [0],
         )
@@ -480,19 +518,19 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                 facadeUnit(def),
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        val bridge = spec.facade.directBoxBridges.single { it.name == Name("r") }
-        assertEquals(Name("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Z"), bridge.descriptor)
-        assertEquals(Name("(Larrow/core/raise/ResultRaise;Ljava/lang/Object;)Z"), bridge.hostDescriptor)
+        val bridge = spec.facade.directBoxBridges.single { it.name == NES("r") }
+        assertEquals(NES("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Z"), bridge.descriptor)
+        assertEquals(NES("(Larrow/core/raise/ResultRaise;Ljava/lang/Object;)Z"), bridge.hostDescriptor)
         assertEquals(setOf(1), bridge.paramBridgedIndices)
     }
 
     @Test
     fun `ModuleFacadeRuntimeBacking unboxes the receiver slot before the static host call`() {
         val flatMapR = Scala3DefDef(
-            name = Name("flatMapR"),
+            name = NES("flatMapR"),
             returnType = resultOfInt,
-            receiverParam = Scala3Param(Name("receiver"), resultOfInt),
-            params = [Scala3Param(Name("transform"), function1Ref)],
+            receiverParam = Scala3Param(NES("receiver"), resultOfInt),
+            params = [Scala3Param(NES("transform"), function1Ref)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
             directBridgeReceiver = true,
@@ -502,7 +540,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                 facadeUnit(flatMapR),
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        val bridge = spec.facade.directBoxBridges.single { it.name == Name("flatMapR") }
+        val bridge = spec.facade.directBoxBridges.single { it.name == NES("flatMapR") }
         val hostBytes = stubHostBytes(
             bridge.hostInternalName.toString(),
             bridge.hostName.toString(),
@@ -534,26 +572,26 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `a successfully bridged def gets no duplicate ordinary forwarder`() {
         val f = Scala3DefDef(
-            name = Name("f"),
+            name = NES("f"),
             returnType = resultOfInt,
-            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+            params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(f)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         assertTrue(
-            spec.facade.forwarders.none { it.name == Name("f") },
+            spec.facade.forwarders.none { it.name == NES("f") },
             "f's own Lkotlin/Result;-typed host shape never exists on a kotlinc host -- the bridge already backs it",
         )
-        assertEquals(1, spec.facade.directBoxBridges.count { it.name == Name("f") })
+        assertEquals(1, spec.facade.directBoxBridges.count { it.name == NES("f") })
     }
 
     @Test
     fun `an unbridged ordinary function still gets its forwarder`() {
         val plain = Scala3DefDef(
-            name = Name("plain"),
+            name = NES("plain"),
             returnType = Scala3TypeRef.INT,
-            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+            params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
         )
         val spec = RuntimeBackingSpec
@@ -561,7 +599,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                 facadeUnit(plain),
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        assertTrue(spec.facade.forwarders.any { it.name == Name("plain") })
+        assertTrue(spec.facade.forwarders.any { it.name == NES("plain") })
     }
 
     // ---- hardening: suppression must be keyed off a bridge that actually built for THIS def, never off a
@@ -570,16 +608,16 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     @Test
     fun `suppression is keyed per def -- a sibling with no bridge marker keeps its own forwarder in the same facade`() {
         val f = Scala3DefDef(
-            name = Name("f"),
+            name = NES("f"),
             returnType = resultOfInt,
-            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+            params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeReturn = true,
         )
         val plain = Scala3DefDef(
-            name = Name("plain"),
+            name = NES("plain"),
             returnType = Scala3TypeRef.INT,
-            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+            params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
         )
         val spec = RuntimeBackingSpec
@@ -588,14 +626,14 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
         assertTrue(
-            spec.facade.forwarders.none { it.name == Name("f") },
+            spec.facade.forwarders.none { it.name == NES("f") },
             "f's bridge built successfully -- its own forwarder stays suppressed",
         )
         assertTrue(
-            spec.facade.forwarders.any { it.name == Name("plain") },
+            spec.facade.forwarders.any { it.name == NES("plain") },
             "plain carries no bridge marker at all -- suppression must never reach past f's own def",
         )
-        assertEquals(1, spec.facade.directBoxBridges.count { it.name == Name("f") })
+        assertEquals(1, spec.facade.directBoxBridges.count { it.name == NES("f") })
     }
 
     @Test
@@ -607,34 +645,34 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         // ends up with neither -- never a forwarder wrongly suppressed by a bridge that silently lied about
         // succeeding, and never a crash that takes a sibling down with it.
         val malformedArray = Scala3TypeRef(
-            Name("scala"),
-            Name("Array"),
+            NES("scala"),
+            NES("Array"),
             typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.INT],
         )
         val broken = Scala3DefDef(
-            name = Name("broken"),
+            name = NES("broken"),
             returnType = malformedArray,
-            params = [Scala3Param(Name("r"), resultOfInt)],
+            params = [Scala3Param(NES("r"), resultOfInt)],
             jvmOwnerInternalName = hostInternalName,
             directBridgeParamIndices = [0],
         )
         val sibling = Scala3DefDef(
-            name = Name("sibling"),
+            name = NES("sibling"),
             returnType = Scala3TypeRef.INT,
-            params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
+            params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
             jvmOwnerInternalName = hostInternalName,
         )
         val spec = RuntimeBackingSpec
             .allFor(facadeUnit(broken, sibling))
             .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        assertTrue(spec.facade.directBoxBridges.none { it.name == Name("broken") })
+        assertTrue(spec.facade.directBoxBridges.none { it.name == NES("broken") })
         assertTrue(
-            spec.facade.forwarders.none { it.name == Name("broken") },
+            spec.facade.forwarders.none { it.name == NES("broken") },
             "an unrepresentable def gets no forwarder either -- never a silently wrong one",
         )
         assertTrue(
-            spec.facade.forwarders.any { it.name == Name("sibling") },
+            spec.facade.forwarders.any { it.name == NES("sibling") },
             "a sibling def in the same facade must stay unaffected",
         )
     }

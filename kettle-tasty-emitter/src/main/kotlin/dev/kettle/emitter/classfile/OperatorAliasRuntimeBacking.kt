@@ -3,7 +3,7 @@ package dev.kettle.emitter.classfile
 import dev.kettle.emitter.MethodVisitor
 import dev.kettle.emitter.Opcode
 import dev.kettle.emitter.Type
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason
@@ -42,7 +42,7 @@ internal object OperatorAliasRuntimeBacking {
             "kettle: ${alias.name} operator alias for Kotlin '${alias.realMethodName}' targets " +
                 "${alias.hostInternalName}, which has no compiled class file; skipped"
         }
-        val key = Name("${alias.realMethodName}${alias.descriptor}")
+        val key = NES("${alias.realMethodName}${alias.descriptor}")
         when (ClassMemberTable.read(hostClassBytes).methods[key]) {
             null -> {
                 abort {
@@ -84,7 +84,7 @@ internal object OperatorAliasRuntimeBacking {
                     Opcode.GETSTATIC,
                     alias.hostInternalName,
                     JvmNames.INSTANCE,
-                    Name("L${alias.hostInternalName};"),
+                    NES("L${alias.hostInternalName};"),
                 )
             }
 
@@ -93,7 +93,7 @@ internal object OperatorAliasRuntimeBacking {
                     alias.name,
                     alias.companionOuterInternalName,
                     alias.companionFieldName,
-                    Name("L${alias.hostInternalName};"),
+                    NES("L${alias.hostInternalName};"),
                 )
             }
 

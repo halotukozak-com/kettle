@@ -112,8 +112,7 @@ class SuspendResultRuntimeRoundTripTest {
             val compiled = compileConsumer(tmp, name, source, out.classesDir)
             assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
             return ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar) +
-                    kettleRuntimeDerivedStdlibJars,
+                [compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar] + kettleRuntimeDerivedStdlibJars,
                 "kettle.consumer.suspendresult.$name",
                 "run",
             )
@@ -237,7 +236,7 @@ class SuspendResultRuntimeRoundTripTest {
             //language=Scala
             $$"""
             package kettle.consumer.suspendresult
-            import kettle.sample.{Gate, resultFail}
+            import kettle.sample.{resultFail, Gate}
             import dev.kettle.runtime.fromSuspend
             import scala.concurrent.Future
             import scala.concurrent.Await
@@ -250,6 +249,7 @@ class SuspendResultRuntimeRoundTripTest {
                 val completedOnReturn = f.isCompleted
                 gate.open()
                 s"$completedOnReturn:${Await.result(f, 10.seconds).toString}"
+
             """.trimIndent(),
         )
         assertEquals("false:Failure(kettle.sample.BoomException: async failure)", result)

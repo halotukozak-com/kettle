@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Proves DATA-01's TASTY shape through a real Scala 3 compiler over a hand-built `Scala3SourceUnit`:
@@ -187,7 +187,7 @@ class CaseClassShapeAcceptanceTest {
         assertFalse(
             UNIT.objectDef!!
                 .methods
-                .single { it.name == Name("unapply") }
+                .single { it.name == NES("unapply") }
                 .returnType
                 .toString()
                 .contains("Option"),
@@ -201,60 +201,60 @@ class CaseClassShapeAcceptanceTest {
     }
 
     companion {
-        val POINT = Scala3TypeRef(Name("kettle.emitted"), Name("Point"))
+        val POINT = Scala3TypeRef(NES("kettle.emitted"), NES("Point"))
 
         val CLASS_DEF = Scala3ClassDef(
-            packageName = Name("kettle.emitted"),
-            simpleName = Name("Point"),
+            packageName = NES("kettle.emitted"),
+            simpleName = NES("Point"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE],
             kind = Scala3CaseClass(
                 caseAccessors = [
-                    Scala3ValDef(Name("x"), Scala3TypeRef.INT), Scala3ValDef(
-                        Name("y"),
+                    Scala3ValDef(NES("x"), Scala3TypeRef.INT), Scala3ValDef(
+                        NES("y"),
                         Scala3TypeRef.INT,
                     ),
                 ],
             ),
-            ctorParams = [Scala3Param(Name("x"), Scala3TypeRef.INT), Scala3Param(Name("y"), Scala3TypeRef.INT)],
+            ctorParams = [Scala3Param(NES("x"), Scala3TypeRef.INT), Scala3Param(NES("y"), Scala3TypeRef.INT)],
             methods = [
                 Scala3DefDef(
-                    Name("copy"),
+                    NES("copy"),
                     POINT,
                     params = [
-                        Scala3Param(Name("x"), Scala3TypeRef.INT), Scala3Param(
-                            Name("y"),
+                        Scala3Param(NES("x"), Scala3TypeRef.INT), Scala3Param(
+                            NES("y"),
                             Scala3TypeRef.INT,
                         ),
                     ],
                 ),
-                Scala3DefDef(Name("equals"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(Name("that"), Scala3TypeRef.ANY)]),
-                Scala3DefDef(Name("hashCode"), Scala3TypeRef.INT, hasParamClause = false),
-                Scala3DefDef(Name("toString"), Scala3TypeRef.STRING, hasParamClause = false),
-                Scala3DefDef(Name("canEqual"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(Name("that"), Scala3TypeRef.ANY)]),
-                Scala3DefDef(Name("productArity"), Scala3TypeRef.INT, hasParamClause = false),
-                Scala3DefDef(Name("productPrefix"), Scala3TypeRef.STRING, hasParamClause = false),
-                Scala3DefDef(Name("productElement"), Scala3TypeRef.ANY, params = [Scala3Param(Name("n"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("equals"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(NES("that"), Scala3TypeRef.ANY)]),
+                Scala3DefDef(NES("hashCode"), Scala3TypeRef.INT, hasParamClause = false),
+                Scala3DefDef(NES("toString"), Scala3TypeRef.STRING, hasParamClause = false),
+                Scala3DefDef(NES("canEqual"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(NES("that"), Scala3TypeRef.ANY)]),
+                Scala3DefDef(NES("productArity"), Scala3TypeRef.INT, hasParamClause = false),
+                Scala3DefDef(NES("productPrefix"), Scala3TypeRef.STRING, hasParamClause = false),
+                Scala3DefDef(NES("productElement"), Scala3TypeRef.ANY, params = [Scala3Param(NES("n"), Scala3TypeRef.INT)]),
                 Scala3DefDef(
-                    Name("productElementName"),
+                    NES("productElementName"),
                     Scala3TypeRef.STRING,
-                    params = [Scala3Param(Name("n"), Scala3TypeRef.INT)],
+                    params = [Scala3Param(NES("n"), Scala3TypeRef.INT)],
                 ),
-                Scala3DefDef(Name("_1"), Scala3TypeRef.INT, hasParamClause = false),
-                Scala3DefDef(Name("_2"), Scala3TypeRef.INT, hasParamClause = false),
+                Scala3DefDef(NES("_1"), Scala3TypeRef.INT, hasParamClause = false),
+                Scala3DefDef(NES("_2"), Scala3TypeRef.INT, hasParamClause = false),
             ],
         )
 
         val OBJECT_DEF = Scala3ObjectDef(
-            packageName = Name("kettle.emitted"),
-            simpleName = Name("Point"),
+            packageName = NES("kettle.emitted"),
+            simpleName = NES("Point"),
             methods = [
                 Scala3DefDef(
-                    Name("apply"),
+                    NES("apply"),
                     POINT,
                     params = [
-                        Scala3Param(Name("x"), Scala3TypeRef.INT), Scala3Param(
-                            Name("y"),
+                        Scala3Param(NES("x"), Scala3TypeRef.INT), Scala3Param(
+                            NES("y"),
                             Scala3TypeRef.INT,
                         ),
                     ],
@@ -262,10 +262,10 @@ class CaseClassShapeAcceptanceTest {
                 // Scala 3's default case-class unapply is the identity function (T => T), relying
                 // on the irrefutable product-match protocol — NOT Option[Point]. See the KDoc above
                 // and the negative assertion in "the companion declares apply and unapply".
-                Scala3DefDef(Name("unapply"), POINT, params = [Scala3Param(Name($$"x$1"), POINT)]),
+                Scala3DefDef(NES("unapply"), POINT, params = [Scala3Param(NES($$"x$1"), POINT)]),
             ],
         )
 
-        val UNIT = Scala3SourceUnit(Name("kettle.emitted"), Name("Point"), CLASS_DEF, OBJECT_DEF)
+        val UNIT = Scala3SourceUnit(NES("kettle.emitted"), NES("Point"), CLASS_DEF, OBJECT_DEF)
     }
 }

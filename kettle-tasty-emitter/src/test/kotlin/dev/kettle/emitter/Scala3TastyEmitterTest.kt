@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * [Scala3TastyEmitter] is the production counterpart of `EmittedDependency` (03-05's test helper): every
@@ -130,32 +130,32 @@ class Scala3TastyEmitterTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
         val CLASS_UNIT = Scala3SourceUnit(
             packageName = PKG,
-            rootName = Name("Widget"),
-            classDef = Scala3ClassDef(PKG, Name("Widget"), classParent = Scala3TypeRef.OBJECT),
+            rootName = NES("Widget"),
+            classDef = Scala3ClassDef(PKG, NES("Widget"), classParent = Scala3TypeRef.OBJECT),
         )
 
         val SOLO = Scala3SourceUnit(
             packageName = PKG,
-            rootName = Name("Solo"),
+            rootName = NES("Solo"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = Name("Solo"),
-                methods = [Scala3DefDef(Name("greet"), Scala3TypeRef.STRING)],
+                simpleName = NES("Solo"),
+                methods = [Scala3DefDef(NES("greet"), Scala3TypeRef.STRING)],
             ),
         )
 
         val TOPS = Scala3SourceUnit(
             packageName = PKG,
-            rootName = Name($$"Tops$package"),
+            rootName = NES($$"Tops$package"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = Name($$"Tops$package"),
+                simpleName = NES($$"Tops$package"),
                 isSynthetic = true,
-                methods = [Scala3DefDef(Name("topFun"), Scala3TypeRef.INT)],
+                methods = [Scala3DefDef(NES("topFun"), Scala3TypeRef.INT)],
             ),
         )
     }

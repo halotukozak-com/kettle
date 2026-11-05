@@ -6,7 +6,8 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -105,8 +106,8 @@ class SuspendDetectionDifferentialTest {
         // branch names it either, so it is passed through as if representable. This assertion PINS that
         // pre-existing gap; it does not endorse it.
         val t = functionNamed(oracle, "higherOrder").valueParameters.single().type
-        assertEquals(Name("kotlin.coroutines"), t.packageName)
-        assertEquals(Name("SuspendFunction1"), t.simpleName)
+        assertEquals(NES("kotlin.coroutines"), t.packageName)
+        assertEquals(NES("SuspendFunction1"), t.simpleName)
         assertEquals(2, t.typeArguments.size)
     }
 
@@ -118,11 +119,11 @@ class SuspendDetectionDifferentialTest {
         // this silently becomes an ordinary function type and `KmType.isSuspend` is never read anywhere in
         // this codebase. Usable-by-accident is not support.
         val t = functionNamed(metadata.module, "higherOrder").valueParameters.single().type
-        assertEquals(Name("kotlin"), t.packageName)
-        assertEquals(Name("Function2"), t.simpleName)
+        assertEquals(NES("kotlin"), t.packageName)
+        assertEquals(NES("Function2"), t.simpleName)
         assertEquals(3, t.typeArguments.size)
         assertTrue(
-            t.typeArguments.any { it.simpleName == Name("Continuation") },
+            t.typeArguments.any { it.simpleName == NES("Continuation") },
             "expected one of $t's type arguments to be a Continuation, per the measured probe output",
         )
     }
@@ -142,7 +143,7 @@ class SuspendDetectionDifferentialTest {
         // `suspend`, not an artifact of function types in general.
         val irOrd = functionNamed(oracle, "ordinaryHigherOrder").valueParameters.single().type
         val mdOrd = functionNamed(metadata.module, "ordinaryHigherOrder").valueParameters.single().type
-        assertEquals(Name("kotlin.Function1"), irOrd.dottedName)
+        assertEquals(NES("kotlin.Function1"), irOrd.dottedName)
         assertEquals(irOrd.dottedName, mdOrd.dottedName)
     }
 
@@ -157,7 +158,7 @@ class SuspendDetectionDifferentialTest {
     // --- helpers -------------------------------------------------------------------------------------
 
     private fun functionNamed(module: KModule, name: String): KFunctionDecl {
-        val found = mutableListOf<Name>()
+        val found = mutableListOf<NonEmptyString>()
         for ([_, _, classes, topLevelFunctions] in module.files) {
             for (fn in topLevelFunctions) {
                 found += fn.name
@@ -173,11 +174,11 @@ class SuspendDetectionDifferentialTest {
     private fun search(
         c: KClassDecl,
         name: String,
-        found: MutableList<Name>,
+        found: MutableList<NonEmptyString>,
     ): KFunctionDecl? {
         for (fn in c.functions) {
             found += fn.name
-            if (fn.name == Name(name)) return fn
+            if (fn.name == NES(name)) return fn
         }
         for (nested in c.nested) {
             search(nested, name, found)?.let { return it }

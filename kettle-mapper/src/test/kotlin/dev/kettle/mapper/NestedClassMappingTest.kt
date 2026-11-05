@@ -16,14 +16,14 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.TypeArg
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private val PKG = Name("arrow.core")
+private val PKG = NES("arrow.core")
 
 /**
  * Unit-level proof of the companion-object-member nested-class model: a public nested (non-`inner`)
@@ -37,15 +37,20 @@ private val PKG = Name("arrow.core")
  */
 class NestedClassMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
+        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
 
     @Test
     fun `a nested public class becomes a companion nestedClasses entry`() {
         val inner =
-            KClassDecl(packageName = PKG, simpleName = Name("Inner"), shape = KPlainClass(), superClass = KTypeRef.ANY)
+            KClassDecl(
+                packageName = PKG,
+                simpleName = NES("Inner"),
+                shape = KPlainClass(),
+                superClass = KTypeRef.ANY,
+            )
         val outer = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Outer"),
+            simpleName = NES("Outer"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [inner],
@@ -57,11 +62,11 @@ class NestedClassMappingTest {
         val unit = result.units.single().unit
         // The placement assertion: Inner lives in the companion's nestedClasses, never as a
         // class-body-nested member of classDef itself.
-        assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == Name("Inner") })
+        assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == NES("Inner") })
         assertTrue(unit.classDef!!.methods.none { it.name.toString().contains("Inner") })
         // No separate unit/tasty for Inner -- exactly one .tasty for the outer plus every nested class
         // and nested companion.
-        assertTrue(result.units.none { it.unit.rootName == Name("Inner") })
+        assertTrue(result.units.none { it.unit.rootName == NES("Inner") })
         assertEquals(1, result.units.size)
     }
 
@@ -69,13 +74,13 @@ class NestedClassMappingTest {
     fun `a nested data class keeps its case-class synthesis and gets its own companion`() {
         val left = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Left"),
+            simpleName = NES("Left"),
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
+            primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
         )
         val either = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Either"),
+            simpleName = NES("Either"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [left],
@@ -85,28 +90,28 @@ class NestedClassMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
-        val nestedLeft = unit.objectDef!!.nestedClasses.single { it.simpleName == Name("Left") }
+        val nestedLeft = unit.objectDef!!.nestedClasses.single { it.simpleName == NES("Left") }
         assertTrue(nestedLeft.isCase)
         assertTrue(nestedLeft.caseAccessors.isNotEmpty())
-        assertTrue(nestedLeft.methods.any { it.name == Name("copy") })
-        assertTrue(nestedLeft.methods.any { it.name == Name("productArity") })
+        assertTrue(nestedLeft.methods.any { it.name == NES("copy") })
+        assertTrue(nestedLeft.methods.any { it.name == NES("productArity") })
 
-        val nestedLeftCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == Name("Left") }
-        assertTrue(nestedLeftCompanion.methods.any { it.name == Name("apply") })
-        assertTrue(nestedLeftCompanion.methods.any { it.name == Name("unapply") })
+        val nestedLeftCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == NES("Left") }
+        assertTrue(nestedLeftCompanion.methods.any { it.name == NES("apply") })
+        assertTrue(nestedLeftCompanion.methods.any { it.name == NES("unapply") })
     }
 
     @Test
     fun `a non-generic nested data class companion carries the Mirror surface typed by the owner-qualified class`() {
         val left = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Left"),
+            simpleName = NES("Left"),
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
+            primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
         )
         val either = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Either"),
+            simpleName = NES("Either"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [left],
@@ -116,29 +121,29 @@ class NestedClassMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
-        val companion = unit.objectDef!!.nestedObjects.single { it.simpleName == Name("Left") }
+        val companion = unit.objectDef!!.nestedObjects.single { it.simpleName == NES("Left") }
         // The alias target must be owner-qualified, not a bare top-level `Left`, because the real class
         // is `Either$Left`.
         assertEquals(listOf(Scala3TypeRef.MIRROR_PRODUCT), companion.traitParents)
         assertEquals(
             listOf(
                 Scala3TypeAlias(
-                    Name("MirroredMonoType"),
-                    Scala3TypeRef(null, Name("Left"), owner = Scala3TypeRef(PKG, Name("Either"))),
+                    NES("MirroredMonoType"),
+                    Scala3TypeRef(null, NES("Left"), owner = Scala3TypeRef(PKG, NES("Either"))),
                 ),
             ),
             companion.typeAliases,
         )
-        assertTrue(companion.methods.any { it.name == Name("fromProduct") })
+        assertTrue(companion.methods.any { it.name == NES("fromProduct") })
     }
 
     @Test
     fun `a companion is still routed to objectDef itself, not nestedClasses`() {
         val companion =
-            KClassDecl(packageName = PKG, simpleName = Name("Companion"), shape = KObject(isCompanion = true))
+            KClassDecl(packageName = PKG, simpleName = NES("Companion"), shape = KObject(isCompanion = true))
         val widget = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Widget"),
+            simpleName = NES("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [companion],
@@ -148,22 +153,22 @@ class NestedClassMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
-        assertEquals(Name("Widget"), unit.objectDef!!.simpleName)
+        assertEquals(NES("Widget"), unit.objectDef!!.simpleName)
         // The companion's own members (none here) stay on objectDef itself; nestedClasses carries only the
         // member-less type handle that lets `Widget.Companion` resolve as a type.
         val handle = unit.objectDef!!.nestedClasses.single()
-        assertEquals(Name("Companion"), handle.simpleName)
+        assertEquals(NES("Companion"), handle.simpleName)
         assertTrue(handle.methods.isEmpty())
         assertTrue(handle.values.isEmpty())
     }
 
     @Test
     fun `a nested class reference maps to an owner-qualified ref`() {
-        val eitherLeft = KTypeRef(PKG, Name("Either.Left"))
-        val fn = KFunctionDecl(Name("thing"), eitherLeft)
+        val eitherLeft = KTypeRef(PKG, NES("Either.Left"))
+        val fn = KFunctionDecl(NES("thing"), eitherLeft)
         val decl = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Widget"),
+            simpleName = NES("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             functions = [fn],
@@ -176,12 +181,12 @@ class NestedClassMappingTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == Name("thing") }
+            .single { it.name == NES("thing") }
         val ref = method.returnType
-        assertEquals(Name("Left"), ref.simpleName)
+        assertEquals(NES("Left"), ref.simpleName)
         assertNull(ref.packageName)
         requireNotNull(ref.owner)
-        assertEquals(Name("Either"), ref.owner!!.simpleName)
+        assertEquals(NES("Either"), ref.owner!!.simpleName)
         assertEquals(PKG, ref.owner!!.packageName)
     }
 
@@ -189,24 +194,24 @@ class NestedClassMappingTest {
     fun `a sealed class with nested subclasses is now emitted SEALED with owner-qualified Child arguments`() {
         val left = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Left"),
+            simpleName = NES("Left"),
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
+            primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
         )
         val right = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Right"),
+            simpleName = NES("Right"),
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
+            primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
         )
         val either = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Either"),
+            simpleName = NES("Either"),
             shape = KPlainClass(
                 isSealed = true,
                 sealedSubclasses = [
-                    KSealedSubclass(KTypeRef(PKG, Name("Either.Left")), isTopLevel = false),
-                    KSealedSubclass(KTypeRef(PKG, Name("Either.Right")), isTopLevel = false),
+                    KSealedSubclass(KTypeRef(PKG, NES("Either.Left")), isTopLevel = false),
+                    KSealedSubclass(KTypeRef(PKG, NES("Either.Right")), isTopLevel = false),
                 ],
             ),
             isAbstract = true,
@@ -232,16 +237,16 @@ class NestedClassMappingTest {
     fun `a sealed class with no Kotlin companion still gets one synthesized to host its nested subclasses`() {
         val left = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Left"),
+            simpleName = NES("Left"),
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
+            primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
         )
         val outcome = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Outcome"),
+            simpleName = NES("Outcome"),
             shape = KPlainClass(
                 isSealed = true,
-                sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, Name("Outcome.Left")), isTopLevel = false)],
+                sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, NES("Outcome.Left")), isTopLevel = false)],
             ),
             isAbstract = true,
             nested = [left],
@@ -252,7 +257,7 @@ class NestedClassMappingTest {
 
         val unit = result.units.single().unit
         requireNotNull(unit.objectDef)
-        assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == Name("Left") })
+        assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == NES("Left") })
         assertTrue(unit.classDef!!.isSealed)
     }
 
@@ -263,23 +268,23 @@ class NestedClassMappingTest {
         val higherKindedBound =
             KTypeRef(
                 packageName = null,
-                simpleName = Name("F"),
+                simpleName = NES("F"),
                 typeArguments = [KTypeRef.ANY],
                 isTypeParameterRef = true,
             )
         val badLeft = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Left"),
+            simpleName = NES("Left"),
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.ANY)],
-            typeParameters = [KTypeParam(Name("A"), upperBounds = [higherKindedBound])],
+            primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.ANY)],
+            typeParameters = [KTypeParam(NES("A"), upperBounds = [higherKindedBound])],
         )
         val either = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Either"),
+            simpleName = NES("Either"),
             shape = KPlainClass(
                 isSealed = true,
-                sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, Name("Either.Left")), isTopLevel = false)],
+                sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, NES("Either.Left")), isTopLevel = false)],
             ),
             isAbstract = true,
             nested = [badLeft],
@@ -301,12 +306,12 @@ class NestedClassMappingTest {
     fun `a nested ENUM class is still refused with a registry diagnostic`() {
         val suit = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Suit"),
-            shape = KEnumClass(entries = [KEnumEntry(Name("HEARTS"))]),
+            simpleName = NES("Suit"),
+            shape = KEnumClass(entries = [KEnumEntry(NES("HEARTS"))]),
         )
         val card = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Card"),
+            simpleName = NES("Card"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [suit],
@@ -323,9 +328,9 @@ class NestedClassMappingTest {
                     .single()
                     .unit.objectDef!!
                     .nestedClasses
-                    .none { it.simpleName == Name("Suit") },
+                    .none { it.simpleName == NES("Suit") },
         )
         assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
-        assertNull(result.units.singleOrNull { it.unit.rootName == Name("Suit") })
+        assertNull(result.units.singleOrNull { it.unit.rootName == NES("Suit") })
     }
 }

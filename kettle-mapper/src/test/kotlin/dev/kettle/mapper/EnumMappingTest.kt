@@ -13,18 +13,18 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.TermOwnerArg
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private val PKG = Name("kettle.sample")
-private val colorRef = Scala3TypeRef(PKG, Name("Color"))
+private val PKG = NES("kettle.sample")
+private val colorRef = Scala3TypeRef(PKG, NES("Color"))
 
 class EnumMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
+        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
 
     private fun mapOne(vararg classes: KClassDecl): Scala3SourceUnit {
         val result = fileWith(*classes).mapped()
@@ -33,12 +33,16 @@ class EnumMappingTest {
     }
 
     private fun colorDecl(
-        entries: List<KEnumEntry> = [KEnumEntry(Name("RED")), KEnumEntry(Name("GREEN")), KEnumEntry(Name("BLUE"))],
+        entries: List<KEnumEntry> = [
+            KEnumEntry(
+                NES("RED"),
+            ), KEnumEntry(NES("GREEN")), KEnumEntry(NES("BLUE")),
+        ],
         primaryConstructorParams: List<KValueParam> = [],
         properties: List<KPropertyDecl> = [],
     ): KClassDecl = KClassDecl(
         packageName = PKG,
-        simpleName = Name("Color"),
+        simpleName = NES("Color"),
         shape = KEnumClass(entries = entries),
         primaryConstructorParams = primaryConstructorParams,
         properties = properties,
@@ -62,7 +66,7 @@ class EnumMappingTest {
         assertEquals(3, annotations.size)
         annotations.forEach { assertEquals(Scala3TypeRef.CHILD_ANNOTATION, it.type) }
         assertEquals(
-            listOf(Name("RED"), Name("GREEN"), Name("BLUE")),
+            listOf(NES("RED"), NES("GREEN"), NES("BLUE")),
             annotations.map { (it.argument as TermOwnerArg).name },
         )
     }
@@ -72,9 +76,9 @@ class EnumMappingTest {
         val unit = mapOne(colorDecl())
         assertEquals(
             listOf(
-                Scala3EnumCase(Name("RED"), 0, colorRef),
-                Scala3EnumCase(Name("GREEN"), 1, colorRef),
-                Scala3EnumCase(Name("BLUE"), 2, colorRef),
+                Scala3EnumCase(NES("RED"), 0, colorRef),
+                Scala3EnumCase(NES("GREEN"), 1, colorRef),
+                Scala3EnumCase(NES("BLUE"), 2, colorRef),
             ),
             unit.objectDef!!.enumCases,
         )
@@ -84,11 +88,19 @@ class EnumMappingTest {
     fun `enum companion carries values valueOf fromOrdinal ordinal scaffolding`() {
         val unit = mapOne(colorDecl())
         val methods = unit.objectDef!!.methods.associateBy { it.name }
-        assertTrue(methods.keys.containsAll([Name("values"), Name("valueOf"), Name("fromOrdinal"), Name("ordinal")]))
-        val values = methods.getValue(Name("values"))
+        assertTrue(
+            methods.keys.containsAll(
+                [
+                    NES(
+                        "values",
+                    ), NES("valueOf"), NES("fromOrdinal"), NES("ordinal"),
+                ],
+            ),
+        )
+        val values = methods.getValue(NES("values"))
         assertFalse(values.hasParamClause)
         assertEquals(Scala3TypeRef.array(colorRef), values.returnType)
-        val fromOrdinal = methods.getValue(Name("fromOrdinal"))
+        val fromOrdinal = methods.getValue(NES("fromOrdinal"))
         assertEquals(1, fromOrdinal.params.size)
         assertEquals(Scala3TypeRef.INT, fromOrdinal.params.single().type)
     }
@@ -98,26 +110,33 @@ class EnumMappingTest {
         val unit = mapOne(colorDecl())
         val objectDef = unit.objectDef!!
         assertTrue(objectDef.traitParents.contains(Scala3TypeRef.MIRROR_SUM))
-        assertTrue(objectDef.typeAliases.contains(Scala3TypeAlias(Name("MirroredMonoType"), colorRef)))
+        assertTrue(objectDef.typeAliases.contains(Scala3TypeAlias(NES("MirroredMonoType"), colorRef)))
     }
 
     @Test
     fun `enum with a constructor parameter maps ctorParams and properties, caseAccessors stay empty`() {
         val unit = mapOne(
             colorDecl(
-                primaryConstructorParams = [KValueParam(Name("rgb"), KTypeRef.INT)],
-                properties = [KPropertyDecl(Name("rgb"), KTypeRef.INT)],
+                primaryConstructorParams = [KValueParam(NES("rgb"), KTypeRef.INT)],
+                properties = [KPropertyDecl(NES("rgb"), KTypeRef.INT)],
             ),
         )
         val classDef = unit.classDef!!
         assertEquals(listOf("rgb"), classDef.ctorParams.map { it.name.toString() })
-        assertTrue(classDef.values.any { it.name == Name("rgb") })
+        assertTrue(classDef.values.any { it.name == NES("rgb") })
         assertTrue(classDef.caseAccessors.isEmpty())
     }
 
     @Test
     fun `enum entry with a body override still becomes one enum case and reports a diagnostic`() {
-        val decl = colorDecl(entries = [KEnumEntry(Name("RED")), KEnumEntry(Name("GREEN"), hasBodyOverride = true)])
+        val decl =
+            colorDecl(
+                entries = [
+                    KEnumEntry(
+                        NES("RED"),
+                    ), KEnumEntry(NES("GREEN"), hasBodyOverride = true),
+                ],
+            )
         val result = fileWith(decl).mapped()
         val unit = result.units.single().unit
         assertEquals(2, unit.objectDef!!.enumCases.size)
@@ -143,8 +162,8 @@ class EnumMappingTest {
         // 08-06 made an ordinary applied type (List<Int>) representable, and 08-07 made an ORDINARY dotted
         // nested-class reference representable too -- use a nested reference with a non-identifier path
         // segment instead, still genuinely unrepresentable in v1.
-        val nestedType = KTypeRef(PKG, Name("Outer.9Inner"))
-        val decl = colorDecl(primaryConstructorParams = [KValueParam(Name("things"), nestedType)])
+        val nestedType = KTypeRef(PKG, NES("Outer.9Inner"))
+        val decl = colorDecl(primaryConstructorParams = [KValueParam(NES("things"), nestedType)])
         val result = fileWith(decl).mapped()
         assertTrue(result.units.isEmpty())
         assertEquals(1, result.diagnostics.size)

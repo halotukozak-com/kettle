@@ -9,7 +9,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -73,12 +73,12 @@ class ValueClassGroundTruthTest {
     @Test
     fun `the derived construction path's own forwarder descriptor matches box-impl's real, measured shape`() {
         val meters = KClassDecl(
-            packageName = Name("vc"),
-            simpleName = Name("Meters"),
+            packageName = NES("vc"),
+            simpleName = NES("Meters"),
             shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = [KValueParam(Name("v"), KTypeRef.DOUBLE)],
+            primaryConstructorParams = [KValueParam(NES("v"), KTypeRef.DOUBLE)],
         )
-        val unit = KModule([KFileDecl(Name("vc"), Name("Meters.kt"), classes = [meters])])
+        val unit = KModule([KFileDecl(NES("vc"), NES("Meters.kt"), classes = [meters])])
             .mapped()
             .units
             .single()

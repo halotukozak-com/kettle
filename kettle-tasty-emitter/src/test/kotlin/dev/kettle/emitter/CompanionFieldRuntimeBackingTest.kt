@@ -7,13 +7,13 @@ import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import dev.kettle.emitter.ClassVisitor
 import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
 import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
 import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
@@ -31,10 +31,10 @@ class CompanionFieldRuntimeBackingTest {
     private val signalDescriptor = "L$signalInternalName;"
 
     private val forwarder = RuntimeBackingSpec.FieldForwarder(
-        name = Name("READY"),
-        descriptor = Name("()Lkettle/companion/Signal;"),
-        fieldOwnerInternalName = Name(signalInternalName),
-        fieldName = Name("READY"),
+        name = NES("READY"),
+        descriptor = NES("()Lkettle/companion/Signal;"),
+        fieldOwnerInternalName = NES(signalInternalName),
+        fieldName = NES("READY"),
     )
 
     /** `kettle/companion/Signal`: declares one field, shape controlled by the arguments below. */
@@ -46,11 +46,11 @@ class CompanionFieldRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.SUPER,
-            Name(signalInternalName),
-            superName = Name("java/lang/Object"),
+            NES(signalInternalName),
+            superName = NES("java/lang/Object"),
         )
         val access = AccessFlag.PUBLIC or AccessFlag.FINAL or (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
-        visitField(access, Name(fieldName), Name(fieldDescriptor))
+        visitField(access, NES(fieldName), NES(fieldDescriptor))
         visitEnd()
         toByteArray()
     }
@@ -59,7 +59,7 @@ class CompanionFieldRuntimeBackingTest {
     private class Recorder : MethodVisitor(APIVersion.ASM9) {
         val insns = mutableListOf<String>()
 
-        override fun visitFieldInsn(opcode: Opcode, owner: Name, name: Name, descriptor: Name) {
+        override fun visitFieldInsn(opcode: Opcode, owner: NonEmptyString, name: NonEmptyString, descriptor: NonEmptyString) {
             insns += "${opcodeName(opcode)} $owner.$name $descriptor"
         }
 
@@ -86,7 +86,7 @@ class CompanionFieldRuntimeBackingTest {
         var found = false
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
-                override fun visitMethod(access: AccessFlag, mName: Name, mDescriptor: Name, signature: String?, exceptions: List<Name>): MethodVisitor? {
+                override fun visitMethod(access: AccessFlag, mName: NonEmptyString, mDescriptor: NonEmptyString, signature: String?, exceptions: List<NonEmptyString>): MethodVisitor? {
                     if (mName.toString() == name && mDescriptor.toString() == descriptor) found = true
                     return null
                 }
@@ -155,9 +155,9 @@ class CompanionFieldRuntimeBackingTest {
     @Test
     fun `ModuleFacadeRuntimeBacking really emits a field-backed forwarder with no skips`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = Name(signalInternalName),
-            moduleInternalName = Name($$"kettle/companion/Signal$Companion$"),
-            simpleName = Name("Signal"),
+            rootInternalName = NES(signalInternalName),
+            moduleInternalName = NES($$"kettle/companion/Signal$Companion$"),
+            simpleName = NES("Signal"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -166,7 +166,7 @@ class CompanionFieldRuntimeBackingTest {
         )
         val hostBytes = signalHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == Name(signalInternalName)) {
+            ifOrNull(host == NES(signalInternalName)) {
                 hostBytes
             }
         }

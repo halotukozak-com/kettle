@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Proves the TASTY shape `Scala3TreePickler.defDef()` emits for extension functions — through a REAL scalac,
@@ -211,62 +211,62 @@ class ExtensionShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
-        val BOX = Scala3TypeRef(PKG, Name("Box"))
-        val MONEY = Scala3TypeRef(PKG, Name("Money"))
+        val BOX = Scala3TypeRef(PKG, NES("Box"))
+        val MONEY = Scala3TypeRef(PKG, NES("Money"))
 
         // ---- receiver types (no members needed — bodies are emitted separately) ----------------------------
 
-        val BOX_CLASS = Scala3ClassDef(packageName = PKG, simpleName = Name("Box"), classParent = Scala3TypeRef.OBJECT)
-        val BOX_UNIT = Scala3SourceUnit(PKG, Name("Box"), classDef = BOX_CLASS)
+        val BOX_CLASS = Scala3ClassDef(packageName = PKG, simpleName = NES("Box"), classParent = Scala3TypeRef.OBJECT)
+        val BOX_UNIT = Scala3SourceUnit(PKG, NES("Box"), classDef = BOX_CLASS)
 
-        val MONEY_CLASS = Scala3ClassDef(packageName = PKG, simpleName = Name("Money"), classParent = Scala3TypeRef.OBJECT)
-        val MONEY_UNIT = Scala3SourceUnit(PKG, Name("Money"), classDef = MONEY_CLASS)
+        val MONEY_CLASS = Scala3ClassDef(packageName = PKG, simpleName = NES("Money"), classParent = Scala3TypeRef.OBJECT)
+        val MONEY_UNIT = Scala3SourceUnit(PKG, NES("Money"), classDef = MONEY_CLASS)
 
         // ---- BoxExt: the extension methods this plan proves resolve via dot-syntax --------------
 
         val EXT_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("BoxExt"),
+            simpleName = NES("BoxExt"),
             methods = [
-                Scala3DefDef(Name("double"), Scala3TypeRef.INT, receiverParam = Scala3Param(Name("self"), BOX)),
+                Scala3DefDef(NES("double"), Scala3TypeRef.INT, receiverParam = Scala3Param(NES("self"), BOX)),
                 Scala3DefDef(
-                    Name("plus"),
+                    NES("plus"),
                     Scala3TypeRef.INT,
-                    receiverParam = Scala3Param(Name("self"), BOX),
-                    params = [Scala3Param(Name("n"), Scala3TypeRef.INT)],
+                    receiverParam = Scala3Param(NES("self"), BOX),
+                    params = [Scala3Param(NES("n"), Scala3TypeRef.INT)],
                 ),
-                Scala3DefDef(Name("describe"), Scala3TypeRef.STRING, receiverParam = Scala3Param(Name("self"), BOX)),
+                Scala3DefDef(NES("describe"), Scala3TypeRef.STRING, receiverParam = Scala3Param(NES("self"), BOX)),
             ],
         )
-        val EXT_UNIT = Scala3SourceUnit(PKG, Name("BoxExt"), objectDef = EXT_OBJECT)
+        val EXT_UNIT = Scala3SourceUnit(PKG, NES("BoxExt"), objectDef = EXT_OBJECT)
 
         // ---- MoneyExt: the same method NAME ("describe") on a DIFFERENT receiver type -----------
 
         val MONEY_EXT_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("MoneyExt"),
+            simpleName = NES("MoneyExt"),
             methods = [
-                Scala3DefDef(Name("describe"), Scala3TypeRef.STRING, receiverParam = Scala3Param(Name("self"), MONEY)),
+                Scala3DefDef(NES("describe"), Scala3TypeRef.STRING, receiverParam = Scala3Param(NES("self"), MONEY)),
             ],
         )
-        val MONEY_EXT_UNIT = Scala3SourceUnit(PKG, Name("MoneyExt"), objectDef = MONEY_EXT_OBJECT)
+        val MONEY_EXT_UNIT = Scala3SourceUnit(PKG, NES("MoneyExt"), objectDef = MONEY_EXT_OBJECT)
 
         // ---- BoxPlain: the NEGATIVE CONTROL — same receiver-as-first-parameter shape, but no ----
         // ---- receiverParam and therefore no EXTENSION byte ---------------------------------------
 
         val PLAIN_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("BoxPlain"),
+            simpleName = NES("BoxPlain"),
             methods = [
                 Scala3DefDef(
-                    Name("doubled"),
+                    NES("doubled"),
                     Scala3TypeRef.INT,
-                    params = [Scala3Param(Name("self"), BOX)],
+                    params = [Scala3Param(NES("self"), BOX)],
                 ),
             ],
         )
-        val PLAIN_UNIT = Scala3SourceUnit(PKG, Name("BoxPlain"), objectDef = PLAIN_OBJECT)
+        val PLAIN_UNIT = Scala3SourceUnit(PKG, NES("BoxPlain"), objectDef = PLAIN_OBJECT)
     }
 }

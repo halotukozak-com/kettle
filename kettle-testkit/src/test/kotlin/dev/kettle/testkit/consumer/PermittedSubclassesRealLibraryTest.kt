@@ -38,9 +38,10 @@ class PermittedSubclassesRealLibraryTest {
     }
 
     private fun majorVersionOf(jar: Path, internalName: String): Int? = ZipFile(jar.toFile()).use { zip ->
-        val entry = zip.getEntry("$internalName.class") ?: return@use null
-        val bytes = zip.getInputStream(entry).use { it.readBytes() }
-        ClassReader(bytes).readShort(6).toInt() and 0xFFFF
+        zip.getEntry("$internalName.class")?.let { entry ->
+            val bytes = zip.getInputStream(entry).use { it.readBytes() }
+            ClassReader(bytes).readShort(6).toInt() and 0xFFFF
+        }
     }
 
     private fun resolveFiles(property: String): List<Path> = (
@@ -51,13 +52,13 @@ class PermittedSubclassesRealLibraryTest {
     private data class LibraryProbe(
         val label: String,
         val libJar: Path,
-        val classpath: List<Path>
+        val classpath: List<Path>,
     )
 
     private fun probeFor(
         property: String,
         label: String,
-        mainJarPrefix: String
+        mainJarPrefix: String,
     ): LibraryProbe? {
         val files = resolveFiles(property)
         if (files.isEmpty()) return null

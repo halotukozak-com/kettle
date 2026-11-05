@@ -24,7 +24,8 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassRoot
 import dev.kettle.util.BreakContext
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.assume
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
@@ -34,7 +35,7 @@ import dev.kettle.util.toNonEmpty
 
 context(mapper: KotlinToScala3Mapper)
 internal fun KClassDecl.mapClassDef(
-    pkg: Name?,
+    pkg: NonEmptyString?,
     childIsEmittable: (KSealedSubclass) -> Boolean = { it.isTopLevel },
     nested: Boolean = false,
 ): Scala3ClassDef? = nullable {
@@ -92,12 +93,11 @@ internal fun KClassDecl.mapClassDef(
         // constructor parameters rather than relabelling Kotlin's own componentN/copy/equals/hashCode —
         // the two languages' shapes are different protocols, not
         // different spellings.
-        val finalTraitParents =
-            if (isData) {
-                listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE) + parents.traitParents
-            } else {
-                parents.traitParents
-            }
+        val finalTraitParents = if (isData) {
+            listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE) + parents.traitParents
+        } else {
+            parents.traitParents
+        }
         if (isData) {
             methods += CaseClassSynthesis.classMembers(
                 selfType,
@@ -156,7 +156,7 @@ internal fun KClassDecl.mapClassDef(
 // parameter, public box-impl/unbox-impl/constructor-impl) is already fully derivable.
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 private fun KClassDecl.validateValueClassShape() {
-    if (isValueClass && typeParameters.isNotEmpty() && fullName != Name("kotlin.Result")) {
+    if (isValueClass && typeParameters.isNotEmpty() && fullName != NES("kotlin.Result")) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.VALUE_CLASS,
             "class",
@@ -194,7 +194,7 @@ private fun KClassDecl.mapParentsAndInterfaces(isTrait: Boolean): ClassParents {
     // java.lang.Object explicit in ITS OWN parents list too, not only when it has no interface parent
     // at all -- omitting it produced "bad parents" from dotc's Erasure phase for `trait Round : Shape`.
     // The no-interface case already carried this; unify both under one rule.
-    val traitParents = if (isTrait) listOf(Scala3TypeRef.OBJECT) + mappedInterfaces else mappedInterfaces
+    val traitParents = if (isTrait) [Scala3TypeRef.OBJECT] + mappedInterfaces else mappedInterfaces
 
     return ClassParents(classParent, traitParents)
 }
@@ -202,6 +202,7 @@ private fun KClassDecl.mapParentsAndInterfaces(isTrait: Boolean): ClassParents {
 private data class CtorParams(val mapped: List<Scala3Param>, val anyErased: Boolean)
 
 // A value class's own ctor param stays unerased: mapValueClassCompanion derives box-impl's root type from it.
+
 /** Maps the primary-constructor parameters, erasing value-class-typed ones unless this class is itself one. */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 private fun KClassDecl.mapCtorParams(): CtorParams {
@@ -231,7 +232,10 @@ private fun KClassDecl.mapCtorParams(): CtorParams {
 // is safer than risking the same crash for a nested class with a defaulted primary-constructor
 // parameter. A documented limitation, not a regression: nested classes never had this before either.
 context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
-private fun KClassDecl.synthesizeCtorDefaultOverloads(mappedCtorParams: List<Scala3Param>, nested: Boolean): List<Scala3DefDef> {
+private fun KClassDecl.synthesizeCtorDefaultOverloads(
+    mappedCtorParams: List<Scala3Param>,
+    nested: Boolean,
+): List<Scala3DefDef> {
     val ctorOverloads = mutableListOf<Scala3DefDef>()
     if (!nested && primaryConstructorParams.any { it.hasDefault }) {
         val trailingDefaultRun = primaryConstructorParams.asReversed().takeWhile { it.hasDefault }.size

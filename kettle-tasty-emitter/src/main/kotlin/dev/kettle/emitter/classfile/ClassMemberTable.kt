@@ -1,15 +1,10 @@
 package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.ClassReader
-import dev.kettle.emitter.ClassVisitor
-import dev.kettle.emitter.FieldVisitor
 import dev.kettle.emitter.MethodVisitor
 import dev.kettle.emitter.Opcode
-import dev.kettle.emitter.ParsingOptions
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_CODE
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_FRAMES
-import dev.kettle.emitter.ParsingOptions.Companion.SKIP_DEBUG
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.removeSuffix
 
 
@@ -24,20 +19,20 @@ import dev.kettle.util.removeSuffix
  */
 internal class ClassMemberTable(
     /** `name + descriptor` -> declared ACC_STATIC. */
-    val methods: Map<Name, Boolean>,
+    val methods: Map<NonEmptyString, Boolean>,
     /** Non-static field name -> descriptor. */
-    val instanceFields: Map<Name, Name>,
+    val instanceFields: Map<NonEmptyString, NonEmptyString>,
     /** `name + descriptor` of every method declared ACC_FINAL, neither ACC_STATIC nor ACC_PRIVATE -- the
      *  ones a subclass is forbidden to re-declare. */
-    val finalInstanceMethods: Set<Name> = [],
+    val finalInstanceMethods: Set<NonEmptyString> = [],
 ) {
     /** Real names of methods declared as `<hostName>-<suffix><descriptor>` with the given staticness --
      *  a kotlinc name-mangle keyed off an erased value-class parameter, receiver, or property type. */
     fun mangledCandidates(
-        hostName: Name,
-        descriptor: Name,
+        hostName: NonEmptyString,
+        descriptor: NonEmptyString,
         static: Boolean,
-    ): List<Name> = methods.entries
+    ): List<NonEmptyString> = methods.entries
         .asSequence()
         .filter { [key, isStatic] -> isStatic == static && key.startsWith("$hostName-") && key.endsWith(descriptor) }
         .map { it.key.removeSuffix(descriptor) }
@@ -45,17 +40,17 @@ internal class ClassMemberTable(
 
     companion {
         fun read(classBytes: ByteArray): ClassMemberTable {
-            val methods = mutableMapOf<Name, Boolean>()
-            val instanceFields = mutableMapOf<Name, Name>()
-            val finalInstanceMethods = mutableSetOf<Name>()
+            val methods = mutableMapOf<NonEmptyString, Boolean>()
+            val instanceFields = mutableMapOf<NonEmptyString, NonEmptyString>()
+            val finalInstanceMethods = mutableSetOf<NonEmptyString>()
             ClassReader(classBytes).visit(
                 onField = { access, name, descriptor ->
                     if (!access.isStatic) instanceFields[name] = descriptor
                 },
                 onMethod = { access, name, descriptor ->
-                    methods[Name("$name$descriptor")] = access.isStatic
+                    methods[NES("$name$descriptor")] = access.isStatic
                     if (access.isFinal && !access.isStatic && !access.isPrivate) {
-                        finalInstanceMethods += Name("$name$descriptor")
+                        finalInstanceMethods += NES("$name$descriptor")
                     }
                 },
             )
@@ -72,10 +67,10 @@ internal class ClassMemberTable(
  * legitimately missing value, hence the loud [requireNotNull] rather than a graceful skip.
  */
 internal fun MethodVisitor.visitCompanionFieldGetStatic(
-    name: Name,
-    companionOuterInternalName: Name?,
-    companionFieldName: Name?,
-    descriptor: Name,
+    name: NonEmptyString,
+    companionOuterInternalName: NonEmptyString?,
+    companionFieldName: NonEmptyString?,
+    descriptor: NonEmptyString,
 ) = visitFieldInsn(
     Opcode.GETSTATIC,
     requireNotNull(companionOuterInternalName) {

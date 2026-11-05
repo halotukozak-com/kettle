@@ -9,7 +9,7 @@ import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KTypeRef.STRING
 import dev.kettle.model.scala3.Scala3SourceUnit
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -21,18 +21,18 @@ import org.junit.jupiter.api.Test
  * cannot get that bridge, or must not, keeps the alias.
  */
 class AbstractPropertyTargetNameTest {
-    private val pkg = Name("com.x")
+    private val pkg = NES("com.x")
 
     private fun abstractProp(name: String, isOverride: Boolean = false) = KPropertyDecl(
-        Name(name),
+        NES(name),
         STRING,
         isAbstract = true,
-        jvmGetterName = Name("get" + name.replaceFirstChar { it.uppercase() }),
+        jvmGetterName = NES("get" + name.replaceFirstChar { it.uppercase() }),
         isOverride = isOverride,
     )
 
     private fun mapOne(decl: KClassDecl): Scala3SourceUnit {
-        val result = KModule([KFileDecl(pkg, Name("Fixture.kt"), classes = [decl])]).mapped()
+        val result = KModule([KFileDecl(pkg, NES("Fixture.kt"), classes = [decl])]).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         return result.units.single().unit
     }
@@ -43,7 +43,7 @@ class AbstractPropertyTargetNameTest {
         nested: List<KClassDecl> = [],
     ) = KClassDecl(
         packageName = pkg,
-        simpleName = Name(name),
+        simpleName = NES(name),
         shape = KPlainClass(),
         isAbstract = true,
         superClass = KTypeRef.ANY,
@@ -67,7 +67,7 @@ class AbstractPropertyTargetNameTest {
     fun `an abstract override of a top-level class keeps its targetName`() {
         val unit = mapOne(abstractClass("AbstractList", abstractProp("size", isOverride = true)))
         assertEquals(
-            Name("getSize"),
+            NES("getSize"),
             unit.classDef!!
                 .values
                 .single()
@@ -79,13 +79,13 @@ class AbstractPropertyTargetNameTest {
     fun `an interface's abstract property keeps its targetName`() {
         val decl = KClassDecl(
             packageName = pkg,
-            simpleName = Name("Continuation"),
+            simpleName = NES("Continuation"),
             shape = KInterface(),
             isAbstract = true,
-            properties = listOf(abstractProp("context")),
+            properties = [abstractProp("context")],
         )
         assertEquals(
-            Name("getContext"),
+            NES("getContext"),
             mapOne(decl)
                 .classDef!!
                 .values
@@ -100,7 +100,7 @@ class AbstractPropertyTargetNameTest {
         val unit = mapOne(
             KClassDecl(
                 packageName = pkg,
-                simpleName = Name("Outer"),
+                simpleName = NES("Outer"),
                 shape = KPlainClass(),
                 superClass = KTypeRef.ANY,
                 nested = [inner],
@@ -108,8 +108,8 @@ class AbstractPropertyTargetNameTest {
         )
         val nestedValues = unit.objectDef!!
             .nestedClasses
-            .single { it.simpleName == Name("Inner") }
+            .single { it.simpleName == NES("Inner") }
             .values
-        assertEquals(Name("getLabel"), nestedValues.single().targetName)
+        assertEquals(NES("getLabel"), nestedValues.single().targetName)
     }
 }

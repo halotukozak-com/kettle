@@ -3,7 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.metadata.MetadataExtractionResult
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.testkit.ConsumerJarOracle
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import dev.kettle.util.catchToNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -433,11 +433,14 @@ class MultiFileClassGroundTruthTest {
         // MultiFileClassPart branch now groups by facadeClassName ("kettle/core/Utils" -> "Utils.kt"), so
         // both parts merge into ONE KFileDecl named "Utils.kt" (see MetadataModuleExtractor.kt's `groupKey`).
         assertTrue(
-            fixture.module.files.none { it.fileName == Name("UtilsA.kt") || it.fileName == Name("UtilsB.kt") },
+            fixture.module.files.none {
+                it.fileName == NES("UtilsA.kt") ||
+                    it.fileName == NES("UtilsB.kt")
+            },
             "POST-FIX: expected NO separate UtilsA.kt/UtilsB.kt KFileDecls after the merge, found: " +
                 fixture.module.files.map { it.fileName },
         )
-        val mergedUtils = fixture.module.files.singleOrNull { it.fileName == Name("Utils.kt") }
+        val mergedUtils = fixture.module.files.singleOrNull { it.fileName == NES("Utils.kt") }
             ?: error(
                 "POST-FIX: expected ONE merged Utils.kt KFileDecl, found: ${
                     fixture.module.files.map {
@@ -446,7 +449,7 @@ class MultiFileClassGroundTruthTest {
                 }",
             )
         assertEquals(
-            "kettle/core/Utils",
+            NES("kettle/core/Utils"),
             mergedUtils.jvmFacadeInternalName,
             "POST-FIX: merged Utils.kt's jvmFacadeInternalName",
         )

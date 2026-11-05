@@ -3,7 +3,7 @@ package dev.kettle.metadata
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -52,25 +52,28 @@ class MetadataMemberExtractionTest {
 
     @Test
     fun `Point sum extracts with an empty parameter list, kotlin Int return, PUBLIC, not abstract`() {
-        val point = index.kmClassOf(Name("kettle/core/Point"))!!
+        val point = index.kmClassOf(NES("kettle/core/Point"))!!
         val sum = point.functions.single { it.name == "sum" }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             extractor.extractFunction(sum, "kettle/core/Point")
         }!!
 
-        assertEquals(Name("sum"), decl.name)
-        assertEquals(KTypeRef(packageName = Name("kotlin"), simpleName = Name("Int")), decl.returnType)
+        assertEquals(NES("sum"), decl.name)
+        assertEquals(
+            KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int")),
+            decl.returnType,
+        )
         assertTrue(decl.valueParameters.isEmpty())
-        assertEquals("kettle/core/Point", decl.jvmOwnerInternalName)
+        assertEquals(NES("kettle/core/Point"), decl.jvmOwnerInternalName)
         assertEquals(KVisibility.PUBLIC, decl.visibility)
         assertFalse(decl.isAbstract)
     }
 
     @Test
     fun `Greeter greet is abstract, EnglishGreeter greet is not`() {
-        val greeter = index.kmClassOf(Name("kettle/core/Greeter"))!!
-        val englishGreeter = index.kmClassOf(Name("kettle/core/EnglishGreeter"))!!
+        val greeter = index.kmClassOf(NES("kettle/core/Greeter"))!!
+        val englishGreeter = index.kmClassOf(NES("kettle/core/EnglishGreeter"))!!
         val greeterGreet = greeter.functions.single { it.name == "greet" }
         val englishGreet = englishGreeter.functions.single { it.name == "greet" }
 
@@ -87,7 +90,7 @@ class MetadataMemberExtractionTest {
 
     @Test
     fun `Sink accept has one value parameter named value typed as the class-level type parameter T`() {
-        val sink = index.kmClassOf(Name("kettle/core/Sink"))!!
+        val sink = index.kmClassOf(NES("kettle/core/Sink"))!!
         val classScope = TypeParameterScope.EMPTY.push(sink.typeParameters)
         val accept = sink.functions.single { it.name == "accept" }
 
@@ -96,27 +99,27 @@ class MetadataMemberExtractionTest {
         }!!
 
         assertEquals(1, decl.valueParameters.size)
-        assertEquals(Name("value"), decl.valueParameters.single().name)
-        assertEquals(KTypeRef.typeParameter(Name("T")), decl.valueParameters.single().type)
+        assertEquals(NES("value"), decl.valueParameters.single().name)
+        assertEquals(KTypeRef.typeParameter(NES("T")), decl.valueParameters.single().type)
     }
 
     @Test
     fun `Point x extracts as an immutable kotlin Int property, Registry size confirms isVar false too`() {
-        val point = index.kmClassOf(Name("kettle/core/Point"))!!
+        val point = index.kmClassOf(NES("kettle/core/Point"))!!
         val x = point.properties.single { it.name == "x" }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             extractor.extractProperty(x, "kettle/core/Point")
         }!!
 
-        assertEquals(Name("x"), decl.name)
-        assertEquals(KTypeRef(packageName = Name("kotlin"), simpleName = Name("Int")), decl.type)
+        assertEquals(NES("x"), decl.name)
+        assertEquals(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int")), decl.type)
         assertFalse(decl.isMutable)
-        assertEquals("kettle/core/Point", decl.jvmOwnerInternalName)
+        assertEquals(NES("kettle/core/Point"), decl.jvmOwnerInternalName)
 
         // Registry.size is also a `val` (KmProperty.isVar == false) — the mutable (`var`) case is not in
         // this fixture set; it is covered by the differential test's IR-oracle comparison instead.
-        val registry = index.kmClassOf(Name("kettle/core/Registry"))!!
+        val registry = index.kmClassOf(NES("kettle/core/Registry"))!!
         val size = registry.properties.single { it.name == "size" }
         val sizeDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             extractor.extractProperty(size, "kettle/core/Registry")
@@ -151,15 +154,15 @@ class MetadataMemberExtractionTest {
     fun `location is the caller-supplied SourceFile-backed value, line 0`() {
         val node = MetadataReader.classNodeOf(coreEntry("kettle/core/Point.class"))
         val fileName = AsmClassFacts.sourceFileOf(node)
-        val location = KSourceLocation(Name(fileName), 0)
-        val point = index.kmClassOf(Name("kettle/core/Point"))!!
+        val location = KSourceLocation(NES(fileName), 0)
+        val point = index.kmClassOf(NES("kettle/core/Point"))!!
         val sum = point.functions.single { it.name == "sum" }
 
         val decl = context(location, TypeParameterScope.EMPTY) {
             extractor.extractFunction(sum, "kettle/core/Point")
         }!!
 
-        assertEquals(Name("Shapes.kt"), decl.location.fileName)
+        assertEquals(NES("Shapes.kt"), decl.location.fileName)
         assertEquals(0, decl.location.line)
     }
 
@@ -178,7 +181,10 @@ class MetadataMemberExtractionTest {
             types.run { param.toKotlin() }
         }
 
-        assertEquals(KTypeRef(packageName = Name("kotlin"), simpleName = Name("String")), mapped.varargElementType)
+        assertEquals(
+            KTypeRef(packageName = NES("kotlin"), simpleName = NES("String")),
+            mapped.varargElementType,
+        )
     }
 
     @Test
@@ -195,7 +201,7 @@ class MetadataMemberExtractionTest {
     @Test
     fun `a real DELEGATION forwarder function is kept as a declared member, with no box flag on an unboxed descriptor`() {
         val h = ReachHarness()
-        val cachingRepo = h.index.kmClassOf(Name("kettle/reach/CachingRepo"))!!
+        val cachingRepo = h.index.kmClassOf(NES("kettle/reach/CachingRepo"))!!
         val get = cachingRepo.functions.single { it.name == "get" }
         assertEquals(
             MemberKind.DELEGATION,
@@ -207,7 +213,7 @@ class MetadataMemberExtractionTest {
             h.extractor.extractFunction(get, "kettle/reach/CachingRepo")
         }
 
-        assertEquals(Name("get"), decl?.name)
+        assertEquals(NES("get"), decl?.name)
         assertTrue(
             h.diagnostics.all.isEmpty(),
             "expected no diagnostic for a kept DELEGATION function; got: ${h.diagnostics.all}",
@@ -221,7 +227,7 @@ class MetadataMemberExtractionTest {
     @Test
     fun `a real DELEGATION function with a boxed descriptor return is flagged on its own box`() {
         val h = ReachHarness()
-        val intRepo = h.index.kmClassOf(Name("kettle/reach/IntRepo"))!!
+        val intRepo = h.index.kmClassOf(NES("kettle/reach/IntRepo"))!!
         val of = intRepo.functions.single { it.name == "of" }
         assertEquals(MemberKind.DELEGATION, of.kind)
         assertEquals(
@@ -256,13 +262,13 @@ class MetadataMemberExtractionTest {
             h.extractor.extractProperty(uses, "kettle/deleg/LoudGreeter")
         }
 
-        assertEquals(Name("uses"), decl?.name)
+        assertEquals(NES("uses"), decl?.name)
         assertTrue(
             decl?.isOverride == true,
             "a DELEGATION property forwarder overrides the interface member it forwards -- expected isOverride",
         )
         assertTrue(decl?.isMutable == true)
-        assertEquals(Name("getUses"), decl?.jvmGetterName)
+        assertEquals(NES("getUses"), decl?.jvmGetterName)
         assertFalse(
             decl!!.type.overridesPrimitiveGenericSupertypeMember,
             "getUses()I returns unboxed I -- expected no box flag",
@@ -283,7 +289,7 @@ class MetadataMemberExtractionTest {
             h.extractor.extractProperty(v, "kettle/deleg/IntBox")
         }
 
-        assertEquals(Name("v"), decl?.name)
+        assertEquals(NES("v"), decl?.name)
         assertTrue(decl?.isOverride == true)
         assertTrue(
             decl?.type?.overridesPrimitiveGenericSupertypeMember == true,
@@ -304,7 +310,7 @@ class MetadataMemberExtractionTest {
             h.extractor.extractFunction(f, "kettle/deleg/Whatever")
         }
 
-        assertEquals(Name("f"), decl?.name)
+        assertEquals(NES("f"), decl?.name)
         assertFalse(
             decl!!.returnType.overridesPrimitiveGenericSupertypeMember,
             "the declared return is kotlin/Int but the real descriptor boxes Long, not Int -- a box of a " +

@@ -9,12 +9,12 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3OperatorAlias
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private val PKG = Name("kettle.sample")
+private val PKG = NES("kettle.sample")
 
 /**
  * Coverage at the MAPPER level ONLY: hand-built [KModule] fixtures run straight through
@@ -26,13 +26,14 @@ class OperatorAliasMappingTest {
     @Test
     fun `an operator plus function gets an extra plus alias forwarding to the real method`() {
         val plus = KFunctionDecl(
-            Name("plus"),
+            NES("plus"),
             KTypeRef.INT,
-            valueParameters = [KValueParam(Name("other"), KTypeRef.INT)],
+            valueParameters = [KValueParam(NES("other"), KTypeRef.INT)],
             isOperator = true,
         )
-        val holder = KClassDecl(packageName = PKG, simpleName = Name("Vec"), shape = KPlainClass(), functions = [plus])
-        val file = KFileDecl(PKG, Name("Vec.kt"), classes = [holder])
+        val holder =
+            KClassDecl(packageName = PKG, simpleName = NES("Vec"), shape = KPlainClass(), functions = [plus])
+        val file = KFileDecl(PKG, NES("Vec.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -41,10 +42,10 @@ class OperatorAliasMappingTest {
             .unit.classDef!!
             .methods
         assertEquals(listOf("plus", "+"), methods.map { it.name.toString() })
-        val alias = methods.single { it.name == Name("+") }
-        assertEquals(Name("plus"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
+        val alias = methods.single { it.name == NES("+") }
+        assertEquals(NES("plus"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
         assertEquals(listOf("other"), alias.params.map { it.name.toString() })
-        assertEquals(methods.single { it.name == Name("plus") }.returnType, alias.returnType)
+        assertEquals(methods.single { it.name == NES("plus") }.returnType, alias.returnType)
         assertTrue(alias.hasParamClause, "a binary/infix alias keeps its ordinary () parameter clause")
     }
 
@@ -53,10 +54,15 @@ class OperatorAliasMappingTest {
         // Ground-truth measured (real scalac 3.x, OperatorOverloadAcceptanceTest): a paramful nullary
         // `unary_-` rejects bare prefix syntax (`-v`), forcing an explicit `v.unary_-()` call instead --
         // Scala 3's prefix-unary convention requires NO parameter clause at all, unlike every other alias.
-        val unaryMinus = KFunctionDecl(Name("unaryMinus"), KTypeRef.INT, isOperator = true)
+        val unaryMinus = KFunctionDecl(NES("unaryMinus"), KTypeRef.INT, isOperator = true)
         val holder =
-            KClassDecl(packageName = PKG, simpleName = Name("Vec"), shape = KPlainClass(), functions = [unaryMinus])
-        val file = KFileDecl(PKG, Name("Vec.kt"), classes = [holder])
+            KClassDecl(
+                packageName = PKG,
+                simpleName = NES("Vec"),
+                shape = KPlainClass(),
+                functions = [unaryMinus],
+            )
+        val file = KFileDecl(PKG, NES("Vec.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -65,9 +71,9 @@ class OperatorAliasMappingTest {
             .unit.classDef!!
             .methods
         assertEquals(listOf("unaryMinus", "unary_-"), methods.map { it.name.toString() })
-        val alias = methods.single { it.name == Name("unary_-") }
+        val alias = methods.single { it.name == NES("unary_-") }
         assertTrue(!alias.hasParamClause, "a prefix-unary alias must carry NO parameter clause at all")
-        val primaryMethod = methods.single { it.name == Name("unaryMinus") }
+        val primaryMethod = methods.single { it.name == NES("unaryMinus") }
         assertTrue(
             primaryMethod.hasParamClause,
             "the ordinary, plain-named Kotlin method is unaffected -- still callable as unaryMinus()",
@@ -78,22 +84,27 @@ class OperatorAliasMappingTest {
     fun `get and invoke each alias to apply on their own owner`() {
         val get =
             KFunctionDecl(
-                Name("get"),
+                NES("get"),
                 KTypeRef.INT,
-                valueParameters = [KValueParam(Name("i"), KTypeRef.INT)],
+                valueParameters = [KValueParam(NES("i"), KTypeRef.INT)],
                 isOperator = true,
             )
         val boxHolder =
-            KClassDecl(packageName = PKG, simpleName = Name("Box"), shape = KPlainClass(), functions = [get])
+            KClassDecl(packageName = PKG, simpleName = NES("Box"), shape = KPlainClass(), functions = [get])
         val invoke = KFunctionDecl(
-            Name("invoke"),
+            NES("invoke"),
             KTypeRef.INT,
-            valueParameters = [KValueParam(Name("x"), KTypeRef.INT)],
+            valueParameters = [KValueParam(NES("x"), KTypeRef.INT)],
             isOperator = true,
         )
         val fnHolder =
-            KClassDecl(packageName = PKG, simpleName = Name("Fn"), shape = KPlainClass(), functions = [invoke])
-        val file = KFileDecl(PKG, Name("Ops.kt"), classes = [boxHolder, fnHolder])
+            KClassDecl(
+                packageName = PKG,
+                simpleName = NES("Fn"),
+                shape = KPlainClass(),
+                functions = [invoke],
+            )
+        val file = KFileDecl(PKG, NES("Ops.kt"), classes = [boxHolder, fnHolder])
         val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -101,7 +112,7 @@ class OperatorAliasMappingTest {
         assertEquals(
             listOf("get", "apply"),
             units
-                .getValue(Name("Box"))
+                .getValue(NES("Box"))
                 .unit.classDef!!
                 .methods
                 .map { it.name.toString() },
@@ -109,7 +120,7 @@ class OperatorAliasMappingTest {
         assertEquals(
             listOf("invoke", "apply"),
             units
-                .getValue(Name("Fn"))
+                .getValue(NES("Fn"))
                 .unit.classDef!!
                 .methods
                 .map { it.name.toString() },
@@ -120,13 +131,14 @@ class OperatorAliasMappingTest {
     fun `a non-operator function coincidentally named get gets no apply alias`() {
         val get =
             KFunctionDecl(
-                Name("get"),
+                NES("get"),
                 KTypeRef.INT,
-                valueParameters = [KValueParam(Name("i"), KTypeRef.INT)],
+                valueParameters = [KValueParam(NES("i"), KTypeRef.INT)],
                 isOperator = false,
             )
-        val holder = KClassDecl(packageName = PKG, simpleName = Name("Box"), shape = KPlainClass(), functions = [get])
-        val file = KFileDecl(PKG, Name("Box.kt"), classes = [holder])
+        val holder =
+            KClassDecl(packageName = PKG, simpleName = NES("Box"), shape = KPlainClass(), functions = [get])
+        val file = KFileDecl(PKG, NES("Box.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -141,25 +153,25 @@ class OperatorAliasMappingTest {
     fun `get and invoke on the SAME owner with the same param type collide -- the later alias is dropped as MEMBER_NAME_COLLISION, the earlier kept, module still maps every other declaration`() {
         val get =
             KFunctionDecl(
-                Name("get"),
+                NES("get"),
                 KTypeRef.INT,
-                valueParameters = [KValueParam(Name("i"), KTypeRef.INT)],
+                valueParameters = [KValueParam(NES("i"), KTypeRef.INT)],
                 isOperator = true,
             )
         val invoke = KFunctionDecl(
-            Name("invoke"),
+            NES("invoke"),
             KTypeRef.INT,
-            valueParameters = [KValueParam(Name("i"), KTypeRef.INT)],
+            valueParameters = [KValueParam(NES("i"), KTypeRef.INT)],
             isOperator = true,
         )
-        val plain = KFunctionDecl(Name("plain"), KTypeRef.INT)
+        val plain = KFunctionDecl(NES("plain"), KTypeRef.INT)
         val holder = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Box"),
+            simpleName = NES("Box"),
             shape = KPlainClass(),
             functions = [get, invoke, plain],
         )
-        val file = KFileDecl(PKG, Name("Box.kt"), classes = [holder])
+        val file = KFileDecl(PKG, NES("Box.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
         val unsupported = result.unsupported.single()
@@ -175,9 +187,9 @@ class OperatorAliasMappingTest {
             .unit.classDef!!
             .methods
         assertEquals(listOf("get", "apply", "invoke", "plain"), methods.map { it.name.toString() })
-        val alias = methods.single { it.name == Name("apply") }
+        val alias = methods.single { it.name == NES("apply") }
         assertEquals(
-            Name("get"),
+            NES("get"),
             (alias.synthesis as Scala3OperatorAlias).realMethodName,
             "the EARLIER (get's) alias must survive, not invoke's",
         )

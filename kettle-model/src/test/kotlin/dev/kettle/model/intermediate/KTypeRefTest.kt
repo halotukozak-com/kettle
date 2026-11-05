@@ -1,7 +1,7 @@
 package dev.kettle.model.intermediate
 
 import dev.kettle.model.intermediate.KTypeRef.starProjectionSubstitute
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -17,48 +17,48 @@ class KTypeRefTest {
     @Test
     fun `a value-class ref carries its underlying primitive type`() {
         val meters = KTypeRef(
-            packageName = Name("kettle.sample"),
-            simpleName = Name("Meters"),
+            packageName = NES("kettle.sample"),
+            simpleName = NES("Meters"),
             isValueClass = true,
             valueClassUnderlying = KTypeRef.DOUBLE,
         )
-        assertEquals(Name("kotlin.Double"), meters.valueClassUnderlying?.dottedName)
+        assertEquals(NES("kotlin.Double"), meters.valueClassUnderlying?.dottedName)
     }
 
     @Test
     fun `a value-class ref carries a String underlying type`() {
         val name = KTypeRef(
-            packageName = Name("kettle.sample"),
-            simpleName = Name("Name"),
+            packageName = NES("kettle.sample"),
+            simpleName = NES("Name"),
             isValueClass = true,
             valueClassUnderlying = KTypeRef.STRING,
         )
-        assertEquals(Name("kotlin.String"), name.valueClassUnderlying?.dottedName)
+        assertEquals(NES("kotlin.String"), name.valueClassUnderlying?.dottedName)
     }
 
     @Test
     fun `an ordinary ref has a null valueClassUnderlying by default`() {
         assertNull(KTypeRef.STRING.valueClassUnderlying)
-        assertNull(KTypeRef.typeParameter(Name("T")).valueClassUnderlying)
+        assertNull(KTypeRef.typeParameter(NES("T")).valueClassUnderlying)
     }
 
     @Test
     fun `valueClassUnderlying does not participate in equality surprises - it is a normal data-class field`() {
         val a = KTypeRef(
-            Name("kettle.sample"),
-            Name("Meters"),
+            NES("kettle.sample"),
+            NES("Meters"),
             isValueClass = true,
             valueClassUnderlying = KTypeRef.DOUBLE,
         )
         val b = KTypeRef(
-            Name("kettle.sample"),
-            Name("Meters"),
+            NES("kettle.sample"),
+            NES("Meters"),
             isValueClass = true,
             valueClassUnderlying = KTypeRef.DOUBLE,
         )
         val c = KTypeRef(
-            Name("kettle.sample"),
-            Name("Meters"),
+            NES("kettle.sample"),
+            NES("Meters"),
             isValueClass = true,
             valueClassUnderlying = KTypeRef.STRING,
         )
@@ -69,40 +69,44 @@ class KTypeRefTest {
     @Test
     fun `a covariant star bounded only by Any stands for Any`() {
         assertEquals(
-            starProjectionSubstitute(Name("kotlinx.html"), KVariance.OUT, boundedOnlyByAny = true),
-            KTypeRef(packageName = Name("kotlin"), simpleName = Name("Any")),
+            starProjectionSubstitute(NES("kotlinx.html"), KVariance.OUT, boundedOnlyByAny = true),
+            KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")),
         )
     }
 
     @Test
     fun `a contravariant star stands for Nothing regardless of its bound`() {
         assertEquals(
-            starProjectionSubstitute(Name("kettle.core"), KVariance.IN, boundedOnlyByAny = false),
-            KTypeRef(packageName = Name("kotlin"), simpleName = Name("Nothing")),
+            starProjectionSubstitute(NES("kettle.core"), KVariance.IN, boundedOnlyByAny = false),
+            KTypeRef(packageName = NES("kotlin"), simpleName = NES("Nothing")),
         )
     }
 
     @Test
     fun `a covariant star with a real bound has no substitute`() {
-        assertNull(starProjectionSubstitute(Name("kettle.core"), KVariance.OUT, boundedOnlyByAny = false))
+        assertNull(starProjectionSubstitute(NES("kettle.core"), KVariance.OUT, boundedOnlyByAny = false))
     }
 
     @Test
     fun `an invariant star has no substitute`() {
-        assertNull(starProjectionSubstitute(Name("kettle.core"), KVariance.INVARIANT, boundedOnlyByAny = true))
+        assertNull(
+            starProjectionSubstitute(NES("kettle.core"), KVariance.INVARIANT, boundedOnlyByAny = true),
+        )
     }
 
     @Test
     fun `a star against a kotlin dot prefixed target has no substitute even when otherwise eligible`() {
-        assertNull(starProjectionSubstitute(Name("kotlin.collections"), KVariance.OUT, boundedOnlyByAny = true))
-        assertNull(starProjectionSubstitute(Name("kotlin"), KVariance.IN, boundedOnlyByAny = true))
+        assertNull(
+            starProjectionSubstitute(NES("kotlin.collections"), KVariance.OUT, boundedOnlyByAny = true),
+        )
+        assertNull(starProjectionSubstitute(NES("kotlin"), KVariance.IN, boundedOnlyByAny = true))
     }
 
     @Test
     fun `the kotlin dot prefix check does not exclude a package that merely starts with the letters kotlin`() {
         assertEquals(
-            starProjectionSubstitute(Name("kotlinx.html"), KVariance.OUT, boundedOnlyByAny = true),
-            KTypeRef(packageName = Name("kotlin"), simpleName = Name("Any")),
+            starProjectionSubstitute(NES("kotlinx.html"), KVariance.OUT, boundedOnlyByAny = true),
+            KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")),
         )
     }
 }

@@ -19,11 +19,11 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
 import dev.kettle.model.scala3.Scala3Variance
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.replace
-import dev.kettle.util.substringAfterLast
 
 /** Declares the Kotlin companion's own class as a nested type plus a field-backed `val` of it, so
  *  `Owner.Companion` resolves in type AND value position; erases to the real `Owner$Companion`. The
@@ -35,11 +35,11 @@ import dev.kettle.util.substringAfterLast
  *  any superclass this mapper can't represent as a type -- a handle's own supertype is never worth
  *  aborting the whole derivation over. */
 internal fun Scala3ObjectDef.withCompanionHandle(
-    pkg: Name?,
-    ownerSimpleName: Name,
+    pkg: NonEmptyString?,
+    ownerSimpleName: NonEmptyString,
     companion: KClassDecl,
 ): Scala3ObjectDef {
-    val name = Name(companion.simpleName.toString().substringAfterLast('.'))
+    val name = NES(companion.simpleName.toString().substringAfterLast('.'))
     val owner = Scala3TypeRef(pkg, ownerSimpleName)
     val handle = Scala3TypeRef(null, name, owner = owner)
     return if (nestedClasses.any { it.simpleName == name } || values.any { it.name == name }) {
@@ -59,7 +59,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
             values = values + Scala3ValDef(
                 name,
                 handle,
-                jvmOwnerInternalName = $$"$$ownerPath$$$name",
+                jvmOwnerInternalName = NES($$"$$ownerPath$$$name"),
                 jvmGetterName = null,
                 jvmFieldName = name,
             ),
@@ -72,7 +72,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
  * synthesis rules themselves and the exact member table they produce.
  */
 context(mapper: KotlinToScala3Mapper)
-internal fun KClassDecl.mapEnumClass(pkg: Name?): MappedUnit? = nullable {
+internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullable {
     context(location) {
         if (enumEntries.isEmpty()) {
             mapper.refuseAndAbort(UnsupportedConstruct.OTHER, "enum class", fullName, "has no entries")
@@ -119,7 +119,7 @@ internal fun KClassDecl.mapEnumClass(pkg: Name?): MappedUnit? = nullable {
                 mapper.refuse(
                     UnsupportedConstruct.OTHER,
                     "enum entry",
-                    Name("$fullName.$name"),
+                    NES("$fullName.$name"),
                     "its anonymous-class body is dropped; Scala 3 enum cases carry no per-entry members",
                 )
             }
@@ -160,7 +160,7 @@ internal fun KClassDecl.mapEnumClass(pkg: Name?): MappedUnit? = nullable {
             traitParents = [Scala3TypeRef.MIRROR_SUM],
             methods = companionMethods,
             enumCases = EnumSynthesis.enumCases(selfType, entryNames),
-            typeAliases = [Scala3TypeAlias(Name("MirroredMonoType"), selfType)],
+            typeAliases = [Scala3TypeAlias(NES("MirroredMonoType"), selfType)],
         )
 
         val unit = Scala3SourceUnit(
@@ -200,7 +200,7 @@ internal fun KClassDecl.mapEnumClass(pkg: Name?): MappedUnit? = nullable {
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun mapDataClassCompanion(
-    pkg: Name?,
+    pkg: NonEmptyString?,
     decl: KClassDecl,
     classDef: Scala3ClassDef,
     companion: KClassDecl?,
@@ -251,7 +251,7 @@ internal fun mapDataClassCompanion(
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun mapValueClassCompanion(
-    pkg: Name?,
+    pkg: NonEmptyString?,
     decl: KClassDecl,
     classDef: Scala3ClassDef,
     companion: KClassDecl?,
@@ -273,7 +273,7 @@ internal fun mapValueClassCompanion(
         } else if (decl.primaryConstructorVisibility == KVisibility.PUBLIC) {
             [
                 Scala3DefDef(
-                    name = Name("apply"),
+                    name = NES("apply"),
                     returnType = selfType,
                     params = [Scala3Param(underlying.name, underlying.type)],
                     synthesis = Scala3ValueClassConstructor,
@@ -312,7 +312,7 @@ internal fun mapValueClassCompanion(
  * `Ior.Right<B>`, `Ior.Both<A, B>`) has its own type parameter, so for this scope the Mirror
  * surface is skipped entirely rather than guessed at.
  */
-internal fun Scala3ClassDef.nestedCaseCompanion(pkg: Name?): Scala3ObjectDef {
+internal fun Scala3ClassDef.nestedCaseCompanion(pkg: NonEmptyString?): Scala3ObjectDef {
     val owner = requireNotNull(owner) {
         "$simpleName has no owner; Task 1's invariant was violated"
     }
@@ -364,10 +364,10 @@ private fun mergeSynthesizedIntoCompanion(
     mapped: Scala3ObjectDef,
     synthesized: List<Scala3DefDef>,
     constructLabel: String,
-    declFullName: Name,
+    declFullName: NonEmptyString,
     mirrorTraitParents: List<Scala3TypeRef> = [],
     mirrorTypeAliases: List<Scala3TypeAlias> = [],
-    describeSkipped: (Name) -> String,
+    describeSkipped: (NonEmptyString) -> String,
 ): Scala3ObjectDef {
     val existingNames = mapped.methods.map { it.name }.toSet()
     val toAppend = synthesized.filterNot { member ->

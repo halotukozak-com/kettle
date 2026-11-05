@@ -1,11 +1,12 @@
 package dev.kettle.metadata
 
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.replace
 import dev.kettle.util.substring
 import kotlin.metadata.ClassName
 
-internal data class SplitClassName(val packageName: Name?, val simpleName: Name)
+internal data class SplitClassName(val packageName: NonEmptyString?, val simpleName: NonEmptyString)
 
 /**
  * Splits a metadata [ClassName] on its last `/`. The simple name stays dot-qualified for a nested class
@@ -13,7 +14,7 @@ internal data class SplitClassName(val packageName: Name?, val simpleName: Name)
  * `simpleName.substringAfterLast('.')`.
  */
 internal fun splitClassName(name: ClassName): SplitClassName {
-    val qualified = Name(name)
+    val qualified = NES(name)
     val slash = qualified.lastIndexOf('/')
     return if (slash < 0) {
         SplitClassName(null, qualified)

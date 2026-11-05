@@ -8,7 +8,7 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.support.InMemoryClassLoader
 import dev.kettle.emitter.support.scalaRuntimeClasspath
 import dev.kettle.testkit.ClassFileFacts
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -30,16 +30,16 @@ import java.lang.reflect.Proxy
  */
 class CaseClassRuntimeBackingTest {
     private val pointSpec = RuntimeBackingSpec.CaseClass(
-        rootInternalName = Name("kettle/sample/Point"),
-        moduleInternalName = Name("kettle/sample/Point$"),
-        simpleName = Name("Point"),
+        rootInternalName = NES("kettle/sample/Point"),
+        moduleInternalName = NES("kettle/sample/Point$"),
+        simpleName = NES("Point"),
         accessors = [
-            RuntimeBackingSpec.Accessor(Name("x"), Name("I")),
-            RuntimeBackingSpec.Accessor(Name("y"), Name("I")),
+            RuntimeBackingSpec.Accessor(NES("x"), NES("I")),
+            RuntimeBackingSpec.Accessor(NES("y"), NES("I")),
         ],
     )
 
-    private val pointCtorDescriptor = Name("(II)V")
+    private val pointCtorDescriptor = NES("(II)V")
 
     /** kotlinc-shaped stub `Point`: private final int x, y; public <init>(II)V; public getX()I/getY()I. */
     private fun stubPointBytes(): ByteArray =
@@ -118,12 +118,12 @@ class CaseClassRuntimeBackingTest {
 
     /** A second fixture with a reference-typed accessor, to cover the CHECKCAST bullet. */
     private val namedSpec = RuntimeBackingSpec.CaseClass(
-        rootInternalName = Name("kettle/sample/Named"),
-        moduleInternalName = Name("kettle/sample/Named$"),
-        simpleName = Name("Named"),
-        accessors = [RuntimeBackingSpec.Accessor(Name("name"), Name("Ljava/lang/String;"))],
+        rootInternalName = NES("kettle/sample/Named"),
+        moduleInternalName = NES("kettle/sample/Named$"),
+        simpleName = NES("Named"),
+        accessors = [RuntimeBackingSpec.Accessor(NES("name"), NES("Ljava/lang/String;"))],
     )
-    private val namedCtorDescriptor = Name("(Ljava/lang/String;)V")
+    private val namedCtorDescriptor = NES("(Ljava/lang/String;)V")
 
     private fun stubNamedBytes(): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
@@ -205,10 +205,10 @@ class CaseClassRuntimeBackingTest {
     @Test
     fun `moduleClass emits a companion field-backed handle forwarder with no skips`() {
         val fieldForwarder = RuntimeBackingSpec.FieldForwarder(
-            name = Name("Companion"),
-            descriptor = Name($$"()Lkettle/sample/Point$Companion;"),
-            fieldOwnerInternalName = Name("kettle/sample/Point"),
-            fieldName = Name("Companion"),
+            name = NES("Companion"),
+            descriptor = NES($$"()Lkettle/sample/Point$Companion;"),
+            fieldOwnerInternalName = NES("kettle/sample/Point"),
+            fieldName = NES("Companion"),
         )
         val spec = pointSpec.copy(
             facade = RuntimeBackingSpec.FacadeForwarders(
@@ -222,7 +222,7 @@ class CaseClassRuntimeBackingTest {
             spec,
             pointCtorDescriptor,
             hostClassBytes = { host ->
-                ifOrNull(host == Name("kettle/sample/Point")) {
+                ifOrNull(host == NES("kettle/sample/Point")) {
                     stubPointWithCompanionFieldBytes()
                 }
             },

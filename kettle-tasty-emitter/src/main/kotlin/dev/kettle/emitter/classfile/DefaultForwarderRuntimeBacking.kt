@@ -4,7 +4,7 @@ import dev.kettle.emitter.ClassReader
 import dev.kettle.emitter.MethodVisitor
 import dev.kettle.emitter.Opcode
 import dev.kettle.emitter.Type
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.reason
@@ -33,7 +33,7 @@ internal object DefaultForwarderRuntimeBacking {
             $$"kettle: $${forwarder.hostName}$default forwarder targets $${forwarder.hostInternalName}, " +
                 "which has no compiled class file; skipped"
         }
-        val key = Name($$"$${forwarder.hostName}$default$${forwarder.defaultMethodDescriptor}")
+        val key = NES($$"$${forwarder.hostName}$default$${forwarder.defaultMethodDescriptor}")
         when (ClassMemberTable.read(hostClassBytes).methods[key]) {
             null -> {
                 abort {
@@ -89,7 +89,7 @@ internal object DefaultForwarderRuntimeBacking {
                     Opcode.GETSTATIC,
                     forwarder.hostInternalName,
                     JvmNames.INSTANCE,
-                    Name("L${forwarder.hostInternalName};"),
+                    NES("L${forwarder.hostInternalName};"),
                 )
             }
 
@@ -98,7 +98,7 @@ internal object DefaultForwarderRuntimeBacking {
                     forwarder.name,
                     forwarder.companionOuterInternalName,
                     forwarder.companionFieldName,
-                    Name("L${forwarder.hostInternalName};"),
+                    NES("L${forwarder.hostInternalName};"),
                 )
             }
 
@@ -123,7 +123,7 @@ internal object DefaultForwarderRuntimeBacking {
         var slot = 1 +
             (if (forwarder.receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) defaultArgTypes[0].size else 0)
         var droppedIndex = 0
-        for (i in 0 until originalParamCount) {
+        repeat(originalParamCount) { i ->
             if (forwarder.mask and (1 shl i) != 0) {
                 pushDummy(forwarder.droppedParamDescriptors[droppedIndex])
                 droppedIndex++
@@ -138,7 +138,7 @@ internal object DefaultForwarderRuntimeBacking {
         visitMethodInsn(
             Opcode.INVOKESTATIC,
             forwarder.hostInternalName,
-            Name($$"$${forwarder.hostName}$default"),
+            NES($$"$${forwarder.hostName}$default"),
             forwarder.defaultMethodDescriptor,
             hostIsInterface,
         )
@@ -170,32 +170,34 @@ internal object DefaultForwarderRuntimeBacking {
         val skipped = mutableListOf<String>()
         val ok = spec.defaultForwarders.mapNotNull { forwarder ->
             val rootReason = verify(forwarder, rootClassBytes)
-                ?: return@mapNotNull forwarder to
-                    (rootIsInterface && forwarder.hostInternalName == spec.rootInternalName)
-            val defaultImplsHost = $$"$${spec.rootInternalName}$DefaultImpls"
-            val fallback = forwarder.copy(hostInternalName = Name(defaultImplsHost))
-            val fallbackReason = verify(fallback, hostClassBytes(defaultImplsHost))
-            if (fallbackReason == null) {
-                fallback to false
+            if (rootReason == null) {
+                forwarder to (rootIsInterface && forwarder.hostInternalName == spec.rootInternalName)
             } else {
-                skipped += rootReason
-                null
-            }
-        }
-        if (ok.isEmpty()) {
-            return BackingResult.Skipped(
-                skipped.firstOrNull()
-                    ?: "kettle: ${spec.rootInternalName} has no representable default forwarders; skipped",
-            )
-        }
-
-        val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
-            for ([forwarder, hostIsInterface] in ok) {
-                method(forwarder.name, forwarder.descriptor) {
-                    emitBody(forwarder, hostIsInterface = hostIsInterface)
+                val defaultImplsHost = $$"$${spec.rootInternalName}$DefaultImpls"
+                val fallback = forwarder.copy(hostInternalName = NES(defaultImplsHost))
+                val fallbackReason = verify(fallback, hostClassBytes(defaultImplsHost))
+                if (fallbackReason == null) {
+                    fallback to false
+                } else {
+                    skipped += rootReason
+                    null
                 }
             }
         }
-        return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
+        return if (ok.isEmpty()) {
+            BackingResult.Skipped(
+                skipped.firstOrNull()
+                    ?: "kettle: ${spec.rootInternalName} has no representable default forwarders; skipped",
+            )
+        } else {
+            val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
+                for ([forwarder, hostIsInterface] in ok) {
+                    method(forwarder.name, forwarder.descriptor) {
+                        emitBody(forwarder, hostIsInterface = hostIsInterface)
+                    }
+                }
+            }
+            BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
+        }
     }
 }

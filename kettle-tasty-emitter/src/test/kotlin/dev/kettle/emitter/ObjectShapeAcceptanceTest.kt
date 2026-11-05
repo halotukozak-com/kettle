@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Proves TYPE-04 and TYPE-05 through a real Scala 3 compiler over hand-built [Scala3SourceUnit] values:
@@ -142,41 +142,41 @@ class ObjectShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
         val SOLO = Scala3SourceUnit(
             packageName = PKG,
-            rootName = Name("Solo"),
+            rootName = NES("Solo"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = Name("Solo"),
-                methods = [Scala3DefDef(Name("greet"), Scala3TypeRef.STRING)],
+                simpleName = NES("Solo"),
+                methods = [Scala3DefDef(NES("greet"), Scala3TypeRef.STRING)],
             ),
         )
 
         // A class and its companion share ONE .tasty (03-01 Shape 5).
         val PAIR = Scala3SourceUnit(
             packageName = PKG,
-            rootName = Name("Pair"),
-            classDef = Scala3ClassDef(PKG, Name("Pair"), classParent = Scala3TypeRef.OBJECT),
+            rootName = NES("Pair"),
+            classDef = Scala3ClassDef(PKG, NES("Pair"), classParent = Scala3TypeRef.OBJECT),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = Name("Pair"),
-                methods = [Scala3DefDef(Name("make"), Scala3TypeRef(PKG, Name("Pair")))],
+                simpleName = NES("Pair"),
+                methods = [Scala3DefDef(NES("make"), Scala3TypeRef(PKG, NES("Pair")))],
             ),
         )
 
         val TOPS = Scala3SourceUnit(
             packageName = PKG,
-            rootName = Name($$"Tops$package"),
+            rootName = NES($$"Tops$package"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = Name($$"Tops$package"),
+                simpleName = NES($$"Tops$package"),
                 isSynthetic = true,
                 methods = [
-                    Scala3DefDef(Name("topFun"), Scala3TypeRef.INT, params = [Scala3Param(Name("x"), Scala3TypeRef.INT)]),
+                    Scala3DefDef(NES("topFun"), Scala3TypeRef.INT, params = [Scala3Param(NES("x"), Scala3TypeRef.INT)]),
                 ],
-                values = [Scala3ValDef(Name("topVal"), Scala3TypeRef.INT)],
+                values = [Scala3ValDef(NES("topVal"), Scala3TypeRef.INT)],
             ),
         )
     }

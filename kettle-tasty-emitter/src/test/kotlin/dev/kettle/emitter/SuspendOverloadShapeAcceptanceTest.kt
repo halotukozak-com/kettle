@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.nio.file.Paths
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Byte-level proof, below the mapper, that Kettle's own pickler keeps a same-named suspend/non-suspend
@@ -95,7 +95,7 @@ class SuspendOverloadShapeAcceptanceTest {
         val methods = PAIR_FACADE_UNIT.objectDef!!.methods
 
         fun hostOf(name: String, suspend: Boolean): String {
-            val def = methods.single { it.name == Name(name) && (it.suspendClause != null) == suspend }
+            val def = methods.single { it.name == NES(name) && (it.suspendClause != null) == suspend }
             return requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def)).host.toString()
         }
 
@@ -167,7 +167,7 @@ class SuspendOverloadShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
         const val JVM_OWNER = "kettle/emitted/PairFacadeKt"
 
         val kotlinStdlibJar: Path = Paths.get(
@@ -189,75 +189,75 @@ class SuspendOverloadShapeAcceptanceTest {
             ),
         )
 
-        val JAVA_UTIL_LIST_OF_STRING = Scala3TypeRef(Name("java.util"), Name("List"), typeArguments = listOf(Scala3TypeRef.STRING))
+        val JAVA_UTIL_LIST_OF_STRING = Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = listOf(Scala3TypeRef.STRING))
         val JAVA_UTIL_LIST_OF_INTEGER = Scala3TypeRef(
-            Name("java.util"),
-            Name("List"),
+            NES("java.util"),
+            NES("List"),
             typeArguments = listOf(Scala3TypeRef.INTEGER),
         )
 
         fun forwarder(def: Scala3DefDef): Scala3DefDef =
-            def.copy(jvmOwnerInternalName = JVM_OWNER, jvmOwnerIsStatic = true)
+            def.copy(jvmOwnerInternalName = NES(JVM_OWNER), jvmOwnerIsStatic = true)
 
         val PAIR_FACADE_UNIT = Scala3SourceUnit(
             PKG,
-            Name("PairFacade"),
+            NES("PairFacade"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = Name("PairFacade"),
+                simpleName = NES("PairFacade"),
                 methods = listOf(
                     forwarder(
                         Scala3DefDef(
-                            name = Name("load"),
+                            name = NES("load"),
                             returnType = Scala3TypeRef.STRING,
-                            params = listOf(Scala3Param(Name("id"), Scala3TypeRef.INT)),
+                            params = listOf(Scala3Param(NES("id"), Scala3TypeRef.INT)),
                         ),
                     ),
                     forwarder(
                         Scala3DefDef(
-                            name = Name("load"),
+                            name = NES("load"),
                             returnType = Scala3TypeRef.STRING,
                             params = listOf(
-                                Scala3Param(Name("id"), Scala3TypeRef.INT),
-                                Scala3Param(Name("tag"), Scala3TypeRef.STRING),
+                                Scala3Param(NES("id"), Scala3TypeRef.INT),
+                                Scala3Param(NES("tag"), Scala3TypeRef.STRING),
                             ),
                             suspendClause = SuspendClause(
-                                Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
+                                Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
                             ),
                         ),
                     ),
                     forwarder(
                         Scala3DefDef(
-                            name = Name("edge"),
+                            name = NES("edge"),
                             returnType = Scala3TypeRef.STRING,
-                            params = listOf(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
+                            params = listOf(Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
                         ),
                     ),
                     forwarder(
                         Scala3DefDef(
-                            name = Name("edge"),
+                            name = NES("edge"),
                             returnType = Scala3TypeRef.INT,
                             params = emptyList(),
                             hasParamClause = true,
                             suspendClause = SuspendClause(
-                                Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT)),
+                                Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT)),
                             ),
                         ),
                     ),
                     forwarder(
                         Scala3DefDef(
-                            name = Name("tally"),
+                            name = NES("tally"),
                             returnType = Scala3TypeRef.INT,
-                            params = listOf(Scala3Param(Name("xs"), JAVA_UTIL_LIST_OF_STRING)),
+                            params = listOf(Scala3Param(NES("xs"), JAVA_UTIL_LIST_OF_STRING)),
                         ),
                     ),
                     forwarder(
                         Scala3DefDef(
-                            name = Name("tally"),
+                            name = NES("tally"),
                             returnType = Scala3TypeRef.INT,
-                            params = listOf(Scala3Param(Name("xs"), JAVA_UTIL_LIST_OF_INTEGER)),
+                            params = listOf(Scala3Param(NES("xs"), JAVA_UTIL_LIST_OF_INTEGER)),
                             suspendClause = SuspendClause(
-                                Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT)),
+                                Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT)),
                             ),
                         ),
                     ),

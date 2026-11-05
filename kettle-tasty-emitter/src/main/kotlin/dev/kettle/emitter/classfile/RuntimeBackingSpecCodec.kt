@@ -1,6 +1,8 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
+import dev.kettle.util.toNonEmpty
 
 /**
  * The `.kettle-backing` sidecar codec -- [RuntimeBackingSpec.sidecarKindTag]/[RuntimeBackingSpec.render]/
@@ -82,7 +84,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         }
     }
 
-    val facade: FacadeForwarders? = when (spec) {
+    val facade = when (spec) {
         is CaseClass -> spec.facade
         is ModuleFacade -> spec.facade
         else -> null
@@ -260,7 +262,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
     var module: String? = null
     var simple: String? = null
     val accessors = mutableListOf<Accessor>()
-    val entries = mutableListOf<Name>()
+    val entries = mutableListOf<NonEmptyString>()
     val forwarders = mutableListOf<Forwarder>()
     val suspendForwarders = mutableListOf<Forwarder>()
     val defaultForwarders = mutableListOf<DefaultForwarder>()
@@ -272,9 +274,9 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
     val valueClassMemberBridges = mutableListOf<ValueClassMemberBridge>()
     val valueClassErasureForwarders = mutableListOf<ValueClassErasureForwarder>()
     val varargCollisionDiagnostics = mutableListOf<String>()
-    val interfaceInternalNames = mutableListOf<Name>()
-    var parent: Name? = null
-    var erasedCtorDescriptor: Name? = null
+    val interfaceInternalNames = mutableListOf<NonEmptyString>()
+    var parent: NonEmptyString? = null
+    var erasedCtorDescriptor: NonEmptyString? = null
 
     for (line in lines.drop(1)) {
         when {
@@ -295,23 +297,23 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             }
 
             line.startsWith("accessor ") -> {
-                val parts = line.removePrefix("accessor ").split(" ").map(Name::invoke)
-                require(parts.size == 2 || (parts.size == 3 && parts[2] == Name("mutable"))) {
+                val parts = line.removePrefix("accessor ").split(" ").map(NonEmptyString::invoke)
+                require(parts.size == 2 || (parts.size == 3 && parts[2] == NES("mutable"))) {
                     "malformed accessor line '$line'"
                 }
                 accessors += Accessor(parts[0], parts[1], isMutable = parts.size == 3)
             }
 
             line.startsWith("entry ") -> {
-                entries += Name(line.removePrefix("entry "))
+                entries += NES(line.removePrefix("entry "))
             }
 
             line.startsWith("parent ") -> {
-                parent = Name(line.removePrefix("parent "))
+                parent = NES(line.removePrefix("parent "))
             }
 
             line.startsWith("interface ") -> {
-                interfaceInternalNames += Name(line.removePrefix("interface "))
+                interfaceInternalNames += NES(line.removePrefix("interface "))
             }
 
             line.startsWith("forwarder ") -> {
@@ -353,21 +355,21 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
 
                     else -> throw IllegalArgumentException("malformed defaultforward line '$line'")
                 }
-                val droppedParamDescriptors = if (parts[6].isEmpty()) [] else parts[6].split(",").map { Name(it) }
+                val droppedParamDescriptors = if (parts[6].isEmpty()) [] else parts[6].split(",").map { NES(it) }
                 val [companionOuter, companionField] = suffixes[SidecarSuffixTag.COMPANION]
-                    ?.let { Name(it[0]) to Name(it[1]) } ?: (null to null)
-                val name = Name(parts[0])
+                    ?.let { NES(it[0]) to NES(it[1]) } ?: (null to null)
+                val name = NES(parts[0])
                 defaultForwarders += DefaultForwarder(
                     name = name,
-                    descriptor = Name(parts[1]),
-                    hostInternalName = Name(parts[2]),
-                    defaultMethodDescriptor = Name(parts[3]),
+                    descriptor = NES(parts[1]),
+                    hostInternalName = NES(parts[2]),
+                    defaultMethodDescriptor = NES(parts[3]),
                     receiverSource = receiverSource,
                     mask = parts[4].toInt(),
                     droppedParamDescriptors = droppedParamDescriptors,
                     companionOuterInternalName = companionOuter,
                     companionFieldName = companionField,
-                    hostName = suffixes[SidecarSuffixTag.HOST]?.single()?.let { Name(it) } ?: name,
+                    hostName = suffixes[SidecarSuffixTag.HOST]?.single()?.toNonEmpty() ?: name,
                 )
             }
 
@@ -400,12 +402,12 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     else -> throw IllegalArgumentException("malformed operatoralias line '$line'")
                 }
                 val [companionOuter, companionField] = suffixes[SidecarSuffixTag.COMPANION]
-                    ?.let { Name(it[0]) to Name(it[1]) } ?: (null to null)
+                    ?.let { NES(it[0]) to NES(it[1]) } ?: (null to null)
                 operatorAliases += OperatorAlias(
-                    name = Name(parts[0]),
-                    descriptor = Name(parts[1]),
-                    hostInternalName = Name(parts[2]),
-                    realMethodName = Name(parts[3]),
+                    name = NES(parts[0]),
+                    descriptor = NES(parts[1]),
+                    hostInternalName = NES(parts[2]),
+                    realMethodName = NES(parts[3]),
                     receiverSource = receiverSource,
                     companionOuterInternalName = companionOuter,
                     companionFieldName = companionField,
@@ -423,9 +425,9 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     RECEIVER_LOAD_LEADING_PARAM -> DefaultReceiverSource.LOAD_LEADING_PARAM
                     else -> throw IllegalArgumentException("malformed directboxbridge line '$line'")
                 }
-                val (companionOuter, companionField) = if (parts.size == 11) {
+                val [companionOuter, companionField] = if (parts.size == 11) {
                     require(parts[8] == "companion") { "malformed directboxbridge line '$line'" }
-                    parts[9] to parts[10]
+                    NES(parts[9]) to NES(parts[10])
                 } else {
                     null to null
                 }
@@ -435,16 +437,16 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     parts[6].split(",").map { it.toInt() }.toSet()
                 }
                 directBoxBridges += DirectBoxBridge(
-                    name = Name(parts[0]),
-                    descriptor = Name(parts[1]),
-                    hostInternalName = Name(parts[2]),
-                    hostName = Name(parts[3]),
-                    hostDescriptor = Name(parts[4]),
+                    name = NES(parts[0]),
+                    descriptor = NES(parts[1]),
+                    hostInternalName = NES(parts[2]),
+                    hostName = NES(parts[3]),
+                    hostDescriptor = NES(parts[4]),
                     returnBridged = parts[5] == "1",
                     paramBridgedIndices = paramBridgedIndices,
                     receiverSource = receiverSource,
-                    companionOuterInternalName = companionOuter?.let { Name(it) },
-                    companionFieldName = companionField?.let { Name(it) },
+                    companionOuterInternalName = companionOuter,
+                    companionFieldName = companionField,
                 )
             }
 
@@ -452,11 +454,11 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 val parts = line.removePrefix("valueclassmemberbridge ").split(" ")
                 require(parts.size == 5) { "malformed valueclassmemberbridge line '$line'" }
                 valueClassMemberBridges += ValueClassMemberBridge(
-                    name = Name(parts[0]),
-                    descriptor = Name(parts[1]),
-                    hostInternalName = Name(parts[2]),
-                    hostName = Name(parts[3]),
-                    underlyingFieldName = Name(parts[4]),
+                    name = NES(parts[0]),
+                    descriptor = NES(parts[1]),
+                    hostInternalName = NES(parts[2]),
+                    hostName = NES(parts[3]),
+                    underlyingFieldName = NES(parts[4]),
                 )
             }
 
@@ -464,25 +466,25 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 val parts = line.removePrefix("valueclasserasureforwarder ").split(" ")
                 require(parts.size == 4) { "malformed valueclasserasureforwarder line '$line'" }
                 valueClassErasureForwarders += ValueClassErasureForwarder(
-                    name = Name(parts[0]),
-                    descriptor = Name(parts[1]),
-                    hostInternalName = Name(parts[2]),
-                    hostName = Name(parts[3]),
+                    name = NES(parts[0]),
+                    descriptor = NES(parts[1]),
+                    hostInternalName = NES(parts[2]),
+                    hostName = NES(parts[3]),
                 )
             }
 
             line.startsWith("erasedctor ") -> {
-                erasedCtorDescriptor = Name(line.removePrefix("erasedctor "))
+                erasedCtorDescriptor = NES(line.removePrefix("erasedctor "))
             }
 
             line.startsWith("fieldforwarder ") -> {
                 val parts = line.removePrefix("fieldforwarder ").split(" ")
                 require(parts.size == 4) { "malformed fieldforwarder line '$line'" }
                 fieldForwarders += FieldForwarder(
-                    name = Name(parts[0]),
-                    descriptor = Name(parts[1]),
-                    fieldOwnerInternalName = Name(parts[2]),
-                    fieldName = Name(parts[3]),
+                    name = NES(parts[0]),
+                    descriptor = NES(parts[1]),
+                    fieldOwnerInternalName = NES(parts[2]),
+                    fieldName = NES(parts[3]),
                 )
             }
 
@@ -490,10 +492,10 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 val parts = line.removePrefix("ctordefaultforward ").split(" ")
                 require(parts.size == 4) { "malformed ctordefaultforward line '$line'" }
                 val droppedParamDescriptors =
-                    if (parts[3] == "-") [] else parts[3].split(",").map { Name(it) }
+                    if (parts[3] == "-") [] else parts[3].split(",").map { NES(it) }
                 ctorDefaultForwarders += CtorDefaultForwarder(
-                    descriptor = Name(parts[0]),
-                    defaultCtorDescriptor = Name(parts[1]),
+                    descriptor = NES(parts[0]),
+                    defaultCtorDescriptor = NES(parts[1]),
                     mask = parts[2].toInt(),
                     droppedParamDescriptors = droppedParamDescriptors,
                 )
@@ -505,13 +507,13 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
         }
     }
 
-    val requiredRoot = Name(requireNotNull(root) { "kettle-backing text is missing a 'root' line" })
+    val requiredRoot = NES(requireNotNull(root) { "kettle-backing text is missing a 'root' line" })
     // The line itself must be present (a genuine format error otherwise); an empty value after the
     // "module " prefix means "no module" -- see render's own comment on the same line.
     val moduleInternalName = requireNotNull(module) { "kettle-backing text is missing a 'module' line" }
         .ifEmpty { null }
-        ?.let { Name(it) }
-    val requiredSimple = Name(requireNotNull(simple) { "kettle-backing text is missing a 'simple' line" })
+        ?.toNonEmpty()
+    val requiredSimple = NES(requireNotNull(simple) { "kettle-backing text is missing a 'simple' line" })
 
     return when (requireNotNull(kind) { "kettle-backing text is missing a 'kind' line" }) {
         KIND_CASE -> CaseClass(

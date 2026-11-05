@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Proves `Scala3TypeMapping`/pickler shapes (applied generic types, method-level type
@@ -141,36 +141,36 @@ class AppliedGenericShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
         // ---- Box[+A](value: A) -- the applied-generic-with-variance receiver ----------------------
 
         val BOX_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Box"),
-            typeParams = [Scala3TypeParam(Name("A"), variance = Scala3Variance.COVARIANT)],
+            simpleName = NES("Box"),
+            typeParams = [Scala3TypeParam(NES("A"), variance = Scala3Variance.COVARIANT)],
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.typeParam(Name("A")))],
+            ctorParams = [Scala3Param(NES("value"), Scala3TypeRef.typeParam(NES("A")))],
         )
-        val BOX_UNIT = Scala3SourceUnit(PKG, Name("Box"), classDef = BOX_CLASS)
+        val BOX_UNIT = Scala3SourceUnit(PKG, NES("Box"), classDef = BOX_CLASS)
 
-        val BOX_STRING = Scala3TypeRef(PKG, Name("Box"), typeArguments = [Scala3TypeRef.STRING])
+        val BOX_STRING = Scala3TypeRef(PKG, NES("Box"), typeArguments = [Scala3TypeRef.STRING])
 
         // ---- Ops: unwrap(b: Box[String]): String, identity[A](a: A): A ---------------------------
 
         val OPS_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Ops"),
+            simpleName = NES("Ops"),
             methods = [
-                Scala3DefDef(Name("unwrap"), Scala3TypeRef.STRING, params = [Scala3Param(Name("b"), BOX_STRING)]),
+                Scala3DefDef(NES("unwrap"), Scala3TypeRef.STRING, params = [Scala3Param(NES("b"), BOX_STRING)]),
                 Scala3DefDef(
-                    Name("identity"),
-                    Scala3TypeRef.typeParam(Name("A")),
-                    typeParams = [Scala3TypeParam(Name("A"))],
-                    params = [Scala3Param(Name("a"), Scala3TypeRef.typeParam(Name("A")))],
+                    NES("identity"),
+                    Scala3TypeRef.typeParam(NES("A")),
+                    typeParams = [Scala3TypeParam(NES("A"))],
+                    params = [Scala3Param(NES("a"), Scala3TypeRef.typeParam(NES("A")))],
                 ),
             ],
         )
-        val OPS_UNIT = Scala3SourceUnit(PKG, Name("Ops"), objectDef = OPS_OBJECT)
+        val OPS_UNIT = Scala3SourceUnit(PKG, NES("Ops"), objectDef = OPS_OBJECT)
     }
 }

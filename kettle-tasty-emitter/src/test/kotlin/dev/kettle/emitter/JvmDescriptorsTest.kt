@@ -3,7 +3,6 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.JvmDescriptors
 import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -12,9 +11,8 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3TypeRef
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -31,34 +29,34 @@ class JvmDescriptorsTest {
     @MethodSource("primitiveTable")
     fun `every primitive erases to its exact one-letter descriptor`(dottedName: String, expected: String) {
         val (pkg, simple) = dottedName.split(".")
-        assertEquals(Name(expected), JvmDescriptors.descriptorOf(Scala3TypeRef(Name(pkg), Name(simple))))
+        assertEquals(NES(expected), JvmDescriptors.descriptorOf(Scala3TypeRef(NES(pkg), NES(simple))))
     }
 
     @Test
     fun `java lang String erases to its binary-name descriptor`() {
-        assertEquals(Name("Ljava/lang/String;"), JvmDescriptors.descriptorOf(Scala3TypeRef.STRING))
+        assertEquals(NES("Ljava/lang/String;"), JvmDescriptors.descriptorOf(Scala3TypeRef.STRING))
     }
 
     @Test
     fun `scala Any and java lang Object both erase to Object`() {
-        assertEquals(Name("Ljava/lang/Object;"), JvmDescriptors.descriptorOf(Scala3TypeRef.ANY))
-        assertEquals(Name("Ljava/lang/Object;"), JvmDescriptors.descriptorOf(Scala3TypeRef.OBJECT))
+        assertEquals(NES("Ljava/lang/Object;"), JvmDescriptors.descriptorOf(Scala3TypeRef.ANY))
+        assertEquals(NES("Ljava/lang/Object;"), JvmDescriptors.descriptorOf(Scala3TypeRef.OBJECT))
     }
 
     @Test
     fun `an array of a reference type erases to its bracketed element descriptor`() {
-        val color = Scala3TypeRef(Name("kettle.sample"), Name("Color"))
-        assertEquals(Name("[Lkettle/sample/Color;"), JvmDescriptors.descriptorOf(Scala3TypeRef.array(color)))
+        val color = Scala3TypeRef(NES("kettle.sample"), NES("Color"))
+        assertEquals(NES("[Lkettle/sample/Color;"), JvmDescriptors.descriptorOf(Scala3TypeRef.array(color)))
     }
 
     @Test
     fun `a plain reference type erases to its slash-qualified descriptor`() {
-        assertEquals(Name("Lkettle/sample/Point;"), JvmDescriptors.descriptorOf(Scala3TypeRef(Name("kettle.sample"), Name("Point"))))
+        assertEquals(NES("Lkettle/sample/Point;"), JvmDescriptors.descriptorOf(Scala3TypeRef(NES("kettle.sample"), NES("Point"))))
     }
 
     @Test
     fun `a type-parameter ref erases to Object, the erasure of an unbounded parameter`() {
-        assertEquals(Name("Ljava/lang/Object;"), JvmDescriptors.descriptorOf(Scala3TypeRef.typeParam(Name("T"))))
+        assertEquals(NES("Ljava/lang/Object;"), JvmDescriptors.descriptorOf(Scala3TypeRef.typeParam(NES("T"))))
     }
 
     // A nested (owner-qualified) ref reaches a real descriptor position -- runtime backing for
@@ -68,29 +66,29 @@ class JvmDescriptorsTest {
     // Scala type -- is a perfectly ordinary example of the same rendering, no longer a caller bug.
     @Test
     fun `an owner-qualified nested ref erases to its dollar-joined internal name`() {
-        assertEquals(Name("Lscala/deriving/Mirror\$Product;"), JvmDescriptors.descriptorOf(Scala3TypeRef.MIRROR_PRODUCT))
+        assertEquals(NES("Lscala/deriving/Mirror\$Product;"), JvmDescriptors.descriptorOf(Scala3TypeRef.MIRROR_PRODUCT))
     }
 
     @Test
     fun `internalNameOf dollar-joins a one-level nested ref`() {
-        val owner = Scala3TypeRef(Name("arrow.core"), Name("Either"))
-        val left = Scala3TypeRef(null, Name("Left"), owner = owner)
-        assertEquals(Name("arrow/core/Either\$Left"), JvmDescriptors.internalNameOf(left))
+        val owner = Scala3TypeRef(NES("arrow.core"), NES("Either"))
+        val left = Scala3TypeRef(null, NES("Left"), owner = owner)
+        assertEquals(NES("arrow/core/Either\$Left"), JvmDescriptors.internalNameOf(left))
     }
 
     @Test
     fun `internalNameOf dollar-joins a two-level nested ref`() {
-        val outer = Scala3TypeRef(Name("arrow.core"), Name("Either"))
-        val middle = Scala3TypeRef(null, Name("Left"), owner = outer)
-        val inner = Scala3TypeRef(null, Name("Deeper"), owner = middle)
-        assertEquals(Name("arrow/core/Either\$Left\$Deeper"), JvmDescriptors.internalNameOf(inner))
+        val outer = Scala3TypeRef(NES("arrow.core"), NES("Either"))
+        val middle = Scala3TypeRef(null, NES("Left"), owner = outer)
+        val inner = Scala3TypeRef(null, NES("Deeper"), owner = middle)
+        assertEquals(NES("arrow/core/Either\$Left\$Deeper"), JvmDescriptors.internalNameOf(inner))
     }
 
     @Test
     fun `descriptorOf dollar-joins a one-level nested ref`() {
-        val owner = Scala3TypeRef(Name("arrow.core"), Name("Either"))
-        val left = Scala3TypeRef(null, Name("Left"), owner = owner)
-        assertEquals(Name("Larrow/core/Either\$Left;"), JvmDescriptors.descriptorOf(left))
+        val owner = Scala3TypeRef(NES("arrow.core"), NES("Either"))
+        val left = Scala3TypeRef(null, NES("Left"), owner = owner)
+        assertEquals(NES("Larrow/core/Either\$Left;"), JvmDescriptors.descriptorOf(left))
     }
 
     // An ordinary applied type (not scala.Array) is representable end to end, so its
@@ -98,27 +96,27 @@ class JvmDescriptorsTest {
     // the raw head's descriptor (unlike Array, whose element type stays part of the descriptor).
     @Test
     fun `an applied type whose simpleName is not Array erases to its raw head descriptor`() {
-        val boxOfInt = Scala3TypeRef(Name("kettle.sample"), Name("Box"), typeArguments = [Scala3TypeRef.INT])
-        assertEquals(Name("Lkettle/sample/Box;"), JvmDescriptors.descriptorOf(boxOfInt))
+        val boxOfInt = Scala3TypeRef(NES("kettle.sample"), NES("Box"), typeArguments = [Scala3TypeRef.INT])
+        assertEquals(NES("Lkettle/sample/Box;"), JvmDescriptors.descriptorOf(boxOfInt))
     }
 
     @Test
     fun `a nested applied type erases to its raw head descriptor, dropping arguments recursively`() {
         val boxOfBoxOfInt = Scala3TypeRef(
-            Name("kettle.sample"),
-            Name("Box"),
+            NES("kettle.sample"),
+            NES("Box"),
             typeArguments = [
-                Scala3TypeRef(Name("kettle.sample"), Name("Box"), typeArguments = [Scala3TypeRef.INT]),
+                Scala3TypeRef(NES("kettle.sample"), NES("Box"), typeArguments = [Scala3TypeRef.INT]),
             ],
         )
-        assertEquals(Name("Lkettle/sample/Box;"), JvmDescriptors.descriptorOf(boxOfBoxOfInt))
+        assertEquals(NES("Lkettle/sample/Box;"), JvmDescriptors.descriptorOf(boxOfBoxOfInt))
     }
 
     @Test
     fun `an applied type argument that is a type parameter erases to Object, not a crash`() {
         // The exact shape a generic method's own applied return type takes, e.g. fun <A> A.boxed(): Box<A>.
-        val boxOfA = Scala3TypeRef(Name("kettle.sample"), Name("Box"), typeArguments = [Scala3TypeRef.typeParam(Name("A"))])
-        assertEquals(Name("Lkettle/sample/Box;"), JvmDescriptors.descriptorOf(boxOfA))
+        val boxOfA = Scala3TypeRef(NES("kettle.sample"), NES("Box"), typeArguments = [Scala3TypeRef.typeParam(NES("A"))])
+        assertEquals(NES("Lkettle/sample/Box;"), JvmDescriptors.descriptorOf(boxOfA))
     }
 
     // The exact javap-measured erasure of a generic kotlin.Array<T> element (real http4k-core's
@@ -128,16 +126,16 @@ class JvmDescriptorsTest {
     @Test
     fun `generic kotlin Array erases to a JVM array descriptor`() {
         assertEquals(
-            Name("[Ljava/lang/String;"),
+            NES("[Ljava/lang/String;"),
             JvmDescriptors.descriptorOf(Scala3TypeRef.array(Scala3TypeRef.STRING)),
         )
         assertEquals(
-            Name("[Lkotlin/Pair;"),
+            NES("[Lkotlin/Pair;"),
             JvmDescriptors.descriptorOf(
                 Scala3TypeRef.array(
                     Scala3TypeRef(
-                        Name("kotlin"),
-                        Name("Pair"),
+                        NES("kotlin"),
+                        NES("Pair"),
                         typeArguments = [Scala3TypeRef.STRING, Scala3TypeRef.INT],
                     ),
                 ),
@@ -148,7 +146,7 @@ class JvmDescriptorsTest {
     @Test
     fun `SCALA_IMMUTABLE_SEQ erases to the exact descriptor dotc's own repeated-parameter erasure produces`() {
         assertEquals(
-            Name("Lscala/collection/immutable/Seq;"),
+            NES("Lscala/collection/immutable/Seq;"),
             JvmDescriptors.descriptorOf(Scala3TypeRef.SCALA_IMMUTABLE_SEQ),
         )
     }
@@ -167,7 +165,7 @@ class JvmDescriptorsTest {
 
     @Test
     fun `an array with other-than-one type argument throws`() {
-        val badArray = Scala3TypeRef(Name("scala"), Name("Array"), typeArguments = listOf(Scala3TypeRef.INT, Scala3TypeRef.INT))
+        val badArray = Scala3TypeRef(NES("scala"), NES("Array"), typeArguments = listOf(Scala3TypeRef.INT, Scala3TypeRef.INT))
         assertThrows(IllegalArgumentException::class.java) {
             JvmDescriptors.descriptorOf(badArray)
         }
@@ -175,9 +173,9 @@ class JvmDescriptorsTest {
 
     @Test
     fun `methodDescriptor composes parameter descriptors and a return descriptor`() {
-        val point = Scala3TypeRef(Name("kettle.sample"), Name("Point"))
+        val point = Scala3TypeRef(NES("kettle.sample"), NES("Point"))
         assertEquals(
-            Name("(II)Lkettle/sample/Point;"),
+            NES("(II)Lkettle/sample/Point;"),
             JvmDescriptors.methodDescriptor(listOf(Scala3TypeRef.INT, Scala3TypeRef.INT), point),
         )
     }
@@ -185,40 +183,40 @@ class JvmDescriptorsTest {
     @Test
     fun `methodDescriptor with no params still composes correctly`() {
         assertEquals(
-            Name("()Ljava/lang/String;"),
+            NES("()Ljava/lang/String;"),
             JvmDescriptors.methodDescriptor(emptyList(), Scala3TypeRef.STRING),
         )
     }
 
     @Test
     fun `internalNameOf returns the slash-qualified internal name`() {
-        assertEquals(Name("kettle/sample/Point"), JvmDescriptors.internalNameOf(Scala3TypeRef(Name("kettle.sample"), Name("Point"))))
+        assertEquals(NES("kettle/sample/Point"), JvmDescriptors.internalNameOf(Scala3TypeRef(NES("kettle.sample"), NES("Point"))))
     }
 
     @Test
     fun `boxedInternalName maps every primitive to its box type and null for a reference descriptor`() {
-        assertEquals(Name("java/lang/Boolean"), JvmDescriptors.boxedInternalName(Name("Z")))
-        assertEquals(Name("java/lang/Byte"), JvmDescriptors.boxedInternalName(Name("B")))
-        assertEquals(Name("java/lang/Character"), JvmDescriptors.boxedInternalName(Name("C")))
-        assertEquals(Name("java/lang/Short"), JvmDescriptors.boxedInternalName(Name("S")))
-        assertEquals(Name("java/lang/Integer"), JvmDescriptors.boxedInternalName(Name("I")))
-        assertEquals(Name("java/lang/Long"), JvmDescriptors.boxedInternalName(Name("J")))
-        assertEquals(Name("java/lang/Float"), JvmDescriptors.boxedInternalName(Name("F")))
-        assertEquals(Name("java/lang/Double"), JvmDescriptors.boxedInternalName(Name("D")))
-        assertNull(JvmDescriptors.boxedInternalName(Name("Ljava/lang/String;")))
+        assertEquals(NES("java/lang/Boolean"), JvmDescriptors.boxedInternalName(NES("Z")))
+        assertEquals(NES("java/lang/Byte"), JvmDescriptors.boxedInternalName(NES("B")))
+        assertEquals(NES("java/lang/Character"), JvmDescriptors.boxedInternalName(NES("C")))
+        assertEquals(NES("java/lang/Short"), JvmDescriptors.boxedInternalName(NES("S")))
+        assertEquals(NES("java/lang/Integer"), JvmDescriptors.boxedInternalName(NES("I")))
+        assertEquals(NES("java/lang/Long"), JvmDescriptors.boxedInternalName(NES("J")))
+        assertEquals(NES("java/lang/Float"), JvmDescriptors.boxedInternalName(NES("F")))
+        assertEquals(NES("java/lang/Double"), JvmDescriptors.boxedInternalName(NES("D")))
+        assertNull(JvmDescriptors.boxedInternalName(NES("Ljava/lang/String;")))
     }
 
     @Test
     fun `boxesRunTimeUnboxMethod maps every primitive and null for a reference descriptor`() {
-        assertEquals(Name("unboxToBoolean"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("Z")))
-        assertEquals(Name("unboxToByte"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("B")))
-        assertEquals(Name("unboxToChar"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("C")))
-        assertEquals(Name("unboxToShort"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("S")))
-        assertEquals(Name("unboxToInt"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("I")))
-        assertEquals(Name("unboxToLong"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("J")))
-        assertEquals(Name("unboxToFloat"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("F")))
-        assertEquals(Name("unboxToDouble"), JvmDescriptors.boxesRunTimeUnboxMethod(Name("D")))
-        assertNull(JvmDescriptors.boxesRunTimeUnboxMethod(Name("Ljava/lang/String;")))
+        assertEquals(NES("unboxToBoolean"), JvmDescriptors.boxesRunTimeUnboxMethod(NES("Z")))
+        assertEquals(NES("unboxToByte"), JvmDescriptors.boxesRunTimeUnboxMethod(NES("B")))
+        assertEquals(NES("unboxToChar"), JvmDescriptors.boxesRunTimeUnboxMethod(NES("C")))
+        assertEquals(NES("unboxToShort"), JvmDescriptors.boxesRunTimeUnboxMethod(NES("S")))
+        assertEquals(NES("unboxToInt"), JvmDescriptors.boxesRunTimeUnboxMethod(NES("I")))
+        assertEquals(NES("unboxToLong"), JvmDescriptors.boxesRunTimeUnboxMethod(NES("J")))
+        assertEquals(NES("unboxToFloat"), JvmDescriptors.boxesRunTimeUnboxMethod(NES("F")))
+        assertEquals(NES("unboxToDouble"), JvmDescriptors.boxesRunTimeUnboxMethod(NES("D")))
+        assertNull(JvmDescriptors.boxesRunTimeUnboxMethod(NES("Ljava/lang/String;")))
     }
 
     // descriptorOf/methodDescriptor gain a defaulted
@@ -230,97 +228,97 @@ class JvmDescriptorsTest {
     // produces exactly this ref for a real `T : Comparable<T>` bound.
     @Test
     fun `a bounded type parameter erases to its bound's raw erasure`() {
-        val tRef = Scala3TypeRef.typeParam(Name("T"))
-        val comparableOfT = Scala3TypeRef(Name("java.lang"), Name("Comparable"), typeArguments = listOf(tRef))
-        val typeParamBounds = mapOf(Name("T") to comparableOfT)
-        assertEquals(Name("Ljava/lang/Comparable;"), JvmDescriptors.descriptorOf(tRef, typeParamBounds = typeParamBounds))
+        val tRef = Scala3TypeRef.typeParam(NES("T"))
+        val comparableOfT = Scala3TypeRef(NES("java.lang"), NES("Comparable"), typeArguments = listOf(tRef))
+        val typeParamBounds = mapOf(NES("T") to comparableOfT)
+        assertEquals(NES("Ljava/lang/Comparable;"), JvmDescriptors.descriptorOf(tRef, typeParamBounds = typeParamBounds))
     }
 
     @Test
     fun `an unbounded type parameter still erases to Object, with no map or an empty one`() {
-        val tRef = Scala3TypeRef.typeParam(Name("T"))
-        assertEquals(Name("Ljava/lang/Object;"), JvmDescriptors.descriptorOf(tRef))
-        assertEquals(Name("Ljava/lang/Object;"), JvmDescriptors.descriptorOf(tRef, typeParamBounds = emptyMap()))
+        val tRef = Scala3TypeRef.typeParam(NES("T"))
+        assertEquals(NES("Ljava/lang/Object;"), JvmDescriptors.descriptorOf(tRef))
+        assertEquals(NES("Ljava/lang/Object;"), JvmDescriptors.descriptorOf(tRef, typeParamBounds = emptyMap()))
     }
 
     @Test
     fun `a type parameter bounded by a non-self-referencing ordinary type erases to that type`() {
-        val tRef = Scala3TypeRef.typeParam(Name("T"))
-        val typeParamBounds = mapOf(Name("T") to Scala3TypeRef(Name("kettle.sample"), Name("Named")))
-        assertEquals(Name("Lkettle/sample/Named;"), JvmDescriptors.descriptorOf(tRef, typeParamBounds = typeParamBounds))
+        val tRef = Scala3TypeRef.typeParam(NES("T"))
+        val typeParamBounds = mapOf(NES("T") to Scala3TypeRef(NES("kettle.sample"), NES("Named")))
+        assertEquals(NES("Lkettle/sample/Named;"), JvmDescriptors.descriptorOf(tRef, typeParamBounds = typeParamBounds))
     }
 
     @Test
     fun `methodDescriptor threads the bounds map through params AND return type`() {
-        val tRef = Scala3TypeRef.typeParam(Name("T"))
-        val comparableOfT = Scala3TypeRef(Name("java.lang"), Name("Comparable"), typeArguments = listOf(tRef))
-        val typeParamBounds = mapOf(Name("T") to comparableOfT)
+        val tRef = Scala3TypeRef.typeParam(NES("T"))
+        val comparableOfT = Scala3TypeRef(NES("java.lang"), NES("Comparable"), typeArguments = listOf(tRef))
+        val typeParamBounds = mapOf(NES("T") to comparableOfT)
         assertEquals(
-            Name("(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;"),
+            NES("(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;"),
             JvmDescriptors.methodDescriptor(listOf(tRef, tRef), tRef, typeParamBounds = typeParamBounds),
         )
     }
 
     @Test
     fun `a bound that is itself a bare type parameter does not infinitely recurse`() {
-        val uRef = Scala3TypeRef.typeParam(Name("U"))
+        val uRef = Scala3TypeRef.typeParam(NES("U"))
         // U's own "bound" is U itself -- a synthetic self-referential shape, pinning the termination rule:
         // the bound is looked up ONCE, then resolved with an EMPTY map, so the recursive call's own lookup
         // of "U" fails and falls through to Object rather than looping forever.
-        val typeParamBounds = mapOf(Name("U") to uRef)
-        assertEquals(Name("Ljava/lang/Object;"), JvmDescriptors.descriptorOf(uRef, typeParamBounds = typeParamBounds))
+        val typeParamBounds = mapOf(NES("U") to uRef)
+        assertEquals(NES("Ljava/lang/Object;"), JvmDescriptors.descriptorOf(uRef, typeParamBounds = typeParamBounds))
     }
 
     // kotlinc erases a bounded vararg element to its bound, javap-measured against a real `T...` parameter.
     @Test
     fun `a bounded type parameter used as an array element erases to its bound's bracketed descriptor`() {
-        val tRef = Scala3TypeRef.typeParam(Name("T"))
-        val comparableOfT = Scala3TypeRef(Name("java.lang"), Name("Comparable"), typeArguments = listOf(tRef))
+        val tRef = Scala3TypeRef.typeParam(NES("T"))
+        val comparableOfT = Scala3TypeRef(NES("java.lang"), NES("Comparable"), typeArguments = listOf(tRef))
         assertEquals(
-            Name("[Ljava/lang/Comparable;"),
-            JvmDescriptors.descriptorOf(Scala3TypeRef.array(tRef), typeParamBounds = mapOf(Name("T") to comparableOfT)),
+            NES("[Ljava/lang/Comparable;"),
+            JvmDescriptors.descriptorOf(Scala3TypeRef.array(tRef), typeParamBounds = mapOf(NES("T") to comparableOfT)),
         )
     }
 
     @Test
     fun `an array element bounded by a non-self-referencing type erases to that bound`() {
-        val tRef = Scala3TypeRef.typeParam(Name("T"))
+        val tRef = Scala3TypeRef.typeParam(NES("T"))
         val bound = Scala3TypeRef.CHAR_SEQUENCE
         assertEquals(
-            Name("[Ljava/lang/CharSequence;"),
-            JvmDescriptors.descriptorOf(Scala3TypeRef.array(tRef), typeParamBounds = mapOf(Name("T") to bound)),
+            NES("[Ljava/lang/CharSequence;"),
+            JvmDescriptors.descriptorOf(Scala3TypeRef.array(tRef), typeParamBounds = mapOf(NES("T") to bound)),
         )
     }
 
     @Test
     fun `an unbounded type parameter array element still erases to bracketed Object`() {
-        val tRef = Scala3TypeRef.typeParam(Name("T"))
-        assertEquals(Name("[Ljava/lang/Object;"), JvmDescriptors.descriptorOf(Scala3TypeRef.array(tRef)))
+        val tRef = Scala3TypeRef.typeParam(NES("T"))
+        assertEquals(NES("[Ljava/lang/Object;"), JvmDescriptors.descriptorOf(Scala3TypeRef.array(tRef)))
         assertEquals(
-            Name("[Ljava/lang/Object;"),
+            NES("[Ljava/lang/Object;"),
             JvmDescriptors.descriptorOf(Scala3TypeRef.array(tRef), typeParamBounds = emptyMap()),
         )
     }
 
     @Test
     fun `an array element whose bound is itself a bare type parameter does not infinitely recurse`() {
-        val uRef = Scala3TypeRef.typeParam(Name("U"))
+        val uRef = Scala3TypeRef.typeParam(NES("U"))
         assertEquals(
-            Name("[Ljava/lang/Object;"),
-            JvmDescriptors.descriptorOf(Scala3TypeRef.array(uRef), typeParamBounds = mapOf(Name("U") to uRef)),
+            NES("[Ljava/lang/Object;"),
+            JvmDescriptors.descriptorOf(Scala3TypeRef.array(uRef), typeParamBounds = mapOf(NES("U") to uRef)),
         )
     }
 
     @Test
     fun `methodDescriptor threads the bounds map into a vararg array element, matching Arrow's real sort descriptor`() {
-        val tRef = Scala3TypeRef.typeParam(Name("T"))
-        val comparableOfT = Scala3TypeRef(Name("java.lang"), Name("Comparable"), typeArguments = [tRef])
-        val typeParamBounds = mapOf(Name("T") to comparableOfT)
+        val tRef = Scala3TypeRef.typeParam(NES("T"))
+        val comparableOfT = Scala3TypeRef(NES("java.lang"), NES("Comparable"), typeArguments = [tRef])
+        val typeParamBounds = mapOf(NES("T") to comparableOfT)
         assertEquals(
-            Name("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/util/List;"),
+            NES("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/util/List;"),
             JvmDescriptors.methodDescriptor(
                 [tRef, Scala3TypeRef.array(tRef)],
-                Scala3TypeRef(Name("java.util"), Name("List"), typeArguments = [tRef]),
+                Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = [tRef]),
                 typeParamBounds = typeParamBounds,
             ),
         )
@@ -331,42 +329,42 @@ class JvmDescriptorsTest {
         val module = KModule(
             [
                 KFileDecl(
-                    Name("bounds"),
-                    Name("BoundedVararg.kt"),
+                    NES("bounds"),
+                    NES("BoundedVararg.kt"),
                     classes = [
                         KClassDecl(
-                            packageName = Name("bounds"),
-                            simpleName = Name("BoundedVararg"),
+                            packageName = NES("bounds"),
+                            simpleName = NES("BoundedVararg"),
                             shape = KPlainClass(),
                             functions = [
                                 KFunctionDecl(
-                                    name = Name("sortedOf"),
+                                    name = NES("sortedOf"),
                                     returnType = KTypeRef(
-                                        Name("kotlin.collections"),
-                                        Name("List"),
-                                        typeArguments = [KTypeRef.typeParameter(Name("T"))],
+                                        NES("kotlin.collections"),
+                                        NES("List"),
+                                        typeArguments = [KTypeRef.typeParameter(NES("T"))],
                                     ),
                                     typeParameters = [
                                         KTypeParam(
-                                            Name("T"),
+                                            NES("T"),
                                             upperBounds = [
                                                 KTypeRef(
-                                                    Name("kotlin"),
-                                                    Name("Comparable"),
-                                                    typeArguments = [KTypeRef.typeParameter(Name("T"))],
+                                                    NES("kotlin"),
+                                                    NES("Comparable"),
+                                                    typeArguments = [KTypeRef.typeParameter(NES("T"))],
                                                 ),
                                             ],
                                         ),
                                     ],
                                     valueParameters = [
                                         KValueParam(
-                                            Name("xs"),
+                                            NES("xs"),
                                             KTypeRef(
-                                                Name("kotlin"),
-                                                Name("Array"),
-                                                typeArguments = [KTypeRef.typeParameter(Name("T"))],
+                                                NES("kotlin"),
+                                                NES("Array"),
+                                                typeArguments = [KTypeRef.typeParameter(NES("T"))],
                                             ),
-                                            varargElementType = KTypeRef.typeParameter(Name("T")),
+                                            varargElementType = KTypeRef.typeParameter(NES("T")),
                                         ),
                                     ],
                                 ),
@@ -381,10 +379,10 @@ class JvmDescriptorsTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == Name("sortedOf") }
+            .single { it.name == NES("sortedOf") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
-        assertEquals(Name("([Ljava/lang/Comparable;)Ljava/util/List;"), descriptors?.host)
-        assertEquals(Name("java/lang/Comparable"), descriptors?.varargElementInternalName)
+        assertEquals(NES("([Ljava/lang/Comparable;)Ljava/util/List;"), descriptors?.host)
+        assertEquals(NES("java/lang/Comparable"), descriptors?.varargElementInternalName)
     }
 
     // kotlinc javap ground truth for multi-bound method type parameters; JvmErasureTest pins the identical
@@ -408,9 +406,9 @@ class JvmDescriptorsTest {
         bound: Scala3TypeRef?,
         expected: String,
     ) {
-        val t = Scala3TypeRef.typeParam(Name("T"))
-        val typeParamBounds = bound?.let { mapOf(Name("T") to it) } ?: emptyMap()
-        assertEquals(Name(expected), JvmDescriptors.methodDescriptor([t], t, typeParamBounds = typeParamBounds), name)
+        val t = Scala3TypeRef.typeParam(NES("T"))
+        val typeParamBounds = bound?.let { mapOf(NES("T") to it) } ?: emptyMap()
+        assertEquals(NES(expected), JvmDescriptors.methodDescriptor([t], t, typeParamBounds = typeParamBounds), name)
     }
 
     @ParameterizedTest
@@ -426,9 +424,9 @@ class JvmDescriptorsTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == Name("pick") }
+            .single { it.name == NES("pick") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
-        assertEquals(Name(expected), descriptors?.host, shapeName)
+        assertEquals(NES(expected), descriptors?.host, shapeName)
         assertEquals(descriptors?.host, descriptors?.facade, "no vararg in this shape -- facade must equal host")
     }
 
@@ -437,7 +435,7 @@ class JvmDescriptorsTest {
     // descriptor must keep it -- this test is the control that stops a future one-sided flip from landing.
     @Test
     fun `scala Nothing keeps scalac's own erasure on the facade side`() {
-        assertEquals(Name("Lscala/runtime/Nothing\$;"), JvmDescriptors.descriptorOf(Scala3TypeRef.NOTHING))
+        assertEquals(NES("Lscala/runtime/Nothing\$;"), JvmDescriptors.descriptorOf(Scala3TypeRef.NOTHING))
     }
 
     // kotlinc erases kotlin.Nothing to java.lang.Void -- the real host method's own descriptor, only reached
@@ -445,16 +443,16 @@ class JvmDescriptorsTest {
     @Test
     fun `kotlinc host mode erases scala Nothing to java lang Void`() {
         assertEquals(
-            Name("Ljava/lang/Void;"),
+            NES("Ljava/lang/Void;"),
             JvmDescriptors.descriptorOf(Scala3TypeRef.NOTHING, kotlincHost = true),
         )
     }
 
     @Test
     fun `kotlinc host mode reaches Nothing through a type alias`() {
-        val never = Scala3TypeRef(Name("p"), Name("Never"), aliasExpansion = Scala3TypeRef.NOTHING)
-        assertEquals(Name("Ljava/lang/Void;"), JvmDescriptors.descriptorOf(never, kotlincHost = true))
-        assertEquals(Name("Lscala/runtime/Nothing\$;"), JvmDescriptors.descriptorOf(never))
+        val never = Scala3TypeRef(NES("p"), NES("Never"), aliasExpansion = Scala3TypeRef.NOTHING)
+        assertEquals(NES("Ljava/lang/Void;"), JvmDescriptors.descriptorOf(never, kotlincHost = true))
+        assertEquals(NES("Lscala/runtime/Nothing\$;"), JvmDescriptors.descriptorOf(never))
     }
 
     @ParameterizedTest
@@ -467,7 +465,7 @@ class JvmDescriptorsTest {
     @Test
     fun `scala Null stays scalac's own erasure in host mode too`() {
         assertEquals(
-            Name("Lscala/runtime/Null\$;"),
+            NES("Lscala/runtime/Null\$;"),
             JvmDescriptors.descriptorOf(Scala3TypeRef.NULL, kotlincHost = true),
         )
     }
@@ -475,7 +473,7 @@ class JvmDescriptorsTest {
     @Test
     fun `methodDescriptor in kotlinc host mode erases a Nothing return and parameter to Void`() {
         assertEquals(
-            Name("(Ljava/lang/String;Ljava/lang/Void;)Ljava/lang/Void;"),
+            NES("(Ljava/lang/String;Ljava/lang/Void;)Ljava/lang/Void;"),
             JvmDescriptors.methodDescriptor(
                 listOf(Scala3TypeRef.STRING, Scala3TypeRef.NOTHING),
                 Scala3TypeRef.NOTHING,
@@ -483,32 +481,32 @@ class JvmDescriptorsTest {
             ),
         )
         assertEquals(
-            Name("(Ljava/lang/String;Lscala/runtime/Nothing\$;)Lscala/runtime/Nothing\$;"),
+            NES("(Ljava/lang/String;Lscala/runtime/Nothing\$;)Lscala/runtime/Nothing\$;"),
             JvmDescriptors.methodDescriptor(listOf(Scala3TypeRef.STRING, Scala3TypeRef.NOTHING), Scala3TypeRef.NOTHING),
         )
     }
 
     companion {
-        private val A = KTypeRef(Name("bounds"), Name("A"), isInterface = true)
-        private val B = KTypeRef(Name("bounds"), Name("B"), isInterface = true)
-        private val BASE = KTypeRef(Name("bounds"), Name("Base"), isInterface = false)
+        private val A = KTypeRef(NES("bounds"), NES("A"), isInterface = true)
+        private val B = KTypeRef(NES("bounds"), NES("B"), isInterface = true)
+        private val BASE = KTypeRef(NES("bounds"), NES("Base"), isInterface = false)
 
         private fun mapPickShape(shapeName: String, bounds: List<KTypeRef>) = KModule(
             listOf(
                 KFileDecl(
-                    Name("bounds"),
-                    Name("$shapeName.kt"),
+                    NES("bounds"),
+                    NES("$shapeName.kt"),
                     classes = listOf(
                         KClassDecl(
-                            packageName = Name("bounds"),
-                            simpleName = Name(shapeName),
+                            packageName = NES("bounds"),
+                            simpleName = NES(shapeName),
                             shape = KPlainClass(),
                             functions = listOf(
                                 KFunctionDecl(
-                                    name = Name("pick"),
-                                    returnType = KTypeRef.typeParameter(Name("T")),
-                                    typeParameters = listOf(KTypeParam(Name("T"), upperBounds = bounds)),
-                                    valueParameters = listOf(KValueParam(Name("t"), KTypeRef.typeParameter(Name("T")))),
+                                    name = NES("pick"),
+                                    returnType = KTypeRef.typeParameter(NES("T")),
+                                    typeParameters = listOf(KTypeParam(NES("T"), upperBounds = bounds)),
+                                    valueParameters = listOf(KValueParam(NES("t"), KTypeRef.typeParameter(NES("T")))),
                                 ),
                             ),
                         ),
@@ -518,17 +516,17 @@ class JvmDescriptorsTest {
         ).mapped()
 
         fun boundTable(): List<Array<Any?>> = listOf(
-            arrayOf("MethodAB", Scala3TypeRef(Name("bounds"), Name("A")), "(Lbounds/A;)Lbounds/A;"),
-            arrayOf("MethodBA", Scala3TypeRef(Name("bounds"), Name("B")), "(Lbounds/B;)Lbounds/B;"),
-            arrayOf("MethodMixedInterfaceFirst", Scala3TypeRef(Name("bounds"), Name("Base")), "(Lbounds/Base;)Lbounds/Base;"),
-            arrayOf("MethodMixedClassFirst", Scala3TypeRef(Name("bounds"), Name("Base")), "(Lbounds/Base;)Lbounds/Base;"),
+            arrayOf("MethodAB", Scala3TypeRef(NES("bounds"), NES("A")), "(Lbounds/A;)Lbounds/A;"),
+            arrayOf("MethodBA", Scala3TypeRef(NES("bounds"), NES("B")), "(Lbounds/B;)Lbounds/B;"),
+            arrayOf("MethodMixedInterfaceFirst", Scala3TypeRef(NES("bounds"), NES("Base")), "(Lbounds/Base;)Lbounds/Base;"),
+            arrayOf("MethodMixedClassFirst", Scala3TypeRef(NES("bounds"), NES("Base")), "(Lbounds/Base;)Lbounds/Base;"),
             arrayOf(
                 "MethodFBoundPlusInterface",
-                Scala3TypeRef(Name("java.lang"), Name("Comparable"), typeArguments = listOf(Scala3TypeRef.typeParam(Name("T")))),
+                Scala3TypeRef(NES("java.lang"), NES("Comparable"), typeArguments = listOf(Scala3TypeRef.typeParam(NES("T")))),
                 "(Ljava/lang/Comparable;)Ljava/lang/Comparable;",
             ),
             arrayOf("ControlUnbounded", null, "(Ljava/lang/Object;)Ljava/lang/Object;"),
-            arrayOf("ControlSingleBound", Scala3TypeRef(Name("bounds"), Name("A")), "(Lbounds/A;)Lbounds/A;"),
+            arrayOf("ControlSingleBound", Scala3TypeRef(NES("bounds"), NES("A")), "(Lbounds/A;)Lbounds/A;"),
         )
 
         fun pipelineTable(): List<Array<Any?>> = listOf(
@@ -561,12 +559,12 @@ class JvmDescriptorsTest {
             Scala3TypeRef.DOUBLE,
             Scala3TypeRef.UNIT,
             Scala3TypeRef.ANY,
-            Scala3TypeRef(Name("scala"), Name("AnyRef")),
+            Scala3TypeRef(NES("scala"), NES("AnyRef")),
             Scala3TypeRef.OBJECT,
             Scala3TypeRef.NULL,
             Scala3TypeRef.STRING,
             Scala3TypeRef.array(Scala3TypeRef.STRING),
-            Scala3TypeRef.typeParam(Name("T")),
+            Scala3TypeRef.typeParam(NES("T")),
         )
     }
 }

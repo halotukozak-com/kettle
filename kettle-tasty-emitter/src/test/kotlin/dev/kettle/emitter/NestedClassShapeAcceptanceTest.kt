@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Hand-built-model-through-real-scalac proof of the companion-object-member nested-class model: the
@@ -161,14 +161,14 @@ class NestedClassShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
-        val ROOT = Scala3TypeRef(PKG, Name("Root"))
+        val ROOT = Scala3TypeRef(PKG, NES("Root"))
 
         // Owner-qualified @Child arguments -- Scala3TypeRef.owner, never a plain package-rooted ref, per
         // the companion-object-member model.
-        val INNER_REF = Scala3TypeRef(null, Name("Inner"), owner = ROOT)
-        val OTHER_REF = Scala3TypeRef(null, Name("Other"), owner = ROOT)
+        val INNER_REF = Scala3TypeRef(null, NES("Inner"), owner = ROOT)
+        val OTHER_REF = Scala3TypeRef(null, NES("Other"), owner = ROOT)
 
         /**
          * The one-field-case-class member set -- mirrors `CaseClassSynthesis.classMembers`'s own real
@@ -179,25 +179,25 @@ class NestedClassShapeAcceptanceTest {
          * class with no `_1`/`productArity`/... does not satisfy dotc's PRODUCT-MATCH extractor shape.
          */
         fun caseMembers(selfType: Scala3TypeRef, valueType: Scala3TypeRef): List<Scala3DefDef> = [
-            Scala3DefDef(Name("copy"), selfType, params = [Scala3Param(Name("value"), valueType)]),
-            Scala3DefDef(Name("equals"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(Name("that"), Scala3TypeRef.ANY)]),
-            Scala3DefDef(Name("hashCode"), Scala3TypeRef.INT, hasParamClause = false),
-            Scala3DefDef(Name("toString"), Scala3TypeRef.STRING, hasParamClause = false),
-            Scala3DefDef(Name("canEqual"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(Name("that"), Scala3TypeRef.ANY)]),
-            Scala3DefDef(Name("productArity"), Scala3TypeRef.INT, hasParamClause = false),
-            Scala3DefDef(Name("productPrefix"), Scala3TypeRef.STRING, hasParamClause = false),
-            Scala3DefDef(Name("productElement"), Scala3TypeRef.ANY, params = [Scala3Param(Name("n"), Scala3TypeRef.INT)]),
+            Scala3DefDef(NES("copy"), selfType, params = [Scala3Param(NES("value"), valueType)]),
+            Scala3DefDef(NES("equals"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(NES("that"), Scala3TypeRef.ANY)]),
+            Scala3DefDef(NES("hashCode"), Scala3TypeRef.INT, hasParamClause = false),
+            Scala3DefDef(NES("toString"), Scala3TypeRef.STRING, hasParamClause = false),
+            Scala3DefDef(NES("canEqual"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(NES("that"), Scala3TypeRef.ANY)]),
+            Scala3DefDef(NES("productArity"), Scala3TypeRef.INT, hasParamClause = false),
+            Scala3DefDef(NES("productPrefix"), Scala3TypeRef.STRING, hasParamClause = false),
+            Scala3DefDef(NES("productElement"), Scala3TypeRef.ANY, params = [Scala3Param(NES("n"), Scala3TypeRef.INT)]),
             Scala3DefDef(
-                Name("productElementName"),
+                NES("productElementName"),
                 Scala3TypeRef.STRING,
-                params = [Scala3Param(Name("n"), Scala3TypeRef.INT)],
+                params = [Scala3Param(NES("n"), Scala3TypeRef.INT)],
             ),
-            Scala3DefDef(Name("_1"), valueType, hasParamClause = false),
+            Scala3DefDef(NES("_1"), valueType, hasParamClause = false),
         ]
 
         val ROOT_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Root"),
+            simpleName = NES("Root"),
             kind = Scala3Trait,
             // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.
             traitParents = [Scala3TypeRef.OBJECT],
@@ -210,50 +210,50 @@ class NestedClassShapeAcceptanceTest {
 
         val INNER_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Inner"),
+            simpleName = NES("Inner"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, ROOT],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.STRING)]),
-            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.STRING)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("value"), Scala3TypeRef.STRING)]),
+            ctorParams = [Scala3Param(NES("value"), Scala3TypeRef.STRING)],
             methods = caseMembers(INNER_REF, Scala3TypeRef.STRING),
             owner = ROOT,
         )
         val INNER_COMPANION = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Inner"),
+            simpleName = NES("Inner"),
             methods = [
-                Scala3DefDef(Name("apply"), INNER_REF, params = [Scala3Param(Name("value"), Scala3TypeRef.STRING)]),
-                Scala3DefDef(Name("unapply"), INNER_REF, params = [Scala3Param(Name($$"x$1"), INNER_REF)]),
+                Scala3DefDef(NES("apply"), INNER_REF, params = [Scala3Param(NES("value"), Scala3TypeRef.STRING)]),
+                Scala3DefDef(NES("unapply"), INNER_REF, params = [Scala3Param(NES($$"x$1"), INNER_REF)]),
             ],
         )
 
         val OTHER_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Other"),
+            simpleName = NES("Other"),
             classParent = Scala3TypeRef.OBJECT,
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, ROOT],
-            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(Name("value"), Scala3TypeRef.STRING)]),
-            ctorParams = [Scala3Param(Name("value"), Scala3TypeRef.STRING)],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("value"), Scala3TypeRef.STRING)]),
+            ctorParams = [Scala3Param(NES("value"), Scala3TypeRef.STRING)],
             methods = caseMembers(OTHER_REF, Scala3TypeRef.STRING),
             owner = ROOT,
         )
         val OTHER_COMPANION = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Other"),
+            simpleName = NES("Other"),
             methods = [
-                Scala3DefDef(Name("apply"), OTHER_REF, params = [Scala3Param(Name("value"), Scala3TypeRef.STRING)]),
-                Scala3DefDef(Name("unapply"), OTHER_REF, params = [Scala3Param(Name($$"x$1"), OTHER_REF)]),
+                Scala3DefDef(NES("apply"), OTHER_REF, params = [Scala3Param(NES("value"), Scala3TypeRef.STRING)]),
+                Scala3DefDef(NES("unapply"), OTHER_REF, params = [Scala3Param(NES($$"x$1"), OTHER_REF)]),
             ],
         )
 
         val ROOT_OBJECT = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Root"),
+            simpleName = NES("Root"),
             nestedClasses = [INNER_CLASS, OTHER_CLASS],
             nestedObjects = [INNER_COMPANION, OTHER_COMPANION],
         )
 
         // ONE Scala3SourceUnit -- Inner/Other have no unit of their own. See the class KDoc.
-        val ROOT_UNIT = Scala3SourceUnit(PKG, Name("Root"), ROOT_CLASS, ROOT_OBJECT)
+        val ROOT_UNIT = Scala3SourceUnit(PKG, NES("Root"), ROOT_CLASS, ROOT_OBJECT)
     }
 }

@@ -8,7 +8,7 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -155,7 +155,7 @@ class CompanionHandleShapeAcceptanceTest {
     ): Path {
         val outDir = tmp.resolve(dirName)
         Scala3TastyEmitter().writeTo(
-            Scala3SourceUnit(PKG, Name("Witness"), WITNESS_CLASS, objectDef),
+            Scala3SourceUnit(PKG, NES("Witness"), WITNESS_CLASS, objectDef),
             outDir,
             createRootClassFile = true,
         )
@@ -165,7 +165,7 @@ class CompanionHandleShapeAcceptanceTest {
     private fun writeUserUnit(tmp: Path, dirName: String): Path {
         val outDir = tmp.resolve(dirName)
         Scala3TastyEmitter().writeTo(
-            Scala3SourceUnit(PKG, Name("WitnessUser"), USER_CLASS, null),
+            Scala3SourceUnit(PKG, NES("WitnessUser"), USER_CLASS, null),
             outDir,
             createRootClassFile = true,
         )
@@ -173,50 +173,50 @@ class CompanionHandleShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted.companionref")
+        val PKG = NES("kettle.emitted.companionref")
 
-        val WITNESS = Scala3TypeRef(PKG, Name("Witness"))
-        val HANDLE = Scala3TypeRef(null, Name("Companion"), owner = WITNESS)
+        val WITNESS = Scala3TypeRef(PKG, NES("Witness"))
+        val HANDLE = Scala3TypeRef(null, NES("Companion"), owner = WITNESS)
 
         val WITNESS_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Witness"),
+            simpleName = NES("Witness"),
             classParent = Scala3TypeRef.OBJECT,
-            ctorParams = [Scala3Param(Name("id"), Scala3TypeRef.INT)],
+            ctorParams = [Scala3Param(NES("id"), Scala3TypeRef.INT)],
         )
 
         val HANDLE_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("Companion"),
+            simpleName = NES("Companion"),
             classParent = Scala3TypeRef.OBJECT,
             owner = WITNESS,
         )
 
         val WITNESS_OBJECT_WITH_HANDLE = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Witness"),
-            methods = [Scala3DefDef(Name("tag"), Scala3TypeRef.STRING, params = [])],
-            values = [Scala3ValDef(Name("Companion"), HANDLE)],
+            simpleName = NES("Witness"),
+            methods = [Scala3DefDef(NES("tag"), Scala3TypeRef.STRING, params = [])],
+            values = [Scala3ValDef(NES("Companion"), HANDLE)],
             nestedClasses = [HANDLE_CLASS],
         )
 
         // Today's real mapper output shape: no handle declaration at all.
         val WITNESS_OBJECT_TODAY = Scala3ObjectDef(
             packageName = PKG,
-            simpleName = Name("Witness"),
-            methods = [Scala3DefDef(Name("tag"), Scala3TypeRef.STRING, params = [])],
+            simpleName = NES("Witness"),
+            methods = [Scala3DefDef(NES("tag"), Scala3TypeRef.STRING, params = [])],
         )
 
         val USER_CLASS = Scala3ClassDef(
             packageName = PKG,
-            simpleName = Name("WitnessUser"),
+            simpleName = NES("WitnessUser"),
             classParent = Scala3TypeRef.OBJECT,
             methods = [
-                Scala3DefDef(Name("take"), Scala3TypeRef.STRING, params = [Scala3Param(Name("c"), HANDLE)]),
+                Scala3DefDef(NES("take"), Scala3TypeRef.STRING, params = [Scala3Param(NES("c"), HANDLE)]),
                 Scala3DefDef(
-                    Name("take"),
+                    NES("take"),
                     Scala3TypeRef.STRING,
-                    params = [Scala3Param(Name("s"), Scala3TypeRef.STRING)],
+                    params = [Scala3Param(NES("s"), Scala3TypeRef.STRING)],
                 ),
             ],
         )

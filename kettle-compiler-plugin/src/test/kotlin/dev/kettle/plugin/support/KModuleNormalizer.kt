@@ -13,7 +13,7 @@ import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeRef
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -276,26 +276,26 @@ object KModuleNormalizer {
  */
 class KModuleNormalizerTest {
     private fun point(line: Int = 1) = KClassDecl(
-        packageName = Name("kettle.core"),
-        simpleName = Name("Point"),
+        packageName = NES("kettle.core"),
+        simpleName = NES("Point"),
         shape = KPlainClass(),
-        superClass = KTypeRef(packageName = Name("kotlin"), simpleName = Name("Any")),
+        superClass = KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")),
         functions = [
             KFunctionDecl(
-                name = Name("sum"),
-                returnType = KTypeRef(packageName = Name("kotlin"), simpleName = Name("Int")),
-                location = KSourceLocation(Name("Shapes.kt"), line),
+                name = NES("sum"),
+                returnType = KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int")),
+                location = KSourceLocation(NES("Shapes.kt"), line),
             ),
         ],
         properties = [
-            KPropertyDecl(name = Name("y"), type = KTypeRef.INT),
-            KPropertyDecl(name = Name("x"), type = KTypeRef.INT),
+            KPropertyDecl(name = NES("y"), type = KTypeRef.INT),
+            KPropertyDecl(name = NES("x"), type = KTypeRef.INT),
         ],
-        location = KSourceLocation(Name("Shapes.kt"), line),
+        location = KSourceLocation(NES("Shapes.kt"), line),
     )
 
     private fun moduleOf(vararg classes: KClassDecl) = KModule(
-        files = [KFileDecl(packageName = Name("kettle.core"), fileName = Name("Shapes.kt"), classes = classes.toList())],
+        files = [KFileDecl(packageName = NES("kettle.core"), fileName = NES("Shapes.kt"), classes = classes.toList())],
     )
 
     @Test
@@ -306,7 +306,7 @@ class KModuleNormalizerTest {
 
     @Test
     fun `two KModules differing only in declaration order normalize to equal values`() {
-        val greeter = KClassDecl(packageName = Name("kettle.core"), simpleName = Name("Greeter"), shape = KInterface())
+        val greeter = KClassDecl(packageName = NES("kettle.core"), simpleName = NES("Greeter"), shape = KInterface())
         val a = moduleOf(point(), greeter)
         val b = moduleOf(greeter, point().copy(properties = point().properties.reversed()))
         assertEquals(KModuleNormalizer.normalize(a), KModuleNormalizer.normalize(b))

@@ -5,7 +5,7 @@ import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import dev.kettle.util.catchToNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -37,7 +37,7 @@ private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations
 @Suppress("UNCHECKED_CAST")
 private fun <T> AnnotationNode.value(key: String): T? {
     val vs = values ?: return null
-    for (i in 0 until vs.size / 2) if (vs[i * 2] == key) return vs[i * 2 + 1] as T?
+    repeat(vs.size / 2) { i -> if (vs[i * 2] == key) return vs[i * 2 + 1] as T? }
     return null
 }
 
@@ -125,7 +125,7 @@ class MultiFileFacadeFixtureTest {
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the fixture jar really is one k=4 facade plus two k=5 parts declaring the same member name`() {
         val entries = multifileClassEntries(fixtureJar)
-        val facts = entries.map { (name, bytes) ->
+        val facts = entries.map { [name, bytes] ->
             val node = classNodeOf(bytes)
             val metadataAnn = node.reconstructMetadataAnnotation()
             val decoded = metadataAnn?.let { catchToNull { KotlinClassMetadata.readLenient(it) } }
@@ -134,12 +134,12 @@ class MultiFileFacadeFixtureTest {
 
         val facades = facts.filter { it.third is KotlinClassMetadata.MultiFileClassFacade }
         val parts = facts.filter { it.third is KotlinClassMetadata.MultiFileClassPart }
-        val partFacadeNames = parts.map { (name, _, decoded) ->
+        val partFacadeNames = parts.map { [name, _, decoded] ->
             name to
                 (decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName
         }
         val partSourceFiles = parts.map { it.second }
-        val renderOwners = parts.flatMap { (name, _, decoded) ->
+        val renderOwners = parts.flatMap { [name, _, decoded] ->
             (decoded as KotlinClassMetadata.MultiFileClassPart)
                 .kmPackage.functions
                 .filter { it.name == "render" }
@@ -150,12 +150,10 @@ class MultiFileFacadeFixtureTest {
             appendLine("# 33-02 Method 1 -- fixture jar shape guard, measured")
             appendLine("fixture jar: $fixtureJar")
             appendLine()
-            for ((name, sourceFile, decoded) in facts) {
+            for ([name, sourceFile, decoded] in facts) {
                 appendLine(
                     "$name | SourceFile=$sourceFile | decoded=${
-                        decoded?.let {
-                            it::class.simpleName
-                        } ?: "null"
+                        decoded?.let { it::class.simpleName } ?: "null"
                     }",
                 )
             }
@@ -172,9 +170,7 @@ class MultiFileFacadeFixtureTest {
             1,
             facades.size,
             "expected exactly one kettle/multifile/Merged.class facade; observed=${
-                facades.map {
-                    it.first
-                }
+                facades.map { it.first }
             }\n\n$content",
         )
         assertEquals("kettle/multifile/Merged.class", facades.single().first, content)
@@ -182,20 +178,16 @@ class MultiFileFacadeFixtureTest {
             2,
             parts.size,
             "expected exactly two kettle/multifile/Merged__*.class parts; observed=${
-                parts.map {
-                    it.first
-                }
+                parts.map { it.first }
             }\n\n$content",
         )
         assertTrue(
             parts.all { it.first.startsWith("kettle/multifile/Merged__") },
             "every part's own classfile name must start with kettle/multifile/Merged__; observed=${
-                parts.map {
-                    it.first
-                }
+                parts.map { it.first }
             }",
         )
-        partFacadeNames.forEach { (name, facadeName) ->
+        for ([name, facadeName] in partFacadeNames) {
             assertEquals("kettle/multifile/Merged", facadeName, "$name's facadeClassName (xs) must name the facade")
         }
         assertEquals(
@@ -219,7 +211,7 @@ class MultiFileFacadeFixtureTest {
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the two parts extract into exactly ONE merged KFileDecl`() {
         val result = MetadataModuleExtractor.extractFrom(fixtureJar, [kotlinStdlibJar])
-        val files = result.module.files.filter { it.packageName == Name("kettle.multifile") }
+        val files = result.module.files.filter { it.packageName == NES("kettle.multifile") }
 
         val content = buildString {
             appendLine("# 33-02 Method 2 -- KFileDecl extraction over the multifileFixture jar")
@@ -232,24 +224,26 @@ class MultiFileFacadeFixtureTest {
                         "jvmFacadeInternalName=${f.jvmFacadeInternalName}",
                 )
                 appendLine("  functions:")
-                for (fn in f.topLevelFunctions) {
-                    val paramTypes = fn.valueParameters.joinToString(", ") { it.type.simpleName.toString() }
+                for ([name, _, _, valueParameters, _, _, _, _, _, _, location, jvmOwnerInternalName] in f.topLevelFunctions) {
+                    val paramTypes = valueParameters.joinToString(", ") { it.type.simpleName.toString() }
                     appendLine(
-                        "    ${fn.name}($paramTypes) | location=${fn.location.fileName}:${fn.location.line} | " +
-                            "jvmOwnerInternalName=${fn.jvmOwnerInternalName}",
+                        "    $name($paramTypes) | location=${location.fileName}:${location.line} | " +
+                            "jvmOwnerInternalName=$jvmOwnerInternalName",
                     )
                 }
                 appendLine("  properties:")
-                for (p in f.topLevelProperties) {
+                for ([name, _, _, _, _, location, jvmOwnerInternalName] in f.topLevelProperties) {
                     appendLine(
-                        "    ${p.name} | location=${p.location.fileName}:${p.location.line} | " +
-                            "jvmOwnerInternalName=${p.jvmOwnerInternalName}",
+                        "    $name | location=${location.fileName}:${location.line} | " +
+                            "jvmOwnerInternalName=$jvmOwnerInternalName",
                     )
                 }
             }
             appendLine()
             appendLine("## diagnostics (${result.diagnostics.size})")
-            result.diagnostics.forEach { appendLine("  $it") }
+            for (it in result.diagnostics) {
+                appendLine("  $it")
+            }
         }
         MultiFileEvidence.record("33-02-extraction", content)
 
@@ -268,8 +262,8 @@ class MultiFileFacadeFixtureTest {
                 "$failureContext\n\n$content",
         )
         val merged = files.single()
-        assertEquals(Name("Merged.kt"), merged.fileName, "$failureContext\n\n$content")
-        assertEquals("Merged", merged.facadeBaseName, "$failureContext\n\n$content")
+        assertEquals(NES("Merged.kt"), merged.fileName, "$failureContext\n\n$content")
+        assertEquals(NES("Merged"), merged.facadeBaseName, "$failureContext\n\n$content")
         assertEquals(
             listOf("render", "render"),
             merged.topLevelFunctions.map { it.name.toString() }.sorted(),
@@ -280,17 +274,17 @@ class MultiFileFacadeFixtureTest {
             merged.topLevelProperties.map { it.name.toString() }.sorted(),
             "$failureContext\n\n$content",
         )
-        assertEquals("kettle/multifile/Merged", merged.jvmFacadeInternalName, "$failureContext\n\n$content")
+        assertEquals(NES("kettle/multifile/Merged"), merged.jvmFacadeInternalName, "$failureContext\n\n$content")
         merged.topLevelFunctions.forEach {
             assertEquals(
-                "kettle/multifile/Merged",
+                NES("kettle/multifile/Merged"),
                 it.jvmOwnerInternalName,
                 "function ${it.name}'s jvmOwnerInternalName must be the shared facade. $failureContext",
             )
         }
         merged.topLevelProperties.forEach {
             assertEquals(
-                "kettle/multifile/Merged",
+                NES("kettle/multifile/Merged"),
                 it.jvmOwnerInternalName,
                 "property ${it.name}'s jvmOwnerInternalName must be the shared facade. $failureContext",
             )
@@ -300,22 +294,22 @@ class MultiFileFacadeFixtureTest {
             it.valueParameters
                 .singleOrNull()
                 ?.type
-                ?.simpleName == Name("Int")
+                ?.simpleName == NES("Int")
         }
         val renderString = merged.topLevelFunctions.single {
             it.valueParameters
                 .singleOrNull()
                 ?.type
-                ?.simpleName == Name("String")
+                ?.simpleName == NES("String")
         }
         assertEquals(
-            Name("MergeA.kt"),
+            NES("MergeA.kt"),
             renderInt.location.fileName,
             "render(Int)'s per-member source location must stay MergeA.kt -- the fix changes the GROUPING key " +
                 "only, never the diagnostic location. $failureContext",
         )
         assertEquals(
-            Name("MergeB.kt"),
+            NES("MergeB.kt"),
             renderString.location.fileName,
             "render(String)'s per-member source location must stay MergeB.kt -- the fix changes the GROUPING " +
                 "key only, never the diagnostic location. $failureContext",

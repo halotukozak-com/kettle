@@ -1,6 +1,6 @@
 package dev.kettle.metadata
 
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -33,19 +33,18 @@ class AsmFactTest {
         assertNull(AsmClassFacts.nestingOf(point))
     }
 
-
     @Test
     fun `erasedDescriptor, jvmName, getterName and fieldDescriptor read off the metadata signature object`() {
         val point = MetadataReader.read(coreEntry("kettle/core/Point.class"))
         val kmClass = (point.metadata as KotlinClassMetadata.Class).kmClass
 
         val sum = kmClass.functions.first { it.name == "sum" }
-        assertEquals(Name("sum"), sum.jvmName())
-        assertEquals(Name("()I"), sum.erasedDescriptor())
+        assertEquals(NES("sum"), sum.jvmName())
+        assertEquals(NES("()I"), sum.erasedDescriptor())
 
         val x = kmClass.properties.first { it.name == "x" }
-        assertEquals(Name("getX"), x.getterName())
-        assertEquals(Name("I"), x.fieldDescriptor())
+        assertEquals(NES("getX"), x.getterName())
+        assertEquals(NES("I"), x.fieldDescriptor())
     }
 
     @Test

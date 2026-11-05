@@ -8,7 +8,7 @@ import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -104,7 +104,7 @@ class TypeAliasShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
         val kotlinStdlibJar: Path = Paths.get(
             Class
@@ -116,32 +116,32 @@ class TypeAliasShapeAcceptanceTest {
         /** The alias target — an ordinary emitted class. */
         val TARGET = Scala3SourceUnit(
             packageName = PKG,
-            rootName = Name("Target"),
-            classDef = Scala3ClassDef(PKG, Name("Target"), classParent = Scala3TypeRef.OBJECT),
+            rootName = NES("Target"),
+            classDef = Scala3ClassDef(PKG, NES("Target"), classParent = Scala3TypeRef.OBJECT),
         )
 
         private fun aliasesPackage(aliases: List<Scala3TypeAlias>) = Scala3SourceUnit(
             packageName = PKG,
-            rootName = Name($$"Aliases$package"),
+            rootName = NES($$"Aliases$package"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = Name($$"Aliases$package"),
+                simpleName = NES($$"Aliases$package"),
                 isSynthetic = true,
                 typeAliases = aliases,
             ),
         )
 
-        val ALIASES_MONO = aliasesPackage([Scala3TypeAlias(Name("Name"), Scala3TypeRef(PKG, Name("Target")))])
+        val ALIASES_MONO = aliasesPackage([Scala3TypeAlias(NES("Name"), Scala3TypeRef(PKG, NES("Target")))])
 
         /** An additional alias whose target is an applied `kotlin.jvm.functions.Function1`. */
         val ALIASES_WITH_HANDLER = aliasesPackage(
             [
-                Scala3TypeAlias(Name("Name"), Scala3TypeRef(PKG, Name("Target"))),
+                Scala3TypeAlias(NES("Name"), Scala3TypeRef(PKG, NES("Target"))),
                 Scala3TypeAlias(
-                    Name("Handler"),
+                    NES("Handler"),
                     Scala3TypeRef(
-                        Name("kotlin.jvm.functions"),
-                        Name("Function1"),
+                        NES("kotlin.jvm.functions"),
+                        NES("Function1"),
                         typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.STRING],
                     ),
                 ),

@@ -1,6 +1,6 @@
 package dev.kettle.model.intermediate
 
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -15,10 +15,10 @@ import org.junit.jupiter.api.Test
 class InnerClassDeclTest {
     @Test
     fun `isInner round-trips and defaults to false so no pre-existing call site shifts`() {
-        val plain = KClassDecl(Name("kettle.sample"), Name("Plain"), KPlainClass())
+        val plain = KClassDecl(NES("kettle.sample"), NES("Plain"), KPlainClass())
         assertFalse(plain.isInner)
 
-        val inner = KClassDecl(Name("kettle.sample"), Name("Inner"), KPlainClass(isInner = true))
+        val inner = KClassDecl(NES("kettle.sample"), NES("Inner"), KPlainClass(isInner = true))
         assertTrue(inner.isInner)
     }
 
@@ -36,9 +36,9 @@ class InnerClassDeclTest {
     fun `UnsupportedFeature render contains the INNER_CLASS category and its INNER-01 tracker`() {
         val feature = UnsupportedFeature(
             UnsupportedConstruct.INNER_CLASS,
-            "inner class",
-            Name("kettle.sample.Outer.Inner"),
-            "an inner class of a generic outer captures the outer's type parameters, which Kettle does not represent",
+            NES("inner class"),
+            NES("kettle.sample.Outer.Inner"),
+            NES("an inner class of a generic outer captures the outer's type parameters, which Kettle does not represent"),
         )
         assertTrue(feature.render().contains("[inner class; tracked as INNER-01]"), feature.render())
         assertEquals("inner class", UnsupportedConstruct.INNER_CLASS.label)

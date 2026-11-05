@@ -1,6 +1,7 @@
 package dev.kettle.emitter
 
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
 import org.objectweb.asm.Type as ASMType
@@ -16,14 +17,14 @@ value class Type private constructor(val underlying: ASMType) {
     val returnType: Type
         get() = Type(underlying.returnType)
 
-    val className: Name
-        get() = Name(underlying.className)
+    val className: NonEmptyString
+        get() = NES(underlying.className)
 
-    val internalName: Name
-        get() = Name(underlying.internalName)
+    val internalName: NonEmptyString
+        get() = NES(underlying.internalName)
 
-    val descriptor: Name
-        get() = Name(underlying.descriptor)
+    val descriptor: NonEmptyString
+        get() = NES(underlying.descriptor)
 
     val sort: Sort
         get() = Sort.entries[underlying.sort]
@@ -79,7 +80,7 @@ value class Type private constructor(val underlying: ASMType) {
 
         val DOUBLE: Type = Type(ASMType.DOUBLE_TYPE)
 
-        fun getType(typeDescriptor: Name): Type = Type(ASMType.getType(typeDescriptor.toString()))
+        fun getType(typeDescriptor: NonEmptyString): Type = Type(ASMType.getType(typeDescriptor.toString()))
 
         /**
          * Returns the [Type] corresponding to the given class.
@@ -93,9 +94,10 @@ value class Type private constructor(val underlying: ASMType) {
 
         fun getType(method: Method): Type = Type(ASMType.getType(method))
 
-        fun getObjectType(internalName: Name): Type = Type(ASMType.getObjectType(internalName.toString()))
+        fun getObjectType(internalName: NonEmptyString): Type = Type(ASMType.getObjectType(internalName.toString()))
 
-        fun getMethodType(methodDescriptor: Name): Type = Type(ASMType.getMethodType(methodDescriptor.toString()))
+        fun getMethodType(methodDescriptor: NonEmptyString): Type =
+            Type(ASMType.getMethodType(methodDescriptor.toString()))
 
         fun getMethodType(returnType: Type, argumentTypes: List<Type>): Type = Type(
             ASMType.getMethodType(
@@ -104,23 +106,24 @@ value class Type private constructor(val underlying: ASMType) {
             ),
         )
 
-        fun getArgumentTypes(methodDescriptor: Name): List<Type> =
+        fun getArgumentTypes(methodDescriptor: NonEmptyString): List<Type> =
             ASMType.getArgumentTypes(methodDescriptor.toString()).map { Type(it) }
 
         fun getArgumentTypes(method: Method): List<Type> = ASMType.getArgumentTypes(method).map { Type(it) }
 
-        fun getReturnType(methodDescriptor: Name): Type = Type(ASMType.getReturnType(methodDescriptor.toString()))
+        fun getReturnType(methodDescriptor: NonEmptyString): Type =
+            Type(ASMType.getReturnType(methodDescriptor.toString()))
 
         fun getReturnType(method: Method): Type = Type(ASMType.getReturnType(method))
 
-        fun getInternalName(clazz: Class<*>): Name = Name(ASMType.getInternalName(clazz))
+        fun getInternalName(clazz: Class<*>): NonEmptyString = NES(ASMType.getInternalName(clazz))
 
-        fun getDescriptor(clazz: Class<*>): Name = Name(ASMType.getDescriptor(clazz))
+        fun getDescriptor(clazz: Class<*>): NonEmptyString = NES(ASMType.getDescriptor(clazz))
 
-        fun getConstructorDescriptor(constructor: Constructor<*>): Name =
-            Name(ASMType.getConstructorDescriptor(constructor))
+        fun getConstructorDescriptor(constructor: Constructor<*>): NonEmptyString =
+            NES(ASMType.getConstructorDescriptor(constructor))
 
-        fun getMethodDescriptor(returnType: Type, argumentTypes: List<Type>): Name = Name(
+        fun getMethodDescriptor(returnType: Type, argumentTypes: List<Type>): NonEmptyString = NES(
             ASMType.getMethodDescriptor(
                 returnType.underlying,
                 *argumentTypes.map { it.underlying }.toTypedArray(),
@@ -129,9 +132,10 @@ value class Type private constructor(val underlying: ASMType) {
 
         fun getMethodDescriptor(method: Method): String = ASMType.getMethodDescriptor(method)
 
-        fun getArgumentCount(methodDescriptor: Name): Int = ASMType.getArgumentCount(methodDescriptor.toString())
+        fun getArgumentCount(methodDescriptor: NonEmptyString): Int =
+            ASMType.getArgumentCount(methodDescriptor.toString())
 
-        fun getArgumentsAndReturnSizes(methodDescriptor: Name): Int =
+        fun getArgumentsAndReturnSizes(methodDescriptor: NonEmptyString): Int =
             ASMType.getArgumentsAndReturnSizes(methodDescriptor.toString())
     }
 }

@@ -25,7 +25,7 @@ import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Real-pipeline proof for SUSPEND-05: a same-named suspend/non-suspend pair, compiled through the real
@@ -296,7 +296,7 @@ class SuspendOverloadRuntimeRoundTripTest {
 
         /** Asserts exactly one suspend/one non-suspend [Scala3DefDef] named [name] survived mapping. */
         fun assertMappedPair(methods: List<Scala3DefDef>, name: String) {
-            val matches = methods.filter { it.name == Name(name) }
+            val matches = methods.filter { it.name == NES(name) }
             assertEquals(2, matches.size, "expected exactly two mapped members named '$name', got: $matches")
             assertEquals(
                 1,
@@ -306,15 +306,15 @@ class SuspendOverloadRuntimeRoundTripTest {
         }
 
         fun topLevelFunctionsNamed(module: KModule, name: String): List<KFunctionDecl> =
-            module.files.flatMap { it.topLevelFunctions }.filter { it.name == Name(name) }
+            module.files.flatMap { it.topLevelFunctions }.filter { it.name == NES(name) }
 
         fun classFunctionsNamed(
             module: KModule,
             className: String,
             name: String
         ): List<KFunctionDecl> {
-            val cls: KClassDecl = module.files.flatMap { it.classes }.single { it.simpleName == Name(className) }
-            return cls.functions.filter { it.name == Name(name) }
+            val cls: KClassDecl = module.files.flatMap { it.classes }.single { it.simpleName == NES(className) }
+            return cls.functions.filter { it.name == NES(name) }
         }
 
         fun mappedFacadeMethods(module: KModule): List<Scala3DefDef> = module
@@ -327,7 +327,7 @@ class SuspendOverloadRuntimeRoundTripTest {
         fun mappedClassMethods(module: KModule, simpleName: String): List<Scala3DefDef> = module
             .mapped()
             .units
-            .single { it.unit.classDef?.simpleName == Name(simpleName) }
+            .single { it.unit.classDef?.simpleName == NES(simpleName) }
             .unit.classDef!!
             .methods
     }

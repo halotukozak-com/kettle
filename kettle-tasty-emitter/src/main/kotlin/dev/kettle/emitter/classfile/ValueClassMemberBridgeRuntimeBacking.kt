@@ -3,7 +3,8 @@ package dev.kettle.emitter.classfile
 import dev.kettle.emitter.MethodVisitor
 import dev.kettle.emitter.Opcode
 import dev.kettle.emitter.Type
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.plus
 
 /**
@@ -27,9 +28,9 @@ internal object ValueClassMemberBridgeRuntimeBacking {
     /** One resolved bridge target. [fieldDescriptor] null means the non-static instance form (shape 2);
      *  non-null is the real underlying field's own descriptor, read only for the shape-1 GETFIELD. */
     data class Target(
-        val methodName: Name,
-        val methodDescriptor: Name,
-        val fieldDescriptor: Name?,
+        val methodName: NonEmptyString,
+        val methodDescriptor: NonEmptyString,
+        val fieldDescriptor: NonEmptyString?,
     )
 
     /**
@@ -44,7 +45,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         // table.mangledCandidates returns bare names (its own descriptor suffix already stripped); map
         // back with "+ descriptor" wherever a full "<name><descriptor>" key is printed, so this skip
         // message's own text stays byte-identical to before the shared-helper extraction.
-        fun scan(static: Boolean, descriptor: Name): List<Name> =
+        fun scan(static: Boolean, descriptor: NonEmptyString): List<NonEmptyString> =
             table.mangledCandidates(bridge.hostName, descriptor, static)
 
         val instance = scan(static = false, bridge.descriptor)
@@ -75,7 +76,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
                     }
 
                     else -> {
-                        val staticDescriptor = Name(
+                        val staticDescriptor = NES(
                             "($fieldDescriptor" +
                                 Type.getArgumentTypes(bridge.descriptor).joinToString("") { it.descriptor } + ")" +
                                 Type.getReturnType(bridge.descriptor).descriptor,
@@ -147,7 +148,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         val skipped = mutableListOf<String>()
         val ready = spec.valueClassMemberBridges
             .asSequence()
-            .filterNot { Name("${it.name}${it.descriptor}") in table.methods }
+            .filterNot { NES("${it.name}${it.descriptor}") in table.methods }
             .mapNotNull { bridge ->
                 when (val result = resolve(bridge, table)) {
                     is BackingResult.Backed -> {

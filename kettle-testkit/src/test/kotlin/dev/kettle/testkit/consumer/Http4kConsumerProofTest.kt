@@ -8,7 +8,7 @@ import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -95,39 +95,38 @@ class Http4kConsumerProofTest {
      * rethrow so a red run never destroys its own evidence. Identical contract to
      * `DataObjectFixtureTest.deriveRecording`.
      */
-    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar =
-        deriveWithEvidence(
-            baseName = baseName,
-            record = DataObjectEvidence::record,
-            header = {
-                appendLine("resolved kettle.http4kJvm.files:")
-                for (it in http4kFiles) {
-                    appendLine("  $it")
-                }
-                appendLine()
-            },
-            summary = { d ->
-                appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
-                for (it in d.frontEndDiagnostics) {
-                    appendLine("  $it")
-                }
-                appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-                appendLine(
-                    "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
-                        "alreadyAttributed=${d.report.alreadyAttributed.size} " +
-                        "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
-                        "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
-                )
-                appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
-                for (it in d.mapperUnsupported) {
-                    appendLine("  ${it.render()}")
-                }
-                appendLine(
-                    "total .tasty entries in the derived jar = " +
-                        "${DerivedTastyInspector.tastyEntries(d.jar).size}",
-                )
-            },
-        ) { derive(tmp) }
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar = deriveWithEvidence(
+        baseName = baseName,
+        record = DataObjectEvidence::record,
+        header = {
+            appendLine("resolved kettle.http4kJvm.files:")
+            for (it in http4kFiles) {
+                appendLine("  $it")
+            }
+            appendLine()
+        },
+        summary = { d ->
+            appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
+            for (it in d.frontEndDiagnostics) {
+                appendLine("  $it")
+            }
+            appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+            appendLine(
+                "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
+                    "alreadyAttributed=${d.report.alreadyAttributed.size} " +
+                    "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
+                    "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
+            )
+            appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
+            for (it in d.mapperUnsupported) {
+                appendLine("  ${it.render()}")
+            }
+            appendLine(
+                "total .tasty entries in the derived jar = " +
+                    "${DerivedTastyInspector.tastyEntries(d.jar).size}",
+            )
+        },
+    ) { derive(tmp) }
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -210,7 +209,8 @@ class Http4kConsumerProofTest {
                     it.reason.contains("type parameter", ignoreCase = true)
                 // declarationName is "<Class>.<method>.<param>" -- reduce to the declaring class.
             }.map {
-                it.declarationName.toString()
+                it.declarationName
+                    .toString()
                     .substringBeforeLast('.')
                     .substringBeforeLast('.')
             }.toSet()
@@ -876,14 +876,19 @@ class Http4kConsumerProofTest {
                 appendLine()
                 appendLine(
                     "MARKER: EnumParam.T refused -> " +
-                        if (classRefusals.contains(Name("org.http4k.lens.EnumParam.T"))) "yes" else "no",
+                        if (classRefusals.contains(NES("org.http4k.lens.EnumParam.T"))) "yes" else "no",
                 )
                 appendLine(
                     "MARKER: UriValueFactory.DOMAIN -> " +
                         when {
-                            classRefusals.contains(Name("org.http4k.core.UriValueFactory.DOMAIN")) -> "refused"
+                            classRefusals.contains(
+                                NES("org.http4k.core.UriValueFactory.DOMAIN"),
+                            ) -> "refused"
+
                             uriValueFactorySkipped.isNotEmpty() -> "skipped"
+
                             uriValueFactoryTastyPresent -> "emitted"
+
                             else -> "absent"
                         },
                 )
@@ -896,15 +901,15 @@ class Http4kConsumerProofTest {
         )
 
         assertTrue(
-            classRefusals.none { it == Name("org.http4k.lens.EnumParam.T") },
+            classRefusals.none { it == NES("org.http4k.lens.EnumParam.T") },
             "expected EnumParam.T to no longer be refused; classRefusals were: $classRefusals",
         )
         assertTrue(
-            classRefusals.contains(Name("org.http4k.routing.RoutingHandler.Self")),
+            classRefusals.contains(NES("org.http4k.routing.RoutingHandler.Self")),
             "RoutingHandler.Self references a sibling type parameter and must stay refused; classRefusals were: $classRefusals",
         )
         assertTrue(
-            classRefusals.contains(Name("org.http4k.routing.TemplatedRoute.F")),
+            classRefusals.contains(NES("org.http4k.routing.TemplatedRoute.F")),
             "TemplatedRoute.F references a sibling type parameter and must stay refused; classRefusals were: $classRefusals",
         )
         assertTrue(

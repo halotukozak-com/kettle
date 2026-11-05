@@ -1,6 +1,8 @@
 package dev.kettle.emitter.stdlib
 
 import dev.kettle.emitter.model.QualifiedRef
+import dev.kettle.util.NonEmptyString
+import dev.kettle.util.toNonEmpty
 import tastyquery.Contexts
 import tastyquery.Symbols
 import tastyquery.jdk.ClasspathLoaders
@@ -31,16 +33,16 @@ class StdlibSymbols private constructor(private val context: Contexts.Context, p
         }
         val dotted = symbol.displayFullName()
         return ResolvedStdlibRef(
-            dottedName = dotted,
-            packageName = dotted.substringBeforeLast('.'),
-            simpleName = dotted.substringAfterLast('.'),
+            dottedName = dotted.toNonEmpty(),
+            packageName = dotted.substringBeforeLast('.').toNonEmpty(),
+            simpleName = dotted.substringAfterLast('.').toNonEmpty(),
             typeParamCount = symbol.typeParams().size(),
             isTrait = symbol.isTrait(),
             requestedName = ref.dottedName,
         )
     }
 
-    private fun lookup(dottedName: String): Symbols.ClassSymbol = when (dottedName) {
+    private fun lookup(dottedName: NonEmptyString): Symbols.ClassSymbol = when (dottedName.toString()) {
         "scala.Any" -> context.defn().AnyClass()
 
         // `scala.AnyRef` is a type alias for java.lang.Object in Scala 3; there is no AnyRef class
@@ -55,7 +57,7 @@ class StdlibSymbols private constructor(private val context: Contexts.Context, p
 
         "java.lang.String" -> context.defn().StringClass()
 
-        else -> context.findTopLevelClass(dottedName)
+        else -> context.findTopLevelClass(dottedName.toString())
     }
 
     companion {

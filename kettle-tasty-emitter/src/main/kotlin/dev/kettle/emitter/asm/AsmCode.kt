@@ -91,11 +91,11 @@ value class AccessFlag(override val underlying: Int) : AsmCode<AccessFlag> {
     val isSynthetic: Boolean get() = this intersects SYNTHETIC
     val isBridge: Boolean get() = this intersects BRIDGE
 
-    infix fun and(other: AccessFlag) = AccessFlag(this.underlying and other.underlying)
+    inline infix fun and(other: AccessFlag) = AccessFlag(this.underlying and other.underlying)
 
-    infix fun or(other: AccessFlag) = AccessFlag(this.underlying or other.underlying)
+    inline infix fun or(other: AccessFlag) = AccessFlag(this.underlying or other.underlying)
 
-    fun inv() = AccessFlag(this.underlying.inv())
+    inline fun inv() = AccessFlag(this.underlying.inv())
 
     companion object {
         val PUBLIC = AccessFlag(ASMOpcodes.ACC_PUBLIC) // class, field, method

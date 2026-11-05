@@ -31,7 +31,7 @@ import kotlin.io.path.name
 import kotlin.metadata.isSecondary
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.visibility
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * **MEASUREMENT ONLY.** This file carries NO requirement ID — VALCLASS-01/02 are ticked only by 17-04. It
@@ -502,7 +502,7 @@ class ValueClassIrProbeTest {
     ) {
         val [_, _, modules] = compileFixtures(tmp)
         val fns = allTopLevelFunctions(modules)
-        val stretch = fns.first { it.name == Name("stretch") }
+        val stretch = fns.first { it.name == NES("stretch") }
         assertTrue(
             stretch.returnType.isValueClass,
             "expected stretch's extracted returnType.isValueClass == true",
@@ -515,12 +515,12 @@ class ValueClassIrProbeTest {
             "SINCE 17-02 KTypeRef must carry valueClassUnderlying; measured declared fields: $fieldNames",
         )
         assertEquals(
-            Name("kotlin.Double"),
+            NES("kotlin.Double"),
             stretch.returnType.valueClassUnderlying?.dottedName,
             "stretch's Meters return must carry valueClassUnderlying == kotlin.Double",
         )
         assertEquals(
-            Name("kotlin.Double"),
+            NES("kotlin.Double"),
             stretch.valueParameters
                 .single()
                 .type.valueClassUnderlying
@@ -537,15 +537,15 @@ class ValueClassIrProbeTest {
         // Meters's own KClassDecl now reaches extraction (a genuine, ABI-aware declaration replaces the old
         // silent drop), while functions REFERENCING it (stretch/raw) still carry an isValueClass=true KTypeRef.
         val allClasses = modules.flatMap { it.files }.flatMap { it.classes }
-        val metersDecl = allClasses.singleOrNull { it.fullName == Name("kettle.sample.Meters") }
+        val metersDecl = allClasses.singleOrNull { it.fullName == NES("kettle.sample.Meters") }
         assertTrue(
             metersDecl != null && metersDecl.isValueClass,
             "Meters's own KClassDecl must now be extracted with isValueClass=true; " +
                 "measured extracted classes: ${allClasses.map { it.fullName }}",
         )
         val fns = allTopLevelFunctions(modules)
-        val stretch = fns.first { it.name == Name("stretch") }
-        val raw = fns.first { it.name == Name("raw") }
+        val stretch = fns.first { it.name == NES("stretch") }
+        val raw = fns.first { it.name == NES("raw") }
         assertTrue(
             stretch.returnType.isValueClass && stretch.valueParameters
                 .single()
@@ -571,9 +571,9 @@ class ValueClassIrProbeTest {
 
         // SINCE 17-02: the extracted model carries the underlying directly on the KTypeRef, from IR, with
         // no need to re-read the compiled .class.
-        assertEquals(Name("kotlin.Double"), stretch.returnType.valueClassUnderlying?.dottedName, "Meters -> kotlin.Double")
+        assertEquals(NES("kotlin.Double"), stretch.returnType.valueClassUnderlying?.dottedName, "Meters -> kotlin.Double")
         assertEquals(
-            Name("kotlin.Double"),
+            NES("kotlin.Double"),
             raw.valueParameters
                 .single()
                 .type.valueClassUnderlying
@@ -581,9 +581,9 @@ class ValueClassIrProbeTest {
             "raw's Meters param -> kotlin.Double",
         )
 
-        val greet = fns.first { it.name == Name("greet") }
+        val greet = fns.first { it.name == NES("greet") }
         assertEquals(
-            Name("kotlin.String"),
+            NES("kotlin.String"),
             greet.valueParameters
                 .single()
                 .type.valueClassUnderlying
@@ -593,7 +593,7 @@ class ValueClassIrProbeTest {
 
         // kotlin.UInt reality (17-01 recorded UINT_IR_MATCHES_SOURCE_VC = true): the extractor reads the
         // stdlib unsigned class's own primary constructor the same way it reads a source value class.
-        val addU = fns.first { it.name == Name("addU") }
+        val addU = fns.first { it.name == NES("addU") }
         assertTrue(
             addU.valueParameters
                 .first()
@@ -601,7 +601,7 @@ class ValueClassIrProbeTest {
             "kotlin.UInt is a value class in IR",
         )
         assertEquals(
-            Name(UINT_UNDERLYING),
+            NES(UINT_UNDERLYING),
             addU.valueParameters
                 .first()
                 .type.valueClassUnderlying
@@ -1016,7 +1016,7 @@ class ValueClassIrProbeTest {
         val speedDecl = result.extractedModules
             .flatMap { it.files }
             .flatMap { it.classes }
-            .single { it.fullName == Name("kettle.sample.Speed") }
+            .single { it.fullName == NES("kettle.sample.Speed") }
 
         assertTrue(speedDecl.isValueClass, "Speed's own KClassDecl must carry isValueClass=true")
         assertEquals(
@@ -1025,8 +1025,8 @@ class ValueClassIrProbeTest {
             "Speed's implicit public primary constructor must carry KVisibility.PUBLIC",
         )
 
-        val compareTo = speedDecl.functions.single { it.name == Name("compareTo") }
-        val plus = speedDecl.functions.single { it.name == Name("plus") }
+        val compareTo = speedDecl.functions.single { it.name == NES("compareTo") }
+        val plus = speedDecl.functions.single { it.name == NES("plus") }
         assertTrue(
             compareTo.hasDispatchableTwin,
             "compareTo (a real declared interface override) must carry hasDispatchableTwin=true",
@@ -1037,7 +1037,7 @@ class ValueClassIrProbeTest {
         )
 
         for (anyMember in listOf("equals", "hashCode", "toString")) {
-            val fn = speedDecl.functions.single { it.name == Name(anyMember) }
+            val fn = speedDecl.functions.single { it.name == NES(anyMember) }
             assertTrue(
                 fn.hasDispatchableTwin,
                 "$anyMember must carry hasDispatchableTwin=true (an Any override is free)",

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.nio.file.Paths
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Proves real scalac 3.8.4 unpickles Kettle's suspend-shaped `Scala3DefDef` -- a trailing
@@ -150,7 +150,7 @@ class UnionReturnTypeShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
         val kotlinStdlibJar: Path = Paths.get(
             Class
@@ -178,34 +178,34 @@ class UnionReturnTypeShapeAcceptanceTest {
         // object SuspendFacade { def arity0(using c: Continuation[String]): String | CoroutineSuspended; ... }
         val FACADE_UNIT = Scala3SourceUnit(
             PKG,
-            Name("SuspendFacade"),
+            NES("SuspendFacade"),
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = Name("SuspendFacade"),
+                simpleName = NES("SuspendFacade"),
                 methods = [
                     Scala3DefDef(
-                        name = Name("arity0"),
+                        name = NES("arity0"),
                         returnType = Scala3TypeRef.STRING,
                         params = [],
                         hasParamClause = true,
-                        suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
+                        suspendClause = SuspendClause(Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
                     ),
                     Scala3DefDef(
-                        name = Name("arityN"),
+                        name = NES("arityN"),
                         returnType = Scala3TypeRef.STRING,
                         params = [
-                            Scala3Param(Name("x"), Scala3TypeRef.INT),
-                            Scala3Param(Name("y"), Scala3TypeRef.STRING),
+                            Scala3Param(NES("x"), Scala3TypeRef.INT),
+                            Scala3Param(NES("y"), Scala3TypeRef.STRING),
                         ],
                         hasParamClause = true,
-                        suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
+                        suspendClause = SuspendClause(Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
                     ),
                     Scala3DefDef(
-                        name = Name("primitiveT"),
+                        name = NES("primitiveT"),
                         returnType = Scala3TypeRef.INT,
                         params = [],
                         hasParamClause = true,
-                        suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
+                        suspendClause = SuspendClause(Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
                     ),
                 ],
             ),

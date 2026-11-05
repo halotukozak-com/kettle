@@ -8,7 +8,8 @@ import dev.kettle.emitter.Type
 import dev.kettle.emitter.classfile.EnumRuntimeBacking.pushInt
 import dev.kettle.emitter.classfile.EnumRuntimeBacking.throwIndexOutOfBounds
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 
 /**
  * Generates real, executable JVM bytecode for the Scala 3 enum runtime protocol: the module class
@@ -27,11 +28,11 @@ import dev.kettle.util.Name
  * `""`, not the case name.
  */
 internal object EnumRuntimeBacking {
-    private val MIRROR_SUM_INTERNAL_NAME = Name($$"scala/deriving/Mirror$Sum")
-    private val SERIALIZABLE_INTERNAL_NAME = Name("java/io/Serializable")
-    private val PRODUCT_INTERNAL_NAME = Name("scala/Product")
-    private val SCALA_ENUM_INTERNAL_NAME = Name("scala/reflect/Enum")
-    private val JAVA_LANG_ENUM_INTERNAL_NAME = Name("java/lang/Enum")
+    private val MIRROR_SUM_INTERNAL_NAME = NES($$"scala/deriving/Mirror$Sum")
+    private val SERIALIZABLE_INTERNAL_NAME = NES("java/io/Serializable")
+    private val PRODUCT_INTERNAL_NAME = NES("scala/Product")
+    private val SCALA_ENUM_INTERNAL_NAME = NES("scala/reflect/Enum")
+    private val JAVA_LANG_ENUM_INTERNAL_NAME = NES("java/lang/Enum")
 
     /** [apply]'s payload. [rootBytes] is the augmented root class; [moduleBytes] is the freshly built
      *  module class. */
@@ -46,21 +47,21 @@ internal object EnumRuntimeBacking {
 
     /** The shared IOOBE block: `NEW ...; DUP; ILOAD indexSlot; Integer.toString; <init>(String); ATHROW`. */
     private fun MethodVisitor.throwIndexOutOfBounds(indexSlot: Int) {
-        visitTypeInsn(Opcode.NEW, Name("java/lang/IndexOutOfBoundsException"))
+        visitTypeInsn(Opcode.NEW, NES("java/lang/IndexOutOfBoundsException"))
         visitInsn(Opcode.DUP)
         visitVarInsn(Opcode.ILOAD, indexSlot)
         visitMethodInsn(
             Opcode.INVOKESTATIC,
-            Name("java/lang/Integer"),
-            Name("toString"),
-            Name("(I)Ljava/lang/String;"),
+            NES("java/lang/Integer"),
+            NES("toString"),
+            NES("(I)Ljava/lang/String;"),
             false,
         )
         visitMethodInsn(
             Opcode.INVOKESPECIAL,
-            Name("java/lang/IndexOutOfBoundsException"),
+            NES("java/lang/IndexOutOfBoundsException"),
             CONSTRUCTOR_NAME,
-            Name("(Ljava/lang/String;)V"),
+            NES("(Ljava/lang/String;)V"),
             false,
         )
         visitInsn(Opcode.ATHROW)
@@ -76,11 +77,11 @@ internal object EnumRuntimeBacking {
      * derived here, for the same reason [CaseClassRuntimeBacking.moduleClass] takes `ctorDescriptor`:
      * [apply] computes it from kotlinc's REAL class, and both halves must agree byte for byte.
      */
-    fun moduleClass(spec: RuntimeBackingSpec.EnumClass, rootDescriptor: Name): ByteArray {
+    fun moduleClass(spec: RuntimeBackingSpec.EnumClass, rootDescriptor: NonEmptyString): ByteArray {
         val root = Type.getType(rootDescriptor).internalName
         val module = requireNotNull(spec.moduleInternalName) { "$root: an EnumClass spec always has a module" }
         val entryNames = spec.entryNames
-        val arrayDescriptor = Name("[$rootDescriptor")
+        val arrayDescriptor = NES("[$rootDescriptor")
 
         return ClassFileEditor.moduleClass(
             module,
@@ -99,7 +100,7 @@ internal object EnumRuntimeBacking {
                 }
             }
 
-            method(Name("values"), Name("()$arrayDescriptor")) {
+            method(NES("values"), NES("()$arrayDescriptor")) {
                 pushInt(entryNames.size)
                 visitTypeInsn(Opcode.ANEWARRAY, root)
                 entryNames.forEachIndexed { index, name ->
@@ -113,13 +114,13 @@ internal object EnumRuntimeBacking {
 
             // Delegates straight to kotlinc's OWN Enum.valueOf-backed static, which already throws the
             // right IllegalArgumentException for an unknown name — no Kettle-added catch.
-            method(Name("valueOf"), Name("(Ljava/lang/String;)$rootDescriptor")) {
+            method(NES("valueOf"), NES("(Ljava/lang/String;)$rootDescriptor")) {
                 visitVarInsn(Opcode.ALOAD, 1)
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
                     root,
-                    Name("valueOf"),
-                    Name("(Ljava/lang/String;)$rootDescriptor"),
+                    NES("valueOf"),
+                    NES("(Ljava/lang/String;)$rootDescriptor"),
                     false,
                 )
                 visitInsn(Opcode.ARETURN)
@@ -127,31 +128,43 @@ internal object EnumRuntimeBacking {
 
             // Array index-out-of-bounds from AALOAD is exactly IndexOutOfBoundsException (a superclass of
             // ArrayIndexOutOfBoundsException) — no manual bounds check needed.
-            method(Name("fromOrdinal"), Name("(I)$rootDescriptor")) {
+            method(NES("fromOrdinal"), NES("(I)$rootDescriptor")) {
                 visitVarInsn(Opcode.ALOAD, 0)
-                visitMethodInsn(Opcode.INVOKEVIRTUAL, module, Name("values"), Name("()$arrayDescriptor"), false)
+                visitMethodInsn(
+                    Opcode.INVOKEVIRTUAL,
+                    module,
+                    NES("values"),
+                    NES("()$arrayDescriptor"),
+                    false,
+                )
                 visitVarInsn(Opcode.ILOAD, 1)
                 visitInsn(Opcode.AALOAD)
                 visitInsn(Opcode.ARETURN)
             }
 
-            method(Name("ordinal"), Name("($rootDescriptor)I")) {
+            method(NES("ordinal"), NES("($rootDescriptor)I")) {
                 visitVarInsn(Opcode.ALOAD, 1)
-                visitMethodInsn(Opcode.INVOKEVIRTUAL, root, Name("ordinal"), Name("()I"), false)
+                visitMethodInsn(Opcode.INVOKEVIRTUAL, root, NES("ordinal"), NES("()I"), false)
                 visitInsn(Opcode.IRETURN)
             }
 
             // The bridge is not optional — same reasoning as CaseClassRuntimeBacking's fromProduct bridge:
             // a Mirror.Sum-typed consumer resolves against the erased scala/deriving/Mirror$Sum method.
             method(
-                Name("ordinal"),
-                Name("(Ljava/lang/Object;)I"),
+                NES("ordinal"),
+                NES("(Ljava/lang/Object;)I"),
                 access = AccessFlag.PUBLIC or AccessFlag.BRIDGE or AccessFlag.SYNTHETIC,
             ) {
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitVarInsn(Opcode.ALOAD, 1)
                 visitTypeInsn(Opcode.CHECKCAST, root)
-                visitMethodInsn(Opcode.INVOKEVIRTUAL, module, Name("ordinal"), Name("($rootDescriptor)I"), false)
+                visitMethodInsn(
+                    Opcode.INVOKEVIRTUAL,
+                    module,
+                    NES("ordinal"),
+                    NES("($rootDescriptor)I"),
+                    false,
+                )
                 visitInsn(Opcode.IRETURN)
             }
         }
@@ -161,13 +174,14 @@ internal object EnumRuntimeBacking {
 
     /** name -> true for every declared static field of the root's own descriptor, built via the shared
      *  [readDeclaredMembers] walker. */
-    private fun readEntryFieldNames(rootClassBytes: ByteArray, rootDescriptor: Name): Set<Name> = buildSet {
-        ClassReader(rootClassBytes).visit(
-            onField = { _, name, descriptor ->
-                if (descriptor == rootDescriptor) this += name
-            },
-        )
-    }
+    private fun readEntryFieldNames(rootClassBytes: ByteArray, rootDescriptor: NonEmptyString): Set<NonEmptyString> =
+        buildSet {
+            ClassReader(rootClassBytes).visit(
+                onField = { _, name, descriptor ->
+                    if (descriptor == rootDescriptor) this += name
+                },
+            )
+        }
 
     /**
      * Augments [rootClassBytes] (kotlinc's real `Color.class`) with the Scala 3 enum protocol described
@@ -179,7 +193,7 @@ internal object EnumRuntimeBacking {
      */
     fun apply(spec: RuntimeBackingSpec.EnumClass, rootClassBytes: ByteArray): BackingResult<Applied> {
         val root = spec.rootInternalName
-        val rootDescriptor = Name("L$root;")
+        val rootDescriptor = NES("L$root;")
         val declaredEntryFields = readEntryFieldNames(rootClassBytes, rootDescriptor)
 
         for (name in spec.entryNames) {
@@ -194,30 +208,30 @@ internal object EnumRuntimeBacking {
             rootClassBytes,
             addInterfaces = [PRODUCT_INTERNAL_NAME, SCALA_ENUM_INTERNAL_NAME],
         ) {
-            method(Name("canEqual"), Name("(Ljava/lang/Object;)Z")) {
+            method(NES("canEqual"), NES("(Ljava/lang/Object;)Z")) {
                 visitVarInsn(Opcode.ALOAD, 1)
                 visitTypeInsn(Opcode.INSTANCEOF, root)
                 visitInsn(Opcode.IRETURN)
             }
 
-            method(Name("productArity"), Name("()I")) {
+            method(NES("productArity"), NES("()I")) {
                 pushInt(0)
                 visitInsn(Opcode.IRETURN)
             }
 
             // Every call throws — arity is always 0 for the parameterless enums this covers (see file
             // KDoc).
-            method(Name("productElement"), Name("(I)Ljava/lang/Object;")) {
+            method(NES("productElement"), NES("(I)Ljava/lang/Object;")) {
                 throwIndexOutOfBounds(indexSlot = 1)
             }
 
-            method(Name("productPrefix"), Name("()Ljava/lang/String;")) {
+            method(NES("productPrefix"), NES("()Ljava/lang/String;")) {
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
                     JAVA_LANG_ENUM_INTERNAL_NAME,
-                    Name("name"),
-                    Name("()Ljava/lang/String;"),
+                    NES("name"),
+                    NES("()Ljava/lang/String;"),
                     false,
                 )
                 visitInsn(Opcode.ARETURN)

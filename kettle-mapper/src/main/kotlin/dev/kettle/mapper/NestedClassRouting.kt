@@ -13,7 +13,8 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.BreakContext
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.replace
@@ -71,7 +72,7 @@ internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClas
 
     val innerOwnNames = inner.typeParameters.map { it.name }.toSet()
     val usedNames = (innerOwnNames + owner.typeParameters.map { it.name }).map { it.toString() }.toMutableSet()
-    val renames = mutableMapOf<Name, Name>()
+    val renames = mutableMapOf<NonEmptyString, NonEmptyString>()
     for ((name) in owner.typeParameters) {
         if (name in innerOwnNames) {
             var candidate = "${name}Outer"
@@ -79,7 +80,7 @@ internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClas
                 candidate += "0"
             }
             usedNames += candidate
-            renames[name] = Name(candidate)
+            renames[name] = NES(candidate)
         }
     }
 
@@ -115,7 +116,7 @@ private fun KClassDecl.isJvmPubliclyVisible(): Boolean = visibility == KVisibili
     (visibility == KVisibility.INTERNAL && (kind == KDeclKind.CLASS || kind == KDeclKind.INTERFACE))
 
 context(mapper: KotlinToScala3Mapper)
-internal fun KClassDecl.mapTopLevelClass(pkg: Name?): List<MappedUnit> = nullable {
+internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit> = nullable {
     when (kind) {
         KDeclKind.OBJECT -> {
             val objectDef = mapObjectDef(pkg, simpleName, this, isSynthetic = false).nn()
@@ -199,7 +200,7 @@ private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
 // refusal and its pre-existing message.
 context(mapper: KotlinToScala3Mapper)
 private fun KClassDecl.sealedChildObjects(emittableNested: List<KClassDecl>): List<KClassDecl> {
-    val sealedChildSimpleNames: Set<Name> = if (isSealed) {
+    val sealedChildSimpleNames: Set<NonEmptyString> = if (isSealed) {
         sealedSubclasses
             .asSequence()
             .map { it.type.simpleName.substringAfterLast('.') }
@@ -219,7 +220,7 @@ private fun KClassDecl.sealedChildObjects(emittableNested: List<KClassDecl>): Li
             // and used both for the refusal's own declarationName and as the registry key
             // below, so a referencing KTypeRef's dottedName (which IS already outer-qualified)
             // can match it directly.
-            val qualifiedName = Name("$fullName.${bad.simpleName}")
+            val qualifiedName = NES("$fullName.${bad.simpleName}")
             mapper.refusedNestedTypeNames += qualifiedName
             context(bad.location) {
                 val kindLabel = if (bad.kind == KDeclKind.OBJECT) "object" else "enum class"
@@ -244,7 +245,7 @@ private data class ClassWithCompanion(val classDef: Scala3ClassDef, val objectDe
  */
 context(mapper: KotlinToScala3Mapper, _: BreakContext)
 private fun KClassDecl.buildCompanionObjectDef(
-    pkg: Name?,
+    pkg: NonEmptyString?,
     emittableNested: List<KClassDecl>,
     nestedSealedChildObjects: List<KClassDecl>,
 ): ClassWithCompanion {
@@ -270,7 +271,7 @@ private fun KClassDecl.buildCompanionObjectDef(
             mapped.copy(
                 jvmFacadeInternalName = JvmErasure.internalNameOf(
                     Scala3TypeRef(null, childDecl.simpleName, owner = ownerRef),
-                ).toString(),
+                ),
             )
         }
     }
@@ -320,8 +321,8 @@ private fun KClassDecl.buildCompanionObjectDef(
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun mapObjectDef(
-    pkg: Name?,
-    simpleName: Name,
+    pkg: NonEmptyString?,
+    simpleName: NonEmptyString,
     decl: KClassDecl,
     isSynthetic: Boolean,
 ): Scala3ObjectDef? = nullable {
@@ -377,8 +378,8 @@ internal fun mapObjectDef(
             // member rather than guessing a host that is not actually correct.
             jvmFacadeInternalName = when {
                 decl.isCompanion -> null
-                pkg == null -> simpleName.toString()
-                else -> "${pkg.replace('.', '/')}/$simpleName"
+                pkg == null -> simpleName
+                else -> NES("${pkg.replace('.', '/')}/$simpleName")
             },
         )
     }

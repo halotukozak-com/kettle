@@ -2,7 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -132,7 +132,7 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
         // spelling is the authoritative confirmation, not this string match alone.
         val jacksonObjectMapperEntries = d.mapperUnsupported.filter {
             it.declarationName ==
-                Name("Extensions.jacksonObjectMapper")
+                NES("Extensions.jacksonObjectMapper")
         }
         println("JACKSON-MODULE-KOTLIN-FACADE-FIDELITY: ${jacksonObjectMapperEntries.size}")
         jacksonObjectMapperEntries.forEach { println("  ${it.render()}") }

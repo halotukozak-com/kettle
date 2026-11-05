@@ -4,9 +4,9 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import dev.kettle.util.Name
 
 /**
  * Pins [VarargOverloadDisambiguation.descriptorsOf]'s suspend-aware branch: a suspend-derived
@@ -18,7 +18,7 @@ import dev.kettle.util.Name
  */
 class VarargOverloadDisambiguationSuspendTest {
     private fun ownerStatic(def: Scala3DefDef) = def.copy(
-        jvmOwnerInternalName = "kettle/sample/SuspendKt",
+        jvmOwnerInternalName = NES("kettle/sample/SuspendKt"),
         jvmOwnerIsStatic = true,
     )
 
@@ -26,14 +26,16 @@ class VarargOverloadDisambiguationSuspendTest {
     fun `a primitive-returning suspend def with one Int param hardcodes Object return and appends Continuation`() {
         val def = ownerStatic(
             Scala3DefDef(
-                name = Name("answer"),
+                name = NES("answer"),
                 returnType = Scala3TypeRef.INT,
-                params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
-                suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
+                params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
+                suspendClause = SuspendClause(
+                    Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT)),
+                ),
             ),
         )
         val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
-        assertEquals(Name("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"), descriptors.host)
+        assertEquals(NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"), descriptors.host)
         assertEquals(descriptors.facade, descriptors.host)
         assertEquals(null, descriptors.varargElementInternalName)
     }
@@ -42,34 +44,40 @@ class VarargOverloadDisambiguationSuspendTest {
     fun `a reference-returning suspend def with zero params hardcodes Object, never the declared reference type`() {
         val def = ownerStatic(
             Scala3DefDef(
-                name = Name("greet"),
+                name = NES("greet"),
                 returnType = Scala3TypeRef.STRING,
                 params = [],
-                suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.STRING))),
+                suspendClause = SuspendClause(
+                    Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
+                ),
             ),
         )
         val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
-        assertEquals(Name("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"), descriptors.host)
+        assertEquals(NES("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"), descriptors.host)
         assertEquals(descriptors.facade, descriptors.host)
     }
 
     @Test
     fun `a suspend def with a leading context param and a receiver keeps leading order, trailing continuation last`() {
-        val loggerType = Scala3TypeRef(Name("kettle.sample"), Name("Logger"))
-        val boxType = Scala3TypeRef(Name("kettle.sample"), Name("Box"))
+        val loggerType = Scala3TypeRef(NES("kettle.sample"), NES("Logger"))
+        val boxType = Scala3TypeRef(NES("kettle.sample"), NES("Box"))
         val def = ownerStatic(
             Scala3DefDef(
-                name = Name("described"),
+                name = NES("described"),
                 returnType = Scala3TypeRef.INT,
-                contextParams = [Scala3Param(Name("logger"), loggerType)],
-                receiverParam = Scala3Param(Name("b"), boxType),
-                params = [Scala3Param(Name("x"), Scala3TypeRef.INT)],
-                suspendClause = SuspendClause(Scala3Param(Name("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT))),
+                contextParams = [Scala3Param(NES("logger"), loggerType)],
+                receiverParam = Scala3Param(NES("b"), boxType),
+                params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
+                suspendClause = SuspendClause(
+                    Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT)),
+                ),
             ),
         )
         val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
         assertEquals(
-            Name("(Lkettle/sample/Logger;Lkettle/sample/Box;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+            NES(
+                "(Lkettle/sample/Logger;Lkettle/sample/Box;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            ),
             descriptors.host,
         )
         assertEquals(descriptors.facade, descriptors.host)
@@ -79,13 +87,13 @@ class VarargOverloadDisambiguationSuspendTest {
     fun `a non-suspend def's descriptor is byte-identical to before this task -- regression`() {
         val def = ownerStatic(
             Scala3DefDef(
-                name = Name("plain"),
+                name = NES("plain"),
                 returnType = Scala3TypeRef.INT,
-                params = listOf(Scala3Param(Name("x"), Scala3TypeRef.INT)),
+                params = listOf(Scala3Param(NES("x"), Scala3TypeRef.INT)),
             ),
         )
         val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
-        assertEquals(Name("(I)I"), descriptors.host)
+        assertEquals(NES("(I)I"), descriptors.host)
         assertEquals(descriptors.facade, descriptors.host)
     }
 }

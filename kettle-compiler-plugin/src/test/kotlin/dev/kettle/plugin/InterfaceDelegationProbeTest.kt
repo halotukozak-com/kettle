@@ -4,7 +4,7 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -229,10 +229,10 @@ class InterfaceDelegationProbeTest {
         @TempDir tmp: Path,
     ) {
         val [_, modules] = compileFixtures(tmp)
-        val store = allClasses(modules).first { it.fullName == Name("kettle.sample.Store") }
+        val store = allClasses(modules).first { it.fullName == NES("kettle.sample.Store") }
 
         assertTrue(
-            store.functions.any { it.name == Name("find") },
+            store.functions.any { it.name == NES("find") },
             "extracted Store.functions: " + store.functions.map { it.name },
         )
         val count = store.properties.firstOrNull { it.name.toString() == "count" }
@@ -242,7 +242,7 @@ class InterfaceDelegationProbeTest {
         assertTrue(cursor!!.isMutable, "delegated `var cursor` must extract as mutable")
 
         assertTrue(
-            store.superInterfaces.any { it.dottedName == Name("kettle.sample.Repo") },
+            store.superInterfaces.any { it.dottedName == NES("kettle.sample.Repo") },
             "extracted Store.superInterfaces: " + store.superInterfaces.map { it.dottedName },
         )
 
@@ -296,8 +296,8 @@ class InterfaceDelegationProbeTest {
                 gstore.methods.filter { it.name == "pick" }.map { it.nameDescriptor },
         )
 
-        val extractedGStore = allClasses(modules).first { it.fullName == Name("kettle.sample.GStore") }
-        val pick = extractedGStore.functions.first { it.name == Name("pick") }
+        val extractedGStore = allClasses(modules).first { it.fullName == NES("kettle.sample.GStore") }
+        val pick = extractedGStore.functions.first { it.name == NES("pick") }
         val rendered = "${pick.returnType.packageName}.${pick.returnType.simpleName}"
         assertEquals(
             GSTORE_PICK_EXTRACTED_RETURN_TYPE,

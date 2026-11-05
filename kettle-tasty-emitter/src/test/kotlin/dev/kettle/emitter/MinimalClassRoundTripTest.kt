@@ -4,6 +4,7 @@ import dev.kettle.emitter.model.MinimalClassDef
 import dev.kettle.emitter.stdlib.StdlibSymbols
 import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -22,7 +23,7 @@ class MinimalClassRoundTripTest {
             emitter = TastyEmitter(StdlibSymbols.open(ScalaOracle.classpathEntries))
         }
 
-        val BAR: MinimalClassDef = MinimalClassDef("kettle.emitted", "Bar")
+        val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
 
         const val CONSUMER_FILE_NAME: String = "Consumer.scala"
         const val CONSUMER_OBJECT: String = "kettle.consumer.EmittedConsumer"
@@ -64,7 +65,7 @@ class MinimalClassRoundTripTest {
         declared: MinimalClassDef,
     ): Path {
         val companionBytes = Files.readAllBytes(
-            JavaClassStub.compile(BAR.packageName, BAR.simpleName, stubDir),
+            JavaClassStub.compile(BAR.packageName.toString(), BAR.simpleName.toString(), stubDir),
         )
         emitter.writeTo(declared, outDir, companionBytes)
         if (declared != BAR) {
@@ -140,7 +141,7 @@ class MinimalClassRoundTripTest {
         val mismatched = emitDependency(
             tmp.resolve("dep-bad"),
             tmp.resolve("stub-bad"),
-            MinimalClassDef("kettle.emitted", "Baz"),
+            MinimalClassDef(NES("kettle.emitted"), NES("Baz")),
         )
         val result = ScalaOracle.compile(
             sources = mapOf(CONSUMER_FILE_NAME to CONSUMER_SOURCE),

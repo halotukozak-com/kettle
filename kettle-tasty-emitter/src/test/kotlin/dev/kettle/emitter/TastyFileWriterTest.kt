@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 class TastyFileWriterTest {
     companion {
@@ -138,14 +138,14 @@ class TastyFileWriterTest {
     fun `interning the padding name shifts no pre-existing name-table index`() {
         val names = NameTableWriter()
         val foo = names.utf8("com.example.Foo")
-        val bar = names.qualified(Name("com.example.Bar"))
-        val method = names.signed("doThing", Name("java.lang.String"))
+        val bar = names.qualified(NES("com.example.Bar"))
+        val method = names.signed("doThing", NES("java.lang.String"))
 
         TastyFileWriter.assemble(names, asts)
 
         assertEquals(foo, names.utf8("com.example.Foo"))
-        assertEquals(bar, names.qualified(Name("com.example.Bar")))
-        assertEquals(method, names.signed("doThing", Name("java.lang.String")))
+        assertEquals(bar, names.qualified(NES("com.example.Bar")))
+        assertEquals(method, names.signed("doThing", NES("java.lang.String")))
 
         val padding = names.utf8(NameTableWriter.PADDING_SECTION_NAME)
         assertTrue(

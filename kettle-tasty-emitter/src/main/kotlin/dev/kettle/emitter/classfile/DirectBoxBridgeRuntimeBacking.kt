@@ -6,7 +6,9 @@ import dev.kettle.emitter.Opcode
 import dev.kettle.emitter.Type
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.BOX_IMPL_DESCRIPTOR
 import dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.RESULT_INTERNAL_NAME
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
+import dev.kettle.util.abort
 import dev.kettle.util.assume
 
 import dev.kettle.util.reason
@@ -39,11 +41,11 @@ internal object DirectBoxBridgeRuntimeBacking {
     /** [apply]'s payload, for [RuntimeBackingSpec.DirectBoxBridgeRoot] (patches a real root class
      *  directly). [rootBytes] is the augmented root class. */
 
-    private val RESULT_INTERNAL_NAME = Name("kotlin/Result")
-    private val BOX_IMPL_DESCRIPTOR = Name("(Ljava/lang/Object;)Lkotlin/Result;")
-    private val UNBOX_IMPL_DESCRIPTOR = Name("()Ljava/lang/Object;")
-    private val COROUTINE_SUSPENDED_OWNER = Name("kotlin/coroutines/intrinsics/IntrinsicsKt")
-    private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = Name("()Ljava/lang/Object;")
+    private val RESULT_INTERNAL_NAME = NES("kotlin/Result")
+    private val BOX_IMPL_DESCRIPTOR = NES("(Ljava/lang/Object;)Lkotlin/Result;")
+    private val UNBOX_IMPL_DESCRIPTOR = NES("()Ljava/lang/Object;")
+    private val COROUTINE_SUSPENDED_OWNER = NES("kotlin/coroutines/intrinsics/IntrinsicsKt")
+    private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = NES("()Ljava/lang/Object;")
 
     /**
      * Substitutes `Ljava/lang/Object;` at [paramIndices] -- 0-based positions in [descriptor]'s own
@@ -57,13 +59,13 @@ internal object DirectBoxBridgeRuntimeBacking {
      * [paramIndices] is empty, so every non-bridged forwarder's `hostDescriptor` stays byte-identical to
      * before.
      */
-    fun substituteObjectAt(descriptor: Name, paramIndices: Set<Int>): Name {
+    fun substituteObjectAt(descriptor: NonEmptyString, paramIndices: Set<Int>): NonEmptyString {
         if (paramIndices.isEmpty()) return descriptor
         val methodType = Type.getMethodType(descriptor)
         val params = methodType.argumentTypes.mapIndexed { index, type ->
-            if (index in paramIndices) Name("Ljava/lang/Object;") else type.descriptor
+            if (index in paramIndices) NES("Ljava/lang/Object;") else type.descriptor
         }
-        return Name("(${params.joinToString("")})${methodType.returnType.descriptor}")
+        return NES("(${params.joinToString("")})${methodType.returnType.descriptor}")
     }
 
     /** `INVOKEVIRTUAL kotlin/Result.unbox-impl` on the current top-of-stack value -- the identical
@@ -89,7 +91,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         visitMethodInsn(
             Opcode.INVOKESTATIC,
             COROUTINE_SUSPENDED_OWNER,
-            Name("getCOROUTINE_SUSPENDED"),
+            NES("getCOROUTINE_SUSPENDED"),
             GET_COROUTINE_SUSPENDED_DESCRIPTOR,
             false,
         )
@@ -113,7 +115,7 @@ internal object DirectBoxBridgeRuntimeBacking {
                 "${bridge.hostInternalName}, which has no compiled class file; skipped"
         }
         val expectStatic = bridge.receiverSource == DefaultReceiverSource.NONE
-        val key = Name("${bridge.hostName}${bridge.hostDescriptor}")
+        val key = NES("${bridge.hostName}${bridge.hostDescriptor}")
         val actualStatic = ClassMemberTable.read(hostClassBytes).methods[key]
 
         assume(actualStatic != null) {
@@ -140,7 +142,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             onMethod = { access, name, descriptor ->
                 if ("$name$descriptor" == key && access.isPublic) {
                     found = true
-                    return@visit
+                    abort()
                 }
 
             },
@@ -191,8 +193,8 @@ internal object DirectBoxBridgeRuntimeBacking {
                 visitFieldInsn(
                     Opcode.GETSTATIC,
                     bridge.hostInternalName,
-                    Name("INSTANCE"),
-                    Name("L${bridge.hostInternalName};"),
+                    NES("INSTANCE"),
+                    NES("L${bridge.hostInternalName};"),
                 )
             }
 
@@ -201,7 +203,7 @@ internal object DirectBoxBridgeRuntimeBacking {
                     bridge.name,
                     bridge.companionOuterInternalName,
                     bridge.companionFieldName,
-                    Name("L${bridge.hostInternalName};"),
+                    NES("L${bridge.hostInternalName};"),
                 )
             }
 
@@ -271,7 +273,7 @@ internal object DirectBoxBridgeRuntimeBacking {
      */
     fun MethodVisitor.emitReverseBody(
         bridge: RuntimeBackingSpec.DirectBoxBridge,
-        ownerInternalName: Name,
+        ownerInternalName: NonEmptyString,
         ownerIsInterface: Boolean,
     ) {
         visitVarInsn(Opcode.ALOAD, 0)
@@ -303,15 +305,15 @@ internal object DirectBoxBridgeRuntimeBacking {
      *  [readDeclaredMembers] walker. */
     private fun isAbstractMember(
         classBytes: ByteArray,
-        name: Name,
-        descriptor: Name,
+        name: NonEmptyString,
+        descriptor: NonEmptyString,
     ): Boolean {
         var found = false
         ClassReader(classBytes).visit(
             onMethod = { access, n, d ->
                 if (name == n && descriptor == d && access.isAbstract) {
                     found = true
-                    return@visit
+                    abort()
                 }
             },
         )

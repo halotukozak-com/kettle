@@ -1,16 +1,16 @@
 package dev.kettle.emitter.classfile
 
-import org.objectweb.asm.ClassWriter
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.MethodInsnNode
@@ -24,7 +24,7 @@ import org.objectweb.asm.tree.MethodInsnNode
  * (`getKindLike`) would.
  */
 class PropertyNameBridgeClassHostTest {
-    private val host = Name("kettle/sample/AbstractBody")
+    private val host = NES("kettle/sample/AbstractBody")
     private val stringDescriptor = "()Ljava/lang/String;"
 
     private fun abstractHostBytes(): ByteArray =
@@ -83,16 +83,16 @@ class PropertyNameBridgeClassHostTest {
 
     private fun patchedHost(): ByteArray {
         val classDef = Scala3ClassDef(
-            packageName = Name("kettle.sample"),
-            simpleName = Name("AbstractBody"),
+            packageName = NES("kettle.sample"),
+            simpleName = NES("AbstractBody"),
             classParent = Scala3TypeRef.OBJECT,
             isAbstract = true,
             values = [
                 Scala3ValDef(
-                    Name("kindLike"),
+                    NES("kindLike"),
                     Scala3TypeRef.STRING,
                     isAbstract = true,
-                    jvmGetterName = Name("getKindLike"),
+                    jvmGetterName = NES("getKindLike"),
                 ),
             ],
         )
@@ -100,7 +100,12 @@ class PropertyNameBridgeClassHostTest {
             RuntimeBackingSpec.DirectBoxBridgeRoot::class.java,
             requireNotNull(
                 RuntimeBackingSpec.of(
-                    Scala3SourceUnit(Name("kettle.sample"), Name("AbstractBody"), classDef, objectDef = null),
+                    Scala3SourceUnit(
+                        NES("kettle.sample"),
+                        NES("AbstractBody"),
+                        classDef,
+                        objectDef = null,
+                    ),
                 ),
             ),
         )

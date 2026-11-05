@@ -1,6 +1,6 @@
 package dev.kettle.metadata
 
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import dev.kettle.util.asInstanceOf
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClass
@@ -111,7 +111,7 @@ internal class InheritedPropertyNames private constructor(
                 val internalName = pending.removeFirst()
                 // Kotlin sees java.lang.Object as kotlin.Any, which declares no properties.
                 if (internalName != JAVA_OBJECT && visited.add(internalName)) {
-                    when (val resolved = index.resolve(Name(internalName))) {
+                    when (val resolved = index.resolve(NES(internalName))) {
                         null -> {
                             incomplete = true
                         }

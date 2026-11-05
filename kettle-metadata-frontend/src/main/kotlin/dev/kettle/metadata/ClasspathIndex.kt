@@ -2,7 +2,8 @@
 
 package dev.kettle.metadata
 
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assumeNotNull
 import dev.kettle.util.nullable
@@ -20,7 +21,7 @@ import kotlin.metadata.kind
 import kotlin.streams.asSequence
 
 /** Where a `.class` entry physically lives: a jar entry, or a file under an exploded directory root. */
-data class ClassLocation(val root: Path, val entryName: Name)
+data class ClassLocation(val root: Path, val entryName: NonEmptyString)
 
 /**
  * A classifier resolved off an N-root classpath. `isInterface` (the class-vs-interface question) is
@@ -29,19 +30,19 @@ data class ClassLocation(val root: Path, val entryName: Name)
  * classifier.
  */
 sealed interface ResolvedClassifier {
-    val internalName: Name
+    val internalName: NonEmptyString
     val isInterface: Boolean
     val classFile: KotlinClassFile
 
     data class KotlinAuthored(
-        override val internalName: Name,
+        override val internalName: NonEmptyString,
         val kmClass: KmClass,
         override val classFile: KotlinClassFile,
     ) : ResolvedClassifier {
         override val isInterface: Boolean get() = kmClass.kind == ClassKind.INTERFACE
     }
 
-    data class JavaOrMetadataless(override val internalName: Name, override val classFile: KotlinClassFile) :
+    data class JavaOrMetadataless(override val internalName: NonEmptyString, override val classFile: KotlinClassFile) :
         ResolvedClassifier {
         override val isInterface: Boolean get() = classFile.node.isInterfaceFlag
     }
@@ -59,29 +60,29 @@ sealed interface ResolvedClassifier {
  * the implicit `kotlin/Any` supertype rather than resolving it, mirroring `IrModuleExtractor`'s own rule.
  */
 class ClasspathIndex private constructor(
-    private val entries: Map<Name, ClassLocation>,
+    private val entries: Map<NonEmptyString, ClassLocation>,
     val roots: List<Path>,
-    val duplicates: List<Name>,
+    val duplicates: List<NonEmptyString>,
 ) {
-    private val cache = ConcurrentHashMap<Name, Optional<ResolvedClassifier>>()
+    private val cache = ConcurrentHashMap<NonEmptyString, Optional<ResolvedClassifier>>()
 
     /** Every internal name indexed under [root], sorted and deterministic. */
-    fun internalNames(root: Path): List<Name> = entries.filterValues { it.root == root }.keys.sorted()
+    fun internalNames(root: Path): List<NonEmptyString> = entries.filterValues { it.root == root }.keys.sorted()
 
     /** Raw `.class` bytes for [internalName], or `null` if it was never indexed. */
-    fun bytesOf(internalName: Name): ByteArray? = entries[internalName]?.let(::readBytes)
+    fun bytesOf(internalName: NonEmptyString): ByteArray? = entries[internalName]?.let(::readBytes)
 
     /** Resolves [internalName] via [MetadataReader], memoized. Never throws — `null` means unresolved. */
-    fun resolve(internalName: Name): ResolvedClassifier? = cache
+    fun resolve(internalName: NonEmptyString): ResolvedClassifier? = cache
         .computeIfAbsent(internalName) { name ->
             Optional.ofNullable(resolveUncached(name))
         }.orElse(null)
 
     /** Convenience over [resolve] for the common "I just need the `KmClass`" case. */
-    fun kmClassOf(internalName: Name): KmClass? =
+    fun kmClassOf(internalName: NonEmptyString): KmClass? =
         resolve(internalName).asInstanceOf<ResolvedClassifier.KotlinAuthored>()?.kmClass
 
-    private fun resolveUncached(internalName: Name): ResolvedClassifier? = nullable {
+    private fun resolveUncached(internalName: NonEmptyString): ResolvedClassifier? = nullable {
         val bytes = bytesOf(internalName) ?: bootstrapBytesOf(internalName)
         assumeNotNull(bytes)
         val classFile = MetadataReader.read(bytes)
@@ -105,7 +106,7 @@ class ClasspathIndex private constructor(
      * prefixes (e.g. an incomplete third-party classpath) must still diagnose as genuinely unresolved, never
      * silently paper over a real classpath gap.
      */
-    private fun bootstrapBytesOf(internalName: Name): ByteArray? = ifOrNull(
+    private fun bootstrapBytesOf(internalName: NonEmptyString): ByteArray? = ifOrNull(
         internalName.startsWith("java/") || internalName.startsWith("javax/"),
     ) {
         ClassLoader
@@ -118,8 +119,8 @@ class ClasspathIndex private constructor(
         /** Performs one up-front TOC pass per root. First root wins on a duplicate internal name (classpath
          * first-match semantics); every shadowed root is recorded in [duplicates] for diagnostics. */
         fun of(roots: List<Path>): ClasspathIndex {
-            val entries = LinkedHashMap<Name, ClassLocation>()
-            val duplicates = mutableListOf<Name>()
+            val entries = LinkedHashMap<NonEmptyString, ClassLocation>()
+            val duplicates = mutableListOf<NonEmptyString>()
             for (root in roots) {
                 for ([internalName, entryName] in tocOf(root)) {
                     if (entries.containsKey(internalName)) {
@@ -132,11 +133,11 @@ class ClasspathIndex private constructor(
             return ClasspathIndex(entries, roots, duplicates)
         }
 
-        private fun tocOf(root: Path): List<Pair<Name, Name>> = if (Files.isDirectory(root)) {
+        private fun tocOf(root: Path): List<Pair<NonEmptyString, NonEmptyString>> = if (Files.isDirectory(root)) {
             Files.walk(root).use { stream ->
                 stream.asSequence()
                     .filter { !Files.isDirectory(it) && it.toString().endsWith(".class") }
-                    .map { path -> Name(root.relativize(path).toString().replace(File.separatorChar, '/')) }
+                    .map { path -> NES(root.relativize(path).toString().replace(File.separatorChar, '/')) }
                     .map { entryName -> entryName.removeSuffix(".class") to entryName }
                     .toList()
             }
@@ -146,7 +147,7 @@ class ClasspathIndex private constructor(
                     .entries()
                     .asSequence()
                     .filter { !it.isDirectory && it.name.endsWith(".class") }
-                    .map { Name(it.name) }
+                    .map { NES(it.name) }
                     .map { it.removeSuffix(".class") to it }
                     .toList()
             }

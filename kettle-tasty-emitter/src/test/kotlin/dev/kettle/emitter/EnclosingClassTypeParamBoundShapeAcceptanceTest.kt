@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * The emitter-layer proof for http4k's real `class LensInjector<IN, OUT> { fun <R : OUT> invoke(...) }`
@@ -99,44 +99,44 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
     }
 
     companion {
-        val PKG = Name("kettle.emitted")
+        val PKG = NES("kettle.emitted")
 
         // class LensInjector[IN, OUT] {
         //   def inject[R <: OUT](x: R): R
         //   def injectList[R <: List[OUT]](x: R): R
         // }
-        val OUT_REF = Scala3TypeRef(null, Name("OUT"), isTypeParamRef = true)
+        val OUT_REF = Scala3TypeRef(null, NES("OUT"), isTypeParamRef = true)
 
         val INJECT_METHOD = Scala3DefDef(
-            Name("inject"),
-            returnType = Scala3TypeRef.typeParam(Name("R")),
-            typeParams = listOf(Scala3TypeParam(Name("R"), upperBound = OUT_REF)),
-            params = listOf(Scala3Param(Name("x"), Scala3TypeRef.typeParam(Name("R")))),
+            NES("inject"),
+            returnType = Scala3TypeRef.typeParam(NES("R")),
+            typeParams = listOf(Scala3TypeParam(NES("R"), upperBound = OUT_REF)),
+            params = listOf(Scala3Param(NES("x"), Scala3TypeRef.typeParam(NES("R")))),
         )
 
         val INJECT_LIST_METHOD = Scala3DefDef(
-            Name("injectList"),
-            returnType = Scala3TypeRef.typeParam(Name("R")),
+            NES("injectList"),
+            returnType = Scala3TypeRef.typeParam(NES("R")),
             typeParams = listOf(
                 Scala3TypeParam(
-                    Name("R"),
+                    NES("R"),
                     upperBound = Scala3TypeRef(
-                        Name("scala.collection.immutable"),
-                        Name("List"),
+                        NES("scala.collection.immutable"),
+                        NES("List"),
                         typeArguments = listOf(OUT_REF),
                     ),
                 ),
             ),
-            params = listOf(Scala3Param(Name("x"), Scala3TypeRef.typeParam(Name("R")))),
+            params = listOf(Scala3Param(NES("x"), Scala3TypeRef.typeParam(NES("R")))),
         )
 
         val LENS_INJECTOR_UNIT = Scala3SourceUnit(
             PKG,
-            Name("LensInjector"),
+            NES("LensInjector"),
             classDef = Scala3ClassDef(
                 packageName = PKG,
-                simpleName = Name("LensInjector"),
-                typeParams = listOf(Scala3TypeParam(Name("IN")), Scala3TypeParam(Name("OUT"))),
+                simpleName = NES("LensInjector"),
+                typeParams = listOf(Scala3TypeParam(NES("IN")), Scala3TypeParam(NES("OUT"))),
                 classParent = Scala3TypeRef.OBJECT,
                 methods = listOf(INJECT_METHOD, INJECT_LIST_METHOD),
             ),
@@ -147,12 +147,12 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
         // so this MUST still reach typeRef's requireNotNull(owner) guard and throw.
         val DANGLING_CLASS_BOUND_UNIT = Scala3SourceUnit(
             PKG,
-            Name("DanglingBoundHolder"),
+            NES("DanglingBoundHolder"),
             classDef = Scala3ClassDef(
                 packageName = PKG,
-                simpleName = Name("DanglingBoundHolder"),
+                simpleName = NES("DanglingBoundHolder"),
                 typeParams = listOf(
-                    Scala3TypeParam(Name("IN"), upperBound = Scala3TypeRef(null, Name("T999"), isTypeParamRef = true)),
+                    Scala3TypeParam(NES("IN"), upperBound = Scala3TypeRef(null, NES("T999"), isTypeParamRef = true)),
                 ),
                 classParent = Scala3TypeRef.OBJECT,
             ),

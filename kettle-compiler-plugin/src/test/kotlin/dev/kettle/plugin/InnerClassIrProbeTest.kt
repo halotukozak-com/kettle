@@ -18,7 +18,8 @@ import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.name
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 
 /**
  * MEASUREMENT ONLY — this file carries NO requirement ID; INNER-01 is ticked only by 13-03. It changes no
@@ -229,7 +230,7 @@ class InnerClassIrProbeTest {
          * parameter. Before 13-02 this list was `["n"]` — the outer silently ABSENT, no diagnostic anywhere
          * (INNER-01's whole motivation). This inversion IS the visible diff proving the silent drop is gone.
          */
-        val TODAY_INNER_CTOR_PARAM_NAMES: List<Name> = [Name("outer"), Name("n")]
+        val TODAY_INNER_CTOR_PARAM_NAMES: List<NonEmptyString> = [NES("outer"), NES("n")]
 
         /**
          * The extractor's `primaryConstructorParams` name list for the static-nested control,
@@ -238,7 +239,7 @@ class InnerClassIrProbeTest {
          * `Inner`'s entry, THIS assertion must survive 13-02 COMPLETELY UNCHANGED — it is the
          * extraction-level twin of `NestedClassShapeAcceptanceTest`'s `NESTED_CLASS_TYPEDEF_TAGS` tripwire.
          */
-        val PLAIN_CTOR_PARAM_NAMES: List<Name> = [Name("n")]
+        val PLAIN_CTOR_PARAM_NAMES: List<NonEmptyString> = [NES("n")]
 
         /**
          * The measured `typeParameters` name list of the extracted `kettle.sample.GInner` model. ASSERT WHAT
@@ -340,7 +341,7 @@ class InnerClassIrProbeTest {
         // `"outer"` (`IrModuleExtractor.OUTER_BASE_NAME`), so this assertion now measures
         // `listOf("outer", "n")` — the deliberate inversion that proves the fix landed.
         val [_, modules] = compileFixtures(tmp)
-        val inner = allClasses(modules).first { it.fullName == Name("kettle.sample.Inner") }
+        val inner = allClasses(modules).first { it.fullName == NES("kettle.sample.Inner") }
         assertEquals(
             TODAY_INNER_CTOR_PARAM_NAMES,
             inner.primaryConstructorParams.map { it.name },
@@ -356,7 +357,7 @@ class InnerClassIrProbeTest {
         // extraction-level twin of NestedClassShapeAcceptanceTest's NESTED_CLASS_TYPEDEF_TAGS tripwire: a
         // static-nested (non-`inner`) class must never be touched by the `inner`-class fix.
         val [_, modules] = compileFixtures(tmp)
-        val plain = allClasses(modules).first { it.fullName == Name("kettle.sample.Plain") }
+        val plain = allClasses(modules).first { it.fullName == NES("kettle.sample.Plain") }
         assertEquals(
             PLAIN_CTOR_PARAM_NAMES,
             plain.primaryConstructorParams.map { it.name },
@@ -370,7 +371,7 @@ class InnerClassIrProbeTest {
         @TempDir tmp: Path,
     ) {
         val [classes, modules] = compileFixtures(tmp)
-        val ginner = allClasses(modules).first { it.fullName == Name("kettle.sample.GInner") }
+        val ginner = allClasses(modules).first { it.fullName == NES("kettle.sample.GInner") }
         assertEquals(
             GINNER_TYPE_PARAM_NAMES,
             ginner.typeParameters.map { it.name.toString() },
@@ -426,16 +427,16 @@ class InnerClassIrProbeTest {
         val gouterObject = mapped.units
             .map { it.unit }
             .mapNotNull { it.objectDef }
-            .single { it.simpleName == Name("GOuter") }
-        val ginner = gouterObject.nestedClasses.single { it.simpleName == Name("GInner") }
+            .single { it.simpleName == NES("GOuter") }
+        val ginner = gouterObject.nestedClasses.single { it.simpleName == NES("GInner") }
         assertEquals(
-            listOf(Name("P"), Name("Q")),
+            listOf(NES("P"), NES("Q")),
             ginner.typeParams.map { it.name },
             "GInner's mapped typeParams must lead with the promoted outer parameter, then its own: " +
                 ginner.typeParams.map { it.name },
         )
         assertEquals(
-            listOf(Name("P")),
+            listOf(NES("P")),
             ginner.ctorParams
                 .first()
                 .type.typeArguments
@@ -481,7 +482,7 @@ class InnerClassIrProbeTest {
         // outer's name -- it is not a compile error. The promoted-type-parameter design must therefore
         // handle this as a real, reachable collision, not a shape kotlinc rules out on its own.
         assertTrue(result.success, "expected the shadowing source to compile:\n" + result.messages)
-        val sinner = allClasses(result.extractedModules).first { it.fullName == Name("kettle.sample.SInner") }
+        val sinner = allClasses(result.extractedModules).first { it.fullName == NES("kettle.sample.SInner") }
         println("SInner.typeParameters = " + sinner.typeParameters.map { it.name })
         println("SInner.primaryConstructorParams = " + sinner.primaryConstructorParams.map { it.name })
         // Today, before any promotion code exists: SInner's own declared "P" is all that is extracted --
@@ -492,7 +493,7 @@ class InnerClassIrProbeTest {
             "SInner.typeParameters drifted; measured: " + sinner.typeParameters.map { it.name },
         )
         assertEquals(
-            listOf(Name("outer"), Name("extra")),
+            listOf(NES("outer"), NES("extra")),
             sinner.primaryConstructorParams.map { it.name },
             "SInner.primaryConstructorParams drifted; measured: " +
                 sinner.primaryConstructorParams.map { it.name },
@@ -509,8 +510,8 @@ class InnerClassIrProbeTest {
             outputDir = Files.createDirectories(tmp.resolve("classes")).toFile(),
         )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
-        val ginner2 = allClasses(result.extractedModules).first { it.fullName == Name("kettle.sample.GInner2") }
-        val outerValue = ginner2.functions.single { it.name == Name("outerValue") }
+        val ginner2 = allClasses(result.extractedModules).first { it.fullName == NES("kettle.sample.GInner2") }
+        val outerValue = ginner2.functions.single { it.name == NES("outerValue") }
         println("GInner2.outerValue().returnType = " + outerValue.returnType)
         println("GInner2.typeParameters = " + ginner2.typeParameters.map { it.name })
         assertTrue(
@@ -518,7 +519,7 @@ class InnerClassIrProbeTest {
             "outerValue()'s return type drifted; measured: ${outerValue.returnType}",
         )
         assertEquals(
-            Name("P"),
+            NES("P"),
             outerValue.returnType.simpleName,
             "outerValue()'s return type simpleName drifted; measured: ${outerValue.returnType}",
         )

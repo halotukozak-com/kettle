@@ -16,7 +16,8 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.breakable
@@ -49,7 +50,7 @@ internal fun mergeCrossFileToplevelCollisions(
         val fileIndex: Int,
         val unitIndex: Int,
         val file: KFileDecl,
-        val packageName: Name?,
+        val packageName: NonEmptyString?,
     )
 
     fun isFacadeUnit(unit: Scala3SourceUnit): Boolean {
@@ -70,7 +71,7 @@ internal fun mergeCrossFileToplevelCollisions(
     val byPackage = facadeRefs.groupBy { it.packageName }
     if (byPackage.values.none { it.size > 1 }) return perFile
 
-    val working = perFile.map { (_, units) -> units.toMutableList() }
+    val working = perFile.map { [_, units] -> units.toMutableList() }
 
     fun objectDefAt(ref: FacadeRef): Scala3ObjectDef {
         val unit = working[ref.fileIndex][ref.unitIndex].unit
@@ -86,12 +87,12 @@ internal fun mergeCrossFileToplevelCollisions(
     }
 
     fun resolveNameCollision(
-        pkg: Name?,
+        pkg: NonEmptyString?,
         refs: List<FacadeRef>,
-        name: Name,
+        name: NonEmptyString,
         initialByRef: Map<FacadeRef, Scala3ObjectDef>,
-        methodNamesByRef: Map<FacadeRef, List<Name>>,
-        valueNamesByRef: Map<FacadeRef, Set<Name>>,
+        methodNamesByRef: Map<FacadeRef, List<NonEmptyString>>,
+        valueNamesByRef: Map<FacadeRef, Set<NonEmptyString>>,
     ) = breakable {
         fun refuseValueValueCollisions(ordered: List<FacadeRef>, valueContributors: List<FacadeRef>) {
             if (valueContributors.size > 1) {
@@ -101,7 +102,7 @@ internal fun mergeCrossFileToplevelCollisions(
                         mapper.refuse(
                             UnsupportedConstruct.MEMBER_NAME_COLLISION,
                             "property",
-                            Name("$pkg.${facade.simpleName}.$name"),
+                            NES("$pkg.${facade.simpleName}.$name"),
                             "is declared as a top-level property in more than one file of package $pkg; both getters " +
                                 "share the erased JVM signature $name(), which one Scala object cannot hold twice, so " +
                                 "$name stays split and selections may not resolve from Scala",
@@ -112,13 +113,12 @@ internal fun mergeCrossFileToplevelCollisions(
             }
         }
 
-        fun filterErasureClashes(methodContributors: List<FacadeRef>, valueContributors: List<FacadeRef>): FacadeRef? {
-            val valueRef = valueContributors.singleOrNull()
-            if (valueRef != null) {
+        fun filterErasureClashes(methodContributors: List<FacadeRef>, valueContributors: List<FacadeRef>): FacadeRef? =
+            valueContributors.singleOrNull()?.also {
                 // A property's getter erases to `name()`, so it coexists with every same-named function
                 // overload except one that also takes no arguments; that overload is skipped and the
                 // property kept.
-                val propertyKey = Name("$name()")
+                val propertyKey = NES("$name()")
                 for (ref in methodContributors) {
                     val facade = objectDefAt(ref)
                     val clashing = facade.methods.filter {
@@ -130,7 +130,7 @@ internal fun mergeCrossFileToplevelCollisions(
                                 mapper.refuse(
                                     UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                     "function",
-                                    Name("$pkg.${facade.simpleName}.$name"),
+                                    NES("$pkg.${facade.simpleName}.$name"),
                                     "takes no arguments, so it has the same erased JVM signature $propertyKey as the getter " +
                                         "of the top-level property $name in package $pkg; one Scala object cannot hold two " +
                                         "members with one erased signature, so this overload is skipped and the property is kept",
@@ -148,8 +148,6 @@ internal fun mergeCrossFileToplevelCollisions(
                     }
                 }
             }
-            return valueRef
-        }
 
         // Fill in every contributing def's real JVM owner from its own origin facade BEFORE any
         // move -- RuntimeBackingSpec falls back to the OWNING object's own jvmFacadeInternalName
@@ -159,9 +157,7 @@ internal fun mergeCrossFileToplevelCollisions(
                 val facade = objectDefAt(ref)
                 val updatedMethods = facade.methods.map { m ->
                     if (m.name == name) {
-                        m.copy(
-                            jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName,
-                        )
+                        m.copy(jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName)
                     } else {
                         m
                     }
@@ -180,23 +176,23 @@ internal fun mergeCrossFileToplevelCollisions(
                 if (moving.isNotEmpty()) {
                     updateFacade(ref, originFacade.copy(methods = originFacade.methods.filterNot { it.name == name }))
 
-                    val keptMoving = mutableListOf<Scala3DefDef>()
-                    for (def in moving) {
-                        val key = def.jvmOverloadKey
-                        if (key in seen) {
-                            context(KSourceLocation(ref.file.fileName, 0)) {
-                                mapper.refuse(
-                                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                                    "function",
-                                    Name("$pkg.${originFacade.simpleName}.${def.name}"),
-                                    "is declared in another file of package $pkg with the same erased " +
-                                        "JVM signature $key; Scala 3 cannot hold both in one package, so " +
-                                        "this copy is skipped",
-                                )
+                    val keptMoving = buildList {
+                        for (def in moving) {
+                            val key = def.jvmOverloadKey
+                            if (seen.add(key)) {
+                                context(KSourceLocation(ref.file.fileName, 0)) {
+                                    mapper.refuse(
+                                        UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                        "function",
+                                        NES("$pkg.${originFacade.simpleName}.${def.name}"),
+                                        "is declared in another file of package $pkg with the same erased " +
+                                            "JVM signature $key; Scala 3 cannot hold both in one package, so " +
+                                            "this copy is skipped",
+                                    )
+                                }
+                            } else {
+                                this += def
                             }
-                        } else {
-                            seen += key
-                            keptMoving += def
                         }
                     }
                     hostFacade = hostFacade.copy(methods = hostFacade.methods + keptMoving)
@@ -235,7 +231,7 @@ internal fun mergeCrossFileToplevelCollisions(
         migrateValue(valueRef, hostRef)
     }
 
-    fun resolveCollisionsInPackage(pkg: Name?, refs: List<FacadeRef>) {
+    fun resolveCollisionsInPackage(pkg: NonEmptyString?, refs: List<FacadeRef>) {
         if (refs.size < 2) return
 
         val initialByRef = refs.associateWith { objectDefAt(it) }
@@ -264,7 +260,7 @@ internal fun mergeCrossFileToplevelCollisions(
         resolveCollisionsInPackage(pkg, refs)
     }
 
-    return perFile.mapIndexed { fileIndex, (file, _) ->
+    return perFile.mapIndexed { fileIndex, [file, _] ->
         file to working[fileIndex].filter { mappedUnit ->
             val unit = mappedUnit.unit
             if (!isFacadeUnit(unit)) {
@@ -295,12 +291,10 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
     val result = flat.map { it.second }.toMutableList()
 
     val companionIndex = flat
-        .mapIndexedNotNull { i, (_, mappedUnit) ->
+        .mapIndexedNotNull { i, [_, mappedUnit] ->
             val unit = mappedUnit.unit
             val classDef = unit.classDef
-            ifOrNull(classDef != null && unit.objectDef != null && !classDef.isEnum) {
-                unit.fullName to i
-            }
+            ifOrNull(classDef != null && unit.objectDef != null && !classDef.isEnum) { unit.fullName to i }
         }.toMap()
 
     val removedIndices = flat.mapIndexedNotNull { i, [file, mappedUnit] ->
@@ -316,7 +310,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                 val pkg = facade.packageName
                 val keptMethods = mutableListOf<Scala3DefDef>()
                 for (m in facade.methods) {
-                    val targetIndex = companionIndex[Name("$pkg.${m.name}")]
+                    val targetIndex = companionIndex[NES("$pkg.${m.name}")]
                     when {
                         targetIndex == null -> {
                             keptMethods += m
@@ -339,7 +333,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                             mapper.refuse(
                                 UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                 "function",
-                                Name("$pkg.${facade.simpleName}.${m.name}"),
+                                NES("$pkg.${facade.simpleName}.${m.name}"),
                                 "shares its name with companion object ${m.name} but cannot be re-homed there as " +
                                     "apply ($reason); it stays a package-level member, so selections through " +
                                     "${m.name} may not resolve from Scala",
@@ -348,7 +342,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
 
                         else -> {
                             val moved = m.copy(
-                                name = Name("apply"),
+                                name = NES("apply"),
                                 jvmMethodName = m.jvmMethodName ?: m.name,
                                 jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName,
                                 jvmOwnerIsStatic = true,
@@ -362,7 +356,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                                 mapper.refuse(
                                     UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                     "function",
-                                    Name("$pkg.${facade.simpleName}.${m.name}"),
+                                    NES("$pkg.${facade.simpleName}.${m.name}"),
                                     "re-homing it onto companion object ${m.name} as apply would produce the JVM " +
                                         "signature $key, which an existing apply already occupies; this overload is " +
                                         "skipped",
@@ -382,11 +376,11 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                 // it is never re-homed) -- this is a side-effecting notification pass only, so `continue`
                 // was already a no-op skip; the loop is a straight filter-then-notify.
                 for ((name) in facade.values) {
-                    if (Name("$pkg.$name") in companionIndex) {
+                    if (NES("$pkg.$name") in companionIndex) {
                         mapper.refuse(
                             UnsupportedConstruct.MEMBER_NAME_COLLISION,
                             "property",
-                            Name("$pkg.${facade.simpleName}.$name"),
+                            NES("$pkg.${facade.simpleName}.$name"),
                             "a top-level property shares its name with companion object $name; it stays a " +
                                 "package-level member, so selections through $name may not resolve from Scala",
                         )
@@ -414,7 +408,7 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
         // pickles a named `TERMREFpkg`, and `NameTableWriter.qualified` rejects a blank dotted name outright.
         // Skip with a diagnostic rather than let the pickler crash and take the whole Kotlin build down with
         // it; a real Kotlin/Scala interop target is expected to declare a package in practice.
-        if (packageName== null) {
+        if (packageName == null) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.UNNAMED_PACKAGE,
                 "file",
@@ -448,7 +442,7 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
 
             val typeAliases = topLevelTypeAliases.mapNotNull { it.toScala3(packageName) }
             ifOrNull(methods.isNotEmpty() || values.isNotEmpty() || typeAliases.isNotEmpty()) {
-                val facadeName = Name($$"$${facadeBaseName}$package")
+                val facadeName = NES($$"$${facadeBaseName}$package")
                 val objectDef = Scala3ObjectDef(
                     packageName = packageName,
                     simpleName = facadeName,
@@ -493,9 +487,9 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
  * generic alias to a Kotlin-compiled target stays refused exactly as before.
  */
 context(mapper: KotlinToScala3Mapper)
-internal fun KTypeAliasDecl.toScala3(pkg: Name?): Scala3TypeAlias? = nullable {
+internal fun KTypeAliasDecl.toScala3(pkg: NonEmptyString?): Scala3TypeAlias? = nullable {
     context(location) {
-        val fullName = Name("$pkg.$name")
+        val fullName = NES("$pkg.$name")
         if (typeParameterNames.isNotEmpty() && !expandsToPlatformClass) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.TYPE_ALIAS,

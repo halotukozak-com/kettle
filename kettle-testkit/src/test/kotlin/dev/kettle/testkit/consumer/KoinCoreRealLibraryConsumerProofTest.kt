@@ -3,7 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -143,7 +143,7 @@ class KoinCoreRealLibraryConsumerProofTest {
         ]
         val confirmedRefusals = expectedReifiedRefusals.filter { name ->
             d.mapperUnsupported.any {
-                it.declarationName == Name(name) &&
+                it.declarationName == NES(name) &&
                     it.construct == UnsupportedConstruct.REIFIED_TYPE_PARAMETER
             }
         }

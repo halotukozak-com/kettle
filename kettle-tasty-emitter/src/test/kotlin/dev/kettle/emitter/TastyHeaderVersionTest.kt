@@ -5,6 +5,7 @@ import dev.kettle.emitter.pickle.TastyVersionTarget
 import dev.kettle.emitter.stdlib.StdlibSymbols
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -25,7 +26,7 @@ class TastyHeaderVersionTest {
             emitter = TastyEmitter(StdlibSymbols.open(ScalaOracle.classpathEntries))
         }
 
-        val BAR: MinimalClassDef = MinimalClassDef("kettle.emitted", "Bar")
+        val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
     }
 
     @Test

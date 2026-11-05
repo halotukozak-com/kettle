@@ -8,14 +8,14 @@ import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private val PKG = Name("kettle.ib")
+private val PKG = NES("kettle.ib")
 
 private fun fileWith(vararg classes: KClassDecl): KModule =
-    KModule([KFileDecl(PKG, Name("Fixture.kt"), classes = classes.toList())])
+    KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
 
 /**
  * A nested `CLASS`/`INTERFACE` declared Kotlin-`internal` is still JVM-public bytecode -- Kotlin's
@@ -28,29 +28,29 @@ class InternalNestedInterfaceAcceptanceTest {
     private fun deriveOpModule(): MappedModule {
         val opBoolean = KClassDecl(
             packageName = PKG,
-            simpleName = Name("OpBoolean"),
+            simpleName = NES("OpBoolean"),
             shape = KInterface(),
             visibility = KVisibility.INTERNAL,
         )
         val nullMarker = KClassDecl(
             packageName = PKG,
-            simpleName = Name("NullMarker"),
+            simpleName = NES("NullMarker"),
             shape = KObject(),
             visibility = KVisibility.INTERNAL,
         )
         val op = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Op"),
+            simpleName = NES("Op"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = [opBoolean, nullMarker],
         )
         val comparisonOp = KClassDecl(
             packageName = PKG,
-            simpleName = Name("ComparisonOp"),
+            simpleName = NES("ComparisonOp"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
-            superInterfaces = [KTypeRef(PKG, Name("Op.OpBoolean"))],
+            superInterfaces = [KTypeRef(PKG, NES("Op.OpBoolean"))],
         )
         return fileWith(op, comparisonOp).mapped()
     }
@@ -59,18 +59,18 @@ class InternalNestedInterfaceAcceptanceTest {
     fun `an internal-visibility nested interface implemented by a public sibling class is excluded from mapping, leaving the sibling's superinterface reference dangling`() {
         val result = deriveOpModule()
 
-        val opUnit = result.units.single { it.unit.rootName == Name("Op") }.unit
+        val opUnit = result.units.single { it.unit.rootName == NES("Op") }.unit
         assertTrue(
-            opUnit.objectDef?.nestedClasses?.any { it.simpleName == Name("OpBoolean") } == true,
+            opUnit.objectDef?.nestedClasses?.any { it.simpleName == NES("OpBoolean") } == true,
             "OpBoolean never became a companion nestedClasses entry on Op: " +
                 "${opUnit.objectDef?.nestedClasses?.map { it.simpleName }}",
         )
 
         val comparisonOpClassDef = result.units
-            .single { it.unit.rootName == Name("ComparisonOp") }
+            .single { it.unit.rootName == NES("ComparisonOp") }
             .unit.classDef!!
         assertTrue(
-            comparisonOpClassDef.traitParents.any { it.simpleName == Name("OpBoolean") },
+            comparisonOpClassDef.traitParents.any { it.simpleName == NES("OpBoolean") },
             "expected ComparisonOp's traitParents to reference OpBoolean (this half already holds on the " +
                 "unmodified tree -- the bug is that OpBoolean's OWN declaration above is what's missing): " +
                 "${comparisonOpClassDef.traitParents}",
@@ -81,10 +81,10 @@ class InternalNestedInterfaceAcceptanceTest {
     fun `an internal-visibility nested object stays excluded`() {
         val result = deriveOpModule()
 
-        val opUnit = result.units.single { it.unit.rootName == Name("Op") }.unit
+        val opUnit = result.units.single { it.unit.rootName == NES("Op") }.unit
         assertTrue(
-            opUnit.objectDef?.nestedClasses?.none { it.simpleName == Name("NullMarker") } != false &&
-                opUnit.objectDef?.nestedObjects?.none { it.simpleName == Name("NullMarker") } != false,
+            opUnit.objectDef?.nestedClasses?.none { it.simpleName == NES("NullMarker") } != false &&
+                opUnit.objectDef?.nestedObjects?.none { it.simpleName == NES("NullMarker") } != false,
             "an internal-visibility nested OBJECT must stay excluded: ${opUnit.objectDef}",
         )
     }
@@ -93,33 +93,33 @@ class InternalNestedInterfaceAcceptanceTest {
     fun `a public nested interface is unaffected`() {
         val publicIface = KClassDecl(
             packageName = PKG,
-            simpleName = Name("PublicMarker"),
+            simpleName = NES("PublicMarker"),
             shape = KInterface(),
             visibility = KVisibility.PUBLIC,
         )
         val owner = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Owner"),
+            simpleName = NES("Owner"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
             nested = listOf(publicIface),
         )
         val sibling = KClassDecl(
             packageName = PKG,
-            simpleName = Name("Sibling"),
+            simpleName = NES("Sibling"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
-            superInterfaces = listOf(KTypeRef(PKG, Name("Owner.PublicMarker"))),
+            superInterfaces = listOf(KTypeRef(PKG, NES("Owner.PublicMarker"))),
         )
 
         val result = fileWith(owner, sibling).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         assertTrue(
             result.units
-                .single { it.unit.rootName == Name("Owner") }
+                .single { it.unit.rootName == NES("Owner") }
                 .unit.objectDef
                 ?.nestedClasses
-                ?.any { it.simpleName == Name("PublicMarker") } == true,
+                ?.any { it.simpleName == NES("PublicMarker") } == true,
         )
     }
 }

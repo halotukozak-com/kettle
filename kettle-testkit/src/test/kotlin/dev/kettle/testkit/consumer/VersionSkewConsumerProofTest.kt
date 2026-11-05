@@ -4,7 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -121,7 +121,7 @@ class VersionSkewConsumerProofTest {
             node.visibleAnnotations.orEmpty().firstOrNull { it.desc == "Lkotlin/Metadata;" }
                 ?: error("Pair2.class in $jar carries no @kotlin.Metadata")
         val values = ann.values ?: error("@Metadata on Pair2 has no values in $jar")
-        for (i in 0 until values.size / 2) if (values[i * 2] == "mv") return values[i * 2 + 1] as List<Int>
+        repeat(values.size / 2) { i -> if (values[i * 2] == "mv") return values[i * 2 + 1] as List<Int> }
         error("@Metadata on Pair2 in $jar has no 'mv' key")
     }
 
@@ -201,7 +201,7 @@ class VersionSkewConsumerProofTest {
                 otherDiagnostics.isNotEmpty() || d.skipped.isNotEmpty(),
                 "$label OUTCOME (b) requires at least one located diagnostic or skip",
             )
-            val allLocated = otherDiagnostics.all { it.location.fileName != Name("<unknown>") }
+            val allLocated = otherDiagnostics.all { it.location.fileName != NES("<unknown>") }
             assertTrue(
                 allLocated,
                 "$label OUTCOME (b): every front-end diagnostic must name a real source file (located, never a " +

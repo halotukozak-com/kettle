@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 class TastyAttributionPassTest {
     @Test
@@ -43,7 +43,7 @@ class TastyAttributionPassTest {
         val classPath = tmp.resolve("kettle/emitted/Solo.class")
         Files.write(
             classPath,
-            KettleClassFileWriter.emptyClass(KettleClassFileWriter.internalName(Name("kettle.emitted"), Name("Solo"))),
+            KettleClassFileWriter.emptyClass(KettleClassFileWriter.internalName(NES("kettle.emitted"), NES("Solo"))),
         )
 
         val report = TastyAttributionPass.run(tmp)
@@ -81,7 +81,7 @@ class TastyAttributionPassTest {
         val classPath = tmp.resolve("kettle/emitted/Solo.class")
         Files.write(
             classPath,
-            KettleClassFileWriter.emptyClass(KettleClassFileWriter.internalName(Name("kettle.emitted"), Name("Solo"))),
+            KettleClassFileWriter.emptyClass(KettleClassFileWriter.internalName(NES("kettle.emitted"), NES("Solo"))),
         )
 
         val first = TastyAttributionPass.run(tmp)
@@ -151,7 +151,7 @@ class TastyAttributionPassTest {
         // Stand in for kotlinc's own output: an ordinary unattributed class file for Solo.
         Files.write(
             dep.resolve("kettle/emitted/Solo.class"),
-            KettleClassFileWriter.emptyClass(KettleClassFileWriter.internalName(Name("kettle.emitted"), Name("Solo"))),
+            KettleClassFileWriter.emptyClass(KettleClassFileWriter.internalName(NES("kettle.emitted"), NES("Solo"))),
         )
 
         val report = TastyAttributionPass.run(dep)
@@ -172,12 +172,12 @@ class TastyAttributionPassTest {
 
     companion {
         val SOLO = Scala3SourceUnit(
-            packageName = Name("kettle.emitted"),
-            rootName = Name("Solo"),
+            packageName = NES("kettle.emitted"),
+            rootName = NES("Solo"),
             objectDef = Scala3ObjectDef(
-                packageName = Name("kettle.emitted"),
-                simpleName = Name("Solo"),
-                methods = [Scala3DefDef(Name("greet"), Scala3TypeRef.STRING)],
+                packageName = NES("kettle.emitted"),
+                simpleName = NES("Solo"),
+                methods = [Scala3DefDef(NES("greet"), Scala3TypeRef.STRING)],
             ),
         )
     }

@@ -8,6 +8,7 @@ import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -27,11 +28,11 @@ class TastyEmitterTest {
             emitter = TastyEmitter(StdlibSymbols.open(ScalaOracle.classpathEntries))
         }
 
-        val BAR: MinimalClassDef = MinimalClassDef("kettle.emitted", "Bar")
+        val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
     }
 
     private fun stubClassBytes(tmp: Path): ByteArray =
-        Files.readAllBytes(JavaClassStub.compile(BAR.packageName, BAR.simpleName, tmp.resolve("stub")))
+        Files.readAllBytes(JavaClassStub.compile(BAR.packageName.toString(), BAR.simpleName.toString(), tmp.resolve("stub")))
 
     @Test
     fun `emitted bytes are a well-formed 28_3-0 file with an ASTs section plus the zero-length KettlePadding section`() {
@@ -87,7 +88,7 @@ class TastyEmitterTest {
         emitter.writeTo(BAR, outDir, stubClassBytes(tmp))
 
         val inspector = TastyInspector.open(listOf(outDir) + ScalaOracle.classpathEntries)
-        val cls = inspector.topLevelClass(BAR.fullName)
+        val cls = inspector.topLevelClass(BAR.fullName.toString())
         assertEquals("Bar", cls.name().toString())
         assertTrue(
             inspector.parentNames(cls).any { it.contains("Object") },

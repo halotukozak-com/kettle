@@ -2,7 +2,7 @@ package dev.kettle.plugin
 
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.plugin.support.KettleCompilation
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -31,7 +31,7 @@ class TypeAliasExtractionTest {
         return result.extractedModules
             .single()
             .files
-            .single { it.fileName == Name(fileName) }
+            .single { it.fileName == NES(fileName) }
     }
 
     @Test
@@ -48,10 +48,10 @@ class TypeAliasExtractionTest {
             """.trimIndent(),
         )
         val alias = file.topLevelTypeAliases.single()
-        assertEquals(Name("Name"), alias.name)
-        assertEquals(Name("kettle.sample.Box"), alias.target.dottedName)
+        assertEquals(NES("Name"), alias.name)
+        assertEquals(NES("kettle.sample.Box"), alias.target.dottedName)
         assertTrue(alias.typeParameterNames.isEmpty())
-        assertEquals(Name("Aliases.kt"), alias.location.fileName)
+        assertEquals(NES("Aliases.kt"), alias.location.fileName)
         assertNotEquals(0, alias.location.line, "a real source alias must carry a non-zero line")
     }
 
@@ -84,7 +84,7 @@ class TypeAliasExtractionTest {
             """.trimIndent(),
         )
         val alias = file.topLevelTypeAliases.single()
-        assertEquals(Name("Pair2"), alias.name)
+        assertEquals(NES("Pair2"), alias.name)
         assertEquals(listOf("T"), alias.typeParameterNames)
     }
 
@@ -118,10 +118,18 @@ class TypeAliasExtractionTest {
             """.trimIndent(),
         )
         val alias = file.topLevelTypeAliases.single()
-        assertEquals(Name("Handler"), alias.name)
-        assertEquals(Name("kotlin"), alias.target.packageName)
-        assertEquals(Name("Function1"), alias.target.simpleName)
-        assertEquals(listOf(Name("kotlin.Int"), Name("kotlin.String")), alias.target.typeArguments.map { it.dottedName })
+        assertEquals(NES("Handler"), alias.name)
+        assertEquals(NES("kotlin"), alias.target.packageName)
+        assertEquals(NES("Function1"), alias.target.simpleName)
+        assertEquals(
+            listOf(
+                NES("kotlin.Int"),
+                NES("kotlin.String"),
+            ),
+            alias.target.typeArguments.map {
+                it.dottedName
+            },
+        )
     }
 
     @Test

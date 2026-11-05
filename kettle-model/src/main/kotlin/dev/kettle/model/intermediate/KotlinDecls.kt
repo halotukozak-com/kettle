@@ -1,6 +1,7 @@
 package dev.kettle.model.intermediate
 
-import dev.kettle.util.Name
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.asInstanceOf
 
 /**
@@ -32,8 +33,8 @@ enum class KVisibility { PUBLIC, PROTECTED, INTERNAL, PRIVATE }
  * declaration's type parameter, which has no package.
  */
 data class KTypeRef(
-    val packageName: Name?,
-    val simpleName: Name,
+    val packageName: NonEmptyString?,
+    val simpleName: NonEmptyString,
     val typeArguments: List<KTypeRef> = [],
     val isTypeParameterRef: Boolean = false,
     val isNullable: Boolean = false,
@@ -91,29 +92,29 @@ data class KTypeRef(
     }
 
     /** `kotlin.String`, or just `T` for a type-parameter reference. */
-    val dottedName: Name get() = if (packageName == null) simpleName else Name("$packageName.$simpleName")
+    val dottedName: NonEmptyString get() = if (packageName == null) simpleName else NES("$packageName.$simpleName")
 
     override fun toString(): String =
         dottedName.toString() + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "<", ">")
 
     companion {
-        private val kotlinPkg = Name("kotlin")
+        private val kotlinPkg = NES("kotlin")
 
-        val INT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Int"))
-        val LONG: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Long"))
-        val SHORT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Short"))
-        val BYTE: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Byte"))
-        val FLOAT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Float"))
-        val DOUBLE: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Double"))
-        val BOOLEAN: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Boolean"))
-        val CHAR: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Char"))
-        val STRING: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("String"))
-        val CHAR_SEQUENCE: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("CharSequence"))
-        val UNIT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Unit"))
-        val ANY: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = Name("Any"))
+        val INT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Int"))
+        val LONG: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Long"))
+        val SHORT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Short"))
+        val BYTE: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Byte"))
+        val FLOAT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Float"))
+        val DOUBLE: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Double"))
+        val BOOLEAN: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Boolean"))
+        val CHAR: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Char"))
+        val STRING: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("String"))
+        val CHAR_SEQUENCE: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("CharSequence"))
+        val UNIT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Unit"))
+        val ANY: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Any"))
 
         /** Reference to the type parameter named [name] of an enclosing declaration. */
-        fun typeParameter(name: Name): KTypeRef =
+        fun typeParameter(name: NonEmptyString): KTypeRef =
             KTypeRef(packageName = null, simpleName = name, isTypeParameterRef = true)
 
         /**
@@ -123,12 +124,12 @@ data class KTypeRef(
          * for every `kotlin`/`kotlin.*` target, whose Scala-side mapping does not carry the declared variance.
          */
         fun starProjectionSubstitute(
-            targetPackageName: Name,
+            targetPackageName: NonEmptyString,
             variance: KVariance,
             boundedOnlyByAny: Boolean,
         ): KTypeRef? = when {
             targetPackageName == kotlinPkg || targetPackageName.startsWith("kotlin.") -> null
-            variance == KVariance.IN -> KTypeRef(packageName = kotlinPkg, simpleName = Name("Nothing"))
+            variance == KVariance.IN -> KTypeRef(packageName = kotlinPkg, simpleName = NES("Nothing"))
             variance == KVariance.OUT && boundedOnlyByAny -> ANY
             else -> null
         }
@@ -142,15 +143,15 @@ data class KTypeRef(
  * ([KFileDecl.facadeBaseName]) the alias itself will be emitted under.
  */
 data class KTypeAbbreviation(
-    val packageName: Name,
-    val simpleName: Name,
+    val packageName: NonEmptyString,
+    val simpleName: NonEmptyString,
     val typeArguments: List<KTypeRef> = [],
-    val facadeBaseName: Name,
+    val facadeBaseName: NonEmptyString,
 )
 
 /** A declaration-site type parameter with its Kotlin variance and upper bounds. */
 data class KTypeParam(
-    val name: Name,
+    val name: NonEmptyString,
     val variance: KVariance = KVariance.INVARIANT,
     val upperBounds: List<KTypeRef> = [],
     /**
@@ -173,7 +174,7 @@ data class KTypeParam(
  * themselves carry a Kotlin default, are unaffected.
  */
 data class KValueParam(
-    val name: Name,
+    val name: NonEmptyString,
     val type: KTypeRef,
     val hasDefault: Boolean = false,
     /** The ELEMENT type of a Kotlin `vararg` parameter; null for every ordinary parameter. [type] itself
@@ -194,7 +195,7 @@ data class KValueParam(
  * reachable only from a hand-built declaration.
  */
 data class KFunctionDecl(
-    val name: Name,
+    val name: NonEmptyString,
     val returnType: KTypeRef,
     val typeParameters: List<KTypeParam> = [],
     val valueParameters: List<KValueParam> = [],
@@ -219,7 +220,7 @@ data class KFunctionDecl(
      * facade for a top-level/extension function, or the owning class/object otherwise. `null` when
      * unknown; a runtime-backing forwarder is then skipped rather than guessed.
      */
-    val jvmOwnerInternalName: String? = null,
+    val jvmOwnerInternalName: NonEmptyString? = null,
     /**
      * True when this function carries Kotlin's `operator` modifier (`IrSimpleFunction.isOperator`). The
      * compiled JVM method name is unchanged by this modifier — `operator fun plus(...)` still compiles to
@@ -241,7 +242,7 @@ data class KFunctionDecl(
      * whenever the two agree, and always null on the IR extraction path, so every `?: <source name>`
      * fallback preserves prior behaviour by construction.
      */
-    val jvmMethodName: Name? = null,
+    val jvmMethodName: NonEmptyString? = null,
     /**
      * True when this function has a real instance-dispatchable form on the compiled class. Defaults
      * `true` for every ordinary function; only a `@JvmInline value class`'s own declared member without
@@ -281,7 +282,7 @@ data class KFunctionDecl(
  * unrepresented and out of scope. Do not conflate them with [KFunctionDecl.extensionReceiver].
  */
 data class KPropertyDecl(
-    val name: Name,
+    val name: NonEmptyString,
     val type: KTypeRef,
     val isMutable: Boolean = false,
     val isAbstract: Boolean = false,
@@ -292,16 +293,16 @@ data class KPropertyDecl(
      * facade for a top-level/extension function, or the owning class/object otherwise. `null` when
      * unknown; a runtime-backing forwarder is then skipped rather than guessed.
      */
-    val jvmOwnerInternalName: String? = null,
+    val jvmOwnerInternalName: NonEmptyString? = null,
     /**
      * The real compiled getter-method name, or null when kotlinc compiled NO getter at all — the
      * `@JvmField` shape, where the property is a hoisted static field instead.
      */
-    val jvmGetterName: Name? = null,
+    val jvmGetterName: NonEmptyString? = null,
     /** The real compiled backing-field name (`KmProperty.fieldSignature?.name`), or null when the property
      *  has no backing field. An ORDINARY `val` has BOTH this and [jvmGetterName]; only a `@JvmField`-hoisted
      *  one has this WITHOUT [jvmGetterName]. */
-    val jvmFieldName: Name? = null,
+    val jvmFieldName: NonEmptyString? = null,
     /** True when the real compiled getter on [jvmOwnerInternalName] is `static` with no instance twin -- a
      *  Kotlin `@JvmStatic` property of a plain `object` (a companion's `@JvmStatic` keeps an instance getter
      *  on the companion class, so it stays false). */
@@ -329,7 +330,7 @@ data class KPropertyDecl(
  * emitted as a plain companion `val`, losing its extra members, so the mapper MUST report a diagnostic
  * rather than drop it silently.
  */
-data class KEnumEntry(val name: Name, val hasBodyOverride: Boolean = false) {
+data class KEnumEntry(val name: NonEmptyString, val hasBodyOverride: Boolean = false) {
     val isOutOfScope: Boolean get() = hasBodyOverride
 }
 
@@ -463,8 +464,8 @@ data class KEnumClass(val entries: List<KEnumEntry> = []) : KClassShape
  * Scala 3's own TASTY layout.
  */
 data class KClassDecl(
-    val packageName: Name?,
-    val simpleName: Name,
+    val packageName: NonEmptyString?,
+    val simpleName: NonEmptyString,
     val shape: KClassShape,
     val typeParameters: List<KTypeParam> = [],
     val superClass: KTypeRef? = null,
@@ -546,7 +547,7 @@ data class KClassDecl(
         }
     val enumEntries: List<KEnumEntry> get() = shape.asInstanceOf<KEnumClass>()?.entries.orEmpty()
 
-    val fullName: Name get() = if (packageName == null) simpleName else Name("$packageName.$simpleName")
+    val fullName: NonEmptyString get() = if (packageName == null) simpleName else NES("$packageName.$simpleName")
 
     /** The companion object declared inside this class, if any. */
     val companion: KClassDecl? get() = nested.firstOrNull { it.isCompanion }
@@ -563,7 +564,7 @@ data class KClassDecl(
  * `UnsupportedFeature`.
  */
 data class KTypeAliasDecl(
-    val name: Name,
+    val name: NonEmptyString,
     val target: KTypeRef,
     val typeParameterNames: List<String> = [],
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
@@ -574,8 +575,8 @@ data class KTypeAliasDecl(
 
 /** Everything Kettle read out of one Kotlin source file. */
 data class KFileDecl(
-    val packageName: Name?,
-    val fileName: Name,
+    val packageName: NonEmptyString?,
+    val fileName: NonEmptyString,
     val classes: List<KClassDecl> = [],
     val topLevelFunctions: List<KFunctionDecl> = [],
     val topLevelProperties: List<KPropertyDecl> = [],
@@ -585,7 +586,7 @@ data class KFileDecl(
      * because `@file:JvmName` and `@file:JvmMultifileClass` both change it. `null` when the file declares
      * no top-level functions or properties.
      */
-    val jvmFacadeInternalName: String? = null,
+    val jvmFacadeInternalName: NonEmptyString? = null,
     /** Public top-level `typealias` declarations. */
     val topLevelTypeAliases: List<KTypeAliasDecl> = [],
 ) {
@@ -601,8 +602,8 @@ data class KFileDecl(
      * class is written under the literal name, so the compiled caller links against a class that does not
      * exist.
      */
-    val facadeBaseName: Name
-        get() = Name(
+    val facadeBaseName: NonEmptyString
+        get() = NES(
             fileName
                 .toString()
                 .substringAfterLast('/')

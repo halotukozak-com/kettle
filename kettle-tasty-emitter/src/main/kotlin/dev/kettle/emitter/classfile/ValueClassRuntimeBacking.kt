@@ -2,7 +2,7 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.Opcode
 import dev.kettle.emitter.Type
-import dev.kettle.util.Name
+import dev.kettle.util.NES
 
 /**
  * Patches a derived `@JvmInline value class`'s companion module with its ONLY real construction path: a
@@ -30,10 +30,10 @@ internal object ValueClassRuntimeBacking {
                 "${spec.accessors.size} accessors, expected exactly 1; skipped",
         )
         val root = spec.rootInternalName
-        val applyDescriptor = Name("(${underlying.descriptor})L$root;")
+        val applyDescriptor = NES("(${underlying.descriptor})L$root;")
 
         val augmented = ClassFileEditor.augment(moduleClassBytes) {
-            method(Name("apply"), applyDescriptor) {
+            method(NES("apply"), applyDescriptor) {
                 visitVarInsn(Type.getType(underlying.descriptor).getOpcode(Opcode.ILOAD), 1)
                 visitMethodInsn(Opcode.INVOKESTATIC, root, JvmNames.BOX_IMPL, applyDescriptor, false)
                 visitInsn(Opcode.ARETURN)
