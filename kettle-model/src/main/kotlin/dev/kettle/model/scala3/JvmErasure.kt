@@ -100,7 +100,7 @@ object JvmErasure {
             else -> {
                 hostAliases[ref.dottedName] ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
                 ?: when {
-                    ref.isApplied && ref.simpleName == Name("Array") -> {
+                    ref.isApplied && ref.isScalaArray -> {
                         require(ref.typeArguments.size == 1) {
                             "JvmErasure.descriptorOf: scala.Array must carry exactly one type " +
                                 "argument, got ${ref.typeArguments.size} for ${ref.dottedName}"
