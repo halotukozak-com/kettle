@@ -1,6 +1,7 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.util.urlClassLoaderOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -11,7 +12,6 @@ import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
-import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.name
@@ -198,7 +198,7 @@ class DefaultArgumentGroundTruthTest {
         val [out, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
         assertTrue(members.getValue(FACADE_CLASS_NAME).staticMethods.contains(GREET_DEFAULT_MEMBER))
 
-        URLClassLoader(arrayOf(out.toUri().toURL()), javaClass.classLoader).use { loader ->
+        urlClassLoaderOf(listOf(out), javaClass.classLoader).use { loader ->
             val topsKt = loader.loadClass("kettle.sample.TopsKt")
             val default = topsKt.getMethod(
                 "greet\$default",
@@ -226,7 +226,7 @@ class DefaultArgumentGroundTruthTest {
         val [out, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
         assertTrue(members.getValue(BOX_CLASS_NAME).staticMethods.contains(RESIZE_DEFAULT_MEMBER))
 
-        URLClassLoader(arrayOf(out.toUri().toURL()), javaClass.classLoader).use { loader ->
+        urlClassLoaderOf(listOf(out), javaClass.classLoader).use { loader ->
             val boxClass = loader.loadClass("kettle.sample.Box")
             val ctor = boxClass.getConstructor(Int::class.java, Int::class.java)
             val box = ctor.newInstance(1, 2)
@@ -252,7 +252,7 @@ class DefaultArgumentGroundTruthTest {
         val [out, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
         assertTrue(members.getValue(FACADE_CLASS_NAME).staticMethods.contains(THREE_DEFAULTS_DEFAULT_MEMBER))
 
-        URLClassLoader(arrayOf(out.toUri().toURL()), javaClass.classLoader).use { loader ->
+        urlClassLoaderOf(listOf(out), javaClass.classLoader).use { loader ->
             val topsKt = loader.loadClass("kettle.sample.TopsKt")
             val default = topsKt.getMethod(
                 "threeDefaults\$default",

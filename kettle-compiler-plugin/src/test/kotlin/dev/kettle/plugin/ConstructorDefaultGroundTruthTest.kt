@@ -5,6 +5,7 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.primitiveClassOf
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.urlClassLoaderOf
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -16,7 +17,6 @@ import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
-import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -298,7 +298,7 @@ class ConstructorDefaultGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val [out, _] = compileFour(tmp)
-        URLClassLoader(arrayOf(out.toUri().toURL()), javaClass.classLoader).use { loader ->
+        urlClassLoaderOf(listOf(out), javaClass.classLoader).use { loader ->
             val sized = loader.loadClass("kettle.sample.Sized")
             val marker = loader.loadClass(MARKER_FQN)
             val ctor = sized.getDeclaredConstructor(
