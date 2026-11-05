@@ -46,8 +46,8 @@ class DataClassRuntimeBackingTest {
     ) {
         val out = pointOutput(tmp)
 
-        val module = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Point\$.class"))
-        assertTrue(module.hasField("MODULE\$", "Lkettle/sample/Point\$;"), "module facts: $module")
+        val module = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Point$.class"))
+        assertTrue(module.hasField("MODULE$", "Lkettle/sample/Point$;"), "module facts: $module")
         assertTrue(module.hasMethod("apply", "(II)Lkettle/sample/Point;"), "module facts: $module")
         assertTrue(module.hasMethod("unapply", "(Lkettle/sample/Point;)Lkettle/sample/Point;"), "module facts: $module")
         assertTrue(module.hasMethod("fromProduct", "(Lscala/Product;)Lkettle/sample/Point;"), "module facts: $module")
@@ -71,8 +71,8 @@ class DataClassRuntimeBackingTest {
             ClassLoader.getPlatformClassLoader(),
         )
 
-        val moduleClass = loader.loadClass("kettle.sample.Point\$")
-        val module = moduleClass.getField("MODULE\$").get(null)
+        val moduleClass = loader.loadClass("kettle.sample.Point$")
+        val module = moduleClass.getField("MODULE$").get(null)
         val pointClass = loader.loadClass("kettle.sample.Point")
 
         val result = moduleClass
