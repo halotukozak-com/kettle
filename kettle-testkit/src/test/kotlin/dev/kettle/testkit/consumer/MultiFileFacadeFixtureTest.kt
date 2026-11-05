@@ -214,7 +214,7 @@ class MultiFileFacadeFixtureTest {
                         "jvmFacadeInternalName=${f.jvmFacadeInternalName}",
                 )
                 appendLine("  functions:")
-                for ([name, _, _, valueParameters, _, _, _, _, _, _, location, jvmOwnerInternalName] in f.topLevelFunctions) {
+                for ((val name, val valueParameters, val location, val jvmOwnerInternalName) in f.topLevelFunctions) {
                     val paramTypes = valueParameters.joinToString(", ") { it.type.simpleName.toString() }
                     appendLine(
                         "    $name($paramTypes) | location=${location.fileName}:${location.line} | " +

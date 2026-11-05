@@ -279,7 +279,7 @@ class DefaultArgumentMappingTest {
         val overloads = result.facadeMethods().filter { it.name == NES("bridged") }
         val full = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "b", "c", "r", "e"] }
         assertEquals(setOf(3), full.directBridgeParamIndices)
-        for ([_, _, _, _, _, params, _, _, _, _, _, _, _, _, _, directBridgeParamIndices] in overloads) {
+        for ((val params, val directBridgeParamIndices) in overloads) {
             assertEquals(
                 ["r"],
                 directBridgeParamIndices.map { params[it].name.toString() },

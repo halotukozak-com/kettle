@@ -332,7 +332,7 @@ object Scala3TypeMapping {
         // kotlinc flattens every level of a nested chain to the root's JVM type, interfaces or not.
         val chain = generateSequence(ref) { it.valueClassUnderlying?.takeIf { u -> u.isValueClass } }.toList()
         if (chain.size > 1) {
-            for ((_, _, typeArguments) in chain) {
+            for ((val typeArguments) in chain) {
                 assume(typeArguments.isEmpty())
             }
         }
