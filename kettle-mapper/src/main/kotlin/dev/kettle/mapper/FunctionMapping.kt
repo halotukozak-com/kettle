@@ -106,8 +106,7 @@ internal fun KFunctionDecl.toScala3(
 /** Refuses the function shapes Kettle cannot represent at all, and returns its mapped type parameters. */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 private fun KFunctionDecl.refuseUnsupportedShapes(fullName: Name, ownerIsValueClass: Boolean): List<Scala3TypeParam> {
-    // Previously an UNUSED registry entry -- reified functions were
-    // silently mapped as ordinary generic methods with no refusal at all: a `reified` type parameter
+    // A reified function is refused, never mapped as an ordinary generic method: a `reified` type parameter
     // is achieved ENTIRELY by kotlinc inlining the function's SOURCE at every call site; its own
     // separately-compiled fallback method (kept for Java interop) carries no runtime type info a Scala
     // caller could ever supply, so calling it directly -- unavoidable, since Scala cannot inline Kotlin
@@ -525,8 +524,8 @@ private fun KFunctionDecl.synthesizeDefaultOverloads(
     }
 
     // Every non-empty subset of the non-trailing defaulted parameters -- alone, or unioned
-    // with a trailing-suffix drop -- gets its own overload (the size-1 subsets ARE the
-    // single-drop siblings this loop used to build on its own). Each forwarder's body
+    // with a trailing-suffix drop -- gets its own overload (the size-1 subsets are the
+    // single-drop siblings). Each forwarder's body
     // still bounces through kotlinc's own real `<name>$default` method with the subset's
     // mask; no Scala default-getter is needed for that. A subset drawn only from inside
     // the trailing run stays excluded, apart from the trailing-block shapes below, which
@@ -534,12 +533,11 @@ private fun KFunctionDecl.synthesizeDefaultOverloads(
     // unless the pre-filter drops them (nonTrailingDefaulted's own range already excludes
     // it): on a same-typed signature it would collide on erasure with a trailing-suffix
     // sibling above (e.g. `sum3(a, b = 10, c = 100)`: drop-b-only would erase to the same
-    // `(II)I` the drop-c suffix sibling already owns). Already-shipped siblings (the
+    // `(II)I` the drop-c suffix sibling already owns). The baseline siblings (the
     // trailing suffixes above, then each single non-trailing index) are generated first,
     // so a collision in resolveDefaultOverloadCollisions below only ever refuses a NEW
     // candidate, never displaces one of them. Over KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES
-    // candidates, only the single-index siblings are generated, exactly as before --
-    // silently, with no new diagnostic.
+    // candidates, only the single-index siblings are generated, silently, with no diagnostic.
     val trailingRunStart = params.size - trailingDefaultRun
     val nonTrailingDefaulted = (0 until trailingRunStart).filter { valueParameters[it].hasDefault }
     val suffixes = listOf(emptySet<Int>()) +
@@ -674,8 +672,6 @@ internal fun KPropertyDecl.toScala3(
             jvmOwnerInternalName = jvmOwnerInternalName,
             jvmOwnerIsStatic = jvmOwnerIsStatic,
             isMutable = isMutable,
-            // `prop.isAbstract` was NOT read anywhere in this mapper before this
-            // change -- thread it into the constructed Scala3ValDef.
             isAbstract = isAbstract,
             jvmGetterName = jvmGetterName,
             jvmFieldName = jvmFieldName,
@@ -737,30 +733,23 @@ internal fun KTypeParam.toScala3(
         }
     }
 
-    // A METHOD-level type
-    // parameter whose own upper bound transitively references itself (`fun <T : Comparable<T>>
-    // maxOf(...)`) USED to hit a descriptor bug: the module-facade forwarder's erasure table erased the
-    // bounded method type-param to `Object` in its descriptor, mismatching kotlinc's real, bound-erased
-    // method. This was fixed for the SINGLE-bound case: a `typeParamBounds: Map<String, Scala3TypeRef>`
-    // threaded into the bound-aware `JvmErasure.descriptorOf`, via `def.typeParams.associate { it.name to
-    // it.upperBound }` at `VarargOverloadDisambiguation`'s method-forwarder call site, now erases a single bound
-    // to that bound's OWN raw erasure (`Ljava/lang/Comparable;`), matching kotlinc's real
-    // `(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;` descriptor -- confirmed by
-    // fresh kotlinc+javap ground truth. The single-bound case is therefore SUPPORTED; the guard below
-    // is narrowed, not deleted, to `remainingBounds.size > 1`.
+    // A METHOD-level type parameter whose own upper bound transitively references itself
+    // (`fun <T : Comparable<T>> maxOf(...)`) is supported when it has a SINGLE bound: the bound-aware
+    // `JvmErasure.descriptorOf`, fed `def.typeParams.associate { it.name to it.upperBound }` at
+    // `VarargOverloadDisambiguation`'s method-forwarder call site, erases it to that bound's OWN raw
+    // erasure (`Ljava/lang/Comparable;`), matching kotlinc's real
+    // `(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;` descriptor.
     //
-    // The MULTI-bound case (`where T : Comparable<T>, T : Serializable`) remains refused -- NOT because
-    // of Object erasure anymore, but because Kotlin erases a multi-bound method type parameter to its
-    // FIRST bound while Scala's `TypeErasure.erasedGlb` uses a lexicographic tie-break
-    // (`Comparable & Serializable` -> `Serializable` in Scala, `Comparable` in Kotlin) -- a real,
-    // still-unfixed descriptor divergence, descoped to v2; do NOT fix `TypeErasure.erasedGlb`'s
-    // ordering here. `FBoundedMethodTypeParamNarrowingTest` pins this exact boundary -- do not widen
-    // or delete this guard without updating that test's own KDoc first.
+    // The MULTI-bound case (`where T : Comparable<T>, T : Serializable`) is refused: Kotlin erases a
+    // multi-bound method type parameter to its FIRST bound while Scala's `TypeErasure.erasedGlb` uses a
+    // lexicographic tie-break (`Comparable & Serializable` -> `Serializable` in Scala, `Comparable` in
+    // Kotlin), so the forwarder descriptor cannot match kotlinc's. Do NOT fix `TypeErasure.erasedGlb`'s
+    // ordering here. `FBoundedMethodTypeParamNarrowingTest` pins this exact boundary -- do not widen or
+    // delete this guard without updating that test's own KDoc first.
     //
     // A SIBLING-typed bound (Arrow's `Atomic.update <V, U: V, R>` -- U's bound is V, not U) is NOT
-    // self-referential and must NOT be refused; `boundReferencesTypeParam` below only matches when
-    // `param.name` itself appears, transitively, inside one of `param`'s own upper bounds' type
-    // arguments -- untouched by this narrowing.
+    // self-referential and must NOT be refused; `referencesTypeParam` only matches when `name` itself
+    // appears, transitively, inside one of the parameter's own upper bounds' type arguments.
     if (ownerIsMethod && remainingBounds.size > 1 && remainingBounds.any { it.referencesTypeParam(name) }) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER,
@@ -773,12 +762,11 @@ internal fun KTypeParam.toScala3(
         )
     }
 
-    // An enclosing-class-type-parameter-bound mapper.refuse (ENCLOSING_CLASS_TYPE_PARAM_BOUND) used to live
-    // here. It was removed once the pickler crash it guarded against was fixed -- Scala3TreePickler
-    // .defDef now threads its real enclosing Scala3ClassDef through selfAwareConstructorLevelTypeParam,
-    // so a method type parameter bounded by an enclosing class type parameter emits a real
-    // TYPEREF -> THIS -> TYPEREF <owner> chain. The corresponding UnsupportedConstruct enum entry is
-    // RETAINED but unused, per UnsupportedFeature.kt's retained-but-unused convention.
+    // A method type parameter bounded by an enclosing class type parameter needs no refusal:
+    // Scala3TreePickler.defDef threads its real enclosing Scala3ClassDef through
+    // selfAwareConstructorLevelTypeParam, emitting a TYPEREF -> THIS -> TYPEREF <owner> chain.
+    // UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND is retained but unused, per
+    // UnsupportedFeature.kt's retained-but-unused convention.
 
     return Scala3TypeParam(
         name = name,
@@ -788,7 +776,7 @@ internal fun KTypeParam.toScala3(
     )
 }
 
-/** True when [this@boundReferencesTypeParam] transitively refers to the type parameter named [paramName] in one of its own type arguments. */
+/** True when this type transitively refers to the type parameter named [paramName] in one of its own type arguments. */
 context(mapper: KotlinToScala3Mapper)
 internal fun KTypeRef.referencesTypeParam(paramName: Name): Boolean = typeArguments.any { arg ->
     (arg.isTypeParameterRef && arg.simpleName == paramName) || arg.referencesTypeParam(paramName)

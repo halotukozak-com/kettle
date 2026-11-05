@@ -34,14 +34,13 @@ object Scala3TypeMapping {
      * Scala 3 class parent is `java.lang.Object`; `kotlin.String -> java.lang.String` because Scala's
      * `String` is a `Predef` alias for exactly that.
      *
-     * The `kotlin.collections.*` rows are the SAME shape of bug `kotlin.FunctionN` had:
+     * The `kotlin.collections.*` rows follow the same rule as the `kotlin.FunctionN` rows:
      * `kotlin.collections.List` is a Kotlin-compiler-only SOURCE-level view — Kotlin's official Java-interop
      * "mapped types" table erases it (read-only and mutable alike) to the REAL `java.util.List` at the JVM
-     * level, with no `kotlin.collections.List` class file anywhere. Found by building
-     * `examples/arrow-showcase`'s own `mapAll(xs: List<Int>, f: (Int) -> Int): List<Int>`: once the function
-     * type parameter stopped being refused, the SAME function's `List<Int>` parameter surfaced this second,
-     * previously-hidden mismatch (`RuntimeBackingSpec` expected `Lkotlin/collections/List;`, kotlinc's real
-     * compiled descriptor said `Ljava/util/List;`) — proof this was a real, live gap, not a hypothetical one.
+     * level, with no `kotlin.collections.List` class file anywhere. Without these rows a `List<Int>`
+     * parameter (`examples/arrow-showcase`'s `mapAll(xs: List<Int>, f: (Int) -> Int): List<Int>`) makes
+     * `RuntimeBackingSpec` expect `Lkotlin/collections/List;` where kotlinc's real compiled descriptor
+     * says `Ljava/util/List;`.
      */
     private val javaLangPkg = Name("java.lang")
 
@@ -253,10 +252,10 @@ object Scala3TypeMapping {
     }
 
     /**
-     * Why [ref] cannot be represented in v1, or null when it can.
+     * Why [ref] cannot be represented, or null when it can.
      *
-     * The returned text is used verbatim as part of a `MappedModule.diagnostics` line. Kept, delegating to
-     * [unrepresentableConstruct], so nothing else has to change.
+     * The returned text is used verbatim as part of a `MappedModule.diagnostics` line; it delegates to
+     * [unrepresentableConstruct].
      *
      * An ordinary applied type (`Box<String>`) is representable — `Scala3TreePickler.appliedType()` emits
      * `APPLIEDtpt`, matching the measured signature-position shape. Only a HIGHER-KINDED reference (an
@@ -277,7 +276,7 @@ object Scala3TypeMapping {
             // Higher-kinded: an APPLIED TYPE-PARAMETER reference such as `F<A>`. Scala3TreePickler's
             // requireSupportedReference throws on exactly this shape and no measured TASTY form exists.
             // Ordinary applied types (`Box<String>`) ARE representable -- the signature-position APPLIEDtpt
-            // shape is measured and the pickler has emitted it since v1.0.
+            // shape is measured and the pickler emits it.
             ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> {
                 "higher-kinded type ${ref.dottedName} is not representable; an applied type-parameter " +
                     "reference has no measured TASTY form"
