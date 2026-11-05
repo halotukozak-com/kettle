@@ -14,8 +14,32 @@ status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: ROADMAP CREATED 2026-
   milestone, multi-agent/wave-based -- every phase's success criteria require a real before/after test
   re-run proving identical pass/fail/skip counts per touched module, never just a successful compile;
   kettle-tasty-emitter/.../emitter/{classfile,asm}/ stays explicitly out of scope (concurrent peer
-  session's own in-progress ASM-wrapper migration). NEXT STEP: execute 123-03-PLAN.md (DEDUP-04 remainder,
-  kettle-compiler-plugin sites), then 123-04-PLAN.md (closing gate).
+  session's own in-progress ASM-wrapper migration). NEXT STEP: execute 123-04-PLAN.md (closing gate --
+  5-module two-worktree before/after proof, deferred-items.md, close DEDUP-01/02/04 in REQUIREMENTS.md).
+
+  Previously: 2026-11-05 -- Phase 123 Plan 03 (DEDUP-04 remainder, 9 kettle-compiler-plugin sites) COMPLETE.
+  Migrated all 4 shape-A (platform-parent) and 5 shape-B (`javaClass.classLoader`-parent) `URLClassLoader(`
+  sites in `NothingErasureAcceptanceTest.kt`, `EnumRuntimeBackingTest.kt`, `DataClassRuntimeBackingTest.kt`,
+  `SuspendMilestoneAcceptanceTest.kt`, `DefaultArgumentGroundTruthTest.kt` (3x),
+  `ConstructorDefaultGroundTruthTest.kt`, `AbstractMemberDefaultGroundTruthTest.kt` to
+  `dev.kettle.util.urlClassLoaderOf` (built by the concurrent 123-02 plan). Found and fixed a real bug along
+  the way (Rule 1): `listOf(a) + b + kotlinStdlibJar` (a bare `Path`) resolved to Kotlin's
+  `Iterable<T>.plus(elements: Iterable<T>)` overload because `java.nio.file.Path` implements
+  `Iterable<Path>`, silently flattening the jar path into its own name-segment `Path`s instead of adding it
+  as one classpath entry -- caught by this plan's own before/after worktree comparison
+  (`EnumRuntimeBackingTest`'s real-JVM test threw `ClassNotFoundException: kotlin.enums.EnumEntriesKt`
+  before the fix, byte-identical to base after it). Proved the phase-wide hazard-excluded grep-to-zero:
+  the only raw `URLClassLoader(` construction left outside `/build/`, `/emitter/{classfile,asm}/`, and the
+  3 still-deferred hazard files is `urlClassLoaderOf`'s own body in `kettle-util/.../ClassLoading.kt`; 15
+  call sites outside it, matching the plan's own expected count exactly. Did NOT mark DEDUP-04 complete in
+  `REQUIREMENTS.md` (Plan 04's job after the full 5-module before/after gate) -- re-confirmed still `[ ]`
+  after writing the summary. Incorporated one unrelated external edit (multi-dollar-string de-escape in
+  `DataClassRuntimeBackingTest.kt`) in its own commit, mirroring 123-01's own precedent for the same class
+  of external edit this session. `ROADMAP.md` hand-edited (123-02 and 123-03 lines both ticked `[x]` --
+  123-02 had been left unticked despite being complete, corrected here; Phase 123 Progress row to 3/4)
+  since `gsd-tools roadmap update-plan-progress` is historically unreliable for this repo's format; this
+  file hand-edited throughout per the same established discipline. See
+  .planning/phases/123-test-fixture-production-duplication-cleanup/123-03-SUMMARY.md.
 
   Previously: 2026-11-05 -- Phase 123 Plan 01 (DEDUP-01/02, test-fixture & production duplication cleanup)
   COMPLETE. Widened MetadataReader.kt's private `METADATA_DESC` const and `AnnotationNode` key/value
