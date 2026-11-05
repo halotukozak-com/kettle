@@ -810,17 +810,38 @@ noise on files mid-refactor)
      `ClassDefMapping.kt`, `KotlinJarClassifier.kt`, `UnsupportedFeature.kt`, `Scala3TypeMapping.kt`,
      `KotlinDecls.kt`) are rewritten to state only the current rule — no "used to", "before this fix",
      "was removed once", or bare version-label strings remain.
+     Premise correction (2026-11-05, planning): the file list was stale. The sealed-object superClass comment
+     moved to `NestedClassRouting.kt` with Phase 118's split. `Scala3TreePickler.kt` (the audit's own item 6,
+     now 7 sites) was missing. `UnsupportedFeature.kt`'s `"v1.5 candidate"`/`"BOUNDS-02 residual (v2)"` are
+     `trackedAs` data printed by `UnsupportedFeature.render()`, not comments, so they are excluded (editing them
+     would break SC4). The same kind of wording found elsewhere in already-touched files is fixed too.
   2. `Scala3Tree.kt`'s per-field KDoc on `Scala3DefDef`/`Scala3ObjectDef` states each field's own meaning
      once, with a single pointer to `Scala3TreePickler`'s own KDoc for the mechanism "why" — no
      verbatim-repeated boilerplate across sibling fields.
+     Premise correction (2026-11-05, planning): the pickler reads only the TASTY-shape fields. The 9
+     runtime-backing fields (`jvmOwnerInternalName`, `synthesis`, `directBridge*`, ...) are read only by
+     `RuntimeBackingSpecBuilders`, so each field points at its real mechanism owner.
   3. `Scala3TreePickler.kt`'s repeated per-call-site `*GroundTruthTest`/`*AcceptanceTest` citation trailers
      are consolidated to state the proof pointer once (class KDoc or a short glossary comment), not
      repeated at every call site.
+     Premise correction (2026-11-05, planning): each site cites a different test or constant for a different
+     claim, so the generic preamble moves to one class-KDoc glossary and each site keeps one bare
+     `(proof: X)` pointer. Five citations name test classes deleted in `e1423f07` and are re-pointed at
+     their `tastyDumpFixtures/` replacements.
   4. `git diff` for every file touched in this phase shows comment-only changes — zero touches to
      assertion or code lines.
   5. A real before/after test re-run for every touched module produces byte-identical pass/fail/skip
      counts (trivially expected since no executable code changed, but verified rather than assumed).
-**Plans**: TBD
+     Gate set: 9 modules, adding `kettle-consumer-support` and `kettle-gradle-plugin` (its dependent) to
+     Phase 120's 7. Zero named exceptions.
+**Plans**: 5 plans
+
+Plans:
+- [ ] 121-01-PLAN.md — kettle-mapper + KotlinDecls.kt: audit items 1-5, 9, 10 (item 4 at its NestedClassRouting.kt home) plus same-file history wording
+- [ ] 121-02-PLAN.md — KotlinJarClassifier.kt (item 7); UnsupportedFeature.kt trackedAs data excluded by name, with evidence
+- [ ] 121-03-PLAN.md — Scala3TreePickler.kt: 15 refactor-history sites (research's 7 + 8 planning-time additions)
+- [ ] 121-04-PLAN.md — Scala3Tree.kt field KDoc trimmed (per-field mechanism owners); pickler proof glossary + bare pointers, 5 dangling citations re-pointed
+- [ ] 121-05-PLAN.md — fresh two-worktree before/after gate (9 modules, zero exceptions), comment-only proof, scope guards, COMMENT-01/02/03 ticks
 
 ### Phase 122: Milestone Closure — Scope Guard & Validation
 **Goal**: Confirm the entire v2.10 milestone's diff is a pure, behavior-preserving refactor across every
