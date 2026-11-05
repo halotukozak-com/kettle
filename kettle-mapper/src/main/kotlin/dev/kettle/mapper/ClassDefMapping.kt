@@ -6,6 +6,7 @@ import dev.kettle.mapper.Scala3TypeMapping.toScala3
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KSealedSubclass
+import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
@@ -29,6 +30,7 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
 import dev.kettle.model.scala3.Scala3ValueClassRoot
 import dev.kettle.model.scala3.Scala3Variance
+import dev.kettle.util.BreakContext
 import dev.kettle.util.Name
 import dev.kettle.util.assume
 import dev.kettle.util.nn
@@ -658,51 +660,13 @@ internal fun KClassDecl.mapClassDef(
     nested: Boolean = false,
 ): Scala3ClassDef? = nullable {
     context(location) {
-        // A @JvmInline value class derives as an ordinary Scala3ClassDef through the SAME machinery
-        // below -- superClass/superInterfaces/methods/properties -- with two adjustments applied
-        // further down: it is forced ABSTRACT (no Scala consumer can `new` it; the real <init> is
-        // JVM-private) and an own-declared member with no instance-dispatchable twin is refused
-        // per-member inside KFunctionDecl.map, not here. A value class declaring its OWN type
-        // parameter(s) still stays refused at the class level -- its box/unbox ABI is not yet
-        // derivable in general -- except kotlin.Result, whose own measured shape (single type
-        // parameter, public box-impl/unbox-impl/constructor-impl) is already fully derivable.
-        if (isValueClass && typeParameters.isNotEmpty() && fullName != Name("kotlin.Result")) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.VALUE_CLASS,
-                "class",
-                fullName,
-                "declares its own type parameter(s); a generic @JvmInline value class's box/unbox ABI " +
-                    "is not yet representable",
-            )
-        }
+        validateValueClassShape()
 
         val typeParams = typeParameters.map { it.toScala3(fullName, ownerIsClass = true).nn() }
 
         val isTrait = kind == KDeclKind.INTERFACE
 
-        val classParent: Scala3TypeRef? = ifOrNull(!isTrait) {
-            when (val superRef = superClass) {
-                null -> {
-                    Scala3TypeRef.OBJECT
-                }
-
-                else -> {
-                    mapper.refuseAndAbortIfUnrepresentable(superRef, "class", fullName)
-                    superRef.toScala3()
-                }
-            }
-        }
-
-        val mappedInterfaces = superInterfaces.map { ref ->
-            mapper.refuseAndAbortIfUnrepresentable(ref, "class", fullName)
-            ref.toScala3()
-        }
-
-        // Measured against a real scalac: a trait that itself extends another trait needs
-        // java.lang.Object explicit in ITS OWN parents list too, not only when it has no interface parent
-        // at all -- omitting it produced "bad parents" from dotc's Erasure phase for `trait Round : Shape`.
-        // The no-interface case already carried this; unify both under one rule.
-        val traitParents = if (isTrait) listOf(Scala3TypeRef.OBJECT) + mappedInterfaces else mappedInterfaces
+        val parents = mapParentsAndInterfaces(isTrait)
 
         // A value class's own ctor param stays unerased: mapValueClassCompanion derives box-impl's root type from it.
         var anyCtorParamErased = false
@@ -837,7 +801,11 @@ internal fun KClassDecl.mapClassDef(
         // the two languages' shapes are different protocols, not
         // different spellings.
         val finalTraitParents =
-            if (isData) listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE) + traitParents else traitParents
+            if (isData) {
+                listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE) + parents.traitParents
+            } else {
+                parents.traitParents
+            }
         if (isData) {
             methods += CaseClassSynthesis.classMembers(
                 selfType,
@@ -886,7 +854,7 @@ internal fun KClassDecl.mapClassDef(
             simpleName = simpleName,
             kind = kind,
             typeParams = typeParams,
-            classParent = classParent,
+            classParent = parents.classParent,
             traitParents = finalTraitParents,
             methods = methods,
             values = values,
@@ -904,6 +872,59 @@ internal fun KClassDecl.mapClassDef(
             annotations = if (emitSealed) SealedHierarchySynthesis.childAnnotations(sealedSubclasses) else [],
         )
     }
+}
+
+// A @JvmInline value class derives as an ordinary Scala3ClassDef through the SAME machinery
+// below -- superClass/superInterfaces/methods/properties -- with two adjustments applied
+// further down: it is forced ABSTRACT (no Scala consumer can `new` it; the real <init> is
+// JVM-private) and an own-declared member with no instance-dispatchable twin is refused
+// per-member inside KFunctionDecl.map, not here. A value class declaring its OWN type
+// parameter(s) still stays refused at the class level -- its box/unbox ABI is not yet
+// derivable in general -- except kotlin.Result, whose own measured shape (single type
+// parameter, public box-impl/unbox-impl/constructor-impl) is already fully derivable.
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KClassDecl.validateValueClassShape() {
+    if (isValueClass && typeParameters.isNotEmpty() && fullName != Name("kotlin.Result")) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.VALUE_CLASS,
+            "class",
+            fullName,
+            "declares its own type parameter(s); a generic @JvmInline value class's box/unbox ABI " +
+                "is not yet representable",
+        )
+    }
+}
+
+private data class ClassParents(val classParent: Scala3TypeRef?, val traitParents: List<Scala3TypeRef>)
+
+/** Maps the superclass and super-interfaces, refusing any unrepresentable one. */
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KClassDecl.mapParentsAndInterfaces(isTrait: Boolean): ClassParents {
+    val classParent: Scala3TypeRef? = ifOrNull(!isTrait) {
+        when (val superRef = superClass) {
+            null -> {
+                Scala3TypeRef.OBJECT
+            }
+
+            else -> {
+                mapper.refuseAndAbortIfUnrepresentable(superRef, "class", fullName)
+                superRef.toScala3()
+            }
+        }
+    }
+
+    val mappedInterfaces = superInterfaces.map { ref ->
+        mapper.refuseAndAbortIfUnrepresentable(ref, "class", fullName)
+        ref.toScala3()
+    }
+
+    // Measured against a real scalac: a trait that itself extends another trait needs
+    // java.lang.Object explicit in ITS OWN parents list too, not only when it has no interface parent
+    // at all -- omitting it produced "bad parents" from dotc's Erasure phase for `trait Round : Shape`.
+    // The no-interface case already carried this; unify both under one rule.
+    val traitParents = if (isTrait) listOf(Scala3TypeRef.OBJECT) + mappedInterfaces else mappedInterfaces
+
+    return ClassParents(classParent, traitParents)
 }
 
 /**
