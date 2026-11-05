@@ -9,25 +9,47 @@ milestone_name: v2.11 Idiomatic-Kotlin & Readability Refactor II -- started 2026
   requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep. Full scope: PROJECT.md's
   "Current Milestone: v2.11" section and memory project_kettle_v2_11_refactor_workflow_decision.
 status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 125 (Scala3TypeRef Sealed-Hierarchy
-  Remodel) Plan 01 (GREEN-first regression pins) COMPLETE 2026-11-05 -- 1/4 plans complete, IN PROGRESS.
-  Pure-test plan, zero production code touched: pinned R2-R4 of Scala3TypeRef's init{} requires (only R1
-  had a test before) with the exact message text measured live on the unmodified Scala3Tree.kt, plus every
-  ref shape's accessors/toString/equals/hashCode (Scala3TreeTest.kt 64 -> 77 tests), JvmErasure.
-  internalNameOf/.descriptor() per shape (JvmErasureTest.kt 4 -> 16 tests), and a new byte-level
-  golden-hash test (Scala3TypeRefPicklingPinTest.kt, SHA-256 of AST bytes + name-table bytes) over 9 of
-  Scala3TreePickler's 10 named Scala3TypeRef dispatch paths -- the 10th (a CRTP self-bound reference
-  inside a NESTED class) was investigated and disclosed as not built, not silently dropped (see
-  125-01-SUMMARY.md's Deviations section). All pins GREEN on the FIRST run in both tasks. 125-GATE-
-  EVIDENCE.md (new) carries PHASE_BASE 5c724015 and GATE_BASE 86918e86 plus the full pre-change census, all
-  re-measured fresh. Confirmed zero src/main touches and REQUIREMENTS.md untouched (INVARIANT-01
-  deliberately stays [ ] -- plan 04 closes it after the full phase gate). The already-staged (AM)
-  kettle-tasty-emitter/.../asm/Sort.kt from a separate concurrent session was left exactly as found across
-  all 3 of this plan's commits (explicit pathspec on every git add/git commit, never git add -A); the rest
-  of the known foreign-dirty footprint also untouched throughout. ROADMAP.md hand-edited (125-01 line
-  ticked [x], Phase 125 Progress row to 1/4 In Progress) and this file hand-edited throughout, since
-  gsd-tools roadmap update-plan-progress/state advance-plan remain unreliable for this repo's format.
-  NEXT STEP: plan 125-02 (the actual sealed-hierarchy rewrite), which must keep every pin landed in this
-  plan green with zero edits. See 125-GATE-EVIDENCE.md, 125-01-SUMMARY.md.
+  Remodel) Plan 02 (the sealed-hierarchy rewrite itself) COMPLETE 2026-11-05 -- 2/4 plans complete, IN
+  PROGRESS. This is the core, highest-risk step of the milestone's highest-risk phase. `Scala3TypeRef`
+  (kettle-model/.../Scala3Tree.kt) is now a sealed class with 4 data-class variants (TopLevel, TypeParam,
+  Nested, Alias), each storing only its own fields -- zero stored nullable fields and zero init{} block on
+  the base type. A companion `operator fun invoke` re-validates the old flat 7-argument shape (R1-R4 moved
+  verbatim, same wording/order) and dispatches to the matching variant, so all ~300+ existing flat
+  construction call sites across 45+ files keep compiling unchanged. JvmErasure.internalNameOf/descriptorOf
+  migrated to exhaustive `when (ref)` dispatch over the 4 variants (removed one now-dead
+  `packageName == null` arm, confirmed unreachable under the sealed type). All 7 real
+  `ref.copy(typeArguments = ...)` call sites (Scala3TypeMapping.kt x2, Scala3TreePickler.kt x3,
+  Scala3TreePicklerTest.kt x1, plus JvmErasure.kt's own) replaced with the sealed type's own
+  `withTypeArguments(...)`. One atomic commit (`e1d5b967`, exactly the 6 `files_modified` paths, staged by
+  explicit pathspec). Every Plan 01 pin green with ZERO edits: Scala3TreeTest 83 (77+6 new),
+  JvmErasureTest 16, Scala3TypeRefPicklingPinTest 9/9 byte-level hashes unchanged. Criterion-5 grep
+  (`git diff HEAD~1 HEAD --name-only -- .../classfile .../asm`) = 0; off-limits `emitter/{classfile,asm}/`
+  untouched; its test files there (DirectBoxBridgeRuntimeBackingSpecTest, OperatorAliasRuntimeBackingSpecTest,
+  ValueClassRuntimeBackingSpecTest) compiled and passed unchanged against the new sealed type. Disclosed:
+  the foreign import-block hunk on Scala3Tree.kt that 125-01/125-RESEARCH both flagged was ALREADY GONE
+  (git diff byte-empty) at this plan's own start -- the own-hunks hash-object/update-index procedure was
+  therefore not needed, confirmed safe by re-checking git status immediately before the commit. A
+  different, still-live foreign-dirty footprint (3 kettle-tasty-emitter/.../classfile/ main files, 1
+  kettle-tasty-emitter test file, 1 kettle-compiler-plugin test file, from a separate actively-running
+  ASM-migration session) was left untouched throughout, with zero overlap confirmed. INVARIANT-01
+  deliberately stays [ ] -- plan 04 closes it after the full phase gate. ROADMAP.md hand-edited (125-02
+  line ticked [x] with full detail, Phase 125 Progress row to 2/4 In Progress) and this file hand-edited
+  throughout, since gsd-tools roadmap update-plan-progress/state advance-plan remain unreliable for this
+  repo's format. NEXT STEP: plan 125-03 (Scala3TreePickler.kt's 5 packageName!! sites, replaced by
+  exhaustive variant matching) -- re-grep packageName!! fresh before editing, line numbers have moved. See
+  125-02-SUMMARY.md.
+
+  Previously: 2026-11-05 -- Phase 125 Plan 01 (GREEN-first regression pins) COMPLETE. Pure-test plan, zero
+  production code touched: pinned R2-R4 of Scala3TypeRef's init{} requires (only R1 had a test before) with
+  the exact message text measured live on the unmodified Scala3Tree.kt, plus every ref shape's
+  accessors/toString/equals/hashCode (Scala3TreeTest.kt 64 -> 77 tests), JvmErasure.internalNameOf/
+  .descriptor() per shape (JvmErasureTest.kt 4 -> 16 tests), and a new byte-level golden-hash test
+  (Scala3TypeRefPicklingPinTest.kt, SHA-256 of AST bytes + name-table bytes) over 9 of Scala3TreePickler's
+  10 named Scala3TypeRef dispatch paths -- the 10th (a CRTP self-bound reference inside a NESTED class) was
+  investigated and disclosed as not built, not silently dropped (see 125-01-SUMMARY.md's Deviations
+  section). All pins GREEN on the FIRST run in both tasks. 125-GATE-EVIDENCE.md (new) carries PHASE_BASE
+  5c724015 and GATE_BASE 86918e86 plus the full pre-change census, all re-measured fresh. Confirmed zero
+  src/main touches and REQUIREMENTS.md untouched. See 125-GATE-EVIDENCE.md, 125-01-SUMMARY.md.
 
   Previously: 2026-11-05 -- Phase 124 (Model & Mapper Core Duplication Cleanup) FULLY CLOSED -- all 3/3
   plans complete. Plan 03 (closing gate) ran the two-detached-worktree before/after proof across the 4
