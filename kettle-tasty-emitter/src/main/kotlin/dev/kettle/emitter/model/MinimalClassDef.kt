@@ -1,8 +1,8 @@
 package dev.kettle.emitter.model
 
-import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyList
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.qualifiedName
 
 /**
  * A minimal Scala 3 class shape. Deliberately tiny: the general-purpose
@@ -14,7 +14,7 @@ data class MinimalClassDef(
     val parents: NonEmptyList<QualifiedRef> = [QualifiedRef.OBJECT],
 ) {
     /** Fully-qualified name, e.g. `kettle.emitted.Foo`. */
-    val fullName: NonEmptyString get() = NES("$packageName.$simpleName")
+    val fullName: NonEmptyString get() = qualifiedName(packageName, simpleName)
 
     /** Directory-relative path of the emitted TASTY file, e.g. `kettle/emitted/Foo.tasty`. */
     val tastyPath: String get() = packageName.toString().replace('.', '/') + "/" + simpleName + ".tasty"

@@ -3,6 +3,7 @@ package dev.kettle.model.intermediate
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.asInstanceOf
+import dev.kettle.util.qualifiedName
 
 /**
  * Language-neutral description of the Kotlin declarations Kettle read out of one compilation module.
@@ -92,7 +93,7 @@ data class KTypeRef(
     }
 
     /** `kotlin.String`, or just `T` for a type-parameter reference. */
-    val dottedName: NonEmptyString get() = if (packageName == null) simpleName else NES("$packageName.$simpleName")
+    val dottedName: NonEmptyString get() = qualifiedName(packageName, simpleName)
 
     override fun toString(): String =
         dottedName.toString() + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "<", ">")
@@ -547,7 +548,7 @@ data class KClassDecl(
         }
     val enumEntries: List<KEnumEntry> get() = shape.asInstanceOf<KEnumClass>()?.entries.orEmpty()
 
-    val fullName: NonEmptyString get() = if (packageName == null) simpleName else NES("$packageName.$simpleName")
+    val fullName: NonEmptyString get() = qualifiedName(packageName, simpleName)
 
     /** The companion object declared inside this class, if any. */
     val companion: KClassDecl? get() = nested.firstOrNull { it.isCompanion }

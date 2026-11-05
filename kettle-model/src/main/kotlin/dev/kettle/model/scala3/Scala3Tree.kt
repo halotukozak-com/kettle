@@ -4,6 +4,7 @@ import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.NonEmptyList
 import dev.kettle.util.asInstanceOf
+import dev.kettle.util.qualifiedName
 
 /**
  * The Scala 3 shape Kettle intends to emit, in target terms rather than Kotlin terms.
@@ -674,7 +675,7 @@ data class Scala3ClassDef(
     /** This case class's accessors, matching [ctorParams] one-to-one; empty when [kind] is not [Scala3CaseClass]. */
     val caseAccessors: List<Scala3ValDef> get() = kind.asInstanceOf<Scala3CaseClass>()?.caseAccessors.orEmpty()
 
-    val fullName: NonEmptyString get() = if (packageName == null) simpleName else NES("$packageName.$simpleName")
+    val fullName: NonEmptyString get() = qualifiedName(packageName, simpleName)
 
     /** Number of constructor parameters / case accessors — Scala's `ProductN` arity. */
     val arity: Int get() = ctorParams.size
@@ -792,7 +793,7 @@ data class Scala3ObjectDef(
     /** The module class name, e.g. `Solo$` — an OBJECTCLASS name-table entry over [simpleName]. */
     val moduleClassName: NonEmptyString get() = NES("$simpleName$")
 
-    val fullName: NonEmptyString get() = if (packageName == null) simpleName else NES("$packageName.$simpleName")
+    val fullName: NonEmptyString get() = qualifiedName(packageName, simpleName)
 }
 
 /**
@@ -839,5 +840,5 @@ data class Scala3SourceUnit(
     /** The module class file, e.g. `kettle/emitted/Pair$.class`. Null when there is no object. */
     val moduleClassPath: String? get() = objectDef?.let { "$dir${it.moduleClassName}.class" }
 
-    val fullName: NonEmptyString get() = if (packageName == null) rootName else NES("$packageName.$rootName")
+    val fullName: NonEmptyString get() = qualifiedName(packageName, rootName)
 }
