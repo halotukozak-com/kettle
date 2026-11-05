@@ -121,3 +121,9 @@ None of these were staged, stashed, reverted, or edited by this plan. `Scala3Tre
 (import-block reorder + 2 unused `kotlin.contracts` imports) was re-confirmed confined to lines 3-9, outside
 the `Scala3TypeRef` declaration region this plan reads from (lines 41-159) — this plan only reads that file,
 never writes to it.
+
+`kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/asm/Sort.kt` was already staged (`AM`) in the shared
+index by a separate concurrent session before this plan's Task 1 commit. Every `git add`/`git commit` in this
+plan used an explicit pathspec limited to this plan's own 2-3 files, so `Sort.kt` was never included in any
+commit this plan made, and it remains staged-but-uncommitted in the index exactly as found, untouched.
+
