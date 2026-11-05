@@ -1,6 +1,7 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.util.urlClassLoaderOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -9,7 +10,6 @@ import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
-import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.name
@@ -238,7 +238,7 @@ class AbstractMemberDefaultGroundTruthTest {
      * directly, proving it is the real, callable bridge -- not just a descriptor read back with ASM.
      */
     private fun proveReflectively(classesDir: Path, barHost: String, twoHost: String, bazHost: String) {
-        URLClassLoader(arrayOf(classesDir.toUri().toURL()), javaClass.classLoader).use { loader ->
+        urlClassLoaderOf(listOf(classesDir), javaClass.classLoader).use { loader ->
             val svcClass = loader.loadClass("kettle.sample.Svc")
             val baseClass = loader.loadClass("kettle.sample.Base")
             val svcImpl = loader.loadClass("kettle.sample.SvcImpl").getConstructor().newInstance()
