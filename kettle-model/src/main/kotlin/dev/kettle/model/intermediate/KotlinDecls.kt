@@ -603,8 +603,8 @@ data class KFileDecl(
      * class is written under the literal name, so the compiled caller links against a class that does not
      * exist.
      */
-    val facadeBaseName: NonEmptyString
-        get() = NES(
+    val facadeBaseName: NonEmptyString by lazy {
+        NES(
             fileName
                 .toString()
                 .substringAfterLast('/')
@@ -613,6 +613,7 @@ data class KFileDecl(
                 .replace('-', '_')
                 .replaceFirstChar { it.uppercaseChar() },
         )
+    }
 
     val hasTopLevelDeclarations: Boolean
         get() = topLevelFunctions.isNotEmpty() || topLevelProperties.isNotEmpty() || topLevelTypeAliases.isNotEmpty()
