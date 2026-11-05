@@ -13,6 +13,8 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.scala3.Scala3TypeAlias
+import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.util.Name
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -92,6 +94,42 @@ class NestedClassMappingTest {
         val nestedLeftCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == Name("Left") }
         assertTrue(nestedLeftCompanion.methods.any { it.name == Name("apply") })
         assertTrue(nestedLeftCompanion.methods.any { it.name == Name("unapply") })
+    }
+
+    @Test
+    fun `a non-generic nested data class companion carries the Mirror surface typed by the owner-qualified class`() {
+        val left = KClassDecl(
+            packageName = PKG,
+            simpleName = Name("Left"),
+            shape = KPlainClass(isData = true),
+            primaryConstructorParams = [KValueParam(Name("value"), KTypeRef.STRING)],
+        )
+        val either = KClassDecl(
+            packageName = PKG,
+            simpleName = Name("Either"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+            nested = [left],
+        )
+
+        val result = fileWith(either).mapped()
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+
+        val unit = result.units.single().unit
+        val companion = unit.objectDef!!.nestedObjects.single { it.simpleName == Name("Left") }
+        // The alias target must be owner-qualified, not a bare top-level `Left`, because the real class
+        // is `Either$Left`.
+        assertEquals(listOf(Scala3TypeRef.MIRROR_PRODUCT), companion.traitParents)
+        assertEquals(
+            listOf(
+                Scala3TypeAlias(
+                    Name("MirroredMonoType"),
+                    Scala3TypeRef(null, Name("Left"), owner = Scala3TypeRef(PKG, Name("Either"))),
+                ),
+            ),
+            companion.typeAliases,
+        )
+        assertTrue(companion.methods.any { it.name == Name("fromProduct") })
     }
 
     @Test

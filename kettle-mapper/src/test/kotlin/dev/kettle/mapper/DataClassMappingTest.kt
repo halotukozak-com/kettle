@@ -266,6 +266,30 @@ class DataClassMappingTest {
     }
 
     @Test
+    fun `data class with an existing companion still gains the Mirror Product parent, MirroredMonoType alias and fromProduct`() {
+        val create = KFunctionDecl(Name("create"), KTypeRef.INT)
+        val companion = KClassDecl(
+            packageName = PKG,
+            simpleName = Name("Companion"),
+            shape = KObject(isCompanion = true),
+            functions = [create],
+        )
+        val unit = mapOne(pointDecl().copy(nested = [companion]))
+        val objectDef = unit.objectDef!!
+        assertTrue(objectDef.traitParents.contains(Scala3TypeRef.MIRROR_PRODUCT))
+        assertTrue(
+            objectDef.typeAliases.contains(
+                Scala3TypeAlias(Name("MirroredMonoType"), Scala3TypeRef(PKG, Name("Point"))),
+            ),
+        )
+        val names = objectDef.methods.map { it.name }
+        assertTrue(names.contains(Name("create")))
+        assertTrue(names.contains(Name("apply")))
+        assertTrue(names.contains(Name("unapply")))
+        assertTrue(names.contains(Name("fromProduct")))
+    }
+
+    @Test
     fun `plain non-data class companion gains none of the Mirror Product surface`() {
         val create = KFunctionDecl(Name("create"), KTypeRef.INT)
         val companion = KClassDecl(
