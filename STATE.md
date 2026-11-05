@@ -8,7 +8,38 @@ milestone_name: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit -- 
   string/structural checks. Explicitly its own milestone, not folded into v2.9. A concurrent peer session is
   migrating kettle-tasty-emitter/.../emitter/{classfile,asm}/ from a hand-rolled ASM wrapper to the real ASM
   library (uncommitted) -- this milestone's own audit/research explicitly disclaims that directory.
-status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 120 (HELPER-01/02/03,
+status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 121 (COMMENT-01/02/03,
+  Comment Cleanup) FULLY CLOSED 2026-11-05 -- all 5/5 plans complete. Plan 121-05 (closing gate) ran a fresh
+  two-detached-worktree before/after gate across all 9 ROADMAP-SC5 modules -- the widest gate module set in
+  this milestone (kettle-model, kettle-mapper, kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer,
+  kettle-consumer-support -- new to this milestone's gate, kettle-testkit, kettle-metadata-frontend,
+  kettle-gradle-plugin -- new, transitively touched), PHASE_BASE 2de94901 vs PHASE_HEAD d45cb335:
+  byte-identical per-testcase JUnit outcomes on EVERY module, with ZERO exceptions anywhere -- the first
+  closing gate in this milestone with a perfectly empty case-list diff, matching this phase's own stated
+  premise (zero behavior change anywhere; comment/KDoc rewrites only). kettle-testkit's one pre-existing
+  MultiFileFacadeFixtureTest FAIL (plus its paired ContextReuseCanaryTest SKIP) and kettle-gradle-plugin's 22
+  sbt/mill/scala-cli external-tool failures (new to this milestone's gate, no earlier figure to compare
+  against) both reproduced identically on both sides, named and excluded from the regression count. The
+  whole-phase comment-only proof held on both an independent grep-filter and a separate python check (0
+  non-comment/non-blank added-or-removed lines across the 8 touched files, 386 total changed lines). All
+  scope guards clean: zero touches under kettle-tasty-emitter/.../emitter/{classfile,asm}/; the
+  production-scope diff resolved to exactly the 8 declared files (KotlinJarClassifier.kt, ClassDefMapping.kt,
+  FunctionMapping.kt, NestedClassRouting.kt, Scala3TypeMapping.kt, KotlinDecls.kt, Scala3Tree.kt,
+  Scala3TreePickler.kt); the test-scope diff was empty. UnsupportedFeature.kt's 3 trackedAs data strings (not
+  comments, excluded by design since 121-02) confirmed present with a zero diff across the whole phase. The
+  SC1-SC3 residue-phrase grep over the 8 touched files measured 48 matches at PHASE_BASE and 0 at
+  PHASE_HEAD, confirming real cleanup happened. SC1/SC2/SC3 premise corrections written at planning time all
+  confirmed matching what shipped (file-list correction, per-field owner correction, information-preserving
+  citation reading with 5 dangling citations re-pointed). Ticked COMMENT-01, COMMENT-02, COMMENT-03 all [x]
+  Complete in REQUIREMENTS.md. ROADMAP.md and this file hand-edited by the orchestrator after plan 121-05
+  (whose own protocol explicitly deferred STATE.md/ROADMAP.md edits to the orchestrator, matching
+  117-04/118-03/119-06/120-04's precedent). Both detached worktrees removed; `git worktree list` confirmed
+  clean.
+  **Next step:** Phase 122 (Milestone Closure) is next -- whole-repo scope guard, full-module test re-run
+  proving byte-identical counts, GATE-EVIDENCE.md/VALIDATION.md, and requirements/roadmap/state bookkeeping,
+  closing v2.10.
+
+  Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 120 (HELPER-01/02/03,
   Semantic Helpers) FULLY CLOSED 2026-11-05 -- all 4/4 plans complete. Plan 120-04 (closing gate) ran a
   fresh two-detached-worktree before/after gate across all 7 modules (kettle-model -- new to this
   milestone's gate, kettle-mapper, kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer,
@@ -3252,8 +3283,55 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 120 (Semantic Helpers) FULLY CLOSED
-2026-11-05 -- all 4/4 plans complete (HELPER-01/HELPER-02/HELPER-03 Complete).** Plan 120-04 (closing gate)
+**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 121 (Comment Cleanup) FULLY CLOSED
+2026-11-05 -- all 5/5 plans complete (COMMENT-01/COMMENT-02/COMMENT-03 Complete).** Plan 121-05 (closing
+gate) ran a fresh two-detached-worktree before/after gate across all 9 ROADMAP-SC5 modules -- the widest
+gate module set in this milestone (`kettle-model`, `kettle-mapper`, `kettle-compiler-plugin`,
+`kettle-tasty-emitter`, `kettle-consumer`, `kettle-consumer-support` -- new to this milestone's gate,
+`kettle-testkit`, `kettle-metadata-frontend`, `kettle-gradle-plugin` -- new, transitively touched), one
+Gradle invocation per module per tree, `--rerun --continue`, run sequentially (not in parallel) because a
+pre-flight grep found `DerivedJarCache`/`defaultCacheRoot` references, so `~/.kettle/consumer-cache` was
+cleared before each tree's run. `PHASE_BASE` = `2de94901`; `PHASE_HEAD` = `d45cb335`. All 18 logs showed a
+`^BUILD` line with base/head verdicts agreeing per module (`kettle-testkit` `FAILED`/`FAILED` and
+`kettle-gradle-plugin` `FAILED`/`FAILED` -- both pre-existing/new-to-gate failure clusters, named below; the
+other 7 `SUCCESSFUL`/`SUCCESSFUL`). Per-testcase JUnit XML status lists byte-identical across ALL 9 modules
+with ZERO exceptions -- the first closing gate in this milestone with a perfectly empty case-list diff,
+matching this phase's own stated premise that it changes no executable code anywhere. `kettle-testkit`'s one
+pre-existing `MultiFileFacadeFixtureTest` FAIL (plus its paired `ContextReuseCanaryTest` SKIP) reproduced
+identically on both sides, already disclosed by Phases 114-120's own gates. `kettle-gradle-plugin`'s 22
+sbt/mill/scala-cli external-tool failures (new to this milestone's gate, no earlier figure to compare
+against) also reproduced byte-identically on both sides -- representative cause checked: `MillPluginArrowValidationTest`
+fails on a pre-existing cross-module Scala/Kotlin defect in `kettle-mill-plugin` (`KettleClasspathOverride.scala`
+can't resolve `DerivedJarCache.Companion`), a module `REQUIREMENTS.md` explicitly excludes from this
+milestone's scope. The whole-phase comment-only proof held on both an independent grep-filter and a separate
+python check (0 non-comment/non-blank added-or-removed lines across the 8 touched files, 386 total changed
+lines). File-scope guards all clean: zero touches under `kettle-tasty-emitter/.../emitter/{classfile,asm}/`;
+the production-scope diff resolved to exactly the 8 declared files (`KotlinJarClassifier.kt`,
+`ClassDefMapping.kt`, `FunctionMapping.kt`, `NestedClassRouting.kt`, `Scala3TypeMapping.kt`,
+`KotlinDecls.kt`, `Scala3Tree.kt`, `Scala3TreePickler.kt`); the test-scope diff was empty.
+`UnsupportedFeature.kt`'s 3 `trackedAs` data strings (not comments, excluded by design since 121-02)
+confirmed present with a zero diff across the whole phase. The SC1-SC3 residue-phrase grep over the 8
+touched files measured 48 matches at `PHASE_BASE` and 0 at `PHASE_HEAD`, confirming real cleanup happened.
+SC1/SC2/SC3 premise corrections written at planning time all confirmed matching what shipped: SC1's
+file-list correction (sealed-object comment lives in `NestedClassRouting.kt`; `Scala3TreePickler.kt` added),
+SC2's per-field owner correction (`RuntimeBackingSpecBuilders`, not `Scala3TreePickler`, for the
+runtime-backing fields), and SC3's information-preserving citation reading (one glossary, 13 bare `(proof:
+X)` pointers, 5 dangling citations to test classes deleted in `e1423f07` re-pointed at their
+`tastyDumpFixtures/` replacements). Ticked `COMMENT-01`, `COMMENT-02`, `COMMENT-03` all `[x]` Complete in
+`REQUIREMENTS.md`. `ROADMAP.md` hand-edited by the orchestrator (Phase 121 checkbox, all five `121-0N`
+Plans-list entries, the Progress table row `0/TBD Not started` -> `5/5 Complete 2026-11-05`, the v2.10
+one-line milestone-summary entry updated to "8/9 phases complete", a new closing paragraph added under the
+Phase 121 detail section) and this file hand-edited the same way, since plan 121-05's own `<protocol>`
+explicitly deferred STATE.md/ROADMAP.md edits to the orchestrator (matching 117-04/118-03/119-06/120-04's
+precedent). Both detached worktrees removed; `git worktree list` confirmed clean (only the main worktree).
+A concurrent peer session's ASM-migration/test-fixture work (~30 unrelated uncommitted files under
+`kettle-tasty-emitter/.../emitter/{asm,classfile}/` and a handful of other modules) remained untouched and
+unstaged throughout. **Next step:** Phase 122 (Milestone Closure) is next -- whole-repo scope guard,
+full-module test re-run proving byte-identical counts, `GATE-EVIDENCE.md`/`VALIDATION.md`, and
+requirements/roadmap/state bookkeeping, closing v2.10.
+
+Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 120 (Semantic Helpers) FULLY CLOSED
+2026-11-05 -- all 4/4 plans complete (HELPER-01/HELPER-02/HELPER-03 Complete). Plan 120-04 (closing gate)
 ran a fresh two-detached-worktree before/after gate across all 7 modules (`kettle-model` -- new to this
 milestone's gate, `kettle-mapper`, `kettle-compiler-plugin`, `kettle-tasty-emitter`, `kettle-consumer`,
 `kettle-testkit`, `kettle-metadata-frontend`), one Gradle invocation per module per tree, `--rerun
@@ -3290,8 +3368,7 @@ Complete 2026-11-05`, the v2.10 one-line milestone-summary entry updated to "7/9
 closing paragraph added under the Phase 120 detail section) and this file hand-edited the same way, since
 plan 120-04's own `<protocol>` explicitly deferred STATE.md/ROADMAP.md edits to the orchestrator (matching
 118-03/119-06's precedent). Both detached worktrees removed; `git worktree list` confirmed clean (only the
-main worktree). **Next step:** `/gsd:plan-phase 121` (Comment Cleanup, depends on Phases 115-119 -- all now
-closed, including this phase) -- the next phase in sequence.
+main worktree).
 
 Previously: v2.10 Phase 119 (Front-End Extractor & Pickler
 Decomposition) FULLY CLOSED 2026-11-05 -- all 6/6 plans complete (REFACTOR-04/REFACTOR-05/REFACTOR-06

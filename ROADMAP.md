@@ -74,13 +74,14 @@ successful compile.
 - ✅ **v2.9 Kotlin Version Matrix Extension** — Phases 108-113 (SHIPPED 2026-11-04) — see
   [`.planning/milestones/v2.9-ROADMAP.md`](milestones/v2.9-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 7/9
+- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 8/9
   phases complete — Phase 114 closed 2026-11-04, 4/4 plans, DEDUP-01/DEDUP-02/DEDUP-05 Validated; Phase 115
   closed 2026-11-05, 5/5 plans, REFACTOR-01 Complete; Phase 116 closed 2026-11-05, 6/6 plans,
   REFACTOR-02/REFACTOR-03/DEDUP-03/DEDUP-04 Complete; Phase 117 closed 2026-11-05, 4/4 plans,
   REFACTOR-07 Complete; Phase 118 closed 2026-11-05, 3/3 plans, REFACTOR-08 Complete; Phase 119 closed
   2026-11-05, 6/6 plans, REFACTOR-04/REFACTOR-05/REFACTOR-06 Complete; Phase 120 closed 2026-11-05, 4/4
-  plans, HELPER-01/HELPER-02/HELPER-03 Complete)
+  plans, HELPER-01/HELPER-02/HELPER-03 Complete; Phase 121 closed 2026-11-05, 5/5 plans,
+  COMMENT-01/COMMENT-02/COMMENT-03 Complete)
 
 ## Phases
 
@@ -485,7 +486,7 @@ current-line kctfork/Kotlin skew (KTMATRIX-09, tracked for a future milestone as
   two parallel nested-object blocks; decompose `extractClass` in both the IR and metadata front ends.
 - [x] **Phase 120: Semantic Helpers** - Replace raw structural/bit-mask checks with named extension
   predicates (`isScalaArray`, ASM access-flag predicates), closing one latent `JvmErasure.kt` gap.
-- [ ] **Phase 121: Comment Cleanup** - Strip refactor-history/version-citation comments and trim repetitive
+- [x] **Phase 121: Comment Cleanup** - Strip refactor-history/version-citation comments and trim repetitive
   KDoc volume; comment-only diffs, zero code/assertion-line changes.
 - [ ] **Phase 122: Milestone Closure** - Whole-repo scope guard, full-module test re-run proving
   byte-identical counts, `GATE-EVIDENCE.md`/`VALIDATION.md`, and requirements/roadmap/state bookkeeping.
@@ -837,11 +838,34 @@ noise on files mid-refactor)
 **Plans**: 5 plans
 
 Plans:
-- [ ] 121-01-PLAN.md — kettle-mapper + KotlinDecls.kt: audit items 1-5, 9, 10 (item 4 at its NestedClassRouting.kt home) plus same-file history wording
-- [ ] 121-02-PLAN.md — KotlinJarClassifier.kt (item 7); UnsupportedFeature.kt trackedAs data excluded by name, with evidence
-- [ ] 121-03-PLAN.md — Scala3TreePickler.kt: 15 refactor-history sites (research's 7 + 8 planning-time additions)
-- [ ] 121-04-PLAN.md — Scala3Tree.kt field KDoc trimmed (per-field mechanism owners); pickler proof glossary + bare pointers, 5 dangling citations re-pointed
-- [ ] 121-05-PLAN.md — fresh two-worktree before/after gate (9 modules, zero exceptions), comment-only proof, scope guards, COMMENT-01/02/03 ticks
+- [x] 121-01-PLAN.md — kettle-mapper + KotlinDecls.kt: audit items 1-5, 9, 10 (item 4 at its NestedClassRouting.kt home) plus same-file history wording
+- [x] 121-02-PLAN.md — KotlinJarClassifier.kt (item 7); UnsupportedFeature.kt trackedAs data excluded by name, with evidence
+- [x] 121-03-PLAN.md — Scala3TreePickler.kt: 15 refactor-history sites (research's 7 + 8 planning-time additions)
+- [x] 121-04-PLAN.md — Scala3Tree.kt field KDoc trimmed (per-field mechanism owners); pickler proof glossary + bare pointers, 5 dangling citations re-pointed
+- [x] 121-05-PLAN.md — fresh two-worktree before/after gate (9 modules, zero exceptions), comment-only proof, scope guards, COMMENT-01/02/03 ticks
+
+**Phase 121 CLOSED 2026-11-05 -- all 5/5 plans complete, COMMENT-01/COMMENT-02/COMMENT-03 all Complete.** Plan
+121-05 (closing gate) ran a fresh two-detached-worktree before/after gate across all 9 ROADMAP-SC5 modules --
+the widest gate module set in this milestone (`kettle-model`, `kettle-mapper`, `kettle-compiler-plugin`,
+`kettle-tasty-emitter`, `kettle-consumer`, `kettle-consumer-support` -- new to this milestone's gate,
+`kettle-testkit`, `kettle-metadata-frontend`, `kettle-gradle-plugin` -- new, transitively touched) --
+PHASE_BASE `2de94901` vs PHASE_HEAD `d45cb335`: byte-identical per-testcase JUnit outcomes on EVERY module,
+with ZERO exceptions anywhere -- the first closing gate in this milestone with a perfectly empty case-list
+diff, matching this phase's own stated premise (zero behavior change anywhere; comment/KDoc rewrites only).
+kettle-testkit's one pre-existing `MultiFileFacadeFixtureTest` FAIL (plus its paired `ContextReuseCanaryTest`
+SKIP) and kettle-gradle-plugin's 22 sbt/mill/scala-cli external-tool failures (new to this milestone's gate,
+no earlier figure to compare against) both reproduced identically on both sides, named and excluded from the
+regression count. The whole-phase comment-only proof held on both an independent grep-filter and a separate
+python check (0 non-comment/non-blank added-or-removed lines across the 8 touched files, 386 total changed
+lines). All scope guards clean: zero touches under kettle-tasty-emitter/.../emitter/{classfile,asm}/; the
+production-scope diff resolved to exactly the 8 declared files; the test-scope diff was empty.
+`UnsupportedFeature.kt`'s 3 `trackedAs` data strings (not comments, excluded by design since 121-02) confirmed
+present with a zero diff across the whole phase. The SC1-SC3 residue-phrase grep over the 8 touched files
+measured 48 matches at PHASE_BASE and 0 at PHASE_HEAD, confirming real cleanup happened. Ticked COMMENT-01,
+COMMENT-02, COMMENT-03 all [x] Complete in REQUIREMENTS.md. See `121-05-SUMMARY.md` and `121-VALIDATION.md`
+for per-module figures and the full Scope Decision Outcome. **Next step:** Phase 122 (Milestone Closure) is
+next -- whole-repo scope guard, full-module test re-run proving byte-identical counts,
+`GATE-EVIDENCE.md`/`VALIDATION.md`, and requirements/roadmap/state bookkeeping, closing v2.10.
 
 ### Phase 122: Milestone Closure — Scope Guard & Validation
 **Goal**: Confirm the entire v2.10 milestone's diff is a pure, behavior-preserving refactor across every
@@ -873,5 +897,5 @@ ID of its own.
 | 118. ClassDefMapping.kt File Split | 3/3 | Complete | 2026-11-05 |
 | 119. Front-End Extractor & Pickler Decomposition | 6/6 | Complete | 2026-11-05 |
 | 120. Semantic Helpers | 4/4 | Complete | 2026-11-05 |
-| 121. Comment Cleanup | 0/TBD | Not started | - |
+| 121. Comment Cleanup | 5/5 | Complete | 2026-11-05 |
 | 122. Milestone Closure | 0/TBD | Not started | - |
