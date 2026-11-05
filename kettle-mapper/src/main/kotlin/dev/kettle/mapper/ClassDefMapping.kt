@@ -26,6 +26,7 @@ import dev.kettle.model.scala3.Scala3PlainClass
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeAlias
+import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
@@ -517,32 +518,24 @@ internal fun mapDataClassCompanion(
     companion: KClassDecl?,
 ): Scala3ObjectDef? = nullable {
     context(decl.location) {
-        val isGeneric = classDef.typeParams.isNotEmpty()
         val selfType = Scala3TypeRef(
             pkg,
             decl.simpleName,
             typeArguments = classDef.typeParams.map { Scala3TypeRef.typeParam(it.name) },
         )
-        val companionTypeParams = classDef.typeParams.map { it.copy(variance = Scala3Variance.INVARIANT) }
-        val synthesized = CaseClassSynthesis.companionMembers(
-            selfType,
-            classDef.ctorParams,
-            companionTypeParams,
-        ) + if (isGeneric) [] else CaseClassSynthesis.mirrorMembers(selfType)
-        val mirrorTraitParents = if (isGeneric) [] else [CaseClassSynthesis.mirrorParent()]
-        val mirrorTypeAliases = if (isGeneric) [] else [CaseClassSynthesis.mirrorTypeAlias(selfType)]
+        val surface = caseClassCompanionSurface(selfType, classDef.ctorParams, classDef.typeParams)
         if (companion == null) {
             return Scala3ObjectDef(
                 pkg,
                 decl.simpleName,
-                traitParents = mirrorTraitParents,
-                methods = synthesized,
-                typeAliases = mirrorTypeAliases,
+                traitParents = surface.mirrorTraitParents,
+                methods = surface.synthesized,
+                typeAliases = surface.mirrorTypeAliases,
             )
         }
         val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false).nn()
         val existingNames = mapped.methods.map { it.name }.toSet()
-        val toAppend = synthesized.filter { member ->
+        val toAppend = surface.synthesized.filter { member ->
             val collision = member.name in existingNames
             if (collision) {
                 mapper.refuse(
@@ -556,9 +549,9 @@ internal fun mapDataClassCompanion(
             !collision
         }
         return mapped.copy(
-            traitParents = mapped.traitParents + mirrorTraitParents,
+            traitParents = mapped.traitParents + surface.mirrorTraitParents,
             methods = mapped.methods + toAppend,
-            typeAliases = mapped.typeAliases + mirrorTypeAliases,
+            typeAliases = mapped.typeAliases + surface.mirrorTypeAliases,
         )
     }
 }
@@ -658,27 +651,45 @@ internal fun Scala3ClassDef.nestedCaseCompanion(pkg: Name?): Scala3ObjectDef {
     val owner = requireNotNull(owner) {
         "$simpleName has no owner; Task 1's invariant was violated"
     }
-    val isGeneric = typeParams.isNotEmpty()
     val selfType = Scala3TypeRef(
         null,
         simpleName,
         typeArguments = typeParams.map { Scala3TypeRef.typeParam(it.name) },
         owner = owner,
     )
+    val surface = caseClassCompanionSurface(selfType, ctorParams, typeParams)
+    return Scala3ObjectDef(
+        pkg,
+        simpleName,
+        traitParents = surface.mirrorTraitParents,
+        methods = surface.synthesized,
+        typeAliases = surface.mirrorTypeAliases,
+    )
+}
+
+private data class CaseClassCompanionSurface(
+    val synthesized: List<Scala3DefDef>,
+    val mirrorTraitParents: List<Scala3TypeRef>,
+    val mirrorTypeAliases: List<Scala3TypeAlias>,
+)
+
+/** The synthesized companion members of a case class, plus its Mirror.Product surface when it is not generic. */
+private fun caseClassCompanionSurface(
+    selfType: Scala3TypeRef,
+    ctorParams: List<Scala3Param>,
+    typeParams: List<Scala3TypeParam>,
+): CaseClassCompanionSurface {
+    val isGeneric = typeParams.isNotEmpty()
     val companionTypeParams = typeParams.map { it.copy(variance = Scala3Variance.INVARIANT) }
     val synthesized = CaseClassSynthesis.companionMembers(
         selfType,
         ctorParams,
         companionTypeParams,
     ) + if (isGeneric) [] else CaseClassSynthesis.mirrorMembers(selfType)
-    val mirrorTraitParents = if (isGeneric) [] else [CaseClassSynthesis.mirrorParent()]
-    val mirrorTypeAliases = if (isGeneric) [] else [CaseClassSynthesis.mirrorTypeAlias(selfType)]
-    return Scala3ObjectDef(
-        pkg,
-        simpleName,
-        traitParents = mirrorTraitParents,
-        methods = synthesized,
-        typeAliases = mirrorTypeAliases,
+    return CaseClassCompanionSurface(
+        synthesized = synthesized,
+        mirrorTraitParents = if (isGeneric) [] else [CaseClassSynthesis.mirrorParent()],
+        mirrorTypeAliases = if (isGeneric) [] else [CaseClassSynthesis.mirrorTypeAlias(selfType)],
     )
 }
 
