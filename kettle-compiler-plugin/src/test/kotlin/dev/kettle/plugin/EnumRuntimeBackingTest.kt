@@ -77,8 +77,11 @@ class EnumRuntimeBackingTest {
         val kotlinStdlibJar = Path.of(
             Class.forName("kotlin.enums.EnumEntriesKt").protectionDomain.codeSource.location.toURI(),
         )
+        // `+ listOf(kotlinStdlibJar)`, not `+ kotlinStdlibJar`: java.nio.file.Path implements
+        // Iterable<Path>, so appending the bare Path resolves to the Iterable `plus` overload and
+        // silently flattens it into its own name elements instead of adding it as one path.
         val loader = urlClassLoaderOf(
-            listOf(out.classesDir) + ScalaOracle.classpathEntries + kotlinStdlibJar,
+            listOf(out.classesDir) + ScalaOracle.classpathEntries + listOf(kotlinStdlibJar),
             ClassLoader.getPlatformClassLoader(),
         )
 
