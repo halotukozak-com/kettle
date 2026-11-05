@@ -1,5 +1,50 @@
 # Milestones
 
+## v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit (Shipped: 2026-11-05)
+
+**Phases completed:** 9 phases (114-122), 39 plans, 136 commits, 102 files changed (6409 insertions, 5123
+deletions). Timeline: 2026-11-04 18:50 → 2026-11-05 13:41 (under 19 hours).
+
+**Delivered:** A pure code-quality refactor pass across `kettle-mapper`, `kettle-tasty-emitter`,
+`kettle-compiler-plugin`, `kettle-metadata-frontend`, and `kettle-testkit` — no new Kotlin construct
+support, no new tested version, no new engine behavior — seeded by a fresh Pass-1 cleanup audit. Every
+phase's success criteria required a real before/after test re-run proving byte-identical pass/fail/skip
+counts per touched module, never just a successful compile.
+
+**Key accomplishments:**
+1. Eliminated the smallest, most isolated duplication findings: `outerParamName`/`OUTER_BASE_NAME` and
+   `splitClassName` unified across front ends, and 6 duplicated `kettle-testkit` test-harness functions
+   replaced by one shared helper (Phase 114, DEDUP-01/02/05).
+2. Decomposed the three largest functions in scope into named, cohesive helpers with zero behavior change:
+   `KFunctionDecl.toScala3` (~510 lines, into 8 helpers), `KClassDecl.mapClassDef`/`mapTopLevelClass`'s
+   CLASS/INTERFACE branch, and `resolveNameCollision`'s five independent passes (Phases 115-117,
+   REFACTOR-01/02/03/07).
+3. Split the 1126-line `ClassDefMapping.kt` into three files under 391 lines each along the seams Phase 116
+   created, and extracted the two duplicated companion-synthesis blocks (Mirror-surface synthesis,
+   collision-merge) into shared helpers (Phases 116/118, DEDUP-03/04, REFACTOR-08).
+4. Unified `Scala3ObjectDef.moduleClass`'s two near-parallel nested-object blocks and decomposed
+   `extractClass` in both the IR and metadata front ends into mirroring named helpers (Phase 119,
+   REFACTOR-04/05/06).
+5. Replaced raw structural/bit-mask checks with named semantic extension predicates (`isScalaArray`, 5 ASM
+   access-flag predicates), closing one latent `JvmErasure.kt` gap (a missing `scala`-package check) as a
+   disclosed, test-pinned side effect (Phase 120, HELPER-01/02/03).
+6. Stripped refactor-history/version-citation comments and trimmed repetitive KDoc volume repo-wide
+   (comment-only diffs, zero code/assertion-line changes), then closed with a whole-milestone scope guard
+   and 10-module before/after gate across all 136 commits, disclosing and excluding a concurrent peer
+   session's `f06e4903` ASM-wrapper migration by SHA throughout (Phases 121-122, COMMENT-01/02/03).
+
+**Milestone audit:** `passed` — 19/19 requirements satisfied, 9/9 phases independently verified, zero
+critical cross-phase gaps. See `.planning/milestones/v2.10-MILESTONE-AUDIT.md`.
+
+**Known tech debt (non-blocking, tracked for future milestones):** `ASM-MIGRATION-FOLLOWUP` (the
+`kettle-tasty-emitter/.../emitter/{classfile,asm}/` directory needs its own cleanup pass once the concurrent
+peer session's migration lands); a stale `DataObjectFixtureTest` wording citation in the
+`kettle-gradle-build-hygiene` skill's standing baseline (Phase 119); `kettle-testkit`'s one pre-existing
+`MultiFileFacadeFixtureTest` RED marker and `kettle-gradle-plugin`'s 22 pre-existing external-tool failures,
+both reproduced identically across every phase gate but not themselves fixed.
+
+---
+
 ## v2.9 Kotlin Version Matrix Extension (Shipped: 2026-11-04)
 
 **Phases completed:** 6 phases (108-113), 16 plans, 98 commits, 160 files changed (46536 insertions, 442

@@ -1,14 +1,20 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.10
-milestone_name: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit -- started 2026-11-04
-  immediately after v2.9 shipped and archived. Scope confirmed by the user during v2.9's own kickoff
-  (2026-11-03): plain idiomatic Kotlin over clever constructs, smaller functions/files, less duplication,
-  cut comment volume repo-wide, semantic extension helpers (isConstructor etc.) in place of raw
-  string/structural checks. Explicitly its own milestone, not folded into v2.9. A concurrent peer session is
-  migrating kettle-tasty-emitter/.../emitter/{classfile,asm}/ from a hand-rolled ASM wrapper to the real ASM
-  library (uncommitted) -- this milestone's own audit/research explicitly disclaims that directory.
-status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 122 (Milestone Closure) FULLY
+milestone: v2.11
+milestone_name: v2.11 -- not yet scoped. v2.10 shipped and archived 2026-11-05; next milestone is a
+  continuation of the same refactor/cleanup line of work, run with multiple parallel agents, per the user's
+  own confirmed direction (2026-11-05) -- full expanded scope recorded in PROJECT.md's Requirements -> Active
+  -> "Reserved for v2.11", and in memory project_kettle_v2_11_refactor_workflow_decision. Awaiting
+  /gsd:new-milestone to formally scope it.
+status: "v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit ARCHIVED 2026-11-05 -- milestone fully
+  SHIPPED: 19/19 requirements, 9/9 phases, milestone audit passed (zero critical cross-phase gaps). Archived
+  to .planning/milestones/v2.10-ROADMAP.md, v2.10-REQUIREMENTS.md, v2.10-MILESTONE-AUDIT.md; ROADMAP.md
+  collapsed to a one-line SHIPPED entry; REQUIREMENTS.md deleted (fresh one created when /gsd:new-milestone
+  runs for v2.11); PROJECT.md evolved (Core Value sentence added, Validated section grew 19 entries,
+  "Reserved for v2.10" replaced by "Reserved for v2.11" with the user's expanded scope); MILESTONES.md
+  got its v2.10 entry. NEXT STEP: /gsd:new-milestone for v2.11.
+
+  Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 122 (Milestone Closure) FULLY
   CLOSED 2026-11-05 -- all 2/2 plans complete, closing out the entire 9-phase v2.10 sequence (114-122). Plan
   122-01 ran a fresh two-detached-worktree before/after gate across all 10 whole-milestone modules
   (kettle-util, kettle-model, kettle-mapper, kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer,
@@ -3142,15 +3148,42 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-03, "Current State" replaced with "Current Milestone: v2.9
-  Kotlin Version Matrix Extension")
+See: .planning/PROJECT.md (updated 2026-11-05, "Current Milestone" section replaced with "Current State" —
+  v2.10 shipped and archived; "Reserved for v2.10" under Requirements → Active replaced by "Reserved for
+  v2.11" carrying the user's expanded scope)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v2.9 Kotlin Version Matrix Extension — extend the tested Kotlin version matrix
-  (1.9.25/2.0.21/current-line from v2.2) to representative 2.1.x/2.2.x/2.3.x lines plus a frozen 2.4.x
-  line, and fix the stale `docs/COMPATIBILITY.md`/`docs/version-configuration.md` version references
-  found along the way. Defining requirements now.
+**Current focus:** None yet — v2.11 (a continuation of the same refactor/cleanup line of work, run with
+  multiple parallel agents) is user-confirmed as the next milestone but not yet formally scoped. Run
+  `/gsd:new-milestone` to define its requirements; full candidate scope is recorded in PROJECT.md's
+  Requirements → Active → "Reserved for v2.11" and in the `project_kettle_v2_11_refactor_workflow_decision`
+  memory.
+
+**v2.10 (Production-Readiness / Idiomatic-Kotlin Refactor Audit) shipped 2026-11-05** — all 9 phases CLOSED
+  (114-122), 39/39 plans, 19/19 requirements Complete. A pure code-quality refactor pass across
+  `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-metadata-frontend`, and
+  `kettle-testkit` — no new Kotlin construct support, no new tested version, no new engine behavior.
+  Eliminated 5 duplication findings (Phase 114/116, DEDUP-01-05), decomposed the largest functions/files
+  into named helpers with zero behavior change (Phases 115-119, REFACTOR-01-08), added 3 semantic-helper
+  requirements closing one latent `JvmErasure.kt` gap as a disclosed, test-pinned side effect (Phase 120,
+  HELPER-01-03), stripped comment volume (Phase 121, COMMENT-01-03), and closed with a whole-milestone
+  10-module before/after gate across all 136 commits disclosing and excluding a concurrent peer session's
+  `f06e4903` ASM-wrapper migration by SHA (Phase 122). Milestone audit `passed`: 19/19 requirements
+  satisfied, 9/9 phases independently verified, zero critical cross-phase gaps. See `.planning/MILESTONES.md`
+  and `.planning/milestones/v2.10-ROADMAP.md`/`v2.10-REQUIREMENTS.md`/`v2.10-MILESTONE-AUDIT.md` for the
+  full archived record.
+
+**v2.9 (Kotlin Version Matrix Extension) shipped 2026-11-04** — all 6 phases CLOSED (108-113), 16/16 plans,
+  9/9 requirements satisfied. Extended the tested Kotlin version matrix from 2 to 7 real lines
+  (1.9.25/2.0.21/2.1.21/2.2.21/2.3.21/2.4.21/current 2.5.0-Beta2), collapsed three hand-duplicated Gradle
+  blocks into one shared `registerKotlinLineTestTask` helper, made the `-Xcontext-parameters` opt-in-flag
+  decision once (2.2.x) and reused it verbatim (2.3.x), and closed with CI gates and
+  `docs/COMPATIBILITY.md` uniformly covering every line, including an honestly disclosed current-line
+  kctfork/Kotlin skew (KTMATRIX-09). Milestone audit `passed` with a fully independent cross-phase
+  integration re-verification. See `.planning/MILESTONES.md` and
+  `.planning/milestones/v2.9-ROADMAP.md`/`v2.9-REQUIREMENTS.md`/`v2.9-MILESTONE-AUDIT.md` for the full
+  archived record.
 
 **v2.8 (kotlinx-html/kotlinx-datetime Residual Gap Fixes) shipped 2026-10-27** — all 5 phases CLOSED
   (103-107), 15/15 plans, 5/5 requirements satisfied. Closed all 5 real engine gap residuals Phase 102
@@ -3302,8 +3335,21 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 122 (Milestone Closure) FULLY CLOSED
-2026-11-05 -- all 2/2 plans complete, closing out the entire 9-phase v2.10 sequence (114-122).** Plan 122-01
+**v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: ARCHIVED 2026-11-05 -- milestone fully
+SHIPPED.** `/gsd:audit-milestone` returned `passed` (19/19 requirements, 9/9 phases independently verified,
+zero critical cross-phase gaps). Hand-archival completed manually (not via `gsd-tools.cjs`, after that CLI's
+`milestone complete --help` call was found to destructively mishandle unknown args mid-session):
+`.planning/milestones/v2.10-ROADMAP.md`/`v2.10-REQUIREMENTS.md`/`v2.10-MILESTONE-AUDIT.md` created;
+`ROADMAP.md` collapsed to a one-line SHIPPED `<details>` entry with the 114-122 Progress rows and Phase
+Details removed; the live `REQUIREMENTS.md` deleted; `PROJECT.md` evolved (Core Value sentence added, 9 new
+Validated entries, "Current Milestone" replaced with "Current State", "Reserved for v2.10" replaced by
+"Reserved for v2.11" carrying the user's own mid-closure scope expansion); `MILESTONES.md` got its v2.10
+entry. **NEXT STEP: commit the archival, tag `v2.10`, then `/gsd:new-milestone` for v2.11** (a continuation
+of the same refactor/cleanup line, run with multiple parallel agents, per the standing autonomy directive —
+don't pause at this milestone boundary).
+
+Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 122 (Milestone Closure) FULLY CLOSED
+2026-11-05 -- all 2/2 plans complete, closing out the entire 9-phase v2.10 sequence (114-122). Plan 122-01
 ran a fresh two-detached-worktree before/after gate across all 10 whole-milestone modules (`kettle-util`,
 `kettle-model`, `kettle-mapper`, `kettle-compiler-plugin`, `kettle-tasty-emitter`, `kettle-consumer`,
 `kettle-testkit`, `kettle-metadata-frontend`, `kettle-consumer-support`, `kettle-gradle-plugin`) spanning the
