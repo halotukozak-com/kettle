@@ -107,6 +107,5 @@ inline operator fun NonEmptyString.plus(other: String): NonEmptyString = mkUnsaf
 
 inline operator fun NonEmptyString.plus(other: NonEmptyString): NonEmptyString = this + other.toString()
 
-
-fun NonEmptyString.removeSurrounding(prefix: CharSequence, suffix: CharSequence): NonEmptyString =
+inline fun NonEmptyString.removeSurrounding(prefix: CharSequence, suffix: CharSequence): NonEmptyString =
     mkSafe(this.toString().removeSurrounding(prefix, suffix))

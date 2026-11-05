@@ -1,8 +1,8 @@
 package dev.kettle.model.scala3
 
 import dev.kettle.util.NES
-import dev.kettle.util.NonEmptyString
 import dev.kettle.util.NonEmptyList
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.asInstanceOf
 import dev.kettle.util.qualifiedName
 
