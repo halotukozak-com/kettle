@@ -74,11 +74,12 @@ successful compile.
 - ✅ **v2.9 Kotlin Version Matrix Extension** — Phases 108-113 (SHIPPED 2026-11-04) — see
   [`.planning/milestones/v2.9-ROADMAP.md`](milestones/v2.9-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 5/9
+- 🔵 **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (IN PROGRESS, 6/9
   phases complete — Phase 114 closed 2026-11-04, 4/4 plans, DEDUP-01/DEDUP-02/DEDUP-05 Validated; Phase 115
   closed 2026-11-05, 5/5 plans, REFACTOR-01 Complete; Phase 116 closed 2026-11-05, 6/6 plans,
   REFACTOR-02/REFACTOR-03/DEDUP-03/DEDUP-04 Complete; Phase 117 closed 2026-11-05, 4/4 plans,
-  REFACTOR-07 Complete; Phase 118 closed 2026-11-05, 3/3 plans, REFACTOR-08 Complete)
+  REFACTOR-07 Complete; Phase 118 closed 2026-11-05, 3/3 plans, REFACTOR-08 Complete; Phase 119 closed
+  2026-11-05, 6/6 plans, REFACTOR-04/REFACTOR-05/REFACTOR-06 Complete)
 
 ## Phases
 
@@ -479,7 +480,7 @@ current-line kctfork/Kotlin skew (KTMATRIX-09, tracked for a future milestone as
   passes into named local helper functions.
 - [x] **Phase 118: ClassDefMapping.kt File Split** - Split the 1126-line file into three files (384/391/386
   lines each), using the seams Phase 116 already created.
-- [ ] **Phase 119: Front-End Extractor & Pickler Decomposition** - Unify `Scala3ObjectDef.moduleClass`'s
+- [x] **Phase 119: Front-End Extractor & Pickler Decomposition** - Unify `Scala3ObjectDef.moduleClass`'s
   two parallel nested-object blocks; decompose `extractClass` in both the IR and metadata front ends.
 - [ ] **Phase 120: Semantic Helpers** - Replace raw structural/bit-mask checks with named extension
   predicates (`isScalaArray`, ASM access-flag predicates), closing one latent `JvmErasure.kt` gap.
@@ -693,6 +694,12 @@ itself — REFACTOR-04/05/06 touch three unrelated files)
   2. `extractClass` in `IrModuleExtractor.kt` is decomposed into its 3 named helpers: ctor-param +
      outer-param-folding extraction, secondary-constructor extraction, JVM-internal-name computation.
   3. `extractClass` in `MetadataClassExtractor.kt` is decomposed mirroring the same shape.
+     Premise correction (2026-11-05, 119-06): the metadata front end reads its JVM internal name directly
+     off `classFile.internalName` -- no computation exists to extract, so it mirrors the IR side's two
+     constructor helpers by name (`extractPrimaryConstructorParams`, `extractSecondaryConstructors`) and
+     keeps that read inline rather than adding a one-line wrapper (which would be pure indirection against
+     this project's idiom rules). Both metadata helpers carry `context(location: KSourceLocation, scope:
+     TypeParameterScope)`, which the IR twins do not need, because both call `KmValueParameter.toKotlin()`.
   4. A real before/after test re-run for `kettle-tasty-emitter`, `kettle-compiler-plugin`,
      `kettle-metadata-frontend`, and every downstream-dependent module produces byte-identical pass/fail/
      skip counts to the pre-change baseline.
@@ -701,12 +708,30 @@ itself — REFACTOR-04/05/06 touch three unrelated files)
 **Plans**: 6 plans
 
 Plans:
-- [ ] 119-01-PLAN.md — GREEN-first pickler pins: standalone nested object + paired-then-standalone order, golden AST bytes
-- [ ] 119-02-PLAN.md — unify moduleClass's paired/standalone nested-object blocks into nestedObjectMembers
-- [ ] 119-03-PLAN.md — split IrModuleExtractor.extractClass into extractPrimaryConstructorParams / extractSecondaryConstructors / jvmInternalNameOf
-- [ ] 119-04-PLAN.md — GREEN-first metadata secondary-constructor pin (hand-built KmClass)
-- [ ] 119-05-PLAN.md — split MetadataClassExtractor.extractClass constructor extraction into 2 context-headed helpers
-- [ ] 119-06-PLAN.md — fresh two-worktree before/after gate (6 modules), DataObjectFixtureTest fresh status, scope guards, REFACTOR-04/05/06 ticks
+- [x] 119-01-PLAN.md — GREEN-first pickler pins: standalone nested object + paired-then-standalone order, golden AST bytes
+- [x] 119-02-PLAN.md — unify moduleClass's paired/standalone nested-object blocks into nestedObjectMembers
+- [x] 119-03-PLAN.md — split IrModuleExtractor.extractClass into extractPrimaryConstructorParams / extractSecondaryConstructors / jvmInternalNameOf
+- [x] 119-04-PLAN.md — GREEN-first metadata secondary-constructor pin (hand-built KmClass)
+- [x] 119-05-PLAN.md — split MetadataClassExtractor.extractClass constructor extraction into 2 context-headed helpers
+- [x] 119-06-PLAN.md — fresh two-worktree before/after gate (6 modules), DataObjectFixtureTest fresh status, scope guards, REFACTOR-04/05/06 ticks
+
+**Phase 119 CLOSED 2026-11-05 — all 6/6 plans complete, REFACTOR-04/REFACTOR-05/REFACTOR-06 all Complete.**
+The before/after gate (`119-06-SUMMARY.md`) ran the full test suite of all 6 modules (`kettle-tasty-emitter`,
+`kettle-compiler-plugin`, `kettle-metadata-frontend`, `kettle-consumer`, `kettle-testkit`,
+`kettle-mapper` as control) in two isolated detached worktrees (`PHASE_BASE` `347256b5` vs `PHASE_HEAD`
+`e1e84e56`): byte-identical per-testcase PASS/FAIL/SKIP status on every module, with only the 3 new, passing
+tests this phase's 119-01/119-04 tripwire plans added (729 -> 731 in `kettle-tasty-emitter`, 151 -> 152 in
+`kettle-metadata-frontend`). `kettle-testkit`'s one pre-existing `MultiFileFacadeFixtureTest` RED marker
+(plus its paired `ContextReuseCanaryTest` SKIP) reproduced identically on both sides, already disclosed by
+Phases 114-118's own gates. `DataObjectFixtureTest` (Open Question 3) was re-measured fresh on this phase's
+own `PHASE_BASE`: both its testcases PASS identically on base and head -- the `kettle-gradle-build-hygiene`
+skill's 2026-10-17 standing-baseline entry for this class names a testcase wording that no longer exists
+under it, a stale citation left for the user's own attention, not edited as part of this phase's close.
+Zero touches under `kettle-tasty-emitter/.../emitter/{classfile,asm}/`; the production-scope diff resolved
+to exactly the 3 target files (`Scala3TreePickler.kt`, `IrModuleExtractor.kt`, `MetadataClassExtractor.kt`)
+plus the 2 new pin files. Measured enclosing-function sizes: `moduleClass` 82 -> 48 lines, IR `extractClass`
+189 -> 136 lines, metadata `extractClass` 329 -> 315 lines. All 5 success criteria hold (SC3 with its
+premise correction above).
 
 ### Phase 120: Semantic Helpers
 **Goal**: Raw structural type-shape checks and ASM access-flag bit-tests are replaced with named semantic
@@ -784,7 +809,7 @@ ID of its own.
 | 116. ClassDefMapping.kt Decomposition + Companion Dedup | 6/6 | Complete | 2026-11-05 |
 | 117. ModuleMapping.kt Decomposition | 4/4 | Complete | 2026-11-05 |
 | 118. ClassDefMapping.kt File Split | 3/3 | Complete | 2026-11-05 |
-| 119. Front-End Extractor & Pickler Decomposition | 0/6 | Planned | - |
+| 119. Front-End Extractor & Pickler Decomposition | 6/6 | Complete | 2026-11-05 |
 | 120. Semantic Helpers | 0/TBD | Not started | - |
 | 121. Comment Cleanup | 0/TBD | Not started | - |
 | 122. Milestone Closure | 0/TBD | Not started | - |
