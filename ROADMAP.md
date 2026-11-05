@@ -680,7 +680,14 @@ edits to the same file, though phase-sequential execution already guarantees thi
   6. A real before/after test re-run for `kettle-testkit`, `kettle-consumer-support`, `kettle-consumer`,
      `kettle-mapper`, and every downstream-dependent module produces identical pass/fail/skip counts to the
      pre-change baseline.
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+- [ ] 126-01-PLAN.md — ClassFileFacts.kt: `classFilesUnder` helper flattens `readAll` (CALLBACK-02); `referencesFrom`'s anonymous MethodVisitor becomes named `MemberRefMethodVisitor` (CALLBACK-01)
+- [ ] 126-02-PLAN.md — KotlinJarClassifier.kt: `isKotlinRuntimeJar`'s zip signals split into `hasRuntimeComponentManifestMarker`/`hasKotlinModuleEntry` (CALLBACK-03)
+- [ ] 126-03-PLAN.md — kettle-consumer DerivedJarAssembler.kt: COPY-FIRST explode block extracted into `explodeIntoWorkDir` (CALLBACK-04)
+- [ ] 126-04-PLAN.md — ModuleMapping.kt: sibling local `fun keptMovingMethods` flattens `migrateMethods` (CALLBACK-05)
+- [ ] 126-05-PLAN.md — two-worktree before/after gate over 8 modules, criterion corrections, deferred items, close CALLBACK-01..05
 
 ### Phase 127: Remaining requireNotNull/!!/require() Invariant Fixes
 **Goal**: The 4 smaller, independent `requireNotNull`/`!!` sites are each resolved by a named reason, a
@@ -776,7 +783,7 @@ ID of its own.
 | 123. Test-Fixture & Production Duplication Cleanup | 4/4 | Complete | 2026-11-05 |
 | 124. Model & Mapper Core Duplication Cleanup | 3/3 | Complete | 2026-11-05 |
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-05 |
-| 126. Callback-Hell Reduction | 0/TBD | Not started | - |
+| 126. Callback-Hell Reduction | 0/5 | Planned | - |
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/TBD | Not started | - |
 | 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/TBD | Not started | - |
 | 129. RuntimeBackingPass.kt Decomposition | 0/TBD | Not started | - |
