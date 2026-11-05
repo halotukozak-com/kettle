@@ -177,3 +177,11 @@ None - no external service configuration required.
 ---
 *Phase: 121-comment-cleanup*
 *Completed: 2026-11-05*
+
+## Self-Check: PASSED
+
+- `.planning/phases/121-comment-cleanup/121-02-SUMMARY.md` — FOUND
+- Commit `b3b80f70` (KotlinJarClassifier.kt rewrite) — FOUND in `git log --oneline --all`
+- Commit `b46c3efd` (this summary) — FOUND in `git log --oneline --all`
+- `UnsupportedFeature.kt` and the rest of `kettle-model/` — confirmed empty diff against `PLAN_BASE` at both
+  task-time and self-check time
