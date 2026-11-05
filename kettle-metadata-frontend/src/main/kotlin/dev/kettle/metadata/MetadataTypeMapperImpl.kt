@@ -14,7 +14,6 @@ import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
-import org.objectweb.asm.Opcodes
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClass
 import kotlin.metadata.KmClassifier
@@ -343,7 +342,7 @@ class MetadataTypeMapperImpl(
             }
 
             is ResolvedClassifier.JavaOrMetadataless -> {
-                resolved.isInterface && (resolved.classFile.node.access and Opcodes.ACC_ANNOTATION) == 0
+                resolved.isInterface && !resolved.classFile.node.isAnnotationClass
             }
 
             null -> {

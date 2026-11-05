@@ -2,7 +2,6 @@ package dev.kettle.metadata
 
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
-import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 
 /**
@@ -31,7 +30,7 @@ object AsmClassFacts {
     fun nestingOf(node: ClassNode): Nesting? = nullable {
         val entry = node.innerClasses?.firstOrNull { it.name == node.name }.nn()
         val outerName = entry.outerName.nn()
-        Nesting(outerName, entry.innerName, (entry.access and Opcodes.ACC_STATIC) != 0)
+        Nesting(outerName, entry.innerName, entry.isStatic)
     }
 
     /** Every nested/inner class's own internal name found in this class's `InnerClasses` table — the fallback
