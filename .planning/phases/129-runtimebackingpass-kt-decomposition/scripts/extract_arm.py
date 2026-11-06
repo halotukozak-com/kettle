@@ -16,6 +16,7 @@ import importlib.util
 import os
 import sys
 
+sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("arm_body_check", os.path.join(HERE, "arm_body_check.py"))
 abc = importlib.util.module_from_spec(_spec)
