@@ -8,16 +8,23 @@ import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking
 import dev.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking.emitBody
+import dev.kettle.emitter.classfile.RuntimeBackingPass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.emitter.classfile.render
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
 
 import org.objectweb.asm.Opcodes
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * ASM-level proof for [CtorDefaultForwarderRuntimeBacking.emitBody]: every dropped
@@ -176,5 +183,40 @@ class CtorDefaultForwarderRuntimeBackingTest {
             result is BackingResult.Skipped,
             "apply must report the missing target as skipped, never throw; got: $result",
         )
+    }
+
+    @Test
+    fun `pass integration -- RuntimeBackingPass dispatches a CTOR_DEFAULT_FORWARD sidecar to CtorDefaultForwarderRuntimeBacking`(
+        @TempDir tempDir: Path,
+    ) {
+        val forwarder = RuntimeBackingSpec.CtorDefaultForwarder(
+            descriptor = NES("(I)V"),
+            defaultCtorDescriptor = NES("(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+            mask = 2,
+            droppedParamDescriptors = [NES("I")],
+        )
+        val spec = RuntimeBackingSpec.CtorDefaultForward(
+            rootInternalName = NES("kettle/sample/Sized"),
+            moduleInternalName = null,
+            simpleName = NES("Sized"),
+            ctorDefaultForwarders = [forwarder],
+        )
+        val rootBytes = classWithOnlyFullArityInit()
+        val classFile = tempDir.resolve("kettle/sample/Sized.class")
+        Files.createDirectories(classFile.parent)
+        Files.write(classFile, rootBytes)
+
+        val expected = CtorDefaultForwarderRuntimeBacking.apply(spec, rootBytes)
+        check(expected is BackingResult.Skipped) { "expected Skipped, got $expected" }
+
+        val sidecar = tempDir.resolve("kettle/sample/Sized.ctor_default_forward.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
+        Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
+
+        val report = RuntimeBackingPass.run(tempDir)
+        assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
+        assertTrue(report.verified.isEmpty(), "unexpected verified entries: ${report.verified}")
+        assertEquals(listOf(expected.reason), report.skipped)
+        assertTrue(report.backed.isEmpty(), "unexpected backed files: ${report.backed}")
+        assertArrayEquals(rootBytes, Files.readAllBytes(classFile))
     }
 }
