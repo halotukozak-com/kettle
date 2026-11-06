@@ -13,11 +13,13 @@ import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import dev.kettle.emitter.asm.APIVersion
 import dev.kettle.emitter.asm.AccessFlag
 import dev.kettle.emitter.asm.ClassReader
@@ -26,6 +28,8 @@ import dev.kettle.emitter.asm.MethodVisitor
 import dev.kettle.emitter.asm.Opcode
 
 import org.objectweb.asm.Opcodes
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * A public-primary-constructor derived value class gets a real `RuntimeBackingSpec.ValueClass` spec whose
@@ -183,6 +187,41 @@ class ValueClassRuntimeBackingSpecTest {
         val result = ValueClassRuntimeBacking.apply(bogus, baseModuleBytes)
         assertTrue(result is BackingResult.Skipped, "expected Skipped, got $result")
         assertFalse((result as BackingResult.Skipped).reason.isBlank())
+    }
+
+    @Test
+    fun `pass integration -- RuntimeBackingPass dispatches a VALUE_CLASS sidecar to ValueClassRuntimeBacking`(
+        @TempDir tempDir: Path,
+    ) {
+        val unit = mapMeters()
+        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
+        check(spec.rootInternalName != spec.moduleInternalName) {
+            "this pin assumes a distinct root and module internal name; got ${spec.rootInternalName}"
+        }
+        val moduleInternalName = requireNotNull(spec.moduleInternalName)
+        val moduleBytes = ClassFileEditor.moduleClass(moduleInternalName, []) {}
+        val moduleClassFile = tempDir.resolve("$moduleInternalName.class")
+        Files.createDirectories(moduleClassFile.parent)
+        Files.write(moduleClassFile, moduleBytes)
+
+        // run() requires the root class file to exist even though this kind never reads it.
+        val rootBytes = ClassFileEditor.moduleClass(spec.rootInternalName, []) {}
+        val rootClassFile = tempDir.resolve("${spec.rootInternalName}.class")
+        Files.createDirectories(rootClassFile.parent)
+        Files.write(rootClassFile, rootBytes)
+
+        val expected = ValueClassRuntimeBacking.apply(spec, moduleBytes)
+        check(expected is BackingResult.Backed) { "expected Backed, got $expected" }
+
+        val sidecar = tempDir.resolve("${spec.rootInternalName}.value_class.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
+        Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
+
+        val report = RuntimeBackingPass.run(tempDir)
+        assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
+        assertTrue(report.verified.isEmpty(), "unexpected verified entries: ${report.verified}")
+        assertEquals(listOf(moduleClassFile), report.backed)
+        assertEquals(emptyList<String>(), report.skipped)
+        assertArrayEquals(expected.value.moduleBytes, Files.readAllBytes(moduleClassFile))
     }
 
     companion {
