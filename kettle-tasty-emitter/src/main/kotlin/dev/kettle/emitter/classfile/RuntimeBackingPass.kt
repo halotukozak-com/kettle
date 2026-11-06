@@ -69,90 +69,19 @@ object RuntimeBackingPass {
                         }
 
                         is RuntimeBackingSpec.DirectBoxBridgeRoot -> {
-                            // A direct-position kotlin.Result box/unbox bridge for a Kotlin class member
-                            // method patches its own real root class directly -- no facade indirection,
-                            // exactly parallel to OPERATOR_ALIAS above (its own facade-route sibling lands
-                            // on spec.directBoxBridges of a MODULE_FACADE/CASE_CLASS spec instead,
-                            // applied inside ModuleFacadeRuntimeBacking's own branch, not here).
-                            when (
-                                val result = DirectBoxBridgeRuntimeBacking.apply(
-                                    spec,
-                                    Files.readAllBytes(rootClassFile),
-                                )
-                            ) {
-                                is BackingResult.Backed -> {
-                                    Files.write(rootClassFile, result.value.rootBytes)
-                                    backedFiles.add(rootClassFile)
-                                    skippedReasons += result.value.skipped
-                                }
-
-                                is BackingResult.Skipped -> {
-                                    skippedReasons += result.reason
-                                }
-                            }
+                            applyDirectBoxBridgeRoot(spec, rootClassFile, backedFiles, skippedReasons)
                         }
 
                         is RuntimeBackingSpec.CtorDefaultForward -> {
-                            // A reduced-arity constructor overload patches its own real root
-                            // class directly -- no facade indirection, exactly parallel to DEFAULT_FORWARD/
-                            // OPERATOR_ALIAS above, except the body INVOKESPECIALs kotlinc's own real
-                            // marker+mask <init> rather than INVOKESTATIC-ing a static $default (no such
-                            // method ever exists for a constructor).
-                            when (
-                                val result = CtorDefaultForwarderRuntimeBacking.apply(
-                                    spec,
-                                    Files.readAllBytes(rootClassFile),
-                                )
-                            ) {
-                                is BackingResult.Backed -> {
-                                    Files.write(rootClassFile, result.value.rootBytes)
-                                    backedFiles.add(rootClassFile)
-                                    skippedReasons += result.value.skipped
-                                }
-
-                                is BackingResult.Skipped -> {
-                                    skippedReasons += result.reason
-                                }
-                            }
+                            applyCtorDefaultForward(spec, rootClassFile, backedFiles, skippedReasons)
                         }
 
                         is RuntimeBackingSpec.EnumClass -> {
-                            when (val result = EnumRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))) {
-                                is BackingResult.Backed -> {
-                                    Files.write(rootClassFile, result.value.rootBytes)
-                                    val module = requireNotNull(spec.moduleInternalName) {
-                                        "${spec.rootInternalName}: an EnumClass spec always has a module"
-                                    }
-                                    val moduleClassFile = rootDir.resolve("$module.class")
-                                    Files.createDirectories(moduleClassFile.parent)
-                                    Files.write(moduleClassFile, result.value.moduleBytes)
-                                    backedFiles.add(rootClassFile)
-                                    backedFiles.add(moduleClassFile)
-                                }
-
-                                is BackingResult.Skipped -> {
-                                    skippedReasons += result.reason
-                                }
-                            }
+                            applyEnumClass(spec, rootDir, rootClassFile, backedFiles, skippedReasons)
                         }
 
                         is RuntimeBackingSpec.SuspendForward -> {
-                            // A class or interface's own suspend members are called straight through TASTY
-                            // onto the real root class, so this only checks each descriptor against
-                            // kotlinc's output and never writes.
-                            val rootBytes = Files.readAllBytes(rootClassFile)
-                            for (forwarder in spec.suspendForwarders) {
-                                when (val reason = SuspendRuntimeBacking.verify(forwarder, rootBytes)) {
-                                    null -> {
-                                        verifiedMembers +=
-                                            "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.hostDescriptor}"
-                                    }
-
-                                    else -> {
-                                        skippedReasons += reason
-                                    }
-                                }
-                            }
+                            applySuspendForward(spec, rootClassFile, skippedReasons, verifiedMembers)
                         }
 
                         is RuntimeBackingSpec.ValueClass -> {
@@ -418,6 +347,114 @@ object RuntimeBackingPass {
 
             is BackingResult.Skipped -> {
                 skippedReasons += result.reason
+            }
+        }
+    }
+
+    private fun applyDirectBoxBridgeRoot(
+        spec: RuntimeBackingSpec.DirectBoxBridgeRoot,
+        rootClassFile: Path,
+        backedFiles: MutableList<Path>,
+        skippedReasons: MutableList<String>,
+    ) {
+        // A direct-position kotlin.Result box/unbox bridge for a Kotlin class member
+        // method patches its own real root class directly -- no facade indirection,
+        // exactly parallel to OPERATOR_ALIAS above (its own facade-route sibling lands
+        // on spec.directBoxBridges of a MODULE_FACADE/CASE_CLASS spec instead,
+        // applied inside ModuleFacadeRuntimeBacking's own branch, not here).
+        when (
+            val result = DirectBoxBridgeRuntimeBacking.apply(
+                spec,
+                Files.readAllBytes(rootClassFile),
+            )
+        ) {
+            is BackingResult.Backed -> {
+                Files.write(rootClassFile, result.value.rootBytes)
+                backedFiles.add(rootClassFile)
+                skippedReasons += result.value.skipped
+            }
+
+            is BackingResult.Skipped -> {
+                skippedReasons += result.reason
+            }
+        }
+    }
+
+    private fun applyCtorDefaultForward(
+        spec: RuntimeBackingSpec.CtorDefaultForward,
+        rootClassFile: Path,
+        backedFiles: MutableList<Path>,
+        skippedReasons: MutableList<String>,
+    ) {
+        // A reduced-arity constructor overload patches its own real root
+        // class directly -- no facade indirection, exactly parallel to DEFAULT_FORWARD/
+        // OPERATOR_ALIAS above, except the body INVOKESPECIALs kotlinc's own real
+        // marker+mask <init> rather than INVOKESTATIC-ing a static $default (no such
+        // method ever exists for a constructor).
+        when (
+            val result = CtorDefaultForwarderRuntimeBacking.apply(
+                spec,
+                Files.readAllBytes(rootClassFile),
+            )
+        ) {
+            is BackingResult.Backed -> {
+                Files.write(rootClassFile, result.value.rootBytes)
+                backedFiles.add(rootClassFile)
+                skippedReasons += result.value.skipped
+            }
+
+            is BackingResult.Skipped -> {
+                skippedReasons += result.reason
+            }
+        }
+    }
+
+    private fun applyEnumClass(
+        spec: RuntimeBackingSpec.EnumClass,
+        rootDir: Path,
+        rootClassFile: Path,
+        backedFiles: MutableList<Path>,
+        skippedReasons: MutableList<String>,
+    ) {
+        when (val result = EnumRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))) {
+            is BackingResult.Backed -> {
+                Files.write(rootClassFile, result.value.rootBytes)
+                val module = requireNotNull(spec.moduleInternalName) {
+                    "${spec.rootInternalName}: an EnumClass spec always has a module"
+                }
+                val moduleClassFile = rootDir.resolve("$module.class")
+                Files.createDirectories(moduleClassFile.parent)
+                Files.write(moduleClassFile, result.value.moduleBytes)
+                backedFiles.add(rootClassFile)
+                backedFiles.add(moduleClassFile)
+            }
+
+            is BackingResult.Skipped -> {
+                skippedReasons += result.reason
+            }
+        }
+    }
+
+    private fun applySuspendForward(
+        spec: RuntimeBackingSpec.SuspendForward,
+        rootClassFile: Path,
+        skippedReasons: MutableList<String>,
+        verifiedMembers: MutableList<String>,
+    ) {
+        // A class or interface's own suspend members are called straight through TASTY
+        // onto the real root class, so this only checks each descriptor against
+        // kotlinc's output and never writes.
+        val rootBytes = Files.readAllBytes(rootClassFile)
+        for (forwarder in spec.suspendForwarders) {
+            when (val reason = SuspendRuntimeBacking.verify(forwarder, rootBytes)) {
+                null -> {
+                    verifiedMembers +=
+                        "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.hostDescriptor}"
+                }
+
+                else -> {
+                    skippedReasons += reason
+                }
             }
         }
     }
