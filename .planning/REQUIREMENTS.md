@@ -92,15 +92,15 @@ off-limits for later phases in this milestone.
   kettle-tasty-emitter byte-identical per-testcase (445/445, 740/740), kettle-model identical plus exactly
   the 6 disclosed new pure-addition tests, 5 downstream modules compile clean, warnings not increased.
   Validated 2026-11-05.
-- [ ] **INVARIANT-02**: `Scala3TastyEmitter.kt:99`'s bare `requireNotNull(unit.objectDef)` (the one
+- [x] **INVARIANT-02**: `Scala3TastyEmitter.kt:99`'s bare `requireNotNull(unit.objectDef)` (the one
   `requireNotNull` site with no explanatory message among 7 total) given either a named reason or
   restructured through a small helper that documents the module-class-path-implies-objectDef invariant once.
-- [ ] **INVARIANT-03**: `NestedClassRouting.kt:187`'s `innerRefusalReason(this, bad)!!` — recomputed a second
+- [x] **INVARIANT-03**: `NestedClassRouting.kt:187`'s `innerRefusalReason(this, bad)!!` — recomputed a second
   time after the same call already gated the `filter` above it — replaced with a single captured value (e.g.
   `.mapNotNull`), removing both the bare `!!` and the duplicate computation.
-- [ ] **INVARIANT-04**: `VarargOverloadDisambiguation.kt:109`'s `d.varargElementInternalName!!` (same
+- [x] **INVARIANT-04**: `VarargOverloadDisambiguation.kt:110 (at PHASE_BASE)`'s `d.varargElementInternalName!!` (same
   recompute-after-filter shape) replaced with a captured non-null value at the point of knowledge.
-- [ ] **INVARIANT-05**: `Scala3TypeMapping`'s two sibling nullable-returning functions
+- [x] **INVARIANT-05**: `Scala3TypeMapping`'s two sibling nullable-returning functions
   (`unrepresentableReason`/`unrepresentableConstruct`), whose agreement is enforced only by KDoc convention,
   merged into one function returning a single nullable `UnrepresentableInfo(construct, reason)`-shaped
   value, removing the bare `!!` at `FunctionMapping.kt:226` and `KotlinToScala3Mapper.kt:163`.
@@ -170,10 +170,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CALLBACK-04 | 126 | Complete |
 | CALLBACK-05 | 126 | Complete |
 | INVARIANT-01 | 125 | Complete |
-| INVARIANT-02 | 127 | Pending |
-| INVARIANT-03 | 127 | Pending |
-| INVARIANT-04 | 127 | Pending |
-| INVARIANT-05 | 127 | Pending |
+| INVARIANT-02 | 127 | Complete |
+| INVARIANT-03 | 127 | Complete |
+| INVARIANT-04 | 127 | Complete |
+| INVARIANT-05 | 127 | Complete |
 | HELPER-01 | 128 | Pending |
 | BUILD-01 | 128 | Pending |
 | DECOMP-01 | 129 | Pending |

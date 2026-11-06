@@ -513,7 +513,7 @@ throughout.
   hierarchy, structurally eliminating 5 `!!` pickler sites.
 - [x] **Phase 126: Callback-Hell Reduction** - Decompose 5 deeply-nested anonymous-object/lambda call
   chains into named helper functions, one level of nesting each.
-- [ ] **Phase 127: Remaining requireNotNull/!!/require() Invariant Fixes** - Close the 4 remaining
+- [x] **Phase 127: Remaining requireNotNull/!!/require() Invariant Fixes** - Close the 4 remaining
   independent modeling-gap `!!`/`requireNotNull` sites via named reasons, captured values, or a merged
   helper.
 - [ ] **Phase 128: Build Hygiene, Semantic Helper & Comment Cleanup** - Consolidate 2 Gradle build-script
@@ -714,23 +714,54 @@ the `Scala3TypeRef` remodel, per the audit)
   1. `Scala3TastyEmitter.kt:99`'s bare `requireNotNull(unit.objectDef)` now carries either a named reason
      message or is restructured through a small helper documenting the module-class-path-implies-objectDef
      invariant once.
+     *(Corrected 2026-11-06: fixed with a named reason message, the research's Option A — a single-line
+     `requireNotNull(unit.objectDef) { "..." }` in `Scala3TastyEmitter.kt` stating the
+     moduleClassPath-implies-objectDef invariant. The research's Option B alternative, a `moduleClassFile`
+     bundling accessor on `Scala3SourceUnit` in `kettle-model`, was not taken because it would have widened
+     the phase's scope into a second module for no behavior-change benefit.)*
   2. `NestedClassRouting.kt:187`'s `innerRefusalReason(this, bad)!!` recompute-after-filter is replaced by
      a single captured value (e.g. via `.mapNotNull`), with zero duplicate computation and zero bare `!!`.
   3. `VarargOverloadDisambiguation.kt:109`'s `d.varargElementInternalName!!` is replaced by a captured
      non-null value at the point of knowledge, removing the recompute-after-filter shape.
+     *(Corrected 2026-11-06: the `!!` measured at `PHASE_BASE` was at line **110**, not 109 — a 1-line
+     citation drift from the original research. 127-GATE-EVIDENCE.md's C3 grep confirms `:110` on
+     unmodified `PHASE_BASE` content.)*
   4. `unrepresentableReason`/`unrepresentableConstruct` are merged into one function returning a single
      nullable `UnrepresentableInfo(construct, reason)`-shaped value, with the bare `!!` at
      `FunctionMapping.kt:226` and `KotlinToScala3Mapper.kt:163` both gone.
+     *(Corrected 2026-11-06: Path A was taken — `UnrepresentableInfo.construct` is non-null by construction
+     (every leaf branch of the merged `unrepresentableInfo` builds a non-null `construct` alongside its
+     `reason`), so no assertion replaced the two old `!!` sites; they simply disappeared along with the
+     second parallel function. `KotlinToScala3Mapper.kt`'s `refuseAndAbortIfUnrepresentable` had a dead
+     `fallbackConstruct` parameter and ModuleMapping.kt's one call-site argument for it; both were removed
+     after a dedicated probe on unmodified code (detached worktree, non-throwing instrumentation markers, a
+     9-shape pin test) found zero construct/reason nullness mismatch across all 9 shapes plus the full
+     `kettle-mapper` suite — closing Phase 127 research's Open Question 1 with measurement, not assumption
+     (see 127-04-SUMMARY.md). The two old function names (`unrepresentableReason`/`unrepresentableConstruct`)
+     remain as one-line delegates over the new `unrepresentableInfo`, so none of the ~30 existing test call
+     sites needed to change.)*
   5. A real before/after test re-run for `kettle-tasty-emitter`, `kettle-mapper`, and every
      downstream-dependent module produces identical pass/fail/skip counts to the pre-change baseline.
+     *(Corrected 2026-11-06: the measured gate set, re-derived fresh from `project(":...")` declarations at
+     gate time, is the 7 modules `kettle-mapper`, `kettle-tasty-emitter` (touched) plus their full downstream
+     closure `kettle-consumer`, `kettle-testkit`, `kettle-compiler-plugin`, `kettle-coroutines-runtime`,
+     `kettle-gradle-plugin` — matching the roadmap's original expectation exactly. All 7 got a real
+     `test --rerun`, run in two detached worktrees one after the other (never in parallel), because
+     `~/.kettle/consumer-cache` is shared machine-wide across both trees, per Phase 126's own precedent. See
+     `127-GATE-EVIDENCE.md`.)*
 **Plans**: 5 plans
 
 Plans:
-- [ ] 127-01-PLAN.md — Scala3TastyEmitter.kt: named reason on the module-class `requireNotNull(unit.objectDef)` (INVARIANT-02)
-- [ ] 127-02-PLAN.md — NestedClassRouting.kt: `.mapNotNull` captures `(decl, reason)` once, removing `innerRefusalReason(this, bad)!!` (INVARIANT-03)
-- [ ] 127-03-PLAN.md — VarargOverloadDisambiguation.kt: `.mapNotNull` captures the non-null vararg element name, removing `d.varargElementInternalName!!` (INVARIANT-04)
-- [ ] 127-04-PLAN.md — Scala3TypeMapping.kt: probe the construct/reason nullness premise, merge into one `unrepresentableInfo` with thin delegates, remove the `!!` in FunctionMapping.kt/KotlinToScala3Mapper.kt (INVARIANT-05)
-- [ ] 127-05-PLAN.md — two-worktree before/after gate over the 7-module closure, citation corrections, deferred items, close INVARIANT-02..05
+- [x] 127-01-PLAN.md — Scala3TastyEmitter.kt: named reason on the module-class `requireNotNull(unit.objectDef)` (INVARIANT-02). COMPLETE 2026-11-06 (1 task, 1 commit `f03bc949`): line 99's bare `requireNotNull(unit.objectDef)` now carries a named reason stating the moduleClassPath-implies-objectDef invariant; zero other line changed. Baseline/after JUnit XML on `Scala3TastyEmitterTest` identical (7/7, 0 failures) both sides. Left `EmittedDependency.kt:42`'s identical-shape bare `!!` untouched (out of INVARIANT-02's cited scope; recorded in `deferred-items.md`). See 127-01-SUMMARY.md.
+- [x] 127-02-PLAN.md — NestedClassRouting.kt: `.mapNotNull` captures `(decl, reason)` once, removing `innerRefusalReason(this, bad)!!` (INVARIANT-03). COMPLETE 2026-11-06 (1 task, 1 commit `d962b53c`): `emittableNestedDecls()`'s refusal block now computes `innerRefusalReason` exactly once per inner decl via `.mapNotNull`, carrying the captured `(decl, reason)` pair through the refusal loop; the file's sole `!!` is gone. `InnerClassMappingTest` (7 tests) identical before/after. See 127-02-SUMMARY.md.
+- [x] 127-03-PLAN.md — VarargOverloadDisambiguation.kt: `.mapNotNull` captures the non-null vararg element name, removing `d.varargElementInternalName!!` (INVARIANT-04). COMPLETE 2026-11-06 (1 task, 1 commit `72b03cd8`): `targetNames`'s `varargs` list captures the vararg element name once via `mapNotNull { [def, d] -> d.varargElementInternalName?.let { def to it } }`, removing the file's sole `!!`. Measured the `!!` at `PHASE_BASE` line 110 (not the stale `:109` citation — corrected above). `VarargOverloadDisambiguationTest` (15 tests) identical before/after. See 127-03-SUMMARY.md.
+- [x] 127-04-PLAN.md — Scala3TypeMapping.kt: probe the construct/reason nullness premise, merge into one `unrepresentableInfo` with thin delegates, remove the `!!` in FunctionMapping.kt/KotlinToScala3Mapper.kt (INVARIANT-05). COMPLETE 2026-11-06 (2 tasks, 1 landed commit `7d1f5e81` + a probe-only worktree task with no commit): probed the old construct/reason nullness-mismatch premise on unmodified code (detached worktree, non-throwing instrumentation, 9-shape pin test) and found zero disagreement, deciding Path A (non-null-by-construction `UnrepresentableInfo`) over the research's more defensive Path B. Merged `unrepresentableConstruct`/`unrepresentableReason` into one `DeepRecursiveFunction` returning `UnrepresentableInfo(construct, reason)?`; both old bare `!!` sites (`FunctionMapping.kt`, `KotlinToScala3Mapper.kt`) gone; dead `fallbackConstruct` parameter/argument/comment removed. 4 files, zero test-call-site changes needed (old names kept as delegates). Targeted 6-class + full `kettle-mapper` suite (445 tests) identical before/after; warnings unchanged (6 both sides). See 127-04-SUMMARY.md.
+- [x] 127-05-PLAN.md — two-worktree before/after gate over the 7-module closure, citation corrections, deferred items, close INVARIANT-02..05. COMPLETE 2026-11-06 (2 tasks, 3 commits `74f42561`/pending/pending): re-derived the 7-module downstream closure fresh from `project(":...")` declarations (matched the roadmap's original set exactly); two-detached-worktree before/after proof (`PHASE_BASE` `0bf9e992` vs `PHASE_HEAD` `896d16c3`) across all 7 — byte-identical per-testcase on every module (`kettle-gradle-plugin`'s 22 `FAILED` testcases reproduce identically on both sides, the same pre-existing `DerivedJarCache.Companion` mismatch Phase 126 found); warnings not increased on either touched module (6/6 and 70/70, both equal); scope guard = exactly the phase's own 7 files across 4 refactor commits; comment-hygiene guard = 0. `deferred-items.md` written (new): (a) `EmittedDependency.kt:42`'s own bare `!!`, same shape as INVARIANT-02 but out of its cited scope; (b) the ~30 existing test call sites of the two old delegate function names, a deliberate scope decision not a leftover; (c) 127-04's probe closing Open Question 1. See `127-GATE-EVIDENCE.md`, `deferred-items.md`, `127-05-SUMMARY.md`.
+
+**CLOSED 2026-11-06** — all 5/5 plans complete. Success Criterion 5 evidenced by `127-GATE-EVIDENCE.md` (7/7
+modules byte-identical per-testcase before/after); Criteria 1/3/4 closed per their own stated corrections
+above. INVARIANT-02, INVARIANT-03, INVARIANT-04, INVARIANT-05 all `[x]` Complete in `REQUIREMENTS.md`.
+Out-of-scope same-pattern sites recorded in `deferred-items.md`, not dropped.
 
 ### Phase 128: Build Hygiene, Semantic Helper & Comment Cleanup
 **Goal**: Consolidate the two duplicated Gradle build-script blocks, add the missing `@CacheableTask`
@@ -805,7 +836,7 @@ ID of its own.
 | 124. Model & Mapper Core Duplication Cleanup | 3/3 | Complete | 2026-11-05 |
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-05 |
 | 126. Callback-Hell Reduction | 5/5 | Complete | 2026-11-06 |
-| 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/5 | Planned | - |
+| 127. Remaining requireNotNull/!!/require() Invariant Fixes | 5/5 | Complete | 2026-11-06 |
 | 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/TBD | Not started | - |
 | 129. RuntimeBackingPass.kt Decomposition | 0/TBD | Not started | - |
 | 130. Milestone Closure — Scope Guard & Validation | 0/TBD | Not started | - |
