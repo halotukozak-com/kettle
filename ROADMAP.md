@@ -790,7 +790,13 @@ phase-sequential execution already guarantees this)
   6. A real before/after test re-run for `buildSrc`, `kettle-mapper`, `kettle-gradle-plugin`, and
      `kettle-testkit` produces identical pass/fail/skip counts to the pre-change baseline (comment/
      build-script-only changes aside from criterion 4's one-site extraction).
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 128-01-PLAN.md — buildSrc: `enableJUnit5ClassLevelParallelism()` + `jdk21Launcher()` helpers in KettleGradleHelpers.kt, 5 build scripts rewired, `DeriveKettleJar` marked `@CacheableTask` with a FROM-CACHE proof; authored in a detached worktree (DEDUP-05, DEDUP-06, BUILD-01)
+- [ ] 128-02-PLAN.md — FunctionMapping.kt: `isUnaryAlias` raw check becomes `NonEmptyString.isUnaryOperatorAliasName`, 14-line comment compressed to 3 (HELPER-01)
+- [ ] 128-03-PLAN.md — 15 COMMENT-01 sites across 7 test files, plus disclosed same-file widenings; site 7 field rename and the shadow-probe cold/warm relabel in their own commit (COMMENT-01)
+- [ ] 128-04-PLAN.md — two-worktree before/after gate over the corrected 10-module-plus-buildSrc closure, FROM-CACHE proof on both trees, citation corrections, deferred items, close all 5 requirements
 
 ### Phase 129: RuntimeBackingPass.kt Decomposition
 **Goal**: `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` function is decomposed into
@@ -837,6 +843,6 @@ ID of its own.
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-05 |
 | 126. Callback-Hell Reduction | 5/5 | Complete | 2026-11-06 |
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 5/5 | Complete | 2026-11-06 |
-| 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/TBD | Not started | - |
+| 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/4 | Planned | - |
 | 129. RuntimeBackingPass.kt Decomposition | 0/TBD | Not started | - |
 | 130. Milestone Closure — Scope Guard & Validation | 0/TBD | Not started | - |
