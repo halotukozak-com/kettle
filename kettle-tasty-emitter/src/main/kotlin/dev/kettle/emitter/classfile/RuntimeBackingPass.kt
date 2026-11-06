@@ -53,112 +53,19 @@ object RuntimeBackingPass {
                 } else {
                     when (spec) {
                         is RuntimeBackingSpec.CaseClass -> {
-                            // A hostClassBytes reader, exactly like MODULE_FACADE's own below,
-                            // so a companion's own extra methods (beyond synthesized apply/unapply) can be
-                            // verified against their real host before being forwarded.
-                            when (
-                                val result = CaseClassRuntimeBacking.apply(
-                                    spec,
-                                    Files.readAllBytes(rootClassFile),
-                                ) { host ->
-                                    rootDir
-                                        .resolve("$host.class")
-                                        .takeIf(Files::exists)
-                                        ?.let(Files::readAllBytes)
-                                }
-                            ) {
-                                is BackingResult.Backed -> {
-                                    Files.write(rootClassFile, result.value.rootBytes)
-                                    val module = requireNotNull(spec.moduleInternalName) {
-                                        "${spec.rootInternalName}: a CaseClass spec always has a module"
-                                    }
-                                    val moduleClassFile = rootDir.resolve("$module.class")
-                                    Files.createDirectories(moduleClassFile.parent)
-                                    Files.write(moduleClassFile, result.value.moduleBytes)
-                                    backedFiles.add(rootClassFile)
-                                    backedFiles.add(moduleClassFile)
-                                    skippedReasons += result.value.skippedForwarders
-                                }
-
-                                is BackingResult.Skipped -> {
-                                    skippedReasons += result.reason
-                                }
-                            }
+                            applyCaseClass(spec, rootDir, rootClassFile, backedFiles, skippedReasons)
                         }
 
                         is RuntimeBackingSpec.PlainAccessors -> {
-                            when (
-                                val result = PlainAccessorRuntimeBacking.apply(
-                                    spec,
-                                    Files.readAllBytes(rootClassFile),
-                                ) { host ->
-                                    rootDir
-                                        .resolve("$host.class")
-                                        .takeIf(Files::exists)
-                                        ?.let(Files::readAllBytes)
-                                }
-                            ) {
-                                is BackingResult.Backed -> {
-                                    Files.write(rootClassFile, result.value)
-                                    backedFiles.add(rootClassFile)
-                                }
-
-                                is BackingResult.Skipped -> {
-                                    skippedReasons += result.reason
-                                }
-                            }
+                            applyPlainAccessors(spec, rootDir, rootClassFile, backedFiles, skippedReasons)
                         }
 
                         is RuntimeBackingSpec.DefaultForward -> {
-                            // An ordinary Kotlin class member method's (default-value half)
-                            // trailing-default-suffix overload patches its own real root class directly --
-                            // no facade indirection, unlike MODULE_FACADE/CASE_CLASS/ENUM's own
-                            // defaultForwarders (which land on a Kettle-authored companion/module class and
-                            // are applied inside THEIR OWN branches above, not here). The same host-bytes
-                            // reader CASE_CLASS uses above lets an interface member's forwarder fall back to
-                            // a real `$DefaultImpls` sibling class when kotlinc's own `-Xjvm-default=disable`
-                            // moved its `$default` bridge there instead of the interface itself.
-                            val result = DefaultForwarderRuntimeBacking.apply(
-                                spec,
-                                Files.readAllBytes(rootClassFile),
-                            ) { host ->
-                                rootDir
-                                    .resolve("$host.class")
-                                    .takeIf(Files::exists)
-                                    ?.let(Files::readAllBytes)
-                            }
-                            when (result) {
-                                is BackingResult.Backed -> {
-                                    Files.write(rootClassFile, result.value.rootBytes)
-                                    backedFiles.add(rootClassFile)
-                                    skippedReasons += result.value.skipped
-                                }
-
-                                is BackingResult.Skipped -> {
-                                    skippedReasons += result.reason
-                                }
-                            }
+                            applyDefaultForward(spec, rootDir, rootClassFile, backedFiles, skippedReasons)
                         }
 
                         is RuntimeBackingSpec.OperatorAliasRoot -> {
-                            // An ordinary Kotlin class member operator function's alias
-                            // patches its own real root class directly -- no facade indirection, unlike
-                            // MODULE_FACADE/CASE_CLASS's own operatorAliases (which land on a
-                            // Kettle-authored companion/module class and are applied inside THEIR OWN
-                            // branches above, not here). Exactly parallel to DEFAULT_FORWARD above.
-                            when (
-                                val result = OperatorAliasRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
-                            ) {
-                                is BackingResult.Backed -> {
-                                    Files.write(rootClassFile, result.value.rootBytes)
-                                    backedFiles.add(rootClassFile)
-                                    skippedReasons += result.value.skipped
-                                }
-
-                                is BackingResult.Skipped -> {
-                                    skippedReasons += result.reason
-                                }
-                            }
+                            applyOperatorAliasRoot(spec, rootClassFile, backedFiles, skippedReasons)
                         }
 
                         is RuntimeBackingSpec.DirectBoxBridgeRoot -> {
@@ -381,5 +288,137 @@ object RuntimeBackingPass {
         }
 
         return Report(backedFiles, skippedReasons, verifiedMembers)
+    }
+
+    private fun applyCaseClass(
+        spec: RuntimeBackingSpec.CaseClass,
+        rootDir: Path,
+        rootClassFile: Path,
+        backedFiles: MutableList<Path>,
+        skippedReasons: MutableList<String>,
+    ) {
+        // A hostClassBytes reader, exactly like MODULE_FACADE's own below,
+        // so a companion's own extra methods (beyond synthesized apply/unapply) can be
+        // verified against their real host before being forwarded.
+        when (
+            val result = CaseClassRuntimeBacking.apply(
+                spec,
+                Files.readAllBytes(rootClassFile),
+            ) { host ->
+                rootDir
+                    .resolve("$host.class")
+                    .takeIf(Files::exists)
+                    ?.let(Files::readAllBytes)
+            }
+        ) {
+            is BackingResult.Backed -> {
+                Files.write(rootClassFile, result.value.rootBytes)
+                val module = requireNotNull(spec.moduleInternalName) {
+                    "${spec.rootInternalName}: a CaseClass spec always has a module"
+                }
+                val moduleClassFile = rootDir.resolve("$module.class")
+                Files.createDirectories(moduleClassFile.parent)
+                Files.write(moduleClassFile, result.value.moduleBytes)
+                backedFiles.add(rootClassFile)
+                backedFiles.add(moduleClassFile)
+                skippedReasons += result.value.skippedForwarders
+            }
+
+            is BackingResult.Skipped -> {
+                skippedReasons += result.reason
+            }
+        }
+    }
+
+    private fun applyPlainAccessors(
+        spec: RuntimeBackingSpec.PlainAccessors,
+        rootDir: Path,
+        rootClassFile: Path,
+        backedFiles: MutableList<Path>,
+        skippedReasons: MutableList<String>,
+    ) {
+        when (
+            val result = PlainAccessorRuntimeBacking.apply(
+                spec,
+                Files.readAllBytes(rootClassFile),
+            ) { host ->
+                rootDir
+                    .resolve("$host.class")
+                    .takeIf(Files::exists)
+                    ?.let(Files::readAllBytes)
+            }
+        ) {
+            is BackingResult.Backed -> {
+                Files.write(rootClassFile, result.value)
+                backedFiles.add(rootClassFile)
+            }
+
+            is BackingResult.Skipped -> {
+                skippedReasons += result.reason
+            }
+        }
+    }
+
+    private fun applyDefaultForward(
+        spec: RuntimeBackingSpec.DefaultForward,
+        rootDir: Path,
+        rootClassFile: Path,
+        backedFiles: MutableList<Path>,
+        skippedReasons: MutableList<String>,
+    ) {
+        // An ordinary Kotlin class member method's (default-value half)
+        // trailing-default-suffix overload patches its own real root class directly --
+        // no facade indirection, unlike MODULE_FACADE/CASE_CLASS/ENUM's own
+        // defaultForwarders (which land on a Kettle-authored companion/module class and
+        // are applied inside THEIR OWN branches above, not here). The same host-bytes
+        // reader CASE_CLASS uses above lets an interface member's forwarder fall back to
+        // a real `$DefaultImpls` sibling class when kotlinc's own `-Xjvm-default=disable`
+        // moved its `$default` bridge there instead of the interface itself.
+        val result = DefaultForwarderRuntimeBacking.apply(
+            spec,
+            Files.readAllBytes(rootClassFile),
+        ) { host ->
+            rootDir
+                .resolve("$host.class")
+                .takeIf(Files::exists)
+                ?.let(Files::readAllBytes)
+        }
+        when (result) {
+            is BackingResult.Backed -> {
+                Files.write(rootClassFile, result.value.rootBytes)
+                backedFiles.add(rootClassFile)
+                skippedReasons += result.value.skipped
+            }
+
+            is BackingResult.Skipped -> {
+                skippedReasons += result.reason
+            }
+        }
+    }
+
+    private fun applyOperatorAliasRoot(
+        spec: RuntimeBackingSpec.OperatorAliasRoot,
+        rootClassFile: Path,
+        backedFiles: MutableList<Path>,
+        skippedReasons: MutableList<String>,
+    ) {
+        // An ordinary Kotlin class member operator function's alias
+        // patches its own real root class directly -- no facade indirection, unlike
+        // MODULE_FACADE/CASE_CLASS's own operatorAliases (which land on a
+        // Kettle-authored companion/module class and are applied inside THEIR OWN
+        // branches above, not here). Exactly parallel to DEFAULT_FORWARD above.
+        when (
+            val result = OperatorAliasRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+        ) {
+            is BackingResult.Backed -> {
+                Files.write(rootClassFile, result.value.rootBytes)
+                backedFiles.add(rootClassFile)
+                skippedReasons += result.value.skipped
+            }
+
+            is BackingResult.Skipped -> {
+                skippedReasons += result.reason
+            }
+        }
     }
 }
