@@ -1,14 +1,19 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.11
-milestone_name: v2.11 Idiomatic-Kotlin & Readability Refactor II -- started 2026-11-05 immediately after
-  v2.10 shipped and archived. A continuation of the same refactor/cleanup line of work, run with multiple
-  parallel agents, per the user's own confirmed direction (2026-11-05 AskUserQuestion: new milestone after
-  v2.10 closes), then expanded unprompted mid-v2.10-closure with 6 concrete points: idiomatic Kotlin
-  repo-wide, minimize comment count+length, reduce callback hell, mechanism+Name-redeclaration dedup,
-  requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep. Full scope: PROJECT.md's
-  "Current Milestone: v2.11" section and memory project_kettle_v2_11_refactor_workflow_decision.
-status: "Phase 130 (Milestone Closure) fully closed 2026-11-06 with 2/2 plans. Whole-milestone gate:
+milestone: v2.12
+milestone_name: v2.12 -- not yet scoped. v2.11 shipped and archived 2026-11-06; next milestone not yet
+  chosen. Awaiting /gsd:new-milestone or explicit user direction to scope it.
+status: "v2.11 Idiomatic-Kotlin & Readability Refactor II ARCHIVED 2026-11-06 -- milestone fully SHIPPED:
+  22/22 requirements, 8/8 phases, milestone audit tech_debt (zero critical blockers; 6 of 8 phases carry
+  disclosed, bounded deferred items tracked for the next milestone's scoping -- see
+  .planning/milestones/v2.11-MILESTONE-AUDIT.md). Archived to .planning/milestones/v2.11-ROADMAP.md,
+  v2.11-REQUIREMENTS.md, v2.11-MILESTONE-AUDIT.md; ROADMAP.md collapsed to a one-line SHIPPED entry;
+  REQUIREMENTS.md deleted (fresh one created when /gsd:new-milestone runs); PROJECT.md evolved ("Current
+  Milestone: v2.11" replaced with "Current State", 22 new Validated entries, INVARIANT-06 plus the
+  tech-debt residuals recorded as Active); MILESTONES.md got its v2.11 entry; a local-only annotated
+  v2.11 git tag created (push pending explicit user go-ahead). NEXT STEP: /gsd:new-milestone.
+
+  Previously: Phase 130 (Milestone Closure) fully closed 2026-11-06 with 2/2 plans. Whole-milestone gate:
   MILESTONE_BASE `388d2b84` vs MILESTONE_HEAD `9dc1235b`, 12 modules + buildSrc FROM-CACHE, zero
   regressions -- all 12 modules byte-identical per-testcase apart from 59 disclosed head-only PASS
   additions, with the named pre-existing failures (`kettle-runtime` 4, `kettle-gradle-plugin` 22,
@@ -16,9 +21,6 @@ status: "Phase 130 (Milestone Closure) fully closed 2026-11-06 with 2/2 plans. W
   all 128 commits found 0 unclassified commits and 6 MIXED `src/main` files, each individually
   attributed; every foreign episode named by SHA, including `9dc1235b` (first disclosed in this
   gate). All 22/22 requirements re-confirmed Complete with correct phase mapping.
-  **v2.11 MILESTONE COMPLETE (engineering) 2026-11-06 -- 8/8 phases, 22/22 requirements Complete,
-  whole-milestone gate zero regressions. NEXT STEP: /gsd:audit-milestone, then hand-archival
-  (ROADMAP/REQUIREMENTS/PROJECT/MILESTONES/STATE + v2.11 git tag), then /gsd:new-milestone.**
 
   Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 129 (RuntimeBackingPass.kt Decomposition)
   FULLY CLOSED 2026-11-06 -- all 3/3 plans complete, DECOMP-01 Complete. 2 pin commits plus 3 extraction
@@ -3537,15 +3539,31 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-05, "Current Milestone" section replaced with "Current State" —
-  v2.10 shipped and archived; "Reserved for v2.10" under Requirements → Active replaced by "Reserved for
-  v2.11" carrying the user's expanded scope)
+See: .planning/PROJECT.md (updated 2026-11-06, "Current Milestone: v2.11" section replaced with "Current
+  State" — v2.11 shipped and archived; 22 new Validated entries added; INVARIANT-06 plus the tech-debt
+  residuals recorded as Active, not yet scoped to any milestone)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v2.11 Idiomatic-Kotlin & Readability Refactor II — roadmap created 2026-11-05, 7 phases
-  (123-129) covering all 21 v1 requirements. Run `/gsd:plan-phase 123` to start Phase 123 (Test-Fixture &
-  Production Duplication Cleanup).
+**Current focus:** None yet — v2.11 shipped and archived 2026-11-06; the next milestone is not yet scoped.
+  Run `/gsd:new-milestone` to define it; candidate backlog is the disclosed tech-debt items in
+  `.planning/milestones/v2.11-MILESTONE-AUDIT.md` plus `INVARIANT-06`.
+
+**v2.11 (Idiomatic-Kotlin & Readability Refactor II) shipped 2026-11-06** — all 8 phases CLOSED (123-130),
+  30/30 plans, 22/22 requirements Complete. A continuation of v2.10's refactor line run with multiple
+  parallel agents: deduplicated `AnnotationNode`/`METADATA_DESC`/`URLClassLoader`/package-join/facade-name
+  sites (Phases 123-124, DEDUP-01-04/07/08), remodeled `Scala3TypeRef` into a sealed hierarchy eliminating
+  5 `!!` pickler sites (Phase 125, INVARIANT-01), reduced callback-hell nesting in 5 named functions (Phase
+  126, CALLBACK-01-05), closed 4 further `requireNotNull`/`!!` modeling gaps (Phase 127, INVARIANT-02-05),
+  consolidated 2 Gradle build-script duplications, added a missing `@CacheableTask`, and extracted the last
+  semantic-helper anti-pattern plus comment-volume cleanup (Phase 128, DEDUP-05/06/BUILD-01/HELPER-01/
+  COMMENT-01), decomposed `RuntimeBackingPass.kt`'s 12-branch `run()` (Phase 129, DECOMP-01), and closed
+  with its own whole-milestone per-commit scope guard and 12-module before/after gate naming 9 foreign
+  commits by SHA, including the live session's own NES-literal-centralization refactor (Phase 130).
+  Milestone audit `tech_debt`: 22/22 requirements satisfied, 8/8 phases independently verified via
+  retroactive `gsd-verifier` passes, zero critical cross-phase gaps, 6 of 8 phases carrying disclosed,
+  bounded deferred items. See `.planning/MILESTONES.md` and `.planning/milestones/v2.11-ROADMAP.md`/
+  `v2.11-REQUIREMENTS.md`/`v2.11-MILESTONE-AUDIT.md` for the full archived record.
 
 **v2.10 (Production-Readiness / Idiomatic-Kotlin Refactor Audit) shipped 2026-11-05** — all 9 phases CLOSED
   (114-122), 39/39 plans, 19/19 requirements Complete. A pure code-quality refactor pass across
