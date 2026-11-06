@@ -40,9 +40,9 @@ created: 2026-11-06
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 129-01-01..12 | 01 | 1 | DECOMP-01 (branches 1-4, direct) | unit | `./gradlew :kettle-tasty-emitter:test --tests 'dev.kettle.emitter.RuntimeBackingPassTest' --rerun` | ✅ | ⬜ pending |
-| 129-01-05..12 | 01 | 1 | DECOMP-01 (branches 5-12, indirect) | integration | `./gradlew :kettle-tasty-emitter:test --rerun` | ✅ (spread across existing suites, no single targeted glob) | ⬜ pending |
-| 129-02-01 | 02 | 2 | DECOMP-01 (all) | gate | two-worktree before/after, 6 modules | ✅ | ⬜ pending |
+| 129-01-01..02 | 01 | 1 | DECOMP-01 (pins for the 6 branches unreached through run()) | unit | per-class `--tests '<home test class>' --rerun`, then full `:kettle-tasty-emitter:test --rerun` baseline | ✅ (home test files exist; pins added) | ⬜ pending |
+| 129-02-01..03 | 02 | 2 | DECOMP-01 (all 12 arms) | unit + proof | `--tests 'dev.kettle.emitter.RuntimeBackingPassTest' --rerun` per task + `scripts/arm_body_check.py` + `verify_verbatim_move.py`; full-module diff vs baseline in task 3 | ✅ | ⬜ pending |
+| 129-03-01 | 03 | 3 | DECOMP-01 (all) | gate | two-worktree before/after, 7 modules (kettle-runtime added via `kettleConsumerTool()`), derived-jar parity | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -50,10 +50,11 @@ created: 2026-11-06
 
 ## Wave 0 Requirements
 
-Existing infrastructure covers all phase requirements. `RuntimeBackingPassTest.kt` already exercises 4 of
-the 12 branches directly; the remaining 8 are already covered by pre-existing test files elsewhere in the
-suite. No new test framework or fixture is needed — a before/after verbatim-move proof is the phase's own
-primary evidence.
+Corrected at planning (2026-11-06): 6 of 12 branches are reached through `run()` today (CaseClass, EnumClass,
+ModuleFacade, PlainAccessors in `RuntimeBackingPassTest.kt`; SuspendForward in `ClassMemberSuspendRuntimeBackingTest.kt`;
+ValueClassMemberBridgeRoot in `ValueClassMemberBridgeRuntimeBackingTest.kt`). Plan 01 adds GREEN-first pins for the
+other 6 in their home test files, per the `kotlin-extract-helper-zero-behavior-change` skill. No new framework or
+fixture is needed.
 
 ---
 

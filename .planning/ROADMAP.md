@@ -851,7 +851,12 @@ shifted it.
   2. No single function in the file exceeds a reasonable nesting depth (no 10-level nesting survives).
   3. A real before/after test re-run for `kettle-tasty-emitter` and any downstream-dependent module
      produces identical pass/fail/skip counts to the pre-change baseline.
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 129-01-PLAN.md — GREEN-first run() pins for the 6 branches no test reaches through run() (DefaultForward, CtorDefaultForward, OperatorAliasRoot, DirectBoxBridgeRoot, ValueClass, ValueClassErasureBridge) + full-module baseline
+- [ ] 129-02-PLAN.md — Extract all 12 `when (spec)` arms into `private fun apply<Variant>` members (3 batches of 4), verbatim-move proofs, full-module parity
+- [ ] 129-03-PLAN.md — Two-worktree before/after gate over the 7-module closure + derived-jar parity; close DECOMP-01
 
 ### Phase 130: Milestone Closure — Scope Guard & Validation
 **Goal**: Confirm the entire v2.11 milestone's diff is a pure, behavior-preserving refactor across every

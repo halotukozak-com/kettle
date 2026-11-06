@@ -1,0 +1,12 @@
+CaseClass	// A hostClassBytes reader, exactly like MODULE_FACADE	is RuntimeBackingSpec.PlainAccessors ->
+PlainAccessors	val result = PlainAccessorRuntimeBacking.apply(	is RuntimeBackingSpec.DefaultForward ->
+DefaultForward	// An ordinary Kotlin class member method's (default-value half)	is RuntimeBackingSpec.OperatorAliasRoot ->
+OperatorAliasRoot	// An ordinary Kotlin class member operator function's alias	is RuntimeBackingSpec.DirectBoxBridgeRoot ->
+DirectBoxBridgeRoot	// A direct-position kotlin.Result box/unbox bridge	is RuntimeBackingSpec.CtorDefaultForward ->
+CtorDefaultForward	// A reduced-arity constructor overload	is RuntimeBackingSpec.EnumClass ->
+EnumClass	EnumRuntimeBacking.apply(	is RuntimeBackingSpec.SuspendForward ->
+SuspendForward	// A class or interface's own suspend members	is RuntimeBackingSpec.ValueClass ->
+ValueClass	// Deliberately AUGMENTS an already-written companion	is RuntimeBackingSpec.ValueClassMemberBridgeRoot ->
+ValueClassMemberBridgeRoot	// A value class's own marked member	is RuntimeBackingSpec.ValueClassErasureBridge ->
+ValueClassErasureBridge	// An ordinary class's own member calling into a value-class-erased	is RuntimeBackingSpec.ModuleFacade ->
+ModuleFacade	val result = ModuleFacadeRuntimeBacking.apply(spec)	is BackingResult.Skipped ->
