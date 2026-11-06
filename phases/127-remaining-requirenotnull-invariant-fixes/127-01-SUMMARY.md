@@ -96,3 +96,10 @@ INVARIANT-02 has landed in one commit with zero behavior change, ready for Plan 
 ---
 *Phase: 127-remaining-requirenotnull-invariant-fixes*
 *Completed: 2026-11-06*
+
+## Self-Check: PASSED
+
+- FOUND: `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/Scala3TastyEmitter.kt`
+- FOUND: `.planning/phases/127-remaining-requirenotnull-invariant-fixes/127-01-SUMMARY.md`
+- FOUND: commit `f03bc949` (refactor(127-01))
+- FOUND: commit `54312477` (docs(127-01) summary, pending amendment for this section)
