@@ -783,7 +783,7 @@ ID of its own.
 | 123. Test-Fixture & Production Duplication Cleanup | 4/4 | Complete | 2026-11-05 |
 | 124. Model & Mapper Core Duplication Cleanup | 3/3 | Complete | 2026-11-05 |
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-05 |
-| 126. Callback-Hell Reduction | 2/5 | In Progress | - |
+| 126. Callback-Hell Reduction | 4/5 | In Progress | - |
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/TBD | Not started | - |
 | 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/TBD | Not started | - |
 | 129. RuntimeBackingPass.kt Decomposition | 0/TBD | Not started | - |
