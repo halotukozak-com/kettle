@@ -519,7 +519,7 @@ throughout.
 - [x] **Phase 128: Build Hygiene, Semantic Helper & Comment Cleanup** - Consolidate 2 Gradle build-script
   duplications, add a missing `@CacheableTask`, extract the one remaining raw-check-with-comment
   anti-pattern, and trim comment volume/length at 15 cited sites.
-- [ ] **Phase 129: RuntimeBackingPass.kt Decomposition** - Decompose `run()`'s 11 sealed-subtype branches
+- [x] **Phase 129: RuntimeBackingPass.kt Decomposition** - Decompose `run()`'s 12 sealed-subtype branches
   into named functions, no 10-level nesting.
 - [ ] **Phase 130: Milestone Closure — Scope Guard & Validation** - Whole-repo scope guard, full-module
   before/after re-run, and requirements/roadmap/state bookkeeping.
@@ -839,6 +839,9 @@ a GSD tooling script bug, and a gate-evidence sequencing hazard recorded in `def
 ### Phase 129: RuntimeBackingPass.kt Decomposition
 **Goal**: `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` function is decomposed into
 11 named private functions, one per sealed-subtype branch, with zero behavior change.
+*(Corrected 2026-11-06: measured at PHASE_BASE `7ec4b8fd`, `RuntimeBackingSpec` has 12 direct implementors
+and `run()`'s `when (spec)` has 12 arms, not 11; the 385-line / 10-level figures still held at research time
+(2026-11-06). Delivered as 12 `private fun apply<Variant>` members.)*
 **Depends on**: Nothing (independent of all prior phases). Unblocked 2026-11-05: the directory's
 concurrent-session ASM-wrapper migration that deferred this requirement to v2 is finished and committed
 (`9f3fe0e7`, `e3b6322f`, `c97b1f8d`, `40e4207a`); re-measure `RuntimeBackingPass.kt`'s current line/branch
@@ -849,14 +852,26 @@ shifted it.
   1. `run()`'s body no longer contains inline branch logic for any of its sealed-subtype cases — each
      branch's logic lives in its own named, private function that `run()` simply calls.
   2. No single function in the file exceeds a reasonable nesting depth (no 10-level nesting survives).
+     *(Corrected 2026-11-06: measured as max leading indent 48 -> 28 spaces; deepest function now
+     applyModuleFacade.)*
   3. A real before/after test re-run for `kettle-tasty-emitter` and any downstream-dependent module
      produces identical pass/fail/skip counts to the pre-change baseline.
+     *(Corrected 2026-11-06: the dependent closure is 7 modules, adding kettle-runtime via
+     `kettleConsumerTool()`, not the research's 6; plus byte-identical derived stdlib/coroutines jars. Six
+     GREEN-first run() pins were added before extraction for the branches no test reached through run().)*
 **Plans**: 3 plans
 
 Plans:
-- [ ] 129-01-PLAN.md — GREEN-first run() pins for the 6 branches no test reaches through run() (DefaultForward, CtorDefaultForward, OperatorAliasRoot, DirectBoxBridgeRoot, ValueClass, ValueClassErasureBridge) + full-module baseline
-- [ ] 129-02-PLAN.md — Extract all 12 `when (spec)` arms into `private fun apply<Variant>` members (3 batches of 4), verbatim-move proofs, full-module parity
-- [ ] 129-03-PLAN.md — Two-worktree before/after gate over the 7-module closure + derived-jar parity; close DECOMP-01
+- [x] 129-01-PLAN.md — GREEN-first run() pins for the 6 branches no test reaches through run() (DefaultForward, CtorDefaultForward, OperatorAliasRoot, DirectBoxBridgeRoot, ValueClass, ValueClassErasureBridge) + full-module baseline. COMPLETE 2026-11-06 (2 tasks, 3 commits `204a5a0d`/`bd2319df`/`32ef115a`): added one `pass integration -- RuntimeBackingPass dispatches a <KIND> sidecar to <Xxx>RuntimeBacking` pin per previously-unreached branch, each computing its own independent expectation by calling the branch's own `XxxRuntimeBacking.apply(...)` directly, then asserting `RuntimeBackingPass.run(tempDir)`'s `Report` and on-disk bytes match it. All 6 GREEN on the first run. Captured and committed `129-emitter-baseline.cases` (746 lines, 0 FAIL/SKIP) for Plan 02's before/after gate. Zero `src/main` touches. See `129-01-SUMMARY.md`.
+- [x] 129-02-PLAN.md — Extract all 12 `when (spec)` arms into `private fun apply<Variant>` members (3 batches of 4), verbatim-move proofs, full-module parity. COMPLETE 2026-11-06 (3 tasks, 3 commits `cc2879d3`/`40920740`/`a58697b3`): `run()` reduced from a 358-line, 10-level-deep (48-space-indent) dispatcher to an 84-line, 12-arm, dispatch-only `when`, each arm a 3-line `is RuntimeBackingSpec.<V> -> { apply<V>(spec, ...) }` call; 12 named `private fun apply<Variant>` functions declared after `run()` in branch order, each following the plan's own per-branch parameter table (not a uniform signature) rather than carrying unused parameters. `arm_body_check.py --all` showed 12/12 `ARM-BODY-IDENTICAL` plus `RUN-DISPATCH-ONLY arms=12 run_lines=84 max_indent=28`; 12/12 independent `verify_verbatim_move.py` checks `hits=1`. Full `kettle-tasty-emitter:test --rerun` (746/746) byte-identical to the 129-01 baseline; ktlint clean (0 `standard:` lines). See `129-02-SUMMARY.md`.
+- [x] 129-03-PLAN.md — Two-worktree before/after gate over the 7-module closure + derived-jar parity; close DECOMP-01. COMPLETE 2026-11-06 (2 tasks, 1 commit `c037869c` + this closing bookkeeping commit): re-derived the 7-module downstream closure fresh from `project(":...")`/`kettleConsumerTool()` declarations (matched the roadmap's original set exactly: `kettle-tasty-emitter kettle-consumer kettle-runtime kettle-testkit kettle-compiler-plugin kettle-coroutines-runtime kettle-gradle-plugin`); independently re-ran `arm_body_check.py PHASE_BASE --all` and all 12 `verify_verbatim_move.py` checks inside a fresh PHASE_HEAD worktree (12/12 `ARM-BODY-IDENTICAL`, `RUN-DISPATCH-ONLY arms=12 max_indent=28`, 12/12 `hits=1`) rather than trusting 129-02's own SUMMARY claims; two-detached-worktree before/after proof (`PHASE_BASE` `7ec4b8fd` vs `PHASE_HEAD` `d451bb4c`) across all 7 — byte-identical per-testcase on every module (746/746, 44/44, 35/35, 371/371, 666/666, 15/15, 71/71), including `kettle-runtime`'s 4 pre-existing `DoubleResumeWithTest` failures and `kettle-gradle-plugin`'s 22 pre-existing `DerivedJarCache.Companion` failures, both reproducing identically on both trees (the same clusters Phases 126-128 found); derived stdlib/coroutines jars byte-identical in entry names and CRC32s across both trees. Scope guard = exactly the phase's own 1 file (`RuntimeBackingPass.kt`) across the 3 `refactor(129-02)` commits; comment-hygiene guard = 0 on both the extraction diff and the Plan 01 pins. See `129-GATE-EVIDENCE.md`, `129-03-SUMMARY.md`.
+
+**CLOSED 2026-11-06** — all 3/3 plans complete. All 3 success criteria carry a dated correction above (12,
+not 11, branches; the 7-module closure, not 6). Evidenced by `129-GATE-EVIDENCE.md` (7/7 modules
+byte-identical per-testcase before/after, both derived jars byte-identical in names and CRC32s, criteria 1
+and 2 independently re-proven on PHASE_HEAD content). DECOMP-01 `[x]` Complete in `REQUIREMENTS.md`. No
+out-of-scope deferred items beyond the research's own explicitly-scoped-out Backed/Skipped-merge idea (see
+`129-RESEARCH.md`'s Scope Decision table), which was never adopted mid-phase.
 
 ### Phase 130: Milestone Closure — Scope Guard & Validation
 **Goal**: Confirm the entire v2.11 milestone's diff is a pure, behavior-preserving refactor across every
@@ -887,5 +902,5 @@ ID of its own.
 | 126. Callback-Hell Reduction | 5/5 | Complete | 2026-11-06 |
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 5/5 | Complete | 2026-11-06 |
 | 128. Build Hygiene, Semantic Helper & Comment Cleanup | 4/4 | Complete | 2026-11-06 |
-| 129. RuntimeBackingPass.kt Decomposition | 0/TBD | Not started | - |
+| 129. RuntimeBackingPass.kt Decomposition | 3/3 | Complete | 2026-11-06 |
 | 130. Milestone Closure — Scope Guard & Validation | 0/TBD | Not started | - |
