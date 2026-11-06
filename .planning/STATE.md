@@ -8,7 +8,56 @@ milestone_name: v2.11 Idiomatic-Kotlin & Readability Refactor II -- started 2026
   repo-wide, minimize comment count+length, reduce callback hell, mechanism+Name-redeclaration dedup,
   requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep. Full scope: PROJECT.md's
   "Current Milestone: v2.11" section and memory project_kettle_v2_11_refactor_workflow_decision.
-status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 128 (Build Hygiene, Semantic Helper & Comment
+status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 129 (RuntimeBackingPass.kt Decomposition)
+  FULLY CLOSED 2026-11-06 -- all 3/3 plans complete, DECOMP-01 Complete. 2 pin commits plus 3 extraction
+  refactor commits: `204a5a0d`/`bd2319df` (129-01, 6 new GREEN-first `RuntimeBackingPass.run()` dispatch
+  pins for the branches no test reached through `run()` itself -- DefaultForward, CtorDefaultForward,
+  OperatorAliasRoot, DirectBoxBridgeRoot, ValueClass, ValueClassErasureBridge -- plus a committed 746-line,
+  zero-FAIL/SKIP per-testcase baseline, `32ef115a`), `cc2879d3`/`40920740`/`a58697b3` (129-02, all 12
+  `when (spec)` arms of `run()` moved verbatim into named `private fun apply<Variant>` members in
+  branch order -- CaseClass, PlainAccessors, DefaultForward, OperatorAliasRoot, DirectBoxBridgeRoot,
+  CtorDefaultForward, EnumClass, SuspendForward, ValueClass, ValueClassMemberBridgeRoot,
+  ValueClassErasureBridge, ModuleFacade -- `run()` reduced from a 358-line, 10-level-deep (48-space-indent)
+  dispatcher to an 84-line, 12-arm, dispatch-only `when`). Corrections carried dated into
+  REQUIREMENTS/ROADMAP: the sealed hierarchy has 12 direct implementors, not the research's 11; the
+  research's own \"8 branches have no pin\" claim measured false at planning time -- only 6 actually lacked
+  one, the other 2 (SuspendForward, ValueClassMemberBridgeRoot) already had pins through existing test
+  files; and the downstream closure is 7 modules (`kettle-tasty-emitter kettle-consumer kettle-runtime
+  kettle-testkit kettle-compiler-plugin kettle-coroutines-runtime kettle-gradle-plugin`), adding
+  `kettle-runtime` via `kettleConsumerTool()`, not the research's 6. Plan 03's closing
+  two-detached-worktree before/after gate (`PHASE_BASE` `7ec4b8fd` vs `PHASE_HEAD` `d451bb4c`)
+  independently re-derived that 7-module closure fresh (matching the roadmap's original expectation
+  exactly) and independently re-ran `arm_body_check.py`/`verify_verbatim_move.py` inside a fresh
+  PHASE_HEAD worktree rather than trusting 129-02's own SUMMARY (12/12 `ARM-BODY-IDENTICAL`,
+  `RUN-DISPATCH-ONLY arms=12 max_indent=28`, 12/12 `hits=1`): every module's `classname#name
+  PASS/FAIL/SKIP` lines are byte-identical between the two trees (746/746, 44/44, 35/35, 371/371, 666/666,
+  15/15, 71/71), including `kettle-runtime`'s 4 pre-existing `DoubleResumeWithTest` failures and
+  `kettle-gradle-plugin`'s 22 pre-existing `DerivedJarCache.Companion` failures (the same clusters
+  Phases 126-128 found), both reproducing identically on both trees -- neither is a regression. The derived
+  `kotlin-stdlib`/`kotlinx-coroutines-core-jvm` jars (real derivations driven through the changed
+  `RuntimeBackingPass.run`) are byte-identical in entry-name lists and per-entry CRC32s across both trees,
+  despite `kettle-runtime`'s `deriveStdlibJar` missing Gradle's own build cache on `PHASE_HEAD` and
+  re-deriving from scratch. Scope guard resolved to exactly the phase's own 1 declared file
+  (`RuntimeBackingPass.kt`) across the 3 `refactor(129-02)` commits; comment-hygiene guard (GSD/phase-ID
+  citation grep) = 0 on both the extraction diff and the Plan 01 pins. `REQUIREMENTS.md`: `DECOMP-01`
+  ticked `[x]` Complete, its `11 sealed-subtype branches` citation corrected to `12 sealed-subtype
+  branches -- corrected 2026-11-06 from 11`. `ROADMAP.md`: Phase 129 ticked complete, Progress row
+  `3/3 | Complete`, all 3 success criteria carry a dated correction note (12 not 11 branches, 7 not 6 gate
+  modules, 48->28 max indent); `129-01` and `129-02`'s own ROADMAP `Plans:` lines, which neither
+  wave-1 plan had ticked, were backfilled with full completion detail matching Phase 128's own
+  already-ticked style. The research's own scoped-out idea (merging all 12 branches' repeated
+  `Backed`/`Skipped` dispatch shape into one generic higher-order helper, recorded in
+  `129-RESEARCH.md`'s own Scope Decision table as \"treat as a separate, optional follow-up\") was never
+  adopted mid-phase and stays open for a future milestone, not a leftover of this one. `git status --short`
+  = 20 at gate end: the pre-existing 2 untracked IDE-scratch directories plus 18 entries (1 new untracked
+  production file, 17 modified production files across `kettle-mapper`, `kettle-tasty-emitter`,
+  `kettle-util`) belonging to a live, concurrent session editing the repo while this gate ran (mtimes
+  inside the gate's own run window) -- disclosed in `129-GATE-EVIDENCE.md`, not touched, staged, or
+  committed by this plan. NEXT STEP: `/gsd:plan-phase 130` (Milestone Closure -- Scope Guard &
+  Validation). See `129-GATE-EVIDENCE.md`, `129-01-SUMMARY.md`, `129-02-SUMMARY.md`,
+  `129-03-SUMMARY.md`.
+
+  Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 128 (Build Hygiene, Semantic Helper & Comment
   Cleanup) FULLY CLOSED 2026-11-06 -- all 4/4 plans complete, DEDUP-05, DEDUP-06, BUILD-01, HELPER-01 and
   COMMENT-01 all Complete. 6 atomic refactor commits, authored across 3 wave-1 plans then gated by a 4th
   closing plan: `7e525a43`/`50b86392` (128-01, DEDUP-05/DEDUP-06/BUILD-01, `enableJUnit5ClassLevelParallelism()`
