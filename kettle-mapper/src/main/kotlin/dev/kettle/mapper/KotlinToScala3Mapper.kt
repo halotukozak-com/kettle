@@ -148,20 +148,14 @@ class KotlinToScala3Mapper {
         abort()
     }
 
-    // fallbackConstruct only matters for the type-alias site, where unrepresentableConstruct(this) can be
-// null (no single offending inner type) even though unrepresentableReason(this) is not.
     context(_: BreakContext, location: KSourceLocation)
     internal fun refuseAndAbortIfUnrepresentable(
         ref: KTypeRef,
         kind: String,
         fullName: NonEmptyString,
-        fallbackConstruct: UnsupportedConstruct? = null,
     ) {
-        when (val reason = Scala3TypeMapping.unrepresentableReason(ref)) {
-            is String -> {
-                val construct = Scala3TypeMapping.unrepresentableConstruct(ref) ?: fallbackConstruct
-                refuseAndAbort(construct!!, kind, fullName, reason)
-            }
+        when (val info = Scala3TypeMapping.unrepresentableInfo(ref)) {
+            is Scala3TypeMapping.UnrepresentableInfo -> refuseAndAbort(info.construct, kind, fullName, info.reason)
 
             else -> {
                 if (ref.dottedName in refusedNestedTypeNames) {
