@@ -177,18 +177,20 @@ private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
     // Ior.Both. The extractor cannot mapper.refuse anything itself (the UnsupportedFeature registry is
     // populated exclusively by `mapper.refuse` here), so it threads flags through instead — the same
     // pattern mapTypeAlias uses for a generic alias.
-    val refusedInner = nestedDecls.filter { it.isInner && innerRefusalReason(this, it) != null }
-    for (bad in refusedInner) {
+    val refusedInner = nestedDecls
+        .filter { it.isInner }
+        .mapNotNull { inner -> innerRefusalReason(this, inner)?.let { inner to it } }
+    for ([bad, reason] in refusedInner) {
         context(bad.location) {
             mapper.refuse(
                 UnsupportedConstruct.INNER_CLASS,
                 "inner class",
                 bad.fullName,
-                innerRefusalReason(this, bad)!!,
+                reason,
             )
         }
     }
-    return nestedDecls - refusedInner.toSet()
+    return nestedDecls - refusedInner.map { it.first }.toSet()
 }
 
 // The general "a nested object is not representable" exclusion is narrowed by
