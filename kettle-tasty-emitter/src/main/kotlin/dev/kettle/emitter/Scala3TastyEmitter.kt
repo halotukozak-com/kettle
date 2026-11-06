@@ -96,7 +96,9 @@ class Scala3TastyEmitter {
             // `ModuleFacadeRuntimeBacking.apply` after kotlinc has run, which overwrites this placeholder with a
             // real `MODULE$` plus forwarder bodies.
             unit.moduleClassPath?.let { relative ->
-                val moduleName = requireNotNull(unit.objectDef).moduleClassName
+                val moduleName = requireNotNull(unit.objectDef) {
+                    "moduleClassPath is derived from objectDef, so objectDef is non-null whenever moduleClassPath is"
+                }.moduleClassName
                 val path = outDir.resolve(relative)
                 Files.write(
                     path,
