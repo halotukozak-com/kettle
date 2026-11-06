@@ -17,11 +17,15 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.Type
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * `RuntimeBackingSpec.allFor` builds a real [RuntimeBackingSpec.DirectBoxBridge] for a top-level function
@@ -675,5 +679,43 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             spec.facade.forwarders.any { it.name == NES("sibling") },
             "a sibling def in the same facade must stay unaffected",
         )
+    }
+
+    @Test
+    fun `pass integration -- RuntimeBackingPass dispatches a DIRECT_BOX_BRIDGE sidecar to DirectBoxBridgeRuntimeBacking`(
+        @TempDir tempDir: Path,
+    ) {
+        val bridge = RuntimeBackingSpec.DirectBoxBridge(
+            name = NES("f"),
+            descriptor = NES("(I)Lkotlin/Result;"),
+            hostInternalName = NES("kettle/sample/Container"),
+            hostDescriptor = NES("(I)Ljava/lang/Object;"),
+            returnBridged = true,
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+        )
+        val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
+            rootInternalName = NES("kettle/sample/Container"),
+            moduleInternalName = null,
+            simpleName = NES("Container"),
+            directBoxBridges = [bridge],
+        )
+        val rootBytes = stubHostBytes("kettle/sample/Container", "f", "(I)Ljava/lang/Object;", isStatic = false)
+        val classFile = tempDir.resolve("kettle/sample/Container.class")
+        Files.createDirectories(classFile.parent)
+        Files.write(classFile, rootBytes)
+
+        val expected = DirectBoxBridgeRuntimeBacking.apply(spec, rootBytes)
+        check(expected is BackingResult.Backed) { "expected Backed, got $expected" }
+
+        val sidecar =
+            tempDir.resolve("kettle/sample/Container.direct_box_bridge.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
+        Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
+
+        val report = RuntimeBackingPass.run(tempDir)
+        assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
+        assertTrue(report.verified.isEmpty(), "unexpected verified entries: ${report.verified}")
+        assertEquals(listOf(classFile), report.backed)
+        assertEquals(expected.value.skipped, report.skipped)
+        assertArrayEquals(expected.value.rootBytes, Files.readAllBytes(classFile))
     }
 }

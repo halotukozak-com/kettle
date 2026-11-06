@@ -25,12 +25,15 @@ import dev.kettle.model.scala3.Scala3ValueClassRoot
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.toNonEmpty
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * [RuntimeBackingSpec.allFor] builds one root-direct [RuntimeBackingSpec.ValueClassErasureBridge] spec
@@ -682,6 +685,30 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             result is BackingResult.Backed,
             "a spec with only a ctor descriptor must still be Backed once widened, got $result",
         )
+    }
+
+    @Test
+    fun `pass integration -- RuntimeBackingPass dispatches a VALUE_CLASS_ERASURE_BRIDGE sidecar to ValueClassErasureBridgeRuntimeBacking`(
+        @TempDir tempDir: Path,
+    ) {
+        val root = buildRootBytes(ROOT, methods = [StubMethod("lengthPlusOne-WBzxQrk", "(D)D")])
+        val spec = specFor(forwarder("lengthPlusOne", "(D)D"))
+        val classFile = tempDir.resolve("$ROOT.class")
+        Files.createDirectories(classFile.parent)
+        Files.write(classFile, root)
+
+        val expected = ValueClassErasureBridgeRuntimeBacking.apply(spec, root)
+        check(expected is BackingResult.Backed) { "expected Backed, got $expected" }
+
+        val sidecar = tempDir.resolve("$ROOT.value_class_erasure_bridge.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
+        Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
+
+        val report = RuntimeBackingPass.run(tempDir)
+        assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
+        assertTrue(report.verified.isEmpty(), "unexpected verified entries: ${report.verified}")
+        assertEquals(listOf(classFile), report.backed)
+        assertEquals(expected.value.skipped, report.skipped)
+        assertArrayEquals(expected.value.rootBytes, Files.readAllBytes(classFile))
     }
 
     companion {
