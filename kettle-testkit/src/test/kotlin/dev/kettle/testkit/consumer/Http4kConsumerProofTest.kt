@@ -66,10 +66,9 @@ class Http4kConsumerProofTest {
     /** kotlin-stdlib and its own annotations jar -- resolve-only classpath, NEVER a plainJar under test. */
     private val http4kSiblingJars: List<Path> = http4kFiles.filterNot { it == http4kCoreJar }
 
-    /** These three real org.http4k.lens.* types were refused by the `ENCLOSING_CLASS_TYPE_PARAM_BOUND`
-     *  stopgap. That refuse has since been removed (the pickler now threads the real enclosing owner),
-     *  so they must now derive with ZERO such refusals. */
-    private val previouslyEnclosingBoundRefused: Set<String> =
+    /** Real org.http4k.lens.* types whose methods bound a method type parameter by the enclosing class's own
+     *  type parameter (`fun <R : IN>`); they must derive with no such refusal. */
+    private val enclosingBoundLensTypes: Set<String> =
         ["org.http4k.lens.LensExtractor", "org.http4k.lens.LensInjector", "org.http4k.lens.BiDiLens"]
 
     /**
@@ -217,8 +216,8 @@ class Http4kConsumerProofTest {
         assertEquals(
             emptySet<String>(),
             actualEnclosingBoundRefusals,
-            "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal may remain after the pickler owner-threading fix; " +
-                "previously refused: $previouslyEnclosingBoundRefused. Full mapperUnsupported: " +
+            "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal may remain; " +
+                "enclosing-bound lens types: $enclosingBoundLensTypes. Full mapperUnsupported: " +
                 "${d.mapperUnsupported.map { it.render() }}",
         )
 
@@ -233,7 +232,7 @@ class Http4kConsumerProofTest {
         ]
         assertTrue(
             expectedTastyPaths.all { it in entries.keys },
-            "expected all three previously-refused org.http4k.lens.* types ($expectedTastyPaths) to now " +
+            "expected all three enclosing-bound org.http4k.lens.* types ($expectedTastyPaths) to " +
                 "emit real .tasty entries; derived .tasty key set size = ${entries.size}; org/http4k/lens/ " +
                 "entries present: ${entries.keys.filter { it.startsWith("org/http4k/lens/") }.sorted()}",
         )
