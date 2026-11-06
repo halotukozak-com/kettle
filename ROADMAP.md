@@ -795,7 +795,7 @@ phase-sequential execution already guarantees this)
 Plans:
 - [ ] 128-01-PLAN.md — buildSrc: `enableJUnit5ClassLevelParallelism()` + `jdk21Launcher()` helpers in KettleGradleHelpers.kt, 5 build scripts rewired, `DeriveKettleJar` marked `@CacheableTask` with a FROM-CACHE proof; authored in a detached worktree (DEDUP-05, DEDUP-06, BUILD-01)
 - [ ] 128-02-PLAN.md — FunctionMapping.kt: `isUnaryAlias` raw check becomes `NonEmptyString.isUnaryOperatorAliasName`, 14-line comment compressed to 3 (HELPER-01)
-- [ ] 128-03-PLAN.md — 15 COMMENT-01 sites across 7 test files, plus disclosed same-file widenings; site 7 field rename and the shadow-probe cold/warm relabel in their own commit (COMMENT-01)
+- [x] 128-03-PLAN.md — 15 COMMENT-01 sites across 7 test files, plus disclosed same-file widenings; site 7 field rename and the shadow-probe cold/warm relabel in their own commit (COMMENT-01)
 - [ ] 128-04-PLAN.md — two-worktree before/after gate over the corrected 10-module-plus-buildSrc closure, FROM-CACHE proof on both trees, citation corrections, deferred items, close all 5 requirements
 
 ### Phase 129: RuntimeBackingPass.kt Decomposition
