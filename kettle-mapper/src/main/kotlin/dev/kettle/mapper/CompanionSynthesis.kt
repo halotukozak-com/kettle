@@ -18,6 +18,7 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
+import dev.kettle.model.scala3.ScalaRuntimeMemberNames
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
@@ -273,7 +274,7 @@ internal fun mapValueClassCompanion(
         } else if (decl.primaryConstructorVisibility == KVisibility.PUBLIC) {
             [
                 Scala3DefDef(
-                    name = NES("apply"),
+                    name = ScalaRuntimeMemberNames.APPLY,
                     returnType = selfType,
                     params = [Scala3Param(underlying.name, underlying.type)],
                     synthesis = Scala3ValueClassConstructor,

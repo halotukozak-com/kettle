@@ -233,7 +233,7 @@ object Scala3TypeMapping {
     val unrepresentableInfo = DeepRecursiveFunction<KTypeRef, UnrepresentableInfo?> { ref ->
         when {
             // Only a value class declaring its own type parameter(s) stays refused; kotlin.Result is exempt.
-            ref.isValueClass && ref.dottedName != NES("kotlin.Result") && ref.typeArguments.isNotEmpty() ->
+            ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME && ref.typeArguments.isNotEmpty() ->
                 UnrepresentableInfo(
                     UnsupportedConstruct.VALUE_CLASS,
                     "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
@@ -299,7 +299,7 @@ object Scala3TypeMapping {
         // kotlin.Result stays refused unconditionally (see unrepresentableReason's own KDoc) -- its
         // underlying (Any?) would otherwise pass the general representability check below and erase
         // silently, bypassing its dedicated, explicitly-named diagnostic.
-        assume(ref.isValueClass && ref.dottedName != NES("kotlin.Result"))
+        assume(ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME)
 
         // A value class declaring its OWN type parameter(s) is never table-stakes-erasable -- its
         // underlying is declared in terms of that class's own (unsubstituted) type parameter, not the

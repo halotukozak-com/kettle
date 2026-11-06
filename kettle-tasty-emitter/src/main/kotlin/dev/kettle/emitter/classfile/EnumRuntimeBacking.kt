@@ -8,6 +8,7 @@ import dev.kettle.emitter.asm.Type
 import dev.kettle.emitter.classfile.EnumRuntimeBacking.pushInt
 import dev.kettle.emitter.classfile.EnumRuntimeBacking.throwIndexOutOfBounds
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
+import dev.kettle.model.scala3.ScalaRuntimeMemberNames
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 
@@ -100,7 +101,7 @@ internal object EnumRuntimeBacking {
                 }
             }
 
-            method(NES("values"), NES("()$arrayDescriptor")) {
+            method(NES("values"), arrayDescriptor.asNoArgMethodDescriptor()) {
                 pushInt(entryNames.size)
                 visitTypeInsn(Opcode.ANEWARRAY, root)
                 entryNames.forEachIndexed { index, name ->
@@ -114,12 +115,12 @@ internal object EnumRuntimeBacking {
 
             // Delegates straight to kotlinc's OWN Enum.valueOf-backed static, which already throws the
             // right IllegalArgumentException for an unknown name — no Kettle-added catch.
-            method(NES("valueOf"), NES("(Ljava/lang/String;)$rootDescriptor")) {
+            method(ScalaRuntimeMemberNames.VALUE_OF, NES("(Ljava/lang/String;)$rootDescriptor")) {
                 visitVarInsn(Opcode.ALOAD, 1)
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
                     root,
-                    NES("valueOf"),
+                    ScalaRuntimeMemberNames.VALUE_OF,
                     NES("(Ljava/lang/String;)$rootDescriptor"),
                     false,
                 )
@@ -134,7 +135,7 @@ internal object EnumRuntimeBacking {
                     Opcode.INVOKEVIRTUAL,
                     module,
                     NES("values"),
-                    NES("()$arrayDescriptor"),
+                    arrayDescriptor.asNoArgMethodDescriptor(),
                     false,
                 )
                 visitVarInsn(Opcode.ILOAD, 1)
@@ -142,16 +143,16 @@ internal object EnumRuntimeBacking {
                 visitInsn(Opcode.ARETURN)
             }
 
-            method(NES("ordinal"), NES("($rootDescriptor)I")) {
+            method(ScalaRuntimeMemberNames.ORDINAL, NES("($rootDescriptor)I")) {
                 visitVarInsn(Opcode.ALOAD, 1)
-                visitMethodInsn(Opcode.INVOKEVIRTUAL, root, NES("ordinal"), NES("()I"), false)
+                visitMethodInsn(Opcode.INVOKEVIRTUAL, root, ScalaRuntimeMemberNames.ORDINAL, NES("()I"), false)
                 visitInsn(Opcode.IRETURN)
             }
 
             // The bridge is not optional — same reasoning as CaseClassRuntimeBacking's fromProduct bridge:
             // a Mirror.Sum-typed consumer resolves against the erased scala/deriving/Mirror$Sum method.
             method(
-                NES("ordinal"),
+                ScalaRuntimeMemberNames.ORDINAL,
                 NES("(Ljava/lang/Object;)I"),
                 access = AccessFlag.PUBLIC or AccessFlag.BRIDGE or AccessFlag.SYNTHETIC,
             ) {
@@ -161,7 +162,7 @@ internal object EnumRuntimeBacking {
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
                     module,
-                    NES("ordinal"),
+                    ScalaRuntimeMemberNames.ORDINAL,
                     NES("($rootDescriptor)I"),
                     false,
                 )
@@ -221,7 +222,7 @@ internal object EnumRuntimeBacking {
 
             // Every call throws — arity is always 0 for the parameterless enums this covers (see file
             // KDoc).
-            method(NES("productElement"), NES("(I)Ljava/lang/Object;")) {
+            method(ScalaRuntimeMemberNames.PRODUCT_ELEMENT, NES("(I)Ljava/lang/Object;")) {
                 throwIndexOutOfBounds(indexSlot = 1)
             }
 

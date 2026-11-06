@@ -24,7 +24,6 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassRoot
 import dev.kettle.util.BreakContext
-import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.assume
 import dev.kettle.util.nn
@@ -156,7 +155,7 @@ internal fun KClassDecl.mapClassDef(
 // parameter, public box-impl/unbox-impl/constructor-impl) is already fully derivable.
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 private fun KClassDecl.validateValueClassShape() {
-    if (isValueClass && typeParameters.isNotEmpty() && fullName != NES("kotlin.Result")) {
+    if (isValueClass && typeParameters.isNotEmpty() && fullName != KOTLIN_RESULT_DOTTED_NAME) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.VALUE_CLASS,
             "class",

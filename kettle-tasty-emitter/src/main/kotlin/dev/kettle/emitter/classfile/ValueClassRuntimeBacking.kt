@@ -2,6 +2,7 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.asm.Type
+import dev.kettle.model.scala3.ScalaRuntimeMemberNames
 import dev.kettle.util.NES
 
 /**
@@ -33,7 +34,7 @@ internal object ValueClassRuntimeBacking {
         val applyDescriptor = NES("(${underlying.descriptor})L$root;")
 
         val augmented = ClassFileEditor.augment(moduleClassBytes) {
-            method(NES("apply"), applyDescriptor) {
+            method(ScalaRuntimeMemberNames.APPLY, applyDescriptor) {
                 visitVarInsn(Type.getType(underlying.descriptor).getOpcode(Opcode.ILOAD), 1)
                 visitMethodInsn(Opcode.INVOKESTATIC, root, JvmNames.BOX_IMPL, applyDescriptor, false)
                 visitInsn(Opcode.ARETURN)

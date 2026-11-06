@@ -5,6 +5,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3EnumCase
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.ScalaRuntimeMemberNames
 import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
@@ -34,17 +35,17 @@ internal object EnumSynthesis {
     fun companionMembers(enumType: Scala3TypeRef): List<Scala3DefDef> = [
         Scala3DefDef(NES("values"), Scala3TypeRef.array(enumType), hasParamClause = false),
         Scala3DefDef(
-            NES("valueOf"),
+            ScalaRuntimeMemberNames.VALUE_OF,
             enumType,
             params = [Scala3Param(NES($$"$name"), Scala3TypeRef.STRING)],
         ),
         Scala3DefDef(
             NES("fromOrdinal"),
             enumType,
-            params = [Scala3Param(NES("ordinal"), Scala3TypeRef.INT)],
+            params = [Scala3Param(ScalaRuntimeMemberNames.ORDINAL, Scala3TypeRef.INT)],
         ),
         Scala3DefDef(
-            NES("ordinal"),
+            ScalaRuntimeMemberNames.ORDINAL,
             Scala3TypeRef.INT,
             params = [Scala3Param(NES($$"x$0"), enumType)],
         ),
