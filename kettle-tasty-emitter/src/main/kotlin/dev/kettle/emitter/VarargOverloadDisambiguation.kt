@@ -105,9 +105,9 @@ internal object VarargOverloadDisambiguation {
             .values
             .filter { group -> group.size > 1 && group.any { it.second.varargElementInternalName != null } }
             .forEach { group ->
-                val varargs = group.filter { it.second.varargElementInternalName != null }
-                val proposed = varargs.associate { [def, d] ->
-                    keyOf(def) to $$"$${def.name}$vararg$$${simpleElementName(d.varargElementInternalName!!)}"
+                val varargs = group.mapNotNull { [def, d] -> d.varargElementInternalName?.let { def to it } }
+                val proposed = varargs.associate { [def, elementName] ->
+                    keyOf(def) to $$"$${def.name}$vararg$$${simpleElementName(elementName)}"
                 }
                 val values = proposed.values.toList()
                 val safe = values.size == values.toSet().size &&
