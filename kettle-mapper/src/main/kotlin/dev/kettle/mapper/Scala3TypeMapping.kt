@@ -214,49 +214,13 @@ object Scala3TypeMapping {
         }
     }
 
-    /**
-     * The [UnsupportedConstruct] category [ref] (or one of its type arguments) would be refused under, or
-     * null when it is representable. Mirrors [unrepresentableReason]'s branches exactly (see its KDoc for
-     * why); callers refuse via `unrepresentableReason(ref)?.let { refuse(unrepresentableConstruct(ref)!!, ..., it) }`.
-     */
-    val unrepresentableConstruct = DeepRecursiveFunction<KTypeRef, UnsupportedConstruct?> { ref ->
-        when {
-            // Value class declaring its own type parameter(s); kotlin.Result is exempt.
-            ref.isValueClass && ref.dottedName != NES("kotlin.Result") && ref.typeArguments.isNotEmpty() -> {
-                UnsupportedConstruct.VALUE_CLASS
-            }
-
-            // Higher-kinded: an applied type-parameter reference such as `F<A>`.
-            ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> {
-                UnsupportedConstruct.HIGHER_KINDED_TYPE
-            }
-
-            // kotlin.Array<T> must carry exactly one type argument to map to scala.Array[T].
-            ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 -> {
-                UnsupportedConstruct.APPLIED_GENERIC_TYPE
-            }
-
-            // Dot chain with a non-identifier segment (an ordinary nested-class reference is representable).
-            '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) -> {
-                UnsupportedConstruct.NESTED_TYPE_REFERENCE
-            }
-
-            // Recurse into type arguments, then the abbreviation's own type arguments.
-            else -> {
-                ref.typeArguments.firstNotNullOfOrNull { callRecursive(it) }
-                    ?: ref.abbreviation
-                        ?.typeArguments
-                        .orEmpty()
-                        .firstNotNullOfOrNull { callRecursive(it) }
-            }
-        }
-    }
+    data class UnrepresentableInfo(val construct: UnsupportedConstruct, val reason: String)
 
     /**
-     * Why [ref] cannot be represented, or null when it can.
+     * Why [ref] cannot be represented, and the [UnsupportedConstruct] category it is refused under, or null
+     * when it can be represented.
      *
-     * The returned text is used verbatim as part of a `MappedModule.diagnostics` line; it delegates to
-     * [unrepresentableConstruct].
+     * [UnrepresentableInfo.reason] is used verbatim as part of a `MappedModule.diagnostics` line.
      *
      * An ordinary applied type (`Box<String>`) is representable — `Scala3TreePickler.appliedType()` emits
      * `APPLIEDtpt`, matching the measured signature-position shape. Only a HIGHER-KINDED reference (an
@@ -266,27 +230,39 @@ object Scala3TypeMapping {
      * An ORDINARY dotted nested-class reference (`Either.Left`) is representable too — see
      * [ownerQualified]. Only a dot chain with a non-identifier segment stays refused.
      */
-    val unrepresentableReason = DeepRecursiveFunction<KTypeRef, String?> { ref ->
+    val unrepresentableInfo = DeepRecursiveFunction<KTypeRef, UnrepresentableInfo?> { ref ->
         when {
             // Only a value class declaring its own type parameter(s) stays refused; kotlin.Result is exempt.
             ref.isValueClass && ref.dottedName != NES("kotlin.Result") && ref.typeArguments.isNotEmpty() ->
-                "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
-                    "box/unbox ABI is not yet representable"
+                UnrepresentableInfo(
+                    UnsupportedConstruct.VALUE_CLASS,
+                    "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
+                        "box/unbox ABI is not yet representable",
+                )
 
             // Higher-kinded: an APPLIED TYPE-PARAMETER reference such as `F<A>`. Scala3TreePickler's
             // requireSupportedReference throws on exactly this shape and no measured TASTY form exists.
             // Ordinary applied types (`Box<String>`) ARE representable -- the signature-position APPLIEDtpt
             // shape is measured and the pickler emits it.
             ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() ->
-                "higher-kinded type ${ref.dottedName} is not representable; an applied type-parameter " +
-                    "reference has no measured TASTY form"
+                UnrepresentableInfo(
+                    UnsupportedConstruct.HIGHER_KINDED_TYPE,
+                    "higher-kinded type ${ref.dottedName} is not representable; an applied type-parameter " +
+                        "reference has no measured TASTY form",
+                )
 
             ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 ->
-                "kotlin.Array must carry exactly one type argument to map to scala.Array; got " +
-                    "${ref.typeArguments.size}"
+                UnrepresentableInfo(
+                    UnsupportedConstruct.APPLIED_GENERIC_TYPE,
+                    "kotlin.Array must carry exactly one type argument to map to scala.Array; got " +
+                        "${ref.typeArguments.size}",
+                )
 
             '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) ->
-                "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable"
+                UnrepresentableInfo(
+                    UnsupportedConstruct.NESTED_TYPE_REFERENCE,
+                    "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable",
+                )
 
             // A type argument is itself a type reference and is subject to every rule above. Checked after
             // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
@@ -298,6 +274,10 @@ object Scala3TypeMapping {
                     .firstNotNullOfOrNull { callRecursive(it) }
         }
     }
+
+    fun unrepresentableReason(ref: KTypeRef): String? = unrepresentableInfo(ref)?.reason
+
+    fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? = unrepresentableInfo(ref)?.construct
 
     /**
      * The mapped root [Scala3TypeRef] when [ref] is a table-stakes `@JvmInline value class` usable at a

@@ -505,7 +505,7 @@ internal fun KTypeAliasDecl.toScala3(pkg: NonEmptyString?): Scala3TypeAlias? = n
                 "a generic type alias needs a Scala 3 type lambda (LAMBDAtpt), whose TASTY shape Kettle has not measured",
             )
         }
-        mapper.refuseAndAbortIfUnrepresentable(target, "type alias", fullName, UnsupportedConstruct.TYPE_ALIAS)
+        mapper.refuseAndAbortIfUnrepresentable(target, "type alias", fullName)
         Scala3TypeAlias(name = name, target = target.toScala3(), typeParams = typeParameterNames)
     }
 }

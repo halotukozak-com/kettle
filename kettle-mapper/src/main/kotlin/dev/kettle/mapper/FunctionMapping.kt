@@ -220,14 +220,9 @@ private fun KFunctionDecl.erasePrimarySignature(fullName: NonEmptyString): Erase
             // Same machinery as every other type reference: a generic (applied) receiver type
             // such as `Either<A, B>` is rejected here, not specially handled — this is a
             // pre-existing limit, not specific to extension functions.
-            val receiverReason = Scala3TypeMapping.unrepresentableReason(receiver.type)
-            if (receiverReason != null) {
-                mapper.refuseAndAbort(
-                    Scala3TypeMapping.unrepresentableConstruct(receiver.type)!!,
-                    "extension function",
-                    fullName,
-                    receiverReason,
-                )
+            val receiverInfo = Scala3TypeMapping.unrepresentableInfo(receiver.type)
+            if (receiverInfo != null) {
+                mapper.refuseAndAbort(receiverInfo.construct, "extension function", fullName, receiverInfo.reason)
             }
         }
         if (valueParameters.any { it.name == receiver.name }) {
