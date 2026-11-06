@@ -61,7 +61,7 @@ All figures and tables this plan cites live in
 
 ## Accomplishments
 
-- Re-confirmed the gate precondition: `130-01-SUMMARY.md`'s `Self-Check: PASSED` grep returned 1, and
+- Re-confirmed the gate precondition: `130-01-SUMMARY.md`'s passing self-check grep returned 1, and
   `130-GATE-EVIDENCE.md`'s own Conclusion states both SC1 (whole-repo scope guard) and SC2 (fresh
   full-module before/after re-run) hold.
 - Re-confirmed, read-only, that all 22 v1 requirements are `[x]` Complete with correct phase mapping: both
