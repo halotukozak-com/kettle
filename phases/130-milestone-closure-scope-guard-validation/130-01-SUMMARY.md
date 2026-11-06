@@ -163,6 +163,17 @@ None - no external service configuration required.
 - The foreign-dirty set in the main tree (4 modified files, 2 untracked IDE-scratch dirs, belonging to a
   live concurrent session) is unchanged from this plan's own dispatch-time snapshot and was never touched.
 
+## Self-Check: PASSED
+
+- File existence: `FOUND: .planning/phases/130-milestone-closure-scope-guard-validation/130-GATE-EVIDENCE.md`,
+  `FOUND: .planning/phases/130-milestone-closure-scope-guard-validation/130-01-SUMMARY.md`
+- `git log --oneline -1` → `92ad4cab docs(130-01): whole-milestone scope guard and before/after gate`
+- `git show --stat HEAD -- .planning/STATE.md .planning/ROADMAP.md .planning/REQUIREMENTS.md` → empty
+  (this plan's commit touched none of the shared bookkeeping files, confirmed after the commit)
+- All 10 required section headings and all 11 named SHAs (9 foreign + `4ccf2e73` + `59377cff`) are present
+  at least once in `130-GATE-EVIDENCE.md`; `git worktree list` shows no `wt-base`/`wt-head` remaining; the
+  commit trailer carries `Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>`
+
 ---
 *Phase: 130-milestone-closure-scope-guard-validation*
 *Completed: 2026-11-06*
