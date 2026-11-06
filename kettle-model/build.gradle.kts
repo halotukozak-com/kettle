@@ -22,16 +22,7 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-tasks.test {
-    useJUnitPlatform()
-    // Class-level JUnit5 parallelism: different test classes run concurrently, methods within one class
-    // stay on that class's own thread. kettle-gradle-plugin, kettle-testkit and kettle-compiler-plugin are
-    // deliberately excluded and stay sequential.
-    systemProperty("junit.jupiter.execution.parallel.enabled", "true")
-    systemProperty("junit.jupiter.execution.parallel.mode.default", "same_thread")
-    systemProperty("junit.jupiter.execution.parallel.mode.classes.default", "concurrent")
-    systemProperty("junit.jupiter.execution.parallel.config.strategy", "dynamic")
-}
+enableJUnit5ClassLevelParallelism()
 
 // kettle-model is the language-neutral seam between "reading Kotlin" and "writing TASTY".
 // It must stay resolvable without any Kotlin-compiler or Scala artifact on any of its classpaths.

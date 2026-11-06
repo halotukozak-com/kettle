@@ -8,7 +8,13 @@ import org.gradle.api.attributes.Category
 import org.gradle.api.attributes.LibraryElements
 import org.gradle.api.attributes.Usage
 import org.gradle.api.attributes.java.TargetJvmEnvironment
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.TaskProvider
+import org.gradle.api.tasks.testing.Test
+import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.gradle.jvm.toolchain.JavaLauncher
+import org.gradle.jvm.toolchain.JavaToolchainService
+import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.withType
 
@@ -26,9 +32,8 @@ fun Project.detachedJarProbe(name: String): Configuration = configurations.creat
 /**
  * Resolves the real, published `:kettle-consumer` runtime jar (`ConsumerMain`'s home) for a [DeriveKettleJar]
  * task, without dragging `:kettle-consumer`'s own compileOnly/dependency surface along. NEVER added to
- * compileClasspath/runtimeClasspath/testCompileClasspath/testRuntimeClasspath -- shared by `kettle-runtime`
- * and `kettle-coroutines-runtime`, a byte-for-byte duplicate configuration block in both before this
- * extraction.
+ * compileClasspath/runtimeClasspath/testCompileClasspath/testRuntimeClasspath; shared by `kettle-runtime`
+ * and `kettle-coroutines-runtime`.
  */
 fun Project.kettleConsumerTool(): Configuration {
     val configuration = configurations.create("kettleConsumerTool") {
@@ -58,6 +63,25 @@ fun Project.resolvableProbe(name: String): Configuration = configurations.create
     isCanBeResolved = true
     isCanBeConsumed = false
 }
+
+/**
+ * Class-level JUnit5 parallelism for this module's `test` task: different test classes run concurrently,
+ * methods within one class stay on that class's own thread. kettle-gradle-plugin, kettle-testkit and
+ * kettle-compiler-plugin do not call this and stay sequential.
+ */
+fun Project.enableJUnit5ClassLevelParallelism() {
+    tasks.named<Test>("test") {
+        useJUnitPlatform()
+        systemProperty("junit.jupiter.execution.parallel.enabled", "true")
+        systemProperty("junit.jupiter.execution.parallel.mode.default", "same_thread")
+        systemProperty("junit.jupiter.execution.parallel.mode.classes.default", "concurrent")
+        systemProperty("junit.jupiter.execution.parallel.config.strategy", "dynamic")
+    }
+}
+
+/** The JDK 21 launcher [DeriveKettleJar] runs `ConsumerMain` under. */
+fun Project.jdk21Launcher(): Provider<JavaLauncher> =
+    extensions.getByType<JavaToolchainService>().launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }
 
 /**
  * Registers a task that fails the build if this module resolves any artifact whose filename contains

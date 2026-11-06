@@ -1,6 +1,5 @@
 import org.gradle.api.tasks.scala.ScalaCompile
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.process.CommandLineArgumentProvider
 
 plugins {
@@ -82,7 +81,7 @@ val deriveCoroutinesJar = tasks.register("deriveCoroutinesJar", DeriveKettleJar:
             cp.filter { it.name.startsWith("kotlinx-coroutines-core-jvm-") || it.name.startsWith("kotlin-stdlib-") }
         },
     )
-    launcher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
+    launcher.set(jdk21Launcher())
     derivedJar.set(layout.buildDirectory.file("kettle-derived/kotlinx-coroutines-core-jvm-derived.jar"))
     report.set(layout.buildDirectory.file("kettle-derived/derivation-report.txt"))
 }
