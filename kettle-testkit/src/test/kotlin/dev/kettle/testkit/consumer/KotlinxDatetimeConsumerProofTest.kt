@@ -144,34 +144,30 @@ private fun factsOf(entry: Pair<String, ByteArray>): DatetimeClassFacts {
  *      cross-file/cross-facade name-uniqueness check or merge strategy at a different layer than this fix
  *      (`kettle-tasty-emitter`, frozen here).
  *
- *      **Resolved (re-measured 2026-10-26):** the `UtcOffset` half of this collision no longer reproduces. A
- *      top-level function declared in two files of one package is now merged into one package object, and
- *      when the declared zero-arg `UtcOffset()` shares its erasure with the zero-arg overload synthesized
- *      from `UtcOffsetJvmKt`'s all-defaulted `UtcOffset(hours, minutes, seconds)`, the declared one is kept
- *      and only the synthesized copy is skipped. `UtcOffset()`, `UtcOffset(1)`, `UtcOffset(1, 30)` and
- *      `UtcOffset(1, 30, 0)` compile and run (the `kotlinx-datetime-utcoffset-factory-arities` consumer
- *      fixture; the skip itself is pinned by this class's `UtcOffset's cross-file factory merge` test).
+ *      Current state: the `UtcOffset` half of this collision does not reproduce. A top-level function
+ *      declared in two files of one package merges into one package object; when the declared zero-arg
+ *      `UtcOffset()` shares its erasure with the zero-arg overload synthesized from `UtcOffsetJvmKt`'s
+ *      all-defaulted `UtcOffset(hours, minutes, seconds)`, the declared one is kept and the synthesized
+ *      copy is skipped. `UtcOffset()` through `UtcOffset(1, 30, 0)` compile and run (proof: the
+ *      `kotlinx-datetime-utcoffset-factory-arities` fixture and `UtcOffset's cross-file factory merge`).
  *   2. **Kotlin default-parameter bridge (`$default`/internal `OverloadMarker`) not exposed** --
  *      `toInstant`/`atStartOfDayIn`/`localDateTimeToInstant` are gated behind kotlinx-datetime's own
  *      `@PublishedApi internal OverloadMarker` default-parameter sentinel (confirmed via `javap`: its
  *      instance accessor is module-name-mangled, `getINSTANCE$kotlinx_datetime()`, Kotlin's own ABI marker
- *      for `internal` visibility). Not callable from Scala today: calling with 2 args fails
+ *      for `internal` visibility). Without that synthesis, calling with 2 args fails
  *      ("missing argument for parameter youShallNotPass", no `$default`-bridge translation to a Scala default
  *      parameter); calling with the marker supplied explicitly fails on a type mismatch (`Found:
  *      OverloadMarker.type, Required: OverloadMarker` -- Kettle derives the raw internal-marked signature
  *      instead of exposing the `$default` bridge or synthesizing a usable form).
  *
- *      **Resolved:** `KotlinToScala3Mapper`'s default-overload-synthesis gate (previously
- *      `receiverParam == null` only) now also covers a top-level extension function's own trailing
- *      `OverloadMarker`-typed default parameter (relaxed to `receiverParam == null || jvmOwnerIsStatic`),
- *      and `DefaultForwarderRuntimeBacking` gained a `LOAD_LEADING_PARAM` receiver source to correctly
- *      thread the extension receiver through the synthesized `$default` forwarder. `atStartOfDayIn`/
- *      `toInstant` are now callable from Scala via their reduced-arity form, real derive -> real `-Werror`
- *      scalac compile -> real JVM execution against the real, unmodified `kotlinx-datetime-jvm:0.8.0` jar,
- *      without ever constructing `OverloadMarker` -- see this class's own Method 7 (below) for the
- *      hard-asserted proof. `localDateTimeToInstant` carries the identical, now-fixed mechanism but is not
- *      separately exercised here (a cheap-widening suggestion, named explicitly rather than silently
- *      skipped -- the fix is general and Method 7's own two targets already prove it end to end).
+ *      Current state: `KotlinToScala3Mapper`'s default-overload synthesis also covers a top-level extension
+ *      function's trailing `OverloadMarker`-typed default parameter (gate:
+ *      `receiverParam == null || jvmOwnerIsStatic`), and `DefaultForwarderRuntimeBacking`'s
+ *      `LOAD_LEADING_PARAM` receiver source threads the extension receiver through the synthesized
+ *      `$default` forwarder. `atStartOfDayIn`/`toInstant` are callable from Scala via their reduced-arity
+ *      form against the real, unmodified `kotlinx-datetime-jvm:0.8.0` jar without constructing
+ *      `OverloadMarker` (proof: Method 7, below). `localDateTimeToInstant` uses the same mechanism and is
+ *      not separately exercised.
  *   3. `isFixedOffset` is `private` (confirmed via `javap`), not part of the derived public surface at all.
  *
  *   No clean real-execution proof through `TimeZoneKt` specifically is available in this jar version -- not
