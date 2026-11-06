@@ -62,18 +62,18 @@ off-limits for later phases in this milestone.
 
 ### Callback-hell reduction (CALLBACK)
 
-- [ ] **CALLBACK-01**: `ClassFileFacts.kt`'s `referencesFrom` (lines 133-176; 6-7-level nested ASM
+- [x] **CALLBACK-01**: `ClassFileFacts.kt`'s `referencesFrom` (lines 133-176; 6-7-level nested ASM
   double-visitor, class-visitor returning an anonymous method-visitor) decomposed into named helper
   functions so no single scope holds more than one anonymous-object override.
-- [ ] **CALLBACK-02**: `ClassFileFacts.kt`'s `readAll` (lines 118-127; 3-level `buildMap{}`/`use{}`/`forEach{}`
+- [x] **CALLBACK-02**: `ClassFileFacts.kt`'s `readAll` (lines 118-127; 3-level `buildMap{}`/`use{}`/`forEach{}`
   nesting) simplified to reduce the scope-function stack.
-- [ ] **CALLBACK-03**: `KotlinJarClassifier.kt`'s `isKotlinRuntimeJar` (lines 61-77; 3-level nested
+- [x] **CALLBACK-03**: `KotlinJarClassifier.kt`'s `isKotlinRuntimeJar` (lines 61-77; 3-level nested
   `use{}`/`use{}`/`any{}` plus two sibling `any{}` calls joined by `||`) restructured so each boolean branch
   is readable independently.
-- [ ] **CALLBACK-04**: `DerivedJarAssembler.kt`'s `assembleFromModule` COPY-FIRST explode block (lines 90-111;
+- [x] **CALLBACK-04**: `DerivedJarAssembler.kt`'s `assembleFromModule` COPY-FIRST explode block (lines 90-111;
   nested `ZipFile.use{}` / `getInputStream.use{}` around a `for`/`if`/`else`) flattened or extracted into a
   named helper.
-- [ ] **CALLBACK-05**: `ModuleMapping.kt`'s `migrateMethods` (lines 168-201; `for`/`if`/`buildList{}`/`for`/
+- [x] **CALLBACK-05**: `ModuleMapping.kt`'s `migrateMethods` (lines 169-202 at PHASE_BASE; `for`/`if`/`buildList{}`/`for`/
   `if`-`else`/`context{}` nesting) extracted into a named helper to flatten the control flow.
 
 ### requireNotNull / !! / require() modeling-gap audit (INVARIANT)
@@ -164,11 +164,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DEDUP-07 | 124 | Complete |
 | DEDUP-08 | 124 | Complete |
 | COMMENT-01 | 128 | Pending |
-| CALLBACK-01 | 126 | Pending |
-| CALLBACK-02 | 126 | Pending |
-| CALLBACK-03 | 126 | Pending |
-| CALLBACK-04 | 126 | Pending |
-| CALLBACK-05 | 126 | Pending |
+| CALLBACK-01 | 126 | Complete |
+| CALLBACK-02 | 126 | Complete |
+| CALLBACK-03 | 126 | Complete |
+| CALLBACK-04 | 126 | Complete |
+| CALLBACK-05 | 126 | Complete |
 | INVARIANT-01 | 125 | Complete |
 | INVARIANT-02 | 127 | Pending |
 | INVARIANT-03 | 127 | Pending |

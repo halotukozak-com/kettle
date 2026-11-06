@@ -511,7 +511,7 @@ throughout.
   single shared definitions.
 - [x] **Phase 125: Scala3TypeRef Sealed-Hierarchy Remodel** - Remodel `Scala3TypeRef` into a sealed
   hierarchy, structurally eliminating 5 `!!` pickler sites.
-- [ ] **Phase 126: Callback-Hell Reduction** - Decompose 5 deeply-nested anonymous-object/lambda call
+- [x] **Phase 126: Callback-Hell Reduction** - Decompose 5 deeply-nested anonymous-object/lambda call
   chains into named helper functions, one level of nesting each.
 - [ ] **Phase 127: Remaining requireNotNull/!!/require() Invariant Fixes** - Close the 4 remaining
   independent modeling-gap `!!`/`requireNotNull` sites via named reasons, captured values, or a merged
@@ -669,6 +669,11 @@ edits to the same file, though phase-sequential execution already guarantees thi
   1. `ClassFileFacts.kt`'s `referencesFrom` (previously a 6-7-level nested ASM double-visitor) no longer
      holds more than one anonymous-object override in any single scope; each visitor override is extracted
      into a named helper function.
+     *(Corrected 2026-11-06: the method-visitor overrides were extracted onto a named private class
+     `MemberRefMethodVisitor`, each override a named member function, not into free helper functions. This
+     is the in-repo precedent (`InlineBodyTransplantRuntimeBacking.kt`'s `CapturingMethodVisitor`), because
+     an ASM `MethodVisitor` callback can only be supplied by overriding. The `.class`-file walk shared with
+     `readAll` became one `classFilesUnder` helper.)*
   2. `ClassFileFacts.kt`'s `readAll` no longer nests `buildMap{}`/`use{}`/`forEach{}` three levels deep.
   3. `KotlinJarClassifier.kt`'s `isKotlinRuntimeJar` no longer nests `use{}`/`use{}`/`any{}` three levels
      deep, and its two `||`-joined `any{}` calls are each extracted so the boolean branch is independently
@@ -677,9 +682,18 @@ edits to the same file, though phase-sequential execution already guarantees thi
      `ZipFile.use{}`/`getInputStream.use{}` around a `for`/`if`/`else`; extracted into a named helper.
   5. `ModuleMapping.kt`'s `migrateMethods` no longer nests `for`/`if`/`buildList{}`/`for`/`if`-`else`/
      `context{}`; extracted into a named helper that flattens the control flow.
+     *(Corrected 2026-11-06: the cited span moved to lines 169-202 at PHASE_BASE, a 1-line drift from Phase
+     124's DEDUP-07. The helper is a local `fun keptMovingMethods` -- no visibility modifier -- because
+     `FacadeRef` is a data class local to the enclosing function.)*
   6. A real before/after test re-run for `kettle-testkit`, `kettle-consumer-support`, `kettle-consumer`,
      `kettle-mapper`, and every downstream-dependent module produces identical pass/fail/skip counts to the
      pre-change baseline.
+     *(Corrected 2026-11-06: the measured 8-module gate set is `kettle-mapper`, `kettle-testkit`,
+     `kettle-consumer-support`, `kettle-consumer` (the 4 touched modules) plus their downstream consumers
+     `kettle-tasty-emitter`, `kettle-coroutines-runtime`, `kettle-gradle-plugin`, `kettle-compiler-plugin`
+     (measured from `project(":...")` declarations). All 8 got a real `test --rerun`, not a compile-only
+     check, run in two detached worktrees one after the other -- never in parallel -- because
+     `~/.kettle/consumer-cache` is shared machine-wide across both trees. See `126-GATE-EVIDENCE.md`.)*
 **Plans**: 5 plans
 
 Plans:
@@ -687,7 +701,7 @@ Plans:
 - [x] 126-02-PLAN.md — KotlinJarClassifier.kt: `isKotlinRuntimeJar`'s zip signals split into `hasRuntimeComponentManifestMarker`/`hasKotlinModuleEntry` (CALLBACK-03). COMPLETE 2026-11-05 (1 task, 1 commit `8c5db724`): `isKotlinRuntimeJar`'s body is now `KOTLIN_RUNTIME_JAR_NAME_PREFIXES.any { ... } || ZipFile(jar).use { zip -> hasRuntimeComponentManifestMarker(zip) || hasKotlinModuleEntry(zip) }`, both check bodies moved verbatim into the two new named predicates with short-circuit order preserved. `KotlinJarClassifierTest` (12 tests) and `KettleDoctorReportTest` (9 tests) identical before/after; verbatim-move proof `hits=1` for both predicate bodies; only 1 `.any {` remains inside the function's own body. `REQUIREMENTS.md` deliberately left untouched (CALLBACK-03 stays Pending) — plan 05 closes it after the full phase gate. See `126-02-SUMMARY.md`.
 - [x] 126-03-PLAN.md — kettle-consumer DerivedJarAssembler.kt: COPY-FIRST explode block extracted into `explodeIntoWorkDir` (CALLBACK-04). COMPLETE 2026-11-06 (1 task, 1 commit `86ac1378`): `assembleFromModule` no longer contains `ZipFile(`, `getInputStream`, or the signed/unsigned `if`/`else` -- it calls the single named helper `explodeIntoWorkDir(plainJar, work)`, placed beside its sibling `writeJarDeterministically`. `DerivedJarAssemblerTest` (9 tests) identical before/after; verbatim-move proof over both the comment and the block showed `hits=1` each; no new compiler warnings (0 `DerivedJarAssembler`-specific `w:` lines before and after). `REQUIREMENTS.md` deliberately left untouched (CALLBACK-04 stays Pending) -- plan 05 closes it after the full phase gate. See `126-03-SUMMARY.md`.
 - [x] 126-04-PLAN.md — ModuleMapping.kt: sibling local `fun keptMovingMethods` flattens `migrateMethods` (CALLBACK-05). COMPLETE 2026-11-05 (1 task, 1 commit `b68526bc`): the per-origin "keep non-colliding methods, refuse the rest" `buildList`/`for`/`if`-`else`/`context{}` block extracted into a new sibling local `fun keptMovingMethods(ref, originFacade, moving, seen)`, declared beside `migrateMethods` inside `resolveNameCollision`'s `breakable{}` body — no visibility modifier, no `context(...)` header needed (compiled first try, matching the Phase 117 precedent). `migrateMethods` is now 2 levels deep (`for`/`if`). `kettle-mapper` suite (445 tests) and `CrossFileToplevelMergeTest` (18 tests) identical before/after; verbatim-move proof `hits=1`; 0 new compiler warnings. `REQUIREMENTS.md` deliberately left untouched (CALLBACK-05 stays Pending) — plan 05 closes it after the full phase gate. See `126-04-SUMMARY.md`.
-- [ ] 126-05-PLAN.md — two-worktree before/after gate over 8 modules, criterion corrections, deferred items, close CALLBACK-01..05
+- [x] 126-05-PLAN.md — two-worktree before/after gate over 8 modules, criterion corrections, deferred items, close CALLBACK-01..05. COMPLETE 2026-11-06 (2 tasks, 2 commits `070ebde9`/pending): two-detached-worktree before/after proof (`PHASE_BASE` `ba4d9610` vs `PHASE_HEAD` `860756ac`) across all 8 gate modules -- byte-identical per-testcase on all 8 (`kettle-gradle-plugin`'s 22 `FAILED` testcases reproduce identically on both sides, root-caused to a pre-existing `DerivedJarCache.Companion` Scala/Kotlin mismatch unrelated to this phase); warnings not increased on any of the 4 touched modules (all equal, 6/52/5/4). C1-C6 all PASS on `PHASE_HEAD` content. Scope guard = exactly the 4 expected files; comment-hygiene guard = 0. See `126-GATE-EVIDENCE.md`, `126-05-SUMMARY.md`, `deferred-items.md`.
 
 ### Phase 127: Remaining requireNotNull/!!/require() Invariant Fixes
 **Goal**: The 4 smaller, independent `requireNotNull`/`!!` sites are each resolved by a named reason, a
@@ -783,7 +797,7 @@ ID of its own.
 | 123. Test-Fixture & Production Duplication Cleanup | 4/4 | Complete | 2026-11-05 |
 | 124. Model & Mapper Core Duplication Cleanup | 3/3 | Complete | 2026-11-05 |
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-05 |
-| 126. Callback-Hell Reduction | 4/5 | In Progress | - |
+| 126. Callback-Hell Reduction | 5/5 | Complete | 2026-11-06 |
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/TBD | Not started | - |
 | 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/TBD | Not started | - |
 | 129. RuntimeBackingPass.kt Decomposition | 0/TBD | Not started | - |
