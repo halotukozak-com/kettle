@@ -571,6 +571,9 @@ private fun KFunctionDecl.synthesizeDefaultOverloads(
     return forwarders
 }
 
+/** True for Scala 3's prefix-unary method names (`unary_-`, `unary_!`), declared with no parameter clause. */
+private val NonEmptyString.isUnaryOperatorAliasName: Boolean get() = startsWith("unary_")
+
 // A Kotlin `operator`-flagged function whose name matches a recognized Scala operator
 // convention (measured by javap: the compiled JVM method name is UNCHANGED by `operator`, e.g.
 // `plus`/`get`/`invoke` -- Scala instead relies on the METHOD NAME matching its own symbolic/
@@ -593,25 +596,13 @@ private fun KFunctionDecl.synthesizeOperatorAlias(
 ): Scala3DefDef? = nullable {
     assume(!isAbstract && isOperator && !valueClassInSignature && !primary.valueClassMemberBridge)
     val aliasName = KotlinToScala3Mapper.OPERATOR_ALIAS_MAP[name].nn()
-    // Scala 3's prefix-unary convention (`-v`, `!v`) requires the method be declared with NO
-    // parameter clause AT ALL -- `def unary_-: Vec`, never `def unary_-(): Vec` -- ground-truth
-    // measured (real scalac 3.x, OperatorOverloadAcceptanceTest): a paramful nullary alias
-    // rejects bare prefix syntax ("method unary_- ... must be called with () argument"),
-    // forcing callers to write `v.unary_-()` explicitly instead. This mirrors the SAME
-    // hasParamClause = false idiom CaseClassSynthesis/EnumSynthesis already use for their own
-    // genuinely-nullary synthesized members (toString/hashCode/productArity/...) -- every OTHER
-    // Kotlin-derived member, including this SAME function's own primary plain-named copy, keeps
-    // hasParamClause = true unconditionally (Kotlin call syntax always uses explicit parens,
-    // even for a zero-arg method).
-    // EXCEPT when `primary` itself is a Kotlin EXTENSION function (receiverParam != null):
-    // Scala3DefDef's own invariant requires hasParamClause = true whenever a receiver is
-    // present -- a real kotlin-stdlib crash (operator fun T.unaryMinus() declared as an
-    // extension) hit this exact combination (BISECT probe, minimal fix only).
-    val isUnaryAlias = aliasName.startsWith("unary_")
+    // A paramful `def unary_-(): Vec` rejects bare prefix `-v` ("must be called with () argument"; proof:
+    // OperatorOverloadAcceptanceTest), so a unary alias drops its parameter clause -- except on an extension,
+    // since Scala3DefDef requires a parameter clause whenever a receiver is present.
     return primary.copy(
         name = aliasName,
         synthesis = Scala3OperatorAlias(name),
-        hasParamClause = !isUnaryAlias || primary.receiverParam != null,
+        hasParamClause = !aliasName.isUnaryOperatorAliasName || primary.receiverParam != null,
     )
 }
 
