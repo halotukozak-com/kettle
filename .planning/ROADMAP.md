@@ -723,7 +723,14 @@ the `Scala3TypeRef` remodel, per the audit)
      `FunctionMapping.kt:226` and `KotlinToScala3Mapper.kt:163` both gone.
   5. A real before/after test re-run for `kettle-tasty-emitter`, `kettle-mapper`, and every
      downstream-dependent module produces identical pass/fail/skip counts to the pre-change baseline.
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+- [ ] 127-01-PLAN.md — Scala3TastyEmitter.kt: named reason on the module-class `requireNotNull(unit.objectDef)` (INVARIANT-02)
+- [ ] 127-02-PLAN.md — NestedClassRouting.kt: `.mapNotNull` captures `(decl, reason)` once, removing `innerRefusalReason(this, bad)!!` (INVARIANT-03)
+- [ ] 127-03-PLAN.md — VarargOverloadDisambiguation.kt: `.mapNotNull` captures the non-null vararg element name, removing `d.varargElementInternalName!!` (INVARIANT-04)
+- [ ] 127-04-PLAN.md — Scala3TypeMapping.kt: probe the construct/reason nullness premise, merge into one `unrepresentableInfo` with thin delegates, remove the `!!` in FunctionMapping.kt/KotlinToScala3Mapper.kt (INVARIANT-05)
+- [ ] 127-05-PLAN.md — two-worktree before/after gate over the 7-module closure, citation corrections, deferred items, close INVARIANT-02..05
 
 ### Phase 128: Build Hygiene, Semantic Helper & Comment Cleanup
 **Goal**: Consolidate the two duplicated Gradle build-script blocks, add the missing `@CacheableTask`
@@ -798,7 +805,7 @@ ID of its own.
 | 124. Model & Mapper Core Duplication Cleanup | 3/3 | Complete | 2026-11-05 |
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-05 |
 | 126. Callback-Hell Reduction | 5/5 | Complete | 2026-11-06 |
-| 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/TBD | Not started | - |
+| 127. Remaining requireNotNull/!!/require() Invariant Fixes | 0/5 | Planned | - |
 | 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/TBD | Not started | - |
 | 129. RuntimeBackingPass.kt Decomposition | 0/TBD | Not started | - |
 | 130. Milestone Closure — Scope Guard & Validation | 0/TBD | Not started | - |
