@@ -45,11 +45,10 @@ class CoreSurfaceProofTest {
     }
 
     /**
-     * Previously two independently emitted units (`UtilsA$package`, `UtilsB$package`) targeted the same
-     * single `kettle/core/Utils` facade host class. Merging the two multi-file-class parts into one
-     * `KFileDecl` at extraction time means exactly one `Utils$package` unit is now emitted, whose members
-     * all still target the same host; the real `Utils.class` facade itself is still never patched. Asserts
-     * the measured [dev.kettle.emitter.classfile.TastyAttributionPass.Report] explicitly.
+     * The two multi-file-class parts (`UtilsA`, `UtilsB`) merge into one `KFileDecl`, so exactly one
+     * `Utils$package` unit is emitted and all its members target the single `kettle/core/Utils` facade host;
+     * the real `Utils.class` facade itself is never patched. Asserts the measured
+     * [dev.kettle.emitter.classfile.TastyAttributionPass.Report] explicitly.
      */
     @Test
     fun `assembleReporting -- the measured Report for the whole core fixture, the merged multifile facade backed without conflict`(
