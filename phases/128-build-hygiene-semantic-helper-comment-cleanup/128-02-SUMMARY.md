@@ -80,3 +80,10 @@ None - no external service configuration required.
 ---
 *Phase: 128-build-hygiene-semantic-helper-comment-cleanup*
 *Completed: 2026-11-06*
+
+## Self-Check: PASSED
+
+- FOUND: kettle-mapper/src/main/kotlin/dev/kettle/mapper/FunctionMapping.kt
+- FOUND: .planning/phases/128-build-hygiene-semantic-helper-comment-cleanup/128-02-SUMMARY.md
+- FOUND: commit 15929fa1 (refactor(128-02))
+- FOUND: commit 80ec106e (docs(128-02): complete plan summary)
