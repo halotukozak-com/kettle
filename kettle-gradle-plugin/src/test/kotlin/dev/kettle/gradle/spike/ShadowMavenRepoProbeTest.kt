@@ -225,12 +225,12 @@ class ShadowMavenRepoProbeTest {
         LocalMavenRepoFixture.publishJar(repoRoot = shadowRepo, artifact = "foo", version = "1.0", jar = shadowJar)
 
         val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        // ONE isolation root, ONE coursier cache directory, used across BOTH phases below -- otherwise
+        // ONE isolation root, ONE coursier cache directory, used across BOTH runs below -- otherwise
         // "warm" is a claim, not a measurement.
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
         val warmCache = isolation.resolve("csr")
 
-        // --- Phase 1 (cold, original only -- the "shadow" resolver entry is OMITTED). ---
+        // --- Cold run (original only -- the "shadow" resolver entry is OMITTED). ---
         SbtScratchProject.writeShadowRepoProbe(
             projectDir = projectDir,
             originalRepo = originalRepo,
@@ -238,27 +238,27 @@ class ShadowMavenRepoProbeTest {
             coursierCache = warmCache,
             scalaVersion = scalaVersion,
         )
-        val phase1Result = ExternalLauncher.runSbt(
+        val coldRunResult = ExternalLauncher.runSbt(
             projectDir,
             isolation,
             ["export Compile / externalDependencyClasspath"],
         )
-        phase1Result.requireSuccess("warm-cache phase 1")
+        coldRunResult.requireSuccess("warm-cache cold run")
 
-        val csrEntriesAfterPhase1 = Files.list(warmCache).use { it.toList() }
+        val csrEntriesAfterColdRun = Files.list(warmCache).use { it.toList() }
         assertTrue(
-            csrEntriesAfterPhase1.isNotEmpty(),
-            "the coursier cache dir $warmCache is empty after phase 1 -- the warm-up never genuinely populated it",
+            csrEntriesAfterColdRun.isNotEmpty(),
+            "the coursier cache dir $warmCache is empty after the cold run -- the warm-up never genuinely populated it",
         )
 
-        val hashBefore = LocalMavenRepoFixture.sha256(resolvedFooJar(phase1Result.output))
+        val hashBefore = LocalMavenRepoFixture.sha256(resolvedFooJar(coldRunResult.output))
         assertEquals(
             originalSha256,
             hashBefore,
-            "phase 1 (original-only) did not resolve the original jar -- the warm-up itself did not genuinely cache it",
+            "the cold run (original-only) did not resolve the original jar -- the warm-up itself did not genuinely cache it",
         )
 
-        // --- Phase 2 (warm, shadow prepended) -- SAME projectDir, SAME warmCache, SAME isolation root. ---
+        // --- Warm run (shadow prepended) -- SAME projectDir, SAME warmCache, SAME isolation root. ---
         SbtScratchProject.writeShadowRepoProbe(
             projectDir = projectDir,
             originalRepo = originalRepo,
@@ -266,17 +266,17 @@ class ShadowMavenRepoProbeTest {
             coursierCache = warmCache,
             scalaVersion = scalaVersion,
         )
-        val phase2Result = ExternalLauncher.runSbt(
+        val warmRunResult = ExternalLauncher.runSbt(
             projectDir,
             isolation,
             ["export Compile / externalDependencyClasspath"],
         )
-        phase2Result.requireSuccess("warm-cache phase 2")
+        warmRunResult.requireSuccess("warm-cache warm run")
 
-        val hashAfter = LocalMavenRepoFixture.sha256(resolvedFooJar(phase2Result.output))
+        val hashAfter = LocalMavenRepoFixture.sha256(resolvedFooJar(warmRunResult.output))
         assertTrue(
             hashAfter == originalSha256 || hashAfter == shadowSha256,
-            "phase 2's resolved foo-1.0.jar sha256 ($hashAfter) matches NEITHER source jar",
+            "the warm run's resolved foo-1.0.jar sha256 ($hashAfter) matches NEITHER source jar",
         )
         val outcome = if (hashAfter == shadowSha256) "SHADOW-WON-WARM" else "ORIGINAL-STILL-WINS-WARM"
 
@@ -288,15 +288,15 @@ class ShadowMavenRepoProbeTest {
             appendLine("FC-2.3 outcome: $outcome")
             appendLine()
             appendLine(
-                "coursier cache directory shared across both phases: $warmCache " +
-                    "(${csrEntriesAfterPhase1.size} top-level entries present after phase 1, before phase 2 ran)",
+                "coursier cache directory shared across both runs: $warmCache " +
+                    "(${csrEntriesAfterColdRun.size} top-level entries present after the cold run, before the warm run)",
             )
             appendLine()
-            appendLine("--- phase 1 sbt output ---")
-            appendLine(phase1Result.output)
+            appendLine("--- cold run sbt output ---")
+            appendLine(coldRunResult.output)
             appendLine()
-            appendLine("--- phase 2 ---")
-            appendLine(phase2Result.output)
+            appendLine("--- warm run sbt output ---")
+            appendLine(warmRunResult.output)
         }
         ExternalLauncher.recordEvidence("26-04-fc23-warm-cache.txt", evidence)
     }
