@@ -85,129 +85,19 @@ object RuntimeBackingPass {
                         }
 
                         is RuntimeBackingSpec.ValueClass -> {
-                            // Deliberately AUGMENTS an already-written companion module class rather than
-                            // building one fresh: companionFacadeSpec's own MODULE_FACADE sidecar
-                            // ("...module_facade...") sorts before this one's ("...value_class...") in the
-                            // sorted walk above, so MODULE$ and any ordinary companion members already exist
-                            // on disk by the time this runs.
-                            val module = requireNotNull(spec.moduleInternalName) {
-                                "${spec.rootInternalName}: a ValueClass spec always has a module"
-                            }
-                            val moduleClassFile = rootDir.resolve("$module.class")
-                            if (!Files.exists(moduleClassFile)) {
-                                skippedReasons +=
-                                    "kettle: $module.class not found; value-class " +
-                                    "construction backing skipped"
-                            } else {
-                                when (
-                                    val result = ValueClassRuntimeBacking.apply(
-                                        spec,
-                                        Files.readAllBytes(moduleClassFile),
-                                    )
-                                ) {
-                                    is BackingResult.Backed -> {
-                                        Files.write(moduleClassFile, result.value.moduleBytes)
-                                        backedFiles.add(moduleClassFile)
-                                    }
-
-                                    is BackingResult.Skipped -> {
-                                        skippedReasons += result.reason
-                                    }
-                                }
-                            }
+                            applyValueClass(spec, rootDir, backedFiles, skippedReasons)
                         }
 
                         is RuntimeBackingSpec.ValueClassMemberBridgeRoot -> {
-                            // A value class's own marked member patches its own real root class directly --
-                            // no facade indirection, structurally identical to DIRECT_BOX_BRIDGE above.
-                            when (
-                                val result = ValueClassMemberBridgeRuntimeBacking.apply(
-                                    spec,
-                                    Files.readAllBytes(rootClassFile),
-                                )
-                            ) {
-                                is BackingResult.Backed -> {
-                                    Files.write(rootClassFile, result.value.rootBytes)
-                                    backedFiles.add(rootClassFile)
-                                    skippedReasons += result.value.skipped
-                                }
-
-                                is BackingResult.Skipped -> {
-                                    skippedReasons += result.reason
-                                }
-                            }
+                            applyValueClassMemberBridgeRoot(spec, rootClassFile, backedFiles, skippedReasons)
                         }
 
                         is RuntimeBackingSpec.ValueClassErasureBridge -> {
-                            // An ordinary class's own member calling into a value-class-erased parameter
-                            // patches its own real root class directly -- no facade indirection, structurally
-                            // identical to VALUE_CLASS_MEMBER_BRIDGE above (that one's own sibling, for a
-                            // value class's OWN member instead).
-                            when (
-                                val result = ValueClassErasureBridgeRuntimeBacking.apply(
-                                    spec,
-                                    Files.readAllBytes(rootClassFile),
-                                )
-                            ) {
-                                is BackingResult.Backed -> {
-                                    Files.write(rootClassFile, result.value.rootBytes)
-                                    backedFiles.add(rootClassFile)
-                                    skippedReasons += result.value.skipped
-                                }
-
-                                is BackingResult.Skipped -> {
-                                    skippedReasons += result.reason
-                                }
-                            }
+                            applyValueClassErasureBridge(spec, rootClassFile, backedFiles, skippedReasons)
                         }
 
                         is RuntimeBackingSpec.ModuleFacade -> {
-                            when (
-                                val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-                                    rootDir
-                                        .resolve("$host.class")
-                                        .takeIf(Files::exists)
-                                        ?.let(Files::readAllBytes)
-                                }
-                            ) {
-                                is BackingResult.Backed -> {
-                                    val module = requireNotNull(spec.moduleInternalName) {
-                                        "${spec.rootInternalName}: a ModuleFacade spec always has a module"
-                                    }
-                                    val moduleClassFile = rootDir.resolve("$module.class")
-                                    Files.createDirectories(moduleClassFile.parent)
-                                    Files.write(moduleClassFile, result.value.moduleBytes)
-                                    backedFiles.add(moduleClassFile)
-                                    skippedReasons += result.value.skippedMembers
-
-                                    // The facade class this branch just wrote extends spec.parentInternalName
-                                    // and implements spec.interfaceInternalNames, mirroring the Kotlin
-                                    // `object` it backs (e.g. `None$ : arrow/core/Option`, `Dot$ : Shape2`
-                                    // for a sealed interface). Any of those compiled sealed at JVM 17+
-                                    // carries kotlinc's PermittedSubclasses listing only the real Kotlin
-                                    // subclass names, never this facade, so the facade must be added to each,
-                                    // or the JVM rejects defining the facade with IncompatibleClassChangeError.
-                                    val supertypes =
-                                        listOfNotNull(spec.parentInternalName) + spec.interfaceInternalNames
-                                    for (parent in supertypes.distinct()) {
-                                        val parentClassFile = rootDir.resolve("$parent.class")
-                                        if (Files.exists(parentClassFile)) {
-                                            val patch = ClassFileEditor.addPermittedSubclass(
-                                                Files.readAllBytes(parentClassFile),
-                                                module,
-                                            )
-                                            if (patch is ClassFileEditor.PermittedSubclassPatch.Patched) {
-                                                Files.write(parentClassFile, patch.classBytes)
-                                                backedFiles.add(parentClassFile)
-                                            }
-                                        }
-                                    }
-                                }
-
-                                is BackingResult.Skipped -> {
-                                    skippedReasons += result.reason
-                                }
-                            }
+                            applyModuleFacade(spec, rootDir, backedFiles, skippedReasons)
                         }
                     }
                 }
@@ -455,6 +345,152 @@ object RuntimeBackingPass {
                 else -> {
                     skippedReasons += reason
                 }
+            }
+        }
+    }
+
+    private fun applyValueClass(
+        spec: RuntimeBackingSpec.ValueClass,
+        rootDir: Path,
+        backedFiles: MutableList<Path>,
+        skippedReasons: MutableList<String>,
+    ) {
+        // Deliberately AUGMENTS an already-written companion module class rather than
+        // building one fresh: companionFacadeSpec's own MODULE_FACADE sidecar
+        // ("...module_facade...") sorts before this one's ("...value_class...") in the
+        // sorted walk above, so MODULE$ and any ordinary companion members already exist
+        // on disk by the time this runs.
+        val module = requireNotNull(spec.moduleInternalName) {
+            "${spec.rootInternalName}: a ValueClass spec always has a module"
+        }
+        val moduleClassFile = rootDir.resolve("$module.class")
+        if (!Files.exists(moduleClassFile)) {
+            skippedReasons +=
+                "kettle: $module.class not found; value-class " +
+                "construction backing skipped"
+        } else {
+            when (
+                val result = ValueClassRuntimeBacking.apply(
+                    spec,
+                    Files.readAllBytes(moduleClassFile),
+                )
+            ) {
+                is BackingResult.Backed -> {
+                    Files.write(moduleClassFile, result.value.moduleBytes)
+                    backedFiles.add(moduleClassFile)
+                }
+
+                is BackingResult.Skipped -> {
+                    skippedReasons += result.reason
+                }
+            }
+        }
+    }
+
+    private fun applyValueClassMemberBridgeRoot(
+        spec: RuntimeBackingSpec.ValueClassMemberBridgeRoot,
+        rootClassFile: Path,
+        backedFiles: MutableList<Path>,
+        skippedReasons: MutableList<String>,
+    ) {
+        // A value class's own marked member patches its own real root class directly --
+        // no facade indirection, structurally identical to DIRECT_BOX_BRIDGE above.
+        when (
+            val result = ValueClassMemberBridgeRuntimeBacking.apply(
+                spec,
+                Files.readAllBytes(rootClassFile),
+            )
+        ) {
+            is BackingResult.Backed -> {
+                Files.write(rootClassFile, result.value.rootBytes)
+                backedFiles.add(rootClassFile)
+                skippedReasons += result.value.skipped
+            }
+
+            is BackingResult.Skipped -> {
+                skippedReasons += result.reason
+            }
+        }
+    }
+
+    private fun applyValueClassErasureBridge(
+        spec: RuntimeBackingSpec.ValueClassErasureBridge,
+        rootClassFile: Path,
+        backedFiles: MutableList<Path>,
+        skippedReasons: MutableList<String>,
+    ) {
+        // An ordinary class's own member calling into a value-class-erased parameter
+        // patches its own real root class directly -- no facade indirection, structurally
+        // identical to VALUE_CLASS_MEMBER_BRIDGE above (that one's own sibling, for a
+        // value class's OWN member instead).
+        when (
+            val result = ValueClassErasureBridgeRuntimeBacking.apply(
+                spec,
+                Files.readAllBytes(rootClassFile),
+            )
+        ) {
+            is BackingResult.Backed -> {
+                Files.write(rootClassFile, result.value.rootBytes)
+                backedFiles.add(rootClassFile)
+                skippedReasons += result.value.skipped
+            }
+
+            is BackingResult.Skipped -> {
+                skippedReasons += result.reason
+            }
+        }
+    }
+
+    private fun applyModuleFacade(
+        spec: RuntimeBackingSpec.ModuleFacade,
+        rootDir: Path,
+        backedFiles: MutableList<Path>,
+        skippedReasons: MutableList<String>,
+    ) {
+        when (
+            val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+                rootDir
+                    .resolve("$host.class")
+                    .takeIf(Files::exists)
+                    ?.let(Files::readAllBytes)
+            }
+        ) {
+            is BackingResult.Backed -> {
+                val module = requireNotNull(spec.moduleInternalName) {
+                    "${spec.rootInternalName}: a ModuleFacade spec always has a module"
+                }
+                val moduleClassFile = rootDir.resolve("$module.class")
+                Files.createDirectories(moduleClassFile.parent)
+                Files.write(moduleClassFile, result.value.moduleBytes)
+                backedFiles.add(moduleClassFile)
+                skippedReasons += result.value.skippedMembers
+
+                // The facade class this branch just wrote extends spec.parentInternalName
+                // and implements spec.interfaceInternalNames, mirroring the Kotlin
+                // `object` it backs (e.g. `None$ : arrow/core/Option`, `Dot$ : Shape2`
+                // for a sealed interface). Any of those compiled sealed at JVM 17+
+                // carries kotlinc's PermittedSubclasses listing only the real Kotlin
+                // subclass names, never this facade, so the facade must be added to each,
+                // or the JVM rejects defining the facade with IncompatibleClassChangeError.
+                val supertypes =
+                    listOfNotNull(spec.parentInternalName) + spec.interfaceInternalNames
+                for (parent in supertypes.distinct()) {
+                    val parentClassFile = rootDir.resolve("$parent.class")
+                    if (Files.exists(parentClassFile)) {
+                        val patch = ClassFileEditor.addPermittedSubclass(
+                            Files.readAllBytes(parentClassFile),
+                            module,
+                        )
+                        if (patch is ClassFileEditor.PermittedSubclassPatch.Patched) {
+                            Files.write(parentClassFile, patch.classBytes)
+                            backedFiles.add(parentClassFile)
+                        }
+                    }
+                }
+            }
+
+            is BackingResult.Skipped -> {
+                skippedReasons += result.reason
             }
         }
     }
