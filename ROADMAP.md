@@ -516,7 +516,7 @@ throughout.
 - [x] **Phase 127: Remaining requireNotNull/!!/require() Invariant Fixes** - Close the 4 remaining
   independent modeling-gap `!!`/`requireNotNull` sites via named reasons, captured values, or a merged
   helper.
-- [ ] **Phase 128: Build Hygiene, Semantic Helper & Comment Cleanup** - Consolidate 2 Gradle build-script
+- [x] **Phase 128: Build Hygiene, Semantic Helper & Comment Cleanup** - Consolidate 2 Gradle build-script
   duplications, add a missing `@CacheableTask`, extract the one remaining raw-check-with-comment
   anti-pattern, and trim comment volume/length at 15 cited sites.
 - [ ] **Phase 129: RuntimeBackingPass.kt Decomposition** - Decompose `run()`'s 11 sealed-subtype branches
@@ -777,26 +777,64 @@ phase-sequential execution already guarantees this)
      convention/function), consumed by `kettle-mapper/build.gradle.kts`,
      `kettle-metadata-frontend/build.gradle.kts`, and `kettle-model/build.gradle.kts` instead of 3 verbatim
      copies.
+     *(Corrected 2026-11-06: the block is 10 lines (`tasks.test {` to `}`), measured at
+     `kettle-mapper:27-36`, `kettle-metadata-frontend:34-43`, `kettle-model:25-34` at `PHASE_BASE`; the
+     shared form is a plain `Project` extension function in `KettleGradleHelpers.kt`, the repo's only
+     `buildSrc` idiom for this kind of cross-module duplication.)*
   2. The toolchain-launcher line exists exactly once, consumed the same way by
      `kettle-runtime/build.gradle.kts` and `kettle-coroutines-runtime/build.gradle.kts`.
+     *(Corrected 2026-11-06: the helper is `jdk21Launcher(): Provider<JavaLauncher>`. Its research-stage Open
+     Question 1 — whether `extensions.getByType<JavaToolchainService>()` compiles in `buildSrc` against the
+     pinned Gradle 9.8.2 — closed by measurement: it compiled on the first attempt, no fallback to the
+     Java-class-literal form needed.)*
   3. `buildSrc/src/main/kotlin/DeriveKettleJar.kt`'s custom task class is annotated `@CacheableTask`.
+     *(Corrected 2026-11-06: cacheability proven by a manual `--build-cache` FROM-CACHE run on both the
+     `PHASE_BASE` and `PHASE_HEAD` worktrees, not an automated test — `buildSrc` has no test harness in this
+     repo, an accepted Wave-0 gap. See `128-GATE-EVIDENCE.md`.)*
   4. `FunctionMapping.kt:615`'s `val isUnaryAlias = aliasName.startsWith("unary_")` is replaced by a named
      extension property (e.g. `isUnaryOperatorAliasName`) matching the project's established `is*`-
      extension-property house style, with its preceding explanatory comment removed as redundant.
+     *(Corrected 2026-11-06: the site was `:610`, not `:615`, at `PHASE_BASE` — the original citation had
+     drifted stale. The preceding 14-line comment was compressed to 3 lines rather than removed outright,
+     because it held two facts nothing else in the code states: scalac rejects bare prefix syntax on a
+     paramful `unary_` method [proof: `OperatorOverloadAcceptanceTest`], and an extension-receiver alias
+     keeps its own parameter clause.)*
   5. Comment count and length are measurably reduced at all 15 cited worst-offender sites (e.g.
      `MillClasspathOverrideProbeTest.kt:64,147,153,170`, `Http4kConsumerProofTest.kt:72,204-205,309`) — a
      grep for GSD phase/plan/requirement-ID citation strings and refactor-history phrasing in the touched
      files returns zero matches.
+     *(Corrected 2026-11-06: the grep-to-zero holds at the 15 cited sites plus the 4 disclosed same-file
+     widenings (full POST-FIX/PRE-FIX sweep in `MultiFileClassGroundTruthTest.kt`, full stage relabel in
+     `ShadowMavenRepoProbeTest.kt`, extra Lens-KDoc content in `Http4kConsumerProofTest.kt`, the "today"
+     sentence in `KotlinxDatetimeConsumerProofTest.kt`). A literal whole-file zero is not achievable without
+     renaming evidence-file basenames and `[TAG-NN]` log tags, which are code identifiers pointing at
+     committed archived evidence, not comment prose — see `deferred-items.md`. The broader residual census
+     across all 7 files falls from 77 hits to 51, and `ConsumerJarProofTest.kt` keeps 3 pre-existing
+     "former 3.3.8" measurement-report strings outside the 15 cited sites, a disclosed residual, not a gap.)*
   6. A real before/after test re-run for `buildSrc`, `kettle-mapper`, `kettle-gradle-plugin`, and
      `kettle-testkit` produces identical pass/fail/skip counts to the pre-change baseline (comment/
      build-script-only changes aside from criterion 4's one-site extraction).
+     *(Corrected 2026-11-06: the measured gate set, re-derived fresh from `project(":...")` declarations at
+     gate time, is the 10 modules `kettle-model`, `kettle-metadata-frontend`, `kettle-mapper`,
+     `kettle-tasty-emitter`, `kettle-consumer`, `kettle-runtime`, `kettle-testkit`, `kettle-compiler-plugin`,
+     `kettle-coroutines-runtime`, `kettle-gradle-plugin` plus `buildSrc` — not the 4 originally cited.
+     `buildSrc` has no test source set and is proven instead by criterion 3's FROM-CACHE run and its own
+     compiler-warning count. All 10 real modules got a real `test --rerun`, in two detached worktrees run one
+     after the other (never in parallel), because `~/.kettle/consumer-cache` is shared machine-wide. See
+     `128-GATE-EVIDENCE.md`.)*
 **Plans**: 4 plans
 
 Plans:
-- [ ] 128-01-PLAN.md — buildSrc: `enableJUnit5ClassLevelParallelism()` + `jdk21Launcher()` helpers in KettleGradleHelpers.kt, 5 build scripts rewired, `DeriveKettleJar` marked `@CacheableTask` with a FROM-CACHE proof; authored in a detached worktree (DEDUP-05, DEDUP-06, BUILD-01)
-- [ ] 128-02-PLAN.md — FunctionMapping.kt: `isUnaryAlias` raw check becomes `NonEmptyString.isUnaryOperatorAliasName`, 14-line comment compressed to 3 (HELPER-01)
+- [x] 128-01-PLAN.md — buildSrc: `enableJUnit5ClassLevelParallelism()` + `jdk21Launcher()` helpers in KettleGradleHelpers.kt, 5 build scripts rewired, `DeriveKettleJar` marked `@CacheableTask` with a FROM-CACHE proof; authored in a detached worktree (DEDUP-05, DEDUP-06, BUILD-01). COMPLETE 2026-11-06 (3 tasks, 2 commits `7e525a43`/`50b86392`): `enableJUnit5ClassLevelParallelism()` and `jdk21Launcher()` defined once in `KettleGradleHelpers.kt`, consumed by all 5 affected build scripts; `DeriveKettleJar` is `@CacheableTask`, proven FROM-CACHE-restorable for both `deriveStdlibJar` and `deriveCoroutinesJar` after their own `:clean`. An init-script probe measured every affected module's resolved test/launcher configuration byte-identical before and after. Open Question 1 (research) closed by measurement: `extensions.getByType<JavaToolchainService>()` compiled on the first attempt, no fallback needed. See `128-01-SUMMARY.md`.
+- [x] 128-02-PLAN.md — FunctionMapping.kt: `isUnaryAlias` raw check becomes `NonEmptyString.isUnaryOperatorAliasName`, 14-line comment compressed to 3 (HELPER-01). COMPLETE 2026-11-06 (1 task, 1 commit `15929fa1`): `FunctionMapping.kt` declares `private val NonEmptyString.isUnaryOperatorAliasName: Boolean get() = startsWith("unary_")`; the old local `val isUnaryAlias` (measured at line 610 at `PLAN_BASE`, not the stale `:615` citation) is gone, and its 14-line comment is compressed to the 3 lines that keep only the scalac-rejection fact and the extension-receiver exception. kettle-mapper's full suite (445 cases) is byte-identical before/after. See `128-02-SUMMARY.md`.
 - [x] 128-03-PLAN.md — 15 COMMENT-01 sites across 7 test files, plus disclosed same-file widenings; site 7 field rename and the shadow-probe cold/warm relabel in their own commit (COMMENT-01)
-- [ ] 128-04-PLAN.md — two-worktree before/after gate over the corrected 10-module-plus-buildSrc closure, FROM-CACHE proof on both trees, citation corrections, deferred items, close all 5 requirements
+- [x] 128-04-PLAN.md — two-worktree before/after gate over the corrected 10-module-plus-buildSrc closure, FROM-CACHE proof on both trees, citation corrections, deferred items, close all 5 requirements. COMPLETE 2026-11-06 (2 tasks, 2 commits `3f62030d`/pending): re-derived the 10-module-plus-buildSrc downstream closure fresh from `project(":...")` declarations (matched the plan's own corrected set exactly, not the ROADMAP's original 4-module citation); two-detached-worktree before/after proof (`PHASE_BASE` `e3552b03` vs `PHASE_HEAD` `fd6deed2`) across all 10 — byte-identical per-testcase on every module, including `kettle-gradle-plugin`'s 22 pre-existing `DerivedJarCache.Companion` failures and `kettle-runtime`'s 4 pre-existing `DoubleResumeWithTest` failures, both reproducing identically on `PHASE_BASE` itself; derived-jar entry names and CRCs byte-identical on both trees; BUILD-01's FROM-CACHE proof holds on HEAD and is absent on BASE; warnings not increased (`kettle-mapper` 0/0, buildSrc 0/0). Scope guard = exactly the phase's own 15 files across 6 refactor commits; comment-hygiene guard = 0. See `128-GATE-EVIDENCE.md`, `deferred-items.md`, `128-04-SUMMARY.md`.
+
+**CLOSED 2026-11-06** — all 4/4 plans complete. Success Criteria 1-6 each carry a dated correction above,
+evidenced by `128-GATE-EVIDENCE.md` (10/10 modules byte-identical per-testcase before/after, BUILD-01's
+FROM-CACHE proof on HEAD and its absence on BASE, derived-jar names/CRCs byte-identical). DEDUP-05, DEDUP-06,
+BUILD-01, HELPER-01 and COMMENT-01 all `[x]` Complete in `REQUIREMENTS.md`. Out-of-scope citation residuals,
+a GSD tooling script bug, and a gate-evidence sequencing hazard recorded in `deferred-items.md`, not fixed.
 
 ### Phase 129: RuntimeBackingPass.kt Decomposition
 **Goal**: `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` function is decomposed into
@@ -843,6 +881,6 @@ ID of its own.
 | 125. Scala3TypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-05 |
 | 126. Callback-Hell Reduction | 5/5 | Complete | 2026-11-06 |
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 5/5 | Complete | 2026-11-06 |
-| 128. Build Hygiene, Semantic Helper & Comment Cleanup | 0/4 | Planned | - |
+| 128. Build Hygiene, Semantic Helper & Comment Cleanup | 4/4 | Complete | 2026-11-06 |
 | 129. RuntimeBackingPass.kt Decomposition | 0/TBD | Not started | - |
 | 130. Milestone Closure — Scope Guard & Validation | 0/TBD | Not started | - |
