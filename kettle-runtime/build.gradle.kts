@@ -1,6 +1,5 @@
 import org.gradle.api.tasks.scala.ScalaCompile
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.process.CommandLineArgumentProvider
 
 plugins {
@@ -65,7 +64,7 @@ val deriveStdlibJar = tasks.register("deriveStdlibJar", DeriveKettleJar::class) 
             cp.filter { it.name.startsWith("kotlin-stdlib-") && "-jdk" !in it.name }
         },
     )
-    launcher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
+    launcher.set(jdk21Launcher())
     derivedJar.set(layout.buildDirectory.file("kettle-derived/kotlin-stdlib-derived.jar"))
     report.set(layout.buildDirectory.file("kettle-derived/derivation-report.txt"))
 }
