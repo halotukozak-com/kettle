@@ -8,7 +8,50 @@ milestone_name: v2.11 Idiomatic-Kotlin & Readability Refactor II -- started 2026
   repo-wide, minimize comment count+length, reduce callback hell, mechanism+Name-redeclaration dedup,
   requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep. Full scope: PROJECT.md's
   "Current Milestone: v2.11" section and memory project_kettle_v2_11_refactor_workflow_decision.
-status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 126 (Callback-Hell Reduction) FULLY CLOSED
+status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 127 (Remaining requireNotNull/!!/require()
+  Invariant Fixes) FULLY CLOSED 2026-11-06 -- all 5/5 plans complete, INVARIANT-02..05 all Complete. 4
+  atomic refactor commits, one per cited site, each independently zero-behavior-change-verified by its own
+  plan before this closing gate ran: `f03bc949` (127-01, INVARIANT-02, `Scala3TastyEmitter.kt`'s bare
+  `requireNotNull(unit.objectDef)` given a named reason stating the moduleClassPath-implies-objectDef
+  invariant), `d962b53c` (127-02, INVARIANT-03, `NestedClassRouting.kt`'s `emittableNestedDecls()` now
+  captures `innerRefusalReason` exactly once per inner decl via `.mapNotNull`, removing the file's sole
+  `!!`), `72b03cd8` (127-03, INVARIANT-04, `VarargOverloadDisambiguation.kt`'s `targetNames` captures the
+  vararg element name once via `mapNotNull`, removing the file's sole `!!`; the `!!` was measured at
+  `PHASE_BASE` line 110, not the stale `:109` citation), `7d1f5e81` (127-04, INVARIANT-05,
+  `Scala3TypeMapping.kt`'s `unrepresentableReason`/`unrepresentableConstruct` merged into one
+  `unrepresentableInfo` `DeepRecursiveFunction` returning `UnrepresentableInfo(construct, reason)?`,
+  removing both old bare `!!` sites in `FunctionMapping.kt`/`KotlinToScala3Mapper.kt`; Path A taken
+  (non-null-by-construction `construct`) after a dedicated probe on unmodified code found zero
+  construct/reason nullness disagreement across 9 shapes plus the full `kettle-mapper` suite, closing Phase
+  127 research's Open Question 1 with measurement; the dead `fallbackConstruct` parameter/argument/comment
+  removed; the two old function names kept as one-line delegates so none of the ~30 existing test call
+  sites needed to change). Plan 05's closing two-detached-worktree before/after gate (`PHASE_BASE`
+  `0bf9e992` vs `PHASE_HEAD` `896d16c3`) proved zero behavior change across the 7-module downstream closure
+  (`kettle-mapper`, `kettle-tasty-emitter` touched, plus `kettle-consumer`, `kettle-testkit`,
+  `kettle-compiler-plugin`, `kettle-coroutines-runtime`, `kettle-gradle-plugin` re-derived fresh from
+  `project(\":...\")` declarations at gate time, matching the roadmap's original expectation exactly): every
+  module's `classname#name PASS/FAIL/SKIP` lines are byte-identical between the two trees (445/445, 740/740,
+  44/44, 371/371, 666/666, 15/15, 71/71), including `kettle-gradle-plugin`'s 22 `FAILED` testcases, which
+  reproduce identically on `PHASE_BASE` itself -- the same pre-existing `DerivedJarCache.Companion` mismatch
+  Phase 126 found, unrelated to this phase. Warnings not increased on either touched module (`kettle-mapper`
+  6/6, `kettle-tasty-emitter` 70/70, both equal). Scope guard resolved to exactly the phase's own 7 declared
+  files across 4 refactor commits; comment-hygiene guard = 0. A zsh shell hazard (bare `$var:literal`
+  parameter expansion triggers zsh's history-style `:t` modifier, and unquoted `for m in $MODS` does not
+  word-split under zsh's defaults) broke the gate's own first test-run attempt; worked around by running an
+  explicit `bash <script>` instead of relying on the Bash tool's zsh-interpreted inline loops, and disclosed
+  in `127-GATE-EVIDENCE.md` as a tooling hazard rather than a phase finding. `REQUIREMENTS.md`:
+  `INVARIANT-02`..`INVARIANT-05` all ticked `[x]` Complete; INVARIANT-04's stale line citation corrected from
+  `:109` to `:110 (at PHASE_BASE)`. `ROADMAP.md`: Phase 127 ticked complete, Progress row `5/5 | Complete`,
+  criteria 1/3/4/5 each carry a correction note. `deferred-items.md` written (new): (a)
+  `EmittedDependency.kt:42`'s own bare `!!`, the same moduleClassPath-implies-objectDef shape INVARIANT-02
+  fixed in production, left untouched in test-support code since INVARIANT-02 cites only the production
+  site; (b) the ~30 existing test call sites of the two old delegate function names, a deliberate scope
+  decision, not a leftover; (c) 127-04's probe closing Open Question 1, recorded as a closed question. `git
+  status --short` = 2 (only untracked `.metals/`/`.openidea/` IDE scratch), unchanged from the pre-gate
+  baseline -- no foreign-dirty footprint. NEXT STEP: `/gsd:plan-phase 128` (Build Hygiene, Semantic Helper &
+  Comment Cleanup). See `127-GATE-EVIDENCE.md`, `deferred-items.md`, `127-05-SUMMARY.md`.
+
+  Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 126 (Callback-Hell Reduction) FULLY CLOSED
   2026-11-06 -- all 5/5 plans complete, CALLBACK-01..05 all Complete. 4 atomic refactor commits, one per
   cited site, each independently zero-behavior-change-verified by its own plan before this closing gate ran:
   `c2c50694` (126-01, `ClassFileFacts.kt`: `readAll` flattened onto a shared `classFilesUnder` helper,
