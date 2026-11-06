@@ -2,6 +2,7 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Nested
@@ -18,9 +19,9 @@ import javax.inject.Inject
  * Derives TASTY for a WHOLE real jar through the unmodified `dev.kettle.consumer.ConsumerMain`
  * (`ConsumerMain <plainJar> <outJar> [<classpathRoot> ...]`) -- shared by `kettle-runtime`'s own
  * `deriveStdlibJar` (the real `kotlin-stdlib` jar) and `kettle-coroutines-runtime`'s own
- * `deriveCoroutinesJar` (the real `kotlinx-coroutines-core-jvm` jar). Was a byte-for-byte duplicate task
- * type in both modules' own `build.gradle.kts` before this extraction.
+ * `deriveCoroutinesJar` (the real `kotlinx-coroutines-core-jvm` jar).
  */
+@CacheableTask
 abstract class DeriveKettleJar
     @Inject
     constructor(private val exec: ExecOperations) : DefaultTask() {
