@@ -123,12 +123,11 @@ off-limits for later phases in this milestone.
 
 ### Decomposition (DECOMP)
 
-- [x] **DECOMP-01**: `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` function
-  (12 sealed-subtype branches -- corrected 2026-11-06 from 11 --, each needing extraction into its own
-  private function) — lives inside `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/`.
-  Unblocked 2026-11-05: the directory's concurrent-session ASM-wrapper migration (the blocker that
-  deferred this to v2) is now finished and committed (`9f3fe0e7`, `e3b6322f`, `c97b1f8d`, `40e4207a`).
-  Re-measure line/branch counts fresh at kickoff — they may have shifted during the migration.
+- [x] **DECOMP-01**: `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` function (12 sealed-subtype branches -- corrected 2026-11-06 from 11 --, each needing extraction into its own private function) — lives inside
+  `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/`. Unblocked 2026-11-05: the directory's
+  concurrent-session ASM-wrapper migration (the blocker that deferred this to v2) is now finished and
+  committed (`9f3fe0e7`, `e3b6322f`, `c97b1f8d`, `40e4207a`). Re-measure line/branch counts fresh at kickoff
+  — they may have shifted during the migration.
 
 ## v2 Requirements (Blocked / Deferred)
 
