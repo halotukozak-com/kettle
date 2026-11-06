@@ -61,7 +61,7 @@ class MillClasspathOverrideProbeTest {
                     "mill-dist-${MillScratchProject.MILL_1X_CANDIDATE}-mill.sh) could not be downloaded from " +
                     "Maven Central -- bootstrap offline-blocked."
                 reason = "1.x bootstrap offline-blocked; measured on installed 0.12.5 instead. " +
-                    "0.12->1.x authoring delta transcribed below so Phase 28 inherits the cost."
+                    "0.12->1.x authoring delta transcribed below."
             } else {
                 System.setProperty(ExternalLauncher.MILL_LAUNCHER_PROPERTY, bootstrapLauncher.toString())
                 reason = "STACK/ARCHITECTURE are 1.x-shaped, 1.x is the supported line, and the " +
@@ -144,13 +144,13 @@ class MillClasspathOverrideProbeTest {
             val shutdownResult = ExternalLauncher.runMill(projectDir, isolation, ["shutdown"], extraFlags)
 
             val deferredQuestion =
-                "DEFERRED TO PHASE 28: Does a forked os.proc/Jvm.callProcess invocation of ConsumerMain from a Mill\n" +
+                "OPEN QUESTION: Does a forked os.proc/Jvm.callProcess invocation of ConsumerMain from a Mill\n" +
                     "task keep ASM/kotlin-metadata-jvm out of the Mill daemon's classloader, given a conflicting version\n" +
                     "present as another module's mvnDeps?"
 
             val deltaSection = if (chosenLine == MillScratchProject.MILL_0_12_INSTALLED) {
                 """
-                    0.12 -> 1.x AUTHORING DELTA (26-RESEARCH § "Pattern 4" delta table -- Phase 28 inherits this cost):
+                    0.12 -> 1.x AUTHORING DELTA:
                     | Concern                    | Mill 0.12.5                         | Mill 1.x                          |
                     | dependency literal         | ivy"g:a:v" / ivyDeps                | mvn"g:a:v" / mvnDeps              |
                     | classpath collection type  | Agg[PathRef] (T[Agg[PathRef]])      | Seq[PathRef]                      |
@@ -167,7 +167,7 @@ class MillClasspathOverrideProbeTest {
             val evidence = buildString {
                 appendLine("installed mill launcher = $installedMillVersionLine")
                 appendLine("no-daemon flag used = $noDaemonFlag")
-                appendLine("MILL LINE FOR PHASE 28 = $chosenLine")
+                appendLine("CHOSEN MILL LINE = $chosenLine")
                 appendLine("reason = $reason")
                 appendLine("runClasspath override = WORKS")
                 appendLine("PathRef dest segment observed = $destSegment")

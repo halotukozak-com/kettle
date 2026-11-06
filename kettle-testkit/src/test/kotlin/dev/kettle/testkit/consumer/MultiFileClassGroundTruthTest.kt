@@ -92,8 +92,7 @@ private fun factsOf(entry: Pair<String, ByteArray>): ClassFacts {
  * and `MetadataVersionGroundTruthTest`'s own style).
  *
  * All four methods are GREEN by design -- this is a measurement test, not a RED-by-design regression guard.
- * Method 4's assertions are explicitly named `PRE-FIX PINNED` because they pin the pre-fix behaviour so the
- * eventual fix is provable by diff, not because anything here is expected to fail.
+ * Method 4's `PINNED` assertions pin the merged `KFileDecl` grouping.
  */
 class MultiFileClassGroundTruthTest {
     /** The resolved kotlinx-datetime-jvm file list (`kotlinxDatetimeProbe`): the real
@@ -346,10 +345,9 @@ class MultiFileClassGroundTruthTest {
     }
 
     /**
-     * Drives the REAL production `MetadataModuleExtractor` -- the fixed `KFileDecl` grouping (groups
-     * `MultiFileClassPart` entries by `facadeClassName` instead of ASM `SourceFile`), against both the
-     * real jar and the `Utils` fixture. `POST-FIX PINNED` names below pin the FIXED behaviour; this test
-     * originally pinned the pre-fix (buggy) shape, inverted here once the fix landed.
+     * Drives the REAL production `MetadataModuleExtractor` -- its `KFileDecl` grouping (groups
+     * `MultiFileClassPart` entries by `facadeClassName`, not ASM `SourceFile`) -- against both the real jar
+     * and the `Utils` fixture.
      */
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -409,10 +407,10 @@ class MultiFileClassGroundTruthTest {
 
         val content = buildString {
             appendLine(
-                "# Method 4 -- POST-fix KFileDecl grouping, measured against the REAL production MetadataModuleExtractor",
+                "# Method 4 -- KFileDecl grouping, measured against the REAL production MetadataModuleExtractor",
             )
             appendLine(
-                "POST-FIX PINNED (inverted from this test's original PRE-FIX PINNED shape once the fix landed)",
+                "PINNED: merged multi-file-class KFileDecl grouping",
             )
             appendLine()
             appendLine(renderFiles("REAL kotlinx-datetime-jvm:0.8.0", real))
@@ -420,20 +418,19 @@ class MultiFileClassGroundTruthTest {
         }
         MultiFileEvidence.record("33-04-postfix-grouping", content)
 
-        // POST-FIX: UtilsA.kt/UtilsB.kt no longer exist as separate KFileDecls -- MetadataModuleExtractor's
-        // MultiFileClassPart branch now groups by facadeClassName ("kettle/core/Utils" -> "Utils.kt"), so
-        // both parts merge into ONE KFileDecl named "Utils.kt" (see MetadataModuleExtractor.kt's `groupKey`).
+        // UtilsA.kt/UtilsB.kt merge into ONE KFileDecl named "Utils.kt": MetadataModuleExtractor's
+        // MultiFileClassPart branch groups by facadeClassName ("kettle/core/Utils" -> "Utils.kt", see `groupKey`).
         assertTrue(
             fixture.module.files.none {
                 it.fileName == NES("UtilsA.kt") ||
                     it.fileName == NES("UtilsB.kt")
             },
-            "POST-FIX: expected NO separate UtilsA.kt/UtilsB.kt KFileDecls after the merge, found: " +
+            "expected NO separate UtilsA.kt/UtilsB.kt KFileDecls after the merge, found: " +
                 fixture.module.files.map { it.fileName },
         )
         val mergedUtils = fixture.module.files.singleOrNull { it.fileName == NES("Utils.kt") }
             ?: error(
-                "POST-FIX: expected ONE merged Utils.kt KFileDecl, found: ${
+                "expected ONE merged Utils.kt KFileDecl, found: ${
                     fixture.module.files.map {
                         it.fileName
                     }
@@ -442,21 +439,20 @@ class MultiFileClassGroundTruthTest {
         assertEquals(
             NES("kettle/core/Utils"),
             mergedUtils.jvmFacadeInternalName,
-            "POST-FIX: merged Utils.kt's jvmFacadeInternalName",
+            "merged Utils.kt's jvmFacadeInternalName",
         )
 
-        // POST-FIX: every real multi-file-class facade (LocalDateTimeKt, DayOfWeekKt, MonthKt, LocalTimeKt,
-        // TimeZoneKt, etc.) now merges its parts into ONE KFileDecl, so grouping the FINAL KFileDecls by
-        // jvmFacadeInternalName should find NO group with >=2 members left (LocalDate's own coincidental
-        // SourceFile-sharing merge was already one KFileDecl before this fix touched anything -- see
-        // MetadataModuleExtractor.kt's untouched ordinary-FileFacade branch, keyed by (package, fileName)).
+        // Every real multi-file-class facade (LocalDateTimeKt, DayOfWeekKt, MonthKt, LocalTimeKt, TimeZoneKt,
+        // etc.) merges its parts into ONE KFileDecl, so no jvmFacadeInternalName group has >=2 members.
+        // LocalDate's parts share one SourceFile and are one KFileDecl via the ordinary FileFacade branch,
+        // keyed by (package, fileName).
         val realSplitGroups = real.module.files
             .filter { it.jvmFacadeInternalName != null }
             .groupBy { it.jvmFacadeInternalName }
             .filterValues { it.size >= 2 }
         assertTrue(
             realSplitGroups.isEmpty(),
-            "POST-FIX: expected NO split groups left in the real jar's grouping, found: " +
+            "expected NO split groups left in the real jar's grouping, found: " +
                 realSplitGroups.mapValues { (_, files) -> files.map { it.fileName } },
         )
     }
