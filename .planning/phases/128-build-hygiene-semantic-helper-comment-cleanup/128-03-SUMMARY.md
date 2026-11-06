@@ -194,3 +194,7 @@ All 3 of this plan's commits are in place; 7 declared files match the plan's `fi
 ---
 *Phase: 128-build-hygiene-semantic-helper-comment-cleanup*
 *Completed: 2026-11-06*
+
+## Self-Check: PASSED
+
+All 7 declared files plus this SUMMARY.md exist on disk; all 5 commits (`591399fa`, `98cda308`, `76ddde42`, `024702ad`, `e9f7157e`) are present in `git log`. No missing items.
