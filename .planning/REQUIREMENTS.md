@@ -39,10 +39,11 @@ off-limits for later phases in this milestone.
   files (not 23/14); 14 sites / 11 files plus `InMemoryClassLoader.kt` routed through kettle-util's
   `urlClassLoaderOf`; 6 sites / 3 files in the concurrent ASM-migration zone deferred (see
   phases/123-test-fixture-production-duplication-cleanup/deferred-items.md).
-- [ ] **DEDUP-05**: The JUnit5-class-level-parallelism Gradle probe block, duplicated verbatim in
-  `kettle-mapper/build.gradle.kts:28-35`, `kettle-metadata-frontend/build.gradle.kts:35-42`, and
-  `kettle-model/build.gradle.kts:26-33`, consolidated into one shared `buildSrc` convention/function.
-- [ ] **DEDUP-06**: The toolchain-launcher line duplicated in `kettle-runtime/build.gradle.kts:68` and
+- [x] **DEDUP-05**: The JUnit5-class-level-parallelism Gradle probe block, duplicated verbatim in
+  `kettle-mapper/build.gradle.kts:27-36`, `kettle-metadata-frontend/build.gradle.kts:34-43`, and
+  `kettle-model/build.gradle.kts:25-34` (10-line block, at PHASE_BASE), consolidated into one shared `buildSrc`
+  convention/function.
+- [x] **DEDUP-06**: The toolchain-launcher line duplicated in `kettle-runtime/build.gradle.kts:68` and
   `kettle-coroutines-runtime/build.gradle.kts:85` consolidated the same way.
 - [x] **DEDUP-07**: `ModuleMapping.kt`'s 6 sites (`:104,132,186,335,358,382`) that re-derive
   `"$pkg.${facade.simpleName}.$x"` instead of reusing the already-available `facade.fullName` rewritten to
@@ -54,7 +55,7 @@ off-limits for later phases in this milestone.
 
 ### Comment hygiene (COMMENT)
 
-- [ ] **COMMENT-01**: Comment count and length reduced at the 15 cited worst-offender sites — GSD
+- [x] **COMMENT-01**: Comment count and length reduced at the 15 cited worst-offender sites — GSD
   phase/plan-citation strings baked into `kettle-gradle-plugin`'s spike tests (e.g.
   `MillClasspathOverrideProbeTest.kt:64,147,153,170`) and verbose prose in `kettle-testkit`'s consumer-proof
   tests (e.g. `Http4kConsumerProofTest.kt:72,204-205,309`) — per `kettle-code-comment-hygiene`: keep only the
@@ -107,7 +108,7 @@ off-limits for later phases in this milestone.
 
 ### Semantic-helper-over-raw-check sweep (HELPER)
 
-- [ ] **HELPER-01**: `FunctionMapping.kt:615`'s `val isUnaryAlias = aliasName.startsWith("unary_")` (preceded
+- [x] **HELPER-01**: `FunctionMapping.kt:610 (at PHASE_BASE)`'s `val isUnaryAlias = aliasName.startsWith("unary_")` (preceded
   by an explanatory comment on Scala 3's prefix-unary convention) extracted into a named extension property
   (e.g. `isUnaryOperatorAliasName`) matching the project's established `is*`-extension-property house style
   (`AsmAccessFlags.kt`'s `MethodNode.isStatic`, `Scala3Tree.kt`'s `NonEmptyString.isConstructor`). Confirmed
@@ -116,7 +117,7 @@ off-limits for later phases in this milestone.
 
 ### Build hygiene (BUILD)
 
-- [ ] **BUILD-01**: `buildSrc/src/main/kotlin/DeriveKettleJar.kt`'s custom task annotated `@CacheableTask`
+- [x] **BUILD-01**: `buildSrc/src/main/kotlin/DeriveKettleJar.kt`'s custom task annotated `@CacheableTask`
   (missing gap found during the v2.11 test-speed follow-up research; the task otherwise already qualifies
   for build-cache reuse).
 
@@ -159,11 +160,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DEDUP-02 | 123 | Complete |
 | DEDUP-03 | 124 | Complete |
 | DEDUP-04 | 123 | Complete |
-| DEDUP-05 | 128 | Pending |
-| DEDUP-06 | 128 | Pending |
+| DEDUP-05 | 128 | Complete |
+| DEDUP-06 | 128 | Complete |
 | DEDUP-07 | 124 | Complete |
 | DEDUP-08 | 124 | Complete |
-| COMMENT-01 | 128 | Pending |
+| COMMENT-01 | 128 | Complete |
 | CALLBACK-01 | 126 | Complete |
 | CALLBACK-02 | 126 | Complete |
 | CALLBACK-03 | 126 | Complete |
@@ -174,8 +175,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INVARIANT-03 | 127 | Complete |
 | INVARIANT-04 | 127 | Complete |
 | INVARIANT-05 | 127 | Complete |
-| HELPER-01 | 128 | Pending |
-| BUILD-01 | 128 | Pending |
+| HELPER-01 | 128 | Complete |
+| BUILD-01 | 128 | Complete |
 | DECOMP-01 | 129 | Pending |
 
 **Coverage:**

@@ -8,7 +8,63 @@ milestone_name: v2.11 Idiomatic-Kotlin & Readability Refactor II -- started 2026
   repo-wide, minimize comment count+length, reduce callback hell, mechanism+Name-redeclaration dedup,
   requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep. Full scope: PROJECT.md's
   "Current Milestone: v2.11" section and memory project_kettle_v2_11_refactor_workflow_decision.
-status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 127 (Remaining requireNotNull/!!/require()
+status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 128 (Build Hygiene, Semantic Helper & Comment
+  Cleanup) FULLY CLOSED 2026-11-06 -- all 4/4 plans complete, DEDUP-05, DEDUP-06, BUILD-01, HELPER-01 and
+  COMMENT-01 all Complete. 6 atomic refactor commits, authored across 3 wave-1 plans then gated by a 4th
+  closing plan: `7e525a43`/`50b86392` (128-01, DEDUP-05/DEDUP-06/BUILD-01, `enableJUnit5ClassLevelParallelism()`
+  and `jdk21Launcher()` added to `KettleGradleHelpers.kt` and consumed by `kettle-mapper`/
+  `kettle-metadata-frontend`/`kettle-model`/`kettle-runtime`/`kettle-coroutines-runtime`'s `build.gradle.kts`
+  files, replacing 3 verbatim JUnit5-parallelism blocks and 2 verbatim launcher lines; `DeriveKettleJar`
+  annotated `@CacheableTask`; research's Open Question 1, whether `extensions.getByType<JavaToolchainService>()`
+  compiles in `buildSrc` against the pinned Gradle 9.8.2, closed by measurement -- it compiled on the first
+  attempt, no fallback needed), `15929fa1` (128-02, HELPER-01, `FunctionMapping.kt`'s raw
+  `val isUnaryAlias = aliasName.startsWith(\"unary_\")` -- measured at line 610 at `PHASE_BASE`, not the stale
+  `:615` citation -- replaced by a named `NonEmptyString.isUnaryOperatorAliasName` extension property, its
+  14-line explanatory comment compressed to 3 lines that keep only the two facts nothing else states: scalac's
+  bare-prefix rejection on a paramful `unary_` method, and an extension-receiver alias's own parameter clause),
+  `591399fa`/`98cda308`/`76ddde42` (128-03, COMMENT-01, all 15 cited worst-offender sites across 7 test files
+  in `kettle-gradle-plugin` and `kettle-testkit` stripped of GSD-phase citations and refactor-history
+  narration, plus 4 disclosed same-file widenings -- the full POST-FIX/PRE-FIX sweep in
+  `MultiFileClassGroundTruthTest.kt`, the full cold/warm stage relabel in `ShadowMavenRepoProbeTest.kt` [also
+  renaming its `phase1`/`phase2` locals and the Http4k field `previouslyEnclosingBoundRefused` ->
+  `enclosingBoundLensTypes`], the full Lens-rung KDoc restatement in `Http4kConsumerProofTest.kt`, and the
+  \"today\" sentence fix in `KotlinxDatetimeConsumerProofTest.kt`). Plan 04's closing two-detached-worktree
+  before/after gate (`PHASE_BASE` `e3552b03` vs `PHASE_HEAD` `fd6deed2`) first re-derived the downstream module
+  closure fresh from `project(\":...\")` declarations rather than trusting the ROADMAP's original 4-module
+  citation, correctly landing on the same 10-module-plus-buildSrc set the plan itself had already corrected to
+  (`kettle-model`, `kettle-metadata-frontend`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-consumer`,
+  `kettle-runtime`, `kettle-testkit`, `kettle-compiler-plugin`, `kettle-coroutines-runtime`,
+  `kettle-gradle-plugin`): every module's `classname#name PASS/FAIL/SKIP` lines are byte-identical between the
+  two trees (169/169, 152/152, 445/445, 740/740, 44/44, 35/35, 371/371, 666/666, 15/15, 71/71), including
+  `kettle-gradle-plugin`'s 22 pre-existing `DerivedJarCache.Companion` failures (same root cause Phases 126/127
+  found) and a newly-named `kettle-runtime` cluster of 4 pre-existing `DoubleResumeWithTest` failures, both
+  reproducing identically on `PHASE_BASE` itself -- neither is a regression. BUILD-01's own cache-hit proof was
+  re-run on both trees as gate evidence (not just trusted from 128-01's self-report): both `deriveStdlibJar` and
+  `deriveCoroutinesJar` restore `FROM-CACHE` on `PHASE_HEAD` after their own `:clean`, and do not on
+  `PHASE_BASE`; both derived jars' entry-name lists and per-entry CRC32s are byte-identical across the trees.
+  Warnings not increased (`kettle-mapper` 0/0, buildSrc 0/0). Scope guard resolved to exactly the phase's own 15
+  declared files across the 6 refactor commits; comment-hygiene guard (GSD/phase-ID citation grep over the
+  phase diff) = 0. `REQUIREMENTS.md`: `DEDUP-05`, `DEDUP-06`, `BUILD-01`, `HELPER-01`, `COMMENT-01` all ticked
+  `[x]` Complete; `HELPER-01`'s stale `:615` citation corrected to `:610 (at PHASE_BASE)`, `DEDUP-05`'s stale
+  `:28-35`/`:35-42`/`:26-33` citations corrected to `:27-36`/`:34-43`/`:25-34`. `ROADMAP.md`: Phase 128 ticked
+  complete, Progress row `4/4 | Complete`, all 6 success criteria carry a dated correction note (the
+  re-derived 10-module-plus-buildSrc gate set, the stale `:615`/`:28-35` etc. citations, the Open Question 1
+  closure, the disclosed widenings). `128-01` and `128-02`'s own ROADMAP `Plans:` lines, which neither wave-1
+  plan had ticked, were backfilled with full completion detail matching `128-03`'s own already-ticked line.
+  `deferred-items.md` written (new): (a) citation residuals in the 7 COMMENT-01 files outside the 15 cited
+  sites -- evidence-file basenames, `[TAG-NN]` log tags, requirement IDs inside KDoc/assertion messages,
+  evidence-path pointers, and `ConsumerJarProofTest.kt`'s 3 pre-existing \"former 3.3.8\" strings, all
+  deliberate, disclosed residuals; (b) the `kotlin-no-indirection-wrappers` cross-reference, confirmed to be a
+  resolving global skill, not a gap; (c) Open Questions 1-3, all closed; (d) a GSD-tooling bug in the plan's own
+  reference `skeleton_diff.py` (backtick-quoted test names with a possessive apostrophe misparsed as a
+  char-literal start), patched in 128-03's own scratchpad copy only; (e) a gate-evidence sequencing hazard in
+  128-04's own step ordering (the BUILD-01 cache/warnings clean steps destroy the very test XML the
+  per-module comparison step needs for 3 modules), recovered by re-running `:test` for those modules before
+  extraction. `git status --short` = 2 (only untracked `.metals/`/`.openidea/` IDE scratch), unchanged from the
+  pre-gate baseline -- no foreign-dirty footprint. NEXT STEP: `/gsd:plan-phase 129` (RuntimeBackingPass.kt
+  Decomposition). See `128-GATE-EVIDENCE.md`, `deferred-items.md`, `128-04-SUMMARY.md`.
+
+  Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 127 (Remaining requireNotNull/!!/require()
   Invariant Fixes) FULLY CLOSED 2026-11-06 -- all 5/5 plans complete, INVARIANT-02..05 all Complete. 4
   atomic refactor commits, one per cited site, each independently zero-behavior-change-verified by its own
   plan before this closing gate ran: `f03bc949` (127-01, INVARIANT-02, `Scala3TastyEmitter.kt`'s bare
