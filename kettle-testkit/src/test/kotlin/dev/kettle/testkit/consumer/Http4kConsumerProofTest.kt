@@ -201,8 +201,8 @@ class Http4kConsumerProofTest {
                 "Offending entries: ${namedHierarchyRefusals.map { it.render() }}",
         )
 
-        // (b) the fun <R : OUT> refusal that used to bound EXACTLY these three named types is now GONE
-        // entirely -- the mapper no longer refuses this shape at all, so the refusal set must be empty.
+        // (b) The mapper does not refuse a `fun <R : OUT>` method bound by the enclosing class's type
+        // parameter, so the refusal set must be empty.
         val actualEnclosingBoundRefusals = d.mapperUnsupported
             .filter {
                 it.reason.contains("enclosing class", ignoreCase = true) &&
@@ -287,12 +287,10 @@ class Http4kConsumerProofTest {
     /**
      * Rung-3 proof for "a Scala 3 consumer constructs and invokes http4k's typed `Lens` API
      * (`Query.string()`, `Path.of()`, `Body.auto()`), compiling and executing on a real JVM." The pickler
-     * fix threads the real enclosing owner into `Scala3TreePickler.kt`'s `defDef` type-parameter-bound
-     * pickling chain (`selfAwareConstructorLevelTypeParam` -> `upperBoundTreePicked` -> `andTypePicked`);
-     * a mapper change removed the `kettle-mapper` `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse that had made
-     * that fix unreachable from any real Kotlin source. This measured, rung by rung, exactly how far a real
-     * Scala 3 consumer gets against real, unmodified `org.http4k:http4k-core:6.58.0.0`'s Lens types
-     * (`evidence/37-04-lens-rung3-scala-3.8.4.txt`):
+     * threads the real enclosing owner into `Scala3TreePickler.kt`'s `defDef` type-parameter-bound pickling
+     * chain (`selfAwareConstructorLevelTypeParam` -> `upperBoundTreePicked` -> `andTypePicked`), and the
+     * mapper does not refuse this shape. Measured rung by rung against real, unmodified
+     * `org.http4k:http4k-core:6.58.0.0`'s Lens types (`evidence/37-04-lens-rung3-scala-3.8.4.txt`):
      *
      *  - Rung A (bare `BiDiLens[Request,String]` reference): compiles.
      *  - Rung B (the acceptance surface -- `BiDiLens<IN,FINAL>`'s own `fun <R : IN> inject(FINAL, R): R`, a
@@ -302,25 +300,12 @@ class Http4kConsumerProofTest {
      *    leading parameter rather than a Scala 3 `extension` clause; `Path.of(...)` is literal dot-syntax):
      *    compiles. `Body.auto()` was NOT attempted -- it belongs to a separate `http4k-format-*` artifact
      *    never resolved into this plan's classpath, not a Kettle gap.
-     *  - Rung D (real JVM execution): BLOCKED on both attempted paths, for two unrelated reasons -- (1) the
-     *    derived `Query$` module-facade class does not carry `Query`'s own real supertype (`BiDiLensSpec`),
-     *    so the JVM verifier rejects passing `Query` where `BiDiLensSpec` is statically required, despite
-     *    dotc happily type-checking it at compile time from the `.tasty` signature; and (2) the underlying
-     *    `create(...)`-doesn't-compile gap this sentence used to name for `Request` is the same mechanism
-     *    now fixed and proven at rung 3 against real `org.http4k.core.Response` (this class's own "a Scala
-     *    3 consumer constructs real http4k Responses via invoke-sugar and via the real create name" test
-     *    method, below; `Request` itself was not separately re-measured, but shares the identical
-     *    mapper/emitter fix path). The `Query$` supertype blocker named above is now CLOSED -- see this
-     *    class's own `` `the derived http4k Query facade really extends BiDiLensSpec and executes on a
-     *    real JVM` `` test, below, this phase's own permanent rung-3 proof that real JVM execution of
-     *    exactly this Rung-C shape now succeeds. This test itself still does NOT assert Rung D -- it
-     *    stays scoped to the compile-time rung it has always measured.
+     *  - Rung D (real JVM execution): not asserted here. Real JVM execution of this Rung-C shape, with the
+     *    derived `Query$` facade carrying its real `BiDiLensSpec` supertype, is proven by
+     *    `` `the derived http4k Query facade really extends BiDiLensSpec and executes on a real JVM` `` below.
      *
-     * This test asserts the highest rung measured as cleanly, unconditionally achievable -- Rung C's compile
-     * -- plus an anti-vacuity guard. It deliberately does NOT assert Rung D: doing so would either fabricate
-     * a pass or force a regression-prone hard failure on two other gaps entirely outside this test's own
-     * scope. Full verbatim compiler/JVM output for every rung, including the Rung D failures, is in
-     * `evidence/37-04-lens-rung3-scala-3.8.4.txt`.
+     * This test asserts Rung C's compile plus an anti-vacuity guard. Full compiler/JVM output for every rung
+     * is in `evidence/37-04-lens-rung3-scala-3.8.4.txt`.
      */
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)

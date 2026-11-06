@@ -22,9 +22,8 @@ import kotlin.io.path.outputStream
  * scalac and a `-Werror` Scala 3 consumer executes a concrete value against it.
  *
  * The matrix is single-leg (3.9.0; see `gradle.properties`'s `kettleScalaLtsVersion`/
- * `kettleScalaLatestVersion`). Several assertions below still record a measured divergence from the
- * project's former 3.3.8 leg as historical ground truth -- that leg is no longer exercised, so those notes
- * describe a finding, not a currently-checked behavior.
+ * `kettleScalaLatestVersion`). Notes below about Scala 3.3.8 record a measured finding outside the matrix,
+ * not a checked behavior.
  *
  * Also carries three negative controls: a mismatched TASTY UUID produces a loud dotty failure under
  * `-Werror`; a bare `.tasty` with no attributed sibling `.class` never rung-3-executes; and the original
@@ -211,10 +210,9 @@ class ConsumerJarProofTest {
     /**
      * A bare `.tasty` with no TASTY-attributed sibling `.class` -- no runtime backing, no forwarders.
      *
-     * On the project's former 3.3.8 leg (no longer exercised by the matrix), a bare `.tasty` was silently
-     * ignored at compile time and `p.x` failed to typecheck at all. On 3.8.4/3.9.0, `p.x` actually compiles
-     * against a bare `.tasty`, with or even without any sibling `.class` present at all -- real dotty has
-     * some form of standalone-`.tasty` compile-time classpath resolution that 3.3.8 lacked.
+     * Scala 3.3.8 (outside the matrix) silently ignores a bare `.tasty` at compile time, so `p.x` fails to
+     * typecheck. On 3.8.4/3.9.0, `p.x` compiles against a bare `.tasty`, with or without a sibling `.class`:
+     * dotty resolves a standalone `.tasty` on the compile-time classpath, which 3.3.8 does not.
      *
      * The reason a derived jar is still mandatory regardless: rung-3 execution always fails against a bare
      * `.tasty`. Real JVM execution throws `NoSuchMethodError: kettle.sample.Point.x()` (no
