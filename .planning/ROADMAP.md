@@ -890,7 +890,11 @@ ID of its own.
      evidence.
   4. `REQUIREMENTS.md` shows all 22 v1 requirements ticked `[x]` complete with their phase mapping, and
      `ROADMAP.md`/`STATE.md` reflect the milestone's final, closed state.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 130-01-PLAN.md — Whole-milestone per-commit scope guard (every commit in `388d2b84..MILESTONE_HEAD` classified by name; 6 MIXED src/main files attributed per commit, not by filename subtraction) + two-detached-worktree, 12-module sequential before/after gate + buildSrc FROM-CACHE re-proof; writes `130-GATE-EVIDENCE.md` naming every foreign episode (incl. the previously undisclosed `9dc1235b`) in its own row.
+- [ ] 130-02-PLAN.md — Finalize `130-VALIDATION.md`, re-confirm 22/22 requirements read-only, hand-edit ROADMAP.md/STATE.md to the milestone's engineering-complete state (audit/archival left to `/gsd:audit-milestone` next).
 
 ## Progress
 
@@ -903,4 +907,4 @@ ID of its own.
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 5/5 | Complete | 2026-11-06 |
 | 128. Build Hygiene, Semantic Helper & Comment Cleanup | 4/4 | Complete | 2026-11-06 |
 | 129. RuntimeBackingPass.kt Decomposition | 3/3 | Complete | 2026-11-06 |
-| 130. Milestone Closure — Scope Guard & Validation | 0/TBD | Not started | - |
+| 130. Milestone Closure — Scope Guard & Validation | 0/2 | Not started | - |

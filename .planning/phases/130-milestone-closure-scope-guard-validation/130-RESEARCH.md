@@ -1,5 +1,18 @@
 # Phase 130: Milestone Closure — Scope Guard & Validation - Research
 
+> **Superseded by measurement (2026-11-06, planning).** Re-run against the repo at planning time:
+> (1) foreign commits in `388d2b84..9dc1235b` are **9**, not 10 (6 touch `src/main`: `9f3fe0e7 3325ca26
+> 40e4207a 1cb31f2c 31744998 9dc1235b`; 3 are test-only: `e3b6322f c97b1f8d 45d3e251`); full census 43
+> PHASE-CODE / 74 DOCS-PHASE / 1 DOCS-UNTAGGED / 1 FALLOUT125 / 9 FOREIGN / 0 UNCLASSIFIED = 128.
+> (2) Files carrying both a phase commit and a foreign commit are **6** (`FunctionMapping.kt`,
+> `ModuleMapping.kt`, `Scala3TypeMapping.kt`, `KotlinDecls.kt`, `Scala3Tree.kt`,
+> `VarargOverloadDisambiguation.kt`), not ~11 — `AsmBytecodeHelpers.kt`, `CaseClassRuntimeBacking.kt`,
+> `ClassFileEditor.kt`, `ModuleFacadeRuntimeBacking.kt`, `ValueClassRuntimeBacking.kt`,
+> `EnumRuntimeBacking.kt`, `PlainAccessorRuntimeBacking.kt` are foreign-only. The per-commit methodology
+> recommendation stands. (3) Current HEAD moved to Phase 130 docs commits only; `git diff 9dc1235b HEAD -- .
+> ':!.planning'` is empty, so MILESTONE_HEAD stays `9dc1235b`. `130-01-PLAN.md`'s objective, not this file,
+> is the source executors follow.
+
 **Researched:** 2026-11-06
 **Domain:** Git-forensic whole-milestone scope/regression verification (no new Kotlin/Scala engine code)
 **Confidence:** HIGH — every git fact below was re-run directly against this repository this session, or is
