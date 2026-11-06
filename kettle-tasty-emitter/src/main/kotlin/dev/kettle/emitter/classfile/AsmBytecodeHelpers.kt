@@ -3,6 +3,7 @@ package dev.kettle.emitter.classfile
 import dev.kettle.emitter.asm.MethodVisitor
 import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.asm.Type
+import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 
 /** `Type.getType(returnDescriptor).getOpcode(Opcodes.IRETURN)` — `RETURN` for `V`, `ARETURN` for references. */
@@ -17,3 +18,10 @@ internal val NonEmptyString.isReferenceDescriptor: Boolean
 /** `[L...;` -- an array-of-objects descriptor. */
 internal val NonEmptyString.isObjectArrayDescriptor: Boolean
     get() = startsWith("[L") && endsWith(";")
+
+/** Wraps a return-type descriptor as a no-argument method descriptor, e.g. `I` -> `()I`. */
+internal fun NonEmptyString.asNoArgMethodDescriptor(): NonEmptyString = NES("()$this")
+
+/** Composes a JVM method descriptor from already-computed parameter descriptors and a return descriptor. */
+internal fun List<NonEmptyString>.asMethodDescriptor(returnDescriptor: CharSequence): NonEmptyString =
+    NES(joinToString("", "(", ")") + returnDescriptor)

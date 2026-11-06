@@ -9,6 +9,7 @@ import dev.kettle.emitter.classfile.CaseClassRuntimeBacking.constructFromSupplie
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
+import dev.kettle.model.scala3.ScalaRuntimeMemberNames
 import dev.kettle.model.scala3.isConstructor
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
@@ -183,7 +184,7 @@ internal object CaseClassRuntimeBacking {
         val module = requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }
         val rootDesc = "L$root;"
         val paramDescriptors = spec.accessors.map { it.descriptor }
-        val applyDescriptor = "(" + paramDescriptors.joinToString("") + ")$rootDesc"
+        val applyDescriptor = paramDescriptors.asMethodDescriptor(rootDesc)
 
         val hostShapes = mutableMapOf<NonEmptyString, ClassMemberTable?>()
 
@@ -195,7 +196,7 @@ internal object CaseClassRuntimeBacking {
             module,
             [MIRROR_PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
-            method(NES("apply"), NES(applyDescriptor)) {
+            method(ScalaRuntimeMemberNames.APPLY, applyDescriptor) {
                 constructAndReturn(root, ctorDescriptor, paramDescriptors)
             }
 
@@ -204,12 +205,12 @@ internal object CaseClassRuntimeBacking {
                 visitInsn(Opcode.ARETURN)
             }
 
-            method(NES("toString"), NES("()Ljava/lang/String;")) {
+            method(ScalaRuntimeMemberNames.TO_STRING, NES("()Ljava/lang/String;")) {
                 visitLdcInsn(spec.simpleName)
                 visitInsn(Opcode.ARETURN)
             }
 
-            method(NES("fromProduct"), NES("(L$PRODUCT_INTERNAL_NAME;)$rootDesc")) {
+            method(ScalaRuntimeMemberNames.FROM_PRODUCT, NES("(L$PRODUCT_INTERNAL_NAME;)$rootDesc")) {
                 visitTypeInsn(Opcode.NEW, root)
                 visitInsn(Opcode.DUP)
                 for ([index, accessor] in spec.accessors.withIndex()) {
@@ -218,7 +219,7 @@ internal object CaseClassRuntimeBacking {
                     visitMethodInsn(
                         Opcode.INVOKEINTERFACE,
                         PRODUCT_INTERNAL_NAME,
-                        NES("productElement"),
+                        ScalaRuntimeMemberNames.PRODUCT_ELEMENT,
                         NES("(I)Ljava/lang/Object;"),
                         true,
                     )
@@ -232,7 +233,7 @@ internal object CaseClassRuntimeBacking {
             // invokeinterface scala/deriving/Mirror$Product.fromProduct(Lscala/Product;)Ljava/lang/Object;,
             // which resolves against the erased interface method, not the specialised one.
             method(
-                NES("fromProduct"),
+                ScalaRuntimeMemberNames.FROM_PRODUCT,
                 NES("(L$PRODUCT_INTERNAL_NAME;)Ljava/lang/Object;"),
                 access = AccessFlag.PUBLIC or AccessFlag.BRIDGE or AccessFlag.SYNTHETIC,
             ) {
@@ -241,7 +242,7 @@ internal object CaseClassRuntimeBacking {
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
                     module,
-                    NES("fromProduct"),
+                    ScalaRuntimeMemberNames.FROM_PRODUCT,
                     NES("(L$PRODUCT_INTERNAL_NAME;)$rootDesc"),
                     false,
                 )
@@ -464,7 +465,7 @@ internal object CaseClassRuntimeBacking {
                 "kettle: $root has no field '$name'; runtime backing skipped",
             )
         }
-        val ctorDescriptor = NES("(" + realDescriptors.joinToString("") + ")V")
+        val ctorDescriptor = realDescriptors.asMethodDescriptor("V")
         if (ctorDescriptor !in shape.ctorDescriptors) {
             return BackingResult.Skipped(
                 "kettle: $root has no constructor $ctorDescriptor; runtime backing skipped",
@@ -481,7 +482,7 @@ internal object CaseClassRuntimeBacking {
             addInterfaces = [PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             for ((name, descriptor) in realAccessors) {
-                method(name, NES("()$descriptor")) {
+                method(name, descriptor.asNoArgMethodDescriptor()) {
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitFieldInsn(Opcode.GETFIELD, root, name, descriptor)
                     visitInsn(Type.getType(descriptor).getOpcode(Opcode.IRETURN))
@@ -489,7 +490,7 @@ internal object CaseClassRuntimeBacking {
             }
 
             for ([index, accessor] in realAccessors.withIndex()) {
-                method(NES("_${index + 1}"), NES("()${accessor.descriptor}")) {
+                method(NES("_${index + 1}"), accessor.descriptor.asNoArgMethodDescriptor()) {
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitFieldInsn(
                         Opcode.GETFIELD,
@@ -502,8 +503,8 @@ internal object CaseClassRuntimeBacking {
             }
 
             method(
-                NES("copy"),
-                NES("(" + realAccessors.joinToString("") { it.descriptor } + ")$rootDesc"),
+                ScalaRuntimeMemberNames.COPY,
+                realAccessors.map { it.descriptor }.asMethodDescriptor(rootDesc),
             ) {
                 constructAndReturn(root, ctorDescriptor, realAccessors.map { it.descriptor })
             }
@@ -516,7 +517,7 @@ internal object CaseClassRuntimeBacking {
             // mapper's erasure filter should have prevented it upstream).
             for ((suppliedIndices) in spec.copyOverloads) {
                 val supplied = suppliedIndices.joinToString("") { realAccessors[it].descriptor }
-                method(NES("copy"), NES("($supplied)$rootDesc")) {
+                method(ScalaRuntimeMemberNames.COPY, NES("($supplied)$rootDesc")) {
                     constructFromSuppliedAndFields(root, ctorDescriptor, realAccessors, suppliedIndices)
                 }
             }
@@ -537,7 +538,7 @@ internal object CaseClassRuntimeBacking {
                 visitInsn(Opcode.ARETURN)
             }
 
-            method(NES("productElement"), NES("(I)Ljava/lang/Object;")) {
+            method(ScalaRuntimeMemberNames.PRODUCT_ELEMENT, NES("(I)Ljava/lang/Object;")) {
                 emitProductElementSwitch(root, realAccessors)
             }
 

@@ -16,6 +16,7 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
+import dev.kettle.model.scala3.ScalaRuntimeMemberNames
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.abort
@@ -349,7 +350,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
 
                         else -> {
                             val moved = m.copy(
-                                name = NES("apply"),
+                                name = ScalaRuntimeMemberNames.APPLY,
                                 jvmMethodName = m.jvmMethodName ?: m.name,
                                 jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName,
                                 jvmOwnerIsStatic = true,

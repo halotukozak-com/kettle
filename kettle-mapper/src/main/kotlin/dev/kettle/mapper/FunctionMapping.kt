@@ -28,7 +28,9 @@ import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.toNonEmpty
 
-internal fun KTypeRef.isDirectResult(): Boolean = dottedName == NES("kotlin.Result") && !isNullable
+internal val KOTLIN_RESULT_DOTTED_NAME: NonEmptyString = NES("kotlin.Result")
+
+internal fun KTypeRef.isDirectResult(): Boolean = dottedName == KOTLIN_RESULT_DOTTED_NAME && !isNullable
 
 /**
  * Maps one Kotlin function to one or more [Scala3DefDef]s -- the single shared mapping point for all three
@@ -285,7 +287,7 @@ private fun KFunctionDecl.erasePrimarySignature(fullName: NonEmptyString): Erase
         // Abstract member, direct Result param: no DirectBoxBridge to hide behind, so pickle
         // the real raw-erased Object type directly instead of Result[T].
         val mapped =
-            erased ?: if (isAbstract && vp.type.dottedName == NES("kotlin.Result") && !vp.type.isNullable) {
+            erased ?: if (isAbstract && vp.type.isDirectResult()) {
                 Scala3TypeRef.OBJECT
             } else {
                 vp.type.toScala3()
@@ -330,14 +332,14 @@ private fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
     // is always excluded from tableStakesValueClassUnderlying (erasedReturn/erased above are
     // always null for it), so no interaction with the value-class erase path exists here.
     // Scoped to concrete members only -- an abstract member has no forwarder to bridge.
-    val directBridgeReturn = !isAbstract && returnType.dottedName == NES("kotlin.Result") && !returnType.isNullable
+    val directBridgeReturn = !isAbstract && returnType.isDirectResult()
     val directBridgeParamIndices = if (isAbstract) {
         []
     } else {
         valueParameters
             .asSequence()
             .withIndex()
-            .filter { [_, vp] -> vp.type.dottedName == NES("kotlin.Result") && !vp.type.isNullable }
+            .filter { [_, vp] -> vp.type.isDirectResult() }
             .map { it.index }
             .toSet()
     }
@@ -346,9 +348,7 @@ private fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
     // boxed by kotlinc itself. Scoped to concrete members only, same as the return/param siblings
     // above -- an abstract member has no forwarder to bridge.
     val receiverType = extensionReceiver?.type
-    val directBridgeReceiver =
-        !isAbstract && receiverType != null && receiverType.dottedName == NES("kotlin.Result") &&
-            !receiverType.isNullable
+    val directBridgeReceiver = !isAbstract && receiverType?.isDirectResult() == true
     return DirectResultBridges(directBridgeReturn, directBridgeParamIndices, directBridgeReceiver)
 }
 
@@ -461,7 +461,7 @@ private fun KFunctionDecl.buildPrimaryDefDef(
     return Scala3DefDef(
         name = name,
         returnType = signature.erasedReturn
-            ?: (if (isAbstract && returnType.dottedName == NES("kotlin.Result") && !returnType.isNullable)
+            ?: (if (isAbstract && returnType.isDirectResult())
                 Scala3TypeRef.OBJECT else returnType.toScala3()),
         typeParams = mappedTypeParams,
         receiverParam = signature.receiverParam,

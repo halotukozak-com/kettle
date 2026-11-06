@@ -112,10 +112,10 @@ object ClassFileEditor {
     private fun declaredMembersOf(reader: ClassReader): Set<NonEmptyString> = buildSet {
         reader.visit(
             onField = { _, name, descriptor ->
-                this += NES("$name$descriptor")
+                this += name + descriptor
             },
             onMethod = { _, name, descriptor ->
-                this += NES("$name$descriptor")
+                this += name + descriptor
             },
         )
     }
@@ -333,7 +333,7 @@ object ClassFileEditor {
                                 Opcode.INVOKEVIRTUAL,
                                 arg.hostInternalName,
                                 arg.getterName,
-                                NES("()${arg.descriptor}"),
+                                arg.descriptor.asNoArgMethodDescriptor(),
                                 false,
                             )
                         }

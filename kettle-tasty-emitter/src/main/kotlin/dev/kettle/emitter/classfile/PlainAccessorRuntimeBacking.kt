@@ -140,7 +140,7 @@ internal object PlainAccessorRuntimeBacking {
             when (val real = fieldDescriptors[accessor.name]) {
                 null -> {
                     val getterName = kotlinGetterName(accessor.name)
-                    val getterDescriptor = NES("()${accessor.descriptor}")
+                    val getterDescriptor = accessor.descriptor.asNoArgMethodDescriptor()
                     if (table.methods[NES("$getterName$getterDescriptor")] == false) {
                         ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName)
                     } else {
@@ -205,7 +205,7 @@ internal object PlainAccessorRuntimeBacking {
 
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
             for (accessor in accessorsToWrite) {
-                method(accessor.name, NES("()${accessor.descriptor}")) {
+                method(accessor.name, accessor.descriptor.asNoArgMethodDescriptor()) {
                     visitVarInsn(Opcode.ALOAD, 0)
                     when (accessor) {
                         is ResolvedAccessor.Field -> {
@@ -217,7 +217,7 @@ internal object PlainAccessorRuntimeBacking {
                                 Opcode.INVOKEVIRTUAL,
                                 root,
                                 accessor.getterMethodName,
-                                NES("()${accessor.descriptor}"),
+                                accessor.descriptor.asNoArgMethodDescriptor(),
                                 false,
                             )
                         }
