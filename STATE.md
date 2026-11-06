@@ -3526,10 +3526,32 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 126 (Callback-Hell Reduction) Plan 01
+**v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 126 (Callback-Hell Reduction) Plan 03
+(`kettle-consumer` `DerivedJarAssembler.kt`) COMPLETE 2026-11-06 -- 4/5 plans complete (01, 02, 03, 04 all
+done; only plan 05, the phase gate, remains).** One commit (`86ac1378`, 1 task): `assembleFromModule`'s
+COPY-FIRST explode block (`ZipFile` signature-stripping/plain-copy) extracted verbatim into a new named
+private helper `explodeIntoWorkDir(plainJar, work)`, placed beside its sibling `writeJarDeterministically`
+inside `object DerivedJarAssembler` (CALLBACK-04); `assembleFromModule` no longer contains `ZipFile(`,
+`getInputStream`, or the signed/unsigned `if`/`else`. Zero behavior change measured: `DerivedJarAssemblerTest`
+(9 tests) identical tests/failures/errors/skipped before and after; a `verify_verbatim_move.py` proof over
+both the 4-line comment and the 22-line block showed `hits=1` each; no new `DerivedJarAssembler`-specific
+compiler warning (0 before and after). One transient parallel-wave contention hit during baseline
+measurement (`:kettle-consumer:compileKotlin` -> `NoSuchFileException` under `kettle-mapper/build/classes`
+while Plan 04 was mid-edit on `ModuleMapping.kt` in the shared worktree) -- resolved by a single
+60s-wait-and-retry, per this plan's own documented pitfall; `ModuleMapping.kt` itself was never read or
+touched by this plan. `REQUIREMENTS.md` deliberately left untouched (`CALLBACK-04` stays Pending -- a
+`gsd-tools requirements mark-complete CALLBACK-04` call was run then immediately reverted by hand, since
+this plan's own instruction defers the tick to plan 05 after the full phase gate, matching plan 01/04's
+precedent for CALLBACK-01/02/05). `ROADMAP.md` hand-edited (126-03 line ticked `[x]` with full detail,
+Progress row to `4/5 In Progress`; `gsd-tools roadmap update-plan-progress 126` was also run and agreed:
+`plan_count=5 summary_count=4`) and this file hand-edited, since `gsd-tools state advance-plan` still fails
+on this repo's `STATE.md` format (`"Cannot parse Current Plan or Total Plans in Phase"`). **NEXT STEP:**
+plan 126-05 (two-worktree before/after gate over 8 modules, closes CALLBACK-01..05). See `126-03-SUMMARY.md`.
+
+Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 126 (Callback-Hell Reduction) Plan 01
 (`ClassFileFacts.kt`) COMPLETE 2026-11-05 -- 1/5 plans complete, IN PROGRESS (plans 02-04 running in
 parallel in the same worktree, each touching a disjoint file: `KotlinJarClassifier.kt`,
-`DerivedJarAssembler.kt`, `ModuleMapping.kt`).** One commit (`c2c50694`, 2 tasks): `ClassFileFacts.kt`'s
+`DerivedJarAssembler.kt`, `ModuleMapping.kt`). One commit (`c2c50694`, 2 tasks): `ClassFileFacts.kt`'s
 `readAll` is now a single expression over a new shared `classFilesUnder(rootDir)` helper (no
 `buildMap{}`/`use{}`/`forEach{}` stack, CALLBACK-02); `referencesFrom`'s anonymous `ClassVisitor` holds
 exactly one override (`visitMethod`), returning a new named `private class MemberRefMethodVisitor`
