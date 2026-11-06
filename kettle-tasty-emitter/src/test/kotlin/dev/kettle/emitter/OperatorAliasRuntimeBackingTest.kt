@@ -7,17 +7,24 @@ import dev.kettle.emitter.classfile.ClassFileEditor
 import dev.kettle.emitter.classfile.DefaultReceiverSource
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.OperatorAliasRuntimeBacking
+import dev.kettle.emitter.classfile.RuntimeBackingPass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.emitter.classfile.render
 import dev.kettle.emitter.support.InMemoryClassLoader
 import dev.kettle.util.NES
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * Proves [OperatorAliasRuntimeBacking] (FIDELITY-02) produces real, loadable, EXECUTABLE bytecode: the
@@ -410,5 +417,41 @@ class OperatorAliasRuntimeBackingTest {
             visitEnd()
             toByteArray()
         }
+    }
+
+    @Test
+    fun `pass integration -- RuntimeBackingPass dispatches a OPERATOR_ALIAS sidecar to OperatorAliasRuntimeBacking`(
+        @TempDir tempDir: Path,
+    ) {
+        val alias = RuntimeBackingSpec.OperatorAlias(
+            name = NES("apply"),
+            descriptor = NES("(I)I"),
+            hostInternalName = NES("kettle/sample/Box"),
+            realMethodName = NES("get"),
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+        )
+        val spec = RuntimeBackingSpec.OperatorAliasRoot(
+            rootInternalName = NES("kettle/sample/Box"),
+            moduleInternalName = null,
+            simpleName = NES("Box"),
+            operatorAliases = [alias],
+        )
+        val rootBytes = stubBoxBytes()
+        val classFile = tempDir.resolve("kettle/sample/Box.class")
+        Files.createDirectories(classFile.parent)
+        Files.write(classFile, rootBytes)
+
+        val expected = OperatorAliasRuntimeBacking.apply(spec, rootBytes)
+        check(expected is BackingResult.Backed) { "expected Backed, got $expected" }
+
+        val sidecar = tempDir.resolve("kettle/sample/Box.operator_alias.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
+        Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
+
+        val report = RuntimeBackingPass.run(tempDir)
+        assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
+        assertTrue(report.verified.isEmpty(), "unexpected verified entries: ${report.verified}")
+        assertEquals(listOf(classFile), report.backed)
+        assertEquals(expected.value.skipped, report.skipped)
+        assertArrayEquals(expected.value.rootBytes, Files.readAllBytes(classFile))
     }
 }

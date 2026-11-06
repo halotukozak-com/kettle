@@ -13,17 +13,23 @@ import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DefaultReceiverSource
 import dev.kettle.emitter.classfile.RootBytesWithSkips
+import dev.kettle.emitter.classfile.RuntimeBackingPass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.emitter.classfile.render
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.asInstanceOf
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 
 
 /**
@@ -484,5 +490,33 @@ class DefaultForwarderRuntimeBackingTest {
         val reason = DefaultForwarderRuntimeBacking.verify(forwarder, wrongHostBytes)
         assertNotNull(reason)
         assertTrue(reason!!.contains($$"Cfg$default"), "reason was: $reason")
+    }
+
+    @Test
+    fun `pass integration -- RuntimeBackingPass dispatches a DEFAULT_FORWARD sidecar to DefaultForwarderRuntimeBacking`(
+        @TempDir tempDir: Path,
+    ) {
+        val root = NES("kettle/sample/Box")
+        val spec = defaultForwarderSpec(root.toString())
+        val rootBytes = buildRoot(isInterface = false, internalName = root.toString())
+        val classFile = tempDir.resolve("$root.class")
+        Files.createDirectories(classFile.parent)
+        Files.write(classFile, rootBytes)
+
+        val hostClassBytes = { host: String ->
+            tempDir.resolve("$host.class").takeIf(Files::exists)?.let(Files::readAllBytes)
+        }
+        val expected = DefaultForwarderRuntimeBacking.apply(spec, rootBytes, hostClassBytes)
+        check(expected is BackingResult.Backed) { "expected Backed, got $expected" }
+
+        val sidecar = tempDir.resolve("$root.default_forward.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
+        Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
+
+        val report = RuntimeBackingPass.run(tempDir)
+        assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
+        assertTrue(report.verified.isEmpty(), "unexpected verified entries: ${report.verified}")
+        assertEquals(listOf(classFile), report.backed)
+        assertEquals(expected.value.skipped, report.skipped)
+        assertArrayEquals(expected.value.rootBytes, Files.readAllBytes(classFile))
     }
 }
