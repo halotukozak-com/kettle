@@ -8,7 +8,42 @@ milestone_name: v2.11 Idiomatic-Kotlin & Readability Refactor II -- started 2026
   repo-wide, minimize comment count+length, reduce callback hell, mechanism+Name-redeclaration dedup,
   requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep. Full scope: PROJECT.md's
   "Current Milestone: v2.11" section and memory project_kettle_v2_11_refactor_workflow_decision.
-status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 125 (Scala3TypeRef Sealed-Hierarchy
+status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 126 (Callback-Hell Reduction) FULLY CLOSED
+  2026-11-06 -- all 5/5 plans complete, CALLBACK-01..05 all Complete. 4 atomic refactor commits, one per
+  cited site, each independently zero-behavior-change-verified by its own plan before this closing gate ran:
+  `c2c50694` (126-01, `ClassFileFacts.kt`: `readAll` flattened onto a shared `classFilesUnder` helper,
+  CALLBACK-02; `referencesFrom`'s anonymous double-visitor nesting replaced by a named private
+  `MemberRefMethodVisitor`, CALLBACK-01), `8c5db724` (126-02, `KotlinJarClassifier.kt`: `isKotlinRuntimeJar`'s
+  ZipFile branch split into two named predicates `hasRuntimeComponentManifestMarker`/`hasKotlinModuleEntry`,
+  CALLBACK-03), `86ac1378` (126-03, `kettle-consumer`'s `DerivedJarAssembler.kt`: the COPY-FIRST explode
+  block extracted into a named `explodeIntoWorkDir`, CALLBACK-04), `b68526bc` (126-04, `ModuleMapping.kt`:
+  the per-origin collision-refusal block extracted into a sibling local `fun keptMovingMethods`, flattening
+  `migrateMethods` from 6 nesting levels to 2, CALLBACK-05). Plan 05's closing two-detached-worktree
+  before/after gate (`PHASE_BASE` `ba4d9610` vs `PHASE_HEAD` `860756ac`) proved zero behavior change across
+  all 8 gate modules (the 4 touched plus their downstream consumers `kettle-tasty-emitter`,
+  `kettle-coroutines-runtime`, `kettle-gradle-plugin`, `kettle-compiler-plugin`): every module's
+  `classname#name PASS/FAIL/SKIP` lines are byte-identical between the two trees, including
+  `kettle-gradle-plugin`'s 22 `FAILED` testcases, which reproduce identically on `PHASE_BASE` itself (i.e.
+  before any of this phase's 4 commits) -- root-caused to a pre-existing Scala/Kotlin mismatch unrelated to
+  this phase (`KettleClasspathOverride.scala:56` references `DerivedJarCache.Companion`, but
+  `DerivedJarCache.kt` declares a plain `class` with no companion object at all). Warnings not increased on
+  any of the 4 touched modules (all exactly equal: `kettle-mapper` 6, `kettle-testkit` 52,
+  `kettle-consumer-support` 5, `kettle-consumer` 4). Scope guard resolved to exactly the phase's own 4
+  declared files; comment-hygiene guard (GSD/phase-ID citation grep over the phase diff) = 0. `REQUIREMENTS.md`:
+  `CALLBACK-01`..`CALLBACK-05` all ticked `[x]` Complete; `CALLBACK-05`'s stale line citation corrected from
+  `lines 168-201` to `lines 169-202 at PHASE_BASE` (a 1-line drift from Phase 124's `DEDUP-07`). `ROADMAP.md`:
+  Phase 126 ticked complete, Progress row `5/5 | Complete`, criteria 1/5/6 each carry a correction note
+  (criterion 1's helper is a named private class, not free functions, because an ASM `MethodVisitor` callback
+  can only be supplied by overriding; criterion 5's span moved 1 line; criterion 6 names the measured 8-module
+  gate set and the cache-forced sequential two-tree run). `deferred-items.md` written (new): (a)
+  `ClassFileFacts.read`'s own 3-override anonymous `ClassVisitor`, not cited by CALLBACK-01/02; (b)
+  `KotlinJarClassifier.carriesKotlinMetadata`'s own `use{}`/`any{}`/`use{}` nesting, not cited by CALLBACK-03
+  -- both recorded, not fixed, since neither is cited by any CALLBACK requirement. `git status --short` = 2
+  (only untracked `.metals/`/`.openidea/` IDE scratch), unchanged from the pre-gate baseline -- no foreign-dirty
+  footprint. NEXT STEP: `/gsd:plan-phase 127` (Remaining requireNotNull/!!/require() Invariant Fixes). See
+  `126-GATE-EVIDENCE.md`, `deferred-items.md`, `126-05-SUMMARY.md`.
+
+  Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 125 (Scala3TypeRef Sealed-Hierarchy
   Remodel) FULLY CLOSED 2026-11-05 -- all 4/4 plans complete, INVARIANT-01 Complete. The milestone's
   highest-risk, most-invasive phase: Scala3TypeRef (kettle-model/.../Scala3Tree.kt) went from one flat
   data class with nullable fields and 4 require()s in its own init{} to a sealed hierarchy of 4
@@ -3526,9 +3561,29 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 126 (Callback-Hell Reduction) Plan 03
+**v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 126 (Callback-Hell Reduction) Plan 05 (phase-gate
+closure) COMPLETE 2026-11-06 -- 5/5 plans complete, PHASE 126 FULLY CLOSED, CALLBACK-01..05 all Complete.**
+Two commits: `070ebde9` (docs, 1 task) recorded the two-detached-worktree before/after gate evidence
+(`PHASE_BASE` `ba4d9610` vs `PHASE_HEAD` `860756ac`) across all 8 gate modules -- byte-identical per-testcase
+on every module, including `kettle-gradle-plugin`'s 22 `FAILED` testcases, which reproduce identically on
+`PHASE_BASE` itself (root-caused to a pre-existing `DerivedJarCache.Companion` Scala/Kotlin mismatch
+unrelated to this phase); C1-C6 criterion greps all PASS on `PHASE_HEAD` content; warnings not increased on
+any of the 4 touched modules (all exactly equal). A second docs commit closes CALLBACK-01..05 in
+`REQUIREMENTS.md` (ticked `[x]`, `CALLBACK-05`'s line citation corrected to `169-202 at PHASE_BASE`),
+`ROADMAP.md` (Phase 126 ticked complete, Progress row `5/5 | Complete`, criteria 1/5/6 each carrying a
+correction note), and writes `deferred-items.md` (two similar-nesting sites not cited by any CALLBACK
+requirement: `ClassFileFacts.read`'s own 3-override anonymous `ClassVisitor`, and
+`KotlinJarClassifier.carriesKotlinMetadata`'s own `use{}`/`any{}`/`use{}` nesting). `git status --short` = 2
+(only untracked `.metals/`/`.openidea/`), no foreign-dirty footprint. One operational pitfall caught and
+corrected before any gate measurement: the login shell is `zsh`, which does not word-split an unquoted
+`for m in $MODS` the way `bash` does -- every module-loop Gradle invocation was wrapped in an explicit
+`bash -c '...'` after the first (bash-assumption) launch failed fast with an invalid combined task name.
+**NEXT STEP:** `/gsd:plan-phase 127` (Remaining requireNotNull/!!/require() Invariant Fixes). See
+`126-GATE-EVIDENCE.md`, `deferred-items.md`, `126-05-SUMMARY.md`.
+
+Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 126 (Callback-Hell Reduction) Plan 03
 (`kettle-consumer` `DerivedJarAssembler.kt`) COMPLETE 2026-11-06 -- 4/5 plans complete (01, 02, 03, 04 all
-done; only plan 05, the phase gate, remains).** One commit (`86ac1378`, 1 task): `assembleFromModule`'s
+done; only plan 05, the phase gate, remains). One commit (`86ac1378`, 1 task): `assembleFromModule`'s
 COPY-FIRST explode block (`ZipFile` signature-stripping/plain-copy) extracted verbatim into a new named
 private helper `explodeIntoWorkDir(plainJar, work)`, placed beside its sibling `writeJarDeterministically`
 inside `object DerivedJarAssembler` (CALLBACK-04); `assembleFromModule` no longer contains `ZipFile(`,
