@@ -85,8 +85,9 @@ throughout.
 - ✅ **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (SHIPPED 2026-11-05) —
   see [`.planning/milestones/v2.10-ROADMAP.md`](milestones/v2.10-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 🔵 **v2.11 Idiomatic-Kotlin & Readability Refactor II** — Phases 123-129 (IN PROGRESS, roadmap created
-  2026-11-05)
+- 🔵 **v2.11 Idiomatic-Kotlin & Readability Refactor II** — Phases 123-130 (IN PROGRESS, roadmap created
+  2026-11-05; 8/8 phases complete, Phase 130 closed 2026-11-06, whole-milestone gate zero regressions, 22/22
+  requirements Complete; awaiting /gsd:audit-milestone and archival)
 
 ## Phases
 
@@ -521,7 +522,7 @@ throughout.
   anti-pattern, and trim comment volume/length at 15 cited sites.
 - [x] **Phase 129: RuntimeBackingPass.kt Decomposition** - Decompose `run()`'s 12 sealed-subtype branches
   into named functions, no 10-level nesting.
-- [ ] **Phase 130: Milestone Closure — Scope Guard & Validation** - Whole-repo scope guard, full-module
+- [x] **Phase 130: Milestone Closure — Scope Guard & Validation** - Whole-repo scope guard, full-module
   before/after re-run, and requirements/roadmap/state bookkeeping.
 
 ## Phase Details
@@ -893,8 +894,22 @@ ID of its own.
 **Plans**: 2 plans
 
 Plans:
-- [ ] 130-01-PLAN.md — Whole-milestone per-commit scope guard (every commit in `388d2b84..MILESTONE_HEAD` classified by name; 6 MIXED src/main files attributed per commit, not by filename subtraction) + two-detached-worktree, 12-module sequential before/after gate + buildSrc FROM-CACHE re-proof; writes `130-GATE-EVIDENCE.md` naming every foreign episode (incl. the previously undisclosed `9dc1235b`) in its own row.
-- [ ] 130-02-PLAN.md — Finalize `130-VALIDATION.md`, re-confirm 22/22 requirements read-only, hand-edit ROADMAP.md/STATE.md to the milestone's engineering-complete state (audit/archival left to `/gsd:audit-milestone` next).
+- [x] 130-01-PLAN.md — Whole-milestone per-commit scope guard (every commit in `388d2b84..MILESTONE_HEAD` classified by name; 6 MIXED src/main files attributed per commit, not by filename subtraction) + two-detached-worktree, 12-module sequential before/after gate + buildSrc FROM-CACHE re-proof; writes `130-GATE-EVIDENCE.md` naming every foreign episode (incl. the previously undisclosed `9dc1235b`) in its own row. COMPLETE 2026-11-06 (3 tasks, 1 commit `92ad4cab`): all 128 commits in `388d2b84..9dc1235b` classified with 0 UNCLASSIFIED (43 PHASE-CODE, 74 DOCS-PHASE, 1 DOCS-UNTAGGED, 1 FALLOUT125, 9 FOREIGN across 7 named episodes); all 57 `src/main` files attributed per-commit (16 PHASE-only, 6 MIXED, 35 FOREIGN-only — *(Corrected 2026-11-06: 6 MIXED files, not "about 11" as an earlier filename-set-subtraction draft estimated)*); fresh two-worktree 12-module before/after gate (`388d2b84` vs `9dc1235b`) byte-identical apart from 59 disclosed head-only PASS additions; BUILD-01 FROM-CACHE re-proven on MILESTONE_HEAD. See `130-GATE-EVIDENCE.md`, `130-01-SUMMARY.md`.
+- [x] 130-02-PLAN.md — Finalize `130-VALIDATION.md`, re-confirm 22/22 requirements read-only, hand-edit ROADMAP.md/STATE.md to the milestone's engineering-complete state (audit/archival left to `/gsd:audit-milestone` next). COMPLETE 2026-11-06 (3 tasks, 3 commits `b8413aff` + this closing bookkeeping commit + its summary commit): `130-VALIDATION.md` finalized to `status: complete`, all 3 task rows green, cites `130-GATE-EVIDENCE.md`'s verdict; all 22 requirements re-confirmed `[x]` Complete with correct phase mapping, read-only (REQUIREMENTS.md untouched); ROADMAP.md and STATE.md hand-edited to the milestone's engineering-complete state. See `130-VALIDATION.md`, `130-02-SUMMARY.md`.
+
+**CLOSED 2026-11-06** — all 2/2 plans complete. The whole-milestone gate (`388d2b84` vs MILESTONE_HEAD
+`9dc1235b`, 12 modules + buildSrc) found every module byte-for-byte identical in per-testcase outcome apart
+from the 59 disclosed head-only PASS additions and the named pre-existing failures (`kettle-runtime` 4
+`DoubleResumeWithTest`, `kettle-gradle-plugin` 22 `DerivedJarCache.Companion`-rooted, `kettle-testkit` 1
+SKIP), all reproducing identically on both trees. The per-commit scope guard found 0 unclassified commits
+and attributed all 6 MIXED `src/main` files individually, never dropping one for also carrying a foreign
+commit. Every foreign episode is named by SHA: `9f3fe0e7`/`e3b6322f` (ASM-wrapper package move), `c97b1f8d`
+(multi-dollar-string/collection-literal codemod), `40e4207a` (idiom touch-ups), `45d3e251` (`contains -> in`/
+named data classes), `3325ca26` (NonEmptyString sidecar-format consistency), and `9dc1235b` (centralize
+scattered `NES()` literals, first disclosed here); `1cb31f2c` and `31744998` are named as disclosed
+behavior-changing foreign bug fixes, excluded from every phase's own SC1 claim. All 22/22 requirements are
+re-confirmed Complete with correct phase mapping. See `130-GATE-EVIDENCE.md` and `130-VALIDATION.md` for the
+full figures.
 
 ## Progress
 
@@ -907,4 +922,4 @@ Plans:
 | 127. Remaining requireNotNull/!!/require() Invariant Fixes | 5/5 | Complete | 2026-11-06 |
 | 128. Build Hygiene, Semantic Helper & Comment Cleanup | 4/4 | Complete | 2026-11-06 |
 | 129. RuntimeBackingPass.kt Decomposition | 3/3 | Complete | 2026-11-06 |
-| 130. Milestone Closure — Scope Guard & Validation | 0/2 | Not started | - |
+| 130. Milestone Closure — Scope Guard & Validation | 2/2 | Complete | 2026-11-06 |

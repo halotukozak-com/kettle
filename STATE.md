@@ -8,7 +8,19 @@ milestone_name: v2.11 Idiomatic-Kotlin & Readability Refactor II -- started 2026
   repo-wide, minimize comment count+length, reduce callback hell, mechanism+Name-redeclaration dedup,
   requireNotNull/exception-flow audit, semantic-helper-over-raw-check sweep. Full scope: PROJECT.md's
   "Current Milestone: v2.11" section and memory project_kettle_v2_11_refactor_workflow_decision.
-status: "v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 129 (RuntimeBackingPass.kt Decomposition)
+status: "Phase 130 (Milestone Closure) fully closed 2026-11-06 with 2/2 plans. Whole-milestone gate:
+  MILESTONE_BASE `388d2b84` vs MILESTONE_HEAD `9dc1235b`, 12 modules + buildSrc FROM-CACHE, zero
+  regressions -- all 12 modules byte-identical per-testcase apart from 59 disclosed head-only PASS
+  additions, with the named pre-existing failures (`kettle-runtime` 4, `kettle-gradle-plugin` 22,
+  `kettle-testkit` 1 SKIP) reproducing identically on both trees. Per-commit scope guard across
+  all 128 commits found 0 unclassified commits and 6 MIXED `src/main` files, each individually
+  attributed; every foreign episode named by SHA, including `9dc1235b` (first disclosed in this
+  gate). All 22/22 requirements re-confirmed Complete with correct phase mapping.
+  **v2.11 MILESTONE COMPLETE (engineering) 2026-11-06 -- 8/8 phases, 22/22 requirements Complete,
+  whole-milestone gate zero regressions. NEXT STEP: /gsd:audit-milestone, then hand-archival
+  (ROADMAP/REQUIREMENTS/PROJECT/MILESTONES/STATE + v2.11 git tag), then /gsd:new-milestone.**
+
+  Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 129 (RuntimeBackingPass.kt Decomposition)
   FULLY CLOSED 2026-11-06 -- all 3/3 plans complete, DECOMP-01 Complete. 2 pin commits plus 3 extraction
   refactor commits: `204a5a0d`/`bd2319df` (129-01, 6 new GREEN-first `RuntimeBackingPass.run()` dispatch
   pins for the branches no test reached through `run()` itself -- DefaultForward, CtorDefaultForward,
@@ -3513,11 +3525,12 @@ progress:
   # byte-level dispatch-path pins) completed 2026-11-05. completed_plans +1 (7 -> 8). total_phases/
   # completed_phases unchanged -- Phase 125 not yet closed (125-02..125-04 still open). percent stays
   # phase-based (completed_phases/total_phases = 2/7 = 28).
-  total_phases: 7
-  completed_phases: 2
-  total_plans: 11
-  completed_plans: 8
-  percent: 28
+  # v2.11 closed 2026-11-06: 8 phases (123-130), 30 plans (4+3+4+5+5+4+3+2), all complete.
+  total_phases: 8
+  completed_phases: 8
+  total_plans: 30
+  completed_plans: 30
+  percent: 100
 ---
 
 # Project State
@@ -3708,6 +3721,19 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
   **v1.5 MILESTONE COMPLETE 2026-09-17. NEXT STEP: `/gsd:new-milestone`.**
 
 ## Current Position
+
+**Phase 130 (Milestone Closure) fully closed 2026-11-06 with 2/2 plans. Whole-milestone gate:
+MILESTONE_BASE `388d2b84` vs MILESTONE_HEAD `9dc1235b`, 12 modules + buildSrc FROM-CACHE, zero
+regressions -- byte-identical per-testcase apart from 59 disclosed additions, named pre-existing
+failures (`kettle-runtime` 4, `kettle-gradle-plugin` 22, `kettle-testkit` 1 SKIP) reproducing
+identically on both trees. Per-commit scope guard: 0 unclassified commits, 6 MIXED `src/main` files
+individually attributed, every foreign episode named by SHA incl. `9dc1235b` (first disclosed here).
+All 22/22 requirements re-confirmed Complete with correct phase mapping.**
+**v2.11 MILESTONE COMPLETE (engineering) 2026-11-06 -- 8/8 phases, 22/22 requirements Complete,
+whole-milestone gate zero regressions. NEXT STEP: /gsd:audit-milestone, then hand-archival
+(ROADMAP/REQUIREMENTS/PROJECT/MILESTONES/STATE + v2.11 git tag), then /gsd:new-milestone.**
+
+Previously:
 
 **v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 126 (Callback-Hell Reduction) Plan 05 (phase-gate
 closure) COMPLETE 2026-11-06 -- 5/5 plans complete, PHASE 126 FULLY CLOSED, CALLBACK-01..05 all Complete.**
