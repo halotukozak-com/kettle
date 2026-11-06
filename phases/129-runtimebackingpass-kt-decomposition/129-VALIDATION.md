@@ -29,9 +29,10 @@ created: 2026-11-06
 
 - **After every task commit:** `./gradlew :kettle-tasty-emitter:test --tests 'dev.kettle.emitter.RuntimeBackingPassTest' --rerun` (pins the 4 directly-covered branches) plus a verbatim-move proof for each moved branch body.
 - **After every plan wave:** `./gradlew :kettle-tasty-emitter:test --rerun` (full module, catches the other 8 branches via their own home test files).
-- **Before `/gsd:verify-work` / phase close:** the full two-worktree before/after gate across all 6 closure
+- **Before `/gsd:verify-work` / phase close:** the full two-worktree before/after gate across all 7 closure
   modules (`kettle-tasty-emitter`, `kettle-consumer`, `kettle-testkit`, `kettle-compiler-plugin`,
-  `kettle-coroutines-runtime`, `kettle-gradle-plugin`), per-testcase diff.
+  `kettle-coroutines-runtime`, `kettle-gradle-plugin`, `kettle-runtime` — the last added at planning time
+  since it reaches `RuntimeBackingPass.run` via `kettleConsumerTool()`), per-testcase diff.
 - **Max feedback latency:** ~20 seconds (targeted test class).
 
 ---
