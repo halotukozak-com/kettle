@@ -1,5 +1,48 @@
 # Milestones
 
+## v2.11 Idiomatic-Kotlin & Readability Refactor II (Shipped: 2026-11-06)
+
+**Phases completed:** 8 phases (123-130), 30 plans, 128 commits, 202 files changed (18956 insertions, 1684
+deletions). Timeline: 2026-11-05 17:12 → 2026-11-06 17:19 (~24 hours).
+
+**Delivered:** A continuation of v2.10's refactor line run with multiple parallel agents — no new Kotlin
+construct support, no new tested version, no new engine behavior. Every phase's success criteria required
+a real before/after test re-run proving byte-identical pass/fail/skip counts per touched module.
+
+**Key accomplishments:**
+1. Consolidated `AnnotationNode.value`/`annotationValue` extraction (9 sites/8 files), the `METADATA_DESC`
+   constant (11 files), and 21 real `URLClassLoader(` construction sites/15 files into one shared
+   helper/constant/factory, and unified `jvmOwnerIsStatic`, `ModuleMapping.kt`'s facade-name re-derivation,
+   and the package/simple-name join logic into single shared definitions (Phases 123-124,
+   DEDUP-01/02/03/04/07/08).
+2. Remodeled `Scala3TypeRef` from one flat data class with nullable fields and 4 `require()`s into a
+   sealed hierarchy (`TopLevel`/`TypeParam`/`Nested`/`Alias`), structurally eliminating all 5
+   `ref.packageName!!`/`owner.packageName!!` sites in `Scala3TreePickler.kt` (Phase 125, INVARIANT-01).
+3. Decomposed 5 deeply-nested anonymous-object/lambda call chains across `ClassFileFacts.kt`,
+   `KotlinJarClassifier.kt`, `DerivedJarAssembler.kt`, and `ModuleMapping.kt` into named helper functions,
+   and closed the 4 remaining independent `requireNotNull`/`!!` modeling gaps via named reasons, captured
+   values, or a merged helper (Phases 126-127, CALLBACK-01-05, INVARIANT-02-05).
+4. Consolidated 2 duplicated Gradle build-script blocks, annotated `DeriveKettleJar.kt` `@CacheableTask`,
+   extracted the last "semantic helper over raw check" anti-pattern, and trimmed comment count/length at
+   15 worst-offender sites (Phase 128, DEDUP-05/06/BUILD-01/HELPER-01/COMMENT-01).
+5. Decomposed `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` into 12 named
+   `private fun apply<Variant>` functions, one per sealed-subtype branch (Phase 129, DECOMP-01).
+6. Closed with a whole-milestone per-commit scope guard (128 commits, 0 unclassified, 6 MIXED `src/main`
+   files individually attributed) and a 12-module + buildSrc before/after gate, naming 9 foreign/
+   concurrent-session commits by SHA — including the live session's own mid-milestone NES-literal-
+   centralization refactor, disclosed rather than silently absorbed (Phase 130).
+
+**Milestone audit:** `tech_debt` — 22/22 requirements satisfied, 8/8 phases independently verified via
+retroactive `gsd-verifier` passes, zero critical cross-phase gaps. See
+`.planning/milestones/v2.11-MILESTONE-AUDIT.md`.
+
+**Known tech debt (non-blocking, tracked for future milestones):** `INVARIANT-06` (`KTypeRef`'s own
+smaller-scale nullable-field tagged-union shape, same pattern as `Scala3TypeRef`), 6 deferred
+`URLClassLoader` sites in the concurrent ASM-migration zone, the kept `Scala3TypeRef` flat-shape factory,
+comment-citation residuals outside the 15 cited COMMENT-01 sites, still-duplicated local helpers, and two
+GSD-tooling artifacts (a `skeleton_diff.py` bug, a gate-evidence step-ordering hazard) — all tracked in
+`.planning/PROJECT.md`'s Active section.
+
 ## v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit (Shipped: 2026-11-05)
 
 **Phases completed:** 9 phases (114-122), 39 plans, 136 commits, 102 files changed (6409 insertions, 5123

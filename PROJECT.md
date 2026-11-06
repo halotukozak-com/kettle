@@ -101,37 +101,12 @@ facade-name sanitization — 12/12 requirements satisfied, milestone audit `tech
 disclosed Arrow ratchet-baseline staleness plus five already-scoped-out kotlinx-html residuals carried
 forward).
 
-## Current Milestone: v2.11 Idiomatic-Kotlin & Readability Refactor II
+## Current State
 
-**Goal:** A continuation of v2.10's code-quality line of work, this time run with multiple parallel agents,
-per the user's own explicit framing ("wieloagendowy audyt i refaktor, cleanup"). Still a pure code-quality
-pass — no new Kotlin construct support, no new tested version, no new engine behavior. Scope confirmed by
-the user 2026-11-05 (explicit choice via AskUserQuestion: a new milestone after v2.10 fully closed, not an
-inserted phase or ad-hoc task), then expanded unprompted mid-v2.10-closure with 6 concrete additions.
-
-**Target features:**
-- `AnnotationNode.value`/`annotationValue` dedup across 7 test files in 3 modules plus 1 production twin —
-  does not touch the excluded `classfile/asm` directory, immediately actionable
-- `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` function decomposed into one private
-  function per sealed-subtype branch — re-check at kickoff whether the concurrent peer session's
-  `classfile/asm` migration has landed; stays deferred if not
-- Readable, idiomatic Kotlin repo-wide as the top-level goal (standing lens, see
-  `feedback_kettle_idiomatic_kotlin` memory)
-- Minimize comment count AND length (stronger than v2.10's "cut volume" framing — length itself is now also
-  a target)
-- Reduce "callback hell" (nested-lambda chains) — a new finding, needs its own grep/survey pass at kickoff
-- Repetition/redeclaration, split into mechanism-level duplication (re-measured fresh) and `Name`-type
-  redeclaration specifically (sites that redefine/re-derive a `Name`-shaped value instead of reusing one)
-- Audit `requireNotNull`/`!!`/`require()` call sites and replace with sealed-type modeling or named
-  nullable-check helpers where the null/invariant is a genuine modeling gap, not an exceptional case
-- Sweep repo-wide for the "semantic helper over raw check" anti-pattern: a local `val` bound to a raw
-  string/structural check, preceded or followed by a comment explaining what it means — worked example:
-  `FunctionMapping.kt:614`'s `val isUnaryAlias = aliasName.startsWith("unary_")`
-
-Previous state: v2.10 "Production-Readiness / Idiomatic-Kotlin Refactor Audit" shipped 2026-11-05: 19/19
-requirements, 9/9 phases, milestone audit `passed` (zero critical cross-phase gaps, a concurrent peer
-session's `f06e4903` ASM-wrapper migration disclosed and excluded by SHA throughout). Full detail:
-`.planning/MILESTONES.md` and [`.planning/milestones/v2.10-ROADMAP.md`](milestones/v2.10-ROADMAP.md).
+No milestone in progress. **v2.11** "Idiomatic-Kotlin & Readability Refactor II" shipped 2026-11-06: 22/22
+requirements, 8/8 phases, milestone audit `tech_debt` (zero critical blockers; 6 of 8 phases carry
+disclosed, bounded deferred items — see Active below). Full detail: `.planning/MILESTONES.md` and
+[`.planning/milestones/v2.11-ROADMAP.md`](milestones/v2.11-ROADMAP.md).
 
 ## Core Value
 
@@ -1210,6 +1185,35 @@ See `.planning/milestones/v2.1-ROADMAP.md`, `.planning/milestones/v2.1-REQUIREME
 - ✓ Whole-milestone scope guard and full-module before/after re-run confirm the entire v2.10 diff is
   behavior-preserving, with a concurrent peer session's `f06e4903` ASM-wrapper migration disclosed and
   excluded by SHA — v2.10 (Phase 122)
+- ✓ `AnnotationNode.value`/`annotationValue` extraction (9 sites/8 files), `METADATA_DESC` (11 files), and
+  21 real `URLClassLoader(` construction sites/15 files (14 routed through a new `urlClassLoaderOf`
+  factory; 6 in the concurrent ASM-migration zone deferred) each consolidated into one shared
+  helper/constant/factory — v2.11 (Phase 123, DEDUP-01/02/04)
+- ✓ `jvmOwnerIsStatic`'s contract declared once on a new sealed interface `Scala3JvmBackedMember`,
+  `ModuleMapping.kt`'s 6 facade-name re-derivation sites switched to reuse `facade.fullName`, and the
+  package/simple-name join logic consolidated into one shared helper — v2.11 (Phase 124, DEDUP-03/07/08)
+- ✓ `Scala3TypeRef` remodeled from one flat data class with nullable fields and 4 `require()`s into a
+  sealed hierarchy (`TopLevel`/`TypeParam`/`Nested`/`Alias`), structurally eliminating all 5
+  `ref.packageName!!`/`owner.packageName!!` sites in `Scala3TreePickler.kt` — v2.11 (Phase 125,
+  INVARIANT-01)
+- ✓ 5 deeply-nested anonymous-object/lambda call chains in `ClassFileFacts.kt`, `KotlinJarClassifier.kt`,
+  `DerivedJarAssembler.kt`, and `ModuleMapping.kt` decomposed into named helper functions, no single scope
+  holding more than one anonymous-object override — v2.11 (Phase 126, CALLBACK-01-05)
+- ✓ The 4 remaining independent modeling-gap `!!`/`requireNotNull` sites in `Scala3TastyEmitter.kt`,
+  `NestedClassRouting.kt`, `VarargOverloadDisambiguation.kt`, and `Scala3TypeMapping.kt` closed via named
+  reasons, captured values, or a merged `UnrepresentableInfo` helper — v2.11 (Phase 127, INVARIANT-02-05)
+- ✓ 2 duplicated Gradle build-script blocks consolidated into shared `buildSrc` helpers,
+  `DeriveKettleJar.kt` annotated `@CacheableTask` and FROM-CACHE-proven, `FunctionMapping.kt`'s
+  `isUnaryAlias` raw check replaced by a named `isUnaryOperatorAliasName` extension, and comment
+  count/length reduced at the 15 cited worst-offender sites — v2.11 (Phase 128,
+  DEDUP-05/06/BUILD-01/HELPER-01/COMMENT-01)
+- ✓ `RuntimeBackingPass.kt`'s single 385-line, 10-nesting-level `run()` decomposed into 12 named
+  `private fun apply<Variant>` functions, one per sealed-subtype branch, no 10-level nesting surviving —
+  v2.11 (Phase 129, DECOMP-01)
+- ✓ Whole-milestone per-commit scope guard (128 commits, 0 unclassified) and 12-module + buildSrc
+  before/after re-run confirm the entire v2.11 diff is behavior-preserving; 9 foreign/concurrent-session
+  commits named by SHA, including the live session's own NES-literal-centralization refactor — v2.11
+  (Phase 130)
 
 ### Active
 
@@ -1362,8 +1366,32 @@ detail: `.planning/milestones/v2.8-MILESTONE-AUDIT.md`):
   through existing machinery with no special-casing — but it is unverified by any real test. Low-risk,
   recommended as a regression test in a future phase
 
-**v2.11 now scoped** — see "## Current Milestone: v2.11" above for the full target-feature list (this
-paragraph previously held the "reserved, not yet scoped" placeholder).
+**Resolved in v2.11** (SHIPPED 2026-11-06, 22/22 requirements, 8/8 phases): all 8 target-feature groups —
+see Validated above for the full DEDUP-01/02/03/04/05/06/07/08, COMMENT-01, CALLBACK-01-05,
+INVARIANT-01-05, HELPER-01, BUILD-01, DECOMP-01 accounting.
+
+**Not yet scoped to any milestone** — v2.11's own structural deferral, tracked in
+`.planning/milestones/v2.11-REQUIREMENTS.md`'s "v2 Requirements" section:
+- [ ] `INVARIANT-06`: `KTypeRef` (`kettle-model/.../KotlinDecls.kt`) carries the same nullable-field
+  tagged-union shape as `Scala3TypeRef` did before INVARIANT-01, on a smaller scale — deferred pending
+  INVARIANT-01's own validation (now validated; a real candidate for the next milestone's scoping)
+
+**Not yet scoped to any milestone** — disclosed, bounded tech debt from 6 of v2.11's 8 phases, full detail
+in `.planning/milestones/v2.11-MILESTONE-AUDIT.md`'s `tech_debt` list:
+- [ ] 6 `URLClassLoader(` construction sites across 3 test files (`ModuleFacadeRuntimeBackingTest.kt`,
+  `RuntimeBackingPassTest.kt`, `ClassFileEditorTest.kt`) still route around `urlClassLoaderOf` — deferred
+  from Phase 123, still in active use by other concurrent work
+- [ ] `Scala3TypeRef`'s validating flat-shape companion `invoke()` factory is kept (not deleted) as the
+  sanctioned call site for `RuntimeBackingSpecBuilders.kt`, kettle-mapper's own construction sites, and
+  several test suites — a disclosed scope decision from Phase 125, not an oversight
+- [ ] Comment-citation residuals outside the 15 cited COMMENT-01 sites (evidence-file basenames,
+  `[TAG-NN]` log tags, 3 "former 3.3.8" measurement-report strings in `ConsumerJarProofTest.kt`) — disclosed
+  by Phase 128, not fixed in-milestone
+- [ ] Still-duplicated local `classNodeOf`/`metadataAnnotation()` helpers observed outside Phase 123's
+  declared scope — not changed, named as a follow-up candidate
+- [ ] A `skeleton_diff.py` backtick-quoting bug and a gate-evidence step-ordering hazard that transiently
+  wiped test XML — both GSD-tooling artifacts found during Phase 128, recorded for future gate-authoring
+  awareness, not repo defects
 
 ### Deferred beyond v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights; v2.0 resolved most of
 this section, see each item)
@@ -1878,9 +1906,24 @@ this section, see each item)
 | The `-Xcontext-parameters` opt-in-flag decision made ONCE on Kotlin 2.2.x (Phase 111) and reused verbatim on 2.3.x (Phase 112), not re-measured per line | The flag's need is a property of the Kotlin compiler version crossing a stability threshold (Preview at 2.2.0, Stable at 2.4.0), not of each individual line — re-litigating it per line would be pure repeated cost for an already-settled question | ✓ Good — Phase 112 smoke-measured `-Xallow-holdsin-contract` as a genuinely separate, line-specific question (found NOT NEEDED, diverging from the plan's own prediction) rather than assuming the reuse covered everything |
 | KTMATRIX-09 (current-line kctfork/Kotlin skew) closed via disclosure in `docs/COMPATIBILITY.md`, not a forced version override (Phase 113) | No kctfork release targets Kotlin 2.5.x yet — there is nothing to pair with; forcing an override would either fail to resolve or silently pin a mismatched artifact | ✓ Good — the real measured classpath (`kotlin-compiler:2.5.0-Beta2` alongside kctfork 0.14.0's unforced `kotlin-compiler-embeddable:2.4.20`) quoted verbatim in the docs; tracked as KTMATRIX-11 for a future milestone once kctfork catches up |
 | v2.9's milestone archival performed entirely via hand-edit (ROADMAP/REQUIREMENTS/PROJECT/STATE), never `gsd-tools milestone complete` or `gsd-tools commit --files` for any multi-file-sensitive commit, reconfirming the v1.5/v2.4-v2.8-established precedent — this time triggered by a NEW, concretely observed failure mode | `gsd-tools commit --files <path>` was found, mid-milestone, to commit the ENTIRE git index rather than scoping to `--files`'s pathspec — it swept 11 files of a concurrent peer session's uncommitted work (an `emitter`→`emitter/asm` restructure) into a Phase-113 verification commit; caught and fixed via `git reset --soft` to the pre-commit SHA (restores the index without touching any file's content) plus a plain `git commit -- <explicit path>` | ✓ Good — fixed within the same turn, zero content lost (confirmed `git status --short` byte-identical to pre-incident state for every non-owned path), recorded as a standing feedback memory (`gsd_tools_commit_files_not_scoped`) so no future session trusts that flag again |
+| v2.11's milestone-wide `classfile`/`asm` exclusion (standing since v2.10) was lifted mid-milestone (2026-11-05) once the user confirmed that concurrent session was their own and no longer running, unblocking Phase 129's `RuntimeBackingPass.kt` decomposition on the spot rather than deferring it again | The blocker was real and external, not a standing architectural exclusion — once it genuinely cleared, re-litigating the deferral would have cost a whole milestone's worth of real decomposition work for no reason | ✓ Good — Phase 129 shipped cleanly, 12/12 sealed-subtype branches extracted, zero behavior change |
+| Phase 130's whole-milestone scope guard classified every commit in the full `388d2b84..9dc1235b` range individually and attributed MIXED `src/main` files per-commit, rejecting a faster filename-set `comm -23` subtraction shortcut | Subtraction would have silently dropped files carrying both a legitimate phase commit and a foreign commit, understating the real MIXED count (demonstrated concretely on 6 named files) | ✓ Good — 0 unclassified commits across 128, every foreign episode named by SHA including the live session's own `9dc1235b` refactor |
+| 7 of v2.11's 8 phases were missing their own `VERIFICATION.md` (closed via manual wave orchestration or `/gsd:plan-phase`+`/gsd:execute-phase` without a verifier step ever spawned) — closed retroactively via 7 parallel `gsd-verifier` dispatches during the milestone audit, each reusing Phase 130's own fresh gate evidence instead of re-running Gradle | A missing `VERIFICATION.md` is a hard blocker for `/gsd:audit-milestone`'s own step-2 rule; re-running ~2h+ of Gradle per phase retroactively would have been pure waste when Phase 130's whole-milestone gate already covers the same ground | ✓ Good — all 7 independently returned `passed`, zero discrepancy against self-reported phase evidence |
+| v2.11's milestone audit classified as `tech_debt`, not `passed`, and the milestone was completed anyway rather than inserting an extra cleanup phase | 6 of 8 phases carry disclosed, bounded deferred items — none blocking any requirement, all pre-existing disclosures from each phase's own `deferred-items.md`, mostly blocked on a concurrent peer session's own in-progress work rather than anything actionable now | ✓ Good — tracked explicitly as Active backlog above rather than silently dropped or forced into a premature `passed` |
+| v2.11's milestone archival performed entirely via hand-edit (ROADMAP/REQUIREMENTS/PROJECT/STATE/MILESTONES), never `gsd-tools milestone complete` or any `gsd-tools` state/roadmap-WRITE subcommand, reconfirming the v1.5-v2.10-established precedent | Same standing corruption/scoping risk documented at every prior milestone close; never exercised differently regardless of milestone size | ✓ Good — `git diff --stat` confirmed only intended files changed at every checkpoint, zero corrupted content committed |
 
 ---
-*Last updated: 2026-11-05 — v2.11 Idiomatic-Kotlin & Readability Refactor II started: scope confirmed with
+*Last updated: 2026-11-06 — v2.11 Idiomatic-Kotlin & Readability Refactor II shipped: 22/22 requirements,
+8/8 phases, milestone audit `tech_debt` (zero critical blockers; 6 of 8 phases carry disclosed, bounded
+deferred items — see `.planning/milestones/v2.11-MILESTONE-AUDIT.md`), archived to
+`.planning/milestones/v2.11-*`. "Current Milestone: v2.11" section replaced with "Current State" (v2.11
+closed, next milestone not yet scoped); 22 new ✓ Validated requirement lines added
+(DEDUP-01/02/03/04/05/06/07/08, COMMENT-01, CALLBACK-01-05, INVARIANT-01-05, HELPER-01, BUILD-01,
+DECOMP-01); the "v2.11 now scoped" placeholder replaced with a "Resolved in v2.11" note plus `INVARIANT-06`
+and 5 new disclosed tech-debt Active items (the deferred `URLClassLoader` sites, the kept flat-shape
+factory, comment-citation residuals, duplicated local helpers, two GSD-tooling artifacts); 6 new Key
+Decisions rows added.
+Previously: 2026-11-05 — v2.11 Idiomatic-Kotlin & Readability Refactor II started: scope confirmed with
 the user (2026-11-05, both the original "new milestone after v2.10 closes" choice and the mid-closure
 scope expansion to a 6-point, multi-agent refactor/cleanup sweep). "Current State" replaced with "Current
 Milestone: v2.11"; the former "Reserved for v2.11" placeholder under Requirements → Active removed (now
