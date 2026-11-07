@@ -1,0 +1,8 @@
+PHASE_BASE=025f811ea47da900fb9b08034cf1ea7ecfc6655a
+TAKEN=2026-11-07T22:04:09Z
+N_FILES=127
+N_SITES=292
+EXPECTED_FILES=127
+EXPECTED_SITES=292
+DRIFT=none
+MODULES=.planning:1 kettle-compiler-plugin:81 kettle-gradle-plugin:1 kettle-tasty-emitter:36 kettle-testkit:8
