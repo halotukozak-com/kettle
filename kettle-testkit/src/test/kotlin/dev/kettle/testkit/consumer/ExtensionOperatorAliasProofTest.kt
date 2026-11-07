@@ -13,21 +13,20 @@ import java.nio.file.Path
 import java.security.MessageDigest
 
 /**
- * **22-02's own rung-3 close for CPARITY-04's operator-alias clause.** Drives the REAL `kettle-consumer`
- * production [DerivedJarAssembler] over the 22-01 `extContextFixture` jar and proves, on BOTH Scala 3 matrix
+ * **The operator-alias rung-3 close for the extension-operator clause.** Drives the REAL `kettle-consumer`
+ * production [DerivedJarAssembler] over the `extContextFixture` jar and proves, on BOTH Scala 3 matrix
  * legs, that:
- *  1. `(Point(1, 1) + Point(2, 2)).x == 3` -- the symbolic extension-operator form 22-01 recorded as a
- *     MEASURED GAP and 22-02 (Tasks 1/2) closed -- executes via [ConsumerJarOracle.assertRoundTrips] (never
- *     `.compile(...).success` alone).
+ *  1. `(Point(1, 1) + Point(2, 2)).x == 3` -- the symbolic extension-operator form -- executes via
+ *     [ConsumerJarOracle.assertRoundTrips] (never `.compile(...).success` alone).
  *  2. The dependency jar's own real, kotlinc-compiled classes carrying the `plus`/`doubled` methods
  *     (`kettle/extctx/PointKt.class`, `kettle/extctx/WeighingKt.class`) are BYTE-IDENTICAL, by SHA-256,
  *     before and after assembly -- the operator alias landed ENTIRELY on the Kettle-authored
  *     `Point$package$` facade class (a genuinely NEW class entry, absent from the original jar), never a
  *     patched copy of the real ones. `kettle/extctx/Point.class`/`kettle/extctx/Logger.class` are the ONLY
- *     two real classes this fixture family ever gives a genuine TASTY-attribute patch (measured by 22-01's
- *     own `TastyAttributionPass.Report`: `patched=[Logger.class, Point.class]`) and are excluded from this
- *     specific check by name, exactly as this plan's own acceptance bar allows.
- *  3. `derived.skipped` is empty (DJAR-02's bar, extended to this construct).
+ *     two real classes this fixture family ever gives a genuine TASTY-attribute patch (measured by
+ *     `TastyAttributionPass.Report`: `patched=[Logger.class, Point.class]`) and are excluded from this
+ *     specific check by name.
+ *  3. `derived.skipped` is empty.
  *
  * `ExtensionContextParamProofTest`'s own former negative control (`p1 + p2` expected to FAIL) is updated in
  * place, not superseded by a second test class -- see that file's own test 5.

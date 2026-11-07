@@ -289,7 +289,7 @@ class Http4kConsumerProofTest {
      * threads the real enclosing owner into `Scala3TreePickler.kt`'s `defDef` type-parameter-bound pickling
      * chain (`selfAwareConstructorLevelTypeParam` -> `upperBoundTreePicked` -> `andTypePicked`), and the
      * mapper does not refuse this shape. Measured rung by rung against real, unmodified
-     * `org.http4k:http4k-core:6.58.0.0`'s Lens types (`evidence/37-04-lens-rung3-scala-3.8.4.txt`):
+     * `org.http4k:http4k-core:6.58.0.0`'s Lens types:
      *
      *  - Rung A (bare `BiDiLens[Request,String]` reference): compiles.
      *  - Rung B (the acceptance surface -- `BiDiLens<IN,FINAL>`'s own `fun <R : IN> inject(FINAL, R): R`, a
@@ -303,8 +303,7 @@ class Http4kConsumerProofTest {
      *    derived `Query$` facade carrying its real `BiDiLensSpec` supertype, is proven by
      *    `` `the derived http4k Query facade really extends BiDiLensSpec and executes on a real JVM` `` below.
      *
-     * This test asserts Rung C's compile plus an anti-vacuity guard. Full compiler/JVM output for every rung
-     * is in `evidence/37-04-lens-rung3-scala-3.8.4.txt`.
+     * This test asserts Rung C's compile plus an anti-vacuity guard.
      */
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -628,7 +627,7 @@ class Http4kConsumerProofTest {
      * `routes` ALONE (regardless of `classParentApply`'s fix state) used to immediately surface a separate,
      * already-known, already-routed generic `kotlin.Array<T>` gap -- CURRENT STATE (measured):
      * that gap is closed (`kotlin.Array<T>` is representable), but real http4k's `routes`
-     * carries its OWN distinct, VARARG-01-owned blocker instead -- `routes(vararg RoutingHttpHandler)` and
+     * carries its OWN distinct, still-open blocker instead -- `routes(vararg RoutingHttpHandler)` and
      * `routes(vararg Pair<Method, HttpHandler>)` are same-named, same-return-typed overloads that both
      * Seq-shape to the identical facade descriptor, so the overload-collision fallback reverts both
      * to their real array descriptors; a Scala `T*` call still COMPILES (dotc trusts the `.tasty`
@@ -645,7 +644,7 @@ class Http4kConsumerProofTest {
      * real, unmodified `org.http4k.routing.RoutingHttpHandler` class. `constructorApply`'s own KDoc records
      * that the owner/parent type is written TWICE (`typeTree + typeTree`, in place of dotc's `SHAREDtype`
      * back-reference) -- confirmed by a real, controlled byte-diff of the derived `RoutingHttpHandler.tasty`
-     * across this exact fix (captured in `evidence/34.1-05-routing-dsl-classdef-probe.txt`): flipping
+     * across this exact fix: flipping
      * `classParentApply`'s `semantic` flag changes EXACTLY two bytes in the `ASTs` section, both `0xA2`
      * (`APPLIEDtpt`, tag 162) -> `0xA1` (`APPLIEDtype`, tag 161), at the two positions `constructorApply`'s
      * own doubled-`typeTree` write produces, and nothing else in the whole section differs. This directly,

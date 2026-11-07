@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Measures -- by real scalac compile, real classfile reading, and real JVM execution -- whether Scala 3's
  * own `@targetName` actually delivers a working JVM-name disambiguation mechanism for two same-source-named,
- * same-erasure repeated-parameter overloads, the direction named as VARARG-01's own residual-gap follow-up
+ * same-erasure repeated-parameter overloads, the direction named as a residual-gap follow-up
  * (`deferred-items.md`'s first entry). Writes zero production code.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

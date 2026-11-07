@@ -281,11 +281,9 @@ class ConsumerJarProofTest {
             )
         }
 
-        // The Java-interop shape (getX(), real on the unpatched .class): on the former 3.3.8 leg it
-        // compiled and executed, since 3.3.8 ignored the bare .tasty entirely and parsed the class as
-        // plain Java. On 3.8.4/3.9.0, once the .tasty resolves, it eclipses the class's real Java-interop
-        // shape entirely at compile time -- `getX` is no longer visible either, because ToyKModule's own
-        // TASTY never declared it.
+        // The Java-interop shape (getX(), real on the unpatched .class): once the .tasty resolves on
+        // 3.8.4/3.9.0, it eclipses the class's real Java-interop shape entirely at compile time --
+        // `getX` is no longer visible either, because ToyKModule's own TASTY never declared it.
         val javaShapeSrc = """
             package kettle.consumer
             import kettle.sample.Point
