@@ -79,7 +79,7 @@ class FunctionTypeAcceptanceTest {
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
         val compiled = // kotlinStdlibJar on the COMPILE classpath, not only the execution classpath below: the whole
-        // point of FIDELITY-07's fix is that Kettle's TASTY now genuinely references the REAL
+        // point is that Kettle's TASTY now genuinely references the REAL
         // kotlin.jvm.functions.FunctionN class, so scalac needs it to resolve that reference at
         // compile time too -- omitting it here reproduces a real "I could not resolve reference
             // kotlin.jvm.functions.Function1" E007, a test-harness gap, not a Scala3TypeMapping bug.

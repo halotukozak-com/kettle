@@ -15,9 +15,7 @@ import java.nio.file.Path
 /**
  * The real-pipeline proof: a real Kotlin `enum class Color { RED, GREEN, BLUE }`, compiled by a real
  * kotlinc through the real Kettle plugin, produces class files whose Scala 3 enum members EXECUTE
- * correctly on a real JVM — closing the DATA-02 runtime-execution half this plan's own objective scopes
- * (DATA-02 itself stays `[ ]` Pending; only 04-13's real-scalac round trip may tick it). Mirrors
- * `DataClassRuntimeBackingTest.kt` (04-11) exactly.
+ * correctly on a real JVM. Mirrors `DataClassRuntimeBackingTest.kt` exactly.
  */
 class EnumRuntimeBackingTest {
     private fun colorOutput(tmp: Path) = KettleEmittedClasspath.from(tmp, RuntimeContract.COLOR_SOURCE)

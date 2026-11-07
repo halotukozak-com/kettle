@@ -12,7 +12,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * The third and final rung of DATA-02's evidence: a real Scala 3 consumer of a Kettle-emitted enum,
+ * The third and final rung of evidence: a real Scala 3 consumer of a Kettle-emitted enum,
  * compiled by REAL `scalac` (not merely typechecked, per `SimpleEnumAcceptanceTest`; not merely
  * reflectively probed, per `EnumRuntimeBackingTest`) EXECUTES on a real JVM -- construction via
  * `Color.RED`, `Color.values`, `Color.valueOf`, `Color.fromOrdinal`, `.ordinal`, and an exhaustive

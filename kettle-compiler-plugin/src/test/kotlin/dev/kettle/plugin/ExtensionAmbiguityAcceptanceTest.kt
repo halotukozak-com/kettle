@@ -280,7 +280,7 @@ class ExtensionAmbiguityAcceptanceTest {
         /**
          * Grep-findable, permanent explanation for why three of this class's four tests report SKIPPED
          * (never silently) whenever the resolved Scala 3 version is below 3.4.0 — today, the
-         * `kettleScalaLtsVersion=3.3.8` matrix leg. VERSCFG-04: this is a version-conditional skip, NOT a
+         * `kettleScalaLtsVersion=3.3.8` matrix leg. This is a version-conditional skip, NOT a
          * hardcoded "3.3.8 always skips" condition; bumping `kettleScalaLtsVersion` in `gradle.properties` to
          * any Scala 3 >= 3.4.0 (RELEASES.md names 3.9 as the next LTS line) un-skips these three tests
          * automatically, with zero changes to this file.

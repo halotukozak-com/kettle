@@ -169,7 +169,7 @@ class InnerClassAcceptanceTest {
     }
 
     /**
-     * The arity control, and the direct positive proof INNER-01's silent runtime trap is closed: omitting
+     * The arity control, and the direct positive proof the silent runtime trap is closed: omitting
      * the outer instance is now a scalac COMPILE-time error, not the undiagnosed `NoSuchMethodError` a
      * Scala consumer used to hit at runtime against the previous (outer-dropped) shape. This test
      * DELIBERATELY asserts a compilation FAILURE — do not "fix" it.
