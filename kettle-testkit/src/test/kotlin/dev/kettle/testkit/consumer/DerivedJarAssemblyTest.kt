@@ -16,6 +16,10 @@ import java.nio.file.Path
 class DerivedJarAssemblyTest {
     private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).getBytes(name)
 
+    private fun entryExists(jar: Path, name: String): Boolean = ZipFile(jar.toFile()).use { zip ->
+        zip.getEntry(name) != null
+    }
+
     @Test
     fun `the derived jar patches kotlincs own Point class at its real package path`(
         @TempDir tmp: Path,
@@ -34,9 +38,7 @@ class DerivedJarAssemblyTest {
         assertTrue(ascii.contains("TASTY"), "expected Point.class to carry a TASTY attribute")
 
         assertFalse(
-            ZipFile(result.derivedJar.toFile()).use { zip ->
-                zip.getEntry("Point.class") != null
-            },
+            entryExists(result.derivedJar, "Point.class"),
             "a root-level Point.class means the .tasty was written at the wrong package path",
         )
 
