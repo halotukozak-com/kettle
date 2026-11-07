@@ -8,6 +8,8 @@ local.properties
 .kotlin/
 .scala-build/
 .bsp/
+.metals/
+.openidea/
 
 # Mill build tool output (v1.3 Phase 26+ spikes / Phase 28)
 out/
