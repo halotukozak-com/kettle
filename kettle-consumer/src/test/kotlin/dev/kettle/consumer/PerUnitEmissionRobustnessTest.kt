@@ -2,17 +2,16 @@ package dev.kettle.consumer
 
 import com.tschuchort.compiletesting.KotlinCompilation
 import com.tschuchort.compiletesting.SourceFile
-import dev.kettle.metadata.METADATA_DESC
-import dev.kettle.metadata.value
+import dev.kettle.metadata.MetadataReader
+import dev.kettle.metadata.metadataAnnotation
+import dev.kettle.metadata.toKotlinMetadata
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.tree.AnnotationNode
-import org.objectweb.asm.tree.ClassNode
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
@@ -24,7 +23,6 @@ import kotlin.io.path.outputStream
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
 import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.jvm.Metadata
 
 /**
  * Proves that a broken unit is recorded as a located skip instead of aborting the whole jar, driven over
@@ -201,10 +199,6 @@ class PerUnitEmissionRobustnessTest {
     }
 }
 
-private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
-    ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
-}
-
 private fun AnnotationNode.setAnnotationValue(key: String, newValue: Any) {
     val vs = values ?: mutableListOf<Any>().also { values = it }
     for (i in 0 until vs.size / 2) {
@@ -221,8 +215,8 @@ private fun AnnotationNode.setAnnotationValue(key: String, newValue: Any) {
  * The synthetic fault-injection trigger for [PerUnitEmissionRobustnessTest], targeting a CLASS-level type
  * parameter's bound (see the class KDoc above for the full rationale).
  *
- * Re-reads [classBytes]' own `@kotlin.Metadata` annotation with the SAME ASM recipe `kettle-metadata-
- * frontend`'s own `MetadataReader.kt`/`MetadataFixtures.kt` already use, decodes it with the real
+ * Re-reads [classBytes]' own `@kotlin.Metadata` annotation with `kettle-metadata-frontend`'s own
+ * `MetadataReader` helpers, decodes it with the real
  * `kotlin-metadata-jvm` library (`KotlinClassMetadata.readStrict` -- not `readLenient`, since only a
  * strict-read result can be [KotlinClassMetadata.Class.write]ten back), overwrites the CLASS's own
  * [typeParamName] type parameter's upper bound with a DANGLING `KmClassifier.TypeParameter([danglingId])`
@@ -239,18 +233,10 @@ private fun injectDanglingClassTypeParameterBound(
     typeParamName: String,
     danglingId: Int = 999,
 ): ByteArray {
-    val node = classNodeOf(classBytes)
-    val annotation = node.visibleAnnotations.orEmpty().firstOrNull { it.desc == METADATA_DESC }
+    val node = MetadataReader.classNodeOf(classBytes)
+    val annotation = node.metadataAnnotation()
         ?: error("no @Metadata annotation on ${node.name}")
-    val original = Metadata(
-        kind = annotation.value<Int>("k"),
-        metadataVersion = annotation.value<List<Int>>("mv")?.toIntArray(),
-        data1 = annotation.value<List<String>>("d1")?.toTypedArray(),
-        data2 = annotation.value<List<String>>("d2")?.toTypedArray(),
-        extraString = annotation.value<String>("xs"),
-        packageName = annotation.value<String>("pn"),
-        extraInt = annotation.value<Int>("xi"),
-    )
+    val original = annotation.toKotlinMetadata()
     val parsed = KotlinClassMetadata.readStrict(original) as KotlinClassMetadata.Class
     val typeParam = parsed.kmClass.typeParameters.single { it.name == typeParamName }
     typeParam.upperBounds.clear()

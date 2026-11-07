@@ -1,40 +1,17 @@
 package dev.kettle.testkit
 
-import dev.kettle.metadata.METADATA_DESC
-import dev.kettle.metadata.value
+import dev.kettle.metadata.MetadataReader
+import dev.kettle.metadata.metadataAnnotation
+import dev.kettle.metadata.toKotlinMetadata
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.tree.AnnotationNode
-import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Path
 import java.util.zip.ZipFile
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
 import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.jvm.Metadata
-
-private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
-    ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
-}
-
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
-    it.desc == METADATA_DESC
-}
-
-private fun ClassNode.reconstructMetadataAnnotation(): Metadata? = metadataAnnotation()?.let { ann ->
-    Metadata(
-        kind = ann.value<Int>("k"),
-        metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
-        data1 = ann.value<List<String>>("d1")?.toTypedArray(),
-        data2 = ann.value<List<String>>("d2")?.toTypedArray(),
-        extraString = ann.value<String>("xs"),
-        packageName = ann.value<String>("pn"),
-        extraInt = ann.value<Int>("xi"),
-    )
-}
 
 /** Every classfile entry name in [jar]. */
 private fun entryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
@@ -52,8 +29,8 @@ private fun classBytes(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile
 
 /** Reads one `.class` entry's `@Metadata` as a [KotlinClassMetadata], failing loudly if there is none. */
 private fun readMetadata(jar: Path, entry: String): KotlinClassMetadata {
-    val node = classNodeOf(classBytes(jar, entry))
-    val ann = node.reconstructMetadataAnnotation() ?: error("$entry in $jar carries no @kotlin.Metadata")
+    val node = MetadataReader.classNodeOf(classBytes(jar, entry))
+    val ann = node.metadataAnnotation()?.toKotlinMetadata() ?: error("$entry in $jar carries no @kotlin.Metadata")
     return KotlinClassMetadata.readLenient(ann)
 }
 
