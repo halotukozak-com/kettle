@@ -111,37 +111,51 @@ tech-debt residuals that are genuinely actionable now (not blocked, not "by desi
 user-initiated, mid-scoping addition — measure and migrate the 292 raw `ScalaOracle.compile(` test call
 sites (127 files) into the `ConsumerFixture`/`TastyDumpFixture` folder pattern where they genuinely fit it.
 
-**Target features (Thread A — Community Build Round 2):**
-- A fresh candidate lock: N new popular libraries, confirmed resolvable Maven coordinates, distinct from the
-  11 already real-library-validated (`arrow-core`, `http4k-core`, `kotlinx-serialization-json`,
-  `exposed-core`, `moshi-kotlin`, `kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`,
-  `koin-core`, `kotlinx-coroutines-core`, `kotlinx-datetime`). Tentative candidates (re-verified at kickoff,
-  not trusted as-is): Ktor (`ktor-server-core`/`ktor-client-core` — note `ktor-client-core` only had a narrow
-  KMP `actual`-target touch in v2.1, never a full community sweep), Kotest, MockK, Okio, `jackson-module-
-  kotlin`, SQLDelight, `arrow-fx-coroutines`, `kotlinx-io`.
-- Reuse v2.6's shared per-library acceptance harness/template (`kettle-testkit` real-library-sweep
-  mechanism) rather than reinventing it.
+**Target features (Thread A — Community Build Round 2, candidate list LOCKED 2026-11-07):**
+- `ktor-server-core-jvm:3.6.1`, `kotest-assertions-core-jvm:6.2.6` (matcher DSL only), `mockk-jvm:1.14.11`,
+  `okio-jvm:3.18.2`, `sqldelight:runtime-jvm:2.4.1` (DSL-construction-only), `arrow-fx-coroutines-jvm:2.3.0`,
+  `kotlinx-io-core-jvm:0.9.2`, and `clikt-jvm:5.1.0` (swapped in for `jackson-module-kotlin`, confirmed a
+  duplicate of v2.6 Phase 90's `COMMUNITY-04`), distinct from the 11 already real-library-validated
+  (`arrow-core`, `http4k-core`, `kotlinx-serialization-json`, `exposed-core`, `moshi-kotlin`,
+  `kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`, `koin-core`, `kotlinx-coroutines-core`,
+  `kotlinx-datetime`). MockK/Kotest were v2.6's own "Tier-2/3 stretch candidates" (test-scope, weaker
+  consumer-dependency fit) — legitimately promoted this round, not a reversal.
+- Reuse v2.6's shared per-library acceptance harness/template (archived at
+  `.planning/milestones/v2.6-phases/89-foundation-candidate-lock-harness/89-ACCEPTANCE-TEMPLATE.md`).
 - Every finding disclosed in `docs/FEATURE_PARITY.md`'s Known Gaps per the project's standing
   diagnostic-only-this-round convention — fixing deferred to a future milestone unless trivial.
 
 **Target features (Thread B — v2.11 residual cleanup):**
-- `INVARIANT-06`: `KTypeRef` gets the same sealed-hierarchy remodel INVARIANT-01 validated on the larger
-  `Scala3TypeRef`.
+- `INVARIANT-06`: `KTypeRef` gets a sealed-hierarchy treatment — NOT a literal mirror of INVARIANT-01's
+  full sealed-outer-class shape on `Scala3TypeRef` (research found `KTypeRef` has only 1 real invariant,
+  not 4, and a much wider `.copy()` blast radius): a nested `sealed interface Shape` on an otherwise-flat
+  `data class` is the measured-lower-risk design.
 - Route the 6 remaining `URLClassLoader(` sites (3 test files) through `urlClassLoaderOf`.
-- Consolidate the still-duplicated local `classNodeOf`/`metadataAnnotation()`-shaped helpers.
-- Re-sweep for comment-citation residuals outside COMMENT-01's 15 cited sites.
+- Consolidate the still-duplicated local `classNodeOf`/`metadataAnnotation()`-shaped helpers (6+5 real
+  sites measured), plus the newly-found `reconstructMetadataAnnotation()` duplicate.
+- `TESTUTIL-01` (added 2026-11-07, user-initiated): a new `assertThrows<T>` helper (relaxes JUnit5's own
+  contract to accept `() -> Any`, annotated `@IgnorableReturnValue` for this repo's
+  `-Xreturn-value-checker=full`) in `kettle-util`'s first `java-test-fixtures` source set.
+- `COMMENT-02` (re-sweep for comment-citation residuals outside COMMENT-01's 15 cited sites) split out to
+  its own phase — research measured ~67 files, not 15, too big to bundle with the mechanical items above.
 - Explicitly OUT of this milestone (confirmed "by design", not a leftover): `Scala3TypeRef`'s kept
   flat-shape companion factory, and the two GSD-tooling-process artifacts (`skeleton_diff.py` backtick bug,
   gate-evidence step-ordering hazard) — both already fully disclosed in archived phase docs, not Kettle
   product defects.
 
-**Target features (Thread C — ConsumerFixture folder migration, added 2026-11-07):**
-- Triage all 292 `ScalaOracle.compile(` call sites (127 files) into string-embedded-Scala-suited-to-folder-
-  migration vs. ad-hoc probes with no natural folder shape (kept as-is, named with reason).
-- Migrate the classified sites into `ConsumerFixture`/`TastyDumpFixture` folders in validated batches,
-  deleting each original `@Test` only once its folder fixture is green.
-- Final repo-wide re-grep for `ScalaOracle.compile(` shows zero matches outside the named ad-hoc-probe
-  exception list.
+**Target features (Thread C — ScalaOracle.compile fixture migration, added 2026-11-07, scope corrected
+2026-11-07 by Phase 137's own triage research):**
+- Triage found 6 structural clusters, not a simple fits/doesn't-fit split: Cluster 1 (56%, ~164 sites/81
+  files, `kettle-compiler-plugin`) needs BRAND-NEW fixture infrastructure — no existing mechanism covers
+  "derive a literal inline Kotlin string through the compiler-plugin pipeline." Cluster 3 (~27 files,
+  typed-model `Scala3ClassDef`/`Scala3SourceUnit` construction) is OUT OF SCOPE, confirmed by a real prior
+  revert (`62282ed0`). Cluster 4 already fits the existing `TastyDumpFixture` mechanism.
+- User decision (2026-11-07): build the new infrastructure for Cluster 1 rather than descoping it — the
+  single largest investment in this milestone.
+- Migrate the classified sites into the new + existing folder families in validated batches, deleting each
+  original `@Test` only once its folder fixture is green.
+- Final repo-wide re-grep for `ScalaOracle.compile(` shows zero matches outside the disclosed Cluster
+  3/5/6 exception lists.
 
 **Previous state:** No milestone in progress 2026-11-06 → 2026-11-06 (same day). **v2.11** "Idiomatic-Kotlin
 & Readability Refactor II" shipped 2026-11-06: 22/22 requirements, 8/8 phases, milestone audit `tech_debt`
@@ -1954,7 +1968,22 @@ this section, see each item)
 | v2.11's milestone archival performed entirely via hand-edit (ROADMAP/REQUIREMENTS/PROJECT/STATE/MILESTONES), never `gsd-tools milestone complete` or any `gsd-tools` state/roadmap-WRITE subcommand, reconfirming the v1.5-v2.10-established precedent | Same standing corruption/scoping risk documented at every prior milestone close; never exercised differently regardless of milestone size | ✓ Good — `git diff --stat` confirmed only intended files changed at every checkpoint, zero corrupted content committed |
 
 ---
-*Last updated: 2026-11-07 — v2.12 gained a third thread mid-scoping: the user noticed a large residual
+*Last updated: 2026-11-07 — v2.12's roadmap created (phases 131-140) then corrected to 131-141 by its own
+first research round: the roadmapper's own Phase 131 research re-verified all 8 COMMUNITY2 candidates
+(jackson-module-kotlin confirmed a duplicate of v2.6 Phase 90, swapped for `clikt`; MockK/Kotest's v2.6
+"Tier-2/3 stretch candidate" status disclosed, not a reversal); Phase 135 research found `KTypeRef`'s real
+shape diverges from a literal Phase-125 mirror (1 invariant not 4, wider `.copy()` blast radius) and
+recommended a lower-risk nested-`Shape` design instead; Phase 136 research found DEDUP-09 unblocked
+(contrary to the requirement's own blocker framing), re-measured DEDUP-10's real site count, and found
+COMMENT-02 far bigger than assumed (67 files, not 15) — split out to new Phase 141; Phase 137 research
+found the 292 `ScalaOracle.compile(` sites split into 6 structural clusters, not a binary fits/doesn't-fit
+call — 56% (Cluster 1) need brand-new fixture infrastructure the user then confirmed building (not
+descoping), restructuring Phases 138-140 into build-infra → bulk-migrate → close. Two further
+user-initiated additions landed mid-session: `TESTUTIL-01` (a new `assertThrows<T>` helper, placed in a
+new `java-test-fixtures` source set on `kettle-util` — this repo's first use of that Gradle plugin) folded
+into Phase 136. REQUIREMENTS.md grew from 17 to 19 requirements; ROADMAP.md's Phase Details fully rewritten
+for Phases 131-141; this file's Thread A/B/C bullets corrected to match.
+Previously: 2026-11-07 — v2.12 gained a third thread mid-scoping: the user noticed a large residual
 `ScalaOracle.compile(` footprint and asked whether it could be folded into the existing `ConsumerFixture`
 folder-fixture pattern "like before." A fresh repo-wide grep measured 292 call sites across 127 files —
 far larger than any single v2.11 dedup item — so rather than silently absorbing it, AskUserQuestion
