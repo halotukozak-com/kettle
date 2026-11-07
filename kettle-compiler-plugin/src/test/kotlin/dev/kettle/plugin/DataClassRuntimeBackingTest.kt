@@ -15,8 +15,7 @@ import java.nio.file.Path
 /**
  * The real-pipeline proof: a real Kotlin `data class Point(val x: Int, val y: Int)`, compiled by a real
  * kotlinc through the real Kettle plugin, produces class files whose Scala 3 case-class members EXECUTE
- * correctly on a real JVM — closing the DATA-01 runtime-execution half this plan's own objective scopes
- * (DATA-01 itself stays `[ ]` Pending; only 04-13's real-scalac round trip may tick it).
+ * correctly on a real JVM.
  */
 class DataClassRuntimeBackingTest {
     private fun pointOutput(tmp: Path) = KettleEmittedClasspath.from(tmp, RuntimeContract.POINT_SOURCE)

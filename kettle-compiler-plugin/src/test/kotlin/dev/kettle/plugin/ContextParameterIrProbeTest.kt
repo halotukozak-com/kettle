@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test
  * **Terminology correction, stated explicitly:** Kotlin 2.4.0 ships **context PARAMETERS**
  * (`context(name: Type)` — named, stable, no compiler flag required), NOT the older, unnamed
  * `context(Foo)` **context RECEIVERS** form (`-Xcontext-receivers`, deprecated and being removed
- * upstream) that `FUTURE-02`'s own label and `UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE`'s label
- * still name. Targeting the unnamed form would mean building support for a feature the project's own
+ * upstream) that `UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE`'s label
+ * still names. Targeting the unnamed form would mean building support for a feature the project's own
  * pinned compiler is actively phasing out. This test measures the NAMED, stable form only.
  *
  * Zero production code is touched here — [dev.kettle.plugin.ir.IrModuleExtractor] still routes
@@ -96,7 +96,7 @@ class ContextParameterIrProbeTest {
 
         /**
          * Whether [MEASURED_CONTEXT_PARAMETER_IR_NAME] is a legal, plain Scala/Java identifier. `true` —
-         * unlike EXT-01's `ExtensionReceiver` name (`<this>`, `false`), so 10-04's extractor uses the raw
+         * unlike the extension-function `ExtensionReceiver` name (`<this>`, `false`), so the extractor uses the raw
          * IR name DIRECTLY and needs NO `receiverName()`-style synthesis pass.
          */
         const val MEASURED_CONTEXT_NAME_IS_PLAIN_IDENTIFIER: Boolean = true

@@ -23,7 +23,7 @@ import java.nio.file.Paths
 import kotlin.io.path.name
 
 /**
- * MEASUREMENT ONLY — this file carries NO requirement ID; DEFARG-01/02/03 are ticked only by 14-05. It
+ * MEASUREMENT ONLY — this file carries NO requirement ID. It
  * changes NO production code.
  *
  * This is the CONSTRUCTOR-side sibling of `DefaultArgumentGroundTruthTest`, which measures the
@@ -47,8 +47,8 @@ import kotlin.io.path.name
  * It also pins TODAY's extraction reality (a primary-constructor parameter's `KValueParam.hasDefault`
  * IS already populated; a SECONDARY constructor is ENTIRELY absent from the extracted `KClassDecl` —
  * `KClassDecl` has no `secondaryConstructors` field at all). `new Sized(3)` (omitting a defaulted
- * primary-ctor parameter) still fails to compile against Kettle-emitted TASTY — the DEFARG-03 gap 14-04
- * closes; `Point(1, 2).copy(x = 10)` (partial copy) NOW compiles and executes — DEFARG-01 landed in 14-03.
+ * primary-ctor parameter) still fails to compile against Kettle-emitted TASTY;
+ * `Point(1, 2).copy(x = 10)` (partial copy) NOW compiles and executes.
  *
  * ASSERT WHAT YOU MEASURE: every test method embeds the raw measured value in its assertion message so
  * a future kotlinc bump that moves these bytes can be re-measured straight off a failure. If a measured
@@ -60,10 +60,10 @@ import kotlin.io.path.name
  * `DefaultArgumentAcceptanceTest`. Neither of those two files is edited — both are mandatory
  * regression-guard tripwires in 14-05.
  *
- * NOTE: the `Point(1, 2).copy(x = 10)` assertion was deliberately INVERTED by 14-03 (DEFARG-01 landed);
- * the `new Sized(3)` "TODAY this fails to compile" assertion was likewise deliberately INVERTED, on
- * 2026-09-03, by 14-04 (DEFARG-03 landed) — a red test there was the intended feature landing, not a
- * regression.
+ * NOTE: the `Point(1, 2).copy(x = 10)` assertion was deliberately INVERTED once partial-copy support
+ * landed; the `new Sized(3)` "TODAY this fails to compile" assertion was likewise deliberately INVERTED
+ * once omitted-default-constructor-argument support landed — a red test there was the intended feature
+ * landing, not a regression.
  */
 class ConstructorDefaultGroundTruthTest {
     /** One class's declared members, read back from real, kotlinc-emitted bytecode via ASM. */
@@ -238,7 +238,7 @@ class ConstructorDefaultGroundTruthTest {
         /**
          * MEASURED — kotlinc DOES emit a static `copy$default` for a `data class`. Informational only:
          * Kettle NEVER forwards `copy` to kotlinc's own `copy`, so this measurement is not a target — it
-         * is the kotlinc-side counterpart of DEFARG-01's question.
+         * is the kotlinc-side counterpart of the partial-copy question.
          */
         const val POINT_COPY_DEFAULT_MEMBER: String =
             $$"copy$default (Lkettle/sample/Point;IIILjava/lang/Object;)Lkettle/sample/Point;"
@@ -353,7 +353,7 @@ class ConstructorDefaultGroundTruthTest {
             point.initDescriptors,
             "kettle/sample/Point's <init> descriptor set drifted; MEASURED: ${point.initDescriptors}",
         )
-        // kotlinc-side counterpart of DEFARG-01's question — informational, NOT a target (Kettle never
+        // kotlinc-side counterpart of the partial-copy question — informational, NOT a target (Kettle never
         // forwards copy() to kotlinc's own copy).
         assertTrue(
             POINT_COPY_DEFAULT_MEMBER in point.staticMethods,
@@ -432,7 +432,7 @@ class ConstructorDefaultGroundTruthTest {
     fun `a Scala consumer CAN omit a defaulted constructor parameter -- DEFARG-03, inverted by 14-04`(
         @TempDir tmp: Path,
     ) {
-        // INVERTED 2026-09-03 by 14-04 (DEFARG-03): `new kettle.sample.Sized(3)` now compiles AND executes
+        // INVERTED: `new kettle.sample.Sized(3)` now compiles AND executes
         // against Kettle-emitted TASTY -- the reduced-arity <init> overload delegates via INVOKESPECIAL into
         // kotlinc's own real marker+mask constructor, so the real Kotlin default (not a dummy) comes back.
         val out = KettleEmittedClasspath.from(tmp, "Sized.kt" to PRIMARY_CTOR_FIXTURE.trimIndent())

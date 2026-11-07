@@ -76,7 +76,7 @@ class ArrowIorAcceptanceTest {
             "IorNel is a typealias and must not have its own .tasty",
         )
         // "IorNel" as a substring also matches `toIorNel` (an ordinary FUNCTION returning the IorNel alias)
-        // -- FUTURE-05 (found 2026-08-29) refuses it because its real return type contains a @JvmInline
+        // -- it is refused because its real return type contains a @JvmInline
         // value class (NonEmptyList); excluded here by name so the remaining warning is the alias's own.
         val iorNelWarnings = ArrowEmittedClasspath.warningsMentioning("IorNel").filterNot { "toIorNel" in it }
         assertEquals(

@@ -14,11 +14,11 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * **What this proves:** ARROW-02/ARROW-03 for real `arrow.core.Option` — the FIRST test in this repository to
+ * **What this proves:** real `arrow.core.Option` — the FIRST test in this repository to
  * execute a Scala 3 consumer against a REAL external Kotlin library compiled by Kettle. `Option` is the
- * exemplar of the three ARROW-02 types because its subtypes `None` and `Some` are TOP-LEVEL declarations in
+ * exemplar of the three Arrow types this suite covers because its subtypes `None` and `Some` are TOP-LEVEL declarations in
  * `Option.kt` (unlike `Either.Left`/`Either.Right` and `Ior.Left`/`Ior.Right`/`Ior.Both`, which are nested),
- * so this class exercises the sealed hierarchy without depending on 08-07's companion-object-member
+ * so this class exercises the sealed hierarchy without depending on companion-object-member
  * nested-class work at all — see `ArrowEitherAcceptanceTest`/`ArrowIorAcceptanceTest` for those.
  *
  * Every positive leg constructs, pattern-matches, and EXECUTES on a real JVM against `ArrowEmittedClasspath`'s
@@ -29,10 +29,7 @@ import java.nio.file.Paths
  *
  * **What this class does NOT prove:** anything about `Either`/`Ior`, higher-order Arrow members (`.map`,
  * `.fold`, `.flatMap` — 08-09's own reachability survey), or `Raise`/context-receiver APIs (explicitly
- * excluded from ARROW-02's stated scope).
- *
- * **Bookkeeping:** per this project's established multi-plan-requirements discipline (04-13/05-06/07-02),
- * `ARROW-02`/`ARROW-03` are NOT ticked by this test class — only 08-11 may tick ARROW IDs.
+ * excluded from this class's scope).
  */
 class ArrowOptionAcceptanceTest {
     companion {
