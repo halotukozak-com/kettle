@@ -3,7 +3,24 @@ gsd_state_version: 1.0
 milestone: v2.12
 milestone_name: v2.12 Community Build Round 2 & v2.11 Residual Cleanup -- two threads in one milestone per
   explicit user direction 2026-11-06 (AskUserQuestion: "Połączyć oba"). Phase: 131 complete.
-status: "Phase 136 (v2.11 Residual Mechanical Cleanup & assertThrows Test Util) EXECUTED 2026-11-07, 2/2
+status: "Phase 141 (COMMENT-02 -- Comment-Citation Re-sweep) FULLY CLOSED 2026-11-07, 3/3 plans, COMMENT-02
+  Complete. 141-01 (35 kettle-compiler-plugin files) + 141-02 (34 files across 7 other modules, 1 deferred)
+  stripped 69 files/167 real comment-citation sites total. 141-03's closing re-grep found 211 raw
+  repo-wide hits, all classified (46 backtick test names, 136 string literals, 17 external identifiers
+  SIP-54/JVM-17, 11 UnsupportedFeature.kt diagnostic-code constructor args) -- zero unexplained in-scope
+  residual, one real citation (KettleConsumerSampleProject.kt) re-confirmed still deferred under a live
+  foreign writer. Phase-wide gate PHASE_BASE a7d3de8a vs PHASE_HEAD 690fdd26: byte-identical per-testcase
+  across all 6 Gradle-buildable touched modules (kettle-compiler-plugin 666, kettle-tasty-emitter 746,
+  kettle-mapper 445, kettle-testkit 371, kettle-metadata-frontend 152 -- zero new PASS/FAIL/SKIP, this
+  phase added no tests); kettle-gradle-plugin's own :test task plus kettle-sbt-plugin/kettle-mill-plugin's
+  best-effort compile checks are blocked identically on both trees by a pre-existing, unrelated
+  environment/tooling gap (missing kettle-util dependency on kettle-consumer-support, fixed only in the
+  live main tree; a global-vs-pinned mill version mismatch with no wrapper script) -- named, not a
+  regression. See 141-GATE-EVIDENCE.md, 141-01/02/03-SUMMARY.md.
+  NEXT STEP: Phase 132/133 (COMMUNITY2 sweep waves, Thread A) remain the open next work -- gsd-verifier for
+  Phase 131 was already due before this; otherwise /gsd:plan-phase 132 and 133.
+
+  Previously: Phase 136 (v2.11 Residual Mechanical Cleanup & assertThrows Test Util) EXECUTED 2026-11-07, 2/2
   plans (136-01 withdrawn), TESTUTIL-01 Complete, DEDUP-09/DEDUP-10 PARTIAL (7 deferred live-foreign-writer
   files). Phase-wide gate PHASE_BASE 8313d887 vs PHASE_HEAD 0cc8d442: zero regressions across 5 modules.
 
@@ -3748,6 +3765,33 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
+**Phase 141 (COMMENT-02 -- Comment-Citation Re-sweep) FULLY CLOSED 2026-11-07, 3/3 plans, COMMENT-02
+Complete. 141-01 stripped 35 kettle-compiler-plugin files (133 diff lines); 141-02 stripped 34 files
+across kettle-mapper/kettle-tasty-emitter/kettle-metadata-frontend/kettle-testkit/kettle-gradle-plugin/
+kettle-sbt-plugin/kettle-mill-plugin, deferring 1 (`KettleConsumerSampleProject.kt`, live foreign writer).
+141-03's closing repo-wide re-grep found 211 raw hits, all classified with zero unexplained in-scope
+residual: 46 backtick test-method names, 136 string literals (assertion messages/`println` diagnostic
+tags/raw-string interpolation), 17 external identifiers (`SIP-54`/`JVM-17`), 11
+`kettle-model/UnsupportedFeature.kt` diagnostic-code enum-constructor arguments (explicitly out of scope,
+not comments), and the 1 already-known deferred citation, re-confirmed still live-dirty. Phase-wide
+two-worktree gate `PHASE_BASE` `a7d3de8a` vs `PHASE_HEAD` `690fdd26` across the 6 Gradle-buildable touched
+modules (`kettle-compiler-plugin` 666, `kettle-tasty-emitter` 746, `kettle-mapper` 445, `kettle-testkit`
+371, `kettle-metadata-frontend` 152, `kettle-gradle-plugin`): every per-testcase diff is byte-empty (this
+phase added zero tests, so unlike Phase 136's gate there is no head-only-PASS tolerance); the 149/4/10
+pre-existing failures in compiler-plugin/tasty-emitter/testkit reproduce identically on both trees and
+predate this phase entirely (independently confirmed via `git show` on 141-01's own commit touching the
+one file responsible for most of them, `AbstractMemberDefaultArgumentAcceptanceTest.kt`, which only edited
+an unrelated comment line). `kettle-gradle-plugin`'s own `:test` task, and `kettle-sbt-plugin`/
+`kettle-mill-plugin`'s best-effort real-compile checks, are blocked identically on both trees by a
+pre-existing, unrelated environment/tooling gap (a missing `kettle-util` dependency declaration on
+`kettle-consumer-support`, whose fix lives only in the live, dirty main tree; and a global-`mill`-binary
+vs project-pinned-version mismatch with no wrapper script, which hung rather than erred and was killed
+after ~40 minutes of near-zero CPU) -- named plainly in `141-GATE-EVIDENCE.md`, not silently waved away.
+See 141-GATE-EVIDENCE.md, 141-01-SUMMARY.md, 141-02-SUMMARY.md, 141-03-SUMMARY.md.
+NEXT STEP: Phase 131 (Foundation, Candidate Lock & Harness) is already complete (2/2 plans, COMMUNITY2-01
+Complete) -- gsd-verifier for Phase 131, then /gsd:plan-phase 132 and 133 (mutually independent, depend
+only on 131). Phases 135/137-140 (Threads B/C residuals) remain open and independent of this phase.**
+
 **Phase 136 (v2.11 Residual Mechanical Cleanup & assertThrows Test Util) EXECUTED 2026-11-07, 2/2 plans
 (136-01 WITHDRAWN). TESTUTIL-01 Complete: `assertThrows<T>` reified helper shipped on a new
 `java-test-fixtures` source set on `kettle-util`, consumed by `kettle-consumer` via
@@ -3759,9 +3803,8 @@ kettle-tasty-emitter/kettle-consumer/kettle-testkit: byte-identical per-testcase
 head-only PASS additions (5 AssertThrowsTest + 1 UtilTestFixturesConsumptionTest); 15 pre-existing failures
 (kettle-tasty-emitter 4, kettle-consumer 1, kettle-testkit 10) reproduce identically on both trees. See
 136-GATE-EVIDENCE.md, 136-03-SUMMARY.md.
-NEXT STEP: Phase 131 (Foundation, Candidate Lock & Harness) is already complete (2/2 plans, COMMUNITY2-01
-Complete) -- gsd-verifier for Phase 131, then /gsd:plan-phase 132 and 133 (mutually independent, depend
-only on 131).**
+
+Previously:
 
 **Phase 131 (Foundation, Candidate Lock & Harness) -- PHASE 131 COMPLETE 2026-11-07, 2/2 plans,
 COMMUNITY2-01 Complete. PHASE131-RESOLUTION: PASS (9/9 probes resolve to the correct JVM library

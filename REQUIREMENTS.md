@@ -113,7 +113,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
 
 ### Comment-Citation Re-sweep (COMMENT)
 
-- [ ] **COMMENT-02**: Comment-citation residuals outside v2.11 COMMENT-01's 15 cited sites — requirement
+- [x] **COMMENT-02**: Comment-citation residuals outside v2.11 COMMENT-01's 15 cited sites — requirement
   IDs inside real KDoc/comments, and evidence-path pointers in real comments — stripped per
   `kettle-code-comment-hygiene`. Re-sweep the whole repo for this shape per `repo-wide-pattern-sweep`, not
   just the sites named in v2.11 Phase 128's `deferred-items.md`. **Research correction (2026-11-07):**
@@ -134,7 +134,23 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   string literals such as `UnsupportedFeature.kt`'s skip-diagnostic enum text (asserted verbatim elsewhere,
   e.g. `ConstructorDefaultMappingTest.kt`) — re-read each hit's context before editing, don't trust the
   regex alone. A citation naming a still-open external gap by requirement ID (e.g. `VARARG-01`) strips the
-  bare ID token but keeps the substantive prose describing the gap.
+  bare ID token but keeps the substantive prose describing the gap. **Completed (Phase 141, 2026-11-07):**
+  141-01 (35 files, kettle-compiler-plugin) and 141-02 (34 files across kettle-mapper,
+  kettle-tasty-emitter, kettle-metadata-frontend, kettle-testkit, kettle-gradle-plugin, kettle-sbt-plugin,
+  kettle-mill-plugin) stripped 69 files total. 141-03's closing re-grep found 211 raw repo-wide hits, all
+  classified: 46 backtick test names, 136 string literals, 17 external identifiers (`SIP-54`/`JVM-17`), 11
+  `UnsupportedFeature.kt` diagnostic-code constructor arguments (out of scope, not comments) — zero
+  unexplained in-scope residual. One real citation (`KettleConsumerSampleProject.kt`) stays deferred: it sat
+  under a live foreign writer at measurement time in both 141-02 and 141-03. Phase-wide before/after parity
+  gate (`PHASE_BASE` `a7d3de8a` vs `PHASE_HEAD` `690fdd26`): byte-identical per-testcase across all 6
+  Gradle-buildable touched modules (kettle-compiler-plugin, kettle-tasty-emitter, kettle-mapper,
+  kettle-testkit, kettle-metadata-frontend, kettle-gradle-plugin) with zero new PASS/FAIL/SKIP additions
+  (this phase added no tests); `kettle-gradle-plugin`'s own `:test` task, and `kettle-sbt-plugin`/
+  `kettle-mill-plugin`'s best-effort compile checks, are blocked identically on both trees by a pre-existing,
+  unrelated environment/tooling gap (a missing `kettle-util` dependency declaration on
+  `kettle-consumer-support`, fixed only in the live main tree; plus a global-vs-pinned `mill` version
+  mismatch with no wrapper script) — named, not silently skipped. See
+  `phases/141-comment-02-comment-citation-re-sweep/141-GATE-EVIDENCE.md`.
 
 ### ConsumerFixture Folder Migration (FIXTURE)
 
@@ -224,7 +240,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FIXTURE-02a | 138 | Pending |
 | FIXTURE-02b | 139 | Pending |
 | FIXTURE-03 | 140 | Pending |
-| COMMENT-02 | 141 | Pending |
+| COMMENT-02 | 141 | Complete |
 
 **Coverage:**
 - v1 requirements: 19 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b)

@@ -578,9 +578,11 @@ milestone's scoping.
 - [ ] **Phase 140: FIXTURE-02b Closing & Final Re-grep** - Close out any remaining migration batch, then
   re-grep the whole repo confirming zero `ScalaOracle.compile(` matches outside the disclosed Cluster
   3/5/6 exception lists.
-- [ ] **Phase 141: COMMENT-02 — Comment-Citation Re-sweep (NEW, split out 2026-11-07)** - Strip comment
+- [x] **Phase 141: COMMENT-02 — Comment-Citation Re-sweep (NEW, split out 2026-11-07)** - Strip comment
   citations outside COMMENT-01's 15 sites across the real measured ~67 files (not the originally-assumed
   "small" scope), excluding the 2 assertion-message string literals the hygiene skill's own rule protects.
+  Executed 2026-11-07: 69 files across 141-01/141-02, 1 deferred (live foreign writer); zero unexplained
+  residual on 141-03's closing re-grep; phase-wide gate byte-identical on all 6 Gradle-buildable modules.
 
 **Grouping rationale:** Thread A (Phases 131-134) mirrors v2.6's own Foundation → sweep-waves → Closing
 shape verbatim — Phase 131 locks the candidate list and reuses the harness before any wave starts, the 8
@@ -912,7 +914,18 @@ dedicated phase rather than a quick third item alongside DEDUP-09/10.
      string-literal set and outside COMMENT-01's original 15 sites returns zero matches.
   4. A real before/after test re-run for every touched module produces identical pass/fail/skip counts
      (comment-only edits).
-**Plans**: TBD
+**Plans**: 3 plans
+- [x] 141-01-PLAN.md — kettle-compiler-plugin comment-citation sweep (35 files, 133 diff lines)
+- [x] 141-02-PLAN.md — remaining 7 modules' comment-citation sweep (34 files committed, 1 deferred:
+  `KettleConsumerSampleProject.kt`, live foreign writer)
+- [x] 141-03-PLAN.md — closing re-grep (211 hits, zero unexplained residual), phase-wide before/after
+  parity gate, and closing bookkeeping
+**Status**: Executed 2026-11-07 — COMMENT-02 complete; 69 files stripped across 141-01/141-02; one file
+  (`KettleConsumerSampleProject.kt`) stays deferred under a live foreign writer; phase-wide gate
+  byte-identical across all 6 Gradle-buildable touched modules, zero regressions; `kettle-gradle-plugin`'s
+  own test task and `kettle-sbt-plugin`/`kettle-mill-plugin` are blocked identically on both trees by a
+  pre-existing, unrelated environment/tooling gap (named in `141-GATE-EVIDENCE.md`, not a regression from
+  this phase)
 
 ## Progress
 
@@ -928,4 +941,4 @@ dedicated phase rather than a quick third item alongside DEDUP-09/10.
 | 138. FIXTURE-02a -- Build & Prove New Compiler-Plugin-Derive Fixture Infra | 0/? | Not started | - |
 | 139. FIXTURE-02b -- Bulk Migration Wave | 0/? | Not started | - |
 | 140. FIXTURE-02b Closing & Final Re-grep | 0/? | Not started | - |
-| 141. COMMENT-02 -- Comment-Citation Re-sweep | 0/? | Not started | - |
+| 141. COMMENT-02 -- Comment-Citation Re-sweep | 3/3 | Complete | 2026-11-07 |
