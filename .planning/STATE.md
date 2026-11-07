@@ -1044,7 +1044,7 @@ status: "Phase 131 (Foundation, Candidate Lock & Harness) -- PHASE 131 COMPLETE 
   101's research-first discipline rather than a generic feature-phase template -- no phase
   technically depends on another (all 5 are independent real-engine fixes/measurements with no
   shared prerequisite found in the code); Phases 106/107 are placed last by deliberate
-  risk-based sequencing only. A direct code read (not assumed) before roadmapping -- 
+  risk-based sequencing only. A direct code read (not assumed) before roadmapping --
   RuntimeBackingSpec.buildDefaultForwarder, JvmDescriptors.kt, JvmErasure.kt (kettle-tasty-
   emitter/kettle-mapper), KotlinToScala3Mapper.mergeCrossFileToplevelCollisions -- confirmed
   HTMLDSL-03/05/06 share NO common mechanism, so each got its own single-themed phase instead of
