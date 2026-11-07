@@ -24,13 +24,14 @@ import java.util.zip.ZipOutputStream
 import kotlin.io.path.outputStream
 
 /**
- * **EXTRACT-04's end-to-end proof, both legs.** Task 1 (`22-04`) wired the too-new-`mv` "exactly one
- * module-level diagnostic, never per-class, never an abort" policy into `MetadataModuleExtractor`'s
- * extraction loop and proved it against the raw front end in isolation. This test proves the SAME policy
- * survives the REAL `kettle-consumer` production pipeline (`DerivedJarAssembler.assemble(...)`, `21-03`) --
- * the `<module>` diagnostic surfaces once via `DerivedJar.frontEndDiagnostics`, `skipped` stays empty, and
- * the derived jar still rung-3 EXECUTES a concrete value through real `scalac -Werror` + real JVM execution
- * on BOTH Scala matrix legs (3.3.8 then 3.8.4, strictly sequential).
+ * **The too-new-metadata-version end-to-end proof, both legs.** The too-new-`mv` "exactly one
+ * module-level diagnostic, never per-class, never an abort" policy is wired into
+ * `MetadataModuleExtractor`'s extraction loop and proved against the raw front end in isolation. This test
+ * proves the SAME policy survives the REAL `kettle-consumer` production pipeline
+ * (`DerivedJarAssembler.assemble(...)`) -- the `<module>` diagnostic surfaces once via
+ * `DerivedJar.frontEndDiagnostics`, `skipped` stays empty, and the derived jar still rung-3 EXECUTES a
+ * concrete value through real `scalac -Werror` + real JVM execution on BOTH Scala matrix legs (3.3.8 then
+ * 3.8.4, strictly sequential).
  *
  * Fixture technique: a temp-file COPY of the plain `dataEnumSealedFixture` jar with every `.class` entry's
  * `@Metadata` `mv` array ASM-patched to a synthetic too-new version (`[99, 0, 0]`). The patch is

@@ -126,7 +126,7 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         // Every name below must carry no $default-bridge skip: the generic TagConsumer-receiver overload's
         // own bounded type parameter is now erased to its bound, not Object, when the $default descriptor is
         // computed. `html` still carries its own, separately tracked default-argument-overload collision
-        // (FIDELITY-01), so it is checked for skips only, not for mapperUnsupported.
+        // (a known default-argument-overload collision), so it is checked for skips only, not for mapperUnsupported.
         val noSkip = [
             "createHTML", "finalize",
             "html", "body", "div", "p", "htmlObject", "htmlVar",

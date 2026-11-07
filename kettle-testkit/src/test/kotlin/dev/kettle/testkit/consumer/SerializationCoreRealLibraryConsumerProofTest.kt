@@ -25,7 +25,7 @@ private fun declarationNameOf(message: String): String = message.removePrefix("k
  * consumer under `-Werror`, and executed on a real JVM. Exercises a real, two-part multifile
  * `SerializersKt` facade (`SerializersKt__SerializersKt` = common half, `SerializersKt__SerializersJvmKt` =
  * jvm half) calling one member from EACH half, plus `PrimitiveSerialDescriptor` and `ListSerializer` -- a
- * second real-library MULTIFILE-01/02 data point beyond `kotlinx-datetime` ([KotlinxDatetimeConsumerProofTest]).
+ * second real-library multifile data point beyond `kotlinx-datetime` ([KotlinxDatetimeConsumerProofTest]).
  *
  * This library's own `actual` surface (`kotlinx/serialization/internal/Platform_commonKt`, the dotted
  * `.common.kt` facade) is entirely `internal actual fun`s, not Scala-facing -- this proof shows the

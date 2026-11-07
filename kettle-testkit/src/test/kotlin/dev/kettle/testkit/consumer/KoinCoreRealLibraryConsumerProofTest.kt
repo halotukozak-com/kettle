@@ -102,7 +102,7 @@ class KoinCoreRealLibraryConsumerProofTest {
         // Exact match only, mirroring the frontEndDiagnostics check just below -- a substring check on the
         // bare owner name would false-positive on the unrelated top-level `koinApplication(...)` DSL
         // builder's own default-argument overload collision (declarationName "KoinApplication.koinApplication",
-        // a real, separately-tracked FIDELITY-01 gap, not the GlobalContext/KoinApplication.modules path
+        // a real, separately-tracked gap, not the GlobalContext/KoinApplication.modules path
         // this check cares about).
         val requiredWorkingDeclarations =
             ["GlobalContext.startKoin", "GlobalContext.get", "GlobalContext.stopKoin", "KoinApplication.modules"]

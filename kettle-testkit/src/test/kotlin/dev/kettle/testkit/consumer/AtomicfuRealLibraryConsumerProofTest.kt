@@ -27,12 +27,12 @@ private fun declarationNameOf(message: String): String {
  * `-Werror`, and executed on a real JVM. Exercises `actual class` (`AtomicInt`/`AtomicLong`/
  * `AtomicBoolean`/`AtomicRef`), `actual fun` (`atomic(...)`), `actual var` (`value`), two monomorphic
  * `actual typealias` declarations (`locks.ReentrantLock`, `locks.SynchronizedObject`) and a member of the
- * dotted `AtomicFU.common.kt` facade (`atomicArrayOfNulls`) -- the dotted-facade fix 72-02 landed is a
+ * dotted `AtomicFU.common.kt` facade (`atomicArrayOfNulls`) -- the dotted-facade fix is a
  * direct dependency of this derivation succeeding at all.
  *
  * `atomicfu-jvm:0.33.0` no longer has a generic platform-class `actual typealias` (`AtomicRef<T>` is today
  * a genuine standalone class, not an alias to `java.util.concurrent.atomic.AtomicReference<T>`) -- this
- * proof deliberately does not claim to exercise KMP-05's generic-alias-preservation mechanism; see the
+ * proof deliberately does not claim to exercise the generic-alias-preservation mechanism; see the
  * evidence file's own "honest scope" note.
  */
 class AtomicfuRealLibraryConsumerProofTest {

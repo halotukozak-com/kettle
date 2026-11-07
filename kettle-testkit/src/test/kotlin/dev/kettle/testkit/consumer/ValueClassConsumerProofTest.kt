@@ -25,7 +25,7 @@ import java.nio.file.Path
  * (`kettle.reach.*`). Records:
  *  - **SHIPPED** -- `render(mint(42L))` / `slugify("Hello")` / `twice(21)` compile `-Werror` and EXECUTE;
  *  - **SHIPPED** -- `idCount(idsOf())` and reading `.raw` off a real element of a real `List<UserId>` now
- *    compile and EXECUTE, flipped from the old FUTURE-05 refusal;
+ *    compile and EXECUTE, flipped from the old refusal;
  *  - **FIXED** -- `class AppliedIntRepo : GRepo<Int>` (an APPLIED type in a class's own PARENT position,
  *    the same `identTpt`-applied-trait-parent mechanism once measured REFUSED via `scala.MatchError: 162`)
  *    now compiles: the `semantic`-flag tag-selection fix writes the semantic `APPLIEDtype`(161) tag real
@@ -180,7 +180,7 @@ class ValueClassConsumerProofTest {
         )
     }
 
-    // --- SHIPPED: a value class in generic position (flipped from the old FUTURE-05 refusal) ---
+    // --- SHIPPED: a value class in generic position (flipped from the old refusal) ---
 
     @Test
     fun `a value class in generic position now derives, round-trips, and reads correctly -- idCount List of UserId`(
