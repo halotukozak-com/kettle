@@ -20,7 +20,7 @@ import java.nio.file.Paths
  * and `FIELDaccessor` — `Scala3TreePickler.mutableSetterDefDef` reproduces this, and
  * `PlainAccessorRuntimeBacking`'s new setter counterpart backs it with real, executable bytecode
  * (`PUTFIELD`, or `INVOKEVIRTUAL` the real `setX(...)` when no same-named field exists — the write-side
- * mirror of FIDELITY-04's own getter fallback, covering a delegated `var` too).
+ * mirror of the getter fallback, covering a delegated `var` too).
  *
  * A constructor-`var` property (`class Box(var x: Int)`) is a DIFFERENT, PARAM/CASEaccessor-based shape,
  * not exercised here — out of this row's own scope (see `Scala3ValDef.isMutable`'s own KDoc).

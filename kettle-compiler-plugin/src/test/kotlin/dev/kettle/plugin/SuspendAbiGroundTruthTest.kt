@@ -125,8 +125,8 @@ class SuspendAbiGroundTruthTest {
     fun `SC4 supporting evidence -- a suspend function TYPE parameter compiles to an arity-bumped Function2`(
         @TempDir tmp: Path,
     ) {
-        // Plan 49-02 owns the two front-ends' pre-lowering views of this same construct (SUSPEND-01
-        // SC4). This assertion pins only the real COMPILED shape: the suspend function TYPE's arity is
+        // The two front-ends' pre-lowering views of this same construct are covered elsewhere.
+        // This assertion pins only the real COMPILED shape: the suspend function TYPE's arity is
         // bumped 1 -> 2, with Continuation folded in as the extra Function2 parameter.
         val descriptors = descriptorsOf(tmp, "SuspendAbi.kt" to fixture)
         assertEquals(
