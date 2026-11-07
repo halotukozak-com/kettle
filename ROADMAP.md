@@ -563,7 +563,7 @@ milestone's scoping.
   `metadataAnnotation()` helpers (plus the newly-found `reconstructMetadataAnnotation()` duplicate), and add
   a new `assertThrows<T>` helper (TESTUTIL-01, user-initiated 2026-11-07) via `kettle-util`'s first
   `java-test-fixtures` source set.
-- [ ] **Phase 137: FIXTURE-01 — ScalaOracle.compile Call-Site Triage** - Classify all 292
+- [x] **Phase 137: FIXTURE-01 — ScalaOracle.compile Call-Site Triage** - Classify all 292
   `ScalaOracle.compile(` call sites across 127 files. **Research complete 2026-11-07**: 6 structural
   clusters found, not a simple fits/doesn't-fit split — Cluster 1 (56%, 164 sites/81 files,
   `kettle-compiler-plugin`) has NO existing folder mechanism; Cluster 3 (~27 files, typed-model inputs) is
@@ -828,10 +828,18 @@ of 127 files individually).
   3. The real per-cluster counts — especially Cluster 1's size, which determines how much new fixture
      infrastructure Phase 138 actually needs to support — are stated explicitly, correcting Phase 138's own
      scope if the real number implies a different design than assumed.
-**Plans**: 3 plans
-- [ ] 137-01-PLAN.md — Freeze the call-site snapshot; ordered-rule classifier, hand-read queue, RED completeness checker
-- [ ] 137-02-PLAN.md — Hand-read every queued file; render the exhaustive per-file 137-TRIAGE.md; checker GREEN
-- [ ] 137-03-PLAN.md — Closing gate + zero-src scope guard; tick FIXTURE-01; dated premise corrections (Cluster 2, Phase 138 scope)
+
+This phase's own execution measured 2026-11-07 the real per-cluster counts, per SC1 (137-TRIAGE.md):
+C1=79 files/156 file-primary sites/154 site-level sites, C2=12 files/27 sites (29 site-level) — redefined
+as the HAND-RESOLVED RESIDUE (every file not in C1/C3/C4/C5/C6, no default verdict, each hand-read to its
+own (a)/(b)/(c) verdict), C3=24 files/91 sites, C4=8 files/11 sites, C5=3 files/4 sites, C6=1 file/3 sites
+(verdict totals a=88f/168s, b=35f/117s, c=4f/7s). See 137-TRIAGE.md's Premise Corrections for the full
+dated text.
+**Plans**: 3/3 plans complete
+- [x] 137-01-PLAN.md — Freeze the call-site snapshot; ordered-rule classifier, hand-read queue, RED completeness checker. **Result:** 127 files/292 sites snapshot frozen at `025f811e`; draft classifier + RED checker committed (`87fcec5b`/`50ecfdbe`/`385b5913`).
+- [x] 137-02-PLAN.md — Hand-read every queued file; render the exhaustive per-file 137-TRIAGE.md; checker GREEN. **Result:** 37 queued files hand-read; exhaustive 127-file/292-site triage rendered, checker GREEN (`98bc750b`/`33b45617`/`e788e3a4`/`22768246`).
+- [x] 137-03-PLAN.md — Closing gate + zero-src scope guard; tick FIXTURE-01; dated premise corrections (Cluster 2, Phase 138 scope). **Result:** gate independently re-verified (TRIAGE COMPLETE), zero source/test edits confirmed, FIXTURE-01 ticked Complete, dated corrections applied.
+**Status**: Phase 137 fully closed 2026-11-07 — FIXTURE-01 Complete. See 137-TRIAGE.md, 137-01/02/03-SUMMARY.md for full detail.
 
 ### Phase 138: FIXTURE-02a — Build & Prove New Compiler-Plugin-Derive Fixture Infrastructure
 
@@ -852,6 +860,17 @@ migration wave (Phase 139) commits to the design.
   2. The new mechanism is proven on a pilot batch of real Cluster 1 sites (not all 164 — enough to validate
      the design handles the real shape variety found in Phase 137's samples) before Phase 139 commits to
      migrating the rest with it.
+
+     Corrected 2026-11-07 by Phase 137 (137-TRIAGE.md), per SC2: the assumed "~164 sites/81 files" is now
+     measured exactly: 79 files / 156 file-primary sites / 154 site-level sites. The 2-file/8-10-site delta
+     is fully explained by one file (`ValueClassMemberBridgeAcceptanceTest.kt`) whose majority shape is a
+     metadata-path Duration-slice derivation, not the IR-plugin-derive shape — no other file moved out of
+     Cluster 1. Also corrected: the new fixture family needs two modes from the first pilot, not one added
+     later — `new-plugin-derive` (the real compiler-plugin pipeline) and
+     `new-plugin-derive(derived-jar-mode)` (a plain fixture jar run through the production
+     `DerivedJarAssembler`, the consumer-side/plain-jar path). 4 real files
+     (`InterfaceDelegationMetadataPathAcceptanceTest.kt`, `JvmStaticObjectMemberAcceptanceTest.kt`,
+     `KReflectTypeAcceptanceTest.kt`, `NothingErasureAcceptanceTest.kt`) depend on the second mode.
   3. The pilot batch's original `@Test`s are deleted only once their folder fixtures are green, committed
      with a real validation count.
   4. A real before/after test re-run for every touched module (at minimum `kettle-compiler-plugin`,
@@ -876,6 +895,8 @@ parallel, to avoid two batches colliding on the same source files mid-migration
      deleted while its folder fixture is red or unverified.
   3. A cumulative re-grep after this phase confirms the running total of migrated sites matches Phase 137's
      real triage count so far, with any drift disclosed rather than silently absorbed.
+
+Corrected 2026-11-07 by Phase 137 (137-TRIAGE.md): the allowed exception list for the final re-grep is Cluster 3 + every b-verdict file named in 137-TRIAGE.md (35 files / 117 sites, listed there) + Cluster 5 + Cluster 6, not only C3/C5/C6. Cluster 2 files with an a-verdict whose target is a new mode (for example derived-jar-mode) use FIXTURE-02a's new family, not an existing folder family.
 **Plans**: TBD
 
 ### Phase 140: FIXTURE-02b Closing & Final Re-grep
@@ -890,6 +911,8 @@ repo-wide re-grep confirms FIXTURE-03's zero-residual bar.
   2. A final repo-wide re-grep for `ScalaOracle.compile(` shows zero matches outside the Cluster 3
      (typed-model, out of scope), Cluster 5 (fixture-runner plumbing's own call sites), and Cluster 6 (dead
      file) exception lists — each named explicitly (file + reason), not left as a silent residual.
+
+Corrected 2026-11-07 by Phase 137 (137-TRIAGE.md): the allowed exception list for the final re-grep is Cluster 3 + every b-verdict file named in 137-TRIAGE.md (35 files / 117 sites, listed there) + Cluster 5 + Cluster 6, not only C3/C5/C6. Cluster 2 files with an a-verdict whose target is a new mode (for example derived-jar-mode) use FIXTURE-02a's new family, not an existing folder family.
 **Plans**: TBD
 
 ### Phase 141: COMMENT-02 — Comment-Citation Re-sweep
@@ -937,7 +960,7 @@ dedicated phase rather than a quick third item alongside DEDUP-09/10.
 | 134. Closing -- Disclosure, Full Collision Check & Blanket Gate | 0/? | Not started | - |
 | 135. KTypeRef Sealed-Hierarchy Remodel | 0/? | Not started (research done) | - |
 | 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 2/2 | Partial | 2026-11-07 |
-| 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 0/3 | Planned | - |
+| 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 3/3 | Complete | 2026-11-07 |
 | 138. FIXTURE-02a -- Build & Prove New Compiler-Plugin-Derive Fixture Infra | 0/? | Not started | - |
 | 139. FIXTURE-02b -- Bulk Migration Wave | 0/? | Not started | - |
 | 140. FIXTURE-02b Closing & Final Re-grep | 0/? | Not started | - |
