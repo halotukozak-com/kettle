@@ -53,7 +53,7 @@ class GenericSignatureAcceptanceTest {
          * intersection bound `A <: Named & Aged`). Since this fixture needs a construct that is still
          * genuinely out of v1 scope (not simply deleted as a negative case), the closest still-refused
          * Kotlin-expressible construct is now a REIFIED type parameter —
-         * `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, tracked as `FUTURE-01`.
+         * `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`.
          */
         //language=kotlin
         private val REFUSED_SOURCE = """
@@ -63,7 +63,7 @@ class GenericSignatureAcceptanceTest {
         """.trimIndent()
 
         /**
-         * The OLD `REFUSED_SOURCE` body, now a POSITIVE fixture: after BOUNDS-01 a multi-upper-bound type
+         * The OLD `REFUSED_SOURCE` body, now a POSITIVE fixture: a multi-upper-bound type
          * parameter is emitted, not refused.
          */
         //language=kotlin

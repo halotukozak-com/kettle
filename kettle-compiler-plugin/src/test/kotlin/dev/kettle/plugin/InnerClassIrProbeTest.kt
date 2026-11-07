@@ -22,7 +22,7 @@ import java.nio.file.Path
 import kotlin.io.path.name
 
 /**
- * MEASUREMENT ONLY — this file carries NO requirement ID; INNER-01 is ticked only by 13-03. It changes no
+ * MEASUREMENT ONLY — this file carries NO requirement ID. It changes no
  * production code. If a future kotlinc bump moves these bytes, THIS file is what gets re-measured.
  *
  * Measures, against the real pinned `kotlin-compiler:2.4.0`, exactly what a single-level Kotlin
@@ -227,8 +227,8 @@ class InnerClassIrProbeTest {
          * The extractor's `primaryConstructorParams` name list for `kettle.sample.Inner` (reached via
          * `Outer.nested`), AFTER 13-02's fix: the outer instance is folded in as the LEADING parameter,
          * synthesized as `"outer"` (`IrModuleExtractor.OUTER_BASE_NAME`), followed by the declared `n`
-         * parameter. Before 13-02 this list was `["n"]` — the outer silently ABSENT, no diagnostic anywhere
-         * (INNER-01's whole motivation). This inversion IS the visible diff proving the silent drop is gone.
+         * parameter. Before 13-02 this list was `["n"]` — the outer silently ABSENT, no diagnostic anywhere.
+         * This inversion IS the visible diff proving the silent drop is gone.
          */
         val TODAY_INNER_CTOR_PARAM_NAMES: List<NonEmptyString> = [NES("outer"), NES("n")]
 

@@ -26,7 +26,7 @@ import java.nio.file.Path
  * itself with a negative assertion (Test 6): if a future contributor reintroduces the class-case shape,
  * that test fails.
  *
- * **What this class proves:** DATA-02's TASTY-representation half for parameterised entries and dropped
+ * **What this class proves:** the TASTY-representation half for parameterised entries and dropped
  * body overrides — real Kotlin source, through the real plugin, into TASTY a real scalac resolves and
  * typechecks.
  *
