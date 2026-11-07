@@ -213,7 +213,7 @@ class SuspendMappingTest {
         assertTrue(methods.none { it.suspendClause != null })
     }
 
-    /** SUSPEND-03: a suspend extension function composes receiverParam and the trailing Continuation on one def. */
+    /** A suspend extension function composes receiverParam and the trailing Continuation on one def. */
     @Test
     fun `a suspend extension function maps receiverParam and trailingUsingParam together on one def`() {
         val fn = KFunctionDecl(

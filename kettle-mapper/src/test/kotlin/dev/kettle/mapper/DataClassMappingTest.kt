@@ -71,7 +71,7 @@ class DataClassMappingTest {
     @Test
     fun `data class method list is the ten synthesized case-class members plus the DEFARG-01 copy overloads`() {
         val unit = mapOne(pointDecl())
-        // Point(x: Int, y: Int): the DEFARG-01 candidates are the trailing drops [0] and [], then the
+        // Point(x: Int, y: Int): the copy-overload candidates are the trailing drops [0] and [], then the
         // single non-final drop [1] -- whose erased key copy(I) duplicates [0]'s and is SILENTLY DROPPED
         // (both fields are Int; the first-seen-wins rule keeps only the trailing-suffix drop). So `copy`
         // appears three times: full-arity, drop-y ([0]), and zero-arg ([]).

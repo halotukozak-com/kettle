@@ -692,7 +692,7 @@ class KotlinToScala3MapperTest {
     @Test
     fun `an abstract function gets a concrete default-argument-overload forwarder but still no operator alias`() {
         // An abstract function with a trailing-defaulted parameter now DOES get an extra, concrete
-        // forwarder (DEFARG-04): kotlinc's own shared `$default` static bridge backs it, so no real Kotlin
+        // forwarder: kotlinc's own shared `$default` static bridge backs it, so no real Kotlin
         // body is needed. An abstract `operator` function still gets no extra symbolic alias, because
         // `OperatorAliasRuntimeBacking` always emits an unconditional `INVOKEVIRTUAL` -- invalid against an
         // interface's own abstract member (needs `INVOKEINTERFACE`), so that stays out of scope.
