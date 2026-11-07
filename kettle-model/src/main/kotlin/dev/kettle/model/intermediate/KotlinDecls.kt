@@ -31,16 +31,13 @@ enum class KDeclKind { CLASS, INTERFACE, OBJECT, ENUM_CLASS }
 enum class KVisibility { PUBLIC, PROTECTED, INTERNAL, PRIVATE }
 
 /**
- * A reference to a type by name.
- *
- * [packageName] is empty exactly when [isTypeParameterRef] is true — a reference to an enclosing
+ * A reference to a type by name: a package-rooted [Named] type, or a [TypeParam] reference to an enclosing
  * declaration's type parameter, which has no package.
  */
 data class KTypeRef(
-    val packageName: NonEmptyString?,
+    val shape: Shape,
     val simpleName: NonEmptyString,
     val typeArguments: List<KTypeRef> = [],
-    val isTypeParameterRef: Boolean = false,
     val isNullable: Boolean = false,
     /**
      * True when this reference resolves to a Kotlin/Java interface rather than a class. Used to reorder a
@@ -88,12 +85,16 @@ data class KTypeRef(
      * (e.g. `java.util.concurrent.atomic.AtomicReference<T>`). Null for every ordinary reference. */
     val abbreviation: KTypeAbbreviation? = null,
 ) {
-    init {
-        require(isTypeParameterRef == (packageName == null)) {
-            "a type-parameter ref must have an empty package and a named type must have one; got " +
-                "packageName='$packageName', isTypeParameterRef=$isTypeParameterRef"
-        }
-    }
+    /** Exactly one of: a package-rooted named type, or a package-less type-parameter reference. */
+    sealed interface Shape
+
+    data class Named(val packageName: NonEmptyString) : Shape
+
+    data object TypeParam : Shape
+
+    val packageName: NonEmptyString? get() = (shape as? Named)?.packageName
+
+    val isTypeParameterRef: Boolean get() = shape is TypeParam
 
     /** `kotlin.String`, or just `T` for a type-parameter reference. */
     val dottedName: NonEmptyString get() = qualifiedName(packageName, simpleName)
@@ -104,22 +105,55 @@ data class KTypeRef(
     companion {
         private val kotlinPkg = NES("kotlin")
 
-        val INT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Int"))
-        val LONG: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Long"))
-        val SHORT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Short"))
-        val BYTE: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Byte"))
-        val FLOAT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Float"))
-        val DOUBLE: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Double"))
-        val BOOLEAN: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Boolean"))
-        val CHAR: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Char"))
-        val STRING: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("String"))
-        val CHAR_SEQUENCE: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("CharSequence"))
-        val UNIT: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Unit"))
-        val ANY: KTypeRef = KTypeRef(packageName = kotlinPkg, simpleName = NES("Any"))
+        /** Builds a reference from the flat package/flag pair, rejecting a packaged type-parameter ref and a
+         *  package-less named type. */
+        operator fun invoke(
+            packageName: NonEmptyString?,
+            simpleName: NonEmptyString,
+            typeArguments: List<KTypeRef> = [],
+            isTypeParameterRef: Boolean = false,
+            isNullable: Boolean = false,
+            isInterface: Boolean = false,
+            isValueClass: Boolean = false,
+            valueClassUnderlying: KTypeRef? = null,
+            valueClassHasExtraSupertype: Boolean = false,
+            overridesPrimitiveGenericSupertypeMember: Boolean = false,
+            abbreviation: KTypeAbbreviation? = null,
+        ): KTypeRef {
+            require(isTypeParameterRef == (packageName == null)) {
+                "a type-parameter ref must have an empty package and a named type must have one; got " +
+                    "packageName='$packageName', isTypeParameterRef=$isTypeParameterRef"
+            }
+            val shape = if (packageName == null) TypeParam else Named(packageName)
+            return KTypeRef(
+                shape,
+                simpleName,
+                typeArguments,
+                isNullable,
+                isInterface,
+                isValueClass,
+                valueClassUnderlying,
+                valueClassHasExtraSupertype,
+                overridesPrimitiveGenericSupertypeMember,
+                abbreviation,
+            )
+        }
+
+        val INT: KTypeRef = KTypeRef(Named(kotlinPkg), NES("Int"))
+        val LONG: KTypeRef = KTypeRef(Named(kotlinPkg), NES("Long"))
+        val SHORT: KTypeRef = KTypeRef(Named(kotlinPkg), NES("Short"))
+        val BYTE: KTypeRef = KTypeRef(Named(kotlinPkg), NES("Byte"))
+        val FLOAT: KTypeRef = KTypeRef(Named(kotlinPkg), NES("Float"))
+        val DOUBLE: KTypeRef = KTypeRef(Named(kotlinPkg), NES("Double"))
+        val BOOLEAN: KTypeRef = KTypeRef(Named(kotlinPkg), NES("Boolean"))
+        val CHAR: KTypeRef = KTypeRef(Named(kotlinPkg), NES("Char"))
+        val STRING: KTypeRef = KTypeRef(Named(kotlinPkg), NES("String"))
+        val CHAR_SEQUENCE: KTypeRef = KTypeRef(Named(kotlinPkg), NES("CharSequence"))
+        val UNIT: KTypeRef = KTypeRef(Named(kotlinPkg), NES("Unit"))
+        val ANY: KTypeRef = KTypeRef(Named(kotlinPkg), NES("Any"))
 
         /** Reference to the type parameter named [name] of an enclosing declaration. */
-        fun typeParameter(name: NonEmptyString): KTypeRef =
-            KTypeRef(packageName = null, simpleName = name, isTypeParameterRef = true)
+        fun typeParameter(name: NonEmptyString): KTypeRef = KTypeRef(TypeParam, name)
 
         /**
          * The argument a star projection (`Box<*>`) stands for at a use site, so the reference keeps its arity and
@@ -133,7 +167,7 @@ data class KTypeRef(
             boundedOnlyByAny: Boolean,
         ): KTypeRef? = when {
             targetPackageName == kotlinPkg || targetPackageName.startsWith("kotlin.") -> null
-            variance == KVariance.IN -> KTypeRef(packageName = kotlinPkg, simpleName = NES("Nothing"))
+            variance == KVariance.IN -> KTypeRef(Named(kotlinPkg), NES("Nothing"))
             variance == KVariance.OUT && boundedOnlyByAny -> ANY
             else -> null
         }
