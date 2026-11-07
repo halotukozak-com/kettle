@@ -21,7 +21,7 @@ import kotlin.io.path.name
 
 /**
  * MEASUREMENT test, against the real pinned kotlinc 2.4.0 — changes NO production code.
- * This file carries NO requirement ID. DELEG-01 is ticked only by 12-03.
+ * This file carries NO requirement ID.
  *
  * Probes what kotlinc emits for `class Store : Repo by b` — the `DELEGATED_MEMBER` forwarder methods'
  * names / descriptors / `ACC_SYNTHETIC` / `ACC_BRIDGE` flags, the `$$delegate_0` field — and whether

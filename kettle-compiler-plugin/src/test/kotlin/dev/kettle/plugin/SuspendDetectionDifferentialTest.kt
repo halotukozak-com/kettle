@@ -19,7 +19,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * The SUSPEND-01 differential test. Compiles ONE fixture ONCE through the shipped IR-plugin path (the IR
+ * This differential test compiles ONE fixture ONCE through the shipped IR-plugin path (the IR
  * oracle) and points the metadata front-end at that same compile's `.class` output, per this repo's
  * [InnerClassDifferentialTest] / [DataEnumSealedDifferentialTest] convention. The flag checked here
  * (`KFunctionDecl.isSuspend`) is a DECLARATION fact only — nothing downstream consumes it yet.
@@ -95,7 +95,7 @@ class SuspendDetectionDifferentialTest {
     // over this phase's own attribution-filtered commits touches only `KFunctionDecl`, `IrModuleExtractor
     // .extractFunction`'s one added line, `MetadataMemberExtractor.extractFunction`'s one added line/import,
     // and this test file) -- this measurement is therefore of PRE-EXISTING, untouched behaviour, not of
-    // anything SUSPEND-01 changed.
+    // anything this phase changed.
 
     @Test
     fun `SC4 -- IR front-end -- a suspend function TYPE parameter is the kotlin_coroutines SuspendFunctionN classifier, unrefused and unmapped`() {

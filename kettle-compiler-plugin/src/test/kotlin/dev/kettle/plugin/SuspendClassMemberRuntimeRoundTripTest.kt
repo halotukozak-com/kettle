@@ -1026,7 +1026,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
      * own `functions.flatMap { it.map(...) }` is the SAME call site the existing top-level/extension
      * `SUSPEND_VALUE_CLASS_COMPOUNDING` refusal already guards inside `KFunctionDecl.map` -- there is no
      * member-specific bypass. Outcome A (per this plan's own classification): refused with a located warning
-     * naming `lengthPlusOneSuspend`, tracked `SUSPEND-02`, no runtime-backing skip, no verified entry, and a
+     * naming `lengthPlusOneSuspend`, no runtime-backing skip, no verified entry, and a
      * real consumer call site fails to resolve. The non-suspend twin `lengthPlusOne` compiles to a mangled
      * `lengthPlusOne-<hash>` host; its end-to-end Scala call is proven in `ValueClassMangledMemberAcceptanceTest`.
      */

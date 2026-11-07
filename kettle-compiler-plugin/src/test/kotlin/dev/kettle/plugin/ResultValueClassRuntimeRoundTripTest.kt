@@ -13,7 +13,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * Proves VALCLASS-05's ordinary-function shape by real composition: a Kotlin (non-suspend) top-level
+ * Proves the ordinary-function shape by real composition: a Kotlin (non-suspend) top-level
  * function returning/taking `kotlin.Result<T>` DIRECTLY goes through the full real pipeline (real kotlinc
  * -> Kettle plugin -> real scalac -> real JVM) and round-trips correctly on both return and parameter
  * positions, both success and failure bodies -- the new `DIRECT_BOX_BRIDGE` runtime backing genuinely

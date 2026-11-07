@@ -24,7 +24,7 @@ import java.nio.file.Paths
  * Fixed by giving the facade its own `equals`/`hashCode` recognizing any instance of the real host class as
  * the same value — sound here because a singleton `object` case carries no state, so any two instances
  * (real or facade) of the same class ARE the same value by construction. **What this does NOT fix** (still
- * open, same FIDELITY-13 entry): the REVERSE direction — a Scala-constructed facade instance passed into
+ * open): the REVERSE direction — a Scala-constructed facade instance passed into
  * real Kotlin code that does `is Off` (a hard JVM `instanceof`, not `equals`) still fails, since kotlinc
  * compiles `Off` as `public final class... private Off()` (javap-verified on real vendored `arrow.core.None`
  * during this same investigation) — no subtype relationship can bridge that without patching the real

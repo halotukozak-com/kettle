@@ -45,8 +45,8 @@ class OperatorOverloadAcceptanceTest {
         const val FIXTURE_SOURCE = """
             package kettle.sample
 
-            // x/y are deliberately private (not Scala-callable Kotlin properties -- FIDELITY-11's own
-            // PLAIN_ACCESSORS scope, orthogonal to this test) -- `show()` is the one Scala-callable surface,
+            // x/y are deliberately private (not Scala-callable Kotlin properties,
+            // orthogonal to this test) -- `show()` is the one Scala-callable surface,
             // keeping this fixture focused on operator overloading alone.
             class Vec(private val x: Int, private val y: Int) {
                 fun show(): String = x.toString() + "," + y.toString()
