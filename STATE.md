@@ -1,17 +1,22 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.12
-milestone_name: v2.12 -- not yet scoped. v2.11 shipped and archived 2026-11-06; next milestone not yet
-  chosen. Awaiting /gsd:new-milestone or explicit user direction to scope it.
-status: "v2.11 Idiomatic-Kotlin & Readability Refactor II ARCHIVED 2026-11-06 -- milestone fully SHIPPED:
-  22/22 requirements, 8/8 phases, milestone audit tech_debt (zero critical blockers; 6 of 8 phases carry
-  disclosed, bounded deferred items tracked for the next milestone's scoping -- see
-  .planning/milestones/v2.11-MILESTONE-AUDIT.md). Archived to .planning/milestones/v2.11-ROADMAP.md,
-  v2.11-REQUIREMENTS.md, v2.11-MILESTONE-AUDIT.md; ROADMAP.md collapsed to a one-line SHIPPED entry;
-  REQUIREMENTS.md deleted (fresh one created when /gsd:new-milestone runs); PROJECT.md evolved ("Current
-  Milestone: v2.11" replaced with "Current State", 22 new Validated entries, INVARIANT-06 plus the
-  tech-debt residuals recorded as Active); MILESTONES.md got its v2.11 entry; a local-only annotated
-  v2.11 git tag created (push pending explicit user go-ahead). NEXT STEP: /gsd:new-milestone.
+milestone_name: v2.12 Community Build Round 2 & v2.11 Residual Cleanup -- two threads in one milestone per
+  explicit user direction 2026-11-06 (AskUserQuestion: "Połączyć oba"). Phase: Not started (defining
+  requirements/roadmap).
+status: "v2.12 Community Build Round 2 & v2.11 Residual Cleanup STARTED 2026-11-06 -- requirements defined
+  (14 reqs: COMMUNITY2-01..10 for a second real-library sweep beyond v2.6's 10, plus INVARIANT-06/DEDUP-09/
+  DEDUP-10/COMMENT-02 for the genuinely-actionable v2.11 residuals). Roadmap creation in progress. NEXT
+  STEP: spawn gsd-roadmapper, then /gsd:discuss-phase or /gsd:plan-phase on the first new phase.
+
+  Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II ARCHIVED 2026-11-06 -- milestone fully
+  SHIPPED: 22/22 requirements, 8/8 phases, milestone audit tech_debt (zero critical blockers; 6 of 8 phases
+  carry disclosed, bounded deferred items -- see .planning/milestones/v2.11-MILESTONE-AUDIT.md). Archived
+  to .planning/milestones/v2.11-ROADMAP.md, v2.11-REQUIREMENTS.md, v2.11-MILESTONE-AUDIT.md; ROADMAP.md
+  collapsed to a one-line SHIPPED entry; REQUIREMENTS.md deleted; PROJECT.md evolved ("Current Milestone:
+  v2.11" replaced with "Current State", 22 new Validated entries, INVARIANT-06 plus the tech-debt residuals
+  recorded as Active); MILESTONES.md got its v2.11 entry; a local-only annotated v2.11 git tag created
+  (push still pending explicit user go-ahead -- unchanged this turn).
 
   Previously: Phase 130 (Milestone Closure) fully closed 2026-11-06 with 2/2 plans. Whole-milestone gate:
   MILESTONE_BASE `388d2b84` vs MILESTONE_HEAD `9dc1235b`, 12 modules + buildSrc FROM-CACHE, zero
@@ -3539,15 +3544,17 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-06, "Current Milestone: v2.11" section replaced with "Current
-  State" — v2.11 shipped and archived; 22 new Validated entries added; INVARIANT-06 plus the tech-debt
-  residuals recorded as Active, not yet scoped to any milestone)
+See: .planning/PROJECT.md (updated 2026-11-06, "Current State" replaced with "Current Milestone: v2.12
+  Community Build Round 2 & v2.11 Residual Cleanup"; four v2.11 Active items re-labeled "Now scoped to
+  v2.12"; the kept flat-shape factory and the two GSD-tooling artifacts confirmed permanently out of scope)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** None yet — v2.11 shipped and archived 2026-11-06; the next milestone is not yet scoped.
-  Run `/gsd:new-milestone` to define it; candidate backlog is the disclosed tech-debt items in
-  `.planning/milestones/v2.11-MILESTONE-AUDIT.md` plus `INVARIANT-06`.
+**Current focus:** v2.12 Community Build Round 2 & v2.11 Residual Cleanup, started 2026-11-06. Thread A: a
+  second real-library sweep (candidates to be locked fresh at kickoff — tentatively Ktor/Kotest/MockK/Okio/
+  jackson-module-kotlin/SQLDelight/arrow-fx-coroutines/kotlinx-io). Thread B: `INVARIANT-06`, the 6 remaining
+  `URLClassLoader` sites, duplicated local helpers, and comment-citation residuals from v2.11. Requirements
+  defined; roadmap creation in progress.
 
 **v2.11 (Idiomatic-Kotlin & Readability Refactor II) shipped 2026-11-06** — all 8 phases CLOSED (123-130),
   30/30 plans, 22/22 requirements Complete. A continuation of v2.10's refactor line run with multiple

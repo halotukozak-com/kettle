@@ -101,12 +101,52 @@ facade-name sanitization — 12/12 requirements satisfied, milestone audit `tech
 disclosed Arrow ratchet-baseline staleness plus five already-scoped-out kotlinx-html residuals carried
 forward).
 
-## Current State
+## Current Milestone: v2.12 Community Build Round 2 & v2.11 Residual Cleanup
 
-No milestone in progress. **v2.11** "Idiomatic-Kotlin & Readability Refactor II" shipped 2026-11-06: 22/22
-requirements, 8/8 phases, milestone audit `tech_debt` (zero critical blockers; 6 of 8 phases carry
-disclosed, bounded deferred items — see Active below). Full detail: `.planning/MILESTONES.md` and
-[`.planning/milestones/v2.11-ROADMAP.md`](milestones/v2.11-ROADMAP.md).
+**Goal:** Three threads in one milestone, per explicit user direction 2026-11-06/07: (1) a second
+community-build sweep — real, published, popular Kotlin/JVM libraries *not yet* validated by v2.6's own
+10-library sweep — through the same real derive → real-`scalac`-compile → real-JVM-execution bar, honestly
+disclosing any new engine gaps rather than fixing them inline; (2) close out the small, disclosed v2.11
+tech-debt residuals that are genuinely actionable now (not blocked, not "by design"); and (3) a
+user-initiated, mid-scoping addition — measure and migrate the 292 raw `ScalaOracle.compile(` test call
+sites (127 files) into the `ConsumerFixture`/`TastyDumpFixture` folder pattern where they genuinely fit it.
+
+**Target features (Thread A — Community Build Round 2):**
+- A fresh candidate lock: N new popular libraries, confirmed resolvable Maven coordinates, distinct from the
+  11 already real-library-validated (`arrow-core`, `http4k-core`, `kotlinx-serialization-json`,
+  `exposed-core`, `moshi-kotlin`, `kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`,
+  `koin-core`, `kotlinx-coroutines-core`, `kotlinx-datetime`). Tentative candidates (re-verified at kickoff,
+  not trusted as-is): Ktor (`ktor-server-core`/`ktor-client-core` — note `ktor-client-core` only had a narrow
+  KMP `actual`-target touch in v2.1, never a full community sweep), Kotest, MockK, Okio, `jackson-module-
+  kotlin`, SQLDelight, `arrow-fx-coroutines`, `kotlinx-io`.
+- Reuse v2.6's shared per-library acceptance harness/template (`kettle-testkit` real-library-sweep
+  mechanism) rather than reinventing it.
+- Every finding disclosed in `docs/FEATURE_PARITY.md`'s Known Gaps per the project's standing
+  diagnostic-only-this-round convention — fixing deferred to a future milestone unless trivial.
+
+**Target features (Thread B — v2.11 residual cleanup):**
+- `INVARIANT-06`: `KTypeRef` gets the same sealed-hierarchy remodel INVARIANT-01 validated on the larger
+  `Scala3TypeRef`.
+- Route the 6 remaining `URLClassLoader(` sites (3 test files) through `urlClassLoaderOf`.
+- Consolidate the still-duplicated local `classNodeOf`/`metadataAnnotation()`-shaped helpers.
+- Re-sweep for comment-citation residuals outside COMMENT-01's 15 cited sites.
+- Explicitly OUT of this milestone (confirmed "by design", not a leftover): `Scala3TypeRef`'s kept
+  flat-shape companion factory, and the two GSD-tooling-process artifacts (`skeleton_diff.py` backtick bug,
+  gate-evidence step-ordering hazard) — both already fully disclosed in archived phase docs, not Kettle
+  product defects.
+
+**Target features (Thread C — ConsumerFixture folder migration, added 2026-11-07):**
+- Triage all 292 `ScalaOracle.compile(` call sites (127 files) into string-embedded-Scala-suited-to-folder-
+  migration vs. ad-hoc probes with no natural folder shape (kept as-is, named with reason).
+- Migrate the classified sites into `ConsumerFixture`/`TastyDumpFixture` folders in validated batches,
+  deleting each original `@Test` only once its folder fixture is green.
+- Final repo-wide re-grep for `ScalaOracle.compile(` shows zero matches outside the named ad-hoc-probe
+  exception list.
+
+**Previous state:** No milestone in progress 2026-11-06 → 2026-11-06 (same day). **v2.11** "Idiomatic-Kotlin
+& Readability Refactor II" shipped 2026-11-06: 22/22 requirements, 8/8 phases, milestone audit `tech_debt`
+(zero critical blockers; 6 of 8 phases carried disclosed, bounded deferred items — see Active below). Full
+detail: `.planning/MILESTONES.md` and [`.planning/milestones/v2.11-ROADMAP.md`](milestones/v2.11-ROADMAP.md).
 
 ## Core Value
 
@@ -1370,28 +1410,29 @@ detail: `.planning/milestones/v2.8-MILESTONE-AUDIT.md`):
 see Validated above for the full DEDUP-01/02/03/04/05/06/07/08, COMMENT-01, CALLBACK-01-05,
 INVARIANT-01-05, HELPER-01, BUILD-01, DECOMP-01 accounting.
 
-**Not yet scoped to any milestone** — v2.11's own structural deferral, tracked in
+**Now scoped to v2.12** (2026-11-06) — v2.11's own structural deferral, tracked in
 `.planning/milestones/v2.11-REQUIREMENTS.md`'s "v2 Requirements" section:
 - [ ] `INVARIANT-06`: `KTypeRef` (`kettle-model/.../KotlinDecls.kt`) carries the same nullable-field
   tagged-union shape as `Scala3TypeRef` did before INVARIANT-01, on a smaller scale — deferred pending
-  INVARIANT-01's own validation (now validated; a real candidate for the next milestone's scoping)
+  INVARIANT-01's own validation (now validated); see current milestone's REQUIREMENTS.md
 
-**Not yet scoped to any milestone** — disclosed, bounded tech debt from 6 of v2.11's 8 phases, full detail
-in `.planning/milestones/v2.11-MILESTONE-AUDIT.md`'s `tech_debt` list:
+**Now scoped to v2.12** (2026-11-06) — disclosed, bounded, genuinely actionable tech debt from v2.11, full
+detail in `.planning/milestones/v2.11-MILESTONE-AUDIT.md`'s `tech_debt` list:
 - [ ] 6 `URLClassLoader(` construction sites across 3 test files (`ModuleFacadeRuntimeBackingTest.kt`,
   `RuntimeBackingPassTest.kt`, `ClassFileEditorTest.kt`) still route around `urlClassLoaderOf` — deferred
   from Phase 123, still in active use by other concurrent work
-- [ ] `Scala3TypeRef`'s validating flat-shape companion `invoke()` factory is kept (not deleted) as the
-  sanctioned call site for `RuntimeBackingSpecBuilders.kt`, kettle-mapper's own construction sites, and
-  several test suites — a disclosed scope decision from Phase 125, not an oversight
-- [ ] Comment-citation residuals outside the 15 cited COMMENT-01 sites (evidence-file basenames,
-  `[TAG-NN]` log tags, 3 "former 3.3.8" measurement-report strings in `ConsumerJarProofTest.kt`) — disclosed
-  by Phase 128, not fixed in-milestone
 - [ ] Still-duplicated local `classNodeOf`/`metadataAnnotation()` helpers observed outside Phase 123's
   declared scope — not changed, named as a follow-up candidate
-- [ ] A `skeleton_diff.py` backtick-quoting bug and a gate-evidence step-ordering hazard that transiently
-  wiped test XML — both GSD-tooling artifacts found during Phase 128, recorded for future gate-authoring
-  awareness, not repo defects
+
+**Confirmed permanently out of scope** (2026-11-06, NOT carried into v2.12 — see v2.12 REQUIREMENTS.md "Out
+of Scope"): `Scala3TypeRef`'s kept flat-shape companion `invoke()` factory (a disclosed, sanctioned scope
+decision from Phase 125, not a leftover), and the two GSD-tooling-process artifacts found during Phase 128
+(`skeleton_diff.py` backtick-quoting bug, a gate-evidence step-ordering hazard) — both are GSD workflow
+artifacts, not Kettle product defects, and are already fully recorded in the archived phase docs.
+
+Comment-citation residuals outside the 15 cited COMMENT-01 sites (evidence-file basenames, `[TAG-NN]` log
+tags, 3 "former 3.3.8" measurement-report strings in `ConsumerJarProofTest.kt`, disclosed by Phase 128) are
+also now scoped to v2.12 as `COMMENT-02` — see current milestone's REQUIREMENTS.md.
 
 ### Deferred beyond v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights; v2.0 resolved most of
 this section, see each item)
@@ -1913,7 +1954,27 @@ this section, see each item)
 | v2.11's milestone archival performed entirely via hand-edit (ROADMAP/REQUIREMENTS/PROJECT/STATE/MILESTONES), never `gsd-tools milestone complete` or any `gsd-tools` state/roadmap-WRITE subcommand, reconfirming the v1.5-v2.10-established precedent | Same standing corruption/scoping risk documented at every prior milestone close; never exercised differently regardless of milestone size | ✓ Good — `git diff --stat` confirmed only intended files changed at every checkpoint, zero corrupted content committed |
 
 ---
-*Last updated: 2026-11-06 — v2.11 Idiomatic-Kotlin & Readability Refactor II shipped: 22/22 requirements,
+*Last updated: 2026-11-07 — v2.12 gained a third thread mid-scoping: the user noticed a large residual
+`ScalaOracle.compile(` footprint and asked whether it could be folded into the existing `ConsumerFixture`
+folder-fixture pattern "like before." A fresh repo-wide grep measured 292 call sites across 127 files —
+far larger than any single v2.11 dedup item — so rather than silently absorbing it, AskUserQuestion
+confirmed scope ("Dodać jako nowy wątek do v2.12", then "to jako dodatkowa faze" for phase placement).
+Added `FIXTURE-01/02/03` (triage → batched migration → final zero-match re-grep) to REQUIREMENTS.md;
+PROJECT.md's Goal and Target features extended with Thread C.
+Previously: 2026-11-06 — v2.12 Community Build Round 2 & v2.11 Residual Cleanup started: scope confirmed
+with the user across two exchanges the same day — first "kontynuuj tę listę" (build v2.12 from the v2.11
+tech-debt residual list), then an unprompted follow-up asking whether to run a second community-build
+sweep against popular Kotlin libraries, resolved via AskUserQuestion to "Połączyć oba" (combine both
+threads in one milestone) rather than picking one. "Current State" replaced with "Current Milestone: v2.12
+Community Build Round 2 & v2.11 Residual Cleanup"; the four now-actionable v2.11 residual Active items
+(`INVARIANT-06`, the `URLClassLoader` sites, duplicated local helpers, comment-citation residuals)
+re-labeled "Now scoped to v2.12"; the kept flat-shape factory and the two GSD-tooling artifacts explicitly
+confirmed permanently out of scope (both disclosed-as-intentional, not leftovers) rather than carried
+forward as open backlog. A tentative, not-yet-verified 8-library community-build-round-2 candidate list
+(Ktor, Kotest, MockK, Okio, jackson-module-kotlin, SQLDelight, arrow-fx-coroutines, kotlinx-io) recorded for
+Phase [N]'s own Foundation phase to re-measure and lock, per this project's standing measurement-first
+discipline — not trusted as final here.
+Previously: 2026-11-06 — v2.11 Idiomatic-Kotlin & Readability Refactor II shipped: 22/22 requirements,
 8/8 phases, milestone audit `tech_debt` (zero critical blockers; 6 of 8 phases carry disclosed, bounded
 deferred items — see `.planning/milestones/v2.11-MILESTONE-AUDIT.md`), archived to
 `.planning/milestones/v2.11-*`. "Current Milestone: v2.11" section replaced with "Current State" (v2.11
