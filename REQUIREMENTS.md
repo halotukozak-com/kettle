@@ -105,17 +105,28 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
 
 ### Comment-Citation Re-sweep (COMMENT)
 
-- [ ] **COMMENT-02**: Comment-citation residuals outside v2.11 COMMENT-01's 15 cited sites — evidence-file
-  basenames, `[TAG-NN]` log tags, requirement IDs inside KDoc/assertion messages, evidence-path pointers,
-  and `ConsumerJarProofTest.kt`'s 3 "former 3.3.8" measurement-report strings — stripped per
+- [ ] **COMMENT-02**: Comment-citation residuals outside v2.11 COMMENT-01's 15 cited sites — requirement
+  IDs inside real KDoc/comments, and evidence-path pointers in real comments — stripped per
   `kettle-code-comment-hygiene`. Re-sweep the whole repo for this shape per `repo-wide-pattern-sweep`, not
   just the sites named in v2.11 Phase 128's `deferred-items.md`. **Research correction (2026-11-07):**
-  drastically bigger than "small" — ~103 genuine comment/KDoc requirement-ID citations across 67 files (not
-  15), plus new evidence-path-pointer and evidence-basename-argument files. Given this real size, promoted
-  to its own dedicated phase rather than bundled with DEDUP-09/10. **Scope correction:** of
-  `ConsumerJarProofTest.kt`'s cited "3 former 3.3.8 strings" (lines 259/287/316), only line 287 is a real
-  comment — lines 259 and 316 are assertion-message STRING LITERALS, which `kettle-code-comment-hygiene`'s
-  own rule 4 says to leave untouched (code, not comments). Only line 287 is in scope.
+  drastically bigger than "small" — raw sweep found ~124 comment-shaped lines across ~73 files; refined,
+  provisional in-scope estimate ~107 lines / ~71 files (not final — the phase's own closing re-grep,
+  returning zero unexplained matches, is the real acceptance test, not a hard-coded count). Given this real
+  size, promoted to its own dedicated phase rather than bundled with DEDUP-09/10. **Scope correction #1
+  (141-RESEARCH.md, 2026-11-07):** "evidence-file basenames" and `[TAG-NN]` log tags are NOT in scope —
+  confirmed by direct read to be string-literal function-call arguments / println prefixes (code, not
+  comments), reproducing v2.11 Phase 128's own `deferred-items.md` verdict exactly (don't touch, renaming
+  orphans archived evidence). REQUIREMENTS.md had copied Phase 128's census item *names* without its
+  *verdict*; this line now drops both. **Scope correction #2:** of `ConsumerJarProofTest.kt`'s cited "3
+  former 3.3.8 strings", the real current lines are 260 and 317 (assertion-message STRING LITERALS, left
+  untouched per `kettle-code-comment-hygiene` rule 4) and 288-292 (a real `//` comment block — the one
+  in-scope site; the original "line 287" was a drifted line number, not a single line). **Known traps for
+  the executor** (per 141-RESEARCH.md): the GSD-ID-shaped regex false-positives on real identifiers like
+  `SIP-54` (Scala Improvement Process number) and `JVM-17` (a JDK version), and on load-bearing production
+  string literals such as `UnsupportedFeature.kt`'s skip-diagnostic enum text (asserted verbatim elsewhere,
+  e.g. `ConstructorDefaultMappingTest.kt`) — re-read each hit's context before editing, don't trust the
+  regex alone. A citation naming a still-open external gap by requirement ID (e.g. `VARARG-01`) strips the
+  bare ID token but keeps the substantive prose describing the gap.
 
 ### ConsumerFixture Folder Migration (FIXTURE)
 
