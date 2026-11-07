@@ -352,3 +352,155 @@ reran clean, got the result above. No pin needed its expectation corrected again
   lines this run; a new untracked `.planning/phases/137-.../137-SNAPSHOT-counts.txt` from an unrelated
   concurrent Phase 137 session). Expected on an actively-shared worktree; none of the 40 overlaps this plan's
   own 6 read-first paths or its 2 `files_modified` paths.
+
+## Baseline (GATE_BASE)
+
+Captured by Plan 02, entirely inside a detached worktree (`$S/wt-135-base`, `git worktree add --detach ...
+2bac46b2`), never touching the main tree's source. Preflight (same 4-path guard as this file's own census)
+printed nothing before launch — no dirty `KotlinDecls.kt`/`IrModuleExtractor.kt`/`MetadataClassExtractor.kt`/
+`MetadataTypeMapperImpl.kt`. `git -C $K show --stat --format=%s GATE_BASE` confirmed the `test(135-01)` pin
+commit; `grep -c "require(isTypeParameterRef == (packageName == null))"` on the GATE_BASE blob of
+`KotlinDecls.kt` = 1 (pre-remodel invariant present). `CACHE_SERIAL: yes`, so `~/.kettle/consumer-cache` was
+`rm -rf`'d immediately before the worktree add.
+
+- Launch: `2026-11-07T22:13:45Z` (worktree `HEAD` landed at `2bac46b2`). Finish: `2026-11-07T22:37:59Z` (last
+  module's `BUILD` line) plus the two post-hoc warning runs (`:kettle-model` and `:kettle-mapper` `clean
+  compileKotlin compileTestKotlin`, run after jar/case capture per the plan's own ordering, both
+  `BUILD SUCCESSFUL`). Worktree removed after; `git worktree list` shows only the main tree.
+- One background job, one `./gradlew :$m:test --rerun --continue --no-build-cache --console=plain` per
+  module in `GATE_MODULES` order, each module's own invocation (no combined multi-module call). Every
+  `base-<m>.log` has a `^BUILD` line and an mtime after the launch time; no rerun was needed for any module
+  (no `EOFException`/`NoSuchFileException`/cut-off log).
+
+### Per-module table
+
+| Module | BUILD | tests | failures | errors | skipped | `.cases` lines |
+|---|---|---|---|---|---|---|
+| kettle-model | SUCCESSFUL in 1m 7s | 177 | 0 | 0 | 0 | 177 |
+| kettle-mapper | SUCCESSFUL in 29s | 445 | 0 | 0 | 0 | 445 |
+| kettle-metadata-frontend | SUCCESSFUL in 27s | 152 | 0 | 0 | 0 | 152 |
+| kettle-tasty-emitter | FAILED in 2m 26s | 746 | 4 | 0 | 0 | 746 |
+| kettle-consumer | FAILED in 24s | 45 | 3 | 0 | 0 | 45 |
+| kettle-runtime | FAILED in 30s | 35 | 4 | 0 | 0 | 35 |
+| kettle-testkit | FAILED in 6m 29s | 371 | 10 | 0 | 1 | 371 |
+| kettle-compiler-plugin | FAILED in 11m 24s | 666 | 149 | 0 | 0 | 666 |
+| kettle-coroutines-runtime | SUCCESSFUL in 26s | 15 | 0 | 0 | 0 | 15 |
+| kettle-gradle-plugin | FAILED in 5s — **no XML, see below** | 0 | 0 | 0 | 0 | 0 |
+
+`grep -c "KTypeRefTest#" base-kettle-model.cases` = 18 (10 pre-existing + 8 Plan-01 pins), all ` PASS` — the
+exact pin set Plan 01 added, unmodified.
+
+### kettle-gradle-plugin: no XML, failing task named
+
+`:kettle-gradle-plugin:test` produced zero `build/test-results/test/*.xml` (confirmed by `find ... -name
+'*.xml' | wc -l` = 0) because the build never reaches the test task: `:kettle-consumer-support:compileKotlin
+FAILED` with `UNRESOLVED_IMPORT` on `KotlinJarClassifier.kt:3` (`import dev.kettle.util.ZipFile` —
+`Unresolved reference 'util'`, plus ~20 cascading unresolved-reference errors in the same file).
+`kettle-gradle-plugin` depends on `:kettle-consumer-support` (confirmed in this file's own item g), so its
+whole build fails upstream. Root cause, read from history, not guessed: `kettle-consumer-support/
+build.gradle.kts`'s `dependencies {}` block has never had a `project(":kettle-util")` entry (`git log -p
+--follow` on that file shows no such line ever added), yet commit `ef113982` ("refactor: migrate ZipFile
+call sites to the new wrapper and simplify to .names idiom", committed `2026-11-07 17:31:45 +0100`, 23
+commits before GATE_BASE, confirmed an ancestor via `git merge-base --is-ancestor`) added the
+`dev.kettle.util.ZipFile` import to `KotlinJarClassifier.kt` without adding the matching dependency. This is
+baked into GATE_BASE's own committed history — not caused by this plan, this worktree, or any dirty-tree
+state, and not new: `STATE.md`'s own Phase 141 closure note (closed earlier the same day) already names
+"kettle-gradle-plugin's own :test task ... blocked ... by a pre-existing, unrelated environment/tooling gap
+(missing kettle-util dependency on kettle-consumer-support, fixed only in the live main tree ...)". The live
+main tree's foreign-dirty `kettle-consumer-support/build.gradle.kts` (listed in this file's own foreign-dirty
+census) is exactly that uncommitted fix, made by a different, concurrently-running session — not something
+this plan may stage, stash, or build on. Per the plan's own exception, this is recorded as the module's
+baseline state (no `.cases` file; the failing task is named here) rather than treated as a captured count.
+
+### Failing / skipped testcases (the pre-existing set Plan 04 must see unchanged)
+
+**kettle-runtime (4 FAIL)** — all `DoubleResumeWithTest`, matching the plan's own "known pre-existing
+failures" note exactly:
+- `dev.kettle.runtime.DoubleResumeWithTest#a single resume logs nothing()`
+- `dev.kettle.runtime.DoubleResumeWithTest#failure then success keeps the failure()`
+- `dev.kettle.runtime.DoubleResumeWithTest#resuming and also returning a value keeps the resumed value()`
+- `dev.kettle.runtime.DoubleResumeWithTest#success then failure from a background thread()`
+
+**kettle-testkit (10 FAIL, 1 SKIP)** — the 1 SKIP (`ContextReuseCanaryTest`) matches the plan's own note; the
+10 FAILs are a larger set than the plan's note named (see "Drift from the plan's own decisions" below):
+`NativeScalaRuntimeShapeTest` (2), `ActualTypeAliasConsumerProofTest`, `AllLibrariesCollisionTest`,
+`CollectionsLoggingHtmlKoinCollisionTest`, `CoroutinesDatetimeCollisionTest`,
+`JsonReflectiveLibrariesCollisionTest`, `KotlinLoggingRealLibraryConsumerProofTest`,
+`KotlinxSerializationJsonRealLibraryConsumerProofTest`, `MonomorphicActualTypeAliasConsumerProofTest` (1 each);
+SKIP: `dev.kettle.testkit.spike.ContextReuseCanaryTest#wall clock - per-compile ContextBase versus shared
+ContextBase(Path)`.
+
+**kettle-tasty-emitter (4 FAIL)**: `GenericTypeAliasGroundTruthTest`, `IntersectionBoundGroundTruthTest`,
+`MutableObjectRuntimeBackingTest` (2).
+
+**kettle-consumer (3 FAIL)**: `DerivedJarAssemblerTest`, `DeterministicAssemblyTest`,
+`SignedJarHygieneTest` (1 each).
+
+**kettle-compiler-plugin (149 FAIL)** — by far the largest cluster; every failure read shares one root cause
+(spot-checked `CompanionFactoryAcceptanceTest`, `ArrowEitherAcceptanceTest`, `ContextParameterAcceptanceTest`
+and others): the consumer-side Scala fixture generator emits an `org.opentest4j.AssertionFailedError:
+consumer compilation against Kettle TASTY failed` with a `[E018] Syntax Error ... expression expected but
+'val' found` — a Scala-3 optional-braces `def run: String = <newline, indented> val p = ...` body collapsed
+onto one line with no newline before `val`, which is syntactically invalid without braces. This is a shared
+test-fixture-generation defect, not a KTypeRef/sealed-hierarchy issue, and not introduced by Phase 135 (no
+Phase-135 commit touches any fixture-generation code). The full 149-name list is in
+`baseline/base-kettle-compiler-plugin.cases` (`grep ' FAIL$'`); not reproduced here for length.
+
+Full per-module failing/skipped sets are preserved verbatim in each `baseline/base-<m>.cases` file
+(`grep -E ' (FAIL|SKIP)$'`) — this section names the ones with few enough entries to quote directly, and
+names the root cause and count for the ones that are not.
+
+### Drift from the plan's own "known pre-existing failures" decision
+
+The plan's `<decisions>` block names: "kettle-runtime 4 `DoubleResumeWithTest`, kettle-gradle-plugin 22
+`DerivedJarCache.Companion`-cluster, kettle-testkit 1 SKIP." Measured today: `kettle-runtime` matches exactly
+(4). `kettle-testkit`'s 1 SKIP matches exactly, but it also has 10 FAILs the note didn't mention.
+`kettle-gradle-plugin` does NOT match — it has 0 tests executed (compile-blocked upstream), not a 22-failure
+`DerivedJarCache.Companion` cluster. `kettle-tasty-emitter` (4), `kettle-consumer` (3) and
+`kettle-compiler-plugin` (149) aren't mentioned in the note at all. This is not a defect in this plan's
+measurement: `STATE.md`'s own same-day Phase 141 closure note independently confirms the `kettle-gradle-plugin`
+compile-block finding verbatim, and Phase 141's gate reports the exact same `kettle-compiler-plugin` (666),
+`kettle-tasty-emitter` (746), `kettle-mapper` (445), `kettle-testkit` (371), `kettle-metadata-frontend` (152)
+test *counts* as "byte-identical" across its own base/head pair — corroborating that these are stable,
+already-existing totals, not something this run introduced or measured wrong. The plan's decisions note was
+simply written from an older (Phase 126-130) snapshot that predates several unrelated regressions landed
+since. None of this blocks Plan 02's own job: the gate's pass criterion is Plan 04's `base-<m>.cases` vs
+`head-<m>.cases` diff, not a match against this stale decision text, and that diff will see these exact same
+pre-existing failures on both sides unless Plan 03's remodel (which never touches fixture-generation code,
+`DoubleResumeWithTest`, or `kettle-consumer-support`) somehow changes them.
+
+### Derived jars
+
+- `kettle-runtime/build/kettle-derived/kotlin-stdlib-derived.jar` → `baseline/base-std.names` (1584 entries),
+  `baseline/base-std.crc` (1584 CRC32/name pairs).
+- `kettle-coroutines-runtime/build/kettle-derived/kotlinx-coroutines-core-jvm-derived.jar` →
+  `baseline/base-co.names` (1088 entries), `baseline/base-co.crc` (1088 CRC32/name pairs).
+
+Both jars existed already from the module's own `test` run (no separate `deriveStdlibJar`-style task
+invocation was needed).
+
+### Warnings
+
+`baseline/base-warnings.tsv` (captured after jar/case extraction, since `clean` wipes test results):
+
+```
+kettle-model	50
+kettle-mapper	6
+```
+
+Both `./gradlew :M:clean :M:compileKotlin :M:compileTestKotlin --no-build-cache --console=plain` runs were
+`BUILD SUCCESSFUL`.
+
+### Overlap with Plan 03
+
+Plan 03's 4 commits (`e0501261` 23:15:10, `f4ca64ab` 23:17:29, `70f945c6` 23:24:01, `8cb5a69f` 23:25:21,
+all `2026-11-07 +0100`) landed on `master` entirely inside this baseline run's window (launch `22:13:45Z` =
+`23:13:45+0100`, finish `22:37:59Z` = `23:37:59+0100`). `git worktree list`, sampled repeatedly while polling
+this run, showed only this plan's own `wt-135-base` at the times checked (Plan 03's own `wt-135-verify`, if
+used, had already been removed by the times sampled — consistent with Plan 03's last commit landing at
+23:25:21, well before this run's own finish). Both plans ran their Gradle work in separate detached
+worktrees with independent `build/`/`.gradle` state, so no build-directory contention occurred; a fresh
+`git status --short -- kettle-model/.../KotlinDecls.kt kettle-compiler-plugin/.../IrModuleExtractor.kt
+kettle-metadata-frontend/.../MetadataClassExtractor.kt kettle-metadata-frontend/.../MetadataTypeMapperImpl.kt`
+after the worktree was removed printed nothing, confirming Plan 03 left no dirty hunks on the four guarded
+producer files (it committed cleanly).
