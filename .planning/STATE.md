@@ -3,7 +3,11 @@ gsd_state_version: 1.0
 milestone: v2.12
 milestone_name: v2.12 Community Build Round 2 & v2.11 Residual Cleanup -- two threads in one milestone per
   explicit user direction 2026-11-06 (AskUserQuestion: "Połączyć oba"). Phase: 131 complete.
-status: "Phase 131 (Foundation, Candidate Lock & Harness) -- PHASE 131 COMPLETE 2026-11-07, 2/2 plans,
+status: "Phase 136 (v2.11 Residual Mechanical Cleanup & assertThrows Test Util) EXECUTED 2026-11-07, 2/2
+  plans (136-01 withdrawn), TESTUTIL-01 Complete, DEDUP-09/DEDUP-10 PARTIAL (7 deferred live-foreign-writer
+  files). Phase-wide gate PHASE_BASE 8313d887 vs PHASE_HEAD 0cc8d442: zero regressions across 5 modules.
+
+  Previously: Phase 131 (Foundation, Candidate Lock & Harness) -- PHASE 131 COMPLETE 2026-11-07, 2/2 plans,
   COMMUNITY2-01 Complete. NEXT STEP: gsd-verifier for Phase 131, then /gsd:plan-phase 132 and 133.
 
   Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II ARCHIVED 2026-11-06 -- milestone fully
@@ -3743,6 +3747,21 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
   **v1.5 MILESTONE COMPLETE 2026-09-17. NEXT STEP: `/gsd:new-milestone`.**
 
 ## Current Position
+
+**Phase 136 (v2.11 Residual Mechanical Cleanup & assertThrows Test Util) EXECUTED 2026-11-07, 2/2 plans
+(136-01 WITHDRAWN). TESTUTIL-01 Complete: `assertThrows<T>` reified helper shipped on a new
+`java-test-fixtures` source set on `kettle-util`, consumed by `kettle-consumer` via
+`testImplementation(testFixtures(project(":kettle-util")))`; publication (POM/module.json) unchanged.
+DEDUP-09 and DEDUP-10 stay PARTIAL: 7 files deferred across both (3 for DEDUP-09, 4 for DEDUP-10) because
+each sat under a live foreign writer at measurement time -- see deferred-items.md. Phase-wide two-worktree
+gate `PHASE_BASE` `8313d887` vs `PHASE_HEAD` `0cc8d442` across kettle-util/kettle-metadata-frontend/
+kettle-tasty-emitter/kettle-consumer/kettle-testkit: byte-identical per-testcase apart from the 6 declared
+head-only PASS additions (5 AssertThrowsTest + 1 UtilTestFixturesConsumptionTest); 15 pre-existing failures
+(kettle-tasty-emitter 4, kettle-consumer 1, kettle-testkit 10) reproduce identically on both trees. See
+136-GATE-EVIDENCE.md, 136-03-SUMMARY.md.
+NEXT STEP: Phase 131 (Foundation, Candidate Lock & Harness) is already complete (2/2 plans, COMMUNITY2-01
+Complete) -- gsd-verifier for Phase 131, then /gsd:plan-phase 132 and 133 (mutually independent, depend
+only on 131).**
 
 **Phase 131 (Foundation, Candidate Lock & Harness) -- PHASE 131 COMPLETE 2026-11-07, 2/2 plans,
 COMMUNITY2-01 Complete. PHASE131-RESOLUTION: PASS (9/9 probes resolve to the correct JVM library
