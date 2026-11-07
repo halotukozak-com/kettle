@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test
 
 
 /**
- * Proves [CompanionFieldRuntimeBacking] (COMPANION-01): a `@JvmField`-hoisted Kotlin companion constant's
+ * Proves [CompanionFieldRuntimeBacking]: a `@JvmField`-hoisted Kotlin companion constant's
  * real runtime backing is `GETSTATIC <outer>.<field> <descriptor>`, emitted ONLY after the real host class
  * bytes confirm that field genuinely exists as an `ACC_STATIC` field with the exact expected name and
  * descriptor -- never bytecode that lies. Mirrors [OperatorAliasRuntimeBackingTest]'s own hand-built-host

@@ -71,7 +71,7 @@ class InnerClassShapeAcceptanceTest {
             extraClasspath = [dep],
         )
         // The single most important assertion in this file: this is the compile-time replacement for the
-        // silent wrong-arity NoSuchMethodError INNER-01 exists to close.
+        // silent wrong-arity NoSuchMethodError this check exists to close.
         assertFalse(bad.success, "omitting the outer argument must fail to compile:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
     }

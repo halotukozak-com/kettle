@@ -31,13 +31,13 @@ import java.nio.file.Path
 import dev.kettle.util.ZipFile
 
 /**
- * 22-02 Task 2 (CPARITY-04, extension-operator alias -- the emitter-side composition, verified against real
- * compiled bytes). Drives [RuntimeBackingSpec.allFor]/[ModuleFacadeRuntimeBacking.apply] end to end from a
+ * The extension-operator alias emitter-side composition, verified against real compiled bytes. Drives
+ * [RuntimeBackingSpec.allFor]/[ModuleFacadeRuntimeBacking.apply] end to end from a
  * REAL [dev.kettle.model.intermediate.KModule] extracted the SAME way `kettle-consumer`'s
- * `DerivedJarAssembler` does ([MetadataModuleExtractor.extractFrom] over 22-01's real
- * `extContextFixtureJar`), then [KotlinToScala3Mapper] (unchanged, carrying Task 1's mapper relaxation) --
- * never a hand-built [Scala3DefDef] in isolation, so every descriptor/name shape here is the REAL one this
- * plan's production code actually sees.
+ * `DerivedJarAssembler` does ([MetadataModuleExtractor.extractFrom] over the real
+ * `extContextFixtureJar`), then [KotlinToScala3Mapper] (unchanged, carrying the mapper's extension-operator
+ * relaxation) -- never a hand-built [Scala3DefDef] in isolation, so every descriptor/name shape here is the
+ * REAL one production code actually sees.
  *
  * FIX DESIGN (b), confirmed by this test: the extension-operator alias for `plus` is a real host, STATIC
  * `PointKt.plus(Point,Point)Point` reached by an ordinary [RuntimeBackingSpec.Forwarder] (`hostIsStatic = * true`, `hostName = "plus"`, `name = "$plus"`) -- structurally identical to the ALREADY-PROVEN-WORKING

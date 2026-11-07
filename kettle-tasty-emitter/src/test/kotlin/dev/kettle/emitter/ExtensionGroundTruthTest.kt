@@ -142,7 +142,7 @@ class ExtensionGroundTruthTest {
         assertEquals(MEASURED_EXTENSION_MODIFIER_BYTE, EXTENSION_MODIFIER_TAG)
     }
 
-    // ---- EXT-02 ground truth
+    // ---- Extension-ambiguity ground truth
 
     /**
      * **Earlier assumption CORRECTED by direct measurement (2026-08-26) -- MEASUREMENT WINS.**

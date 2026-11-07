@@ -27,7 +27,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Proves [OperatorAliasRuntimeBacking] (FIDELITY-02) produces real, loadable, EXECUTABLE bytecode: the
+ * Proves [OperatorAliasRuntimeBacking] produces real, loadable, EXECUTABLE bytecode: the
  * PRIMARY case ([RuntimeBackingKind.OPERATOR_ALIAS] — an ordinary Kotlin class member operator function's
  * alias, patched straight onto its own real root class, mirroring [DefaultForwarderRuntimeBacking] exactly
  * but with no dummy values/mask), plus the facade/companion cases (a plain `object`'s or a companion's own
@@ -144,7 +144,7 @@ class OperatorAliasRuntimeBackingTest {
     }
 
     /** `kettle/sample/Point$Companion`: a public `<init>` and `invoke(int)` returning `i + 100` -- reached via
-     *  a NAMED STATIC FIELD on an outer class (FIDELITY-09's own companion shape), never its own INSTANCE. */
+     *  a NAMED STATIC FIELD on an outer class, never its own INSTANCE. */
     private fun stubCompanionBytes(): ByteArray {
         val internalName = $$"kettle/sample/Point$Companion"
         return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {

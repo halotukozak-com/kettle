@@ -43,9 +43,8 @@ object TastyDump {
     fun parse(bytes: ByteArray): TastyFileLayout {
         // Read the header by hand instead of via TastyHeaderUnpickler.readFullHeader(): that call
         // enforces tasty-core_3's OWN bundled forward-compatibility ceiling (this project deliberately
-        // pins tastyCore at 3.8.4 -- see gradle/libs.versions.toml's own comment and
-        // evidence/35-01-tasty-core-decision.txt -- whose bundled unpickler only accepts TASTY minors
-        // up to 28.8). Real scalac 3.9.0 stamps TASTY 28.9-0, which that check classifies as "Forward
+        // pins tastyCore at 3.8.4 -- see gradle/libs.versions.toml's own comment -- whose bundled
+        // unpickler only accepts TASTY minors up to 28.8). Real scalac 3.9.0 stamps TASTY 28.9-0, which that check classifies as "Forward
         // incompatible" and refuses to parse at all, even though the header's own byte LAYOUT (magic +
         // 3 version nats + tooling string + 16-byte uuid) is unchanged across both legs. This helper only
         // needs to READ those numbers for test introspection, never enforce dotc's own runtime

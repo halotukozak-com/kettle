@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Proves TYPE-02 and TYPE-03 through a real Scala 3 compiler: [dev.kettle.emitter.pickle.Scala3TreePickler]
+ * Proves the variance-flag TASTY shape through a real Scala 3 compiler: [dev.kettle.emitter.pickle.Scala3TreePickler]
  * output is not merely byte-shaped correctly, it round-trips through scalac and is enforced at typecheck.
  *
  * The variance matrix is the whole point of this class. A test that only checked "a COVARIANT byte is

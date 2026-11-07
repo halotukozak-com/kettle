@@ -21,21 +21,21 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Proves DATA-02's TASTY shape through a real Scala 3 compiler over a hand-built `Scala3SourceUnit`:
- * `Scala3TreePickler`'s new enum output (04-06 Tasks 1/2) is not merely byte-shaped correctly — it
- * round-trips through scalac, is really read (not silently ignored), a Scala 3 consumer can name every
- * case and call the companion scaffolding, and — the payoff — the `@Child` exhaustivity metadata is really
- * live: an exhaustive `match` compiles clean under `-Werror` and a non-exhaustive one is diagnosed.
- * Mirrors `CaseClassShapeAcceptanceTest`'s structure and `ScalaOracle`/`TastyInspector` usage.
+ * Proves the enum's TASTY shape through a real Scala 3 compiler over a hand-built `Scala3SourceUnit`:
+ * `Scala3TreePickler`'s enum output is not merely byte-shaped correctly — it round-trips through scalac,
+ * is really read (not silently ignored), a Scala 3 consumer can name every case and call the companion
+ * scaffolding, and — the payoff — the `@Child` exhaustivity metadata is really live: an exhaustive `match`
+ * compiles clean under `-Werror` and a non-exhaustive one is diagnosed. Mirrors
+ * `CaseClassShapeAcceptanceTest`'s structure and `ScalaOracle`/`TastyInspector` usage.
  *
- * This does NOT close DATA-02: that needs real Kotlin source driving the mapper and pickler (04-08) and a
- * runtime backing for the companion (04-09) — see this plan's own objective.
+ * This does NOT close the enum shape end to end: that still needs real Kotlin source driving the mapper
+ * and pickler, plus a runtime backing for the companion.
  *
- * **Typechecking only** — read that literally. At this point in the phase the emitted `Color$.class` is an
- * empty carrier with no `MODULE$` and no method bodies — `Color.RED` / `Color.values` would throw
+ * **Typechecking only** — read that literally. At this point the emitted `Color$.class` is an empty
+ * carrier with no `MODULE$` and no method bodies — `Color.RED` / `Color.values` would throw
  * `NoSuchMethodError` if actually EXECUTED. Every test below proves scalac accepts and typechecks the
- * consumer source against the emitted TASTY; none of them execute the emitted class. 04-09 is the plan that
- * gives the companion a real runtime backing and makes these calls actually runnable.
+ * consumer source against the emitted TASTY; none of them execute the emitted class. The companion still
+ * needs a real runtime backing to make these calls actually runnable.
  */
 class EnumShapeAcceptanceTest {
     @Test

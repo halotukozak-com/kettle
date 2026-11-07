@@ -18,15 +18,14 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Proves DATA-01's TASTY shape through a real Scala 3 compiler over a hand-built `Scala3SourceUnit`:
- * `Scala3TreePickler`'s new case-class output (04-04 Tasks 1/2) is not merely byte-shaped correctly — it
- * round-trips through scalac, is really read (not silently ignored), and a Scala 3 consumer can call and
- * destructure it. Mirrors [ObjectShapeAcceptanceTest]'s structure and `ScalaOracle`/`TastyInspector` usage.
+ * Proves the case class's TASTY shape through a real Scala 3 compiler over a hand-built `Scala3SourceUnit`:
+ * `Scala3TreePickler`'s case-class output is not merely byte-shaped correctly — it round-trips through
+ * scalac, is really read (not silently ignored), and a Scala 3 consumer can call and destructure it.
+ * Mirrors [ObjectShapeAcceptanceTest]'s structure and `ScalaOracle`/`TastyInspector` usage.
  *
- * This does NOT close DATA-01: that needs real Kotlin source driving the mapper and pickler (04-07) and a
- * runtime backing for the companion (04-09) — see this plan's own objective and 03-VERIFICATION.md, which
- * scored `ObjectShapeAcceptanceTest`'s hand-built-fixture pattern as insufficient on its own for closing a
- * requirement.
+ * This does NOT close the case-class shape end to end: that still needs real Kotlin source driving the
+ * mapper and pickler, plus a runtime backing for the companion — a hand-built-fixture pattern like this
+ * one is insufficient on its own for closing that out.
  *
  * **Typechecking only** — read that literally. At this point in the phase the emitted `Point$.class` is an
  * empty carrier with no `MODULE$` and no method bodies — `Point.apply(1, 2)` / `Point.unapply(p)` would

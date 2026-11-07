@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** EMIT-03: the emitted TASTY version is a Kettle decision, not a property of the local toolchain. */
+/** The emitted TASTY version is a Kettle decision, not a property of the local toolchain. */
 class TastyHeaderVersionTest {
     companion {
         private lateinit var emitter: TastyEmitter
