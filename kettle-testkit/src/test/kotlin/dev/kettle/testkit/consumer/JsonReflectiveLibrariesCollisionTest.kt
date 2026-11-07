@@ -11,37 +11,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
-
-/**
- * Every real `.class`/`.tasty` entry inside [jar] (excluding `META-INF/`) -- the file-identity shape two
- * jars on the same classpath would shadow each other over if either carried the same entry path.
- */
-private fun classAndTastyEntries(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
-    zip
-        .entries()
-        .asSequence()
-        .filter {
-            !it.isDirectory && !it.name.startsWith("META-INF/") &&
-                (it.name.endsWith(".class") || it.name.endsWith(".tasty"))
-        }.map { it.name }
-        .toList()
-}
-
-/**
- * The set of Scala packages (as `.tasty` directory paths) that receive a `$package` facade from [jar] --
- * the shape Scala 3 refuses to merge when two jars each pickle their OWN `$package` facade contributing a
- * top-level name to the SAME package (Dotty's "Toplevel definition ... is defined in ... and also in
- * ..." error), independent of whether the two facades' own member names happen to collide.
- */
-private fun packageFacadeDirectories(jar: Path): Set<String> = ZipFile(jar.toFile()).use { zip ->
-    zip
-        .entries()
-        .asSequence()
-        .filter { !it.isDirectory && it.name.endsWith($$"$package.tasty") }
-        .map { it.name.substringBeforeLast('/', missingDelimiterValue = "") }
-        .toSet()
-}
 
 /** The artifact identity of a jar file name, with its trailing `-<version>.jar` suffix stripped, so two
  *  differently-versioned releases of the SAME artifact (`kotlin-reflect-2.3.20.jar` /
