@@ -242,7 +242,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         // interface throws InvocationTargetException(NoSuchMethodError: <Host>.<name>$(<Host>)) -- dotc's
         // trait/mixin composition expects a real `<name>$` static forwarder Kettle does not yet emit for
         // ANY Kotlin interface member (default-valued or not; `runGreeting`'s plain concrete `hello()`
-        // fails identically), so this is a pre-existing gap, not a DEFARG-04 regression.
+        // fails identically), so this is a pre-existing gap, not a regression.
         val greetingFailure = assertThrows<InvocationTargetException> {
             ScalaOracle.invokeObjectMethod(
                 [consumerOut, out.classesDir, kotlinStdlibJar],

@@ -73,8 +73,8 @@ class ArrowModuleCompileSmokeTest {
     }
 
     /**
-     * The mechanism ARROW-02's "excluding Raise" rests on: `arrow.core.raise` MUST be compiled by kotlinc
-     * (08-01's finding — `Either.kt` imports `arrow.core.raise.Raise`/`either`/`fold` directly, so excluding
+     * The mechanism "excluding Raise" rests on: `arrow.core.raise` MUST be compiled by kotlinc
+     * (`Either.kt` imports `arrow.core.raise.Raise`/`either`/`fold` directly, so excluding
      * the package at the source-selection level was never possible), and is excluded only at the
      * TASTY-EMISSION layer. `ArrowSourceFixture.raiseSources()`/`nonRaiseSources()` document exactly this
      * split ("used only for assertions about what SHOULD emit TASTY").
@@ -92,7 +92,7 @@ class ArrowModuleCompileSmokeTest {
         // TASTY. Some of its declarations have no function-typed member of their own -- the bare `Raise`
         // interface itself, and several $package facades whose non-function-typed members survive -- and
         // ARE representable, so their .tasty genuinely exists (arrow/core/raise/Raise.tasty among them).
-        // What ARROW-02's "excluding Raise" actually rests on is narrower than "no raise .tasty at all": it
+        // What "excluding Raise" actually rests on is narrower than "no raise .tasty at all": it
         // is that every raise-DSL member whose signature carries a Raise-context function-typed parameter
         // (the actual mechanism a caller invokes the DSL through, e.g. `SingletonRaise.recover`,
         // `ResultRaise.invoke`) is refused via the registry -- proven below by a real, located warning

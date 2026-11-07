@@ -22,10 +22,10 @@ import java.nio.file.Paths
  * Encoding decision (measured): Kotlin's stable `context(name: Type)` context PARAMETERS
  * (not the old, being-removed `context(Foo)` context RECEIVER syntax) are translated to an ordinary Scala 3
  * `using`-clause method (`def f(using logger: Logger): R`) — a `GIVEN`-flagged `PARAM` on the exact
- * `PARAM`/`SPLITCLAUSE` shape `Scala3TreePickler.defDef()` already writes for EXT-01's receiver clause — NOT
+ * `PARAM`/`SPLITCLAUSE` shape `Scala3TreePickler.defDef()` already writes for the extension-function receiver clause — NOT
  * the literal `Foo ?=> R` context-function-VALUE encoding. 10-02 measured both erase to a byte-identical JVM
  * descriptor and support byte-identical caller syntax (implicit `given` auto-supply AND explicit
- * `f(using x)` application); the `using`-clause shape was chosen because it reuses EXT-01's proven pickler
+ * `f(using x)` application); the `using`-clause shape was chosen because it reuses the extension-function pickler
  * machinery with a single new flag byte, at zero measured caller-visible cost.
  *
  * This class proves the TOP-LEVEL (module-facade-forwarded) shape only — a real Kotlin file-level

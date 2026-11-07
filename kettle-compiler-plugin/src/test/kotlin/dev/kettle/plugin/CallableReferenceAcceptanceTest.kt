@@ -91,8 +91,8 @@ class CallableReferenceAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         // The Scala caller's own syntax is unaffected by whether the Kotlin SIDE happens to use ::square
-        // internally -- this proves applyFn's own (Int) -> Int parameter, which is exactly what FIDELITY-07
-        // already covers. The real question (below) is the shape of a REFERENCE used AS a function-typed
+        // internally -- this proves applyFn's own (Int) -> Int parameter, which is already covered
+        // elsewhere. The real question (below) is the shape of a REFERENCE used AS a function-typed
         // ARGUMENT from the Kotlin side, e.g. someKotlinFn(::square) -- verified via the fixture's own body.
         val result = run(
             tmp,
