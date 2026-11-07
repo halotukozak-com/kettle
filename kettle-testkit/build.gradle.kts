@@ -921,6 +921,19 @@ val kotlinxHtmlProbe = resolvableProbe("kotlinxHtmlProbe")
 val koinCoreProbe = resolvableProbe("koinCoreProbe")
 val kotlinxCoroutinesCoreProbe = resolvableProbe("kotlinxCoroutinesCoreProbe")
 
+// More real published Kotlin/JVM libraries for the real-library consumer sweep, resolved (never built) from
+// Maven Central. Exact pins; do NOT float them. ktorServerTestHostProbe is not a sweep candidate: it is the
+// in-memory Ktor engine the Ktor smoke test runs on, classpath only.
+val ktorServerCoreProbe = resolvableProbe("ktorServerCoreProbe")
+val ktorServerTestHostProbe = resolvableProbe("ktorServerTestHostProbe")
+val kotestAssertionsCoreProbe = resolvableProbe("kotestAssertionsCoreProbe")
+val mockkProbe = resolvableProbe("mockkProbe")
+val okioProbe = resolvableProbe("okioProbe")
+val sqldelightRuntimeProbe = resolvableProbe("sqldelightRuntimeProbe")
+val arrowFxCoroutinesProbe = resolvableProbe("arrowFxCoroutinesProbe")
+val kotlinxIoCoreProbe = resolvableProbe("kotlinxIoCoreProbe")
+val cliktProbe = resolvableProbe("cliktProbe")
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(project(":kettle-util"))
@@ -1042,6 +1055,24 @@ dependencies {
     "koinCoreProbe"(kotlin("stdlib"))
     "kotlinxCoroutinesCoreProbe"("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0")
     "kotlinxCoroutinesCoreProbe"(kotlin("stdlib"))
+    "ktorServerCoreProbe"("io.ktor:ktor-server-core-jvm:3.6.1")
+    "ktorServerCoreProbe"(kotlin("stdlib"))
+    "ktorServerTestHostProbe"("io.ktor:ktor-server-test-host-jvm:3.6.1")
+    "ktorServerTestHostProbe"(kotlin("stdlib"))
+    "kotestAssertionsCoreProbe"("io.kotest:kotest-assertions-core-jvm:6.2.6")
+    "kotestAssertionsCoreProbe"(kotlin("stdlib"))
+    "mockkProbe"("io.mockk:mockk-jvm:1.14.11")
+    "mockkProbe"(kotlin("stdlib"))
+    "okioProbe"("com.squareup.okio:okio-jvm:3.18.2")
+    "okioProbe"(kotlin("stdlib"))
+    "sqldelightRuntimeProbe"("app.cash.sqldelight:runtime-jvm:2.4.1")
+    "sqldelightRuntimeProbe"(kotlin("stdlib"))
+    "arrowFxCoroutinesProbe"("io.arrow-kt:arrow-fx-coroutines-jvm:2.3.0")
+    "arrowFxCoroutinesProbe"(kotlin("stdlib"))
+    "kotlinxIoCoreProbe"("org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.2")
+    "kotlinxIoCoreProbe"(kotlin("stdlib"))
+    "cliktProbe"("com.github.ajalt.clikt:clikt-jvm:5.1.0")
+    "cliktProbe"(kotlin("stdlib"))
     // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO dev.kettle here.
     "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:2.2.3")
     "arrowGlueFixtureImplementation"(kotlin("stdlib"))
@@ -1111,6 +1142,15 @@ tasks.test {
     inputs.files(kotlinxHtmlProbe).withPropertyName("kotlinxHtmlProbeFiles")
     inputs.files(koinCoreProbe).withPropertyName("koinCoreProbeFiles")
     inputs.files(kotlinxCoroutinesCoreProbe).withPropertyName("kotlinxCoroutinesCoreProbeFiles")
+    inputs.files(ktorServerCoreProbe).withPropertyName("ktorServerCoreProbeFiles")
+    inputs.files(ktorServerTestHostProbe).withPropertyName("ktorServerTestHostProbeFiles")
+    inputs.files(kotestAssertionsCoreProbe).withPropertyName("kotestAssertionsCoreProbeFiles")
+    inputs.files(mockkProbe).withPropertyName("mockkProbeFiles")
+    inputs.files(okioProbe).withPropertyName("okioProbeFiles")
+    inputs.files(sqldelightRuntimeProbe).withPropertyName("sqldelightRuntimeProbeFiles")
+    inputs.files(arrowFxCoroutinesProbe).withPropertyName("arrowFxCoroutinesProbeFiles")
+    inputs.files(kotlinxIoCoreProbe).withPropertyName("kotlinxIoCoreProbeFiles")
+    inputs.files(cliktProbe).withPropertyName("cliktProbeFiles")
     // Everything the argument provider below needs, captured at configuration time. A
     // CommandLineArgumentProvider is part of the task state the configuration cache serializes: reading a
     // script-level val from inside it drags the build-script object along, and dereferencing `rootProject`
@@ -1166,6 +1206,15 @@ tasks.test {
     val kotlinxHtmlProbeFiles = files(kotlinxHtmlProbe)
     val koinCoreProbeFiles = files(koinCoreProbe)
     val kotlinxCoroutinesCoreProbeFiles = files(kotlinxCoroutinesCoreProbe)
+    val ktorServerCoreProbeFiles = files(ktorServerCoreProbe)
+    val ktorServerTestHostProbeFiles = files(ktorServerTestHostProbe)
+    val kotestAssertionsCoreProbeFiles = files(kotestAssertionsCoreProbe)
+    val mockkProbeFiles = files(mockkProbe)
+    val okioProbeFiles = files(okioProbe)
+    val sqldelightRuntimeProbeFiles = files(sqldelightRuntimeProbe)
+    val arrowFxCoroutinesProbeFiles = files(arrowFxCoroutinesProbe)
+    val kotlinxIoCoreProbeFiles = files(kotlinxIoCoreProbe)
+    val cliktProbeFiles = files(cliktProbe)
     val evidenceRoot = rootProject.layout.projectDirectory
     val corruptEvidencePath =
         evidenceRoot.dir(".planning/phases/30-corrupted-classfile-root-cause-fix/evidence").asFile.absolutePath
@@ -1273,6 +1322,15 @@ tasks.test {
                 "-Dkettle.kotlinxHtmlJvm.files=${kotlinxHtmlProbeFiles.asPath}",
                 "-Dkettle.koinCoreJvm.files=${koinCoreProbeFiles.asPath}",
                 "-Dkettle.kotlinxCoroutinesCoreJvm.files=${kotlinxCoroutinesCoreProbeFiles.asPath}",
+                "-Dkettle.ktorServerCoreJvm.files=${ktorServerCoreProbeFiles.asPath}",
+                "-Dkettle.ktorServerTestHostJvm.files=${ktorServerTestHostProbeFiles.asPath}",
+                "-Dkettle.kotestAssertionsCoreJvm.files=${kotestAssertionsCoreProbeFiles.asPath}",
+                "-Dkettle.mockkJvm.files=${mockkProbeFiles.asPath}",
+                "-Dkettle.okioJvm.files=${okioProbeFiles.asPath}",
+                "-Dkettle.sqldelightRuntimeJvm.files=${sqldelightRuntimeProbeFiles.asPath}",
+                "-Dkettle.arrowFxCoroutinesJvm.files=${arrowFxCoroutinesProbeFiles.asPath}",
+                "-Dkettle.kotlinxIoCoreJvm.files=${kotlinxIoCoreProbeFiles.asPath}",
+                "-Dkettle.cliktJvm.files=${cliktProbeFiles.asPath}",
             )
         },
     )
