@@ -232,14 +232,16 @@ class KettleKmpGroundTruthTest {
         println("KMP-STRUCTURAL-DECLS-COMPARED: ${structuralResults.size}")
         println("KMP-STRUCTURAL-DECLS-EQUAL: ${structuralResults.count { it }}")
         println(
-            "KMP-EXPECT-ONLY-ARTIFACTS: ${if (expectOnlyArtifacts.isEmpty()) {
-                "none"
-            } else {
-                expectOnlyArtifacts
-                    .joinToString(
-                        ",",
-                    )
-            }}",
+            "KMP-EXPECT-ONLY-ARTIFACTS: ${
+                if (expectOnlyArtifacts.isEmpty()) {
+                    "none"
+                } else {
+                    expectOnlyArtifacts
+                        .joinToString(
+                            ",",
+                        )
+                }
+            }",
         )
         println("KMP-POSITIVE-CONTROL-COMMON-PACKAGE-TASTY: ${"com/example/Common\$package.tasty" in kmpFiles}")
         println("KMP-KETTLE-DIAGNOSTICS-KMP: ${kettleDiagnostics(kmpResult).size}")

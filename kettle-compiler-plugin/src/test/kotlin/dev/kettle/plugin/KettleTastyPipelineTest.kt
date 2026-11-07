@@ -53,7 +53,7 @@ class KettleTastyPipelineTest {
         val ex = assertThrows(CliOptionProcessingException::class.java) {
             processor.processOption(unknown, "x", configuration)
         }
-        assertTrue(ex.message!!.contains("notARealOption"), ex.message)
+        assertTrue("notARealOption" in ex.message!!, ex.message)
     }
 
     @Test
@@ -114,8 +114,8 @@ class KettleTastyPipelineTest {
         """.trimIndent()
         val [result, files] = compileAndList(tmp, "Widget.kt" to widgetSource)
         assertTrue(result.success, result.messages)
-        assertTrue(files.contains("a/b/Widget.class"), "kotlinc's own output must still be there: $files")
-        assertTrue(files.contains("a/b/Widget.tasty"), "the .tasty must sit beside it: $files")
+        assertTrue("a/b/Widget.class" in files, "kotlinc's own output must still be there: $files")
+        assertTrue("a/b/Widget.tasty" in files, "the .tasty must sit beside it: $files")
     }
 
     @Test
@@ -134,8 +134,8 @@ class KettleTastyPipelineTest {
             "Shapes.kt" to shapesSource,
         )
         assertTrue(result.success, result.messages)
-        assertTrue(files.contains("a/b/Shape.tasty"), "files were: $files")
-        assertTrue(files.contains("a/b/Circle.tasty"), "files were: $files")
+        assertTrue("a/b/Shape.tasty" in files, "files were: $files")
+        assertTrue("a/b/Circle.tasty" in files, "files were: $files")
     }
 
     @Test
@@ -150,7 +150,7 @@ class KettleTastyPipelineTest {
         """.trimIndent()
         val [result, files] = compileAndList(tmp, "Box.kt" to boxSource)
         assertTrue(result.success, result.messages)
-        assertTrue(files.contains("a/b/Box.tasty"), "files were: $files")
+        assertTrue("a/b/Box.tasty" in files, "files were: $files")
     }
 
     @Test
@@ -170,8 +170,8 @@ class KettleTastyPipelineTest {
             "Solo.kt" to soloSource,
         )
         assertTrue(result.success, result.messages)
-        assertTrue(files.contains("a/b/Solo.tasty"), "files were: $files")
-        assertTrue(files.contains($$"a/b/Solo$.class"), "files were: $files")
+        assertTrue("a/b/Solo.tasty" in files, "files were: $files")
+        assertTrue("a/b/Solo$.class" in files, "files were: $files")
     }
 
     @Test
@@ -193,9 +193,9 @@ class KettleTastyPipelineTest {
                 """.trimIndent(),
         )
         assertTrue(result.success, result.messages)
-        assertTrue(files.contains("a/b/Pair.tasty"), "files were: $files")
-        assertFalse(files.any { it == $$"a/b/Pair$.tasty" }, "a companion must not get its own .tasty: $files")
-        assertTrue(files.contains($$"a/b/Pair$.class"), "files were: $files")
+        assertTrue("a/b/Pair.tasty" in files, "files were: $files")
+        assertFalse(files.any { it == "a/b/Pair$.tasty" }, "a companion must not get its own .tasty: $files")
+        assertTrue("a/b/Pair$.class" in files, "files were: $files")
     }
 
     @Test
@@ -214,16 +214,16 @@ class KettleTastyPipelineTest {
                 """.trimIndent(),
         )
         assertTrue(result.success, result.messages)
-        assertTrue(files.contains($$"a/b/Tops$package.tasty"), "files were: $files")
+        assertTrue($$"a/b/Tops$package.tasty" in files, "files were: $files")
         val classBytes = Files.readAllBytes(
             resolveOutDir(tmp).resolve($$"a/b/Tops$package.class"),
         )
         assertTrue(
-            String(classBytes, Charsets.ISO_8859_1).contains("TASTY"),
+            "TASTY" in String(classBytes, Charsets.ISO_8859_1),
             "the facade root class must be attributed",
         )
-        assertTrue(files.contains($$"a/b/Tops$package$.class"), "files were: $files")
-        assertTrue(files.contains("a/b/TopsKt.class"), "kotlinc's own facade must be left alone: $files")
+        assertTrue($$"a/b/Tops$package$.class" in files, "files were: $files")
+        assertTrue("a/b/TopsKt.class" in files, "kotlinc's own facade must be left alone: $files")
     }
 
     @Test
@@ -246,7 +246,7 @@ class KettleTastyPipelineTest {
                 """.trimIndent(),
         )
         assertTrue(result.success, result.messages)
-        assertTrue(result.messages.contains("Kettle:"), "messages were:\n" + result.messages)
+        assertTrue("Kettle:" in result.messages, "messages were:\n" + result.messages)
     }
 
     // --- Helpers ---

@@ -54,8 +54,7 @@ class NothingErasureAcceptanceTest {
             import kettle.nothing.*
 
             object NothingConsumer:
-              def run: String =
-                val a = try { boom("top-level"); "not thrown" } catch { case e: IllegalStateException => e.getMessage }
+              def run: String =     val a = try { boom("top-level"); "not thrown" } catch { case e: IllegalStateException => e.getMessage }
                 val b = try { new java.lang.StringBuilder("ext:").failInto("receiver"); "not thrown" } catch { case e: IllegalStateException => e.getMessage }
                 val c = try { Halt.now("object"); "not thrown" } catch { case e: IllegalStateException => e.getMessage }
                 a + "|" + b + "|" + c
@@ -157,7 +156,7 @@ class NothingErasureAcceptanceTest {
     // loading the real derived facade on a real JVM and calling it with a null argument directly.
     @Test
     fun `a Nothing-question-mark parameter forwards to kotlinc's Void host on a real JVM`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val (plainJar, derived) = deriveNothingFixture(tmp)
 

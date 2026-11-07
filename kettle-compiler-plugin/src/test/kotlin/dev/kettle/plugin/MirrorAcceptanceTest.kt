@@ -119,8 +119,7 @@ class MirrorAcceptanceTest {
             import scala.compiletime.constValueTuple
 
             object PointProductConsumer:
-              def run: String =
-                val m = summon[Mirror.ProductOf[Point]]
+              def run: String =     val m = summon[Mirror.ProductOf[Point]]
                 val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
                 val elems = Tuple.fromProductTyped(Point(3, 4))(using m).toList.mkString(",")
                 labels + "|" + elems
@@ -146,8 +145,7 @@ class MirrorAcceptanceTest {
             import scala.compiletime.constValueTuple
 
             object WrapperProductConsumer:
-              def run: String =
-                val m = summon[Mirror.ProductOf[Wrapper[Int]]]
+              def run: String =     val m = summon[Mirror.ProductOf[Wrapper[Int]]]
                 val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
                 val elems = Tuple.fromProductTyped(Wrapper(42, "meaning"))(using m).toList.mkString(",")
                 labels + "|" + elems
@@ -166,7 +164,7 @@ class MirrorAcceptanceTest {
     ) {
         val out = productFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-        assertTrue(out.files.contains("kettle/sample/Point.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/Point.tasty" in out.files, "files were: " + out.files)
     }
 
     /**
@@ -193,8 +191,7 @@ class MirrorAcceptanceTest {
             import scala.compiletime.constValueTuple
 
             object ShapeSumConsumer:
-              def run: String =
-                val m = summon[Mirror.SumOf[Shape]]
+              def run: String =     val m = summon[Mirror.SumOf[Shape]]
                 val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
                 val ordinals = List[Shape](Circle(1.5), Square(2.0)).map(m.ordinal).mkString(",")
                 labels + "|" + ordinals
@@ -229,8 +226,7 @@ class MirrorAcceptanceTest {
             import scala.compiletime.constValueTuple
 
             object NestedRootSumConsumer:
-              def run: String =
-                val m = summon[Mirror.SumOf[Nested]]
+              def run: String =     val m = summon[Mirror.SumOf[Nested]]
                 val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
                 val ordinals = List[Nested](LeafA(1), OtherChild(9)).map(m.ordinal).mkString(",")
                 labels + "|" + ordinals
@@ -266,8 +262,7 @@ class MirrorAcceptanceTest {
             import scala.compiletime.constValueTuple
 
             object NestedChildSumConsumer:
-              def run: String =
-                val m = summon[Mirror.SumOf[NestedChild]]
+              def run: String =     val m = summon[Mirror.SumOf[NestedChild]]
                 val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
                 val ordinals = List[NestedChild](LeafA(1), LeafB(2)).map(m.ordinal).mkString(",")
                 labels + "|" + ordinals
@@ -332,8 +327,7 @@ class MirrorAcceptanceTest {
               given Show[String] = (t: String) => t
               given Show[Double] = (t: Double) => t.toString
 
-              inline def summonAll[T <: Tuple]: List[Show[?]] =
-                inline erasedValue[T] match
+              inline def summonAll[T <: Tuple]: List[Show[?]] =     inline erasedValue[T] match
                   case _: EmptyTuple => Nil
                   case _: (t *: ts)  => summonInline[Show[t]] :: summonAll[ts]
 
@@ -341,13 +335,11 @@ class MirrorAcceptanceTest {
               // call site (scalac's own [E197] observation) -- harmless for this test's purposes, and
               // orthogonal to MIRROR-01's own claim, so it is suppressed rather than worked around.
               @nowarn("msg=duplicated at each inline site")
-              inline def derived[T](using m: Mirror.ProductOf[T]): Show[T] =
-                val label = constValue[m.MirroredLabel]
+              inline def derived[T](using m: Mirror.ProductOf[T]): Show[T] =     val label = constValue[m.MirroredLabel]
                 val names = constValueTuple[m.MirroredElemLabels].productIterator.map(_.toString).toList
                 val shows = summonAll[m.MirroredElemTypes]
                 new Show[T]:
-                  def show(t: T): String =
-                    names
+                  def show(t: T): String =         names
                       .zip(t.asInstanceOf[Product].productIterator.toList)
                       .zip(shows)
                       .map { case ((n, v), s) => n + "=" + s.asInstanceOf[Show[Any]].show(v) }
@@ -359,8 +351,7 @@ class MirrorAcceptanceTest {
               // The only achievable equivalent of a `derives` clause for a type declared in Kotlin, not Scala.
               given Show[Point] = Show.derived
 
-              def run: String =
-                summon[Show[Point]].show(Point(3, 4)) + "|" + summon[Show[NativePoint]].show(NativePoint(1, 2))
+              def run: String =     summon[Show[Point]].show(Point(3, 4)) + "|" + summon[Show[NativePoint]].show(NativePoint(1, 2))
             """.trimIndent(),
         )
         assertEquals(
@@ -397,8 +388,7 @@ class MirrorAcceptanceTest {
               // @nowarn: see Show.derived's own note on scalac's [E197] "duplicated at each inline site"
               // observation -- harmless here, orthogonal to MIRROR-01's own claim.
               @nowarn("msg=duplicated at each inline site")
-              inline def derived[T](using m: Mirror.SumOf[T]): ShowSum[T] =
-                val label = constValue[m.MirroredLabel]
+              inline def derived[T](using m: Mirror.SumOf[T]): ShowSum[T] =     val label = constValue[m.MirroredLabel]
                 val names = constValueTuple[m.MirroredElemLabels].productIterator.map(_.toString).toList
                 new ShowSum[T]:
                   def show(t: T): String = label + "." + names(m.ordinal(t))
@@ -406,8 +396,7 @@ class MirrorAcceptanceTest {
             object DerivesSumConsumer:
               given ShowSum[Shape] = ShowSum.derived
 
-              def run: String =
-                summon[ShowSum[Shape]].show(Square(2.0)) + "|" + summon[ShowSum[Shape]].show(Circle(1.5))
+              def run: String =     summon[ShowSum[Shape]].show(Square(2.0)) + "|" + summon[ShowSum[Shape]].show(Circle(1.5))
             """.trimIndent(),
         )
         assertEquals(

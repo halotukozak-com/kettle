@@ -8,12 +8,12 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.NES
 
 /**
  * `InnerClassIrProbeTest`/`InnerClassGroundTruthTest` measured what kotlinc and real scalac each WRITE for
@@ -39,8 +39,7 @@ class InnerClassShapeAcceptanceTest {
             package kettle.consumer
 
             object C:
-              def make(o: kettle.emitted.Outer): kettle.emitted.Outer.Inner =
-                new kettle.emitted.Outer.Inner(o, 5)
+              def make(o: kettle.emitted.Outer): kettle.emitted.Outer.Inner =     new kettle.emitted.Outer.Inner(o, 5)
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),

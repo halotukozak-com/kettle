@@ -37,7 +37,7 @@ class OkHttpConsumerProofTest {
     private val okhttpFiles: List<Path> = (
         System.getProperty("kettle.okhttpJvm.files")
             ?: error("kettle.okhttpJvm.files is not set -- the test task must inject the resolved OkHttp file list")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val okhttpJvmJar: Path = okhttpFiles.singleOrNull { it.fileName.toString().startsWith("okhttp-jvm") }
         ?: error("expected exactly one okhttp-jvm-*.jar in the resolved OkHttp file list: $okhttpFiles")
@@ -142,7 +142,7 @@ class OkHttpConsumerProofTest {
         }
 
         val sectionViolations = entries.entries
-            .mapNotNull { (name, bytes) ->
+            .mapNotNull { [name, bytes] ->
                 val frames = DerivedTastyInspector.sections(bytes)
                 val names = frames.map { it.name }
                 val trailingLen = frames.lastOrNull()?.byteLength

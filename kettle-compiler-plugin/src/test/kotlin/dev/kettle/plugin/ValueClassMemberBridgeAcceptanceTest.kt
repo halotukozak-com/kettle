@@ -124,7 +124,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         val slice = tmp.resolve("duration-slice.jar")
         ZipFile(kotlinStdlibJar.toFile()).use { zip ->
             JarOutputStream(Files.newOutputStream(slice)).use { jos ->
-                for (name in ["kotlin/time/Duration.class", "kotlin/time/Duration\$Companion.class"]) {
+                for (name in ["kotlin/time/Duration.class", $$"kotlin/time/Duration$Companion.class"]) {
                     val entry = zip.getEntry(name) ?: error("$name not found in $kotlinStdlibJar")
                     jos.putNextEntry(JarEntry(name))
                     zip.getInputStream(entry).use { it.copyTo(jos) }
@@ -155,13 +155,12 @@ class ValueClassMemberBridgeAcceptanceTest {
     }
 
     //language=Scala
-    private fun durationConsumerSource(): String = """
+    private fun durationConsumerSource(): String = $$"""
         package kettle.consumer.vc621duration
         import kettle.sample.{fiveSecondsBoxed, threeSeconds, eightSeconds, wholeSeconds}
 
         object Consumer:
-          def run: String =
-            val d = fiveSecondsBoxed()
+          def run: String = val d = fiveSecondsBoxed()
             val three: Long = threeSeconds()
             List(
               wholeSeconds(d.plus(three)),
@@ -174,11 +173,10 @@ class ValueClassMemberBridgeAcceptanceTest {
             ).mkString(",") + "|" + d.div(three).toString
 
         object CompareConsumer:
-          def run: String =
-            val d = fiveSecondsBoxed()
+          def run: String = val d = fiveSecondsBoxed()
             val three: Long = threeSeconds()
             val eight: Long = eightSeconds()
-            s"${'$'}{d.compareTo(three)},${'$'}{d.compareTo(eight)}"
+            s"${d.compareTo(three)},${d.compareTo(eight)}"
         """.trimIndent()
 
     @Test
@@ -205,8 +203,7 @@ class ValueClassMemberBridgeAcceptanceTest {
                     import kettle.sample.Distance
 
                     object Consumer:
-                      def run: String =
-                        val d = Distance(2.0)
+                      def run: String =             val d = Distance(2.0)
                         val lower: Double = 1.0
                         val higher: Double = 9.0
                         List(
@@ -264,7 +261,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         val moduleMethods = readMethodStaticness(out.classesDir.resolve("kettle/sample/Distance$.class"))
         assertTrue(
             moduleMethods.keys.any { it.startsWith("apply(") },
-            "Distance\$.class must declare a companion apply; got: ${moduleMethods.keys.sorted()}",
+            $$"Distance$.class must declare a companion apply; got: $${moduleMethods.keys.sorted()}",
         )
     }
 
@@ -288,9 +285,11 @@ class ValueClassMemberBridgeAcceptanceTest {
         }
         assertTrue(
             badRefusals.isEmpty(),
-            "expected zero refusals for Duration's arithmetic/compareTo members; got:\n${badRefusals.map {
-                it.render()
-            }}",
+            "expected zero refusals for Duration's arithmetic/compareTo members; got:\n${
+                badRefusals.map {
+                    it.render()
+                }
+            }",
         )
         // Scoped to this test's own documented target (arithmetic + compareTo), matching badRefusals
         // above -- NOT every member-bridge skip the real Duration class happens to sweep in. A property

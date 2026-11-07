@@ -27,16 +27,16 @@ import kotlin.jvm.JvmName
  * it will only result in [CancellationException], or fatal exceptions such as `OutOfMemoryError`.
  */
 public suspend fun <Error, A, B> Effect<Error, A>.fold(
-  catch: suspend (throwable: Throwable) -> B,
-  recover: suspend (error: Error) -> B,
-  transform: suspend (value: A) -> B,
+    catch: suspend (throwable: Throwable) -> B,
+    recover: suspend (error: Error) -> B,
+    transform: suspend (value: A) -> B,
 ): B {
-  contract {
-    callsInPlace(catch, AT_MOST_ONCE)
-    callsInPlace(recover, AT_MOST_ONCE)
-    callsInPlace(transform, AT_MOST_ONCE)
-  }
-  return fold({ invoke() }, { catch(it) }, { recover(it) }, { transform(it) })
+    contract {
+        callsInPlace(catch, AT_MOST_ONCE)
+        callsInPlace(recover, AT_MOST_ONCE)
+        callsInPlace(transform, AT_MOST_ONCE)
+    }
+    return fold({ invoke() }, { catch(it) }, { recover(it) }, { transform(it) })
 }
 
 /**
@@ -47,14 +47,14 @@ public suspend fun <Error, A, B> Effect<Error, A>.fold(
  * This function re-throws any exceptions thrown within the [Effect].
  */
 public suspend fun <Error, A, B> Effect<Error, A>.fold(
-  recover: suspend (error: Error) -> B,
-  transform: suspend (value: A) -> B,
+    recover: suspend (error: Error) -> B,
+    transform: suspend (value: A) -> B,
 ): B {
-  contract {
-    callsInPlace(recover, AT_MOST_ONCE)
-    callsInPlace(transform, AT_MOST_ONCE)
-  }
-  return fold({ throw it }, recover, transform)
+    contract {
+        callsInPlace(recover, AT_MOST_ONCE)
+        callsInPlace(transform, AT_MOST_ONCE)
+    }
+    return fold({ throw it }, recover, transform)
 }
 
 /**
@@ -67,16 +67,16 @@ public suspend fun <Error, A, B> Effect<Error, A>.fold(
  * it will only result in [CancellationException], or fatal exceptions such as `OutOfMemoryError`.
  */
 public inline fun <Error, A, B> EagerEffect<Error, A>.fold(
-  catch: (throwable: Throwable) -> B,
-  recover: (error: Error) -> B,
-  transform: (value: A) -> B,
+    catch: (throwable: Throwable) -> B,
+    recover: (error: Error) -> B,
+    transform: (value: A) -> B,
 ): B {
-  contract {
-    callsInPlace(catch, AT_MOST_ONCE)
-    callsInPlace(recover, AT_MOST_ONCE)
-    callsInPlace(transform, AT_MOST_ONCE)
-  }
-  return fold(this, catch, recover, transform)
+    contract {
+        callsInPlace(catch, AT_MOST_ONCE)
+        callsInPlace(recover, AT_MOST_ONCE)
+        callsInPlace(transform, AT_MOST_ONCE)
+    }
+    return fold(this, catch, recover, transform)
 }
 
 /**
@@ -86,12 +86,15 @@ public inline fun <Error, A, B> EagerEffect<Error, A>.fold(
  *
  * This function re-throws any exceptions thrown within the [Effect].
  */
-public inline fun <Error, A, B> EagerEffect<Error, A>.fold(recover: (error: Error) -> B, transform: (value: A) -> B): B {
-  contract {
-    callsInPlace(recover, AT_MOST_ONCE)
-    callsInPlace(transform, AT_MOST_ONCE)
-  }
-  return fold({ throw it }, recover, transform)
+public inline fun <Error, A, B> EagerEffect<Error, A>.fold(
+    recover: (error: Error) -> B,
+    transform: (value: A) -> B,
+): B {
+    contract {
+        callsInPlace(recover, AT_MOST_ONCE)
+        callsInPlace(transform, AT_MOST_ONCE)
+    }
+    return fold({ throw it }, recover, transform)
 }
 
 /**
@@ -104,16 +107,16 @@ public inline fun <Error, A, B> EagerEffect<Error, A>.fold(recover: (error: Erro
  */
 @JvmName("_foldOrThrow")
 public inline fun <Error, A, B> fold(
-  block: Raise<Error>.() -> A,
-  recover: (error: Error) -> B,
-  transform: (value: A) -> B,
+    block: Raise<Error>.() -> A,
+    recover: (error: Error) -> B,
+    transform: (value: A) -> B,
 ): B {
-  contract {
-    callsInPlace(block, AT_MOST_ONCE)
-    callsInPlace(recover, AT_MOST_ONCE)
-    callsInPlace(transform, AT_MOST_ONCE)
-  }
-  return fold(block, { throw it }, recover, transform)
+    contract {
+        callsInPlace(block, AT_MOST_ONCE)
+        callsInPlace(recover, AT_MOST_ONCE)
+        callsInPlace(transform, AT_MOST_ONCE)
+    }
+    return fold(block, { throw it }, recover, transform)
 }
 
 /**
@@ -129,29 +132,29 @@ public inline fun <Error, A, B> fold(
 @OptIn(DelicateRaiseApi::class)
 @JvmName("_fold")
 public inline fun <Error, A, B> fold(
-  block: Raise<Error>.() -> A,
-  catch: (throwable: Throwable) -> B,
-  recover: (error: Error) -> B,
-  transform: (value: A) -> B,
+    block: Raise<Error>.() -> A,
+    catch: (throwable: Throwable) -> B,
+    recover: (error: Error) -> B,
+    transform: (value: A) -> B,
 ): B {
-  contract {
-    callsInPlace(block, AT_MOST_ONCE)
-    callsInPlace(catch, AT_MOST_ONCE)
-    callsInPlace(recover, AT_MOST_ONCE)
-    callsInPlace(transform, AT_MOST_ONCE)
-  }
-  val raise = DefaultRaise(false)
-  return try {
-    val res = block(raise)
-    raise.complete()
-    transform(res)
-  } catch (e: RaiseCancellationException) {
-    raise.complete()
-    recover(e.raisedOrRethrow(raise))
-  } catch (e: Throwable) {
-    raise.complete()
-    catch(e.nonFatalOrThrow())
-  }
+    contract {
+        callsInPlace(block, AT_MOST_ONCE)
+        callsInPlace(catch, AT_MOST_ONCE)
+        callsInPlace(recover, AT_MOST_ONCE)
+        callsInPlace(transform, AT_MOST_ONCE)
+    }
+    val raise = DefaultRaise(false)
+    return try {
+        val res = block(raise)
+        raise.complete()
+        transform(res)
+    } catch (e: RaiseCancellationException) {
+        raise.complete()
+        recover(e.raisedOrRethrow(raise))
+    } catch (e: Throwable) {
+        raise.complete()
+        catch(e.nonFatalOrThrow())
+    }
 }
 
 /**
@@ -196,68 +199,69 @@ public inline fun <Error, A, B> fold(
 @OptIn(DelicateRaiseApi::class)
 @ExperimentalTraceApi
 public inline fun <Error, A> Raise<Error>.traced(
-  block: Raise<Error>.() -> A,
-  trace: (trace: Trace, error: Error) -> Unit
+    block: Raise<Error>.() -> A,
+    trace: (trace: Trace, error: Error) -> Unit,
 ): A {
-  contract {
-    callsInPlace(trace, AT_MOST_ONCE)
-    callsInPlace(block, EXACTLY_ONCE)
-  }
-  return withErrorTraced({ t, error -> error.also { trace(t, error) } }, block)
+    contract {
+        callsInPlace(trace, AT_MOST_ONCE)
+        callsInPlace(block, EXACTLY_ONCE)
+    }
+    return withErrorTraced({ t, error -> error.also { trace(t, error) } }, block)
 }
 
 @OptIn(DelicateRaiseApi::class)
 @ExperimentalTraceApi
 public inline fun <Error, OtherError, A> Raise<Error>.withErrorTraced(
-  transform: (Trace, OtherError) -> Error,
-  block: Raise<OtherError>.() -> A
+    transform: (Trace, OtherError) -> Error,
+    block: Raise<OtherError>.() -> A,
 ): A {
-  contract {
-    callsInPlace(transform, AT_MOST_ONCE)
-    callsInPlace(block, EXACTLY_ONCE)
-  }
-  val nested = DefaultRaise(true)
-  return try {
-    block(nested).also { nested.complete() }
-  } catch (e: Traced) {
-    nested.complete()
-    val error = transform(Trace(e), e.raisedOrRethrow(nested))
-    // If our outer Raise happens to be traced
-    // Then we want the stack trace to match the inner one
-    try {
-      raise(error)
-    } catch (rethrown: Traced) {
-      throw rethrown.withCause(e)
+    contract {
+        callsInPlace(transform, AT_MOST_ONCE)
+        callsInPlace(block, EXACTLY_ONCE)
     }
-  }
+    val nested = DefaultRaise(true)
+    return try {
+        block(nested).also { nested.complete() }
+    } catch (e: Traced) {
+        nested.complete()
+        val error = transform(Trace(e), e.raisedOrRethrow(nested))
+        // If our outer Raise happens to be traced
+        // Then we want the stack trace to match the inner one
+        try {
+            raise(error)
+        } catch (rethrown: Traced) {
+            throw rethrown.withCause(e)
+        }
+    }
 }
 
 @PublishedApi
 @DelicateRaiseApi
-internal fun Traced.withCause(cause: Traced): Traced =  Traced(raised, raise, cause)
+internal fun Traced.withCause(cause: Traced): Traced = Traced(raised, raise, cause)
 
 /** Returns the raised value, rethrows the CancellationException if not our scope */
 @PublishedApi
 @DelicateRaiseApi
 @Suppress("UNCHECKED_CAST")
-internal fun <R> CancellationException.raisedOrRethrow(raise: DefaultRaise): R =  when {
+internal fun <R> CancellationException.raisedOrRethrow(raise: DefaultRaise): R = when {
     this is RaiseCancellationException && this.raise === raise -> raised as R
     else -> throw this
-  }
+}
 
 /** Serves as both purposes of a scope-reference token, and a default implementation for Raise. */
 @PublishedApi
 internal class DefaultRaise(@PublishedApi internal val isTraced: Boolean) : Raise<Any?> {
-  private val isActive = AtomicBoolean(true)
+    private val isActive = AtomicBoolean(true)
 
-  @PublishedApi @IgnorableReturnValue
-  internal fun complete(): Boolean = isActive.getAndSet(false)
+    @PublishedApi
+    @IgnorableReturnValue
+    internal fun complete(): Boolean = isActive.getAndSet(false)
 
-  @OptIn(DelicateRaiseApi::class)
-  override fun raise(r: Any?): Nothing = when {
-    isActive.value -> throw if (isTraced) Traced(r, this) else NoTrace(r, this)
-    else -> throw RaiseLeakedException()
-  }
+    @OptIn(DelicateRaiseApi::class)
+    override fun raise(r: Any?): Nothing = when {
+        isActive.value -> throw if (isTraced) Traced(r, this) else NoTrace(r, this)
+        else -> throw RaiseLeakedException()
+    }
 }
 
 @MustBeDocumented
@@ -271,28 +275,31 @@ public annotation class DelicateRaiseApi
  */
 @DelicateRaiseApi
 public expect sealed class RaiseCancellationException(
-  raised: Any?,
-  raise: Raise<Any?>
+    raised: Any?,
+    raise: Raise<Any?>,
 ) : CancellationException {
-  internal val raised: Any?
-  internal val raise: Raise<Any?>
+    internal val raised: Any?
+    internal val raise: Raise<Any?>
 }
 
 @DelicateRaiseApi
 internal expect fun NoTrace(raised: Any?, raise: Raise<Any?>): RaiseCancellationException
 
-@DelicateRaiseApi @PublishedApi
-internal class Traced(raised: Any?, raise: Raise<Any?>, override val cause: Traced? = null) : RaiseCancellationException(raised, raise)
+@DelicateRaiseApi
+@PublishedApi
+internal class Traced(raised: Any?, raise: Raise<Any?>, override val cause: Traced? = null) :
+    RaiseCancellationException(raised, raise)
 
 private class RaiseLeakedException : IllegalStateException(
-  """
+    """
   'raise' or 'bind' was leaked outside of its context scope.
   Make sure all calls to 'raise' and 'bind' occur within the lifecycle of nullable { }, either { } or similar builders.
 
   See Arrow documentation on 'Typed errors' for further information.
-  """.trimIndent()
+  """.trimIndent(),
 )
 
-internal const val RaiseCancellationExceptionCaptured: String =  "kotlin.coroutines.cancellation.CancellationException should never get swallowed. Always re-throw it if captured." +
-    "This swallows the exception of Arrow's Raise, and leads to unexpected behavior." +
-    "When working with Arrow prefer Either.catch or arrow.core.raise.catch to automatically rethrow CancellationException."
+internal const val RaiseCancellationExceptionCaptured: String =
+    "kotlin.coroutines.cancellation.CancellationException should never get swallowed. Always re-throw it if captured." +
+        "This swallows the exception of Arrow's Raise, and leads to unexpected behavior." +
+        "When working with Arrow prefer Either.catch or arrow.core.raise.catch to automatically rethrow CancellationException."

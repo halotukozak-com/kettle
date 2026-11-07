@@ -1,6 +1,5 @@
 package dev.kettle.metadata
 
-import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClass
@@ -20,7 +19,7 @@ import kotlin.metadata.kind
 class SynthesizedMemberKindProbeTest {
     private fun kmClassOf(entry: String): KmClass {
         val file = MetadataReader.read(dataEnumEntry(entry))
-        val metadata = file.metadata.asInstanceOf<KotlinClassMetadata.Class>()
+        val metadata = file.metadata as? KotlinClassMetadata.Class
             ?: error("$entry has no KotlinClassMetadata.Class")
         return metadata.kmClass
     }

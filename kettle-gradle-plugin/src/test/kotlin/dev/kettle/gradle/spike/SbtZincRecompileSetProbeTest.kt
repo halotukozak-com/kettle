@@ -45,8 +45,18 @@ class SbtZincRecompileSetProbeTest {
                 "kettle.zincBumpFixtureV2.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
             }.substringBefore(File.pathSeparatorChar),
         )
-        LocalMavenRepoFixture.publishJar(fixtureRepo, artifact = "kettle-zincbump-fixture", version = "1.0", jar = v1Jar)
-        LocalMavenRepoFixture.publishJar(fixtureRepo, artifact = "kettle-zincbump-fixture", version = "1.1", jar = v2Jar)
+        LocalMavenRepoFixture.publishJar(
+            fixtureRepo,
+            artifact = "kettle-zincbump-fixture",
+            version = "1.0",
+            jar = v1Jar,
+        )
+        LocalMavenRepoFixture.publishJar(
+            fixtureRepo,
+            artifact = "kettle-zincbump-fixture",
+            version = "1.1",
+            jar = v2Jar,
+        )
 
         val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
         val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
@@ -130,7 +140,8 @@ class SbtZincRecompileSetProbeTest {
             else -> "GO"
         }
 
-        val header = "sbt=${SbtPluginFixture.SBT_1X} scala=$scalaVersion kettle=$kettleVersion kotlin=$kotlinVersion\n\n"
+        val header =
+            "sbt=${SbtPluginFixture.SBT_1X} scala=$scalaVersion kettle=$kettleVersion kotlin=$kotlinVersion\n\n"
 
         val evidence = buildString {
             append(header)
@@ -175,7 +186,7 @@ private fun zincBuildSbtBody(
     resolvers += "fixture-repo" at "${fixtureRepo.toUri()}"
     libraryDependencies += "com.example" % "kettle-zincbump-fixture" % "$fixtureVersion"
     libraryDependencies += "org.jetbrains.kotlin" % "kotlin-stdlib" % "$kotlinVersion"
-""".trimIndent()
+    """.trimIndent()
 
 private val KETTLE_DIRECT_USER = """
     package kettle.consumer.zinc
@@ -251,7 +262,11 @@ private fun writeControlConsumer(
 }
 
 /** One `.tasty`/`.class` mtime pair per consumer source, nanosecond precision. */
-private data class ZincFileSnapshot(val name: String, val tastyNanos: Long, val classNanos: Long)
+private data class ZincFileSnapshot(
+    val name: String,
+    val tastyNanos: Long,
+    val classNanos: Long
+)
 
 /** The single `classes` dir under `target/scala-<binary-version>` -- found rather than hard-coded (the
  *  scala-version-suffixed segment is derived from `scalaBinaryVersion`, not the literal `scalaVersion`
@@ -277,11 +292,10 @@ private fun snapshotZincFiles(classesDir: Path, names: List<String>): List<ZincF
     )
 }
 
-private fun recompiledZincNames(before: List<ZincFileSnapshot>, after: List<ZincFileSnapshot>): List<String> =
-    before
-        .zip(after)
-        .filter { (b, a) -> b.tastyNanos != a.tastyNanos || b.classNanos != a.classNanos }
-        .map { it.first.name }
+private fun recompiledZincNames(before: List<ZincFileSnapshot>, after: List<ZincFileSnapshot>): List<String> = before
+    .zip(after)
+    .filter { (b, a) -> b.tastyNanos != a.tastyNanos || b.classNanos != a.classNanos }
+    .map { it.first.name }
 
 /** Lines from Zinc's own `last Compile / compileIncremental` debug replay that name what it invalidated,
  *  what it decided to (re)compile, and how it classified the changed dependency. */
@@ -439,7 +453,13 @@ private fun renderZincLegEvidence(leg: ZincLegResult, projectDir: Path): String 
     appendLine("--- bump to 1.1: ${leg.bumpResult.command.joinToString(" ")} ---")
     appendLine(leg.bumpResult.output)
     if (leg.snapshotAfterNoop != null) {
-        appendLine(renderZincSnapshotTable("--- no-op snapshot (baseline vs after no-op compile) ---", leg.snapshotBaseline, leg.snapshotAfterNoop))
+        appendLine(
+            renderZincSnapshotTable(
+                "--- no-op snapshot (baseline vs after no-op compile) ---",
+                leg.snapshotBaseline,
+                leg.snapshotAfterNoop,
+            ),
+        )
     }
     appendLine(
         renderZincSnapshotTable(

@@ -177,9 +177,8 @@ class SbtHostileNeighborProbeTest {
             }
         }
 
-        val verdictLine =
-            "FC-1.4: forked invocation UNAFFECTED by a parent-first asm-7.0 global plugin dependency: " +
-                if (verdictYes) "yes" else "no"
+        val verdictLine = "FC-1.4: forked invocation UNAFFECTED by a parent-first asm-7.0 global plugin dependency: " +
+            if (verdictYes) "yes" else "no"
         evidence.appendLine(verdictLine)
         if (!verdictYes) {
             evidence.appendLine()
@@ -200,7 +199,7 @@ class SbtHostileNeighborProbeTest {
 }
 
 /** Walks [root] (typically the isolated `csr` COURSIER_CACHE dir) for a regular file whose name contains [needle]. */
-private fun findArtifactUnder(root: Path, needle: String,): Path? {
+private fun findArtifactUnder(root: Path, needle: String): Path? {
     if (!Files.exists(root)) return null
     return Files.walk(root).use { stream ->
         stream.filter { Files.isRegularFile(it) && it.fileName.toString().contains(needle) }.findFirst().orElse(null)

@@ -10,6 +10,9 @@ package dev.kettle.testkit
  * silently skip assertions on a future Scala 3.10 line.
  */
 object ScalaVersions {
+
+    data class Version(val major: Int, val minor: Int)
+
     /**
      * Parses the leading `major.minor` of a Scala version string, ignoring any patch, suffix, or
      * release-candidate tail (`"3.7.0-RC1"` parses as `3 to 7`).
@@ -17,10 +20,10 @@ object ScalaVersions {
      * @throws IllegalArgumentException if [version] has no numeric `major.minor` prefix — a malformed value
      * must fail loudly rather than degrade to `0 to 0` and skip an assertion for the wrong reason.
      */
-    fun parse(version: String): Pair<Int, Int> {
+    fun parse(version: String): Version {
         val match = Regex("""^(\d+)\.(\d+)""").find(version.trim())
         require(match != null) { "Not a Scala version string: '$version'" }
-        return match.groupValues[1].toInt() to match.groupValues[2].toInt()
+        return Version(match.groupValues[1].toInt(), match.groupValues[2].toInt())
     }
 
     /** True when [version]'s major/minor is at or above [major].[minor]. */
@@ -29,7 +32,7 @@ object ScalaVersions {
         major: Int,
         minor: Int,
     ): Boolean {
-        val (actualMajor, actualMinor) = parse(version)
+        val [actualMajor, actualMinor] = parse(version)
         return actualMajor > major || (actualMajor == major && actualMinor >= minor)
     }
 }

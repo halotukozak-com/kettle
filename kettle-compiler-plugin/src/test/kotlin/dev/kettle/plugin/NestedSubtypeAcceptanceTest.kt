@@ -76,20 +76,20 @@ class NestedSubtypeAcceptanceTest {
 
         // NESTED_CLASS_TASTY_FILE_LAYOUT: exactly one .tasty file for the outer class, carrying every
         // nested class's TYPEDEF plus every nested companion pair inside its own TEMPLATE.
-        assertTrue(out.files.contains("kettle/sample/Outcome.tasty"), "files were: " + out.files)
-        assertFalse(out.files.contains("kettle/sample/Outcome\$Failure.tasty"), "files were: " + out.files)
-        assertFalse(out.files.contains("kettle/sample/Outcome\$Success.tasty"), "files were: " + out.files)
-        assertFalse(out.files.contains("kettle/sample/Outcome\$Partial.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/Outcome.tasty" in out.files, "files were: " + out.files)
+        assertFalse($$"kettle/sample/Outcome$Failure.tasty" in out.files, "files were: " + out.files)
+        assertFalse($$"kettle/sample/Outcome$Success.tasty" in out.files, "files were: " + out.files)
+        assertFalse($$"kettle/sample/Outcome$Partial.tasty" in out.files, "files were: " + out.files)
 
         // kotlinc's own real nested-class JVM naming, byte-identical to Scala's own object-member flatname
         // (see RuntimeBackingSpec's KDoc) -- the fact the whole companion-object model rests on.
         ["Failure", "Success", "Partial"].forEach { inner ->
             assertTrue(
-                out.files.contains("kettle/sample/Outcome\$$inner.class"),
+                $$"kettle/sample/Outcome$$$inner.class" in out.files,
                 "expected a real kotlinc-emitted nested class file for $inner, files were: " + out.files,
             )
             assertTrue(
-                out.files.contains("kettle/sample/Outcome\$$inner\$.class"),
+                $$"kettle/sample/Outcome$$$inner$.class" in out.files,
                 "expected a Kettle-backed nested module class for $inner, files were: " + out.files,
             )
         }
@@ -144,8 +144,7 @@ class NestedSubtypeAcceptanceTest {
                 case Outcome.Success(v) => "success:" + v
                 case Outcome.Partial(e, v) => "partial:" + e + "/" + v
 
-              def run: String =
-                val f: Outcome[String, Int] = Outcome.Failure[String]("boom")
+              def run: String =     val f: Outcome[String, Int] = Outcome.Failure[String]("boom")
                 val s: Outcome[String, Int] = Outcome.Success[Int](7)
                 val p: Outcome[String, Int] = Outcome.Partial[String, Int]("boom", 7)
                 List(describe(f), describe(s), describe(p)).mkString("|")

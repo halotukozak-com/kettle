@@ -37,8 +37,7 @@ class ConstructorDefaultMappingTest {
     private fun MappedModule.classDef(): Scala3ClassDef = units.single().unit.classDef!!
 
     private fun MappedModule.ctorOverloads(): List<Scala3DefDef> = classDef().methods.filter {
-        it.name ==
-            NES("<init>")
+        it.name == NES("<init>")
     }
 
     @Test

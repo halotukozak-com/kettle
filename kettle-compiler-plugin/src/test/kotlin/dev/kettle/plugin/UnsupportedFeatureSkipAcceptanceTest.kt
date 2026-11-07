@@ -78,7 +78,7 @@ class UnsupportedFeatureSkipAcceptanceTest {
     ) {
         val out = mixedFixture(tmp)
         assertTrue(out.attribution.total > 0, "the Kotlin build must not have aborted — no TASTY was written at all")
-        assertTrue(out.files.contains("kettle/sample/Supported.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/Supported.tasty" in out.files, "files were: " + out.files)
     }
 
     @Test
@@ -88,9 +88,9 @@ class UnsupportedFeatureSkipAcceptanceTest {
         val out = mixedFixture(tmp)
         assertEquals(1, out.kettleWarnings.size, "warnings were: " + out.kettleWarnings)
         val warning = out.kettleWarnings.single()
-        assertTrue(warning.contains("kettle.sample.Unsupported.nameOf"), "warning was: $warning")
-        assertTrue(warning.contains("[at Mixed.kt:"), "warning was: $warning")
-        assertTrue(warning.contains("reified type parameter"), "warning was: $warning")
+        assertTrue("kettle.sample.Unsupported.nameOf" in warning, "warning was: $warning")
+        assertTrue("[at Mixed.kt:" in warning, "warning was: $warning")
+        assertTrue("reified type parameter" in warning, "warning was: $warning")
     }
 
     @Test

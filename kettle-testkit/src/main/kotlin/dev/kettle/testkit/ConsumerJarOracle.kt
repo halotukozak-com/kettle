@@ -63,7 +63,9 @@ object ConsumerJarOracle {
     // dependency on kettle-runtime also puts its derived kotlin-stdlib-derived.jar on the classpath, and
     // whichever copy the classloader reaches first would win.
     val kotlinStdlibJar: Path by lazy {
-        val candidates = System.getProperty("java.class.path").orEmpty()
+        val candidates = System
+            .getProperty("java.class.path")
+            .orEmpty()
             .split(File.pathSeparator)
             .filter { it.isNotBlank() }
             .map { Path.of(it) }

@@ -38,7 +38,7 @@ class KettleDoctorReportTest {
         assertEquals(DoctorDecision.WOULD_SUBSTITUTE, entry.decision)
         assertEquals(DoctorCacheStatus.MISS, entry.cacheStatus)
         assertTrue(
-            entry.reason.contains("$hash-$kettleVersion-$scalaVersion"),
+            "$hash-$kettleVersion-$scalaVersion" in entry.reason,
             "reason must name the cache key, was: ${entry.reason}",
         )
     }
@@ -61,7 +61,7 @@ class KettleDoctorReportTest {
         assertEquals(DoctorDecision.WOULD_SUBSTITUTE, entry.decision)
         assertEquals(DoctorCacheStatus.HIT, entry.cacheStatus)
         assertTrue(
-            entry.reason.contains(stored.name),
+            stored.name in entry.reason,
             "reason must name the cached file, was: ${entry.reason}",
         )
     }
@@ -173,7 +173,7 @@ class KettleDoctorReportTest {
         assertTrue(
             lines[0].matches(
                 Regex(
-                    "^kettle-doctor: tool=(gradle|sbt|mill) scope=(compile|runtime) entries=\\d+ substitute=\\d+ skip=\\d+\$",
+                    "^kettle-doctor: tool=(gradle|sbt|mill) scope=(compile|runtime) entries=\\d+ substitute=\\d+ skip=\\d+$",
                 ),
             ),
             "header did not match, was: ${lines[0]}",
@@ -190,7 +190,7 @@ class KettleDoctorReportTest {
     @Test
     fun `ROW_PATTERN is exposed as a public constant equal to the documented regex`() {
         assertEquals(
-            "^kettle-doctor \\| scope=(compile|runtime) \\| ([^|]+) \\| (WOULD_[A-Z_]+) \\| cache=(HIT|MISS|TOOL_MANAGED|NOT_APPLICABLE) \\| (.+)\$",
+            "^kettle-doctor \\| scope=(compile|runtime) \\| ([^|]+) \\| (WOULD_[A-Z_]+) \\| cache=(HIT|MISS|TOOL_MANAGED|NOT_APPLICABLE) \\| (.+)$",
             KettleDoctorReport.ROW_PATTERN,
         )
     }

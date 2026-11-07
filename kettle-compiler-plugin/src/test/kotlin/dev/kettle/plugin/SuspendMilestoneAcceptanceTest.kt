@@ -135,7 +135,7 @@ class SuspendMilestoneAcceptanceTest {
 
     @Test
     fun `fixture derives cleanly through the real Kettle pipeline`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
         println("scalac leg: ${ScalaOracle.scalaVersion}")
@@ -147,15 +147,15 @@ class SuspendMilestoneAcceptanceTest {
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
         assertTrue(
-            out.files.contains("kettle/sample/warehouse/StockLedger.tasty"),
+            "kettle/sample/warehouse/StockLedger.tasty" in out.files,
             "expected kettle/sample/warehouse/StockLedger.tasty; files were: ${out.files}",
         )
         assertTrue(
-            out.files.contains("kettle/sample/warehouse/LoadingDock.tasty"),
+            "kettle/sample/warehouse/LoadingDock.tasty" in out.files,
             "expected kettle/sample/warehouse/LoadingDock.tasty; files were: ${out.files}",
         )
         val facadeFiles = out.files.filter {
-            it.startsWith("kettle/sample/warehouse/") && it.endsWith("\$package.tasty")
+            it.startsWith("kettle/sample/warehouse/") && it.endsWith($$"$package.tasty")
         }
         println("facade files: $facadeFiles")
         assertEquals(1, facadeFiles.size, "expected exactly one top-level facade file; got: $facadeFiles")
@@ -163,9 +163,9 @@ class SuspendMilestoneAcceptanceTest {
 
     @Test
     fun `the fixture and its consumer run without kotlinx-coroutines`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
-        assertTrue(!FIXTURE_SOURCE.contains("kotlinx"), "fixture source must never mention kotlinx")
+        assertTrue("kotlinx" !in FIXTURE_SOURCE, "fixture source must never mention kotlinx")
         val out = fixture(tmp)
         urlClassLoaderOf(
             listOf(out.classesDir, kotlinStdlibJar, kettleRuntimeJar) + ScalaOracle.classpathEntries,
@@ -178,7 +178,7 @@ class SuspendMilestoneAcceptanceTest {
 
     @Test
     fun `did-not-suspend fast path returns the real value`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -192,8 +192,7 @@ class SuspendMilestoneAcceptanceTest {
             import scala.concurrent.duration.DurationInt
 
             object FastPath:
-              def run: String =
-                val ledger = new StockLedger(12)
+              def run: String =     val ledger = new StockLedger(12)
                 val label = Future.fromSuspend(binLabel("WIDGET-7", 3))
                 val count = Future.fromSuspend(ledger.unitsOnHand("WIDGET-7"))
                 s"${label.isCompleted}:${Await.result(label, 10.seconds)}|${count.isCompleted}:${Await.result(count, 10.seconds) + 1}"
@@ -204,7 +203,7 @@ class SuspendMilestoneAcceptanceTest {
 
     @Test
     fun `genuinely suspends and resumes later on another thread`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -218,8 +217,7 @@ class SuspendMilestoneAcceptanceTest {
             import scala.concurrent.duration.DurationInt
 
             object SuspendResume:
-              def run: String =
-                val ledger = new StockLedger(12)
+              def run: String =     val ledger = new StockLedger(12)
                 val dock = new LoadingDock()
                 val f = Future.fromSuspend(ledger.restock("WIDGET-7", 30, dock))
                 val completedOnReturn = f.isCompleted
@@ -232,7 +230,7 @@ class SuspendMilestoneAcceptanceTest {
 
     @Test
     fun `cross-thread resumeWith failure surfaces as a failed Future`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -246,8 +244,7 @@ class SuspendMilestoneAcceptanceTest {
             import scala.concurrent.duration.DurationInt
 
             object CrossThreadFailure:
-              def run: String =
-                val ledger = new StockLedger(12)
+              def run: String =     val ledger = new StockLedger(12)
                 val dock = new LoadingDock()
                 val f = Future.fromSuspend(ledger.rejectShipment("WIDGET-7", dock))
                 val completedOnReturn = f.isCompleted

@@ -5,12 +5,12 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.lang.reflect.InvocationTargetException
 import java.nio.file.Path
 import java.util.zip.ZipFile
 
@@ -334,19 +334,18 @@ class FidelityReachProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val located =
-            d.frontEndDiagnostics.filter { it.subject.contains("IntRepo") || it.subject.contains("GRepo") } +
-                d.mapperUnsupported
-                    .filter {
-                        it.declarationName.toString().contains("IntRepo") ||
-                            it.declarationName.toString().contains("GRepo")
-                    }.map {
-                        dev.kettle.metadata.MetadataDiagnostic(
-                            it.declarationName.toString(),
-                            it.reason.toString(),
-                            it.location,
-                        )
-                    }
+        val located = d.frontEndDiagnostics.filter { it.subject.contains("IntRepo") || it.subject.contains("GRepo") } +
+            d.mapperUnsupported
+                .filter {
+                    it.declarationName.toString().contains("IntRepo") ||
+                        it.declarationName.toString().contains("GRepo")
+                }.map {
+                    dev.kettle.metadata.MetadataDiagnostic(
+                        it.declarationName.toString(),
+                        it.reason.toString(),
+                        it.location,
+                    )
+                }
         if (located.isNotEmpty()) {
             assertTrue(
                 located.all { it.location.fileName != NES("<unknown>") },
@@ -401,7 +400,7 @@ class FidelityReachProofTest {
         val marker = jvmResult.fold(
             onSuccess = { "$it" },
             onFailure = { t ->
-                val real = t.asInstanceOf<java.lang.reflect.InvocationTargetException>()?.targetException ?: t
+                val real = (t as? InvocationTargetException)?.targetException ?: t
                 "THREW ${real::class.qualifiedName}: ${real.message}"
             },
         )

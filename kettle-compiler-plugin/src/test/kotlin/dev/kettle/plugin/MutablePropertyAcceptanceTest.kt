@@ -102,8 +102,7 @@ class MutablePropertyAcceptanceTest {
             import kettle.sample.Counter
 
             object IntCounter:
-              def run: String =
-                val c = new Counter()
+              def run: String =     val c = new Counter()
                 val before = c.value
                 c.value = 42
                 val after = c.value
@@ -126,8 +125,7 @@ class MutablePropertyAcceptanceTest {
             import kettle.sample.Named
 
             object NamedConsumer:
-              def run: String =
-                val n = new Named()
+              def run: String =     val n = new Named()
                 n.label = "first"
                 n.label = "second"
                 n.label
@@ -149,8 +147,7 @@ class MutablePropertyAcceptanceTest {
             import kettle.sample.LazyBackedCounter
 
             object DelegatedMutable:
-              def run: String =
-                val c = new LazyBackedCounter()
+              def run: String =     val c = new LazyBackedCounter()
                 val before = c.tracked
                 c.tracked = 99
                 val after = c.tracked

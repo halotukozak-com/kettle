@@ -231,7 +231,7 @@ class DefaultBridgeFixtureTest {
                 appendLine(result.output)
                 appendLine()
                 appendLine("execution outcomes:")
-                executionOutcomes.forEach { (method, outcome) ->
+                for ([method, outcome] in executionOutcomes) {
                     outcome.fold(
                         onSuccess = { value -> appendLine("  $method -> SUCCEEDED: $value") },
                         onFailure = { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") },

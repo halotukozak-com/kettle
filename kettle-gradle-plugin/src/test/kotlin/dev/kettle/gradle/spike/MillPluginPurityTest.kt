@@ -148,21 +148,27 @@ class MillPluginPurityTest {
         }
         assertTrue(
             leakFindings.isEmpty(),
-            "TOOL_LEAK_DENYLIST/tasty-core entries leaked onto kettle-mill-plugin's own compileClasspath:\n$leakFindings\nfull classpath:\n${cp.joinToString(
-                "\n",
-            )}",
+            "TOOL_LEAK_DENYLIST/tasty-core entries leaked onto kettle-mill-plugin's own compileClasspath:\n$leakFindings\nfull classpath:\n${
+                cp.joinToString(
+                    "\n",
+                )
+            }",
         )
         assertTrue(
             supportOnCp,
-            "kettle-consumer-support is NOT on kettle-mill-plugin's own compileClasspath -- 0 denylist hits would be vacuous:\n${cp.joinToString(
-                "\n",
-            )}",
+            "kettle-consumer-support is NOT on kettle-mill-plugin's own compileClasspath -- 0 denylist hits would be vacuous:\n${
+                cp.joinToString(
+                    "\n",
+                )
+            }",
         )
         assertTrue(
             millLibsOnCp,
-            "no mill-libs entry on kettle-mill-plugin's own compileClasspath -- the classpath may be empty/vacuous:\n${cp.joinToString(
-                "\n",
-            )}",
+            "no mill-libs entry on kettle-mill-plugin's own compileClasspath -- the classpath may be empty/vacuous:\n${
+                cp.joinToString(
+                    "\n",
+                )
+            }",
         )
 
         ExternalLauncher.recordMillEvidence(
@@ -185,7 +191,8 @@ class MillPluginPurityTest {
     }
 
     /** Kettle-*plugin*-specific tokens barred from a consumer's own build.mill beyond the mixin itself. */
-    private val kettlePluginSettingTokens = ["kettletoolrepo", "kettlecacheroot", "kettle-tool-repo", "kettle-consumer\"", "kettle-mill-plugin\""]
+    private val kettlePluginSettingTokens =
+        ["kettletoolrepo", "kettlecacheroot", "kettle-tool-repo", "kettle-consumer\"", "kettle-mill-plugin\""]
 
     @Test
     fun `a bare KettleModule consumer resolves the isolated kettle tool classpath with no other Kettle setting in its build mill`(
@@ -226,7 +233,6 @@ class MillPluginPurityTest {
             projectDir = projectDir,
             pluginRepo = publish.repo,
             publishedCoordinate = publish.coordinate,
-            scalaVersion = scalaVersion,
             moduleBody = moduleBody,
         )
 

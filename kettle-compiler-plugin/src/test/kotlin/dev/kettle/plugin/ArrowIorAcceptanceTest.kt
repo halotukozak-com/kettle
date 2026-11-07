@@ -78,15 +78,15 @@ class ArrowIorAcceptanceTest {
         // "IorNel" as a substring also matches `toIorNel` (an ordinary FUNCTION returning the IorNel alias)
         // -- FUTURE-05 (found 2026-08-29) refuses it because its real return type contains a @JvmInline
         // value class (NonEmptyList); excluded here by name so the remaining warning is the alias's own.
-        val iorNelWarnings = ArrowEmittedClasspath.warningsMentioning("IorNel").filterNot { it.contains("toIorNel") }
+        val iorNelWarnings = ArrowEmittedClasspath.warningsMentioning("IorNel").filterNot { "toIorNel" in it }
         assertEquals(
             1,
             iorNelWarnings.size,
             "expected exactly one diagnostic — the generic-typealias refusal naming IorNel: $iorNelWarnings",
         )
         assertTrue(
-            iorNelWarnings.single().contains("type alias arrow.core.IorNel") &&
-                iorNelWarnings.single().contains("type lambda"),
+            "type alias arrow.core.IorNel" in iorNelWarnings.single() &&
+                "type lambda" in iorNelWarnings.single(),
             "expected the IorNel diagnostic to be the located generic-typealias refusal: $iorNelWarnings",
         )
     }
@@ -105,8 +105,7 @@ class ArrowIorAcceptanceTest {
             import arrow.core.Ior
 
             object IorBothConsumer:
-              def run: String =
-                val b = Ior.Both[String, Int]("boom", 7)
+              def run: String =     val b = Ior.Both[String, Int]("boom", 7)
                 b.leftValue + "/" + b.rightValue.toString
             """.trimIndent(),
         )
@@ -133,8 +132,7 @@ class ArrowIorAcceptanceTest {
             import arrow.core.Ior
 
             object IorLeftRightConsumer:
-              def run: String =
-                val l = Ior.Left[String]("boom")
+              def run: String =     val l = Ior.Left[String]("boom")
                 val r = Ior.Right[Int](7)
                 l.value + "/" + r.value.toString
             """.trimIndent(),
@@ -166,8 +164,7 @@ class ArrowIorAcceptanceTest {
                 case Ior.Right(v) => "right:" + v
                 case Ior.Both(l, r) => "both:" + l + "/" + r
 
-              def run: String =
-                val l: Ior[String, Int] = Ior.Left[String]("boom")
+              def run: String =     val l: Ior[String, Int] = Ior.Left[String]("boom")
                 val r: Ior[String, Int] = Ior.Right[Int](7)
                 val b: Ior[String, Int] = Ior.Both[String, Int]("boom", 7)
                 List(describe(l), describe(r), describe(b)).mkString("|")
@@ -194,7 +191,7 @@ class ArrowIorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val warnings = ArrowEmittedClasspath.warningsMentioning("Ior")
-        val refusedToSeal = warnings.any { it.contains("exhaustiveness") || it.contains("open type") }
+        val refusedToSeal = warnings.any { "exhaustiveness" in it || "open type" in it }
         if (refusedToSeal) {
             assertTrue(true, "Ior was refused sealing by the registry; warnings: $warnings")
             return
@@ -238,8 +235,7 @@ class ArrowIorAcceptanceTest {
             import arrow.core.Ior
 
             object IorVarianceWiden:
-              def run: String =
-                val n: Ior[Nothing, Int] = Ior.Right[Int](7)
+              def run: String =     val n: Ior[Nothing, Int] = Ior.Right[Int](7)
                 val w: Ior[String, Int] = n
                 w.toString
             """.trimIndent(),

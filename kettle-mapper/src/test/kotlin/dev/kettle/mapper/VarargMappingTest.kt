@@ -31,13 +31,12 @@ private val INT_ARRAY = KTypeRef(NES("kotlin"), NES("IntArray"))
  */
 class VarargMappingTest {
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
-        val holder =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES(holderName),
-                shape = KPlainClass(),
-                functions = [fn],
-            )
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES(holderName),
+            shape = KPlainClass(),
+            functions = [fn],
+        )
         val file = KFileDecl(PKG, NES("$holderName.kt"), classes = [holder])
         return KModule([file]).mapped()
     }

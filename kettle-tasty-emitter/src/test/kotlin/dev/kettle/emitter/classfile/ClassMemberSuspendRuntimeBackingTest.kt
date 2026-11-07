@@ -30,7 +30,7 @@ class ClassMemberSuspendRuntimeBackingTest {
     private fun writeClass(
         tmp: Path,
         internalName: String,
-        bytes: ByteArray
+        bytes: ByteArray,
     ): Path {
         val file = tmp.resolve("$internalName.class")
         Files.createDirectories(file.parent)
@@ -40,9 +40,11 @@ class ClassMemberSuspendRuntimeBackingTest {
 
     private fun writeSidecar(tmp: Path, spec: RuntimeBackingSpec): Path {
         val file = tmp.resolve(
-            "${spec.rootInternalName}.${RuntimeBackingSpec.sidecarKindTag(
-                spec,
-            )}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
+            "${spec.rootInternalName}.${
+                RuntimeBackingSpec.sidecarKindTag(
+                    spec,
+                )
+            }.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
         )
         Files.createDirectories(file.parent)
         Files.write(file, RuntimeBackingSpec.render(spec).toByteArray())
@@ -89,15 +91,13 @@ class ClassMemberSuspendRuntimeBackingTest {
 
     @Test
     fun `allFor gives a plain class with a concrete suspend member one SUSPEND_FORWARD spec on its own root`() {
-        val plainDef =
-            Scala3DefDef(name = NES("size"), returnType = Scala3TypeRef.INT, jvmOwnerIsStatic = false)
-        val classDef =
-            Scala3ClassDef(
-                packageName = pkg,
-                simpleName = NES("Counter"),
-                classParent = Scala3TypeRef.OBJECT,
-                methods = [answerDef(), plainDef],
-            )
+        val plainDef = Scala3DefDef(name = NES("size"), returnType = Scala3TypeRef.INT, jvmOwnerIsStatic = false)
+        val classDef = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = NES("Counter"),
+            classParent = Scala3TypeRef.OBJECT,
+            methods = [answerDef(), plainDef],
+        )
         val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)
@@ -163,8 +163,7 @@ class ClassMemberSuspendRuntimeBackingTest {
 
     @Test
     fun `a class with no suspend member gets no SUSPEND_FORWARD spec`() {
-        val plainDef =
-            Scala3DefDef(name = NES("size"), returnType = Scala3TypeRef.INT, jvmOwnerIsStatic = false)
+        val plainDef = Scala3DefDef(name = NES("size"), returnType = Scala3TypeRef.INT, jvmOwnerIsStatic = false)
         val classDef = Scala3ClassDef(
             packageName = pkg,
             simpleName = NES("Widget"),
@@ -180,13 +179,12 @@ class ClassMemberSuspendRuntimeBackingTest {
     fun `the pass verifies a matching real root class, reports it verified, and leaves the bytes untouched`(
         @TempDir tmp: Path,
     ) {
-        val classDef =
-            Scala3ClassDef(
-                packageName = pkg,
-                simpleName = NES("Counter"),
-                classParent = Scala3TypeRef.OBJECT,
-                methods = listOf(answerDef()),
-            )
+        val classDef = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = NES("Counter"),
+            classParent = Scala3TypeRef.OBJECT,
+            methods = listOf(answerDef()),
+        )
         val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
@@ -208,15 +206,14 @@ class ClassMemberSuspendRuntimeBackingTest {
 
     @Test
     fun `a descriptor mismatch is a located skip, never a crash, never a write`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
-        val classDef =
-            Scala3ClassDef(
-                packageName = pkg,
-                simpleName = NES("Counter"),
-                classParent = Scala3TypeRef.OBJECT,
-                methods = listOf(answerDef()),
-            )
+        val classDef = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = NES("Counter"),
+            classParent = Scala3TypeRef.OBJECT,
+            methods = listOf(answerDef()),
+        )
         val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
@@ -259,15 +256,14 @@ class ClassMemberSuspendRuntimeBackingTest {
 
     @Test
     fun `a static host method where an instance member is expected is a located skip`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
-        val classDef =
-            Scala3ClassDef(
-                packageName = pkg,
-                simpleName = NES("Counter"),
-                classParent = Scala3TypeRef.OBJECT,
-                methods = listOf(answerDef()),
-            )
+        val classDef = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = NES("Counter"),
+            classParent = Scala3TypeRef.OBJECT,
+            methods = listOf(answerDef()),
+        )
         val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
@@ -311,7 +307,7 @@ class ClassMemberSuspendRuntimeBackingTest {
 
     @Test
     fun `an abstract interface member is verified from its declaration alone`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val countDef = Scala3DefDef(
             name = NES("count"),
@@ -322,13 +318,12 @@ class ClassMemberSuspendRuntimeBackingTest {
             isAbstract = true,
             jvmOwnerIsStatic = false,
         )
-        val classDef =
-            Scala3ClassDef(
-                packageName = pkg,
-                simpleName = NES("UserDao"),
-                kind = Scala3Trait,
-                methods = listOf(countDef),
-            )
+        val classDef = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = NES("UserDao"),
+            kind = Scala3Trait,
+            methods = listOf(countDef),
+        )
         val unit = Scala3SourceUnit(pkg, NES("UserDao"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
 
@@ -367,13 +362,12 @@ class ClassMemberSuspendRuntimeBackingTest {
 
     @Test
     fun `a SUSPEND_FORWARD spec with suspendForwarders round-trips through the sidecar`() {
-        val classDef =
-            Scala3ClassDef(
-                packageName = pkg,
-                simpleName = NES("Counter"),
-                classParent = Scala3TypeRef.OBJECT,
-                methods = listOf(answerDef()),
-            )
+        val classDef = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = NES("Counter"),
+            classParent = Scala3TypeRef.OBJECT,
+            methods = listOf(answerDef()),
+        )
         val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 

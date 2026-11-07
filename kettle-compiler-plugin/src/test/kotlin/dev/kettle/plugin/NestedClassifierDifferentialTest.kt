@@ -83,7 +83,7 @@ class NestedClassifierDifferentialTest {
         assertTrue(
             metadata.diagnostics.isEmpty(),
             "expected zero diagnostics on the clean fixture (a non-empty list means the classifierRef " +
-                "dot-vs-\$ gap is still open): ${metadata.diagnostics}",
+                $$"dot-vs-$ gap is still open): $${metadata.diagnostics}",
         )
     }
 
@@ -121,7 +121,7 @@ class NestedClassifierDifferentialTest {
             "expected exactly one line naming the perturbed construct, got: $diff",
         )
         assertTrue(
-            diff.single().contains("Wrapper.describe"),
+            "Wrapper.describe" in diff.single(),
             "expected the single divergence line to name Wrapper.describe, got: ${diff.single()}",
         )
     }

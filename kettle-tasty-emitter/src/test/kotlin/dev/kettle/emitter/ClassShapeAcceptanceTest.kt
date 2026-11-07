@@ -10,12 +10,12 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.NES
 
 /**
  * Proves TYPE-02 and TYPE-03 through a real Scala 3 compiler: [dev.kettle.emitter.pickle.Scala3TreePickler]
@@ -27,7 +27,10 @@ import dev.kettle.util.NES
  */
 class ClassShapeAcceptanceTest {
     private fun dependencyWith(tmp: Path, vararg units: Scala3SourceUnit): Path =
-        EmittedDependency.write(units.toList(), tmp.resolve("dep-${units.joinToString("-") { it.rootName.toString() }}"))
+        EmittedDependency.write(
+            units.toList(),
+            tmp.resolve("dep-${units.joinToString("-") { it.rootName.toString() }}"),
+        )
 
     // ---- inheritance hierarchy ------------------------------------------------------------
 

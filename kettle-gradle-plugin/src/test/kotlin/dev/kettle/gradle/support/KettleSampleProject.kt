@@ -172,7 +172,7 @@ object KettleSampleProject {
         return jars.single()
     }
 
-    private fun write(file: Path, content: String,) {
+    private fun write(file: Path, content: String) {
         Files.createDirectories(file.parent)
         Files.writeString(file, content)
     }

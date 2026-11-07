@@ -65,22 +65,22 @@ class GenericOverrideBoxingAcceptanceTest {
         val out = fixture(tmp)
         val warningsText = out.kettleWarnings.joinToString("\n")
 
-        if (out.kettleWarnings.any { it.contains("IntLeaf") }) {
+        if (out.kettleWarnings.any { "IntLeaf" in it }) {
             // (b) explicitly refused: record the located diagnostic as the genuine, disclosed outcome.
             assertTrue(
-                out.kettleWarnings.any { it.contains("IntLeaf") && it.contains("[at MultiLevel.kt:") },
+                out.kettleWarnings.any { "IntLeaf" in it && "[at MultiLevel.kt:" in it },
                 "expected a LOCATED diagnostic naming IntLeaf + a source line if refused; got:\n$warningsText",
             )
             println(
                 "[GenericOverrideBoxingAcceptanceTest] MEASURED: multi-level hierarchy REFUSED (located): " +
-                    out.kettleWarnings.first { it.contains("IntLeaf") },
+                    out.kettleWarnings.first { "IntLeaf" in it },
             )
             return
         }
 
         // (a) not refused: prove real JVM execution succeeds with the correct boxed value.
         assertTrue(
-            out.files.contains("kettle/sample/IntLeaf.tasty"),
+            "kettle/sample/IntLeaf.tasty" in out.files,
             "IntLeaf must emit real TASTY; files were: ${out.files}",
         )
         val consumerOut = Files.createDirectories(tmp.resolve("multi-level-consumer"))

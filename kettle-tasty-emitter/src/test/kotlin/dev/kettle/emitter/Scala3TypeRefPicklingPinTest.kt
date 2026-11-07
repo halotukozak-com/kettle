@@ -166,7 +166,11 @@ class Scala3TypeRefPicklingPinTest {
                 methods = [
                     Scala3DefDef(
                         NES("get"),
-                        returnType = Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = [Scala3TypeRef.STRING]),
+                        returnType = Scala3TypeRef(
+                            NES("java.util"),
+                            NES("List"),
+                            typeArguments = [Scala3TypeRef.STRING],
+                        ),
                         params = [Scala3Param(NES("arr"), Scala3TypeRef.array(Scala3TypeRef.INT))],
                     ),
                 ],

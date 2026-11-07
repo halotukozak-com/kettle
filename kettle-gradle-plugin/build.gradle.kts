@@ -156,27 +156,27 @@ dependencies {
 // (NoClassDefFoundError), so the functional test resolves id("dev.kettle") from this build-local repo by
 // Maven coordinate instead, exactly as a real consumer would.
 val kettleTestRepoPublishTasks = listOf(
-        ":kettle-model",
-        // Load-bearing transitive dependency: kettle-mapper/kettle-metadata-frontend/kettle-tasty-emitter
-        // each have implementation(project(":kettle-util")), a real Maven <dependency> in their published
-        // POMs -- must be (re)published here too, or resolving them from this repo fails.
-        ":kettle-util",
-        ":kettle-mapper",
-        ":kettle-tasty-emitter",
-        ":kettle-compiler-plugin",
-        ":kettle-gradle-plugin",
-        // KettleDerivedJarTransform's tool classpath resolves
-        // "dev.kettle:kettle-consumer:$KETTLE_VERSION" by coordinate — it must be published here too.
-        ":kettle-consumer",
-        // kettle-consumer's own POM depends on kettle-metadata-frontend, which ConsumerMain
-        // resolves transitively from this same test repo. It MUST be (re)published here so the nested
-        // build's out-of-process ConsumerMain sees the CURRENT front-end (e.g. a local/anonymous-class
-        // skip that real Arrow's arrow/core/SequenceKt$zip$1$1 needs), not a stale earlier jar.
-        ":kettle-metadata-frontend",
-        // kettle-gradle-plugin's published POM references kettle-consumer-support;
-        // the functional tests resolve dev.kettle artifacts by coordinate, so it must be in this repo too.
-        ":kettle-consumer-support",
-    ).map { "$it:publishAllPublicationsToKettleTestRepoRepository" }
+    ":kettle-model",
+    // Load-bearing transitive dependency: kettle-mapper/kettle-metadata-frontend/kettle-tasty-emitter
+    // each have implementation(project(":kettle-util")), a real Maven <dependency> in their published
+    // POMs -- must be (re)published here too, or resolving them from this repo fails.
+    ":kettle-util",
+    ":kettle-mapper",
+    ":kettle-tasty-emitter",
+    ":kettle-compiler-plugin",
+    ":kettle-gradle-plugin",
+    // KettleDerivedJarTransform's tool classpath resolves
+    // "dev.kettle:kettle-consumer:$KETTLE_VERSION" by coordinate — it must be published here too.
+    ":kettle-consumer",
+    // kettle-consumer's own POM depends on kettle-metadata-frontend, which ConsumerMain
+    // resolves transitively from this same test repo. It MUST be (re)published here so the nested
+    // build's out-of-process ConsumerMain sees the CURRENT front-end (e.g. a local/anonymous-class
+    // skip that real Arrow's arrow/core/SequenceKt$zip$1$1 needs), not a stale earlier jar.
+    ":kettle-metadata-frontend",
+    // kettle-gradle-plugin's published POM references kettle-consumer-support;
+    // the functional tests resolve dev.kettle artifacts by coordinate, so it must be in this repo too.
+    ":kettle-consumer-support",
+).map { "$it:publishAllPublicationsToKettleTestRepoRepository" }
 
 tasks.test {
     useJUnitPlatform()

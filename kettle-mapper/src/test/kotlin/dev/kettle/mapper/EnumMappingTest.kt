@@ -36,7 +36,8 @@ class EnumMappingTest {
         entries: List<KEnumEntry> = [
             KEnumEntry(
                 NES("RED"),
-            ), KEnumEntry(NES("GREEN")), KEnumEntry(NES("BLUE")),
+            ),
+            KEnumEntry(NES("GREEN")), KEnumEntry(NES("BLUE")),
         ],
         primaryConstructorParams: List<KValueParam> = [],
         properties: List<KPropertyDecl> = [],
@@ -93,7 +94,8 @@ class EnumMappingTest {
                 [
                     NES(
                         "values",
-                    ), NES("valueOf"), NES("fromOrdinal"), NES("ordinal"),
+                    ),
+                    NES("valueOf"), NES("fromOrdinal"), NES("ordinal"),
                 ],
             ),
         )
@@ -129,14 +131,14 @@ class EnumMappingTest {
 
     @Test
     fun `enum entry with a body override still becomes one enum case and reports a diagnostic`() {
-        val decl =
-            colorDecl(
-                entries = [
-                    KEnumEntry(
-                        NES("RED"),
-                    ), KEnumEntry(NES("GREEN"), hasBodyOverride = true),
-                ],
-            )
+        val decl = colorDecl(
+            entries = [
+                KEnumEntry(
+                    NES("RED"),
+                ),
+                KEnumEntry(NES("GREEN"), hasBodyOverride = true),
+            ],
+        )
         val result = fileWith(decl).mapped()
         val unit = result.units.single().unit
         assertEquals(2, unit.objectDef!!.enumCases.size)

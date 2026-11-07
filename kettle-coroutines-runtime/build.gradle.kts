@@ -1,6 +1,4 @@
-import org.gradle.api.tasks.scala.ScalaCompile
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.gradle.process.CommandLineArgumentProvider
 
 plugins {
     scala

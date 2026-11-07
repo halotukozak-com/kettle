@@ -1,5 +1,6 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.gradle.spike.MillScratchProject.buildMill
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -54,7 +55,7 @@ object MillScratchProject {
     }
 
     /** 1.x `build.mill` -- Source: Context7 /websites/mill-build_mill running-jvm-code.html / module-config.html. */
-    private fun buildMill(scalaVersion: String, repos: List<Path>,): String {
+    private fun buildMill(scalaVersion: String, repos: List<Path>): String {
         val repoLines = repos.joinToString(", ") { """coursier.maven.MavenRepository("${it.toUri()}")""" }
         return """
             package build
@@ -85,7 +86,7 @@ object MillScratchProject {
     }
 
     /** 0.12 `build.sc` -- the 0.12-line idiom: `ivyDeps`/`ivy"..."`/`Agg[PathRef]`/`T{}`/`T.dest`. */
-    private fun buildSc(scalaVersion: String, repos: List<Path>,): String {
+    private fun buildSc(scalaVersion: String, repos: List<Path>): String {
         val repoLines = repos.joinToString(", ") { """coursier.maven.MavenRepository("${it.toUri()}")""" }
         return """
             import mill._
@@ -112,7 +113,7 @@ object MillScratchProject {
             """.trimIndent() + "\n"
     }
 
-    private fun write(file: Path, content: String,) {
+    private fun write(file: Path, content: String) {
         Files.createDirectories(file.parent)
         Files.writeString(file, content)
     }

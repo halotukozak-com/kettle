@@ -56,13 +56,14 @@ class ValueClassMappingTest {
 
     @Test
     fun `stretch(Meters) Meters erases both param and return to Double and flags the mangled host`() {
-        val result = mapTopLevel(KFunctionDecl(NES("stretch"), metersRef, valueParameters = [KValueParam(NES("m"), metersRef)]))
+        val result =
+            mapTopLevel(KFunctionDecl(NES("stretch"), metersRef, valueParameters = [KValueParam(NES("m"), metersRef)]))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("stretch" )}
+            .single { it.name == NES("stretch") }
         assertEquals(listOf(Scala3TypeRef.DOUBLE), method.params.map { it.type })
         assertEquals(Scala3TypeRef.DOUBLE, method.returnType)
         assertTrue(method.valueClassMangledHost, "stretch must flag valueClassMangledHost")
@@ -81,7 +82,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("raw" )}
+            .single { it.name == NES("raw") }
         assertEquals(listOf(Scala3TypeRef.DOUBLE), method.params.map { it.type })
         assertEquals(Scala3TypeRef.DOUBLE, method.returnType)
         assertTrue(method.valueClassMangledHost)
@@ -89,13 +90,14 @@ class ValueClassMappingTest {
 
     @Test
     fun `a String-underlying value class round-trips through the mapper`() {
-        val result = mapTopLevel(KFunctionDecl(NES("greet"), nameRef, valueParameters = [KValueParam(NES("n"), nameRef)]))
+        val result =
+            mapTopLevel(KFunctionDecl(NES("greet"), nameRef, valueParameters = [KValueParam(NES("n"), nameRef)]))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("greet" )}
+            .single { it.name == NES("greet") }
         val stringRef = KTypeRef.STRING.toScala3()
         assertEquals(listOf(stringRef), method.params.map { it.type })
         assertEquals(stringRef, method.returnType)
@@ -118,7 +120,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("plainAdd" )}
+            .single { it.name == NES("plainAdd") }
         assertFalse(method.valueClassMangledHost)
     }
 
@@ -129,7 +131,10 @@ class ValueClassMappingTest {
                 NES("inList"),
                 KTypeRef.INT,
                 valueParameters = [
-                    KValueParam(NES("xs"), KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [metersRef])),
+                    KValueParam(
+                        NES("xs"),
+                        KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [metersRef]),
+                    ),
                 ],
             ),
         )
@@ -142,7 +147,7 @@ class ValueClassMappingTest {
                 .single()
                 .unit.objectDef!!
                 .methods
-                .any { it.name == NES("inList" )},
+                .any { it.name == NES("inList") },
         )
     }
 
@@ -175,7 +180,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("wrap" )}
+            .single { it.name == NES("wrap") }
         val intRef = KTypeRef.INT.toScala3()
         assertEquals(listOf(intRef), method.params.map { it.type })
         assertEquals(intRef, method.returnType)
@@ -192,7 +197,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("wrap2" )}
+            .single { it.name == NES("wrap2") }
         val intRef = KTypeRef.INT.toScala3()
         assertEquals(listOf(intRef), method.params.map { it.type })
         assertEquals(intRef, method.returnType)
@@ -220,7 +225,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("wrapIface" )}
+            .single { it.name == NES("wrapIface") }
         val intRef = KTypeRef.INT.toScala3()
         assertEquals(listOf(intRef), method.params.map { it.type })
         assertEquals(intRef, method.returnType)
@@ -243,7 +248,7 @@ class ValueClassMappingTest {
                 .single()
                 .unit.objectDef!!
                 .methods
-                .single { it.name == NES("apply" )}
+                .single { it.name == NES("apply") }
             assertEquals(
                 listOf(intRef),
                 applyMember.params.map { it.type },
@@ -273,13 +278,14 @@ class ValueClassMappingTest {
     @Test
     fun `a value-class param with a kotlin Any return maps -- the param erases, the return stays Any`() {
         val anyRef = KTypeRef.ANY
-        val result = mapTopLevel(KFunctionDecl(NES("asAny"), anyRef, valueParameters = [KValueParam(NES("m"), metersRef)]))
+        val result =
+            mapTopLevel(KFunctionDecl(NES("asAny"), anyRef, valueParameters = [KValueParam(NES("m"), metersRef)]))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("asAny" )}
+            .single { it.name == NES("asAny") }
         assertEquals(listOf(KTypeRef.DOUBLE.toScala3()), method.params.map { it.type })
         assertEquals(anyRef.toScala3(), method.returnType)
         assertTrue(method.valueClassMangledHost, "asAny must flag valueClassMangledHost")
@@ -503,11 +509,11 @@ class ValueClassMappingTest {
         assertTrue(classDef.isAbstract, "a derived value class must be abstract -- no public constructor")
         val doubleRef = KTypeRef.DOUBLE.toScala3()
         val intRef = KTypeRef.INT.toScala3()
-        val plus = classDef.methods.single { it.name == NES("plus" )}
+        val plus = classDef.methods.single { it.name == NES("plus") }
         assertTrue(plus.valueClassMemberBridge, "plus (shape 1) must be marked valueClassMemberBridge")
         assertEquals(listOf(doubleRef), plus.params.map { it.type })
         assertEquals(doubleRef, plus.returnType)
-        val compareTo = classDef.methods.single { it.name == NES("compareTo" )}
+        val compareTo = classDef.methods.single { it.name == NES("compareTo") }
         assertTrue(compareTo.valueClassMemberBridge, "compareTo (shape 2) must be marked valueClassMemberBridge")
         assertEquals(listOf(doubleRef), compareTo.params.map { it.type })
         assertEquals(intRef, compareTo.returnType)
@@ -536,7 +542,7 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        val between = classDef.methods.single { it.name == NES("between" )}
+        val between = classDef.methods.single { it.name == NES("between") }
         assertTrue(between.valueClassMemberBridge, "between must be marked valueClassMemberBridge")
         val doubleRef = KTypeRef.DOUBLE.toScala3()
         val stringRef = KTypeRef.STRING.toScala3()
@@ -565,7 +571,7 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        val scaled = classDef.methods.single { it.name == NES("scaled" )}
+        val scaled = classDef.methods.single { it.name == NES("scaled") }
         assertTrue(scaled.valueClassMemberBridge, "scaled must be marked valueClassMemberBridge")
         assertEquals(listOf(KTypeRef.INT.toScala3()), scaled.params.map { it.type })
         assertEquals(KTypeRef.DOUBLE.toScala3(), scaled.returnType)
@@ -582,7 +588,12 @@ class ValueClassMappingTest {
                 KFunctionDecl(
                     NES("equals"),
                     KTypeRef.BOOLEAN,
-                    valueParameters = listOf(KValueParam(NES("other"), KTypeRef(NES("kotlin"), NES("Any"), isNullable = true))),
+                    valueParameters = listOf(
+                        KValueParam(
+                            NES("other"),
+                            KTypeRef(NES("kotlin"), NES("Any"), isNullable = true),
+                        ),
+                    ),
                     hasDispatchableTwin = true,
                 ),
                 KFunctionDecl(
@@ -602,13 +613,16 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        assertFalse(classDef.methods.single { it.name == NES("equals" )}.valueClassMemberBridge, "equals must stay unmarked")
         assertFalse(
-            classDef.methods.single { it.name == NES("hashCode" )}.valueClassMemberBridge,
+            classDef.methods.single { it.name == NES("equals") }.valueClassMemberBridge,
+            "equals must stay unmarked",
+        )
+        assertFalse(
+            classDef.methods.single { it.name == NES("hashCode") }.valueClassMemberBridge,
             "hashCode must stay unmarked",
         )
         assertFalse(
-            classDef.methods.single { it.name == NES("toString" )}.valueClassMemberBridge,
+            classDef.methods.single { it.name == NES("toString") }.valueClassMemberBridge,
             "toString must stay unmarked",
         )
     }
@@ -626,7 +640,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("measure" )}
+            .single { it.name == NES("measure") }
         assertFalse(topLevelMethod.valueClassMemberBridge, "a top-level function must stay unmarked")
 
         val ordinary = KClassDecl(
@@ -646,7 +660,7 @@ class ValueClassMappingTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == NES("measure" )}
+            .single { it.name == NES("measure") }
         assertFalse(classMethod.valueClassMemberBridge, "an ordinary class's member must stay unmarked")
     }
 
@@ -728,9 +742,9 @@ class ValueClassMappingTest {
             .single()
             .unit.classDef!!
         listOf("scaled", "sum", "ping", "scaleBy", "withContext", "attempt").forEach { refusedName ->
-            assertTrue(classDef.methods.none { it.name == NES(refusedName )}, "$refusedName must not be emitted")
+            assertTrue(classDef.methods.none { it.name == NES(refusedName) }, "$refusedName must not be emitted")
         }
-        val plus = classDef.methods.single { it.name == NES("plus" )}
+        val plus = classDef.methods.single { it.name == NES("plus") }
         assertTrue(plus.valueClassMemberBridge, "plus must still ship marked as a sibling bridgeable member")
     }
 
@@ -783,9 +797,9 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        assertTrue(classDef.methods.none { it.name == NES("combine" )})
-        assertTrue(classDef.methods.none { it.name == NES("rank" )})
-        val compareTo = classDef.methods.single { it.name == NES("compareTo" )}
+        assertTrue(classDef.methods.none { it.name == NES("combine") })
+        assertTrue(classDef.methods.none { it.name == NES("rank") })
+        val compareTo = classDef.methods.single { it.name == NES("compareTo") }
         assertTrue(
             compareTo.valueClassMemberBridge,
             "compareTo must still ship marked as a sibling dispatchable member",
@@ -814,9 +828,12 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        val get = classDef.methods.single { it.name == NES("get" )}
+        val get = classDef.methods.single { it.name == NES("get") }
         assertTrue(get.valueClassMemberBridge)
-        assertTrue(classDef.methods.none { it.name == NES("apply" )}, "no operator alias must target a bridge-only method")
+        assertTrue(
+            classDef.methods.none { it.name == NES("apply") },
+            "no operator alias must target a bridge-only method",
+        )
     }
 
     @Test
@@ -841,9 +858,12 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        val get = classDef.methods.single { it.name == NES("get" )}
+        val get = classDef.methods.single { it.name == NES("get") }
         assertTrue(get.valueClassMemberBridge)
-        assertTrue(classDef.methods.none { it.name == NES("apply" )}, "no operator alias must target a bridge-only method")
+        assertTrue(
+            classDef.methods.none { it.name == NES("apply") },
+            "no operator alias must target a bridge-only method",
+        )
     }
 
     @Test
@@ -888,7 +908,12 @@ class ValueClassMappingTest {
             shape = KPlainClass(isValueClass = true),
             typeParameters = listOf(KTypeParam(NES("T"))),
             primaryConstructorVisibility = KVisibility.PRIVATE,
-            primaryConstructorParams = listOf(KValueParam(NES("value"), KTypeRef(NES("kotlin"), NES("Any"), isNullable = true))),
+            primaryConstructorParams = listOf(
+                KValueParam(
+                    NES("value"),
+                    KTypeRef(NES("kotlin"), NES("Any"), isNullable = true),
+                ),
+            ),
         )
         val mapped = mapModuleWithClass(result)
         assertTrue(
@@ -909,7 +934,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef
         assertTrue(
-            objectDef == null || objectDef.methods.none { it.name == NES("apply" )},
+            objectDef == null || objectDef.methods.none { it.name == NES("apply") },
             "kotlin.Result's companion must NOT get a synthesized apply -- its constructor is private",
         )
     }
@@ -950,7 +975,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef
         assertTrue(objectDef != null, "UserId must get a synthesized companion")
-        val applyMember = objectDef!!.methods.singleOrNull { it.name == NES("apply" )}
+        val applyMember = objectDef!!.methods.singleOrNull { it.name == NES("apply") }
         assertTrue(applyMember != null, "UserId's companion must declare an apply member")
         assertTrue(
             applyMember!!.synthesis is Scala3ValueClassConstructor,
@@ -978,7 +1003,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef
         assertTrue(
-            objectDef == null || objectDef.methods.none { it.name == NES("apply" )},
+            objectDef == null || objectDef.methods.none { it.name == NES("apply") },
             "UserId's companion must NOT declare an apply member when its constructor is not public",
         )
         val classDef = result.units
@@ -1016,7 +1041,7 @@ class ValueClassMappingTest {
             .unit.objectDef
         assertTrue(objectDef != null, "the existing companion must still be mapped")
         assertTrue(
-            objectDef!!.methods.none { it.name == NES("apply" )},
+            objectDef!!.methods.none { it.name == NES("apply") },
             "no apply must be synthesized for a non-public-constructor value class",
         )
     }
@@ -1108,7 +1133,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("f" )}
+            .single { it.name == NES("f") }
         assertTrue(method.directBridgeReturn, "f must flag directBridgeReturn")
         assertTrue(method.directBridgeParamIndices.isEmpty())
     }
@@ -1126,7 +1151,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("g" )}
+            .single { it.name == NES("g") }
         assertEquals(setOf(0), method.directBridgeParamIndices)
         assertFalse(method.directBridgeReturn)
     }
@@ -1144,7 +1169,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("h" )}
+            .single { it.name == NES("h") }
         assertFalse(method.directBridgeReturn, "a nullable Result<Int>? return must not be bridged")
         assertTrue(method.directBridgeParamIndices.isEmpty())
     }
@@ -1158,7 +1183,8 @@ class ValueClassMappingTest {
                 valueParameters = [
                     KValueParam(
                         NES("xs"),
-                        KTypeRef(NES("kotlin.collections"),
+                        KTypeRef(
+                            NES("kotlin.collections"),
                             NES("List"),
                             typeArguments = [resultRef(KTypeRef.INT)],
                         ),
@@ -1170,7 +1196,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("k" )}
+            .single { it.name == NES("k") }
         assertFalse(method.directBridgeReturn)
         assertTrue(
             method.directBridgeParamIndices.isEmpty(),
@@ -1191,7 +1217,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("plainOrdinary" )}
+            .single { it.name == NES("plainOrdinary") }
         assertFalse(method.directBridgeReturn)
         assertTrue(method.directBridgeParamIndices.isEmpty())
     }
@@ -1210,7 +1236,8 @@ class ValueClassMappingTest {
                 valueParameters = [
                     KValueParam(
                         NES("transform"),
-                        KTypeRef(NES("kotlin"),
+                        KTypeRef(
+                            NES("kotlin"),
                             NES("Function1"),
                             typeArguments = [KTypeRef.INT, resultRef(KTypeRef.INT)],
                         ),
@@ -1223,7 +1250,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("flatMapR" )}
+            .single { it.name == NES("flatMapR") }
         assertTrue(method.directBridgeReceiver, "flatMapR's receiver is a direct, non-nullable kotlin.Result")
         assertTrue(method.directBridgeReturn)
         assertTrue(
@@ -1247,7 +1274,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("tagged" )}
+            .single { it.name == NES("tagged") }
         assertTrue(method.directBridgeReceiver)
         assertFalse(method.directBridgeReturn)
         assertTrue(method.directBridgeParamIndices.isEmpty())
@@ -1267,7 +1294,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("maybeDescribe" )}
+            .single { it.name == NES("maybeDescribe") }
         assertFalse(
             method.directBridgeReceiver,
             "a nullable Result<Int>? receiver must not be bridged -- kotlinc already boxes it",
@@ -1295,7 +1322,7 @@ class ValueClassMappingTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == NES("peek" )}
+            .single { it.name == NES("peek") }
         assertFalse(method.directBridgeReceiver, "an abstract member has no forwarder to bridge")
     }
 
@@ -1313,7 +1340,7 @@ class ValueClassMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-            .single { it.name == NES("asResult" )}
+            .single { it.name == NES("asResult") }
         assertFalse(method.directBridgeReceiver)
         assertTrue(
             method.directBridgeReturn,

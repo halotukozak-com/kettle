@@ -21,9 +21,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.Label
 import java.lang.reflect.InvocationTargetException
@@ -102,7 +102,7 @@ class ClassFileEditorTest {
     private fun loadAll(
         tmp: Path,
         classes: Map<String, ByteArray>,
-        targetInternalName: String
+        targetInternalName: String,
     ): Class<*> {
         for ((internalName, bytes) in classes) {
             val classFile = tmp.resolve("$internalName.class")
@@ -437,7 +437,7 @@ class ClassFileEditorTest {
 
     @Test
     fun `a super-init argument plan that does not match the super constructor descriptor is refused, never emitted`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             ClassFileEditor.moduleClass(
                 NES("kettle/fixture/Host$"),
                 interfaces = [],
@@ -453,7 +453,7 @@ class ClassFileEditorTest {
             ) {}
         }
 
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             ClassFileEditor.moduleClass(
                 NES("kettle/fixture/Host$"),
                 interfaces = [],
@@ -783,7 +783,7 @@ class ClassFileEditorTest {
 
     @Test
     fun `a HostPrivateField with a primitive descriptor is refused`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             ClassFileEditor.SuperCtorArg.HostPrivateField(
                 NES("kettle/fixture/PrivHost"),
                 NES("kettle/fixture/PrivBase"),
@@ -834,7 +834,7 @@ class ClassFileEditorTest {
 
         assertEquals("a", pick.invoke(null, 0))
         assertEquals("b", pick.invoke(null, 1))
-        val ex = assertThrows(InvocationTargetException::class.java) { pick.invoke(null, 7) }
+        val ex = assertThrows<InvocationTargetException> { pick.invoke(null, 7) }
         assertTrue(ex.cause is IndexOutOfBoundsException, "cause was ${ex.cause}")
     }
 

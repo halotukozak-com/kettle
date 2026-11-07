@@ -4,7 +4,7 @@ import dev.kettle.util.NES
 import dev.kettle.util.substringAfterLast
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Test
 
 class SplitClassNameTest {
@@ -53,6 +53,6 @@ class SplitClassNameTest {
 
     @Test
     fun `a blank simple name after the last slash is rejected`() {
-        assertThrows(IllegalArgumentException::class.java) { splitClassName("a/b/") }
+        assertThrows<IllegalArgumentException> { splitClassName("a/b/") }
     }
 }

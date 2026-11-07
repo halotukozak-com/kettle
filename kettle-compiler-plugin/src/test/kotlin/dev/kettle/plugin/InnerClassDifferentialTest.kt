@@ -111,7 +111,7 @@ class InnerClassDifferentialTest {
     @Test
     fun `the metadata path reports only located diagnostics on the inner-class slice`() {
         val innerRelated = metadata.diagnostics.filter {
-            it.subject.contains("Inner") || it.subject.contains("Outer") || it.subject.contains("View")
+            "Inner" in it.subject || "Outer" in it.subject || "View" in it.subject
         }
         assertTrue(
             innerRelated.all { it.location.fileName != NES("<unknown>") },
@@ -126,7 +126,7 @@ class InnerClassDifferentialTest {
         assertTrue(diff.isNotEmpty(), "expected at least one divergence line after perturbing Inner.describe, got none")
         assertTrue(
             diff.any {
-                it.contains("Inner.describe")
+                "Inner.describe" in it
             },
             "expected a divergence line naming Inner.describe, got: $diff",
         )

@@ -54,16 +54,16 @@ class GenericOverrideBoxingGroundTruthTest {
         // the primitive-taking specialized method. Parameter position does NOT need the same boxing
         // treatment as return position.
         assertTrue(
-            comparatorOutput.contains(PARAM_SPECIALIZED_DESCRIPTOR),
+            PARAM_SPECIALIZED_DESCRIPTOR in comparatorOutput,
             "expected the specialized cmp override to keep descriptor $PARAM_SPECIALIZED_DESCRIPTOR; " +
                 "real javap:\n$comparatorOutput",
         )
         assertTrue(
-            comparatorOutput.contains(PARAM_BRIDGE_DESCRIPTOR),
+            PARAM_BRIDGE_DESCRIPTOR in comparatorOutput,
             "expected the synthetic bridge to carry descriptor $PARAM_BRIDGE_DESCRIPTOR; real javap:\n$comparatorOutput",
         )
         assertTrue(
-            comparatorOutput.contains("Number.intValue"),
+            "Number.intValue" in comparatorOutput,
             "expected the bridge to unbox via Number.intValue, proving the boxing/unboxing conversion lives " +
                 "entirely in the bridge, never in the specialized method's own descriptor; real javap:\n$comparatorOutput",
         )
@@ -73,12 +73,12 @@ class GenericOverrideBoxingGroundTruthTest {
         // override status), independent of any new override-aware trigger. The two triggers do not conflict
         // because, for this shape, the nullable trigger alone already produces the correct descriptor.
         assertTrue(
-            boxOutput.contains(NULLABLE_OVERRIDE_SPECIALIZED_DESCRIPTOR),
+            NULLABLE_OVERRIDE_SPECIALIZED_DESCRIPTOR in boxOutput,
             "expected the specialized getOrNull override to carry descriptor " +
                 "$NULLABLE_OVERRIDE_SPECIALIZED_DESCRIPTOR; real javap:\n$boxOutput",
         )
         assertTrue(
-            boxOutput.contains(NULLABLE_OVERRIDE_BRIDGE_DESCRIPTOR),
+            NULLABLE_OVERRIDE_BRIDGE_DESCRIPTOR in boxOutput,
             "expected the synthetic bridge to carry descriptor $NULLABLE_OVERRIDE_BRIDGE_DESCRIPTOR; " +
                 "real javap:\n$boxOutput",
         )

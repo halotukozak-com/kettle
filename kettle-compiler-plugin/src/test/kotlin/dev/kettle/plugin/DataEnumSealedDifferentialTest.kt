@@ -121,7 +121,7 @@ class DataEnumSealedDifferentialTest {
             "expected exactly one line naming the perturbed construct, got: $diff",
         )
         assertTrue(
-            diff.single().contains("Palette.label"),
+            "Palette.label" in diff.single(),
             "expected the single divergence line to name Palette.label, got: ${diff.single()}",
         )
     }

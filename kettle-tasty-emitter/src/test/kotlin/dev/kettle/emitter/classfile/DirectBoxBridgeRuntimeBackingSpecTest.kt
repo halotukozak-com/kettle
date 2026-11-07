@@ -62,7 +62,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                     name: NonEmptyString,
                     descriptor: NonEmptyString,
                     signature: String?,
-                    exceptions: List<NonEmptyString>
+                    exceptions: List<NonEmptyString>,
                 ): MethodVisitor? =
                     ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
                         object : MethodVisitor(APIVersion.ASM9) {
@@ -79,7 +79,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                                 owner: NonEmptyString,
                                 name: NonEmptyString,
                                 descriptor: NonEmptyString,
-                                isInterface: Boolean
+                                isInterface: Boolean,
                             ) {
                                 val op = when (opcode) {
                                     Opcode.INVOKESTATIC -> "INVOKESTATIC"
@@ -707,8 +707,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val expected = DirectBoxBridgeRuntimeBacking.apply(spec, rootBytes)
         check(expected is BackingResult.Backed) { "expected Backed, got $expected" }
 
-        val sidecar =
-            tempDir.resolve("kettle/sample/Container.direct_box_bridge.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
+        val sidecar = tempDir.resolve(
+            "kettle/sample/Container.direct_box_bridge.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
+        )
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)

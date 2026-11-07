@@ -223,7 +223,13 @@ class ValueClassConsumerProofTest {
         val located = d.frontEndDiagnostics.filter { it.subject.contains("AppliedIntRepo") } +
             d.mapperUnsupported
                 .filter { it.declarationName.toString().contains("AppliedIntRepo") }
-                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason.toString(), it.location) }
+                .map {
+                    dev.kettle.metadata.MetadataDiagnostic(
+                        it.declarationName.toString(),
+                        it.reason.toString(),
+                        it.location,
+                    )
+                }
         if (located.isNotEmpty()) {
             assertTrue(
                 located.all {
@@ -297,7 +303,13 @@ class ValueClassConsumerProofTest {
         val located = d.frontEndDiagnostics.filter { it.subject.contains("IntComparator") } +
             d.mapperUnsupported
                 .filter { it.declarationName.toString().contains("IntComparator") }
-                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason.toString(), it.location) }
+                .map {
+                    dev.kettle.metadata.MetadataDiagnostic(
+                        it.declarationName.toString(),
+                        it.reason.toString(),
+                        it.location,
+                    )
+                }
         if (located.isNotEmpty()) {
             assertTrue(
                 located.all { it.location.fileName != NES("<unknown>") },
@@ -351,7 +363,13 @@ class ValueClassConsumerProofTest {
         val located = d.frontEndDiagnostics.filter { it.subject.contains("IntBox") } +
             d.mapperUnsupported
                 .filter { it.declarationName.toString().contains("IntBox") }
-                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName.toString(), it.reason.toString(), it.location) }
+                .map {
+                    dev.kettle.metadata.MetadataDiagnostic(
+                        it.declarationName.toString(),
+                        it.reason.toString(),
+                        it.location,
+                    )
+                }
         if (located.isNotEmpty()) {
             assertTrue(
                 located.all { it.location.fileName != NES("<unknown>") },

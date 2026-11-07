@@ -12,12 +12,12 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.NES
 
 /**
  * Proves, at the hand-built-fixture rung, that a Scala 3 `match` over a multi-level Kettle-emitted

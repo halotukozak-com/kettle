@@ -42,7 +42,7 @@ object JvmDescriptors {
         NES("scala.Nothing") to NES("Ljava/lang/Void;"),
     )
 
-    private val UNBOX_METHODS: Map<NonEmptyString, NonEmptyString> = mapOf(
+    private val UNBOX_METHODS: Map<NonEmptyString, NonEmptyString> = listOf(
         "Z" to "unboxToBoolean",
         "B" to "unboxToByte",
         "C" to "unboxToChar",
@@ -51,9 +51,9 @@ object JvmDescriptors {
         "J" to "unboxToLong",
         "F" to "unboxToFloat",
         "D" to "unboxToDouble",
-    ).map { (key, value) -> NES(key) to NES(value) }.toMap()
+    ).associate { [key, value] -> NES(key) to NES(value) }
 
-    private val BOXED_INTERNAL_NAMES: Map<NonEmptyString, NonEmptyString> = mapOf(
+    private val BOXED_INTERNAL_NAMES: Map<NonEmptyString, NonEmptyString> = listOf(
         "Z" to "java/lang/Boolean",
         "B" to "java/lang/Byte",
         "C" to "java/lang/Character",
@@ -62,7 +62,7 @@ object JvmDescriptors {
         "J" to "java/lang/Long",
         "F" to "java/lang/Float",
         "D" to "java/lang/Double",
-    ).map { (key, value) -> NES(key) to NES(value) }.toMap()
+    ).associate { [key, value] -> NES(key) to NES(value) }
 
     /**
      * The JVM internal name of [ref], e.g. `kettle/sample/Point`. Never called for a type-param ref.

@@ -121,9 +121,9 @@ class SealedHierarchyAcceptanceTest {
     ) {
         val out = shapeFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue(out.files.contains("kettle/sample/Shape.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/sample/Circle.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/sample/Square.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/Shape.tasty" in out.files, "files were: " + out.files)
+        assertTrue("kettle/sample/Circle.tasty" in out.files, "files were: " + out.files)
+        assertTrue("kettle/sample/Square.tasty" in out.files, "files were: " + out.files)
     }
 
     @Test
@@ -335,7 +335,7 @@ class SealedHierarchyAcceptanceTest {
         // another class body, which Kettle does not emit; it is emitted as an ordinary open type instead,
         // so Scala 3 exhaustiveness checking will not apply to it"
         assertTrue(
-            out.kettleWarnings.any { it.contains("exhaustiveness") && it.contains("Leaf") },
+            out.kettleWarnings.any { "exhaustiveness" in it && "Leaf" in it },
             "expected a refuse-to-seal diagnostic naming Leaf and mentioning exhaustiveness, got: " + out.kettleWarnings,
         )
 

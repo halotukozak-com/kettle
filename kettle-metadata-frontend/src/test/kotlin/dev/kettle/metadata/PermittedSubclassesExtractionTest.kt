@@ -4,7 +4,7 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -74,7 +74,7 @@ class PermittedSubclassesExtractionTest {
 
     @Test
     fun `constructing a non-sealed KClassDecl with a non-empty permittedSubclasses throws`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             KClassDecl(
                 packageName = NES("kettle.sample"),
                 simpleName = NES("NotSealed"),

@@ -89,7 +89,7 @@ class SuspendResultRuntimeRoundTripTest {
             tmp: Path,
             name: String,
             @Language("Scala") source: String,
-            classesDir: Path
+            classesDir: Path,
         ) = ScalaOracle.compile(
             mapOf("$name.scala" to source),
             Files.createDirectories(tmp.resolve(name)),
@@ -100,7 +100,7 @@ class SuspendResultRuntimeRoundTripTest {
         fun run(
             tmp: Path,
             name: String,
-            @Language("Scala") source: String
+            @Language("Scala") source: String,
         ): Any? {
             val out = fixture(tmp)
             assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
@@ -136,8 +136,7 @@ class SuspendResultRuntimeRoundTripTest {
             import scala.concurrent.duration.Duration
 
             object ResultOkSync:
-              def run: String =
-                val f = Future.fromSuspend(resultOkSync(41))
+              def run: String =     val f = Future.fromSuspend(resultOkSync(41))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, Duration.Inf).toString}"
             """.trimIndent(),
@@ -162,8 +161,7 @@ class SuspendResultRuntimeRoundTripTest {
             import scala.concurrent.duration.Duration
 
             object ResultFailSync:
-              def run: String =
-                val f = Future.fromSuspend(resultFailSync(41))
+              def run: String =     val f = Future.fromSuspend(resultFailSync(41))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, Duration.Inf).toString}"
             """.trimIndent(),
@@ -188,8 +186,7 @@ class SuspendResultRuntimeRoundTripTest {
             import scala.concurrent.duration.Duration
 
             object ResultCrashSync:
-              def run: String =
-                val f = Future.fromSuspend(resultCrashSync())
+              def run: String =     val f = Future.fromSuspend(resultCrashSync())
                 val completedOnReturn = f.isCompleted
                 val e = Await.result(f.failed, Duration.Inf)
                 s"$completedOnReturn:${e.getClass.getName}:${e.getMessage}"
@@ -215,8 +212,7 @@ class SuspendResultRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object ResultOk:
-              def run: String =
-                val gate = new Gate()
+              def run: String =     val gate = new Gate()
                 val f = Future.fromSuspend(resultOk(41, gate))
                 val completedOnReturn = f.isCompleted
                 gate.open()
@@ -243,8 +239,7 @@ class SuspendResultRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object ResultFail:
-              def run: String =
-                val gate = new Gate()
+              def run: String =     val gate = new Gate()
                 val f = Future.fromSuspend(resultFail(gate))
                 val completedOnReturn = f.isCompleted
                 gate.open()
@@ -272,8 +267,7 @@ class SuspendResultRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object ResultCrash:
-              def run: String =
-                val gate = new Gate()
+              def run: String =     val gate = new Gate()
                 val f = Future.fromSuspend(resultCrash(gate))
                 val completedOnReturn = f.isCompleted
                 gate.open()

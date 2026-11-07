@@ -76,8 +76,7 @@ class MethodBodyAcceptanceTest {
             import kettle.sample.*
 
             object CalcConsumer:
-              def run: String =
-                val c = new kettle.sample.Calc
+              def run: String =     val c = new kettle.sample.Calc
                 c.classify(5) + "|" + c.classify(0) + "|" + c.classify(-3)
         """.trimIndent()
     }
@@ -88,7 +87,7 @@ class MethodBodyAcceptanceTest {
     ) {
         val out = calcFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue(out.files.contains("kettle/sample/Calc.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/Calc.tasty" in out.files, "files were: " + out.files)
     }
 
     @Test
@@ -155,7 +154,7 @@ class MethodBodyAcceptanceTest {
             "expected a return-type mismatch (String vs Int) to be rejected:\n" + compiled.output,
         )
         assertTrue(
-            compiled.output.contains("classify"),
+            "classify" in compiled.output,
             "expected the diagnostic to mention classify:\n" + compiled.output,
         )
     }
@@ -181,7 +180,7 @@ class MethodBodyAcceptanceTest {
         )
         assertFalse(compiled.success, "expected classifyMissing to be rejected as unresolved:\n" + compiled.output)
         assertTrue(
-            compiled.output.contains("classifyMissing"),
+            "classifyMissing" in compiled.output,
             "expected the diagnostic to mention classifyMissing:\n" + compiled.output,
         )
     }

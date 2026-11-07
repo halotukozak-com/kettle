@@ -35,13 +35,12 @@ object RuntimeContract {
 
     /** The Scala 3 consumer whose emitted references DEFINE the contract. */
     //language=Scala
-    val CONSUMER_SOURCE: String = """
+    val CONSUMER_SOURCE: String = $$"""
         package kettle.consumer
         import kettle.sample.*
 
         object Consumer:
-          def run: String =
-            val p = Point(1, 2)
+          def run: String = val p = Point(1, 2)
             val r = p.copy(3, 4)
             val eq = p == Point(1, 2)
             val h = p.hashCode()
@@ -61,7 +60,7 @@ object RuntimeContract {
             val m = c match { case Color.RED => "r"; case Color.GREEN => "g"; case Color.BLUE => "b" }
             val mp = summon[scala.deriving.Mirror.ProductOf[Point]]
             val fp = mp.fromProduct(Tuple2(7, 8))
-            s"${'$'}r ${'$'}eq ${'$'}h ${'$'}s ${'$'}a ${'$'}arity ${'$'}pe ${'$'}pen ${'$'}pp ${'$'}ce ${'$'}d ${'$'}c ${'$'}cs ${'$'}cv ${'$'}co ${'$'}cf ${'$'}m ${'$'}fp"
+            s"$r $eq $h $s $a $arity $pe $pen $pp $ce $d $c $cs $cv $co $cf $m $fp"
     """.trimIndent()
 
     /**
@@ -112,8 +111,7 @@ object RuntimeContract {
     }
 
     private fun isProvided(ref: MemberRef, declared: Map<String, ClassFacts>): Boolean {
-        var owner: String? = ref.ownerInternalName
-        var facts = declared[owner] ?: return providedByJvmSupertype(ref, owner!!)
+        var facts = declared[ref.ownerInternalName] ?: return providedByJvmSupertype(ref, ref.ownerInternalName)
         while (true) {
             val found = when (ref.kind) {
                 RefKind.FIELD -> facts.hasField(ref.name, ref.descriptor)
@@ -122,11 +120,7 @@ object RuntimeContract {
             if (found) return true
             if (ref.kind == RefKind.FIELD) return false // fields never inherited for this contract's purposes
             val superName = facts.superName ?: return false
-            val superFacts = declared[superName]
-            if (superFacts == null) {
-                return providedByJvmSupertype(ref, superName)
-            }
-            owner = superName
+            val superFacts = declared[superName] ?: return providedByJvmSupertype(ref, superName)
             facts = superFacts
         }
     }
@@ -141,7 +135,7 @@ object RuntimeContract {
         val binaryName = internalName.replace('/', '.')
         val cls = try {
             Class.forName(binaryName)
-        } catch (e: ClassNotFoundException) {
+        } catch (_: ClassNotFoundException) {
             return false
         }
         return cls.declaredMethods.any { method ->

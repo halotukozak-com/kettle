@@ -9,9 +9,9 @@ import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
@@ -170,7 +170,7 @@ class Scala3TypeMappingTest {
         )
         val reason = Scala3TypeMapping.unrepresentableReason(ref)
         assertTrue(reason != null && "higher-kinded type" in reason)
-        assertThrows(IllegalArgumentException::class.java) { ref.toScala3() }
+        assertThrows<IllegalArgumentException> { ref.toScala3() }
     }
 
     // A nested-class dotted simple name (`Either.Left`) is representable -- it maps to an owner-qualified
@@ -221,7 +221,7 @@ class Scala3TypeMappingTest {
         val ref = KTypeRef(NES("com.example"), NES("Outer.9Inner"))
         val reason = Scala3TypeMapping.unrepresentableReason(ref)
         assertTrue(reason != null && "nested-class reference" in reason)
-        assertThrows(IllegalArgumentException::class.java) { ref.toScala3() }
+        assertThrows<IllegalArgumentException> { ref.toScala3() }
     }
 
     @Test
@@ -240,7 +240,7 @@ class Scala3TypeMappingTest {
             typeArguments = [KTypeRef.INT],
             isTypeParameterRef = true,
         )
-        assertThrows(IllegalArgumentException::class.java) { ref.toScala3() }
+        assertThrows<IllegalArgumentException> { ref.toScala3() }
         assertFalse(Scala3TypeMapping.unrepresentableReason(ref) == null)
     }
 

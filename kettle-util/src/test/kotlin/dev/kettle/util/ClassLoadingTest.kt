@@ -15,8 +15,8 @@ class ClassLoadingTest {
     ) {
         val a = tmp.resolve("a")
         val b = tmp.resolve("b")
-        urlClassLoaderOf(listOf(a, b), ClassLoader.getPlatformClassLoader()).use { loader ->
-            assertEquals(listOf(a.toUri().toURL(), b.toUri().toURL()), loader.urLs.toList())
+        urlClassLoaderOf([a, b], ClassLoader.getPlatformClassLoader()).use { loader ->
+            assertEquals([a.toUri().toURL(), b.toUri().toURL()], loader.urLs.toList())
         }
     }
 
@@ -24,7 +24,7 @@ class ClassLoadingTest {
     fun `the given parent is used as is`(
         @TempDir tmp: Path,
     ) {
-        urlClassLoaderOf(listOf(tmp), ClassLoader.getPlatformClassLoader()).use { loader ->
+        urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader()).use { loader ->
             assertSame(ClassLoader.getPlatformClassLoader(), loader.parent)
         }
     }
@@ -33,7 +33,7 @@ class ClassLoadingTest {
     fun `a null parent means the bootstrap loader`(
         @TempDir tmp: Path,
     ) {
-        urlClassLoaderOf(listOf(tmp), null).use { loader ->
+        urlClassLoaderOf([tmp], null).use { loader ->
             assertNull(loader.parent)
         }
     }
@@ -43,7 +43,7 @@ class ClassLoadingTest {
         @TempDir tmp: Path,
     ) {
         tmp.resolve("marker.txt").writeText("x")
-        urlClassLoaderOf(listOf(tmp), ClassLoader.getPlatformClassLoader()).use { loader ->
+        urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader()).use { loader ->
             assertEquals("x", loader.getResource("marker.txt")?.readText())
         }
     }

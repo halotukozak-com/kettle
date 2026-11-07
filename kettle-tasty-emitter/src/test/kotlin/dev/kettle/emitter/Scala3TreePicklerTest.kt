@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -890,8 +890,8 @@ class Scala3TreePicklerTest {
 
     private fun colorEnumObject(
         enumCases: List<Scala3EnumCase> = ["RED", "GREEN", "BLUE"].mapIndexed {
-            i,
-            n
+                i,
+                n,
             ->
             Scala3EnumCase(NES(n), i, COLOR_REF)
         },
@@ -986,7 +986,11 @@ class Scala3TreePicklerTest {
 
     /** The decoded result-type node of a synthetic zero-arg `get` method on a throwaway object. */
     private fun pickleObjectMethodResultType(returnType: Scala3TypeRef): AstNode {
-        val obj = Scala3ObjectDef(PKG, NES("TypeRefs"), methods = [Scala3DefDef(NES("get"), returnType, hasParamClause = false)])
+        val obj = Scala3ObjectDef(
+            PKG,
+            NES("TypeRefs"),
+            methods = [Scala3DefDef(NES("get"), returnType, hasParamClause = false)],
+        )
         val unit = Scala3SourceUnit(PKG, NES("TypeRefs"), objectDef = obj)
         val (asts, names) = pickled(unit)
         val root = AstDecoder.decode(asts, names).single()
@@ -1051,7 +1055,7 @@ class Scala3TreePicklerTest {
         val ref = Scala3TypeRef.typeParam(NES("T")).withTypeArguments([Scala3TypeRef.ANY])
         val obj = Scala3ObjectDef(PKG, NES("BadTypeParam"), methods = [Scala3DefDef(NES("get"), ref)])
         val unit = Scala3SourceUnit(PKG, NES("BadTypeParam"), objectDef = obj)
-        val error = assertThrows(IllegalArgumentException::class.java) {
+        val error = assertThrows<IllegalArgumentException> {
             Scala3TreePickler(NameTableWriter()).pickle(unit)
         }
         assertTrue(error.message!!.contains("T")) { "unexpected message: ${error.message}" }
@@ -1192,7 +1196,7 @@ class Scala3TreePicklerTest {
             methods = [Scala3DefDef(NES("get"), Scala3TypeRef.typeParam(NES("T")))],
         )
         val unit = Scala3SourceUnit(PKG, NES("NoTypeParam"), objectDef = obj)
-        val error = assertThrows(IllegalArgumentException::class.java) {
+        val error = assertThrows<IllegalArgumentException> {
             Scala3TreePickler(NameTableWriter()).pickle(unit)
         }
         assertTrue(error.message!!.contains("T")) { "unexpected message: ${error.message}" }

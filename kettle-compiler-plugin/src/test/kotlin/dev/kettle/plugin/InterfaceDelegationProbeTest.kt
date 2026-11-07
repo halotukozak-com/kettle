@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
@@ -159,7 +159,7 @@ class InterfaceDelegationProbeTest {
         ]
 
         /** `kettle/sample/Store`'s delegate field name. Fixture: `class Store : Repo by b`. */
-        const val DELEGATE_FIELD_NAME: String = "\$\$delegate_0"
+        const val DELEGATE_FIELD_NAME: String = $$$"$$delegate_0"
 
         /** Whether every `Store` forwarder (find/getCount/getCursor/setCursor) carries `ACC_SYNTHETIC`. */
         const val FORWARDERS_ARE_ACC_SYNTHETIC: Boolean = false
@@ -190,7 +190,7 @@ class InterfaceDelegationProbeTest {
             "Store's declared method set drifted; measured: " + store.methods.map { it.nameDescriptor }.sorted(),
         )
 
-        val delegateField = store.fields.single { it.name.contains("delegate") }
+        val delegateField = store.fields.single { "delegate" in it.name }
         assertEquals(
             DELEGATE_FIELD_NAME,
             delegateField.name,
@@ -248,8 +248,8 @@ class InterfaceDelegationProbeTest {
 
         val extractedNames = store.functions.map { it.name.toString() } + store.properties.map { it.name.toString() }
         assertFalse(
-            extractedNames.any { it.contains("delegate") },
-            "the \$\$delegate_0 IrField must be dropped by the extractor; extracted members: $extractedNames",
+            extractedNames.any { "delegate" in it },
+            $$$"the $$delegate_0 IrField must be dropped by the extractor; extracted members: $$$extractedNames",
         )
     }
 

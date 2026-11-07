@@ -50,11 +50,11 @@ val forbiddenFrontendArtifacts =
     )
 
 val checkFrontendPurity = registerPurityGate(
-        taskName = "checkFrontendPurity",
-        moduleName = ":kettle-metadata-frontend",
-        kind = "compiler/Scala",
-        forbidden = forbiddenFrontendArtifacts,
-    )
+    taskName = "checkFrontendPurity",
+    moduleName = ":kettle-metadata-frontend",
+    kind = "compiler/Scala",
+    forbidden = forbiddenFrontendArtifacts,
+)
 
 tasks.named("check") {
     dependsOn(checkFrontendPurity)

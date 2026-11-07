@@ -9,7 +9,6 @@ import dev.kettle.model.scala3.TermPackageArg
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.util.assume
 import dev.kettle.util.nullable
-import dev.kettle.util.replace
 
 /**
  * Synthesizes the Scala 3 sealed-hierarchy shape from a Kotlin sealed class/interface — mirrors

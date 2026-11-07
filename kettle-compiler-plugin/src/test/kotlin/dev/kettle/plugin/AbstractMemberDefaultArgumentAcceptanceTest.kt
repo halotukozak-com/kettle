@@ -4,12 +4,11 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -71,8 +70,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
             import kettle.sample.{Svc, SvcImpl, Base, BaseImpl}
 
             object Consumer:
-              def run: String =
-                val svcImpl = new SvcImpl()
+              def run: String =     val svcImpl = new SvcImpl()
                 val svcRef: Svc = new SvcImpl()
                 val baseImpl = new BaseImpl()
                 val baseRef: Base = new BaseImpl()
@@ -90,7 +88,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
     private fun compileConsumer(
         tmp: Path,
         name: String,
-        classesDir: Path
+        classesDir: Path,
     ) = ScalaOracle.compile(
         mapOf("$name.scala" to CONSUMER_SOURCE.trimIndent()),
         Files.createDirectories(tmp.resolve(name)),
@@ -198,14 +196,14 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
     // Svc$DefaultImpls; the runtime-backing fallback must still find and call them.
     @Test
     fun `-Xjvm-default=disable still resolves via the Svc DefaultImpls fallback`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         runLeg(tmp, "jvm21-disable", "21", extraArgs = ["-Xjvm-default=disable"])
     }
 
     @Test
     fun `a Scala class implementing the interface calls the defaulted overload`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(
             tmp,
@@ -245,7 +243,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         // trait/mixin composition expects a real `<name>$` static forwarder Kettle does not yet emit for
         // ANY Kotlin interface member (default-valued or not; `runGreeting`'s plain concrete `hello()`
         // fails identically), so this is a pre-existing gap, not a DEFARG-04 regression.
-        val greetingFailure = assertThrows(InvocationTargetException::class.java) {
+        val greetingFailure = assertThrows<InvocationTargetException> {
             ScalaOracle.invokeObjectMethod(
                 [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.abstractdefaults.ScalaImplementorCheck",
@@ -254,13 +252,13 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         }
         assertEquals(
             "java.lang.String kettle.sample.Greeting.hello$(kettle.sample.Greeting)",
-            greetingFailure.cause
-                .asInstanceOf<NoSuchMethodError>()
+            (greetingFailure.cause
+                as? NoSuchMethodError)
                 ?.message
                 ?.trim('\''),
         )
 
-        val svcFailure = assertThrows(InvocationTargetException::class.java) {
+        val svcFailure = assertThrows<InvocationTargetException> {
             ScalaOracle.invokeObjectMethod(
                 [consumerOut, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.abstractdefaults.ScalaImplementorCheck",
@@ -269,8 +267,8 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         }
         assertEquals(
             "java.lang.String kettle.sample.Svc.bar$(kettle.sample.Svc)",
-            svcFailure.cause
-                .asInstanceOf<NoSuchMethodError>()
+            (svcFailure.cause
+                as? NoSuchMethodError)
                 ?.message
                 ?.trim('\''),
         )

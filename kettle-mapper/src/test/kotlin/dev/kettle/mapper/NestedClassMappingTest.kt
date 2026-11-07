@@ -41,13 +41,12 @@ class NestedClassMappingTest {
 
     @Test
     fun `a nested public class becomes a companion nestedClasses entry`() {
-        val inner =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Inner"),
-                shape = KPlainClass(),
-                superClass = KTypeRef.ANY,
-            )
+        val inner = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Inner"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+        )
         val outer = KClassDecl(
             packageName = PKG,
             simpleName = NES("Outer"),
@@ -265,13 +264,12 @@ class NestedClassMappingTest {
     fun `a sealed class with an unmappable nested subclass is still emitted OPEN with a diagnostic`() {
         // A type parameter with an applied (higher-kinded) upper bound is genuinely unrepresentable --
         // KTypeRef.typeParameter("A", ...) with typeArguments is refused by Scala3TypeMapping.
-        val higherKindedBound =
-            KTypeRef(
-                packageName = null,
-                simpleName = NES("F"),
-                typeArguments = [KTypeRef.ANY],
-                isTypeParameterRef = true,
-            )
+        val higherKindedBound = KTypeRef(
+            packageName = null,
+            simpleName = NES("F"),
+            typeArguments = [KTypeRef.ANY],
+            isTypeParameterRef = true,
+        )
         val badLeft = KClassDecl(
             packageName = PKG,
             simpleName = NES("Left"),

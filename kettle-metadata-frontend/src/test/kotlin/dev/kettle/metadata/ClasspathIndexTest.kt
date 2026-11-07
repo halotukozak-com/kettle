@@ -16,8 +16,8 @@ class ClasspathIndexTest {
     fun `indexes both roots up front, class entries findable per root`() {
         val index = ClasspathIndex.of([coreFixtureJar, kotlinStdlibJar])
         val names = index.internalNames(coreFixtureJar)
-        assertTrue(names.contains(NES("kettle/core/Point")))
-        assertTrue(names.contains(NES("kettle/core/Utils")))
+        assertTrue(NES("kettle/core/Point") in names)
+        assertTrue(NES("kettle/core/Utils") in names)
     }
 
     @Test

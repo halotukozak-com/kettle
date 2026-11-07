@@ -97,8 +97,7 @@ class ActualTypeAliasConsumerProofTest {
         val src = """
             package kettle.consumer.aliasfix
             object AliasProbe:
-              def run: String =
-                val r: kettle.aliasfix.AtomicRef[String] = kettle.aliasfix.newRef("a")
+              def run: String =     val r: kettle.aliasfix.AtomicRef[String] = kettle.aliasfix.newRef("a")
                 r.set("b")
                 val j: kettle.aliasfix.AtomicRef[String] = kettle.aliasfix.jvmRef("c")
                 val l: kettle.aliasfix.Lock = kettle.aliasfix.newLock()
@@ -132,7 +131,9 @@ class ActualTypeAliasConsumerProofTest {
 
         fun declaredTypeOf(moduleFqn: String, memberName: String): String {
             val module = inspector.moduleClass(moduleFqn)
-            val member = module.declarations(inspector.context).toKotlinList()
+            val member = module
+                .declarations(inspector.context)
+                .toKotlinList()
                 .filterIsInstance<Symbols.TermSymbol>()
                 .first { it.name().toString() == memberName }
             return member.declaredType().toString()

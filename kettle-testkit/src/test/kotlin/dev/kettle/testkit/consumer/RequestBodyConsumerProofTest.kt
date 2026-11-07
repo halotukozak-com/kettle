@@ -150,12 +150,11 @@ class RequestBodyConsumerProofTest {
             (joined.contains("scala.MatchError: 162") || joined.contains("APPLIEDtpt"))
         // The SAME APPLIEDtpt/162 family as the one that hit Handshake, but surfacing on a DIFFERENT
         // okhttp class -- record the class name.
-        val other162Classes =
-            Regex("""Could not read definition class (\w+) in [\s\S]*?scala\.MatchError: 162""")
-                .findAll(joined)
-                .map { it.groupValues[1] }
-                .toSet() -
-                setOf("Handshake")
+        val other162Classes = Regex("""Could not read definition class (\w+) in [\s\S]*?scala\.MatchError: 162""")
+            .findAll(joined)
+            .map { it.groupValues[1] }
+            .toSet() -
+            setOf("Handshake")
         val enclosingBound = joined.contains("ENCLOSING_CLASS_TYPE_PARAM_BOUND") ||
             (
                 joined.contains("enclosing class", ignoreCase = true) &&
@@ -214,11 +213,11 @@ class RequestBodyConsumerProofTest {
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the real okhttp RequestBody surface still has the measured 15 create overloads and 6-method abstractness split`() {
-        val companion = classNodeFromJar(okhttpJvmJar, "okhttp3/RequestBody\$Companion.class")
+        val companion = classNodeFromJar(okhttpJvmJar, $$"okhttp3/RequestBody$Companion.class")
         val requestBody = classNodeFromJar(okhttpJvmJar, "okhttp3/RequestBody.class")
 
         val creates = companion.methods.filter { it.name == "create" }
-        val createDefaults = companion.methods.filter { it.name == "create\$default" }
+        val createDefaults = companion.methods.filter { it.name == $$"create$default" }
         val bytesTakingCreates = creates.filter { m ->
             Type.getArgumentTypes(m.desc).any {
                 it.descriptor == "[B"
@@ -245,13 +244,13 @@ class RequestBodyConsumerProofTest {
             appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
             appendLine("source jar: $okhttpJvmJar")
             appendLine()
-            appendLine("=== okhttp3.RequestBody\$Companion `create` cluster (re-measured from the real jar) ===")
+            appendLine($$"=== okhttp3.RequestBody$Companion `create` cluster (re-measured from the real jar) ===")
             appendLine("MEASURED create overloads = ${creates.size}")
             appendLine("MEASURED create overloads taking byte[] ([B) = ${bytesTakingCreates.size}")
-            appendLine("MEASURED create\$default bridges = ${createDefaults.size}")
+            appendLine($$"MEASURED create$default bridges = $${createDefaults.size}")
             appendLine("create descriptors:")
             creates.map { it.desc }.sorted().forEach { appendLine("  $it") }
-            appendLine("create\$default descriptors:")
+            appendLine($$"create$default descriptors:")
             createDefaults.map { it.desc }.sorted().forEach { appendLine("  $it") }
             appendLine()
             appendLine("=== okhttp3.RequestBody 6-method abstract/concrete/final split ===")
@@ -277,7 +276,7 @@ class RequestBodyConsumerProofTest {
         assertEquals(
             15,
             creates.size,
-            "expected 15 `create` overloads on RequestBody\$Companion; MEASURED ${creates.size}. " +
+            $$"expected 15 `create` overloads on RequestBody$Companion; MEASURED $${creates.size}. " +
                 "descriptors=${creates.map { it.desc }.sorted()}",
         )
         assertEquals(
@@ -291,11 +290,11 @@ class RequestBodyConsumerProofTest {
         assertEquals(
             7,
             createDefaults.size,
-            "expected 7 create\$default bridges; MEASURED ${createDefaults.size}. descriptors=${
+            $$"""expected 7 create\$default bridges; MEASURED $${createDefaults.size}. descriptors=$${
                 createDefaults.map {
                     it.desc
                 }.sorted()
-            }",
+            }""",
         )
 
         assertEquals(
@@ -364,9 +363,9 @@ class RequestBodyConsumerProofTest {
                 "${entries.keys.filter { it.contains("RequestBody") }.sorted()} out of ${entries.size} total",
         )
         assertFalse(
-            "okhttp3/RequestBody\$Companion.tasty" in entries.keys,
+            $$"okhttp3/RequestBody$Companion.tasty" in entries.keys,
             "MEASURED refinement: the companion lives INSIDE okhttp3/RequestBody.tasty, not a separate " +
-                "\$Companion.tasty entry. If this ever appears, the derivation shape changed -- re-check.",
+                $$"$Companion.tasty entry. If this ever appears, the derivation shape changed -- re-check.",
         )
     }
 
@@ -516,7 +515,7 @@ class RequestBodyConsumerProofTest {
             "expected merely referencing okhttp3.RequestBody to compile -Werror on Scala " +
                 "${ScalaOracle.scalaVersion}. " +
                 "Before the primitive-array table fix this MAY be RED (the broken byte[] `create` overloads poison " +
-                "RequestBody\$Companion's whole completion group, and dotc completes the companion when resolving " +
+                $$"RequestBody$Companion's whole completion group, and dotc completes the companion when resolving " +
                 "the type). If it PASSES even before that fix, that is a measured refinement of the \"referencing " +
                 "RequestBody at all\" symptom -- the poisoning is companion-reaching-path specific -- record it " +
                 "explicitly. Signature: ${missingType ?: "<not matched>"}\n\n${result.output}",

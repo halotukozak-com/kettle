@@ -141,166 +141,167 @@ public annotation class RaiseDSL
  */
 public interface Raise<in Error> {
 
-  /**
-   * Raises a _logical failure_ of type [Error].
-   * This function behaves like a _return statement_,
-   * immediately short-circuiting and terminating the computation.
-   *
-   * __Alternatives:__ Common ways to raise errors include: [ensure], [ensureNotNull], and [bind].
-   * Consider using them to make your code more concise and expressive.
-   *
-   * __Handling raised errors:__ Refer to [recover] and [mapOrAccumulate].
-   *
-   * @param r an error of type [Error] that will short-circuit the computation.
-   * Behaves similarly to _return_ or _throw_.
-   *
-   * ### Example:
-   * ```
-   * import arrow.core.Either
-   * import arrow.core.mapOrAccumulate
-   * import arrow.core.raise.*
-   *
-   * enum class ServiceType { Free, Paid }
-   *
-   * data class Config(val mode: Int, val role: String, val serviceType: ServiceType)
-   *
-   * fun Raise<String>.readConfig(): Config {
-   *     val mode = ensureNotNull(readln().toIntOrNull()) {
-   *         "Mode should be a valid integer"
-   *     }
-   *     val role = readln()
-   *     ensure(role in listOf("Manager", "Admin")) {
-   *         "$role should be either a \"Manager\" or an \"Admin\""
-   *     }
-   *     val serviceType = parseServiceType(readln()).bind()
-   *
-   *     return Config(
-   *         mode = mode,
-   *         role = role,
-   *         serviceType = serviceType
-   *     )
-   * }
-   *
-   * private fun parseServiceType(rawString: String): Either<String, ServiceType> = catch({
-   *     val serviceType = ServiceType.valueOf(rawString)
-   *     Either.Right(serviceType)
-   * }) {
-   *     Either.Left("$rawString is not a valid service type")
-   * }
-   *
-   * fun main() {
-   *     val config = recover(::readConfig) { errMsg ->
-   *         error("Invalid config, error: $errMsg")
-   *     }
-   *     // Read 3 additional configs and return Either.Right only if all of them are valid
-   *     val additionalConfigs = (1..3).mapOrAccumulate { readConfig() }
-   *     println(config) // valid Config
-   *     println(additionalConfigs) //  Either<NonEmptyList<String>, List<Config>>
-   * }
-   * ```
-   */
-  @RaiseDSL
-  public fun raise(r: Error): Nothing
+    /**
+     * Raises a _logical failure_ of type [Error].
+     * This function behaves like a _return statement_,
+     * immediately short-circuiting and terminating the computation.
+     *
+     * __Alternatives:__ Common ways to raise errors include: [ensure], [ensureNotNull], and [bind].
+     * Consider using them to make your code more concise and expressive.
+     *
+     * __Handling raised errors:__ Refer to [recover] and [mapOrAccumulate].
+     *
+     * @param r an error of type [Error] that will short-circuit the computation.
+     * Behaves similarly to _return_ or _throw_.
+     *
+     * ### Example:
+     * ```
+     * import arrow.core.Either
+     * import arrow.core.mapOrAccumulate
+     * import arrow.core.raise.*
+     *
+     * enum class ServiceType { Free, Paid }
+     *
+     * data class Config(val mode: Int, val role: String, val serviceType: ServiceType)
+     *
+     * fun Raise<String>.readConfig(): Config {
+     *     val mode = ensureNotNull(readln().toIntOrNull()) {
+     *         "Mode should be a valid integer"
+     *     }
+     *     val role = readln()
+     *     ensure(role in listOf("Manager", "Admin")) {
+     *         "$role should be either a \"Manager\" or an \"Admin\""
+     *     }
+     *     val serviceType = parseServiceType(readln()).bind()
+     *
+     *     return Config(
+     *         mode = mode,
+     *         role = role,
+     *         serviceType = serviceType
+     *     )
+     * }
+     *
+     * private fun parseServiceType(rawString: String): Either<String, ServiceType> = catch({
+     *     val serviceType = ServiceType.valueOf(rawString)
+     *     Either.Right(serviceType)
+     * }) {
+     *     Either.Left("$rawString is not a valid service type")
+     * }
+     *
+     * fun main() {
+     *     val config = recover(::readConfig) { errMsg ->
+     *         error("Invalid config, error: $errMsg")
+     *     }
+     *     // Read 3 additional configs and return Either.Right only if all of them are valid
+     *     val additionalConfigs = (1..3).mapOrAccumulate { readConfig() }
+     *     println(config) // valid Config
+     *     println(additionalConfigs) //  Either<NonEmptyList<String>, List<Config>>
+     * }
+     * ```
+     */
+    @RaiseDSL
+    public fun raise(r: Error): Nothing
 
-  /**
-   * Invoke an [EagerEffect] inside `this` [Raise] context.
-   * Any _logical failure_ is raised in `this` [Raise] context,
-   * and thus short-circuits the computation.
-   *
-   * @see [recover] if you want to attempt to recover from any _logical failure_.
-   */
-  public fun <A> EagerEffect<Error, A>.invoke(): A = invoke(this@Raise)
+    /**
+     * Invoke an [EagerEffect] inside `this` [Raise] context.
+     * Any _logical failure_ is raised in `this` [Raise] context,
+     * and thus short-circuits the computation.
+     *
+     * @see [recover] if you want to attempt to recover from any _logical failure_.
+     */
+    public fun <A> EagerEffect<Error, A>.invoke(): A = invoke(this@Raise)
 
-  /**
-   * Invoke an [EagerEffect] inside `this` [Raise] context.
-   * Any _logical failure_ is raised in `this` [Raise] context,
-   * and thus short-circuits the computation.
-   *
-   * @see [recover] if you want to attempt to recover from any _logical failure_.
-   */
-  @RaiseDSL
-  public fun <A> EagerEffect<Error, A>.bind(): A = invoke(this@Raise)
+    /**
+     * Invoke an [EagerEffect] inside `this` [Raise] context.
+     * Any _logical failure_ is raised in `this` [Raise] context,
+     * and thus short-circuits the computation.
+     *
+     * @see [recover] if you want to attempt to recover from any _logical failure_.
+     */
+    @RaiseDSL
+    public fun <A> EagerEffect<Error, A>.bind(): A = invoke(this@Raise)
 
-  /**
-   * Invoke an [Effect] inside `this` [Raise] context.
-   * Any _logical failure_ raised are raised in `this` [Raise] context,
-   * and thus short-circuits the computation.
-   *
-   * @see [recover] if you want to attempt to recover from any _logical failure_.
-   */
-  public suspend fun <A> Effect<Error, A>.invoke(): A = invoke(this@Raise)
+    /**
+     * Invoke an [Effect] inside `this` [Raise] context.
+     * Any _logical failure_ raised are raised in `this` [Raise] context,
+     * and thus short-circuits the computation.
+     *
+     * @see [recover] if you want to attempt to recover from any _logical failure_.
+     */
+    public suspend fun <A> Effect<Error, A>.invoke(): A = invoke(this@Raise)
 
-  /**
-   * Invoke an [Effect] inside `this` [Raise] context.
-   * Any _logical failure_ raised are raised in `this` [Raise] context,
-   * and thus short-circuits the computation.
-   *
-   * @see [recover] if you want to attempt to recover from any _logical failure_.
-   */
-  @RaiseDSL
-  public suspend fun <A> Effect<Error, A>.bind(): A = invoke(this@Raise)
+    /**
+     * Invoke an [Effect] inside `this` [Raise] context.
+     * Any _logical failure_ raised are raised in `this` [Raise] context,
+     * and thus short-circuits the computation.
+     *
+     * @see [recover] if you want to attempt to recover from any _logical failure_.
+     */
+    @RaiseDSL
+    public suspend fun <A> Effect<Error, A>.bind(): A = invoke(this@Raise)
 
-  /**
-   * Extract the [Either.Right] value of an [Either].
-   * Any encountered [Either.Left] will be raised as a _logical failure_ in `this` [Raise] context.
-   * You can wrap the [bind] call in [recover] if you want to attempt to recover from any _logical failure_.
-   *
-   * <!--- INCLUDE
-   * import arrow.core.Either
-   * import arrow.core.right
-   * import arrow.core.raise.either
-   * import arrow.core.raise.recover
-   * import io.kotest.matchers.shouldBe
-   * -->
-   * ```kotlin
-   * fun test() {
-   *   val one: Either<Nothing, Int> = 1.right()
-   *   val left: Either<String, Int> = Either.Left("failed")
-   *
-   *   either {
-   *     val x = one.bind()
-   *     val y = recover({ left.bind() }) { _ : String -> 1 }
-   *     x + y
-   *   } shouldBe Either.Right(2)
-   * }
-   * ```
-   * <!--- KNIT example-raise-dsl-05.kt -->
-   * <!--- TEST lines.isEmpty() -->
-   */
-  @RaiseDSL @Suppress("CONTRACT_NOT_ALLOWED")
-  public fun <A> Either<Error, A>.bind(): A {
-    contract { returns() implies (this@bind is Either.Right) }
-    when (this) {
-      is Either.Left -> raise(value)
-      is Either.Right -> return value
+    /**
+     * Extract the [Either.Right] value of an [Either].
+     * Any encountered [Either.Left] will be raised as a _logical failure_ in `this` [Raise] context.
+     * You can wrap the [bind] call in [recover] if you want to attempt to recover from any _logical failure_.
+     *
+     * <!--- INCLUDE
+     * import arrow.core.Either
+     * import arrow.core.right
+     * import arrow.core.raise.either
+     * import arrow.core.raise.recover
+     * import io.kotest.matchers.shouldBe
+     * -->
+     * ```kotlin
+     * fun test() {
+     *   val one: Either<Nothing, Int> = 1.right()
+     *   val left: Either<String, Int> = Either.Left("failed")
+     *
+     *   either {
+     *     val x = one.bind()
+     *     val y = recover({ left.bind() }) { _ : String -> 1 }
+     *     x + y
+     *   } shouldBe Either.Right(2)
+     * }
+     * ```
+     * <!--- KNIT example-raise-dsl-05.kt -->
+     * <!--- TEST lines.isEmpty() -->
+     */
+    @RaiseDSL
+    @Suppress("CONTRACT_NOT_ALLOWED")
+    public fun <A> Either<Error, A>.bind(): A {
+        contract { returns() implies (this@bind is Either.Right) }
+        when (this) {
+            is Either.Left -> raise(value)
+            is Either.Right -> return value
+        }
     }
-  }
 
-  /**
-   * Extracts all the values in the [Map], raising every [Either.Left]
-   * as a _logical failure_. In other words, executes [bind] over every
-   * value in this [Map].
-   */
-  public fun <K, A> Map<K, Either<Error, A>>.bindAll(): Map<K, A> =    mapValues { (_, a) -> a.bind() }
+    /**
+     * Extracts all the values in the [Map], raising every [Either.Left]
+     * as a _logical failure_. In other words, executes [bind] over every
+     * value in this [Map].
+     */
+    public fun <K, A> Map<K, Either<Error, A>>.bindAll(): Map<K, A> = mapValues { (_, a) -> a.bind() }
 
-  @RaiseDSL
-  public fun <A> Iterable<Either<Error, A>>.bindAll(): List<A> =    map { it.bind() }
+    @RaiseDSL
+    public fun <A> Iterable<Either<Error, A>>.bindAll(): List<A> = map { it.bind() }
 
-  /**
-   * Extracts all the values in the [NonEmptyList], raising every [Either.Left]
-   * as a _logical failure_. In other words, executes [bind] over every
-   * value in this [NonEmptyList].
-   */
-  @RaiseDSL
-  public fun <A> NonEmptyList<Either<Error, A>>.bindAll(): NonEmptyList<A> =    map { it.bind() }
+    /**
+     * Extracts all the values in the [NonEmptyList], raising every [Either.Left]
+     * as a _logical failure_. In other words, executes [bind] over every
+     * value in this [NonEmptyList].
+     */
+    @RaiseDSL
+    public fun <A> NonEmptyList<Either<Error, A>>.bindAll(): NonEmptyList<A> = map { it.bind() }
 
-  /**
-   * Extracts all the values in the [NonEmptySet], raising every [Either.Left]
-   * as a _logical failure_. In other words, executes [bind] over every
-   * value in this [NonEmptySet].
-   */
-  @RaiseDSL
-  public fun <A> NonEmptySet<Either<Error, A>>.bindAll(): NonEmptySet<A> =    map { it.bind() }.toNonEmptySet()
+    /**
+     * Extracts all the values in the [NonEmptySet], raising every [Either.Left]
+     * as a _logical failure_. In other words, executes [bind] over every
+     * value in this [NonEmptySet].
+     */
+    @RaiseDSL
+    public fun <A> NonEmptySet<Either<Error, A>>.bindAll(): NonEmptySet<A> = map { it.bind() }.toNonEmptySet()
 }
 
 /**
@@ -328,14 +329,14 @@ public interface Raise<in Error> {
  */
 @RaiseDSL
 public inline fun <Error, A> recover(
-  block: Raise<Error>.() -> A,
-  recover: (error: Error) -> A,
+    block: Raise<Error>.() -> A,
+    recover: (error: Error) -> A,
 ): A {
-  contract {
-    callsInPlace(block, AT_MOST_ONCE)
-    callsInPlace(recover, AT_MOST_ONCE)
-  }
-  return fold(block, { throw it }, recover, ::identity)
+    contract {
+        callsInPlace(block, AT_MOST_ONCE)
+        callsInPlace(recover, AT_MOST_ONCE)
+    }
+    return fold(block, { throw it }, recover, ::identity)
 }
 
 /**
@@ -368,16 +369,16 @@ public inline fun <Error, A> recover(
  */
 @RaiseDSL
 public inline fun <Error, A> recover(
-  block: Raise<Error>.() -> A,
-  recover: (error: Error) -> A,
-  catch: (throwable: Throwable) -> A,
+    block: Raise<Error>.() -> A,
+    recover: (error: Error) -> A,
+    catch: (throwable: Throwable) -> A,
 ): A {
-  contract {
-    callsInPlace(block, AT_MOST_ONCE)
-    callsInPlace(recover, AT_MOST_ONCE)
-    callsInPlace(catch, AT_MOST_ONCE)
-  }
-  return fold(block, catch, recover, ::identity)
+    contract {
+        callsInPlace(block, AT_MOST_ONCE)
+        callsInPlace(recover, AT_MOST_ONCE)
+        callsInPlace(catch, AT_MOST_ONCE)
+    }
+    return fold(block, catch, recover, ::identity)
 }
 
 /**
@@ -412,16 +413,16 @@ public inline fun <Error, A> recover(
 @RaiseDSL
 @JvmName("recoverReified")
 public inline fun <reified T : Throwable, Error, A> recover(
-  block: Raise<Error>.() -> A,
-  recover: (error: Error) -> A,
-  catch: (t: T) -> A,
+    block: Raise<Error>.() -> A,
+    recover: (error: Error) -> A,
+    catch: (t: T) -> A,
 ): A {
-  contract {
-    callsInPlace(block, AT_MOST_ONCE)
-    callsInPlace(recover, AT_MOST_ONCE)
-    callsInPlace(catch, AT_MOST_ONCE)
-  }
-  return fold(block, { t -> if (t is T) catch(t) else throw t }, recover, ::identity)
+    contract {
+        callsInPlace(block, AT_MOST_ONCE)
+        callsInPlace(recover, AT_MOST_ONCE)
+        callsInPlace(catch, AT_MOST_ONCE)
+    }
+    return fold(block, { t -> if (t is T) catch(t) else throw t }, recover, ::identity)
 }
 
 /**
@@ -457,15 +458,15 @@ public inline fun <reified T : Throwable, Error, A> recover(
  */
 @RaiseDSL
 public inline fun <A> catch(block: () -> A, catch: (throwable: Throwable) -> A): A {
-  contract {
-    callsInPlace(block, AT_MOST_ONCE)
-    callsInPlace(catch, AT_MOST_ONCE)
-  }
-  return try {
-    block()
-  } catch (t: Throwable) {
-    catch(t.nonFatalOrThrow())
-  }
+    contract {
+        callsInPlace(block, AT_MOST_ONCE)
+        callsInPlace(catch, AT_MOST_ONCE)
+    }
+    return try {
+        block()
+    } catch (t: Throwable) {
+        catch(t.nonFatalOrThrow())
+    }
 }
 
 /**
@@ -478,13 +479,13 @@ public inline fun <A> catch(block: () -> A, catch: (throwable: Throwable) -> A):
  */
 @RaiseDSL
 public inline fun <A, B> catch(block: () -> A, transform: (value: A) -> B, catch: (throwable: Throwable) -> B): B {
-  contract {
-    callsInPlace(block, AT_MOST_ONCE)
-    callsInPlace(transform, AT_MOST_ONCE)
-    callsInPlace(catch, AT_MOST_ONCE)
-  }
-  val value = catch({ block() }, { return catch(it) })
-  return transform(value)
+    contract {
+        callsInPlace(block, AT_MOST_ONCE)
+        callsInPlace(transform, AT_MOST_ONCE)
+        callsInPlace(catch, AT_MOST_ONCE)
+    }
+    val value = catch({ block() }, { return catch(it) })
+    return transform(value)
 }
 
 /**
@@ -521,11 +522,11 @@ public inline fun <A, B> catch(block: () -> A, transform: (value: A) -> B, catch
 @RaiseDSL
 @JvmName("catchReified")
 public inline fun <reified T : Throwable, A> catch(block: () -> A, catch: (t: T) -> A): A {
-  contract {
-    callsInPlace(block, AT_MOST_ONCE)
-    callsInPlace(catch, AT_MOST_ONCE)
-  }
-  return catch(block) { t: Throwable -> if (t is T) catch(t) else throw t }
+    contract {
+        callsInPlace(block, AT_MOST_ONCE)
+        callsInPlace(catch, AT_MOST_ONCE)
+    }
+    return catch(block) { t: Throwable -> if (t is T) catch(t) else throw t }
 }
 
 /**
@@ -539,12 +540,12 @@ public inline fun <reified T : Throwable, A> catch(block: () -> A, catch: (t: T)
 @RaiseDSL
 @JvmName("catchReified")
 public inline fun <reified T : Throwable, A, B> catch(block: () -> A, transform: (A) -> B, catch: (t: T) -> B): B {
-  contract {
-    callsInPlace(block, AT_MOST_ONCE)
-    callsInPlace(transform, AT_MOST_ONCE)
-    callsInPlace(catch, AT_MOST_ONCE)
-  }
-  return catch(block, transform) { t: Throwable -> if (t is T) catch(t) else throw t }
+    contract {
+        callsInPlace(block, AT_MOST_ONCE)
+        callsInPlace(transform, AT_MOST_ONCE)
+        callsInPlace(catch, AT_MOST_ONCE)
+    }
+    return catch(block, transform) { t: Throwable -> if (t is T) catch(t) else throw t }
 }
 
 /**
@@ -611,12 +612,12 @@ public inline fun <reified T : Throwable, A, B> catch(block: () -> A, transform:
 @OptIn(ExperimentalExtendedContracts::class)
 @RaiseDSL
 public inline fun <Error> Raise<Error>.ensure(condition: Boolean, raise: () -> Error) {
-  contract {
-    callsInPlace(raise, AT_MOST_ONCE)
-    returns() implies condition
-    !condition holdsIn raise
-  }
-  return if (condition) Unit else raise(raise())
+    contract {
+        callsInPlace(raise, AT_MOST_ONCE)
+        returns() implies condition
+        !condition holdsIn raise
+    }
+    return if (condition) Unit else raise(raise())
 }
 
 /**
@@ -655,15 +656,16 @@ public inline fun <Error> Raise<Error>.ensure(condition: Boolean, raise: () -> E
  * @param value the value that must be non-null.
  * @param raise a lambda that produces an error of type [Error] when the [value] is null.
  */
-@RaiseDSL @IgnorableReturnValue
+@RaiseDSL
+@IgnorableReturnValue
 @OptIn(ExperimentalExtendedContracts::class)
 public inline fun <Error, B : Any> Raise<Error>.ensureNotNull(value: B?, raise: () -> Error): B {
-  contract {
-    callsInPlace(raise, AT_MOST_ONCE)
-    returns() implies (value != null)
-    (value == null) holdsIn raise
-  }
-  return value ?: raise(raise())
+    contract {
+        callsInPlace(raise, AT_MOST_ONCE)
+        returns() implies (value != null)
+        (value == null) holdsIn raise
+    }
+    return value ?: raise(raise())
 }
 
 /**
@@ -690,14 +692,14 @@ public inline fun <Error, B : Any> Raise<Error>.ensureNotNull(value: B?, raise: 
  */
 @RaiseDSL
 public inline fun <Error, OtherError, A> Raise<Error>.withError(
-  transform: (OtherError) -> Error,
-  block: Raise<OtherError>.() -> A
+    transform: (OtherError) -> Error,
+    block: Raise<OtherError>.() -> A,
 ): A {
-  contract {
-    callsInPlace(block, EXACTLY_ONCE)
-    callsInPlace(transform, AT_MOST_ONCE)
-  }
-  recover({ return block() }) { raise(transform(it)) }
+    contract {
+        callsInPlace(block, EXACTLY_ONCE)
+        callsInPlace(transform, AT_MOST_ONCE)
+    }
+    recover({ return block() }) { raise(transform(it)) }
 }
 
 /**
@@ -721,10 +723,10 @@ public inline fun <Error, OtherError, A> Raise<Error>.withError(
 @RaiseDSL
 @JvmName("_merge")
 public inline fun <A> merge(
-  block: Raise<A>.() -> A,
+    block: Raise<A>.() -> A,
 ): A {
-  contract {
-    callsInPlace(block, AT_MOST_ONCE)
-  }
-  return recover(block, ::identity)
+    contract {
+        callsInPlace(block, AT_MOST_ONCE)
+    }
+    return recover(block, ::identity)
 }

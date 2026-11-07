@@ -1,4 +1,3 @@
-
 plugins {
     id("org.jetbrains.kotlin.jvm")
 }
@@ -27,25 +26,25 @@ enableJUnit5ClassLevelParallelism()
 // kettle-model is the language-neutral seam between "reading Kotlin" and "writing TASTY".
 // It must stay resolvable without any Kotlin-compiler or Scala artifact on any of its classpaths.
 val forbiddenModelArtifacts = listOf(
-        "kotlin-compiler",
-        "kotlin-scripting",
-        "scala3-",
-        "scala-library",
-        "scala-reflect",
-        "tasty-",
-        // Tripwire: kettle-model must never learn to read @Metadata or bytecode itself — that is
-        // kettle-metadata-frontend's job. A future accidental collapse of the seam fails loudly here.
-        "kotlin-metadata",
-        "asm",
-        "kctfork",
-    )
+    "kotlin-compiler",
+    "kotlin-scripting",
+    "scala3-",
+    "scala-library",
+    "scala-reflect",
+    "tasty-",
+    // Tripwire: kettle-model must never learn to read @Metadata or bytecode itself — that is
+    // kettle-metadata-frontend's job. A future accidental collapse of the seam fails loudly here.
+    "kotlin-metadata",
+    "asm",
+    "kctfork",
+)
 
 val checkModelPurity = registerPurityGate(
-        taskName = "checkModelPurity",
-        moduleName = ":kettle-model",
-        kind = "compiler/Scala",
-        forbidden = forbiddenModelArtifacts,
-    )
+    taskName = "checkModelPurity",
+    moduleName = ":kettle-model",
+    kind = "compiler/Scala",
+    forbidden = forbiddenModelArtifacts,
+)
 
 tasks.named("check") {
     dependsOn(checkModelPurity)

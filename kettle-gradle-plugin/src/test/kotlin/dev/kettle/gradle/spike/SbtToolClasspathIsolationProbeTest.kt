@@ -98,7 +98,8 @@ class SbtToolClasspathIsolationProbeTest {
             "show kettleToolClasspath did not list kotlin-metadata -- the isolated scope may not have genuinely resolved. output:\n$toolCpOutput",
         )
 
-        val header = "sbt=${SbtScratchProject.DEFAULT_SBT_1X} scala=$scalaVersion usedFallback=${toolCpResolution.usedFallback}\n\n"
+        val header =
+            "sbt=${SbtScratchProject.DEFAULT_SBT_1X} scala=$scalaVersion usedFallback=${toolCpResolution.usedFallback}\n\n"
 
         ExternalLauncher.recordEvidence(
             "26-02-fc11-compile-fullclasspath.txt",

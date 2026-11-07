@@ -2,7 +2,6 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.RuntimeContract
-import dev.kettle.plugin.support.primitiveClassOf
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.urlClassLoaderOf
@@ -46,8 +45,8 @@ class EnumRuntimeBackingTest {
     ) {
         val out = colorOutput(tmp)
 
-        val module = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Color\$.class"))
-        assertTrue(module.hasField("MODULE\$", "Lkettle/sample/Color\$;"), "module facts: $module")
+        val module = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Color$.class"))
+        assertTrue(module.hasField("MODULE$", "Lkettle/sample/Color$;"), "module facts: $module")
         assertTrue(module.hasField("RED", "Lkettle/sample/Color;"), "module facts: $module")
         assertTrue(module.hasField("GREEN", "Lkettle/sample/Color;"), "module facts: $module")
         assertTrue(module.hasField("BLUE", "Lkettle/sample/Color;"), "module facts: $module")
@@ -62,8 +61,8 @@ class EnumRuntimeBackingTest {
         assertTrue(root.hasMethod("productArity", "()I"), "root facts: $root")
         assertTrue(root.hasMethod("productElement", "(I)Ljava/lang/Object;"), "root facts: $root")
         assertTrue(root.hasMethod("productPrefix", "()Ljava/lang/String;"), "root facts: $root")
-        assertTrue(root.interfaces.contains("scala/Product"), "root interfaces: ${root.interfaces}")
-        assertTrue(root.interfaces.contains("scala/reflect/Enum"), "root interfaces: ${root.interfaces}")
+        assertTrue("scala/Product" in root.interfaces, "root interfaces: ${root.interfaces}")
+        assertTrue("scala/reflect/Enum" in root.interfaces, "root interfaces: ${root.interfaces}")
     }
 
     @Test
@@ -89,8 +88,8 @@ class EnumRuntimeBackingTest {
         )
 
         val colorClass = loader.loadClass("kettle.sample.Color")
-        val moduleClass = loader.loadClass("kettle.sample.Color\$")
-        val module = moduleClass.getField("MODULE\$").get(null)
+        val moduleClass = loader.loadClass("kettle.sample.Color$")
+        val module = moduleClass.getField("MODULE$").get(null)
         val nativeRed = colorClass.getField("RED").get(null)
 
         val values = moduleClass.getMethod("values").invoke(module) as Array<*>
@@ -99,7 +98,7 @@ class EnumRuntimeBackingTest {
         val green = moduleClass.getMethod("valueOf", String::class.java).invoke(module, "GREEN")
         assertSame(colorClass.getField("GREEN").get(null), green)
 
-        val red = moduleClass.getMethod("fromOrdinal", primitiveClassOf<Int>()).invoke(module, 0)
+        val red = moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType!!).invoke(module, 0)
         assertSame(nativeRed, red)
 
         assertEquals(0, moduleClass.getMethod("ordinal", colorClass).invoke(module, nativeRed))

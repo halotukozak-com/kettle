@@ -387,10 +387,9 @@ internal object ModuleFacadeRuntimeBacking {
                         }
 
                         name.startsWith($$"access$get") && access.isStatic && access.isPublic -> {
-                            val paramInternalName =
-                                methodType.argumentTypes.singleOrNull()?.descriptor?.takeIf {
-                                    it.startsWith("L") && it.endsWith(";")
-                                }?.removeSurrounding("L", ";")
+                            val paramInternalName = methodType.argumentTypes.singleOrNull()?.descriptor?.takeIf {
+                                it.startsWith("L") && it.endsWith(";")
+                            }?.removeSurrounding("L", ";")
 
                             if (paramInternalName != null && paramInternalName in chainInternalNames) {
                                 pool += SuperCtorArgCandidate.StaticAccessor(

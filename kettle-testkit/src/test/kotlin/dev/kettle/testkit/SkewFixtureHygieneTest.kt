@@ -82,9 +82,8 @@ class SkewFixtureHygieneTest {
         val node = ClassNode().also {
             ClassReader(classBytes(jar, "kettle/skew/Pair2.class")).accept(it, ClassReader.SKIP_CODE)
         }
-        val ann: AnnotationNode =
-            node.visibleAnnotations.orEmpty().firstOrNull { it.desc == METADATA_DESC }
-                ?: error("kettle/skew/Pair2.class in $jar carries no @kotlin.Metadata annotation")
+        val ann: AnnotationNode = node.visibleAnnotations.orEmpty().firstOrNull { it.desc == METADATA_DESC }
+            ?: error("kettle/skew/Pair2.class in $jar carries no @kotlin.Metadata annotation")
         val values = ann.values ?: error("@Metadata on Pair2 has no values in $jar")
         for (i in 0 until values.size / 2) {
             if (values[i * 2] == "mv") return (values[i * 2 + 1] as List<Int>)
@@ -126,9 +125,11 @@ class SkewFixtureHygieneTest {
             }
             val method: MethodNode = node.methods.orEmpty().firstOrNull { it.name == "answerLater" }
                 ?: error(
-                    "$label jar's SkewSuspendKt.class has no method 'answerLater': ${node.methods.orEmpty().map {
-                        it.name
-                    }}",
+                    "$label jar's SkewSuspendKt.class has no method 'answerLater': ${
+                        node.methods.orEmpty().map {
+                            it.name
+                        }
+                    }",
                 )
             assertTrue(
                 method.desc.endsWith("Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),

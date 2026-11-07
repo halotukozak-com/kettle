@@ -280,8 +280,7 @@ private fun assertArrowClasspath(
     val derivedArrowCore = arrowCoreCandidates.single()
 
     val eitherClassBytes = ZipFile(derivedArrowCore).use { zip ->
-        val entry =
-            zip.getEntry("arrow/core/Either.class") ?: error("no arrow/core/Either.class in $derivedArrowCore")
+        val entry = zip.getEntry("arrow/core/Either.class") ?: error("no arrow/core/Either.class in $derivedArrowCore")
         zip.getInputStream(entry).use { it.readBytes() }
     }
     val tastyCarrying = String(eitherClassBytes, StandardCharsets.ISO_8859_1).contains("TASTY")

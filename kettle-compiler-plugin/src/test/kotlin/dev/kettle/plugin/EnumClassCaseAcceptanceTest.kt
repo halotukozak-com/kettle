@@ -103,7 +103,7 @@ class EnumClassCaseAcceptanceTest {
     ) {
         val out = planetFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue(out.files.contains("kettle/sample/Planet.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/Planet.tasty" in out.files, "files were: " + out.files)
 
         //language=Scala
         val consumer = """
@@ -154,9 +154,9 @@ class EnumClassCaseAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = stateFixture(tmp)
-        assertTrue(out.files.contains("kettle/sample/State.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/State.tasty" in out.files, "files were: " + out.files)
         assertTrue(
-            out.kettleWarnings.count { it.contains("anonymous-class body is dropped") } >= 2,
+            out.kettleWarnings.count { "anonymous-class body is dropped" in it } >= 2,
             "expected one dropped-body diagnostic per entry, got: " + out.kettleWarnings,
         )
     }
@@ -208,7 +208,7 @@ class EnumClassCaseAcceptanceTest {
         // bytecode. The absence of a Kettle-authored `.tasty` for it is the load-bearing assertion: Kettle
         // never picks entries[i] and writes it as a nested case-class type.
         assertFalse(
-            out.files.contains($$"kettle/sample/State$WAITING.tasty"),
+            $$"kettle/sample/State$WAITING.tasty" in out.files,
             "files were: " + out.files,
         )
 

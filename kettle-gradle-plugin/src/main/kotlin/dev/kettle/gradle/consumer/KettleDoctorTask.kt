@@ -41,8 +41,15 @@ abstract class KettleDoctorTask : DefaultTask() {
     // Gradle keeps its own @CacheableTransform cache, not inspectable without resolving the transform --
     // cache = null renders every substitute row cache=TOOL_MANAGED.
     private fun printReport(scope: String, entries: ConfigurableFileCollection) {
-        val kv = kettleVersion.get()
-        val sv = scalaVersion.get()
-        logger.lifecycle(KettleDoctorReport.report("gradle", scope, entries.files.toList(), kv, sv, null))
+        logger.lifecycle(
+            KettleDoctorReport.report(
+                "gradle",
+                scope,
+                entries.files.toList(),
+                kettleVersion.get(),
+                scalaVersion.get(),
+                null,
+            ),
+        )
     }
 }

@@ -113,10 +113,10 @@ class ExtensionAcceptanceTest {
         val out = topLevelFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         assertTrue(
-            out.files.contains($$"kettle/sample/Ext$package.tasty"),
+            $$"kettle/sample/Ext$package.tasty" in out.files,
             "files were: " + out.files,
         )
-        assertTrue(out.files.contains("kettle/sample/Box.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/Box.tasty" in out.files, "files were: " + out.files)
     }
 
     @Test
@@ -174,8 +174,8 @@ class ExtensionAcceptanceTest {
               def use(b: Box): Int = b.double()
             }
             """.trimIndent()
-        assertFalse(consumer.contains("ExtKt"), "the consumer must not name Kotlin's own JVM facade")
-        assertFalse(consumer.contains($$"Ext$package"), "the consumer must not name Scala's package facade")
+        assertFalse("ExtKt" in consumer, "the consumer must not name Kotlin's own JVM facade")
+        assertFalse($$"Ext$package" in consumer, "the consumer must not name Scala's package facade")
     }
 
     @Test
@@ -200,7 +200,7 @@ class ExtensionAcceptanceTest {
                 "but it compiled:\n" + ok.output,
         )
         assertTrue(
-            ok.output.contains("plainDouble"),
+            "plainDouble" in ok.output,
             "expected the diagnostic to mention the missing member 'plainDouble':\n" + ok.output,
         )
     }
@@ -262,7 +262,7 @@ class ExtensionAcceptanceTest {
     ) {
         val out = classMemberFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue(out.files.contains("kettle/sample/Holder.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/Holder.tasty" in out.files, "files were: " + out.files)
 
         //language=Scala
         val consumer = """
@@ -278,7 +278,7 @@ class ExtensionAcceptanceTest {
         val inspector = TastyInspector.open(listOf(out.classesDir) + ScalaOracle.classpathEntries)
         val holder = inspector.topLevelClass("kettle.sample.Holder")
         assertTrue(
-            inspector.declaredNames(holder).contains("combined"),
+            "combined" in inspector.declaredNames(holder),
             "Holder's declared members were: " + inspector.declaredNames(holder),
         )
     }

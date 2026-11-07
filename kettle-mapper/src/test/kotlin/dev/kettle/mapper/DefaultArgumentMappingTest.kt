@@ -260,8 +260,7 @@ class DefaultArgumentMappingTest {
     fun `a multi-drop sibling keeps its kotlin Result bridge index on the same parameter`() {
         // a, b, c, e each a different JVM type from r (and each other), isolating the bridge reindex from
         // any unrelated erasure collision.
-        val resultRef =
-            KTypeRef(NES("kotlin"), NES("Result"), typeArguments = [KTypeRef.INT], isValueClass = true)
+        val resultRef = KTypeRef(NES("kotlin"), NES("Result"), typeArguments = [KTypeRef.INT], isValueClass = true)
         val result = mapFileTopLevel(
             KFunctionDecl(
                 NES("bridged"),

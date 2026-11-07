@@ -8,8 +8,8 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KModuleNormalizer
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.util.NES
-import dev.kettle.util.substringAfterLast
 import dev.kettle.util.plus
+import dev.kettle.util.substringAfterLast
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -158,7 +158,7 @@ class DifferentialEquivalenceTest {
             "expected exactly one line naming the perturbed construct, got: $diff",
         )
         assertTrue(
-            diff.single().contains("Point.sum"),
+            "Point.sum" in diff.single(),
             "expected the single divergence line to name Point.sum, got: ${diff.single()}",
         )
     }
@@ -196,8 +196,7 @@ class DifferentialEquivalenceTest {
     }
 
     private fun fileIn(module: KModule, fileName: String): KFileDecl = module.files.single {
-        it.fileName ==
-            NES(fileName)
+        it.fileName == NES(fileName)
     }
 
     /** Normalizes a single extracted class by wrapping it in a throwaway one-class [KModule] and reusing the
@@ -270,5 +269,12 @@ private fun mergeMultifileFacades(module: KModule): KModule {
                 topLevelTypeAliases = parts.flatMap { it.topLevelTypeAliases },
             )
         }
-    return module.copy(files = (rest + merged).sortedWith(compareBy({ it.packageName?.toString() }, { it.fileName.toString() })))
+    return module.copy(
+        files = (rest + merged).sortedWith(
+            compareBy(
+                { it.packageName?.toString() },
+                { it.fileName.toString() },
+            ),
+        ),
+    )
 }

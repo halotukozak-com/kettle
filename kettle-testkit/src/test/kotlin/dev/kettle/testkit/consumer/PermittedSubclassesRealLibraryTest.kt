@@ -22,7 +22,7 @@ class PermittedSubclassesRealLibraryTest {
 
     private fun walk(decl: KClassDecl, ownerInternalName: String?): List<WalkedClass> {
         val internalName = if (ownerInternalName != null) {
-            "$ownerInternalName\$${decl.simpleName}"
+            $$"$$ownerInternalName$$${decl.simpleName}"
         } else if (decl.packageName == null) {
             decl.simpleName.toString()
         } else {

@@ -159,8 +159,7 @@ class KotlinLoggingRealLibraryConsumerProofTest {
               override def logger(name: String): KLogger = DirectLoggerFactory.logger(name)
 
             object SetterProbe:
-              def run: String =
-                System.setProperty("kotlin-logging-to-direct", "true")
+              def run: String =     System.setProperty("kotlin-logging-to-direct", "true")
                 val before = KotlinLoggingConfiguration.loggerFactory
                 KotlinLoggingConfiguration.loggerFactory = CustomLoggerFactory
                 val after = KotlinLoggingConfiguration.loggerFactory

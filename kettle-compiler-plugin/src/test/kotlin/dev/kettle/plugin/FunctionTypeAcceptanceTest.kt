@@ -79,9 +79,9 @@ class FunctionTypeAcceptanceTest {
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
         val compiled = // kotlinStdlibJar on the COMPILE classpath, not only the execution classpath below: the whole
-            // point of FIDELITY-07's fix is that Kettle's TASTY now genuinely references the REAL
-            // kotlin.jvm.functions.FunctionN class, so scalac needs it to resolve that reference at
-            // compile time too -- omitting it here reproduces a real "I could not resolve reference
+        // point of FIDELITY-07's fix is that Kettle's TASTY now genuinely references the REAL
+        // kotlin.jvm.functions.FunctionN class, so scalac needs it to resolve that reference at
+        // compile time too -- omitting it here reproduces a real "I could not resolve reference
             // kotlin.jvm.functions.Function1" E007, a test-harness gap, not a Scala3TypeMapping bug.
             ScalaOracle.compile(
                 mapOf("$name.scala" to source),
@@ -130,8 +130,7 @@ class FunctionTypeAcceptanceTest {
             import scala.jdk.CollectionConverters.*
 
             object MapAllConsumer:
-              def run: String =
-                val doubled = mapAll(java.util.List.of(1, 2, 3), (x: Int) => x * 2)
+              def run: String =     val doubled = mapAll(java.util.List.of(1, 2, 3), (x: Int) => x * 2)
                 doubled.asScala.mkString(",")
             """.trimIndent(),
         )
@@ -170,8 +169,7 @@ class FunctionTypeAcceptanceTest {
             import kettle.sample.makeAdder
 
             object MakeAdderConsumer:
-              def run: Int =
-                val adder = makeAdder(10)
+              def run: Int =     val adder = makeAdder(10)
                 adder.invoke(5)
             """.trimIndent(),
         )

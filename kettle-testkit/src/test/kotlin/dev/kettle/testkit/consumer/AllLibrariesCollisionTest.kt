@@ -250,7 +250,7 @@ class AllLibrariesCollisionTest {
         assertTrue(duplicateEntries.isEmpty(), "duplicate .class/.tasty entries across derived jars: $duplicateEntries")
         assertTrue(
             sharedFacadePackages.isEmpty(),
-            "Scala packages receiving a \$package facade from more than one jar: $sharedFacadePackages",
+            $$"Scala packages receiving a $package facade from more than one jar: $$sharedFacadePackages",
         )
 
         // The union of all nine libraries' own resolved siblings, de-duplicated to one jar per artifact at
@@ -275,14 +275,12 @@ class AllLibrariesCollisionTest {
             package kettle.consumer.allwave
 
             object ExposedCombinedProbe:
-              def run: String =
-                val qb = new org.jetbrains.exposed.v1.core.QueryBuilder(false)
+              def run: String =     val qb = new org.jetbrains.exposed.v1.core.QueryBuilder(false)
                 qb.invoke { b => b.append("users.id"); kotlin.Unit.INSTANCE }
                 qb.toString
 
             object KxJsonCombinedProbe:
-              def run: String =
-                val defaultJson = kotlinx.serialization.json.Json(
+              def run: String =     val defaultJson = kotlinx.serialization.json.Json(
                   (jb: kotlinx.serialization.json.JsonBuilder) => kotlin.Unit.INSTANCE,
                 )
                 val ints = kotlinx.serialization.builtins.BuiltinSerializersKt.serializer(
@@ -292,32 +290,27 @@ class AllLibrariesCollisionTest {
                 defaultJson.encodeToString(listOfInts, java.util.List.of(1, 2, 3))
 
             object JacksonCombinedProbe:
-              def run: String =
-                val mapper = com.fasterxml.jackson.module.kotlin.jacksonObjectMapper()
+              def run: String =     val mapper = com.fasterxml.jackson.module.kotlin.jacksonObjectMapper()
                 val w = mapper.readValue("{\"name\":\"widget-a\"}", classOf[kettle.reflectivetarget.Widget])
                 w.getPriority.toString
 
             object CollectionsCombinedProbe:
-              def run: String =
-                val base = kotlinx.collections.immutable.persistentListOf(1, 2, 3)
+              def run: String =     val base = kotlinx.collections.immutable.persistentListOf(1, 2, 3)
                 val grown = base.add(4)
                 base.toString() + "|" + grown.toString()
 
             object LoggingCombinedProbe:
-              def run: String =
-                System.setProperty("kotlin-logging-to-direct", "true")
+              def run: String =     System.setProperty("kotlin-logging-to-direct", "true")
                 val log = io.github.oshai.kotlinlogging.KotlinLogging.logger("kettle.allwave.named")
                 log.name + "|" + (!log.name.isBlank).toString + "|" + log.isInfoEnabled(null).toString
 
             object HtmlCombinedProbe:
-              def run: String =
-                val defaults: String = kotlinx.html.stream.createHTML().finalize()
+              def run: String =     val defaults: String = kotlinx.html.stream.createHTML().finalize()
                 val explicit: String = kotlinx.html.stream.createHTML(true, false).finalize()
                 (defaults == explicit).toString
 
             object KoinCombinedProbe:
-              def run: String =
-                org.koin.core.context.GlobalContext.startKoin { (a: org.koin.core.KoinApplication) =>
+              def run: String =     org.koin.core.context.GlobalContext.startKoin { (a: org.koin.core.KoinApplication) =>
                   a.modules(kettle.koinglue.KoinGlueKt.buildGreeterModule())
                   ()
                 }
@@ -329,19 +322,16 @@ class AllLibrariesCollisionTest {
                 finally org.koin.core.context.GlobalContext.stopKoin()
 
             object DatetimeCombinedProbe:
-              def run: String =
-                val common = kotlinx.datetime.LocalDate(2024, 1, 1)
+              def run: String =     val common = kotlinx.datetime.LocalDate(2024, 1, 1)
                 val jvm = kotlinx.datetime.LocalDate(2024, java.time.Month.JANUARY, 1)
                 common.toString + "|" + jvm.toString
 
             object CoroutinesCombinedProbe:
-              def run: String =
-                val d = kotlinx.coroutines.CompletableDeferredKt.CompletableDeferred("done")
+              def run: String =     val d = kotlinx.coroutines.CompletableDeferredKt.CompletableDeferred("done")
                 d.isCompleted.toString + "|" + d.getCompleted()
 
             object Combined:
-              def run: String =
-                ExposedCombinedProbe.run + "|" + KxJsonCombinedProbe.run + "|" + JacksonCombinedProbe.run + "|" +
+              def run: String =     ExposedCombinedProbe.run + "|" + KxJsonCombinedProbe.run + "|" + JacksonCombinedProbe.run + "|" +
                   CollectionsCombinedProbe.run + "|" + LoggingCombinedProbe.run + "|" + HtmlCombinedProbe.run + "|" +
                   KoinCombinedProbe.run + "|" + DatetimeCombinedProbe.run + "|" + CoroutinesCombinedProbe.run
 

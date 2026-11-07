@@ -43,8 +43,7 @@ class ScalaCliExportSbtTest {
 
             import kettle.dataenum.Money
 
-            @main def run(): Unit =
-              val m = Money(5, "USD")
+            @main def run(): Unit =   val m = Money(5, "USD")
               println("KETTLE-SCALACLI-EXPORT-BASE=" + m.getAmount())
         """.trimIndent()
         Files.writeString(scalaCliSrc.resolve("Main.scala"), baseSource.trimEnd() + "\n")
@@ -109,8 +108,7 @@ class ScalaCliExportSbtTest {
             import kettle.dataenum.Money
 
             object TransformConsumer:
-              def run: Int =
-                val bumped = Money(5, "USD").copy(amount = 8)
+              def run: Int =     val bumped = Money(5, "USD").copy(amount = 8)
                 bumped match
                   case Money(amount, _) => amount
 
@@ -240,9 +238,8 @@ class ScalaCliExportSbtTest {
         )
 
         // Step 13: three evidence files, each prefixed with the same header.
-        val header =
-            "scala-cli=${exportResult.command.first()} sbt=${SbtPluginFixture.SBT_1X} scala=$scalaVersion " +
-                "kettle=$kettleVersion\n\n"
+        val header = "scala-cli=${exportResult.command.first()} sbt=${SbtPluginFixture.SBT_1X} scala=$scalaVersion " +
+            "kettle=$kettleVersion\n\n"
 
         ExternalLauncher.recordScalaCliEvidence(
             "29-01-export-sbt-tree.txt",

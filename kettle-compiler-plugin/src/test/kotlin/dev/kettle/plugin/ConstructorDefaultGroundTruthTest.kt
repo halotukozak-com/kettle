@@ -2,9 +2,9 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import dev.kettle.plugin.support.primitiveClassOf
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.NES
 import dev.kettle.util.urlClassLoaderOf
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -13,15 +13,14 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.name
-import dev.kettle.util.NES
 
 /**
  * MEASUREMENT ONLY — this file carries NO requirement ID; DEFARG-01/02/03 are ticked only by 14-05. It
@@ -241,7 +240,8 @@ class ConstructorDefaultGroundTruthTest {
          * Kettle NEVER forwards `copy` to kotlinc's own `copy`, so this measurement is not a target — it
          * is the kotlinc-side counterpart of DEFARG-01's question.
          */
-        const val POINT_COPY_DEFAULT_MEMBER: String = "copy\$default (Lkettle/sample/Point;IIILjava/lang/Object;)Lkettle/sample/Point;"
+        const val POINT_COPY_DEFAULT_MEMBER: String =
+            $$"copy$default (Lkettle/sample/Point;IIILjava/lang/Object;)Lkettle/sample/Point;"
 
         /** MEASURED — `kettle/sample/Middle`'s full sorted `<init>` descriptor set (non-trailing default `b`). */
         val MIDDLE_INIT_DESCRIPTORS: List<String> = [
@@ -268,9 +268,9 @@ class ConstructorDefaultGroundTruthTest {
             sized.initDescriptors,
             "kettle/sample/Sized's <init> descriptor set drifted; MEASURED: ${sized.initDescriptors}",
         )
-        val markerOverload = sized.initDescriptors.single { it.contains("DefaultConstructorMarker") }
+        val markerOverload = sized.initDescriptors.single { "DefaultConstructorMarker" in it }
         assertTrue(
-            markerOverload.endsWith("L$MARKER_INTERNAL_NAME;)V") && markerOverload.contains("II"),
+            markerOverload.endsWith("L$MARKER_INTERNAL_NAME;)V") && "II" in markerOverload,
             "expected the synthetic <init> to end with an int mask + L$MARKER_INTERNAL_NAME; MEASURED: $markerOverload",
         )
     }
@@ -282,14 +282,14 @@ class ConstructorDefaultGroundTruthTest {
         val [_, members] = compileFour(tmp)
         val sized = members.getValue("kettle/sample/Sized")
         assertFalse(
-            sized.staticMethods.any { it.startsWith("<init>\$default") || it.startsWith("<init>\$default ") },
-            "a JVM <init> can never be INVOKESTATIC'd, so no <init>\$default may exist — this is why a " +
+            sized.staticMethods.any { it.startsWith($$"<init>$default") || it.startsWith($$"<init>$default ") },
+            $$"a JVM <init> can never be INVOKESTATIC'd, so no <init>$default may exist — this is why a " +
                 "constructor's runtime backing is structurally different from DefaultForwarderRuntimeBacking's " +
-                "INVOKESTATIC ...\$default shape; MEASURED static methods on kettle/sample/Sized: ${sized.staticMethods}",
+                $$"INVOKESTATIC ...$default shape; MEASURED static methods on kettle/sample/Sized: $${sized.staticMethods}",
         )
         assertFalse(
-            sized.methods.any { it.startsWith("<init>\$default") },
-            "MEASURED: no member named <init>\$default at all on kettle/sample/Sized: ${sized.methods}",
+            sized.methods.any { it.startsWith($$"<init>$default") },
+            $$"MEASURED: no member named <init>$default at all on kettle/sample/Sized: $${sized.methods}",
         )
     }
 
@@ -302,9 +302,9 @@ class ConstructorDefaultGroundTruthTest {
             val sized = loader.loadClass("kettle.sample.Sized")
             val marker = loader.loadClass(MARKER_FQN)
             val ctor = sized.getDeclaredConstructor(
-                primitiveClassOf<Int>(),
-                primitiveClassOf<Int>(),
-                primitiveClassOf<Int>(),
+                Int::class.javaPrimitiveType!!,
+                Int::class.javaPrimitiveType!!,
+                Int::class.javaPrimitiveType!!,
                 marker,
             )
             ctor.isAccessible = true
@@ -356,8 +356,8 @@ class ConstructorDefaultGroundTruthTest {
         // kotlinc-side counterpart of DEFARG-01's question — informational, NOT a target (Kettle never
         // forwards copy() to kotlinc's own copy).
         assertTrue(
-            point.staticMethods.contains(POINT_COPY_DEFAULT_MEMBER),
-            "MEASURED: kotlinc's static copy\$default for a data class drifted; expected " +
+            POINT_COPY_DEFAULT_MEMBER in point.staticMethods,
+            $$"MEASURED: kotlinc's static copy$default for a data class drifted; expected " +
                 "'$POINT_COPY_DEFAULT_MEMBER'; MEASURED static methods: ${point.staticMethods}",
         )
     }
@@ -507,8 +507,7 @@ class ConstructorDefaultGroundTruthTest {
             package kettle.consumer.ctordefaults
 
             object PointPartialCopy:
-              def run: Int =
-                val p = kettle.sample.Point(1, 2).copy(x = 10)
+              def run: Int =     val p = kettle.sample.Point(1, 2).copy(x = 10)
                 p.x + p.y
             """.trimIndent(),
             out.classesDir,
@@ -536,8 +535,7 @@ class ConstructorDefaultGroundTruthTest {
             package kettle.consumer.ctordefaults
 
             object PointFullCopy:
-              def run: Int =
-                val p = kettle.sample.Point(1, 2).copy(10, 2)
+              def run: Int =     val p = kettle.sample.Point(1, 2).copy(10, 2)
                 p.x + p.y
             """.trimIndent(),
             out.classesDir,

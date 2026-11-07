@@ -7,12 +7,12 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertThrows
+import dev.kettle.util.NES
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.NES
 
 /**
  * The emitter-layer proof for http4k's real `class LensInjector<IN, OUT> { fun <R : OUT> invoke(...) }`
@@ -83,7 +83,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
 
     @Test
     fun `a CLASS-level type parameter bound that names no resolvable scope still throws`() {
-        val error = assertThrows(IllegalArgumentException::class.java) {
+        val error = assertThrows<IllegalArgumentException> {
             Scala3TastyEmitter().emit(DANGLING_CLASS_BOUND_UNIT)
         }
         assertTrue(

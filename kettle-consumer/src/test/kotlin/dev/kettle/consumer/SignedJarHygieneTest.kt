@@ -48,8 +48,7 @@ class SignedJarHygieneTest {
 
             Name: kettle/signed/
             Sealed: true
-            SHA-384-Digest: YW5vdGhlci1mYWtlLWRpZ2VzdA==
-            """,
+            SHA-384-Digest: YW5vdGhlci1mYWtlLWRpZ2VzdA== """,
         )
         val out = SignedJarHygiene.stripSignature(input)
         val parsed = Manifest(ByteArrayInputStream(out))
@@ -76,8 +75,7 @@ class SignedJarHygieneTest {
             Manifest-Version: 1.0
 
             Name: kettle/signed/Ticket.class
-            SHA-256-Digest: bm90LWEtcmVhbC1kaWdlc3Q=
-            Content-Type: application/x-kettle
+            SHA-256-Digest: bm90LWEtcmVhbC1kaWdlc3Q= Content-Type: application/x-kettle
 
             """,
         )

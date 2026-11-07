@@ -107,7 +107,7 @@ class MetadataClassExtractionTest {
         assertEquals("Companion", companion.simpleName.toString())
         assertEquals(KDeclKind.OBJECT, companion.kind)
         val create = companion.functions.single { it.name == NES("create") }
-        assertEquals(NES("kettle/core/Widget\$Companion"), create.jvmOwnerInternalName)
+        assertEquals(NES($$"kettle/core/Widget$Companion"), create.jvmOwnerInternalName)
     }
 
     @Test

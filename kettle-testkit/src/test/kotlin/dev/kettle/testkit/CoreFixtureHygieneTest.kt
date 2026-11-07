@@ -70,8 +70,8 @@ class CoreFixtureHygieneTest {
             assertTrue("kettle/core/Sink.class" in names, "missing kettle/core/Sink.class: $names")
             assertTrue("kettle/core/Registry.class" in names, "missing kettle/core/Registry.class: $names")
             assertTrue(
-                "kettle/core/Widget\$Companion.class" in names,
-                "missing kettle/core/Widget\$Companion.class: $names",
+                $$"kettle/core/Widget$Companion.class" in names,
+                $$"missing kettle/core/Widget$Companion.class: $$names",
             )
         }
     }

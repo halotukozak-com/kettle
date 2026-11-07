@@ -252,8 +252,7 @@ class SbtPluginHostileNeighborTest {
 
             lazy val kettleForkProof = taskKey[Unit]("report which kettle tool classes sbt's own classloader can see")
             kettleForkProof := {
-              def probe(fqn: String): String =
-                try { Class.forName(fqn, false, getClass.getClassLoader); "present" } catch { case _: Throwable => "absent" }
+              def probe(fqn: String): String =     try { Class.forName(fqn, false, getClass.getClassLoader); "present" } catch { case _: Throwable => "absent" }
               println("KETTLE-FORK-PROOF: consumerMain=" + probe("dev.kettle.consumer.ConsumerMain") +
                       " kotlinMetadata=" + probe("kotlin.metadata.jvm.KotlinClassMetadata") +
                       " asm=" + probe("org.objectweb.asm.ClassWriter") +
@@ -282,15 +281,14 @@ class SbtPluginHostileNeighborTest {
                 extraEnv = env,
             ).requireSuccess("sbt kettleForkProof")
 
-        val forkProofLine =
-            forkProofResult.output
-                .lines()
-                .map { it.trim() }
-                .firstOrNull { it.startsWith("KETTLE-FORK-PROOF:") }
-                ?: error(
-                    "no 'KETTLE-FORK-PROOF:' line found in kettleForkProof output -- the probe task itself may " +
-                        "not have run:\n${forkProofResult.output}",
-                )
+        val forkProofLine = forkProofResult.output
+            .lines()
+            .map { it.trim() }
+            .firstOrNull { it.startsWith("KETTLE-FORK-PROOF:") }
+            ?: error(
+                "no 'KETTLE-FORK-PROOF:' line found in kettleForkProof output -- the probe task itself may " +
+                    "not have run:\n${forkProofResult.output}",
+            )
 
         var verdictYes = true
         val failures = StringBuilder()
@@ -387,7 +385,7 @@ class SbtPluginHostileNeighborTest {
 }
 
 /** Walks [root] (typically the isolated `csr` COURSIER_CACHE dir) for a regular file whose name contains [needle]. */
-private fun findArtifactUnder(root: Path, needle: String,): Path? {
+private fun findArtifactUnder(root: Path, needle: String): Path? {
     if (!Files.exists(root)) return null
     return Files.walk(root).use { stream ->
         stream.filter { Files.isRegularFile(it) && it.fileName.toString().contains(needle) }.findFirst().orElse(null)

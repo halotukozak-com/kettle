@@ -95,7 +95,8 @@ class KettleDoctorGradleTest {
         }
 
         for (scope in ["compile", "runtime"]) {
-            val scopeRows = rows.map { it.substring(it.indexOf(KettleDoctorReport.LINE_PREFIX)) }
+            val scopeRows = rows
+                .map { it.substring(it.indexOf(KettleDoctorReport.LINE_PREFIX)) }
                 .filter { it.contains("scope=$scope") }
             assertTrue(scopeRows.isNotEmpty(), "expected rows for scope=$scope in output:\n$output")
 

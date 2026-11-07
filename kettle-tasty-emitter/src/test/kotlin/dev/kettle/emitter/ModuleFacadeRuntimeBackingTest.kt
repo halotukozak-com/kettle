@@ -21,9 +21,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.util.CheckClassAdapter
 import java.io.PrintWriter
@@ -425,7 +425,7 @@ class ModuleFacadeRuntimeBackingTest {
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Tops$package$")
 
-        assertThrows(NoSuchMethodException::class.java) {
+        assertThrows<NoSuchMethodException> {
             moduleClass.getMethod("greet", String::class.java)
         }
     }
@@ -464,7 +464,7 @@ class ModuleFacadeRuntimeBackingTest {
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Tops$package$")
 
-        assertThrows(NoSuchMethodException::class.java) {
+        assertThrows<NoSuchMethodException> {
             moduleClass.getMethod("greet", String::class.java)
         }
     }
@@ -789,7 +789,7 @@ class ModuleFacadeRuntimeBackingTest {
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Meters$package$")
-        assertThrows(NoSuchMethodException::class.java) {
+        assertThrows<NoSuchMethodException> {
             moduleClass.getMethod("stretch", Double::class.javaPrimitiveType)
         }
     }
@@ -836,7 +836,7 @@ class ModuleFacadeRuntimeBackingTest {
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Meters$package$")
-        assertThrows(NoSuchMethodException::class.java) {
+        assertThrows<NoSuchMethodException> {
             moduleClass.getMethod("stretch", Double::class.javaPrimitiveType)
         }
     }
@@ -899,7 +899,7 @@ class ModuleFacadeRuntimeBackingTest {
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Empty$package$")
 
-        assertThrows(NoSuchMethodException::class.java) {
+        assertThrows<NoSuchMethodException> {
             moduleClass.getDeclaredMethod("equals", Any::class.java)
         }
     }
@@ -1687,7 +1687,7 @@ class ModuleFacadeRuntimeBackingTest {
                     name: NonEmptyString,
                     methodDescriptor: NonEmptyString,
                     signature: String?,
-                    exceptions: List<NonEmptyString>
+                    exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
                     if (name.toString() != "<init>") return null
                     return object : MethodVisitor(APIVersion.ASM9) {
@@ -1696,7 +1696,7 @@ class ModuleFacadeRuntimeBackingTest {
                             insnOwner: NonEmptyString,
                             insnName: NonEmptyString,
                             insnDescriptor: NonEmptyString,
-                            isInterface: Boolean
+                            isInterface: Boolean,
                         ) {
                             if (opcode == Opcode.INVOKESPECIAL && insnName.toString() == "<init>") {
                                 owner = insnOwner.toString()
@@ -1721,7 +1721,7 @@ class ModuleFacadeRuntimeBackingTest {
                     name: NonEmptyString,
                     descriptor: NonEmptyString,
                     signature: String?,
-                    exceptions: List<NonEmptyString>
+                    exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
                     if (name.toString() != "<init>") return null
                     return object : MethodVisitor(APIVersion.ASM9) {
@@ -1730,7 +1730,7 @@ class ModuleFacadeRuntimeBackingTest {
                             insnOwner: NonEmptyString,
                             insnName: NonEmptyString,
                             insnDescriptor: NonEmptyString,
-                            isInterface: Boolean
+                            isInterface: Boolean,
                         ) {
                             insns += "$insnOwner.$insnName"
                         }

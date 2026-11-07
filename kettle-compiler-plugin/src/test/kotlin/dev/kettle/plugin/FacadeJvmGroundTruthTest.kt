@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
@@ -41,7 +41,7 @@ class FacadeJvmGroundTruthTest {
      * SKIP_FRAMES`, the same idiom `ClassFileEditor.declaredMembersOf` uses), keyed by '/'-separated
      * internal class name.
      */
-    private fun compiledMembers(tmp: Path, vararg sources: Pair<String, String>,): Map<String, ClassMembers> {
+    private fun compiledMembers(tmp: Path, vararg sources: Pair<String, String>): Map<String, ClassMembers> {
         val out = Files.createDirectories(tmp.resolve("classes"))
         val result = KettleCompilation.compile(
             *sources,
@@ -134,7 +134,8 @@ class FacadeJvmGroundTruthTest {
          * `EitherKt__EitherAKt`/`EitherKt__EitherBKt`, not the bare `EitherKt__EitherA`/`EitherKt__EitherB`
          * one might expect. Forwarding bodies must target these exact, `Kt`-suffixed names.
          */
-        val MULTIFILE_PART_CLASS_NAMES: List<String> = ["kettle/sample/EitherKt__EitherAKt", "kettle/sample/EitherKt__EitherBKt"]
+        val MULTIFILE_PART_CLASS_NAMES: List<String> =
+            ["kettle/sample/EitherKt__EitherAKt", "kettle/sample/EitherKt__EitherBKt"]
 
         /** `Ext.kt`'s facade class name — an extension function's receiver class plays no part in facade naming. */
         const val EXTENSION_FACADE_CLASS_NAME: String = "kettle/sample/ExtKt"
@@ -177,17 +178,17 @@ class FacadeJvmGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         //language=kotlin
-        val source = """
+        val source = $$"""
             package kettle.sample
 
-            fun greet(name: String): String = "hi ${'$'}name"
+            fun greet(name: String): String = "hi $name"
         """.trimIndent()
 
         val members = compiledMembers(tmp, "Tops.kt" to source)
 
         assertTrue(members.containsKey(PLAIN_FACADE_CLASS_NAME), "measured: $members")
         assertTrue(
-            members.getValue(PLAIN_FACADE_CLASS_NAME).staticMethods.contains(PLAIN_FACADE_GREET_MEMBER),
+            PLAIN_FACADE_GREET_MEMBER in members.getValue(PLAIN_FACADE_CLASS_NAME).staticMethods,
             "measured: $members",
         )
     }
@@ -197,14 +198,14 @@ class FacadeJvmGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         //language=kotlin
-        val source = """
+        val source = $$"""
             @file:JvmName("Custom")
 
             package kettle.sample
 
             import kotlin.jvm.JvmName
 
-            fun greet(name: String): String = "hi ${'$'}name"
+            fun greet(name: String): String = "hi $name"
         """.trimIndent()
 
         val members = compiledMembers(tmp, "Tops.kt" to source)
@@ -251,7 +252,7 @@ class FacadeJvmGroundTruthTest {
         assertTrue(members.containsKey(MULTIFILE_FACADE_CLASS_NAME), "measured: $members")
         val facadeStatics = members.getValue(MULTIFILE_FACADE_CLASS_NAME).staticMethods
         MULTIFILE_FACADE_STATIC_MEMBERS.forEach {
-            assertTrue(facadeStatics.contains(it), "expected '$it' on the facade; measured: $members")
+            assertTrue(it in facadeStatics, "expected '$it' on the facade; measured: $members")
         }
 
         val partClassKeys = members.keys.filter { it.startsWith(MULTIFILE_PART_CLASS_NAME_PREFIX) }
@@ -276,8 +277,8 @@ class FacadeJvmGroundTruthTest {
 
         assertTrue(members.containsKey(EXTENSION_FACADE_CLASS_NAME), "measured: $members")
         val statics = members.getValue(EXTENSION_FACADE_CLASS_NAME).staticMethods
-        assertTrue(statics.contains(EXTENSION_NO_ARG_MEMBER), "measured: $members")
-        assertTrue(statics.contains(EXTENSION_ONE_ARG_MEMBER), "measured: $members")
+        assertTrue(EXTENSION_NO_ARG_MEMBER in statics, "measured: $members")
+        assertTrue(EXTENSION_ONE_ARG_MEMBER in statics, "measured: $members")
     }
 
     @Test
@@ -297,10 +298,10 @@ class FacadeJvmGroundTruthTest {
 
         assertTrue(members.containsKey(OBJECT_CLASS_NAME), "measured: $members")
         val solo = members.getValue(OBJECT_CLASS_NAME)
-        assertTrue(solo.fields.contains(OBJECT_INSTANCE_FIELD_MEMBER), "measured: $members")
-        assertTrue(solo.methods.contains(OBJECT_METHOD_MEMBER), "measured: $members")
+        assertTrue(OBJECT_INSTANCE_FIELD_MEMBER in solo.fields, "measured: $members")
+        assertTrue(OBJECT_METHOD_MEMBER in solo.methods, "measured: $members")
         assertFalse(
-            solo.staticMethods.contains(OBJECT_METHOD_MEMBER),
+            OBJECT_METHOD_MEMBER in solo.staticMethods,
             "hi() must be an INSTANCE method, not static; measured: $members",
         )
         assertTrue(OBJECT_METHOD_IS_INSTANCE_NOT_STATIC)

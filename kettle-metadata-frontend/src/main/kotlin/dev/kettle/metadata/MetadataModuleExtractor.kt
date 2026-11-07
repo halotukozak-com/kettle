@@ -59,9 +59,10 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
 
         val groups = LinkedHashMap<Pair<NonEmptyString?, String>, FileGroup>()
 
-        fun groupFor(packageName: NonEmptyString?, fileName: String): FileGroup = groups.getOrPut(packageName to fileName) {
-            FileGroup(packageName, fileName)
-        }
+        fun groupFor(packageName: NonEmptyString?, fileName: String): FileGroup =
+            groups.getOrPut(packageName to fileName) {
+                FileGroup(packageName, fileName)
+            }
 
         // Step 1: enumerate + bucket. Every entry under `target` (never a classpath-only root) is read
         // EXACTLY ONCE through MetadataReader.read -- the SAME read gives both the ClassNode (AsmClassFacts
@@ -114,7 +115,10 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     val decl = classExtractor.extractClass(classFile, metadata.kmClass) ?: return processEntries(rest)
                     val fileName = AsmClassFacts.sourceFileOf(classFile.node)
                     if (fileName.isEmpty()) {
-                        diagnostics.skip(internalName.toString(), "no SourceFile attribute -- cannot group into a KFileDecl")
+                        diagnostics.skip(
+                            internalName.toString(),
+                            "no SourceFile attribute -- cannot group into a KFileDecl",
+                        )
                         return processEntries(rest)
                     }
                     groupFor(decl.packageName, fileName).classes += decl
@@ -123,7 +127,10 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 is KotlinClassMetadata.FileFacade -> {
                     val fileName = AsmClassFacts.sourceFileOf(classFile.node)
                     if (fileName.isEmpty()) {
-                        diagnostics.skip(internalName.toString(), "no SourceFile attribute -- cannot group into a KFileDecl")
+                        diagnostics.skip(
+                            internalName.toString(),
+                            "no SourceFile attribute -- cannot group into a KFileDecl",
+                        )
                         return processEntries(rest)
                     }
                     context(KSourceLocation(NES(fileName), 0), TypeParameterScope.EMPTY) {
@@ -144,7 +151,10 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 is KotlinClassMetadata.MultiFileClassPart -> {
                     val fileName = AsmClassFacts.sourceFileOf(classFile.node)
                     if (fileName.isEmpty()) {
-                        diagnostics.skip(internalName.toString(), "no SourceFile attribute -- cannot group into a KFileDecl")
+                        diagnostics.skip(
+                            internalName.toString(),
+                            "no SourceFile attribute -- cannot group into a KFileDecl",
+                        )
                         return processEntries(rest)
                     }
                     context(KSourceLocation(NES(fileName), 0), TypeParameterScope.EMPTY) {
@@ -203,7 +213,10 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
 
                 null -> {
                     // No jar-level Java-vs-stripped heuristic is attempted here -- that is a separate job.
-                    diagnostics.skip(internalName.toString(), "no @kotlin.Metadata -- stripped, obfuscated or not Kotlin")
+                    diagnostics.skip(
+                        internalName.toString(),
+                        "no @kotlin.Metadata -- stripped, obfuscated or not Kotlin",
+                    )
                 }
             }
 

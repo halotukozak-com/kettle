@@ -270,13 +270,12 @@ class InnerClassMappingTest {
             shape = KPlainClass(isInner = true, isOuterGeneric = true),
             location = loc,
         )
-        val siblingPlain =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("SiblingPlain"),
-                shape = KPlainClass(),
-                superClass = KTypeRef.ANY,
-            )
+        val siblingPlain = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("SiblingPlain"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+        )
         val outer = KClassDecl(
             packageName = PKG,
             simpleName = NES("Outer"),

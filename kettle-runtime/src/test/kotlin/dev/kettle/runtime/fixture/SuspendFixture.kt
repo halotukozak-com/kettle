@@ -80,12 +80,12 @@ suspend fun resumesTwice(done: CountDownLatch, escaped: AtomicReference<Throwabl
 suspend fun callSuspend2(
     a: Int,
     b: Int,
-    action: suspend (Int, Int) -> Int
+    action: suspend (Int, Int) -> Int,
 ): Int = action(a, b)
 
 suspend fun callSuspend3(
     a: Int,
     b: Int,
     c: Int,
-    action: suspend (Int, Int, Int) -> Int
+    action: suspend (Int, Int, Int) -> Int,
 ): Int = action(a, b, c)

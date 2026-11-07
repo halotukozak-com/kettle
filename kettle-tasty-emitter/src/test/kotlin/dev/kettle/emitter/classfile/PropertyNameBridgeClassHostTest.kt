@@ -59,7 +59,7 @@ class PropertyNameBridgeClassHostTest {
     private fun subclassOverriding(
         name: String,
         method: String,
-        value: String
+        value: String,
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, name, null, host.toString(), null)
         visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null).apply {

@@ -1,24 +1,24 @@
 emittedTastyCount: 33
 unsupportedCount: 132
 
-| UnsupportedConstruct | count |
-|---|---|
-| applied generic type | 0 |
-| higher-kinded type | 0 |
-| nested class | 0 |
-| nested-class type reference | 0 |
-| unrepresentable context/Raise construct | 0 |
-| reified type parameter | 9 |
-| @JvmInline value class | 106 |
-| default argument | 0 |
-| type alias | 6 |
-| declaration in the default (unnamed) package | 0 |
-| name that is not a plain identifier | 0 |
-| sealed hierarchy with an unemittable child | 2 |
-| member name collision with a synthesized member | 0 |
-| class-level applied type-parameter bound | 0 |
-| f-bounded method type parameter | 9 |
-| unsupported construct | 0 |
+| UnsupportedConstruct                            | count |
+|-------------------------------------------------|-------|
+| applied generic type                            | 0     |
+| higher-kinded type                              | 0     |
+| nested class                                    | 0     |
+| nested-class type reference                     | 0     |
+| unrepresentable context/Raise construct         | 0     |
+| reified type parameter                          | 9     |
+| @JvmInline value class                          | 106   |
+| default argument                                | 0     |
+| type alias                                      | 6     |
+| declaration in the default (unnamed) package    | 0     |
+| name that is not a plain identifier             | 0     |
+| sealed hierarchy with an unemittable child      | 2     |
+| member name collision with a synthesized member | 0     |
+| class-level applied type-parameter bound        | 0     |
+| f-bounded method type parameter                 | 9     |
+| unsupported construct                           | 0     |
 
 Measured (not estimated) on 2026-08-28 against the real vendored arrow-core 2.2.3 subset (08-01,
 `ArrowSourceFixture`, 28 `.kt` files), through the real Kettle pipeline, on `-PscalaTestVersion=3.3.8`, AFTER
@@ -63,8 +63,8 @@ silently broken for any real Scala consumer that called them, now correctly, dia
 **FUTURE-05 wired up, 2026-08-29 (deliberate rise: 11 → 122, and emittedTastyCount DROP 36 → 33, NEITHER a
 regression)**: `@JvmInline value class` (`UnsupportedConstruct.VALUE_CLASS`, new) — root-caused alongside
 FUTURE-01 the same day. A Kotlin function taking or returning a value class was silently mapped as an ordinary
-class reference, typechecking fine from a Scala 3 consumer and THROWING `InvocationTargetException` at runtime
-(measured directly, see `.planning/FEATURE-PARITY.md` FUTURE-05 and `ValueClassAcceptanceTest`) — real cause:
+class reference, typechecking fine from a Scala 3 consumer and THROWING `InvocationTargetException` at runtime (measured
+directly, see `.planning/FEATURE-PARITY.md` FUTURE-05 and `ValueClassAcceptanceTest`) — real cause:
 a value class's real `<init>` is private/synthetic (construction goes through a static `constructor-impl`
 factory instead), and any function taking one as a parameter gets kotlinc's own undocumented name-mangling
 hash suffix on the real compiled method. `Scala3TypeMapping.unrepresentableReason` now refuses every

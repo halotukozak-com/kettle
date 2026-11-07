@@ -143,10 +143,8 @@ object ClassFileFacts {
         stream.filter { Files.isRegularFile(it) && it.toString().endsWith(".class") }.toList()
     }
 
-    private class MemberRefMethodVisitor(
-        private val ownerPrefix: String,
-        private val sink: MutableSet<MemberRef>,
-    ) : MethodVisitor(Opcodes.ASM9) {
+    private class MemberRefMethodVisitor(private val ownerPrefix: String, private val sink: MutableSet<MemberRef>,) :
+        MethodVisitor(Opcodes.ASM9) {
         override fun visitMethodInsn(
             opcode: Int,
             owner: String,

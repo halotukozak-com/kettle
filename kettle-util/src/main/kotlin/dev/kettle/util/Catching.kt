@@ -20,28 +20,3 @@ inline fun <T> catchToNull(block: () -> T): T? {
         null
     }
 }
-
-/**
- * Runs [block], returning its result, or [abort]s (within an enclosing [nullable]/[breakable]) if it
- * throws.
- */
-@OptIn(ExperimentalContracts::class)
-context(_: BreakContext)
-inline fun <T> runCatchingOrAbort(block: () -> T): T {
-    contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
-    return try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Throwable) {
-        abort()
-    }
-}
-
-/** [runCatchingOrAbort], but also [abort]s if [block] returns `null` instead of just propagating it. */
-@OptIn(ExperimentalContracts::class)
-context(_: BreakContext)
-inline fun <T> runCatchingNotNullOrAbort(block: () -> T?): T {
-    contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
-    return assumeNotNull(runCatchingOrAbort(block))
-}

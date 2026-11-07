@@ -39,7 +39,7 @@ class AtomicfuRealLibraryConsumerProofTest {
     private val files: List<Path> = (
         System.getProperty("kettle.atomicfuJvm.files")
             ?: error("kettle.atomicfuJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val libJar: Path = files.singleOrNull { it.fileName.toString().startsWith("atomicfu-jvm") }
         ?: error("expected exactly one atomicfu-jvm-*.jar in the resolved file list: $files")
@@ -84,11 +84,11 @@ class AtomicfuRealLibraryConsumerProofTest {
         val d = derive(tmp)
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
-        [
+        for (key in [
             $$"kotlinx/atomicfu/AtomicFU$package.tasty",
             $$"kotlinx/atomicfu/AtomicFU_common$package.tasty",
             $$"kotlinx/atomicfu/locks/Synchronized$package.tasty",
-        ].forEach { key ->
+        ]) {
             assertTrue(key in tastyKeys, "expected $key among the derived .tasty entries; actual: $tastyKeys")
         }
 
@@ -122,5 +122,4 @@ class AtomicfuRealLibraryConsumerProofTest {
             )
         }
     }
-
 }

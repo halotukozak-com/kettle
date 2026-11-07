@@ -2,7 +2,6 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.util.NES
-import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -94,12 +93,12 @@ class PropertyOverrideExtractionTest {
     @Test
     fun `an unreadable supertype leaves the answer unknown and an abstract property counts as an override`() {
         val withoutStdlib = [overrideFixtureJar]
-        val km =
+        val km = (
             ClasspathIndex
                 .of(withoutStdlib)
                 .resolve(NES("kettle/overridefixture/SizedList"))
-                .asInstanceOf<ResolvedClassifier.KotlinAuthored>()
-                ?.kmClass
+                as? ResolvedClassifier.KotlinAuthored
+        )?.kmClass
         val inherited = InheritedPropertyNames.of(requireNotNull(km), ClasspathIndex.of(withoutStdlib))
         assertNull(inherited.overrides("size", "getSize"))
         assertNull(inherited.overrides("own", "getOwn"))

@@ -16,7 +16,7 @@ class QualifiedNameTest {
 
     @Test
     fun `a dollar-suffixed facade-object simple name joins the same way`() {
-        assertEquals(NES("kettle.sample.Box\$package"), qualifiedName(NES("kettle.sample"), NES("Box\$package")))
+        assertEquals(NES($$"kettle.sample.Box$package"), qualifiedName(NES("kettle.sample"), NES("Box\$package")))
     }
 
     @Test

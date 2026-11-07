@@ -45,7 +45,7 @@ class JvmErasureBoundsTest {
         val t = Scala3TypeRef.typeParam(NES("T"))
         val typeParamBounds = bound?.let { mapOf(NES("T") to it) } ?: emptyMap()
         val actual = "(" + t.descriptor(typeParamBounds, emptyMap()) + ")" +
-                t.descriptor(typeParamBounds, emptyMap())
+            t.descriptor(typeParamBounds, emptyMap())
         assertEquals(expected, actual, name)
     }
 
@@ -62,11 +62,10 @@ class JvmErasureBoundsTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == NES("pick" )}
+            .single { it.name == NES("pick") }
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
-        val actual =
-            "(" + def.params.joinToString("") { it.type.descriptor(typeParamBounds, emptyMap()) } +
-                    ")" + def.returnType.descriptor(typeParamBounds, emptyMap())
+        val actual = "(" + def.params.joinToString("") { it.type.descriptor(typeParamBounds, emptyMap()) } +
+            ")" + def.returnType.descriptor(typeParamBounds, emptyMap())
         assertEquals(expected, actual, shapeName)
     }
 
@@ -122,11 +121,10 @@ class JvmErasureBoundsTest {
             .single()
             .unit.classDef!!
             .methods
-            .single { it.name == NES("pick" )}
+            .single { it.name == NES("pick") }
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
-        val actual =
-            "(" + def.params.joinToString("") { it.type.descriptor(typeParamBounds, emptyMap()) } +
-                    ")" + def.returnType.descriptor(typeParamBounds, emptyMap())
+        val actual = "(" + def.params.joinToString("") { it.type.descriptor(typeParamBounds, emptyMap()) } +
+            ")" + def.returnType.descriptor(typeParamBounds, emptyMap())
         assertEquals("(Lbounds/A;)Lbounds/A;", actual)
     }
 
@@ -146,7 +144,8 @@ class JvmErasureBoundsTest {
 
     @Test
     fun `the mapper still refuses the F-bound-plus-interface shape with FBOUNDED_METHOD_TYPE_PARAMETER`() {
-        val comparableOfT = KTypeRef(NES("kotlin"),
+        val comparableOfT = KTypeRef(
+            NES("kotlin"),
             NES("Comparable"),
             typeArguments = [KTypeRef.typeParameter(NES("T"))],
             isInterface = true,
@@ -160,7 +159,7 @@ class JvmErasureBoundsTest {
                 .single()
                 .unit.classDef!!
                 .methods
-                .none { it.name == NES("pick" )},
+                .none { it.name == NES("pick") },
             "the refused method must not survive",
         )
     }
@@ -190,7 +189,11 @@ class JvmErasureBoundsTest {
         fun boundTable(): List<Array<Any?>> = [
             arrayOf("MethodAB", Scala3TypeRef(NES("bounds"), NES("A")), "(Lbounds/A;)Lbounds/A;"),
             arrayOf("MethodBA", Scala3TypeRef(NES("bounds"), NES("B")), "(Lbounds/B;)Lbounds/B;"),
-            arrayOf("MethodMixedInterfaceFirst", Scala3TypeRef(NES("bounds"), NES("Base")), "(Lbounds/Base;)Lbounds/Base;"),
+            arrayOf(
+                "MethodMixedInterfaceFirst",
+                Scala3TypeRef(NES("bounds"), NES("Base")),
+                "(Lbounds/Base;)Lbounds/Base;",
+            ),
             arrayOf("MethodMixedClassFirst", Scala3TypeRef(NES("bounds"), NES("Base")), "(Lbounds/Base;)Lbounds/Base;"),
             arrayOf(
                 "MethodFBoundPlusInterface",

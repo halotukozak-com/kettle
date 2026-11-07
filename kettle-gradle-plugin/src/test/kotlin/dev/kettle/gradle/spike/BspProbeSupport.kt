@@ -161,7 +161,7 @@ internal class BspStdioSession(builder: ProcessBuilder) : AutoCloseable {
         id: Int,
         method: String,
         paramsJson: String,
-        timeoutMinutes: Long = 10
+        timeoutMinutes: Long = 10,
     ): String {
         send("""{"jsonrpc":"2.0","id":$id,"method":"$method","params":$paramsJson}""")
         val idPattern = Regex(""""id"\s*:\s*$id\s*[,}]""")

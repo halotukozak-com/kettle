@@ -99,12 +99,11 @@ class ExtensionOperatorAliasMapperTest {
             extensionReceiver = KValueParam(NES("self"), POINT_REF),
             isOperator = true,
         )
-        val doubled =
-            KFunctionDecl(
-                NES("doubled"),
-                POINT_REF,
-                extensionReceiver = KValueParam(NES("self"), POINT_REF),
-            )
+        val doubled = KFunctionDecl(
+            NES("doubled"),
+            POINT_REF,
+            extensionReceiver = KValueParam(NES("self"), POINT_REF),
+        )
         val file = KFileDecl(PKG, NES("Point.kt"), topLevelFunctions = listOf(doubled, plus))
         val result = KModule(listOf(file)).mapped()
 

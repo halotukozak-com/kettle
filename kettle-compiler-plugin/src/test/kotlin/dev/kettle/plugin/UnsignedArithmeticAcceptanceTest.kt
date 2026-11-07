@@ -212,8 +212,7 @@ class UnsignedArithmeticAcceptanceTest {
                     object Consumer:
                       def rawBig: Int = kettle.sample.bigUInt()
                       def rawSmall: Int = kettle.sample.smallUInt()
-                      def directLess: Boolean =
-                        val x = kettle.sample.bigUInt()
+                      def directLess: Boolean =             val x = kettle.sample.bigUInt()
                         val y = kettle.sample.smallUInt()
                         x < y
                     """.trimIndent(),
@@ -270,8 +269,7 @@ class UnsignedArithmeticAcceptanceTest {
 
                     object Consumer:
                       def rawBigToString: String = kettle.sample.bigUIntN().toString
-                      def dispatchedCompare: Int =
-                        val x = kettle.sample.bigUIntN()
+                      def dispatchedCompare: Int =             val x = kettle.sample.bigUIntN()
                         val y = kettle.sample.smallUIntN()
                         x.compareTo(y)
                     """.trimIndent(),

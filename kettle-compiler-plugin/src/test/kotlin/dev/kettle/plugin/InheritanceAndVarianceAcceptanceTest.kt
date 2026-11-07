@@ -87,12 +87,12 @@ class InheritanceAndVarianceAcceptanceTest {
         val inspector = TastyInspector.open(listOf(out.classesDir) + ScalaOracle.classpathEntries)
         val circle = inspector.topLevelClass("kettle.sample.Circle")
         assertTrue(
-            inspector.parentNames(circle).any { it.contains("Round") },
+            inspector.parentNames(circle).any { "Round" in it },
             "Circle's parents were: " + inspector.parentNames(circle),
         )
         val round = inspector.topLevelClass("kettle.sample.Round")
         assertTrue(
-            inspector.parentNames(round).any { it.contains("Shape") },
+            inspector.parentNames(round).any { "Shape" in it },
             "Round's parents were: " + inspector.parentNames(round),
         )
     }

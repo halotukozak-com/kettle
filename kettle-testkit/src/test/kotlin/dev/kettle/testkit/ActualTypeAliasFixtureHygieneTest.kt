@@ -24,9 +24,8 @@ private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations
     it.desc == METADATA_DESC
 }
 
-private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
-    val ann = metadataAnnotation() ?: return null
-    return Metadata(
+private fun ClassNode.reconstructMetadataAnnotation(): Metadata? = metadataAnnotation()?.let { ann ->
+    Metadata(
         kind = ann.value<Int>("k"),
         metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
         data1 = ann.value<List<String>>("d1")?.toTypedArray(),
@@ -124,9 +123,11 @@ class ActualTypeAliasFixtureHygieneTest {
             "[ActualTypeAliasFixtureHygieneTest] MEASURED AtomicRef.expandedType=${atomicRef.expandedType.render()}",
         )
         println(
-            "[ActualTypeAliasFixtureHygieneTest] MEASURED AtomicRef.typeParameters=${atomicRef.typeParameters.map {
-                it.name
-            }}",
+            "[ActualTypeAliasFixtureHygieneTest] MEASURED AtomicRef.typeParameters=${
+                atomicRef.typeParameters.map {
+                    it.name
+                }
+            }",
         )
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED Lock.expandedType=${lock.expandedType.render()}")
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED Label.expandedType=${label.expandedType.render()}")

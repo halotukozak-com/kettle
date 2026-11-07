@@ -4,9 +4,9 @@ import kotlin.`Result$Failure` as KResultFailure
 import kotlin.coroutines.{Continuation, CoroutineContext, EmptyCoroutineContext}
 
 import java.util.logging.Logger
+import scala.annotation.targetName
 import scala.concurrent.{Future, Promise}
 import scala.util.{Failure, Success, Try}
-import scala.annotation.targetName
 
 final class FutureContinuation[T](ctx: CoroutineContext = EmptyCoroutineContext) extends Continuation[T]:
   private val promise = Promise[T]()

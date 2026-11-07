@@ -11,7 +11,7 @@ import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -186,7 +186,7 @@ class ClassPicklerTest {
     fun `more than one parent is rejected`() {
         val twoParents = BAR.copy(parents = [QualifiedRef.OBJECT, QualifiedRef.PRODUCT])
         val resolved = twoParents.parents.map { stdlib.resolve(it) }
-        val error = assertThrows(IllegalArgumentException::class.java) {
+        val error = assertThrows<IllegalArgumentException> {
             ClassPickler(NameTableWriter()).pickle(twoParents, resolved)
         }
         assertTrue(error.message!!.contains("kettle.emitted.Bar"), "message was: " + error.message)
@@ -194,7 +194,7 @@ class ClassPicklerTest {
 
     @Test
     fun `a trait parent is rejected`() {
-        val error = assertThrows(IllegalArgumentException::class.java) {
+        val error = assertThrows<IllegalArgumentException> {
             ClassPickler(NameTableWriter()).pickle(
                 BAR.copy(parents = [QualifiedRef.PRODUCT]),
                 [stdlib.resolve(QualifiedRef.PRODUCT)],

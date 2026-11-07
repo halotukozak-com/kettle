@@ -4,9 +4,9 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
@@ -269,7 +269,7 @@ class IntersectionBoundDispatchAcceptanceTest {
                 compiled.output,
         )
 
-        val reversedError = assertThrows(InvocationTargetException::class.java) {
+        val reversedError = assertThrows<InvocationTargetException> {
             ScalaOracle.invokeObjectMethod(
                 [compiled.outDir, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.ReversedRun",
@@ -285,7 +285,7 @@ class IntersectionBoundDispatchAcceptanceTest {
             "expected the exception message to name describe; got ${reversedError.cause?.message}",
         )
 
-        val constructError = assertThrows(InvocationTargetException::class.java) {
+        val constructError = assertThrows<InvocationTargetException> {
             ScalaOracle.invokeObjectMethod(
                 [compiled.outDir, out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.ConstructRun",

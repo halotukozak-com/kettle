@@ -32,7 +32,7 @@ class ArrowSourceFixtureTest {
         assertTrue(Files.exists(pin), "ARROW-PIN.md missing next to the vendored tree: $pin")
         val pinText = Files.readString(pin)
         assertTrue(
-            pinText.contains(ArrowSourceFixture.ARROW_TAG),
+            ArrowSourceFixture.ARROW_TAG in pinText,
             "ARROW-PIN.md does not mention the pinned tag ${ArrowSourceFixture.ARROW_TAG}",
         )
     }

@@ -41,15 +41,14 @@ class VarargFixtureTest {
         outJar = tmp.resolve("vararg-fixture-derived.jar"),
     )
 
-    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar =
-        deriveWithEvidence(
-            baseName = baseName,
-            record = VarargEvidence::record,
-            header = {
-                appendLine("fixture jar: $varargFixtureJar")
-                appendLine()
-            },
-        ) { derive(tmp) }
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar = deriveWithEvidence(
+        baseName = baseName,
+        record = VarargEvidence::record,
+        header = {
+            appendLine("fixture jar: $varargFixtureJar")
+            appendLine()
+        },
+    ) { derive(tmp) }
 
     /**
      * Resolves the `kettle.vararg` file's own derived module-facade class -- its real internal name, read
@@ -58,8 +57,8 @@ class VarargFixtureTest {
      */
     private fun facadeClassBytes(jar: Path): Pair<String, ByteArray> = ZipFile(jar.toFile()).use { zip ->
         val entry = zip.entries().asSequence().firstOrNull {
-            !it.isDirectory && it.name.startsWith("kettle/vararg/") && it.name.endsWith("\$package\$.class")
-        } ?: error("no kettle/vararg/*\$package\$.class entry found in $jar")
+            !it.isDirectory && it.name.startsWith("kettle/vararg/") && it.name.endsWith($$"$package$.class")
+        } ?: error($$"no kettle/vararg/*$package$.class entry found in $$jar")
         entry.name.removeSuffix(".class") to zip.getInputStream(entry).use { it.readBytes() }
     }
 
@@ -80,7 +79,7 @@ class VarargFixtureTest {
         val collisionDiagnostics = d.skipped.filter { "repeated parameters" in it }
 
         // (c) the derived facade's own declared shape.
-        val (facadeInternalName, facadeBytes) = facadeClassBytes(d.jar)
+        val [facadeInternalName, facadeBytes] = facadeClassBytes(d.jar)
         val facts = ClassFileFacts.read(facadeBytes)
         val echoMember = facts.methods.singleOrNull { it.name == "echo" }
         val echoPairsMember = facts.methods.singleOrNull { it.name == "echoPairs" }
@@ -278,10 +277,10 @@ class VarargFixtureTest {
         val declinedDisambiguation = d.skipped.filter { "could not be given distinct JVM names" in it }
 
         // (c) the derived facade's own declared shape: two distinct, disambiguated names, no bare `merge`.
-        val (facadeInternalName, facadeBytes) = facadeClassBytes(d.jar)
+        val [facadeInternalName, facadeBytes] = facadeClassBytes(d.jar)
         val facts = ClassFileFacts.read(facadeBytes)
-        val mergeStringMember = facts.methods.singleOrNull { it.name == "merge\$vararg\$String" }
-        val mergePairMember = facts.methods.singleOrNull { it.name == "merge\$vararg\$Pair" }
+        val mergeStringMember = facts.methods.singleOrNull { it.name == $$"merge$vararg$String" }
+        val mergePairMember = facts.methods.singleOrNull { it.name == $$"merge$vararg$Pair" }
         val bareMergeMembers = facts.methods.filter { it.name == "merge" }
 
         // (d) three consumer probes, each its own compilation unit / out-dir.
@@ -331,16 +330,14 @@ class VarargFixtureTest {
             ConsumerJarOracle.run(DerivedJarResult(d.jar, d.skipped), outDir, objectFqn, "go")
         }
 
-        val mergeStringOutcome =
-            ifOrNull(
-                mergeStringResult.success,
-            ) { runProbe(mergeStringOutDir, "kettle.consumer.vararg.MergeStringProbe") }
+        val mergeStringOutcome = ifOrNull(
+            mergeStringResult.success,
+        ) { runProbe(mergeStringOutDir, "kettle.consumer.vararg.MergeStringProbe") }
         val mergePairOutcome =
             ifOrNull(mergePairResult.success) { runProbe(mergePairOutDir, "kettle.consumer.vararg.MergePairProbe") }
-        val mergeSpreadOutcome =
-            ifOrNull(
-                mergeSpreadResult.success,
-            ) { runProbe(mergeSpreadOutDir, "kettle.consumer.vararg.MergeSpreadProbe") }
+        val mergeSpreadOutcome = ifOrNull(
+            mergeSpreadResult.success,
+        ) { runProbe(mergeSpreadOutDir, "kettle.consumer.vararg.MergeSpreadProbe") }
 
         // (e) the call-site shape: each probe reaches its OWN disambiguated facade name, never EchoKt.
         val mergeStringRefs = if (mergeStringResult.success) {
@@ -362,11 +359,11 @@ class VarargFixtureTest {
         val mergeStringRefsToEchoKt = mergeStringRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
         val mergePairRefsToEchoKt = mergePairRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
         val mergeStringRefsToFacade = mergeStringRefs.filter {
-            it.ownerInternalName == facadeInternalName && it.name == "merge\$vararg\$String" &&
+            it.ownerInternalName == facadeInternalName && it.name == $$"merge$vararg$String" &&
                 it.descriptor == "(Lscala/collection/immutable/Seq;)I"
         }
         val mergePairRefsToFacade = mergePairRefs.filter {
-            it.ownerInternalName == facadeInternalName && it.name == "merge\$vararg\$Pair" &&
+            it.ownerInternalName == facadeInternalName && it.name == $$"merge$vararg$Pair" &&
                 it.descriptor == "(Lscala/collection/immutable/Seq;)I"
         }
 
@@ -387,8 +384,8 @@ class VarargFixtureTest {
                 appendLine()
                 appendLine("facade internal name: $facadeInternalName")
                 appendLine("facade declared methods: ${facts.methodSignatures}")
-                appendLine("merge\$vararg\$String member: $mergeStringMember")
-                appendLine("merge\$vararg\$Pair member: $mergePairMember")
+                appendLine($$"merge$vararg$String member: $$mergeStringMember")
+                appendLine($$"merge$vararg$Pair member: $$mergePairMember")
                 appendLine("bare 'merge' members: $bareMergeMembers")
                 appendLine()
                 appendLine("=== MERGE STRING PROBE ===")
@@ -422,10 +419,10 @@ class VarargFixtureTest {
         )
 
         requireNotNull(mergeStringMember) {
-            "expected the facade to declare merge\$vararg\$String; methods were: ${facts.methodSignatures}"
+            $$"expected the facade to declare merge$vararg$String; methods were: $${facts.methodSignatures}"
         }
         requireNotNull(mergePairMember) {
-            "expected the facade to declare merge\$vararg\$Pair; methods were: ${facts.methodSignatures}"
+            $$"expected the facade to declare merge$vararg$Pair; methods were: $${facts.methodSignatures}"
         }
         assertEquals("(Lscala/collection/immutable/Seq;)I", mergeStringMember.descriptor)
         assertEquals("(Lscala/collection/immutable/Seq;)I", mergePairMember.descriptor)
@@ -451,12 +448,12 @@ class VarargFixtureTest {
 
         assertTrue(
             mergeStringRefsToFacade.isNotEmpty(),
-            "expected the MergeString probe's own call site to reach $facadeInternalName.merge\$vararg\$String" +
+            $$"expected the MergeString probe's own call site to reach $$facadeInternalName.merge$vararg$String" +
                 "(Lscala/collection/immutable/Seq;)I -- refs were: $mergeStringRefs",
         )
         assertTrue(
             mergePairRefsToFacade.isNotEmpty(),
-            "expected the MergePair probe's own call site to reach $facadeInternalName.merge\$vararg\$Pair" +
+            $$"expected the MergePair probe's own call site to reach $$facadeInternalName.merge$vararg$Pair" +
                 "(Lscala/collection/immutable/Seq;)I -- refs were: $mergePairRefs",
         )
         assertTrue(
@@ -507,7 +504,7 @@ class VarargFixtureTest {
 
         // Facade shape: the derived module facade declares each with a Seq-shaped parameter and no
         // ACC_VARARGS flag.
-        val (facadeInternalName, facadeBytes) = facadeClassBytes(d.jar)
+        val [facadeInternalName, facadeBytes] = facadeClassBytes(d.jar)
         val facts = ClassFileFacts.read(facadeBytes)
         val sortedOfMember = facts.methods.singleOrNull { it.name == "sortedOf" }
         val maxOfAllMember = facts.methods.singleOrNull { it.name == "maxOfAll" }

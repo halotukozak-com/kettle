@@ -365,8 +365,7 @@ object RuntimeBackingPass {
         }
         val moduleClassFile = rootDir.resolve("$module.class")
         if (!Files.exists(moduleClassFile)) {
-            skippedReasons +=
-                "kettle: $module.class not found; value-class " +
+            skippedReasons += "kettle: $module.class not found; value-class " +
                 "construction backing skipped"
         } else {
             when (
@@ -472,8 +471,7 @@ object RuntimeBackingPass {
                 // carries kotlinc's PermittedSubclasses listing only the real Kotlin
                 // subclass names, never this facade, so the facade must be added to each,
                 // or the JVM rejects defining the facade with IncompatibleClassChangeError.
-                val supertypes =
-                    listOfNotNull(spec.parentInternalName) + spec.interfaceInternalNames
+                val supertypes = listOfNotNull(spec.parentInternalName) + spec.interfaceInternalNames
                 for (parent in supertypes.distinct()) {
                     val parentClassFile = rootDir.resolve("$parent.class")
                     if (Files.exists(parentClassFile)) {

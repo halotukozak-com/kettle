@@ -6,13 +6,16 @@ package kettle.aliasfix
 // different"), measured against this exact fixture with the pinned kotlinc.
 expect class AtomicRef<V>(initial: V) {
     fun get(): V
+
     fun set(newValue: V)
 }
 
 fun <T> newRef(initial: T): AtomicRef<T> = AtomicRef(initial)
+
 fun <T> readRef(ref: AtomicRef<T>): T = ref.get()
 
 typealias Label = String
+
 fun labelOf(id: Int): Label = "user-$id"
 
 fun names(): ArrayList<String> = arrayListOf("a", "b")

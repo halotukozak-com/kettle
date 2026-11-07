@@ -10,10 +10,7 @@ import dev.kettle.util.urlClassLoaderOf
  * memory, so RuntimeBacking tests that hand-build ASM bytecode load it through this instead of a
  * write-to-tempdir-then-`URLClassLoader` round-trip.
  */
-class InMemoryClassLoader(
-    vararg classes: Pair<String, ByteArray>,
-    parent: ClassLoader,
-) : ClassLoader(parent) {
+class InMemoryClassLoader(vararg classes: Pair<String, ByteArray>, parent: ClassLoader,) : ClassLoader(parent) {
     private val classesByInternalName: Map<String, ByteArray> = classes.toMap()
 
     override fun findClass(name: String): Class<*> {
@@ -24,8 +21,7 @@ class InMemoryClassLoader(
 
 /** A parent classloader resolving the real scala3-library and test classpath jars, for stubs that
  *  reference Scala runtime types (`scala.Product`, etc.). */
-fun scalaRuntimeClasspath(): ClassLoader =
-    urlClassLoaderOf(
-        (listOf(ScalaOracle.scala3LibraryJar) + ScalaOracle.classpathEntries).distinct(),
-        ClassLoader.getPlatformClassLoader(),
-    )
+fun scalaRuntimeClasspath(): ClassLoader = urlClassLoaderOf(
+    (listOf(ScalaOracle.scala3LibraryJar) + ScalaOracle.classpathEntries).distinct(),
+    ClassLoader.getPlatformClassLoader(),
+)

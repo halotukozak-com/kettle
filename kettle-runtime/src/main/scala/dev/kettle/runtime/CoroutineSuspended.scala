@@ -1,7 +1,8 @@
 package dev.kettle.runtime
 
-import java.lang.invoke.{MethodHandles, MethodType}
 import kotlin.coroutines.intrinsics.IntrinsicsKt
+
+import java.lang.invoke.{MethodHandles, MethodType}
 
 // A suspend function returns either its value or this sentinel; the opaque type makes `T | CoroutineSuspended`
 // a real, checkable union instead of `T | Any`.

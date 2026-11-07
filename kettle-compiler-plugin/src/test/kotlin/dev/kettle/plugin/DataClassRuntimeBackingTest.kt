@@ -2,8 +2,6 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.RuntimeContract
-import dev.kettle.plugin.support.classOf
-import dev.kettle.plugin.support.primitiveClassOf
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.urlClassLoaderOf
@@ -58,7 +56,7 @@ class DataClassRuntimeBackingTest {
         assertTrue(root.hasMethod("_1", "()I"), "root facts: $root")
         assertTrue(root.hasMethod("copy", "(II)Lkettle/sample/Point;"), "root facts: $root")
         assertTrue(root.hasMethod("productElement", "(I)Ljava/lang/Object;"), "root facts: $root")
-        assertTrue(root.interfaces.contains("scala/Product"), "root interfaces: ${root.interfaces}")
+        assertTrue("scala/Product" in root.interfaces, "root interfaces: ${root.interfaces}")
     }
 
     @Test
@@ -76,20 +74,20 @@ class DataClassRuntimeBackingTest {
         val pointClass = loader.loadClass("kettle.sample.Point")
 
         val result = moduleClass
-            .getMethod("apply", primitiveClassOf<Int>(), primitiveClassOf<Int>())
+            .getMethod("apply", Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!)
             .invoke(module, 1, 2)
 
         assertEquals(1, pointClass.getMethod("_1").invoke(result))
         assertEquals(2, pointClass.getMethod("_2").invoke(result))
         assertEquals(1, pointClass.getMethod("x").invoke(result))
         assertEquals(2, pointClass.getMethod("productArity").invoke(result))
-        assertEquals(1, pointClass.getMethod("productElement", primitiveClassOf<Int>()).invoke(result, 0))
-        assertEquals("y", pointClass.getMethod("productElementName", primitiveClassOf<Int>()).invoke(result, 1))
+        assertEquals(1, pointClass.getMethod("productElement", Int::class.javaPrimitiveType!!).invoke(result, 0))
+        assertEquals("y", pointClass.getMethod("productElementName", Int::class.javaPrimitiveType!!).invoke(result, 1))
         assertEquals("Point", pointClass.getMethod("productPrefix").invoke(result))
-        assertEquals(true, pointClass.getMethod("canEqual", classOf<Any>()).invoke(result, result))
+        assertEquals(true, pointClass.getMethod("canEqual", Any::class.java).invoke(result, result))
 
         val copy = pointClass
-            .getMethod("copy", primitiveClassOf<Int>(), primitiveClassOf<Int>())
+            .getMethod("copy", Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!)
             .invoke(result, 3, 4)
         assertEquals(3, pointClass.getMethod("_1").invoke(copy))
 

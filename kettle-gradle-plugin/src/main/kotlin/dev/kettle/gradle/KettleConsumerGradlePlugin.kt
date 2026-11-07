@@ -1,3 +1,5 @@
+@file:Suppress("UnstableApiUsage")
+
 package dev.kettle.gradle
 
 import dev.kettle.gradle.consumer.KettleDerivedJarTransform

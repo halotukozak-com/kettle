@@ -78,7 +78,7 @@ object LocalMavenRepoFixture {
         return jarTarget
     }
 
-    private fun writeChecksums(target: Path, digestSource: Path,) {
+    private fun writeChecksums(target: Path, digestSource: Path) {
         Files.writeString(Path.of("$target.sha1"), sha1(digestSource))
         Files.writeString(Path.of("$target.md5"), md5(digestSource))
     }
@@ -88,7 +88,7 @@ object LocalMavenRepoFixture {
      * external toolchain is needed) whose `marker()` returns [marker]. Two calls with different markers
      * give byte-divergent jars at the SAME FQN -- the shadow-vs-original pair this probe resolves between.
      */
-    fun buildMarkerJar(workDir: Path, marker: String,): Path {
+    fun buildMarkerJar(workDir: Path, marker: String): Path {
         val compiler = ToolProvider.getSystemJavaCompiler()
             ?: error("no system Java compiler -- the spike must run on a JDK, not a JRE")
 
@@ -132,7 +132,7 @@ object LocalMavenRepoFixture {
     private fun md5(file: Path): String = digest(file, "MD5")
 
     /** Lowercase hex, NO trailing newline (Maven/coursier convention). */
-    private fun digest(file: Path, algorithm: String,): String {
+    private fun digest(file: Path, algorithm: String): String {
         val bytes = MessageDigest.getInstance(algorithm).digest(Files.readAllBytes(file))
         return bytes.joinToString("") { "%02x".format(it) }
     }

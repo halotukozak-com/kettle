@@ -38,7 +38,7 @@ class SerializationCoreRealLibraryConsumerProofTest {
             ?: error(
                 "kettle.kotlinxSerializationCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
             )
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val libJar: Path = files.singleOrNull {
         it.fileName.toString().startsWith("kotlinx-serialization-core-jvm")
@@ -58,7 +58,9 @@ class SerializationCoreRealLibraryConsumerProofTest {
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
         println(
             buildString {
-                appendLine("[SerializationCoreRealLibraryConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine(
+                    "[SerializationCoreRealLibraryConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}",
+                )
                 appendLine("[SerializationCoreRealLibraryConsumerProofTest] lib jar: $libJar")
                 appendLine("[SerializationCoreRealLibraryConsumerProofTest] siblings: $siblings")
                 appendLine("[SerializationCoreRealLibraryConsumerProofTest] derived jar: ${d.jar}")
@@ -120,5 +122,4 @@ class SerializationCoreRealLibraryConsumerProofTest {
             )
         }
     }
-
 }

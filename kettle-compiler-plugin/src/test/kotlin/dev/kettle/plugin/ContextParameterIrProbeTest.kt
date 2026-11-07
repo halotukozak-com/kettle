@@ -39,7 +39,8 @@ class ContextParameterIrProbeTest {
         extraArgs: List<String> = contextParametersFlagArgs(),
     ): IrModuleFragment {
         var captured: IrModuleFragment? = null
-        val result = KettleCompilation.compile(fileName to source, onIrModule = { captured = it }, extraArgs = extraArgs)
+        val result =
+            KettleCompilation.compile(fileName to source, onIrModule = { captured = it }, extraArgs = extraArgs)
         check(result.success) { "reference compile failed:\n" + result.messages }
         return captured ?: error("onIrModule never fired for fixture $fileName")
     }

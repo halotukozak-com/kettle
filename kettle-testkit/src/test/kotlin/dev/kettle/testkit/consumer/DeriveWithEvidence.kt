@@ -10,7 +10,7 @@ import dev.kettle.testkit.ScalaOracle
  */
 internal fun deriveWithEvidence(
     baseName: String,
-    record: (baseName: String, content: String) -> Unit,
+    record: (baseName: String, content: String) -> Any,
     header: StringBuilder.() -> Unit,
     summary: StringBuilder.(DerivedJarAssembler.DerivedJar) -> Unit = { appendDerivationSummary(it) },
     derive: () -> DerivedJarAssembler.DerivedJar,

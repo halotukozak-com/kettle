@@ -154,8 +154,8 @@ class ExtensionAmbiguityAcceptanceTest {
     ) {
         val out = packageLevelFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue(out.files.contains("kettle/sample/BoxExt.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/sample/MoneyExt.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/BoxExt.tasty" in out.files, "files were: " + out.files)
+        assertTrue("kettle/sample/MoneyExt.tasty" in out.files, "files were: " + out.files)
     }
 
     /**
@@ -211,7 +211,7 @@ class ExtensionAmbiguityAcceptanceTest {
             "scalac rejected importing two same-named extensions from different files:\n" + ok.output,
         )
         assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
-        assertFalse(ok.output.contains("Ambiguous"), "expected no ambiguity, got:\n" + ok.output)
+        assertFalse("Ambiguous" in ok.output, "expected no ambiguity, got:\n" + ok.output)
     }
 
     @Test
@@ -237,7 +237,7 @@ class ExtensionAmbiguityAcceptanceTest {
             ok.success,
             "scalac rejected wildcard-importing two same-named extensions from different objects:\n" + ok.output,
         )
-        assertFalse(ok.output.contains("Ambiguous"), "expected no ambiguity, got:\n" + ok.output)
+        assertFalse("Ambiguous" in ok.output, "expected no ambiguity, got:\n" + ok.output)
     }
 
     @Test

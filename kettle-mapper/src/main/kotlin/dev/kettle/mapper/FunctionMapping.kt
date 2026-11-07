@@ -109,7 +109,10 @@ internal fun KFunctionDecl.toScala3(
 
 /** Refuses the function shapes Kettle cannot represent at all, and returns its mapped type parameters. */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
-private fun KFunctionDecl.refuseUnsupportedShapes(fullName: NonEmptyString, ownerIsValueClass: Boolean): List<Scala3TypeParam> {
+private fun KFunctionDecl.refuseUnsupportedShapes(
+    fullName: NonEmptyString,
+    ownerIsValueClass: Boolean,
+): List<Scala3TypeParam> {
     // A reified function is refused, never mapped as an ordinary generic method: a `reified` type parameter
     // is achieved ENTIRELY by kotlinc inlining the function's SOURCE at every call site; its own
     // separately-compiled fallback method (kept for Java interop) carries no runtime type info a Scala
@@ -286,12 +289,11 @@ private fun KFunctionDecl.erasePrimarySignature(fullName: NonEmptyString): Erase
 
         // Abstract member, direct Result param: no DirectBoxBridge to hide behind, so pickle
         // the real raw-erased Object type directly instead of Result[T].
-        val mapped =
-            erased ?: if (isAbstract && vp.type.isDirectResult()) {
-                Scala3TypeRef.OBJECT
-            } else {
-                vp.type.toScala3()
-            }
+        val mapped = erased ?: if (isAbstract && vp.type.isDirectResult()) {
+            Scala3TypeRef.OBJECT
+        } else {
+            vp.type.toScala3()
+        }
         if (vp.isVararg && mapped.isScalaArray && mapped.typeArguments.singleOrNull()?.let {
                 it.packageName == NES("scala") && it.simpleName in KotlinToScala3Mapper.SCALA_PRIMITIVE_NAMES
             } ?: false

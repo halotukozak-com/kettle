@@ -95,8 +95,7 @@ class CompanionFactoryAcceptanceTest {
             import kettle.sample.Point
 
             object FactoryCall:
-              def run: String =
-                val p = Point(3, 4)
+              def run: String =     val p = Point(3, 4)
                 p.x.toString + "," + p.y.toString
             """.trimIndent(),
         )
@@ -136,8 +135,7 @@ class CompanionFactoryAcceptanceTest {
                     import kettle.sample2.Point3
 
                     object PlainFactory:
-                      def run: String =
-                        val p = Point3.create(5, 6)
+                      def run: String =             val p = Point3.create(5, 6)
                         p.x.toString + "," + p.y.toString
                     """.trimIndent(),
             ),

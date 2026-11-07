@@ -19,7 +19,6 @@ import dev.kettle.emitter.classfile.render
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
-import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -60,11 +59,22 @@ class DefaultForwarderRuntimeBackingTest {
             insns += "LDC $value"
         }
 
-        override fun visitFieldInsn(opcode: Opcode, owner: NonEmptyString, name: NonEmptyString, descriptor: NonEmptyString) {
+        override fun visitFieldInsn(
+            opcode: Opcode,
+            owner: NonEmptyString,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+        ) {
             insns += "GETFIELD-LIKE $owner.$name"
         }
 
-        override fun visitMethodInsn(opcode: Opcode, owner: NonEmptyString, name: NonEmptyString, descriptor: NonEmptyString, isInterface: Boolean) {
+        override fun visitMethodInsn(
+            opcode: Opcode,
+            owner: NonEmptyString,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+            isInterface: Boolean,
+        ) {
             insns += "INVOKESTATIC $owner.$name$descriptor"
         }
     }
@@ -286,7 +296,11 @@ class DefaultForwarderRuntimeBackingTest {
         val barAccess = if (isInterface) AccessFlag.PUBLIC or AccessFlag.ABSTRACT else AccessFlag.PUBLIC
         visitMethod(barAccess, NES("bar"), NES("(I)Ljava/lang/String;"))?.visitEnd()
         with(
-            visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES("bar\$default"), NES("(L$internalName;IILjava/lang/Object;)Ljava/lang/String;"))!!,
+            visitMethod(
+                AccessFlag.PUBLIC or AccessFlag.STATIC,
+                NES("bar\$default"),
+                NES("(L$internalName;IILjava/lang/Object;)Ljava/lang/String;"),
+            )!!,
         ) {
             visitCode()
             visitInsn(Opcode.ACONST_NULL)
@@ -308,11 +322,23 @@ class DefaultForwarderRuntimeBackingTest {
         var found: Boolean? = null
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
-                override fun visitMethod(access: AccessFlag, name: NonEmptyString, descriptor: NonEmptyString, signature: String?, exceptions: List<NonEmptyString>): MethodVisitor? = if (name.toString() != inMethod || descriptor.toString() != inDescriptor) {
+                override fun visitMethod(
+                    access: AccessFlag,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
+                    signature: String?,
+                    exceptions: List<NonEmptyString>,
+                ): MethodVisitor? = if (name.toString() != inMethod || descriptor.toString() != inDescriptor) {
                     null
                 } else {
                     object : MethodVisitor(APIVersion.ASM9) {
-                        override fun visitMethodInsn(opcode: Opcode, owner: NonEmptyString, insnName: NonEmptyString, insnDescriptor: NonEmptyString, isInterface: Boolean) {
+                        override fun visitMethodInsn(
+                            opcode: Opcode,
+                            owner: NonEmptyString,
+                            insnName: NonEmptyString,
+                            insnDescriptor: NonEmptyString,
+                            isInterface: Boolean,
+                        ) {
                             if (opcode == Opcode.INVOKESTATIC && insnName.toString() == targetName) {
                                 found = isInterface
                             }
@@ -346,8 +372,9 @@ class DefaultForwarderRuntimeBackingTest {
     fun `a DEFAULT_FORWARD spec applied to an interface root emits a non-abstract method whose INVOKESTATIC is interface-flagged`() {
         val root = NES("kettle/sample/Svc")
         val spec = defaultForwarderSpec(root.toString())
-        val result = DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = true, internalName = root.toString()))
-        val backed = result.asInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
+        val result =
+            DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = true, internalName = root.toString()))
+        val backed = result as? BackingResult.Backed<RootBytesWithSkips>
             ?: error("expected Backed, got $result")
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
@@ -363,8 +390,9 @@ class DefaultForwarderRuntimeBackingTest {
     fun `the same DEFAULT_FORWARD spec applied to a CLASS root still emits itf = false -- regression guard`() {
         val root = NES("kettle/sample/Box")
         val spec = defaultForwarderSpec(root.toString())
-        val result = DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = false, internalName = root.toString()))
-        val backed = result.asInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
+        val result =
+            DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = false, internalName = root.toString()))
+        val backed = result as? BackingResult.Backed<RootBytesWithSkips>
             ?: error("expected Backed, got $result")
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
@@ -380,11 +408,23 @@ class DefaultForwarderRuntimeBackingTest {
         var found: Pair<String, String>? = null
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
-                override fun visitMethod(access: AccessFlag, name: NonEmptyString, descriptor: NonEmptyString, signature: String?, exceptions: List<NonEmptyString>): MethodVisitor? = if (name.toString() != inMethod || descriptor.toString() != inDescriptor) {
+                override fun visitMethod(
+                    access: AccessFlag,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
+                    signature: String?,
+                    exceptions: List<NonEmptyString>,
+                ): MethodVisitor? = if (name.toString() != inMethod || descriptor.toString() != inDescriptor) {
                     null
                 } else {
                     object : MethodVisitor(APIVersion.ASM9) {
-                        override fun visitMethodInsn(opcode: Opcode, owner: NonEmptyString, insnName: NonEmptyString, insnDescriptor: NonEmptyString, isInterface: Boolean) {
+                        override fun visitMethodInsn(
+                            opcode: Opcode,
+                            owner: NonEmptyString,
+                            insnName: NonEmptyString,
+                            insnDescriptor: NonEmptyString,
+                            isInterface: Boolean,
+                        ) {
                             if (opcode == Opcode.INVOKESTATIC) {
                                 found = owner.toString() to insnName.toString()
                             }
@@ -403,7 +443,12 @@ class DefaultForwarderRuntimeBackingTest {
         methodName: String,
         descriptor: String,
     ): ByteArray = with(ClassWriter(0)) {
-        visit(ClassFileVersion.V1_8, AccessFlag.PUBLIC or AccessFlag.SUPER, NES(internalName), superName = NES("java/lang/Object"))
+        visit(
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC or AccessFlag.SUPER,
+            NES(internalName),
+            superName = NES("java/lang/Object"),
+        )
         with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
@@ -452,7 +497,7 @@ class DefaultForwarderRuntimeBackingTest {
             "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
         )
         val result = DefaultForwarderRuntimeBacking.apply(spec, rootBytes)
-        val backed = result.asInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
+        val backed = result as? BackingResult.Backed<RootBytesWithSkips>
             ?: error("expected Backed, got $result")
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)

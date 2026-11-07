@@ -3,7 +3,6 @@ package dev.kettle.gradle
 import dev.kettle.gradle.support.KettleKmpSampleProject
 import dev.kettle.gradle.support.KettleKmpSampleProject.NonJvmTarget
 import dev.kettle.gradle.support.KmpGroundTruthSupport
-import dev.kettle.gradle.support.KmpGroundTruthSupport.attributionTaskPaths
 import dev.kettle.gradle.support.KmpGroundTruthSupport.compileKotlinTaskPaths
 import dev.kettle.gradle.support.KmpGroundTruthSupport.compilerArgs
 import dev.kettle.gradle.support.KmpGroundTruthSupport.multiplatformFlags
@@ -139,9 +138,11 @@ class KettleKmpGroundTruthDualTargetTest {
             val looksLikeNodeDownload = "kotlinNpmInstall" in output || "yarn" in output || "NodeJs" in output
             if (!looksLikeNodeDownload) throw failure
             val fallbackArgs = [
-                "compileKotlinJvm", "compileKotlinJs", "jvmJar", JVM_ATTRIBUTION_TASK.removePrefix(
+                "compileKotlinJvm", "compileKotlinJs", "jvmJar",
+                JVM_ATTRIBUTION_TASK.removePrefix(
                     ":",
-                ), "--stacktrace", LOG_ARG,
+                ),
+                "--stacktrace", LOG_ARG,
             ]
             jsInvocation = fallbackArgs.joinToString(" ")
             return runner(dir, *fallbackArgs.toTypedArray()).build().also { jsResult = it }
@@ -423,47 +424,55 @@ class KettleKmpGroundTruthDualTargetTest {
         println("DUAL-$label-INVOCATION: $invocation")
         println("DUAL-$label-COMPILE-TASKS: ${compileTasksWithOutcome.sorted().joinToString(",")}")
         println(
-            "DUAL-$label-KETTLE-ATTACHED-COMPILES: ${if (kettleAttached.isEmpty()) {
-                "none"
-            } else {
-                kettleAttached
-                    .sorted()
-                    .joinToString(
-                        ",",
-                    )
-            }}",
+            "DUAL-$label-KETTLE-ATTACHED-COMPILES: ${
+                if (kettleAttached.isEmpty()) {
+                    "none"
+                } else {
+                    kettleAttached
+                        .sorted()
+                        .joinToString(
+                            ",",
+                        )
+                }
+            }",
         )
         println(
-            "DUAL-$label-COMMONMAIN-COMPILES: ${if (commonMainCompiles.isEmpty()) {
-                "none"
-            } else {
-                commonMainCompiles
-                    .sorted()
-                    .joinToString(
-                        ",",
-                    )
-            }}",
+            "DUAL-$label-COMMONMAIN-COMPILES: ${
+                if (commonMainCompiles.isEmpty()) {
+                    "none"
+                } else {
+                    commonMainCompiles
+                        .sorted()
+                        .joinToString(
+                            ",",
+                        )
+                }
+            }",
         )
         println("DUAL-$label-COMMONMAIN-COMPILE-COUNT: ${commonMainCompiles.size}")
         println(
-            "DUAL-$label-ARGS-NOT-LOGGED: ${if (argsNotLogged.isEmpty()) {
-                "none"
-            } else {
-                argsNotLogged
-                    .sorted()
-                    .joinToString(
-                        ",",
-                    )
-            }}",
+            "DUAL-$label-ARGS-NOT-LOGGED: ${
+                if (argsNotLogged.isEmpty()) {
+                    "none"
+                } else {
+                    argsNotLogged
+                        .sorted()
+                        .joinToString(
+                            ",",
+                        )
+                }
+            }",
         )
         println("DUAL-$label-ATTRIBUTION-TASKS-REGISTERED: ${registered.joinToString(",")}")
         println("DUAL-$label-NONJVM-COMPILE-OUTCOME: $nonJvmOutcome")
         println("DUAL-$label-TASTY-OUTSIDE-JVM-DIR: $outsideCount")
         println("DUAL-$label-JVM-TASTY-SET-EQUALS-SINGLE-TARGET: $tastySetEquals")
         println(
-            "DUAL-$label-JVM-STRUCTURE-EQUALS-SINGLE-TARGET: ${structuralResults.count {
-                it
-            }}/${structuralResults.size}",
+            "DUAL-$label-JVM-STRUCTURE-EQUALS-SINGLE-TARGET: ${
+                structuralResults.count {
+                    it
+                }
+            }/${structuralResults.size}",
         )
         println(
             "DUAL-$label-JVM-ARGS-MULTIPLATFORM-FLAGS: " +

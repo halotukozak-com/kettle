@@ -25,20 +25,18 @@ private val SIGNAL_REF = KTypeRef(PKG, NES("Signal"))
 class JvmAbiFactMappingTest {
     @Test
     fun `a JvmField-hoisted property keeps its null getter and its real field name through mapProperty`() {
-        val ready =
-            KPropertyDecl(
-                name = NES("READY"),
-                type = SIGNAL_REF,
-                jvmGetterName = null,
-                jvmFieldName = NES("READY"),
-            )
-        val holder =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Signal"),
-                shape = KPlainClass(),
-                properties = [ready],
-            )
+        val ready = KPropertyDecl(
+            name = NES("READY"),
+            type = SIGNAL_REF,
+            jvmGetterName = null,
+            jvmFieldName = NES("READY"),
+        )
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Signal"),
+            shape = KPlainClass(),
+            properties = [ready],
+        )
         val file = KFileDecl(PKG, NES("Signal.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
@@ -54,20 +52,18 @@ class JvmAbiFactMappingTest {
 
     @Test
     fun `an ordinary property carries both its real getter and its real field name through mapProperty`() {
-        val plain =
-            KPropertyDecl(
-                name = NES("plain"),
-                type = SIGNAL_REF,
-                jvmGetterName = NES("getPlain"),
-                jvmFieldName = NES("plain"),
-            )
-        val holder =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Signal"),
-                shape = KPlainClass(),
-                properties = [plain],
-            )
+        val plain = KPropertyDecl(
+            name = NES("plain"),
+            type = SIGNAL_REF,
+            jvmGetterName = NES("getPlain"),
+            jvmFieldName = NES("plain"),
+        )
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Signal"),
+            shape = KPlainClass(),
+            properties = [plain],
+        )
         val file = KFileDecl(PKG, NES("Signal.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
@@ -89,13 +85,12 @@ class JvmAbiFactMappingTest {
             isOperator = true,
             jvmMethodName = NES("create"),
         )
-        val holder =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Envelope"),
-                shape = KPlainClass(),
-                functions = [invoke],
-            )
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Envelope"),
+            shape = KPlainClass(),
+            functions = [invoke],
+        )
         val file = KFileDecl(PKG, NES("Envelope.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 

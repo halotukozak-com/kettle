@@ -46,7 +46,7 @@ class AppliedParentAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "StringBox.kt" to FIXTURE.trimIndent())
-        val located = out.kettleWarnings.filter { it.contains("StringBox") }
+        val located = out.kettleWarnings.filter { "StringBox" in it }
         assertTrue(
             located.isEmpty(),
             "expected no located diagnostic for StringBox; warnings: ${out.kettleWarnings}",
@@ -73,7 +73,7 @@ class AppliedParentAcceptanceTest {
                 "compiles on the IR-plugin path.\n\n${compiled.output}",
         )
         assertFalse(
-            compiled.output.contains("scala.MatchError: 162"),
+            "scala.MatchError: 162" in compiled.output,
             "the APPLIEDtpt/162 crash must stay ABSENT on the IR-plugin path.\n\n${compiled.output}",
         )
 

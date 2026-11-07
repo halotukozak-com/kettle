@@ -41,14 +41,13 @@ class TypeAliasMappingTest {
 
     @Test
     fun `a monomorphic alias becomes a Scala3TypeAlias in the package module`() {
-        val result =
-            mapAlias(
-                KTypeAliasDecl(
-                    NES("Name"),
-                    KTypeRef(NES("kettle.sample"), NES("Box")),
-                    location = loc,
-                ),
-            )
+        val result = mapAlias(
+            KTypeAliasDecl(
+                NES("Name"),
+                KTypeRef(NES("kettle.sample"), NES("Box")),
+                location = loc,
+            ),
+        )
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
         val objectDef = result.units
             .single()
@@ -62,14 +61,13 @@ class TypeAliasMappingTest {
 
     @Test
     fun `a file with only a typealias still produces its package unit`() {
-        val result =
-            mapAlias(
-                KTypeAliasDecl(
-                    NES("Only"),
-                    KTypeRef(NES("kettle.sample"), NES("Box")),
-                    location = loc,
-                ),
-            )
+        val result = mapAlias(
+            KTypeAliasDecl(
+                NES("Only"),
+                KTypeRef(NES("kettle.sample"), NES("Box")),
+                location = loc,
+            ),
+        )
         assertEquals(1, result.units.size)
         val objectDef = result.units
             .single()

@@ -203,7 +203,7 @@ class KotlinxDatetimeConsumerProofTest {
             ?: error(
                 "kettle.kotlinxDatetimeJvm.files is not set -- the test task must inject the resolved file list",
             )
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val datetimeJar: Path =
         datetimeFiles.singleOrNull { it.fileName.toString().startsWith("kotlinx-datetime-jvm") }
@@ -246,7 +246,7 @@ class KotlinxDatetimeConsumerProofTest {
             (
                 joined.contains("enclosing class", ignoreCase = true) &&
                     joined.contains("type parameter", ignoreCase = true)
-            )
+                )
         return buildString {
             appendLine(
                 "MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family) -> " +
@@ -276,15 +276,15 @@ class KotlinxDatetimeConsumerProofTest {
             appendLine("jar: $datetimeJar")
             appendLine()
             appendLine("## k=4 FACADES (${facades.size})")
-            for (f in facades) {
-                val d = f.decoded as KotlinClassMetadata.MultiFileClassFacade
-                appendLine("${f.internalName} | parts=${d.partClassNames} | partCount=${d.partClassNames.size}")
+            for ((val internalName, val decoded) in facades) {
+                val d = decoded as KotlinClassMetadata.MultiFileClassFacade
+                appendLine("$internalName | parts=${d.partClassNames} | partCount=${d.partClassNames.size}")
             }
             appendLine()
             appendLine("## FACADE -> PARTS (with each part's SourceFile)")
-            for ((facadeName, groupParts) in partsByFacade) {
+            for ([facadeName, groupParts] in partsByFacade) {
                 appendLine("$facadeName:")
-                for (p in groupParts) appendLine("  ${p.internalName} | SourceFile=${p.sourceFile}")
+                for ((internalName, sourceFile) in groupParts) appendLine("  $internalName | SourceFile=$sourceFile")
             }
             appendLine()
             appendLine(standingPreExistingMarkers())
@@ -395,17 +395,17 @@ class KotlinxDatetimeConsumerProofTest {
         println(content)
 
         val jvmZeroArgCopy = utcOffsetEntries.filter {
-            it.contains("UtcOffsetJvm\$package.UtcOffset:") && it.contains("same erased JVM signature UtcOffset()")
+            it.contains($$"UtcOffsetJvm$package.UtcOffset:") && it.contains("same erased JVM signature UtcOffset()")
         }
         assertEquals(
             1,
             jvmZeroArgCopy.size,
-            "expected exactly one skip/unsupported entry for the synthesized UtcOffsetJvm\$package.UtcOffset() " +
+            $$"expected exactly one skip/unsupported entry for the synthesized UtcOffsetJvm$package.UtcOffset() " +
                 "zero-arg copy\n\n$content",
         )
         assertTrue(
-            utcOffsetEntries.none { it.contains("kotlinx.datetime.UtcOffset\$package.UtcOffset:") },
-            "the host UtcOffset\$package's declared UtcOffset() and its 1/2/3-arg overloads must never be " +
+            utcOffsetEntries.none { it.contains($$"kotlinx.datetime.UtcOffset$package.UtcOffset:") },
+            $$"the host UtcOffset$package's declared UtcOffset() and its 1/2/3-arg overloads must never be " +
                 "skipped\n\n$content",
         )
     }
@@ -864,9 +864,9 @@ class KotlinxDatetimeConsumerProofTest {
                         "${rootCause?.message}\n\n$content",
                 )
                 assertTrue(
-                    rootCause?.message?.contains("plus\$minusLRDsOJo") == true,
+                    rootCause?.message?.contains($$"plus$minusLRDsOJo") == true,
                     "expected the measured mangled-name NoSuchMethodError message fragment " +
-                        "(scalac re-encodes the backtick-quoted hyphen to \$minus at codegen time, producing a " +
+                        $$"(scalac re-encodes the backtick-quoted hyphen to $minus at codegen time, producing a " +
                         "call to a DIFFERENT JVM method name than the real one it type-checked against), " +
                         "got: ${rootCause?.message}\n\n$content",
                 )

@@ -160,7 +160,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
         fun fixture(
             tmp: Path,
-            @Language("kotlin") source: String = FIXTURE_SOURCE
+            @Language("kotlin") source: String = FIXTURE_SOURCE,
         ): KettleEmittedOutput = KettleEmittedClasspath.from(tmp, "SuspendMembers.kt" to source.trimIndent())
 
         fun compileConsumer(
@@ -182,7 +182,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
         fun run(
             tmp: Path,
             name: String,
-            @Language("Scala") source: String
+            @Language("Scala") source: String,
         ): Any? {
             val out = fixture(tmp)
             assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
@@ -207,46 +207,47 @@ class SuspendClassMemberRuntimeRoundTripTest {
         }
 
         /** Every `.class` file under [classesDir], keyed by internal name. */
-        fun compiledClasses(classesDir: Path): Map<String, SuspendClassMemberClassShape> = Files.walk(classesDir).use { paths ->
-            paths
-                .filter { it.toString().endsWith(".class") }
-                .toList()
-                .associate { classFile ->
-                    var internalName = ""
-                    var superName: String? = null
-                    var interfaces: List<String> = []
-                    val methods = mutableMapOf<String, Int>()
-                    ClassReader(Files.readAllBytes(classFile)).accept(
-                        object : ClassVisitor(Opcodes.ASM9) {
-                            override fun visit(
-                                version: Int,
-                                access: Int,
-                                name: String,
-                                signature: String?,
-                                superNm: String?,
-                                ifaces: Array<out String>?,
-                            ) {
-                                internalName = name
-                                superName = superNm
-                                interfaces = ifaces?.toList().orEmpty()
-                            }
+        fun compiledClasses(classesDir: Path): Map<String, SuspendClassMemberClassShape> =
+            Files.walk(classesDir).use { paths ->
+                paths
+                    .filter { it.toString().endsWith(".class") }
+                    .toList()
+                    .associate { classFile ->
+                        var internalName = ""
+                        var superName: String? = null
+                        var interfaces: List<String> = []
+                        val methods = mutableMapOf<String, Int>()
+                        ClassReader(Files.readAllBytes(classFile)).accept(
+                            object : ClassVisitor(Opcodes.ASM9) {
+                                override fun visit(
+                                    version: Int,
+                                    access: Int,
+                                    name: String,
+                                    signature: String?,
+                                    superNm: String?,
+                                    ifaces: Array<out String>?,
+                                ) {
+                                    internalName = name
+                                    superName = superNm
+                                    interfaces = ifaces?.toList().orEmpty()
+                                }
 
-                            override fun visitMethod(
-                                access: Int,
-                                name: String,
-                                descriptor: String,
-                                signature: String?,
-                                exceptions: Array<out String>?,
-                            ): MethodVisitor? {
-                                methods["$name $descriptor"] = access
-                                return null
-                            }
-                        },
-                        ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-                    )
-                    internalName to SuspendClassMemberClassShape(superName, interfaces, methods)
-                }
-        }
+                                override fun visitMethod(
+                                    access: Int,
+                                    name: String,
+                                    descriptor: String,
+                                    signature: String?,
+                                    exceptions: Array<out String>?,
+                                ): MethodVisitor? {
+                                    methods["$name $descriptor"] = access
+                                    return null
+                                }
+                            },
+                            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+                        )
+                        internalName to SuspendClassMemberClassShape(superName, interfaces, methods)
+                    }
+            }
 
         private val OPCODE_NAMES = mapOf(
             Opcodes.INVOKEVIRTUAL to "INVOKEVIRTUAL",
@@ -298,7 +299,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
         fun resolves(
             classes: Map<String, SuspendClassMemberClassShape>,
             owner: String,
-            nameDesc: String
+            nameDesc: String,
         ): Boolean {
             val shape = classes[owner] ?: return false
             if (shape.methods.containsKey(nameDesc)) return true
@@ -369,7 +370,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 ?.filter { (nameDesc, _) -> fixtureMemberNames.any { nameDesc.startsWith("$it ") } }
                 ?.forEach { (nameDesc, access) -> println("  $nameDesc flags=${renderFlags(access)}") }
         }
-        val defaultImplsClasses = classes.keys.filter { it.contains("DefaultImpls") }
+        val defaultImplsClasses = classes.keys.filter { "DefaultImpls" in it }
         println("DefaultImpls classes: $defaultImplsClasses")
 
         fun access(className: String, nameDesc: String): Int? = classes[className]?.methods?.get(nameDesc)
@@ -453,8 +454,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.Future
 
             object CallSites:
-              def run: String =
-                val gate = new Gate()
+              def run: String =     val gate = new Gate()
                 val c = new Counter(40)
                 Future.fromSuspend(c.answer())
                 Future.fromSuspend(c.plus(2))
@@ -501,14 +501,14 @@ class SuspendClassMemberRuntimeRoundTripTest {
             }
         }
 
-        val daoCountSite = sites.singleOrNull { it.contains(" kettle/sample/UserDao.count ") }
+        val daoCountSite = sites.singleOrNull { " kettle/sample/UserDao.count " in it }
         assertTrue(daoCountSite != null, "expected a dao.count() call site; sites were: $sites")
         assertTrue(
             daoCountSite!!.startsWith("INVOKEINTERFACE"),
             "expected dao.count() to be INVOKEINTERFACE on UserDao; was: $daoCountSite",
         )
 
-        val repoLoadSite = sites.singleOrNull { it.contains(" kettle/sample/Repo.load ") }
+        val repoLoadSite = sites.singleOrNull { " kettle/sample/Repo.load " in it }
         assertTrue(repoLoadSite != null, "expected an r.load(\"k\") call site; sites were: $sites")
         assertTrue(
             repoLoadSite!!.startsWith("INVOKEVIRTUAL"),
@@ -518,7 +518,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC1 did-not-suspend -- arity-0 primitive-returning class member returns 42`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -533,8 +533,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object CounterAnswer:
-              def run: String =
-                val f = Future.fromSuspend(new Counter(40).answer())
+              def run: String =     val f = Future.fromSuspend(new Counter(40).answer())
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -544,7 +543,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC1 did-not-suspend -- class member reading constructor state with a param`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -559,8 +558,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object CounterPlus:
-              def run: String =
-                val f = Future.fromSuspend(new Counter(40).plus(2))
+              def run: String =     val f = Future.fromSuspend(new Counter(40).plus(2))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -570,7 +568,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC1 did-not-suspend -- reference-returning class member`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -585,8 +583,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object CounterLabel:
-              def run: String =
-                val f = Future.fromSuspend(new Counter(40).label("n="))
+              def run: String =     val f = Future.fromSuspend(new Counter(40).label("n="))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -596,7 +593,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC1 did-suspend-and-resumed -- class member suspends and resumes on another thread`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -611,8 +608,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object CounterLater:
-              def run: String =
-                val gate = new Gate()
+              def run: String =     val gate = new Gate()
                 val f = Future.fromSuspend(new Counter(40).answerLater(gate))
                 val completedOnReturn = f.isCompleted
                 gate.open()
@@ -624,7 +620,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC2 did-not-suspend -- abstract interface member through the interface type`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -639,8 +635,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object DaoCount:
-              def run: String =
-                val dao: UserDao = new InMemoryUserDao()
+              def run: String =     val dao: UserDao = new InMemoryUserDao()
                 val f = Future.fromSuspend(dao.count())
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
@@ -651,7 +646,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC2 did-not-suspend -- abstract interface member with a param`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -666,8 +661,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object DaoFind:
-              def run: String =
-                val f = Future.fromSuspend((new InMemoryUserDao(): UserDao).findName(7))
+              def run: String =     val f = Future.fromSuspend((new InMemoryUserDao(): UserDao).findName(7))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -677,7 +671,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC2 did-not-suspend -- Unit-returning abstract interface member`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -692,8 +686,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object DaoDeleteAll:
-              def run: String =
-                val f = Future.fromSuspend((new InMemoryUserDao(): UserDao).deleteAll())
+              def run: String =     val f = Future.fromSuspend((new InMemoryUserDao(): UserDao).deleteAll())
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -703,7 +696,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC2 did-not-suspend -- generic interface member through Store of String`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -718,8 +711,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object StoreGet:
-              def run: String =
-                val store: Store[String] = new StringStore()
+              def run: String =     val store: Store[String] = new StringStore()
                 val f = Future.fromSuspend(store.get(5))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
@@ -730,7 +722,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC2 did-suspend-and-resumed -- abstract interface member whose implementation suspends`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -745,8 +737,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object DaoSlow:
-              def run: String =
-                val gate = new Gate()
+              def run: String =     val gate = new Gate()
                 val dao: UserDao = new SlowUserDao(gate)
                 val f = Future.fromSuspend(dao.findName(7))
                 val completedOnReturn = f.isCompleted
@@ -759,7 +750,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `runtime backing verified every class and interface suspend member in the fixture`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
         assertTrue(
@@ -795,12 +786,12 @@ class SuspendClassMemberRuntimeRoundTripTest {
         ]
         expectedKeys.forEach { key ->
             assertTrue(
-                verified.contains(key),
+                key in verified,
                 "expected verified list to contain '$key'; full verified list was: $verified",
             )
         }
         assertTrue(
-            verified.none { it.contains("DefaultGreeting") },
+            verified.none { "DefaultGreeting" in it },
             "expected no verified entry naming DefaultGreeting (it declares no suspend member of its own); " +
                 "full verified list was: $verified",
         )
@@ -823,8 +814,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object GreetDirect:
-              def run: String =
-                val f = Future.fromSuspend(new DefaultGreeting().greet("bob"))
+              def run: String =     val f = Future.fromSuspend(new DefaultGreeting().greet("bob"))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -834,7 +824,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC3 did-not-suspend -- default method called through the interface type`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -849,8 +839,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object GreetViaInterface:
-              def run: String =
-                val g: Greeting = new DefaultGreeting()
+              def run: String =     val g: Greeting = new DefaultGreeting()
                 val f = Future.fromSuspend(g.greet("bob"))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
@@ -876,8 +865,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object GreetOverride:
-              def run: String =
-                val g: Greeting = new LoudGreeting()
+              def run: String =     val g: Greeting = new LoudGreeting()
                 val f = Future.fromSuspend(g.greet("bob"))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
@@ -888,7 +876,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC3 did-suspend-and-resumed -- default method that suspends`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -903,8 +891,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object GreetLater:
-              def run: String =
-                val gate = new Gate()
+              def run: String =     val gate = new Gate()
                 val g: Greeting = new DefaultGreeting()
                 val f = Future.fromSuspend(g.greetLater(gate, "bob"))
                 val completedOnReturn = f.isCompleted
@@ -917,7 +904,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC3 control -- non-suspend default method on the same interface`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -951,8 +938,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object RepoOverride:
-              def run: String =
-                val r: Repo = new CachedRepo()
+              def run: String =     val r: Repo = new CachedRepo()
                 val f = Future.fromSuspend(r.load("k"))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
@@ -963,7 +949,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC4 did-not-suspend -- the base implementation still runs on a real base instance`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -978,8 +964,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object RepoBase:
-              def run: String =
-                val r: Repo = new Repo()
+              def run: String =     val r: Repo = new Repo()
                 val f = Future.fromSuspend(r.load("k"))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
@@ -990,7 +975,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC4 did-suspend-and-resumed -- a suspending override dispatched through the base type`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -1005,8 +990,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object RepoLater:
-              def run: String =
-                val gate = new Gate()
+              def run: String =     val gate = new Gate()
                 val r: Repo = new CachedRepo()
                 val f = Future.fromSuspend(r.loadLater(gate, "k"))
                 val completedOnReturn = f.isCompleted
@@ -1019,7 +1003,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
     @Test
     fun `SC4 control -- non-suspend open override dispatch through the base type`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val result = run(
             tmp,
@@ -1051,24 +1035,24 @@ class SuspendClassMemberRuntimeRoundTripTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp, VALUE_CLASS_MEMBER_FIXTURE_SOURCE)
-        val warning = out.kettleWarnings.singleOrNull { it.contains("lengthPlusOneSuspend") }
+        val warning = out.kettleWarnings.singleOrNull { "lengthPlusOneSuspend" in it }
         assertTrue(
             warning != null,
             "expected a Kettle warning naming lengthPlusOneSuspend (SUSPEND_VALUE_CLASS_COMPOUNDING); got: ${out.kettleWarnings}",
         )
         assertTrue(
-            warning!!.contains("SUSPEND-02"),
+            "SUSPEND-02" in warning!!,
             "expected the warning to be tracked as SUSPEND-02; got: $warning",
         )
         assertTrue(
             out.attribution.runtimeBacking.skipped
-                .none { it.contains("lengthPlusOneSuspend") },
+                .none { "lengthPlusOneSuspend" in it },
             "expected NO runtime-backing skip for lengthPlusOneSuspend -- refused up front at the mapper " +
                 "level; skips were: ${out.attribution.runtimeBacking.skipped}",
         )
         assertTrue(
             out.attribution.runtimeBacking.verified
-                .none { it.contains("lengthPlusOneSuspend") },
+                .none { "lengthPlusOneSuspend" in it },
             "expected NO verified entry for lengthPlusOneSuspend; verified were: ${out.attribution.runtimeBacking.verified}",
         )
 
@@ -1092,8 +1076,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                     import kettle.sample.Track
 
                     object MissingLengthPlusOneSuspend:
-                      def run: String =
-                        val t = new Track()
+                      def run: String =             val t = new Track()
                         t.lengthPlusOneSuspend(???).toString
                     """.trimIndent(),
             ),
@@ -1107,7 +1090,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 "to resolve):\n" + compiled.output,
         )
         assertTrue(
-            compiled.output.contains("lengthPlusOneSuspend"),
+            "lengthPlusOneSuspend" in compiled.output,
             "expected the diagnostic to name lengthPlusOneSuspend:\n" + compiled.output,
         )
     }

@@ -59,11 +59,11 @@ class DottedSourceFileFacadeAcceptanceTest {
         val out = fixture(tmp)
         println("DOTTED-PRODUCER-TASTY: " + out.files.filter { it.endsWith(".tasty") })
         assertTrue(
-            out.files.contains("kettle/dottedfile/Handlers_common\$package.tasty"),
-            "expected a legal Handlers_common\$package.tasty facade; got: ${out.files}",
+            $$"kettle/dottedfile/Handlers_common$package.tasty" in out.files,
+            $$"expected a legal Handlers_common$package.tasty facade; got: $${out.files}",
         )
         assertFalse(
-            out.files.any { it.contains("Handlers.common\$package") },
+            out.files.any { $$"Handlers.common$package" in it },
             "an illegal dotted facade name leaked into the output: ${out.files}",
         )
     }
@@ -87,8 +87,7 @@ class DottedSourceFileFacadeAcceptanceTest {
                     """
                     package kettle.consumer.dottedfile
                     object DottedProbe:
-                      def run: String =
-                        val h: kettle.dottedfile.Handler = (n: Int) => "x" + n
+                      def run: String =             val h: kettle.dottedfile.Handler = (n: Int) => "x" + n
                         kettle.dottedfile.twice(h, 2) + "|" + kettle.dottedfile.GREETING
                     """.trimIndent(),
             ),

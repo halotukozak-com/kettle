@@ -17,9 +17,7 @@ import java.util.zip.ZipFile
 class ArrowGlueFixtureHygieneTest {
     private val arrowGlueFixtureJarPath: Path by lazy {
         val raw = System.getProperty("kettle.arrowGlueFixture.jar")
-            ?: error(
-                "kettle.arrowGlueFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
-            )
+            ?: error("kettle.arrowGlueFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test")
         Path.of(raw)
     }
 

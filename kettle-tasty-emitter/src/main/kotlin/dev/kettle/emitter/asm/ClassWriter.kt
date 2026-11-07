@@ -6,7 +6,11 @@ import org.objectweb.asm.Handle
 import org.objectweb.asm.ClassWriter as ASMClassWriter
 
 open class ClassWriter private constructor(override val underlying: ASMClassWriter) : ClassVisitor(underlying) {
-    constructor(flags: Int, reader: ClassReader? = null, commonSuperClass: ((NonEmptyString, NonEmptyString) -> NonEmptyString)? = null) : this(
+    constructor(
+        flags: Int,
+        reader: ClassReader? = null,
+        commonSuperClass: ((NonEmptyString, NonEmptyString) -> NonEmptyString)? = null,
+    ) : this(
         object : ASMClassWriter(reader?.underlying, flags) {
             override fun getCommonSuperClass(type1: String, type2: String): String =
                 if (commonSuperClass != null) commonSuperClass(NES(type1), NES(type2)).toString()
@@ -17,7 +21,8 @@ open class ClassWriter private constructor(override val underlying: ASMClassWrit
 
     open fun newClass(name: NonEmptyString): Int = underlying.newClass(name.toString())
 
-    open fun newMethodType(methodDescriptor: NonEmptyString): Int = underlying.newMethodType(methodDescriptor.toString())
+    open fun newMethodType(methodDescriptor: NonEmptyString): Int =
+        underlying.newMethodType(methodDescriptor.toString())
 
     open fun newModule(moduleName: NonEmptyString): Int = underlying.newModule(moduleName.toString())
 

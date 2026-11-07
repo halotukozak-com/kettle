@@ -48,41 +48,28 @@ object KModuleNormalizer {
      */
     fun normalize(module: KModule): KModule = KModule(
         files = module.files.map(::normalizeFile).sortedWith(
-            compareBy({
-                it.packageName?.toString()
-            }, { it.fileName.toString() }),
+            compareBy({ it.packageName }, { it.fileName }),
         ),
     )
 
     private fun normalizeFile(file: KFileDecl): KFileDecl = file.copy(
-        classes = file.classes.map(::normalizeClass).sortedBy { it.simpleName.toString() },
+        classes = file.classes.map(::normalizeClass).sortedBy { it.simpleName },
         topLevelFunctions = file.topLevelFunctions.map(::normalizeFunction).sortedWith(
-            compareBy(
-                {
-                    it.name.toString()
-                },
-                { it.valueParameters.size },
-            ),
+            compareBy({ it.name }, { it.valueParameters.size }),
         ),
-        topLevelProperties = file.topLevelProperties.map(::normalizeProperty).sortedBy { it.name.toString() },
-        topLevelTypeAliases = file.topLevelTypeAliases.map(::normalizeTypeAlias).sortedBy { it.name.toString() },
+        topLevelProperties = file.topLevelProperties.map(::normalizeProperty).sortedBy { it.name },
+        topLevelTypeAliases = file.topLevelTypeAliases.map(::normalizeTypeAlias).sortedBy { it.name },
     )
 
     private fun normalizeClass(decl: KClassDecl): KClassDecl = decl.copy(
         // Only the metadata path reads class-file attributes; the IR path never populates this field.
         shape = decl.shape.withoutPermittedSubclasses(),
         superInterfaces = decl.superInterfaces.sortedBy { it.dottedName },
-        functions = decl.functions.map(::normalizeFunction).sortedWith(
-            compareBy(
-                {
-                    it.name.toString()
-                },
-                { it.valueParameters.size },
-            ),
-        ),
-        properties = decl.properties.map(::normalizeProperty).sortedBy { it.name.toString() },
+        functions = decl.functions.map(::normalizeFunction)
+            .sortedWith(compareBy({ it.name }, { it.valueParameters.size })),
+        properties = decl.properties.map(::normalizeProperty).sortedBy { it.name },
         // `primaryConstructorParams`/`enumEntries` are NOT touched here -- see this object's own KDoc.
-        nested = decl.nested.map(::normalizeClass).sortedBy { it.simpleName.toString() },
+        nested = decl.nested.map(::normalizeClass).sortedBy { it.simpleName },
         secondaryConstructors = decl.secondaryConstructors
             .map {
                 it.copy(location = it.location.zeroLine())
@@ -126,85 +113,70 @@ object KModuleNormalizer {
     private fun fileLabel(f: KFileDecl): String =
         if (f.packageName == null) f.fileName.toString() else "${f.packageName}.${f.fileName}"
 
-    private fun describeFile(e: KFileDecl, a: KFileDecl): List<String> {
+    private fun describeFile(e: KFileDecl, a: KFileDecl): List<String> = buildList {
         val label = fileLabel(e)
-        val diffs = mutableListOf<String>()
-        if (e.packageName != a.packageName) diffs += "$label: packageName ${e.packageName} vs ${a.packageName}"
-        if (e.fileName != a.fileName) diffs += "$label: fileName ${e.fileName} vs ${a.fileName}"
+        if (e.packageName != a.packageName) this += "$label: packageName ${e.packageName} vs ${a.packageName}"
+        if (e.fileName != a.fileName) this += "$label: fileName ${e.fileName} vs ${a.fileName}"
         if (e.jvmFacadeInternalName != a.jvmFacadeInternalName) {
-            diffs += "$label: jvmFacadeInternalName ${e.jvmFacadeInternalName} vs ${a.jvmFacadeInternalName}"
+            this += "$label: jvmFacadeInternalName ${e.jvmFacadeInternalName} vs ${a.jvmFacadeInternalName}"
         }
-        diffs += describeClasses(label, e.classes, a.classes)
-        diffs += describeFunctions(label, e.topLevelFunctions, a.topLevelFunctions)
-        diffs += describeProperties(label, e.topLevelProperties, a.topLevelProperties)
-        diffs += describeTypeAliases(label, e.topLevelTypeAliases, a.topLevelTypeAliases)
-        return diffs
+        this += describeClasses(label, e.classes, a.classes)
+        this += describeFunctions(label, e.topLevelFunctions, a.topLevelFunctions)
+        this += describeProperties(label, e.topLevelProperties, a.topLevelProperties)
+        this += describeTypeAliases(label, e.topLevelTypeAliases, a.topLevelTypeAliases)
     }
 
     private fun describeClasses(
         label: String,
         expected: List<KClassDecl>,
         actual: List<KClassDecl>,
-    ): List<String> {
-        if (expected.size != actual.size) return ["$label: ${expected.size} classes vs ${actual.size} classes"]
-        return expected.zip(actual).flatMap { [ec, ac] -> describeClass(label, ec, ac) }
-    }
+    ): List<String> = if (expected.size != actual.size) ["$label: ${expected.size} classes vs ${actual.size} classes"]
+    else expected.zip(actual).flatMap { [ec, ac] -> describeClass(label, ec, ac) }
 
     private fun describeClass(
         label: String,
         e: KClassDecl,
         a: KClassDecl,
-    ): List<String> {
+    ): List<String> = buildList {
         val classLabel = "$label.${e.simpleName}"
-        val diffs = mutableListOf<String>()
-        diffs += diffFieldLists(classLabel, classFields(e), classFields(a))
+        this += diffFieldLists(classLabel, classFields(e), classFields(a))
         if (e.superInterfaces.map { it.dottedName } != a.superInterfaces.map { it.dottedName }) {
-            diffs += "$classLabel: superInterfaces ${e.superInterfaces} vs ${a.superInterfaces}"
+            this += "$classLabel: superInterfaces ${e.superInterfaces} vs ${a.superInterfaces}"
         }
-        diffs += describeFunctions(classLabel, e.functions, a.functions)
-        diffs += describeProperties(classLabel, e.properties, a.properties)
-        diffs += describeClasses(classLabel, e.nested, a.nested)
-        return diffs
+        this += describeFunctions(classLabel, e.functions, a.functions)
+        this += describeProperties(classLabel, e.properties, a.properties)
+        this += describeClasses(classLabel, e.nested, a.nested)
     }
 
     private fun describeFunctions(
         label: String,
         expected: List<KFunctionDecl>,
         actual: List<KFunctionDecl>,
-    ): List<String> {
-        if (expected.size != actual.size) {
-            return ["$label: ${expected.size} functions vs ${actual.size} functions"]
-        }
-        return expected.zip(actual).flatMap { [ef, af] ->
-            diffFieldLists("$label.${ef.name}", functionFields(ef), functionFields(af))
-        }
+    ): List<String> = if (expected.size != actual.size) {
+        ["$label: ${expected.size} functions vs ${actual.size} functions"]
+    } else expected.zip(actual).flatMap { [ef, af] ->
+        diffFieldLists("$label.${ef.name}", functionFields(ef), functionFields(af))
     }
 
     private fun describeProperties(
         label: String,
         expected: List<KPropertyDecl>,
         actual: List<KPropertyDecl>,
-    ): List<String> {
-        if (expected.size != actual.size) {
-            return ["$label: ${expected.size} properties vs ${actual.size} properties"]
-        }
-        return expected.zip(actual).flatMap { [ep, ap] ->
+    ): List<String> = if (expected.size != actual.size) {
+            ["$label: ${expected.size} properties vs ${actual.size} properties"]
+        } else expected.zip(actual).flatMap { [ep, ap] ->
             diffFieldLists("$label.${ep.name}", propertyFields(ep), propertyFields(ap))
         }
-    }
 
     private fun describeTypeAliases(
         label: String,
         expected: List<KTypeAliasDecl>,
         actual: List<KTypeAliasDecl>,
-    ): List<String> {
-        if (expected.size != actual.size) {
-            return ["$label: ${expected.size} typealiases vs ${actual.size} typealiases"]
-        }
-        return expected.zip(actual).flatMap { [et, at] ->
+    ): List<String> = if (expected.size != actual.size) {
+            ["$label: ${expected.size} typealiases vs ${actual.size} typealiases"]
+        } else expected.zip(actual).flatMap { [et, at] ->
             diffFieldLists("$label.${et.name}", typeAliasFields(et), typeAliasFields(at))
         }
-    }
 
     private fun diffFieldLists(
         label: String,

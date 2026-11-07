@@ -6,7 +6,7 @@ import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -59,7 +59,7 @@ class CompanionClassWriterTest {
     ) {
         val classFile = JavaClassStub.compile("kettle.emitted", "Bar", tmp.resolve("in"))
         val bytes = Files.readAllBytes(classFile)
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             CompanionClassWriter.addTastyAttributes(bytes, ByteArray(8))
         }
     }

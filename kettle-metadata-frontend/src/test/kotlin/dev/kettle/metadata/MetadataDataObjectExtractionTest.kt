@@ -2,7 +2,6 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.util.NES
-import dev.kettle.util.asInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -36,9 +35,9 @@ class MetadataDataObjectExtractionTest {
 
     @Test
     fun `kotlin-metadata reads a data object's isData and ClassKind`() {
-        for (entry in listOf("kettle/dataobj/BareSingleton.class", "kettle/dataobj/Body2\$Mem.class")) {
+        for (entry in listOf("kettle/dataobj/BareSingleton.class", $$"kettle/dataobj/Body2$Mem.class")) {
             val file = MetadataReader.read(dataObjectEntry(entry))
-            val metadata = file.metadata.asInstanceOf<KotlinClassMetadata.Class>()
+            val metadata = file.metadata as? KotlinClassMetadata.Class
                 ?: error("$entry has no KotlinClassMetadata.Class, got ${file.metadata}")
             val kmClass = metadata.kmClass
 

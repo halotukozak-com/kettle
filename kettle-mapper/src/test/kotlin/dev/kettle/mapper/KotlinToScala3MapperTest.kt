@@ -51,13 +51,12 @@ class KotlinToScala3MapperTest {
 
     @Test
     fun `class with explicit kotlin Any superclass gets java lang Object parent`() {
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Widget"),
-                shape = KPlainClass(),
-                superClass = KTypeRef.ANY,
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Widget"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+        )
         val unit = mapOne(decl)
         val classDef = unit.classDef!!
         assertFalse(classDef.isTrait)
@@ -83,13 +82,12 @@ class KotlinToScala3MapperTest {
 
     @Test
     fun `interface with no super-interfaces gets synthetic java lang Object trait parent`() {
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Shape"),
-                shape = KInterface(),
-                superInterfaces = [],
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Shape"),
+            shape = KInterface(),
+            superInterfaces = [],
+        )
         val unit = mapOne(decl)
         val classDef = unit.classDef!!
         assertTrue(classDef.isTrait)
@@ -102,13 +100,12 @@ class KotlinToScala3MapperTest {
         // A trait extending another trait needs java.lang.Object explicit in its own parents too, or
         // dotc's Erasure phase rejects it with "bad parents".
         val shape = KTypeRef(PKG, NES("Shape"))
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Named"),
-                shape = KInterface(),
-                superInterfaces = [shape],
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Named"),
+            shape = KInterface(),
+            superInterfaces = [shape],
+        )
         val unit = mapOne(decl)
         val classDef = unit.classDef!!
         assertEquals(listOf(Scala3TypeRef.OBJECT, Scala3TypeRef(PKG, NES("Shape"))), classDef.traitParents)
@@ -403,13 +400,12 @@ class KotlinToScala3MapperTest {
     @Test
     fun `only the package facade unit reports kettleMustCreateRootClassFile true`() {
         val topFun = KFunctionDecl(NES("topFun"), KTypeRef.INT)
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Widget"),
-                shape = KPlainClass(),
-                superClass = KTypeRef.ANY,
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Widget"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+        )
         val module = KModule(
             [KFileDecl(PKG, NES("Tops.kt"), classes = [decl], topLevelFunctions = [topFun])],
         )
@@ -459,12 +455,11 @@ class KotlinToScala3MapperTest {
     // DEFDEF-level TYPEPARAM shape. See AppliedGenericMappingTest for the dedicated unit-level proof.
     @Test
     fun `function with its own type parameters now maps, with the type parameter carried through`() {
-        val fn =
-            KFunctionDecl(
-                NES("render"),
-                KTypeRef.typeParameter(NES("T")),
-                typeParameters = [KTypeParam(NES("T"))],
-            )
+        val fn = KFunctionDecl(
+            NES("render"),
+            KTypeRef.typeParameter(NES("T")),
+            typeParameters = [KTypeParam(NES("T"))],
+        )
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = NES("Widget"),
@@ -503,8 +498,7 @@ class KotlinToScala3MapperTest {
     // see AppliedGenericMappingTest for the dedicated unit-level proof.
     @Test
     fun `function with an applied generic return type now maps, with its argument intact`() {
-        val listOfInt =
-            KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.INT])
+        val listOfInt = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.INT])
         val fn = KFunctionDecl(NES("things"), listOfInt)
         val decl = KClassDecl(
             packageName = PKG,
@@ -584,13 +578,12 @@ class KotlinToScala3MapperTest {
     @Test
     fun `class with unrepresentable superClass is skipped entirely, no unit with a dropped parent`() {
         val nestedSuper = KTypeRef(PKG, NES("Outer.9Inner"))
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Widget"),
-                shape = KPlainClass(),
-                superClass = nestedSuper,
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Widget"),
+            shape = KPlainClass(),
+            superClass = nestedSuper,
+        )
         val result = fileWith(decl).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(
@@ -711,7 +704,8 @@ class KotlinToScala3MapperTest {
                 KValueParam(
                     NES("a"),
                     KTypeRef.INT,
-                ), KValueParam(NES("b"), KTypeRef.INT, hasDefault = true),
+                ),
+                KValueParam(NES("b"), KTypeRef.INT, hasDefault = true),
             ],
         )
         val abstractOperator = KFunctionDecl(
@@ -754,7 +748,8 @@ class KotlinToScala3MapperTest {
                 KValueParam(
                     NES("a"),
                     KTypeRef.INT,
-                ), KValueParam(NES("b"), KTypeRef.INT, hasDefault = true),
+                ),
+                KValueParam(NES("b"), KTypeRef.INT, hasDefault = true),
             ],
         )
         val decl = KClassDecl(

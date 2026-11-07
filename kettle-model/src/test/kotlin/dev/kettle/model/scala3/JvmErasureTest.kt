@@ -32,8 +32,7 @@ class JvmErasureTest {
 
     @Test
     fun `hostAliases is forwarded through alias expansion`() {
-        val aliasToNothing =
-            Scala3TypeRef(NES("p"), NES("Never"), aliasExpansion = Scala3TypeRef.NOTHING)
+        val aliasToNothing = Scala3TypeRef(NES("p"), NES("Never"), aliasExpansion = Scala3TypeRef.NOTHING)
         assertEquals(
             NES("Ljava/lang/Void;"),
             aliasToNothing.descriptor(
@@ -56,8 +55,7 @@ class JvmErasureTest {
 
     @Test
     fun `a type named Array outside package scala erases to its own class descriptor`() {
-        val userArray =
-            Scala3TypeRef(NES("com.example"), NES("Array"), typeArguments = [Scala3TypeRef.INT])
+        val userArray = Scala3TypeRef(NES("com.example"), NES("Array"), typeArguments = [Scala3TypeRef.INT])
         assertEquals(NES("Lcom/example/Array;"), userArray.descriptor())
     }
 
@@ -74,7 +72,7 @@ class JvmErasureTest {
         val root = Scala3TypeRef(NES("a.b"), NES("Root"))
         val mid = Scala3TypeRef(null, NES("Mid"), owner = root)
         val leaf = Scala3TypeRef(null, NES("Leaf"), owner = mid)
-        assertEquals(NES("a/b/Root\$Mid\$Leaf"), JvmErasure.internalNameOf(leaf))
+        assertEquals(NES($$"a/b/Root$Mid$Leaf"), JvmErasure.internalNameOf(leaf))
     }
 
     @Test
@@ -105,7 +103,7 @@ class JvmErasureTest {
         val root = Scala3TypeRef(NES("a.b"), NES("Root"))
         val mid = Scala3TypeRef(null, NES("Mid"), owner = root)
         val leaf = Scala3TypeRef(null, NES("Leaf"), owner = mid)
-        assertEquals(NES("La/b/Root\$Mid\$Leaf;"), leaf.descriptor())
+        assertEquals(NES($$"La/b/Root$Mid$Leaf;"), leaf.descriptor())
     }
 
     @Test

@@ -48,8 +48,7 @@ class ScalaCliExportMillTest {
 
             import kettle.dataenum.Money
 
-            @main def run(): Unit =
-              val m = Money(5, "USD")
+            @main def run(): Unit =   val m = Money(5, "USD")
               println("KETTLE-SCALACLI-EXPORT-BASE=" + m.getAmount())
         """.trimIndent()
         Files.writeString(scalaCliSrc.resolve("Main.scala"), baseSource.trimEnd() + "\n")
@@ -137,8 +136,7 @@ class ScalaCliExportMillTest {
             import kettle.dataenum.Money
 
             object TransformConsumer:
-              def run: Int =
-                val bumped = Money(5, "USD").copy(amount = 8)
+              def run: Int =     val bumped = Money(5, "USD").copy(amount = 8)
                 bumped match
                   case Money(amount, _) => amount
 
@@ -154,7 +152,7 @@ class ScalaCliExportMillTest {
         // (Edit 1 set that to 1.0.6-jvm). `--no-daemon` on BOTH, always.
         val extraEnv = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
-        fun mill(args: List<String>, ctx: String,) = ExternalLauncher
+        fun mill(args: List<String>, ctx: String) = ExternalLauncher
             .runMill(
                 projectDir = exportDir,
                 isolation = isolation,

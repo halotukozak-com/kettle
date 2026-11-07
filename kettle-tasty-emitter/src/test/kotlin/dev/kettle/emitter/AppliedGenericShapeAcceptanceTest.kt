@@ -9,12 +9,12 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.NES
 
 /**
  * Proves `Scala3TypeMapping`/pickler shapes (applied generic types, method-level type
@@ -67,6 +67,7 @@ class AppliedGenericShapeAcceptanceTest {
             object D {
               def use(b: kettle.emitted.Box[Int]): String = kettle.emitted.Ops.unwrap(b)
             }
+
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("D.scala" to consumer),
@@ -96,6 +97,7 @@ class AppliedGenericShapeAcceptanceTest {
             object E {
               def use(a: String): String = kettle.emitted.Ops.identity(a)
             }
+
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("E.scala" to consumer),

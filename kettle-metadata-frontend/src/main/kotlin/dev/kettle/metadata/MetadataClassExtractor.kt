@@ -19,7 +19,6 @@ import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.OUTER_BASE_NAME
-import dev.kettle.util.asInstanceOf
 import dev.kettle.util.freshName
 import dev.kettle.util.substringAfterLast
 import org.objectweb.asm.tree.ClassNode
@@ -131,7 +130,7 @@ class MetadataClassExtractor(
             val isCompanion = kmClass.kind == ClassKind.COMPANION_OBJECT
 
             val candidates = kmClass.supertypes.mapNotNull { supertype ->
-                when (val name = supertype.classifier.asInstanceOf<KmClassifier.Class>()?.name) {
+                when (val name = (supertype.classifier as? KmClassifier.Class)?.name) {
                     null -> {
                         diagnostics.skip(
                             "supertype of ${kmClass.name}",
@@ -177,7 +176,7 @@ class MetadataClassExtractor(
             // Whether an explicit (non-Any) supertype is present AT THE METADATA LEVEL, regardless of whether it
             // resolved -- an unresolved-but-textually-present supertype must not resurrect the Any placeholder.
             val hasNonAnySupertype = kmClass.supertypes.any { supertype ->
-                val name = supertype.classifier.asInstanceOf<KmClassifier.Class>()?.name
+                val name = (supertype.classifier as? KmClassifier.Class)?.name
                 name != null && name != KOTLIN_ANY_CLASS_NAME
             }
             val superInterfaces = candidates.filter { !it.isAny && it.isInterface }.map { it.type.toKotlin() }
@@ -193,8 +192,8 @@ class MetadataClassExtractor(
                 .asSequence()
                 .filter { !it.isAny && it.isInterface }
                 .flatMap { candidate ->
-                    val name = candidate.type.classifier
-                        .asInstanceOf<KmClassifier.Class>()
+                    val name = (candidate.type.classifier
+                        as? KmClassifier.Class)
                         ?.name
                     val interfaceKm = name?.let { index.kmClassOf(it.toAsmInternalName()) }
                     interfaceKm?.primitiveBoundOverridePositions(candidate.type).orEmpty()
@@ -265,9 +264,9 @@ class MetadataClassExtractor(
                 // nestedClasses gives a plain relative simple name (e.g. "Companion"), never a dot-nested
                 // ClassName -- joining it onto this class's own already-$-joined internalName needs no
                 // toAsmInternalName() translation at all (see this file's own class KDoc).
-                val nestedInternalName = "$classInternalName\$$nestedSimpleName"
+                val nestedInternalName = $$"$$classInternalName$$$nestedSimpleName"
                 val resolved = index.resolve(NES(nestedInternalName))
-                val nestedKmClass = resolved.asInstanceOf<ResolvedClassifier.KotlinAuthored>()?.kmClass
+                val nestedKmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
                 if (resolved == null || nestedKmClass == null) {
                     diagnostics.skip(
                         nestedInternalName,
@@ -394,9 +393,11 @@ class MetadataClassExtractor(
                         // of each jar-derived one (e.g. IntRange.start, UIntArray.size), unverified here.
                         if (decl.isAbstract) {
                             decl.copy(
-                                isOverride =
-                                    inheritedProperties.overrides(decl.name.toString(), decl.jvmGetterName?.toString())
-                                        ?: true,
+                                isOverride = inheritedProperties.overrides(
+                                    decl.name.toString(),
+                                    decl.jvmGetterName?.toString(),
+                                )
+                                    ?: true,
                             )
                         } else {
                             decl
@@ -424,7 +425,7 @@ class MetadataClassExtractor(
         // Only the single-level, non-generic-outer case is supported; isOuterGeneric is a located skip.
         val outerParam = ifOrNull(isInner && ownerInternalName != null) {
             KValueParam(
-                name = NES(freshName(OUTER_BASE_NAME, declaredCtorParams.map { it.name.toString() })),
+                name = freshName(OUTER_BASE_NAME, declaredCtorParams.map { it.name }),
                 type = outerTypeRefOf(ownerInternalName),
             )
         }
@@ -446,7 +447,7 @@ class MetadataClassExtractor(
             this@toKSealedSubclass,
             "unresolved sealed subclass on the classpath",
         )
-        val kmSub = resolved.asInstanceOf<ResolvedClassifier.KotlinAuthored>()?.kmClass
+        val kmSub = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
         val isObject = kmSub?.kind == ClassKind.OBJECT || kmSub?.kind == ClassKind.COMPANION_OBJECT
         val isTopLevel = resolved?.classFile?.node?.let { AsmClassFacts.nestingOf(it) == null } ?: true
         val type = KmType().apply { classifier = KmClassifier.Class(this@toKSealedSubclass) }.toKotlin()
@@ -469,11 +470,11 @@ class MetadataClassExtractor(
             .asSequence()
             .withIndex()
             .mapNotNull { [index, typeParam] ->
-                val argName = appliedType.arguments
+                val argName = (appliedType.arguments
                     .getOrNull(index)
                     ?.type
                     ?.classifier
-                    .asInstanceOf<KmClassifier.Class>()
+                    as? KmClassifier.Class)
                     ?.name
                 typeParam.id.takeIf { argName != null && argName in PRIMITIVE_BACKED_CLASS_NAMES }
             }.toSet()
@@ -493,8 +494,9 @@ class MetadataClassExtractor(
      * that captured instance. */
     private fun outerTypeRefOf(ownerInternalName: String): KTypeRef {
         val slash = ownerInternalName.lastIndexOf('/')
-        val packageName = ifOrNull (slash >= 0) { NES(ownerInternalName.substring(0, slash).replace('/', '.')) }
-        val simpleName = (if (slash < 0) ownerInternalName else ownerInternalName.substring(slash + 1)).replace('$', '.')
+        val packageName = ifOrNull(slash >= 0) { NES(ownerInternalName.substring(0, slash).replace('/', '.')) }
+        val simpleName =
+            (if (slash < 0) ownerInternalName else ownerInternalName.substring(slash + 1)).replace('$', '.')
         return KTypeRef(packageName = packageName, simpleName = NES(simpleName))
     }
 

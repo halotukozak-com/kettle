@@ -50,13 +50,13 @@ class NestedPlainClassPropertyAcceptanceTest {
         val opcode: Int,
         val owner: String,
         val name: String,
-        val descriptor: String
+        val descriptor: String,
     )
 
     private fun invokesIn(
         classBytes: ByteArray,
         methodName: String,
-        methodDescriptor: String
+        methodDescriptor: String,
     ): List<Invoke> {
         val found = mutableListOf<Invoke>()
         ClassReader(classBytes).accept(
@@ -90,7 +90,7 @@ class NestedPlainClassPropertyAcceptanceTest {
     private fun hasMethod(
         classBytes: ByteArray,
         name: String,
-        descriptor: String
+        descriptor: String,
     ): Boolean {
         var found = false
         ClassReader(classBytes).accept(
@@ -119,15 +119,14 @@ class NestedPlainClassPropertyAcceptanceTest {
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
 
         //language=Scala
-        val consumer = """
+        val consumer = $$"""
             package kettle.consumer.nestedprops
             import kettle.sample.Outer
 
             object NestedProps:
-              def run: String =
-                val i = new Outer.Inner(3, "a")
+              def run: String =     val i = new Outer.Inner(3, "a")
                 i.label = "b"
-                s"${'$'}{i.count},${'$'}{i.doubled},${'$'}{i.label}"
+                s"${i.count},${i.doubled},${i.label}"
         """.trimIndent()
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
@@ -158,8 +157,8 @@ class NestedPlainClassPropertyAcceptanceTest {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
 
-        val innerClassFile = out.classesDir.resolve("kettle/sample/Outer\$Inner.class")
-        assertTrue(Files.exists(innerClassFile), "expected a patched Outer\$Inner.class, files were: ${out.files}")
+        val innerClassFile = out.classesDir.resolve($$"kettle/sample/Outer$Inner.class")
+        assertTrue(Files.exists(innerClassFile), $$"expected a patched Outer$Inner.class, files were: $${out.files}")
         val innerBytes = Files.readAllBytes(innerClassFile)
 
         assertTrue(hasMethod(innerBytes, "count", "()I"), "expected a real count()I accessor")
@@ -169,8 +168,8 @@ class NestedPlainClassPropertyAcceptanceTest {
             "expected a real label()Ljava/lang/String; accessor",
         )
         assertTrue(
-            hasMethod(innerBytes, "label_\$eq", "(Ljava/lang/String;)V"),
-            "expected a real label_\$eq(String)V setter",
+            hasMethod(innerBytes, $$"label_$eq", "(Ljava/lang/String;)V"),
+            $$"expected a real label_$eq(String)V setter",
         )
 
         // doubled has no backing field (a computed property) -- its patched accessor must read through
@@ -179,18 +178,18 @@ class NestedPlainClassPropertyAcceptanceTest {
         assertTrue(
             doubledInvokes.any {
                 it.opcode == Opcodes.INVOKEVIRTUAL &&
-                    it.owner == "kettle/sample/Outer\$Inner" &&
+                    it.owner == $$"kettle/sample/Outer$Inner" &&
                     it.name == "getDoubled" &&
                     it.descriptor == "()I"
             },
-            "expected doubled()I to INVOKEVIRTUAL kettle/sample/Outer\$Inner.getDoubled()I; invokes were: $doubledInvokes",
+            $$"expected doubled()I to INVOKEVIRTUAL kettle/sample/Outer$Inner.getDoubled()I; invokes were: $$doubledInvokes",
         )
 
         val groundTruthDir = Path.of("build/ground-truth/nested-plain-accessor")
         Files.createDirectories(groundTruthDir)
         Files.copy(
             innerClassFile,
-            groundTruthDir.resolve("Outer\$Inner.class"),
+            groundTruthDir.resolve($$"Outer$Inner.class"),
             java.nio.file.StandardCopyOption.REPLACE_EXISTING,
         )
     }

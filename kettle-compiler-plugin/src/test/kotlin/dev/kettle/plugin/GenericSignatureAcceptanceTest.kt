@@ -143,8 +143,7 @@ class GenericSignatureAcceptanceTest {
             package kettle.consumer.generics
 
             object WidenConsumer:
-              def run: kettle.sample.Box[Any] =
-                val s: kettle.sample.Box[String] = new kettle.sample.Box[String]("v")
+              def run: kettle.sample.Box[Any] =     val s: kettle.sample.Box[String] = new kettle.sample.Box[String]("v")
                 val a: kettle.sample.Box[Any] = s
                 a
         """.trimIndent()
@@ -160,8 +159,7 @@ class GenericSignatureAcceptanceTest {
             package kettle.consumer.generics
 
             object NarrowConsumer:
-              def run: kettle.sample.Box[String] =
-                val a: kettle.sample.Box[Any] = new kettle.sample.Box[Any]("v")
+              def run: kettle.sample.Box[String] =     val a: kettle.sample.Box[Any] = new kettle.sample.Box[Any]("v")
                 val s: kettle.sample.Box[String] = a
                 s
         """.trimIndent()
@@ -267,7 +265,7 @@ class GenericSignatureAcceptanceTest {
 
         assertEquals(1, out.kettleWarnings.size, "expected exactly one Kettle diagnostic: " + out.kettleWarnings)
         assertTrue(
-            out.kettleWarnings.single().contains("nameOf"),
+            "nameOf" in out.kettleWarnings.single(),
             "expected the diagnostic to name the refused 'nameOf' declaration: " + out.kettleWarnings,
         )
     }

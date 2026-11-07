@@ -45,9 +45,9 @@ class ArrowEitherAcceptanceTest {
     ): CompiledConsumer {
         val consumerOut = Files.createDirectories(tmp.resolve(name))
         val result = // kotlinStdlibJar goes on the COMPILE classpath too, not just the execution one: Kettle's TASTY
-            // can reference kotlin.jvm.functions.FunctionN, and dotty forces that class to full completion
-            // whenever a consumer needs the declaring class's full denotation (a type ascription, an
-            // exhaustive match) -- not only on a direct call to a higher-order member. So scalac needs
+        // can reference kotlin.jvm.functions.FunctionN, and dotty forces that class to full completion
+        // whenever a consumer needs the declaring class's full denotation (a type ascription, an
+        // exhaustive match) -- not only on a direct call to a higher-order member. So scalac needs
             // kotlin-stdlib even for tests that never call one directly.
             ScalaOracle.compile(
                 mapOf("$name.scala" to source),
@@ -152,8 +152,7 @@ class ArrowEitherAcceptanceTest {
                 case Either.Left(v) => "left:" + v
                 case Either.Right(v) => "right:" + v
 
-              def run: String =
-                val l: Either[String, Int] = Either.Left[String]("boom")
+              def run: String =     val l: Either[String, Int] = Either.Left[String]("boom")
                 val r: Either[String, Int] = Either.Right[Int](7)
                 describe(l) + "|" + describe(r)
 
@@ -180,7 +179,7 @@ class ArrowEitherAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val warnings = ArrowEmittedClasspath.warningsMentioning("Either")
-        val refusedToSeal = warnings.any { it.contains("exhaustiveness") || it.contains("open type") }
+        val refusedToSeal = warnings.any { "exhaustiveness" in it || "open type" in it }
         if (refusedToSeal) {
             // The registry refused to seal Either -- record the limitation rather than fail silently.
             assertTrue(true, "Either was refused sealing by the registry; warnings: $warnings")
@@ -188,7 +187,7 @@ class ArrowEitherAcceptanceTest {
         }
         // Either is fully sealed (Left/Right map as companion-object members), so a genuinely
         // non-exhaustive match must be diagnosed by real scalac.
-         (val compiled) = compileConsumer(
+        (val compiled) = compileConsumer(
             tmp,
             "EitherNonExhaustiveConsumer",
             //language=Scala
@@ -227,8 +226,7 @@ class ArrowEitherAcceptanceTest {
             import arrow.core.Either
 
             object EitherVarianceWiden:
-              def run: String =
-                val n: Either[Nothing, Int] = Either.Right[Int](7)
+              def run: String =     val n: Either[Nothing, Int] = Either.Right[Int](7)
                 val w: Either[String, Int] = n
                 w.toString
 
@@ -282,8 +280,7 @@ class ArrowEitherAcceptanceTest {
             import arrow.core.Either
 
             object EitherIsLeftConsumer:
-              def run: String =
-                val l: Either[String, Int] = Either.Left[String]("boom")
+              def run: String =     val l: Either[String, Int] = Either.Left[String]("boom")
                 val r: Either[String, Int] = Either.Right[Int](7)
                 l.isLeft().toString + "/" + r.isLeft().toString
 

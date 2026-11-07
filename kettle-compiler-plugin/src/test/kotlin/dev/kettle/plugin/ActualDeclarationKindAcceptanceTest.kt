@@ -112,7 +112,10 @@ class ActualDeclarationKindAcceptanceTest {
         val plainJvm = Files.createDirectories(tmp.resolve("src")).resolve("ApiJvm.kt")
         Files.writeString(plainJvm, JVM_SOURCE.trimIndent().replace("actual ", ""))
         val out = KettleEmittedClasspath.fromFiles(tmp, [plainJvm])
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings on the plain control; got: ${out.kettleWarnings}")
+        assertTrue(
+            out.kettleWarnings.isEmpty(),
+            "expected no Kettle warnings on the plain control; got: ${out.kettleWarnings}",
+        )
         return out
     }
 
@@ -150,8 +153,7 @@ class ActualDeclarationKindAcceptanceTest {
             package kettle.consumer.kmpkinds
 
             object ClassKind:
-              def run: String =
-                new kettle.kmpkinds.Greeter("x").greet() + "|" +
+              def run: String =     new kettle.kmpkinds.Greeter("x").greet() + "|" +
                   new kettle.kmpkinds.Greeter("x").name + "|" +
                   kettle.kmpkinds.Greeter.standard().greet()
             """.trimIndent(),
@@ -221,7 +223,11 @@ class ActualDeclarationKindAcceptanceTest {
             """.trimIndent(),
         )
         println("KMP-02-OBJECT: $result")
-        assertEquals("jvm:k", result, "expected Registry.lookup(\"k\") to return the real jvm actual value; got: $result")
+        assertEquals(
+            "jvm:k",
+            result,
+            "expected Registry.lookup(\"k\") to return the real jvm actual value; got: $result",
+        )
     }
 
     @Test
@@ -289,8 +295,7 @@ class ActualDeclarationKindAcceptanceTest {
             package kettle.consumer.kmpkinds
 
             object AnnotationKind:
-              def run: String =
-                classOf[kettle.kmpkinds.Tagged].isAnnotationPresent(classOf[kettle.kmpkinds.MyAnno]).toString + "|" +
+              def run: String =     classOf[kettle.kmpkinds.Tagged].isAnnotationPresent(classOf[kettle.kmpkinds.MyAnno]).toString + "|" +
                   classOf[kettle.kmpkinds.Untagged].isAnnotationPresent(classOf[kettle.kmpkinds.MyAnno]).toString
             """.trimIndent()
         val compiled = ScalaOracle.compile(

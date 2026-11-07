@@ -4,7 +4,7 @@ import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.ByteBuffer
@@ -74,7 +74,7 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `emptyClass rejects a dotted name`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             KettleClassFileWriter.emptyClass(NES("kettle.emitted.Solo"))
         }
     }

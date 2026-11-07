@@ -2,15 +2,17 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.metadata.METADATA_DESC
-import org.objectweb.asm.ClassWriter
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.nn
+import dev.kettle.util.nullable
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
 import java.io.BufferedOutputStream
@@ -60,17 +62,16 @@ class TooNewMetadataVersionAssemblyTest {
     /** Code-preserving `mv` patch: read WITH method bodies, rewrite only the `@Metadata.mv` array, write
      *  back with a non-frame-computing `ClassWriter(0)` (frames copied verbatim). Returns [classBytes]
      *  unchanged when the class carries no `@Metadata`/`mv`. */
-    private fun patchMv(classBytes: ByteArray): ByteArray {
+    private fun patchMv(classBytes: ByteArray): ByteArray = nullable {
         val node = ClassNode().also { ClassReader(classBytes).accept(it, 0) }
-        val ann: AnnotationNode =
-            node.visibleAnnotations?.firstOrNull { it.desc == METADATA_DESC } ?: return classBytes
-        val values = ann.values ?: return classBytes
-        val mvIndex = (0 until values.size / 2).firstOrNull { values[it * 2] == "mv" } ?: return classBytes
+        val ann: AnnotationNode = node.visibleAnnotations?.firstOrNull { it.desc == METADATA_DESC }.nn()
+        val values = ann.values.nn()
+        val mvIndex = (0 until values.size / 2).firstOrNull { values[it * 2] == "mv" }.nn()
         values[mvIndex * 2 + 1] = tooNewMv
         val writer = ClassWriter(0)
         node.accept(writer)
         return writer.toByteArray()
-    }
+    } ?: classBytes
 
     /** A fresh COPY of [dataEnumSealedFixtureJar] with every `.class` entry's `mv` patched too-new; every
      *  other entry copied byte-for-byte. The original fixture jar is only ever opened for reading. */
@@ -117,7 +118,7 @@ class TooNewMetadataVersionAssemblyTest {
             "expected EXACTLY ONE '<module>' diagnostic through DerivedJarAssembler.assemble(), got: ${derived.frontEndDiagnostics}",
         )
         assertTrue(
-            tooNewDiagnostics.single().reason.contains("99.0.0"),
+            "99.0.0" in tooNewDiagnostics.single().reason,
             "reason must name the too-new version: ${tooNewDiagnostics.single().reason}",
         )
         assertTrue(

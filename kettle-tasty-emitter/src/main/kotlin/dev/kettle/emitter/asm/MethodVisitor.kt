@@ -207,7 +207,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             typeRef: Int,
             typePath: TypePath?,
             descriptor: String,
-            visible: Boolean
+            visible: Boolean,
         ) = typePath?.let { wrapper.visitTypeAnnotation(typeRef, it, NES(descriptor), visible)?.underlying }
 
         override fun visitAnnotableParameterCount(parameterCount: Int, visible: Boolean) =
@@ -216,7 +216,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
         override fun visitParameterAnnotation(
             parameter: Int,
             descriptor: String,
-            visible: Boolean
+            visible: Boolean,
         ) = wrapper.visitParameterAnnotation(parameter, NES(descriptor), visible)?.underlying
 
         override fun visitAttribute(attribute: Attribute) = wrapper.visitAttribute(attribute)
@@ -243,7 +243,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             opcode: Int,
             owner: String,
             name: String,
-            descriptor: String
+            descriptor: String,
         ) = wrapper.visitFieldInsn(
             Opcode(opcode),
             NES(owner),
@@ -289,13 +289,13 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             min: Int,
             max: Int,
             dflt: Label,
-            vararg labels: Label
+            vararg labels: Label,
         ) = wrapper.visitTableSwitchInsn(min, max, dflt, *labels)
 
         override fun visitLookupSwitchInsn(
             dflt: Label,
             keys: IntArray?,
-            labels: Array<Label>?
+            labels: Array<Label>?,
         ) = wrapper.visitLookupSwitchInsn(dflt, keys, labels)
 
         override fun visitMultiANewArrayInsn(descriptor: String, numDimensions: Int) =
@@ -305,14 +305,14 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             typeRef: Int,
             typePath: TypePath?,
             descriptor: String,
-            visible: Boolean
+            visible: Boolean,
         ) = typePath?.let { wrapper.visitInsnAnnotation(typeRef, it, NES(descriptor), visible)?.underlying }
 
         override fun visitTryCatchBlock(
             start: Label,
             end: Label,
             handler: Label,
-            type: String?
+            type: String?,
         ) = wrapper.visitTryCatchBlock(
             start,
             end,
@@ -324,7 +324,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             typeRef: Int,
             typePath: TypePath?,
             descriptor: String,
-            visible: Boolean
+            visible: Boolean,
         ) = typePath?.let {
             wrapper
                 .visitTryCatchAnnotation(

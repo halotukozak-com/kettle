@@ -209,7 +209,8 @@ class CtorDefaultForwarderRuntimeBackingTest {
         val expected = CtorDefaultForwarderRuntimeBacking.apply(spec, rootBytes)
         check(expected is BackingResult.Skipped) { "expected Skipped, got $expected" }
 
-        val sidecar = tempDir.resolve("kettle/sample/Sized.ctor_default_forward.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
+        val sidecar =
+            tempDir.resolve("kettle/sample/Sized.ctor_default_forward.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)

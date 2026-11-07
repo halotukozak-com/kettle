@@ -8,7 +8,7 @@ import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.asInstanceOf
+import dev.kettle.util.NES
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
@@ -31,7 +31,6 @@ import kotlin.io.path.name
 import kotlin.metadata.isSecondary
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.visibility
-import dev.kettle.util.NES
 
 /**
  * **MEASUREMENT ONLY.** This file carries NO requirement ID — VALCLASS-01/02 are ticked only by 17-04. It
@@ -571,7 +570,11 @@ class ValueClassIrProbeTest {
 
         // SINCE 17-02: the extracted model carries the underlying directly on the KTypeRef, from IR, with
         // no need to re-read the compiled .class.
-        assertEquals(NES("kotlin.Double"), stretch.returnType.valueClassUnderlying?.dottedName, "Meters -> kotlin.Double")
+        assertEquals(
+            NES("kotlin.Double"),
+            stretch.returnType.valueClassUnderlying?.dottedName,
+            "Meters -> kotlin.Double",
+        )
         assertEquals(
             NES("kotlin.Double"),
             raw.valueParameters
@@ -731,7 +734,7 @@ class ValueClassIrProbeTest {
             "asAny",
         )) {
             assertFalse(
-                out.kettleWarnings.any { it.contains(".$shipped:") },
+                out.kettleWarnings.any { ".$shipped:" in it },
                 "$shipped must NOT be refused; got:\n$warningsText",
             )
         }
@@ -774,11 +777,11 @@ class ValueClassIrProbeTest {
         )
         val warningsText = out.kettleWarnings.joinToString("\n")
         assertFalse(
-            out.kettleWarnings.any { it.contains(".first:") },
+            out.kettleWarnings.any { ".first:" in it },
             "first (Names, non-primitive List<String> underlying) must NOT be refused; got:\n$warningsText",
         )
         assertFalse(
-            out.kettleWarnings.any { it.contains(".asAny:") },
+            out.kettleWarnings.any { ".asAny:" in it },
             "asAny (Any-return value-class fun) must NOT be refused; got:\n$warningsText",
         )
     }
@@ -919,7 +922,7 @@ class ValueClassIrProbeTest {
             initAccess[name] = info.methods.single { it.name == "<init>" }.access
 
             val kcf = MetadataReader.read(bytes)
-            val kmClass = kcf.metadata.asInstanceOf<KotlinClassMetadata.Class>()?.kmClass
+            val kmClass = (kcf.metadata as? KotlinClassMetadata.Class)?.kmClass
                 ?: error("$name carries no readable Kotlin @Metadata; kettle-metadata-frontend cannot see it")
             val primaryCtor = kmClass.constructors.firstOrNull { !it.isSecondary }
                 ?: error("$name's metadata carries no primary constructor")

@@ -26,13 +26,12 @@ class NativeScalaRuntimeShapeTest {
         """.trimIndent() + "\n"
 
         //language=Scala
-        private val CONSUMER_SOURCE = """
+        private val CONSUMER_SOURCE = $$"""
             package kettle.gt.consumer
             import kettle.gt.*
 
             object Consumer:
-              def run: String =
-                val p = Point(1, 2)
+              def run: String =     val p = Point(1, 2)
                 val q = p.copy(y = 9)
                 val r = p.copy(3, 4)
                 val eq = p == Point(1, 2)
@@ -53,7 +52,8 @@ class NativeScalaRuntimeShapeTest {
                 val m = c match { case Color.Red => "r"; case Color.Green => "g"; case Color.Blue => "b" }
                 val mp = summon[scala.deriving.Mirror.ProductOf[Point]]
                 val fp = mp.fromProduct(Tuple2(7, 8))
-                s"${'$'}q ${'$'}r ${'$'}eq ${'$'}h ${'$'}s ${'$'}a ${'$'}arity ${'$'}pe ${'$'}pen ${'$'}pp ${'$'}ce ${'$'}d ${'$'}c ${'$'}cs ${'$'}cv ${'$'}co ${'$'}cf ${'$'}m ${'$'}fp"
+                s"$q $r $eq $h $s $a $arity $pe $pen $pp $ce $d $c $cs $cv $co $cf $m $fp"
+
         """.trimIndent() + "\n"
 
         /** 24 rows, Red/Green/Blue expanded to 3 refs. */
@@ -66,7 +66,7 @@ class NativeScalaRuntimeShapeTest {
             MemberRef(RefKind.METHOD, "kettle/gt/Point", "x", "()I"),
             MemberRef(RefKind.METHOD, "kettle/gt/Point", "y", "()I"),
             MemberRef(RefKind.METHOD, "kettle/gt/Point", "copy", "(II)Lkettle/gt/Point;"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", "copy\$default\$1", "()I"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", $$"copy$default$1", "()I"),
             MemberRef(RefKind.METHOD, "kettle/gt/Point", "hashCode", "()I"),
             MemberRef(RefKind.METHOD, "kettle/gt/Point", "toString", "()Ljava/lang/String;"),
             MemberRef(RefKind.METHOD, "kettle/gt/Point", "canEqual", "(Ljava/lang/Object;)Z"),
@@ -121,7 +121,7 @@ class NativeScalaRuntimeShapeTest {
         val outDir = compileShapes(tmp)
         val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Point")
 
-        [
+        for ([name, descriptor] in [
             "x" to "()I",
             "y" to "()I",
             "_1" to "()I",
@@ -134,7 +134,7 @@ class NativeScalaRuntimeShapeTest {
             "productElementName" to "(I)Ljava/lang/String;",
             "productIterator" to "()Lscala/collection/Iterator;",
             "productElementNames" to "()Lscala/collection/Iterator;",
-        ].forEach { (name, descriptor) ->
+        ]) {
             assertTrue(
                 facts.hasMethod(name, descriptor),
                 "missing $name$descriptor, declared were: " + facts.methodSignatures,
@@ -149,9 +149,9 @@ class NativeScalaRuntimeShapeTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileShapes(tmp)
-        val facts = ClassFileFacts.readAll(outDir).getValue($$"kettle/gt/Point$")
+        val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Point$")
 
-        assertTrue(facts.hasField("MODULE$", $$"Lkettle/gt/Point$;"), "fields were: " + facts.fields)
+        assertTrue(facts.hasField("MODULE$", "Lkettle/gt/Point$;"), "fields were: " + facts.fields)
         assertTrue(facts.hasMethod("apply", "(II)Lkettle/gt/Point;"), "methods were: " + facts.methodSignatures)
         assertTrue(
             facts.hasMethod("unapply", "(Lkettle/gt/Point;)Lkettle/gt/Point;"),
@@ -166,7 +166,7 @@ class NativeScalaRuntimeShapeTest {
             "expected the bridge method too, methods were: " + facts.methodSignatures,
         )
         assertTrue(
-            "scala/deriving/Mirror\$Product" in facts.interfaces,
+            $$"scala/deriving/Mirror$Product" in facts.interfaces,
             "interfaces were: " + facts.interfaces,
         )
     }
@@ -176,7 +176,7 @@ class NativeScalaRuntimeShapeTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileShapes(tmp)
-        val facts = ClassFileFacts.readAll(outDir).getValue($$"kettle/gt/Color$")
+        val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Color$")
 
         ["Red", "Green", "Blue"].forEach { case ->
             assertTrue(facts.hasField(case, "Lkettle/gt/Color;"), "fields were: " + facts.fields)
@@ -195,7 +195,7 @@ class NativeScalaRuntimeShapeTest {
             facts.hasMethod("ordinal", "(Ljava/lang/Object;)I"),
             "expected the bridge method too, methods were: " + facts.methodSignatures,
         )
-        assertTrue("scala/deriving/Mirror\$Sum" in facts.interfaces, "interfaces were: " + facts.interfaces)
+        assertTrue($$"scala/deriving/Mirror$Sum" in facts.interfaces, "interfaces were: " + facts.interfaces)
     }
 
     @Test

@@ -36,6 +36,7 @@ class Outer(val tag: String) {
 class GenericOuter<T>(val seed: T) {
     inner class View {
         fun label(): String = "view:" + seed
+
         fun seedValue(): T = seed
     }
 }

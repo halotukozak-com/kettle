@@ -53,7 +53,7 @@ private fun artifactKey(fileName: String): String {
 private fun dedupeByHighestVersion(paths: List<Path>): List<Path> = paths
     .distinct()
     .groupBy { artifactKey(it.fileName.toString()) }
-    .map { (_, group) -> group.maxByOrNull { it.fileName.toString() }!! }
+    .map { [_, group] -> group.maxByOrNull { it.fileName.toString() }!! }
 
 /**
  * Checks this wave's two headline jars together, something no single-library proof test can show on its
@@ -141,7 +141,7 @@ class CoroutinesDatetimeCollisionTest {
         assertTrue(duplicateEntries.isEmpty(), "duplicate .class/.tasty entries across derived jars: $duplicateEntries")
         assertTrue(
             sharedFacadePackages.isEmpty(),
-            "Scala packages receiving a \$package facade from more than one jar: $sharedFacadePackages",
+            $$"Scala packages receiving a $package facade from more than one jar: $$sharedFacadePackages",
         )
 
         // The union of both libraries' own resolved siblings, de-duplicated to one jar per artifact at its
@@ -163,19 +163,16 @@ class CoroutinesDatetimeCollisionTest {
             package kettle.consumer.wave3
 
             object DatetimeCombinedProbe:
-              def run: String =
-                val common = kotlinx.datetime.LocalDate(2024, 1, 1)
+              def run: String =     val common = kotlinx.datetime.LocalDate(2024, 1, 1)
                 val jvm = kotlinx.datetime.LocalDate(2024, java.time.Month.JANUARY, 1)
                 common.toString + "|" + jvm.toString
 
             object CoroutinesCombinedProbe:
-              def run: String =
-                val d = kotlinx.coroutines.CompletableDeferredKt.CompletableDeferred("done")
+              def run: String =     val d = kotlinx.coroutines.CompletableDeferredKt.CompletableDeferred("done")
                 d.isCompleted.toString + "|" + d.getCompleted()
 
             object Combined:
-              def run: String =
-                DatetimeCombinedProbe.run + "|" + CoroutinesCombinedProbe.run
+              def run: String =     DatetimeCombinedProbe.run + "|" + CoroutinesCombinedProbe.run
         """.trimIndent()
 
         val outDir = tmp.resolve("out")

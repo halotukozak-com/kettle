@@ -103,7 +103,7 @@ class TypeAliasExtractionTest {
         )
         assertTrue(file.topLevelFunctions.isEmpty())
         assertTrue(file.topLevelProperties.isEmpty())
-        assertTrue(file.hasTopLevelDeclarations, "a typealias-only file must still get a \$package unit")
+        assertTrue(file.hasTopLevelDeclarations, $$"a typealias-only file must still get a $package unit")
     }
 
     @Test

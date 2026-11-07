@@ -66,12 +66,12 @@ class SimpleEnumAcceptanceTest {
         // Regression guard: IrModuleExtractor used to throw UnsupportedOperationException on
         // ClassKind.ENUM_CLASS, crashing IrGenerationExtension.generate and failing the whole Kotlin build.
         assertFalse(
-            out.compilerMessages.contains("UnsupportedOperationException"),
+            "UnsupportedOperationException" in out.compilerMessages,
             "the pre-04-03 enum crash regressed:\n" + out.compilerMessages,
         )
-        assertTrue(out.files.contains("kettle/sample/Color.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/sample/Color.class"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/sample/Color$.class"), "files were: " + out.files)
+        assertTrue("kettle/sample/Color.tasty" in out.files, "files were: " + out.files)
+        assertTrue("kettle/sample/Color.class" in out.files, "files were: " + out.files)
+        assertTrue("kettle/sample/Color$.class" in out.files, "files were: " + out.files)
     }
 
     @Test
@@ -215,7 +215,7 @@ class SimpleEnumAcceptanceTest {
         val cls = inspector.topLevelClass("kettle.sample.Color")
 
         val parents = inspector.parentNames(cls)
-        assertTrue(parents.any { it.contains("Enum") }, "parents were: $parents")
+        assertTrue(parents.any { "Enum" in it }, "parents were: $parents")
 
         val module = inspector.moduleClass("kettle.sample.Color")
         val declared = inspector.declaredNames(module)
@@ -273,9 +273,9 @@ class SimpleEnumAcceptanceTest {
                 """.trimIndent(),
         )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue(out.files.contains("kettle/mixed/Point.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/mixed/Shade.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/mixed/Registry.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains($$"kettle/mixed/Mixed$package.tasty"), "files were: " + out.files)
+        assertTrue("kettle/mixed/Point.tasty" in out.files, "files were: " + out.files)
+        assertTrue("kettle/mixed/Shade.tasty" in out.files, "files were: " + out.files)
+        assertTrue("kettle/mixed/Registry.tasty" in out.files, "files were: " + out.files)
+        assertTrue($$"kettle/mixed/Mixed$package.tasty" in out.files, "files were: " + out.files)
     }
 }

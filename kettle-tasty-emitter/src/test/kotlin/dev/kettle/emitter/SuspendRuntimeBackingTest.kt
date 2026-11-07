@@ -130,8 +130,7 @@ class SuspendRuntimeBackingTest {
         // an isSuspend def into spec.facade.suspendForwarders instead -- the SAME Forwarder value, only reclassified
         // -- so this assertion stays a valid regression proof of the descriptor fact either way.
         val forwarder = (spec.facade.forwarders + spec.facade.suspendForwarders).single {
-            it.name ==
-                NES("answer")
+            it.name == NES("answer")
         }
         assertEquals(NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"), forwarder.descriptor)
         assertEquals(forwarder.descriptor, forwarder.hostDescriptor)
@@ -378,7 +377,7 @@ class SuspendRuntimeBackingTest {
     private fun instructionsOf(
         classBytes: ByteArray,
         methodName: String,
-        methodDescriptor: String
+        methodDescriptor: String,
     ): List<String> {
         val insns = mutableListOf<String>()
         val labelNames = mutableMapOf<Label, String>()
@@ -391,7 +390,7 @@ class SuspendRuntimeBackingTest {
                     name: NonEmptyString,
                     descriptor: NonEmptyString,
                     signature: String?,
-                    exceptions: List<NonEmptyString>
+                    exceptions: List<NonEmptyString>,
                 ): MethodVisitor? =
                     ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
                         object : MethodVisitor(APIVersion.ASM9) {
@@ -416,7 +415,7 @@ class SuspendRuntimeBackingTest {
                                 owner: NonEmptyString,
                                 name: NonEmptyString,
                                 descriptor: NonEmptyString,
-                                isInterface: Boolean
+                                isInterface: Boolean,
                             ) {
                                 val op = when (opcode) {
                                     Opcode.INVOKESTATIC -> "INVOKESTATIC"
@@ -481,12 +480,11 @@ class SuspendRuntimeBackingTest {
             methods = [f],
             jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
         )
-        val unit =
-            Scala3SourceUnit(
-                packageName = NES("kettle.sample"),
-                rootName = NES($$"SuspResult$package"),
-                objectDef = objectDef,
-            )
+        val unit = Scala3SourceUnit(
+            packageName = NES("kettle.sample"),
+            rootName = NES($$"SuspResult$package"),
+            objectDef = objectDef,
+        )
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == NES("resultOkSync") }
@@ -515,12 +513,11 @@ class SuspendRuntimeBackingTest {
             methods = [g],
             jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
         )
-        val unit =
-            Scala3SourceUnit(
-                packageName = NES("kettle.sample"),
-                rootName = NES($$"SuspResult$package"),
-                objectDef = objectDef,
-            )
+        val unit = Scala3SourceUnit(
+            packageName = NES("kettle.sample"),
+            rootName = NES($$"SuspResult$package"),
+            objectDef = objectDef,
+        )
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == NES("resultParam") }
@@ -556,12 +553,11 @@ class SuspendRuntimeBackingTest {
             methods = listOf(f),
             jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
         )
-        val unit =
-            Scala3SourceUnit(
-                packageName = NES("kettle.sample"),
-                rootName = NES($$"SuspResult$package"),
-                objectDef = objectDef,
-            )
+        val unit = Scala3SourceUnit(
+            packageName = NES("kettle.sample"),
+            rootName = NES($$"SuspResult$package"),
+            objectDef = objectDef,
+        )
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == NES("resultOkSync") }
 
@@ -620,12 +616,11 @@ class SuspendRuntimeBackingTest {
             methods = [g],
             jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
         )
-        val unit =
-            Scala3SourceUnit(
-                packageName = NES("kettle.sample"),
-                rootName = NES($$"SuspResult$package"),
-                objectDef = objectDef,
-            )
+        val unit = Scala3SourceUnit(
+            packageName = NES("kettle.sample"),
+            rootName = NES($$"SuspResult$package"),
+            objectDef = objectDef,
+        )
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == NES("resultParam") }
 
@@ -707,12 +702,11 @@ class SuspendRuntimeBackingTest {
             methods = [f],
             jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
         )
-        val unit =
-            Scala3SourceUnit(
-                packageName = NES("kettle.sample"),
-                rootName = NES($$"SuspResult$package"),
-                objectDef = objectDef,
-            )
+        val unit = Scala3SourceUnit(
+            packageName = NES("kettle.sample"),
+            rootName = NES($$"SuspResult$package"),
+            objectDef = objectDef,
+        )
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == NES("resultOkSync") }
 

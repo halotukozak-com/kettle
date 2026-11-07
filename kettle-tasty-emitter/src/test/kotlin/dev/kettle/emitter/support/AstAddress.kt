@@ -9,7 +9,11 @@ import dotty.tools.tasty.TastyReader
  */
 object AstAddress {
     /** "<TAGNAME> <name>" of the length-framed, name-first definition node starting at [addr] in [asts]. */
-    fun definitionAt(asts: ByteArray, names: List<String>, addr: Int): String {
+    fun definitionAt(
+        asts: ByteArray,
+        names: List<String>,
+        addr: Int
+    ): String {
         val r = TastyReader(asts, addr, asts.size, 0)
         val tag = r.readByte()
         r.readNat() // length

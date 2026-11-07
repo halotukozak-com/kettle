@@ -102,8 +102,7 @@ class MillClasspathOverrideProbeTest {
                     "`mill show probe.runClasspath` run failed even after the bootstrap succeeded -- verbatim " +
                     "captured output in 26-04-mill-1x-attempt-failed.txt. First error line: " +
                     (showResult.output.lines().firstOrNull { it.contains("error", ignoreCase = true) } ?: "(none)")
-                reason =
-                    "1.x override run failed post-bootstrap (see 26-04-mill-1x-attempt-failed.txt); " +
+                reason = "1.x override run failed post-bootstrap (see 26-04-mill-1x-attempt-failed.txt); " +
                     "measured on installed 0.12.5 instead. 0.12->1.x authoring delta transcribed below."
                 chosenLine = MillScratchProject.MILL_0_12_INSTALLED
                 System.setProperty(ExternalLauncher.MILL_LAUNCHER_PROPERTY, originalLauncherProperty)
@@ -234,7 +233,7 @@ private const val SCALA_LTS = "3.3.8"
  * Central) to [bootstrapDir]/mill, marks it executable, and returns it -- or `null` if the download fails
  * (a genuine, recorded "1.x bootstrap offline-blocked" condition).
  */
-private fun downloadMill1xLauncher(bootstrapDir: Path, version: String,): Path? {
+private fun downloadMill1xLauncher(bootstrapDir: Path, version: String): Path? {
     val url = "https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/$version/mill-dist-$version-mill.sh"
     return try {
         val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build()

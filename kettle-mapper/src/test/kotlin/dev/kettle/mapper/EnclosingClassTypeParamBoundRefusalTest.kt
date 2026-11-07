@@ -148,8 +148,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
     @Test
     fun `a bound referencing the enclosing class type parameter NESTED in a type argument is also SUPPORTED`() {
         // class C<OUT> { fun <R : List<OUT>> f(x: R): R }
-        val listOfOut =
-            KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [tp("OUT")])
+        val listOfOut = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [tp("OUT")])
         val fn = KFunctionDecl(
             name = NES("f"),
             returnType = tp("R"),

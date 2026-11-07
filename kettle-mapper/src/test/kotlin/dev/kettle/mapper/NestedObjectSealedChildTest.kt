@@ -152,13 +152,12 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `a nested object inside a sealed class that is NOT in sealedSubclasses is still refused NESTED_CLASS`() {
-        val mem =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Mem"),
-                shape = KObject(),
-                superClass = KTypeRef(PKG, NES("Body2")),
-            )
+        val mem = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Mem"),
+            shape = KObject(),
+            superClass = KTypeRef(PKG, NES("Body2")),
+        )
         val notAChild = KClassDecl(packageName = PKG, simpleName = NES("Extra"), shape = KObject())
         val body2 = KClassDecl(
             packageName = PKG,

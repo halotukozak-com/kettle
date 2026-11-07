@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -123,6 +124,7 @@ class ClassFileFactsTest {
                       val mp = summon[scala.deriving.Mirror.ProductOf[Point]]
                       val fp = mp.fromProduct(Tuple2(7, 8))
                     }
+
                     """.trimIndent() + "\n",
             ),
             outDir = outDir,
@@ -137,8 +139,7 @@ class ClassFileFactsTest {
     ) {
         val outDir = compileFixture(tmp)
         val txt = outDir.resolve("kettle/factsfixture/notes.txt")
-        java.nio.file.Files
-            .writeString(txt, "not a class file")
+        Files.writeString(txt, "not a class file")
 
         val all = ClassFileFacts.readAll(outDir)
 

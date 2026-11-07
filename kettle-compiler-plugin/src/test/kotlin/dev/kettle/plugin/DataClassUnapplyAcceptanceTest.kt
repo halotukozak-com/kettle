@@ -188,8 +188,8 @@ class DataClassUnapplyAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = shapesFixture(tmp)
-        assertTrue(out.files.contains("kettle/sample/Point.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/sample/Line.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/Point.tasty" in out.files, "files were: " + out.files)
+        assertTrue("kettle/sample/Line.tasty" in out.files, "files were: " + out.files)
 
         //language=Scala
         val consumer = """

@@ -354,10 +354,9 @@ class MetadataMemberExtractionTest {
         assertNull(decl)
         assertEquals(1, h.diagnostics.all.size)
         assertTrue(
-            h.diagnostics.all
+            "FAKE_OVERRIDE" in h.diagnostics.all
                 .single()
-                .reason
-                .contains("FAKE_OVERRIDE"),
+                .reason,
         )
     }
 }

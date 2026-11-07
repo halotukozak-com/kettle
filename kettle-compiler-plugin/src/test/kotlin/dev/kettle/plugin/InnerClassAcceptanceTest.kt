@@ -127,8 +127,7 @@ class InnerClassAcceptanceTest {
             package kettle.consumer.inner
 
             object InnerProbe:
-              def run: String =
-                val o = new kettle.sample.Outer("L")
+              def run: String =     val o = new kettle.sample.Outer("L")
                 val i = new kettle.sample.Outer.Inner(o, 5)
                 i.describe()
             """.trimIndent(),
@@ -159,8 +158,7 @@ class InnerClassAcceptanceTest {
             package kettle.consumer.inner
 
             object TwoOuters:
-              def run: String =
-                val a = new kettle.sample.Outer("A")
+              def run: String =     val a = new kettle.sample.Outer("A")
                 val b = new kettle.sample.Outer("B")
                 val i1 = new kettle.sample.Outer.Inner(a, 1)
                 val i2 = new kettle.sample.Outer.Inner(b, 2)

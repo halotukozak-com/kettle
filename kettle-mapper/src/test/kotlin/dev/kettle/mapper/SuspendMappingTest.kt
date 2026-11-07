@@ -158,8 +158,7 @@ class SuspendMappingTest {
     @Test
     fun `a suspend object-member function maps identically to the top-level case`() {
         val fn = KFunctionDecl(NES("answer"), KTypeRef.INT, isSuspend = true)
-        val helpers =
-            KClassDecl(packageName = PKG, simpleName = NES("Helpers"), shape = KObject(), functions = [fn])
+        val helpers = KClassDecl(packageName = PKG, simpleName = NES("Helpers"), shape = KObject(), functions = [fn])
         val file = KFileDecl(PKG, NES("Suspend.kt"), classes = [helpers])
         val result = mapModule(KModule([file]))
 
@@ -334,12 +333,11 @@ class SuspendMappingTest {
 
     @Test
     fun `a same-named suspend and non-suspend top-level pair with differing own params both survive mapping`() {
-        val plain =
-            KFunctionDecl(
-                NES("load"),
-                KTypeRef.STRING,
-                valueParameters = [KValueParam(NES("id"), KTypeRef.INT)],
-            )
+        val plain = KFunctionDecl(
+            NES("load"),
+            KTypeRef.STRING,
+            valueParameters = [KValueParam(NES("id"), KTypeRef.INT)],
+        )
         val suspend = KFunctionDecl(
             NES("load"),
             KTypeRef.STRING,
@@ -347,7 +345,8 @@ class SuspendMappingTest {
                 KValueParam(
                     NES("id"),
                     KTypeRef.INT,
-                ), KValueParam(NES("tag"), KTypeRef.STRING),
+                ),
+                KValueParam(NES("tag"), KTypeRef.STRING),
             ],
             isSuspend = true,
         )
@@ -372,12 +371,11 @@ class SuspendMappingTest {
 
     @Test
     fun `a suspend and non-suspend pair whose own params erase identically get distinct overloadKeys and both are kept`() {
-        val plain =
-            KFunctionDecl(
-                NES("tally"),
-                KTypeRef.INT,
-                valueParameters = [KValueParam(NES("xs"), LIST_OF_STRING_REF)],
-            )
+        val plain = KFunctionDecl(
+            NES("tally"),
+            KTypeRef.INT,
+            valueParameters = [KValueParam(NES("xs"), LIST_OF_STRING_REF)],
+        )
         val suspend = KFunctionDecl(
             NES("tally"),
             KTypeRef.INT,
@@ -442,13 +440,12 @@ class SuspendMappingTest {
             valueParameters = [KValueParam(NES("x"), KTypeRef.INT)],
             isSuspend = true,
         )
-        val svc =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Svc"),
-                shape = KPlainClass(),
-                functions = [plain, suspend],
-            )
+        val svc = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Svc"),
+            shape = KPlainClass(),
+            functions = [plain, suspend],
+        )
         val file = KFileDecl(PKG, NES("Suspend.kt"), classes = [svc])
         val result = mapModule(KModule([file]))
 
@@ -471,13 +468,12 @@ class SuspendMappingTest {
             isSuspend = true,
             isAbstract = true,
         )
-        val svc =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Svc"),
-                shape = KInterface(),
-                functions = [plain, suspend],
-            )
+        val svc = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Svc"),
+            shape = KInterface(),
+            functions = [plain, suspend],
+        )
         val file = KFileDecl(PKG, NES("Suspend.kt"), classes = [svc])
         val result = mapModule(KModule([file]))
 

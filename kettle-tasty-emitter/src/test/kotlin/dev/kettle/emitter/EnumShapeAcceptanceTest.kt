@@ -1,7 +1,6 @@
 package dev.kettle.emitter
 
 import dev.kettle.model.scala3.Scala3Annotation
-import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3EnumCase
@@ -11,6 +10,7 @@ import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES

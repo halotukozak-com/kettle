@@ -1,5 +1,6 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.gradle.spike.ExternalLauncher.launch
 import org.junit.jupiter.api.Assumptions
 import java.nio.file.Files
 import java.nio.file.Path
@@ -18,9 +19,9 @@ data class LaunchResult(
      *  carries the full captured output. */
     fun requireSuccess(context: String): LaunchResult {
         check(succeeded) {
-            "$context failed (exit=$exitCode, timedOut=$timedOut)\ncommand: ${command.joinToString(
-                " ",
-            )}\n--- output ---\n$output"
+            "$context failed (exit=$exitCode, timedOut=$timedOut)\ncommand: ${
+                command.joinToString(" ")
+            }\n--- output ---\n$output"
         }
         return this
     }
@@ -115,7 +116,9 @@ object ExternalLauncher {
         builder.environment().remove("SBT_CREDENTIALS")
         // Per-run overrides (e.g. KETTLE_CACHE_DIR) supplied as ENVIRONMENT, never as a build setting --
         // so a from-scratch consumer's own build.sbt stays free of any Kettle-specific line.
-        extraEnv.forEach { (k, v) -> builder.environment()[k] = v }
+        for ([k, v] in extraEnv) {
+            builder.environment()[k] = v
+        }
         return launch(command, builder, timeoutMinutes)
     }
 
@@ -155,7 +158,9 @@ object ExternalLauncher {
         builder.environment()["MILL_HOME"] = isolation.resolve("millhome").toString()
         builder.environment()["XDG_CACHE_HOME"] = isolation.resolve("xdg").toString()
         builder.environment().remove("MILL_VERSION")
-        extraEnv.forEach { (k, v) -> builder.environment()[k] = v }
+        for ([k, v] in extraEnv) {
+            builder.environment()[k] = v
+        }
         return builder
     }
 
@@ -181,7 +186,9 @@ object ExternalLauncher {
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment()["SCALA_CLI_HOME"] = isolation.resolve("scalacli").toString()
         builder.environment().remove("JAVA_OPTS")
-        extraEnv.forEach { (k, v) -> builder.environment()[k] = v }
+        for ([k, v] in extraEnv) {
+            builder.environment()[k] = v
+        }
         return launch(command, builder, timeoutMinutes)
     }
 
@@ -203,7 +210,7 @@ object ExternalLauncher {
     }
 
     /** Writes [content] to `<kettle.spikeEvidence.dir>/<fileName>`; errors loudly if the property is unset. */
-    fun recordEvidence(fileName: String, content: String,): Path {
+    fun recordEvidence(fileName: String, content: String): Path {
         val dirProperty = requireNotNull(System.getProperty(EVIDENCE_DIR_PROPERTY)) {
             "$EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
         }
@@ -216,7 +223,7 @@ object ExternalLauncher {
 
     /** Twin of [recordEvidence] that writes to `<kettle.deliveryEvidence.dir>/<fileName>` instead --
      *  keeps sbt delivery's evidence out of the verdict-cited `kettle.spikeEvidence.dir`. */
-    fun recordDeliveryEvidence(fileName: String, content: String,): Path {
+    fun recordDeliveryEvidence(fileName: String, content: String): Path {
         val dirProperty = requireNotNull(System.getProperty(DELIVERY_EVIDENCE_DIR_PROPERTY)) {
             "$DELIVERY_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
         }
@@ -229,7 +236,7 @@ object ExternalLauncher {
 
     /** Twin of [recordEvidence] that writes to `<kettle.millEvidence.dir>/<fileName>` instead -- keeps
      *  Mill's evidence out of the other verdict-cited evidence dirs. */
-    fun recordMillEvidence(fileName: String, content: String,): Path {
+    fun recordMillEvidence(fileName: String, content: String): Path {
         val dirProperty = requireNotNull(System.getProperty(MILL_EVIDENCE_DIR_PROPERTY)) {
             "$MILL_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
         }
@@ -242,7 +249,7 @@ object ExternalLauncher {
 
     /** Twin of [recordEvidence] that writes to `<kettle.scalaCliEvidence.dir>/<fileName>` instead -- keeps
      *  scala-cli's evidence out of the other verdict-cited evidence dirs. */
-    fun recordScalaCliEvidence(fileName: String, content: String,): Path {
+    fun recordScalaCliEvidence(fileName: String, content: String): Path {
         val dirProperty = requireNotNull(System.getProperty(SCALA_CLI_EVIDENCE_DIR_PROPERTY)) {
             "$SCALA_CLI_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
         }
@@ -255,7 +262,7 @@ object ExternalLauncher {
 
     /** Twin of [recordEvidence] that writes to `<kettle.ergonomicsEvidence.dir>/<fileName>` instead --
      *  keeps this evidence out of the other verdict-cited evidence dirs. */
-    fun recordErgonomicsEvidence(fileName: String, content: String,): Path {
+    fun recordErgonomicsEvidence(fileName: String, content: String): Path {
         val dirProperty = requireNotNull(System.getProperty(ERGONOMICS_EVIDENCE_DIR_PROPERTY)) {
             "$ERGONOMICS_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
         }
