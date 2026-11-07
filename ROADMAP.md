@@ -791,7 +791,10 @@ touches sibling files in the same package but doesn't rename anything these site
      sources (which cannot depend on `kettle-testkit` per that module's own build-file comment).
   4. A real before/after test re-run for every touched module produces identical pass/fail/skip counts to
      the pre-change baseline.
-**Plans**: TBD
+**Plans**: 3 plans
+- [ ] 136-01-PLAN.md — DEDUP-09: route the 4 clean URLClassLoader sites through urlClassLoaderOf (ClassFileEditorTest.kt's 2 deferred: live writer)
+- [ ] 136-02-PLAN.md — DEDUP-10: widen metadataAnnotation/toKotlinMetadata, delete the clean classNodeOf/metadataAnnotation/reconstructMetadataAnnotation dupes (ContextReceiverTypesMeasurementTest.kt deferred)
+- [ ] 136-03-PLAN.md — TESTUTIL-01 test-fixtures assertThrows (TDD) + phase-wide parity gate + closing bookkeeping
 
 ### Phase 137: FIXTURE-01 — ScalaOracle.compile Call-Site Triage
 
