@@ -1,78 +1,95 @@
 # Phase 136 Deferred Items
 
-Recorded at planning time (2026-11-07 ~11:06 CET). A concurrent session is actively editing the shared
-worktree. Each file below was dirty in `git status --short` with an mtime minutes old, so it has a live
-writer. Per `shared-worktree-foreign-dirty-files`, this phase does not touch, stage, stash, or surgically edit
-around any of them. Each one goes to a later pass with an explicit precondition. None is dropped silently.
+A concurrent session is actively editing the shared worktree. Each file below was dirty (` M`) in
+`git status --short`, and its mtime was minutes old when measured, so someone is still writing to it. Per
+`shared-worktree-foreign-dirty-files`, this phase does not touch, stage, stash, or surgically edit around any
+of them. Each one is deferred with an explicit precondition. None was dropped silently.
 
-## DEDUP-09: 2 of 6 `URLClassLoader(` sites deferred
+Measurements were taken at planning time (2026-11-07 ~11:06 CET) and re-taken at plan revision (2026-11-07
+11:26 CET, HEAD `9c525a9a`).
+
+## DEDUP-09: all 6 `URLClassLoader(` sites deferred (Plan 136-01 WITHDRAWN)
+
+Every site migrates the same way, with no factory change:
+`URLClassLoader(arrayOf(tmp.toUri().toURL()), <parent>)` (or `java.net.URLClassLoader(...)`) becomes
+`urlClassLoaderOf([tmp], <same parent>)`, plus `import dev.kettle.util.urlClassLoaderOf`. The `null` parent
+stays `null`, since `urlClassLoaderOf` takes `ClassLoader?`. Keep `import java.net.URLClassLoader` wherever a
+type annotation still names it.
 
 - `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassFileEditorTest.kt`: 2 sites (planning-time
-  lines 48 and 112, both `URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader())`).
-  - Why deferred: the file is ` M` in `git status --short` with mtime `Nov 7 11:05:36` (about one minute
-    before planning). The concurrent session is converting `assertThrows(X::class.java) {}` to the reified
-    form in this file right now.
-  - Migration once unblocked: `urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader())` plus
-    `import dev.kettle.util.urlClassLoaderOf`. This is the same shape Plan 136-01 applies to the 4 clean sites.
-    The factory needs no change.
-  - Precondition to resume: `git status --short -- kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassFileEditorTest.kt`
-    prints nothing, checked immediately before editing.
+  lines 48 and 112, parent `ClassLoader.getPlatformClassLoader()`).
+  - Status ` M`, mtime `Nov 7 11:05:36` at planning and `Nov 7 11:13:50` at revision.
+  - Reason: a live `assertThrows(X::class.java) {}` to `assertThrows<X> {}` conversion.
+- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ModuleFacadeRuntimeBackingTest.kt`: 1 site
+  (planning-time line 60, inside `classpathLoader()`, parent `ClassLoader.getPlatformClassLoader()`).
+  - Clean at planning. Status ` M`, mtime `Nov 7 11:13:50` at revision.
+  - Reason: the same live `assertThrows<X>` conversion.
+- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingPassTest.kt`: 3 sites (planning-time
+  line 559 with a `null` parent, and lines 714 and 1047 with `ClassLoader.getPlatformClassLoader()`).
+  - Clean at planning. Status ` M`, mtime `Nov 7 11:11:35` at revision.
+  - Reason: the same live `assertThrows<X>` conversion. It also rewrites a `getConstructor(...)` line, which
+    looked half-edited when observed.
+- Resume precondition, for each file: `git status --short -- <path>` prints nothing at the moment of editing,
+  and the mtime is at least 10 minutes old.
 
-DEDUP-09 ships PARTIAL in this phase: 4 of 6 sites are migrated (`ModuleFacadeRuntimeBackingTest.kt` 1,
-`RuntimeBackingPassTest.kt` 3). It stays `[ ]` in REQUIREMENTS.md until the 2 sites above land.
+DEDUP-09 ships 0/6 in this phase; all 6 sites deferred. It stays `[ ]` in REQUIREMENTS.md, marked PARTIAL.
+The closing plan 136-03 keeps it in `requirements` so it stays covered.
 
-## DEDUP-10: 1 of 6 duplicate-helper files deferred
+## DEDUP-10: 4 of 6 duplicate-helper files deferred
 
-- `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ContextReceiverTypesMeasurementTest.kt`: one
-  private `classNodeOf`, one private `ClassNode.metadataAnnotation()` and one private
-  `ClassNode.reconstructMetadataAnnotation()` (planning-time lines 18, 22, 31).
-  - Why deferred: the file is ` M` with mtime `Nov 7 10:56:26`, and the concurrent session is rewriting
-    `reconstructMetadataAnnotation()` bodies to expression form in it.
-  - Coexistence: once Plan 136-02 makes `dev.kettle.metadata.metadataAnnotation()` and
-    `dev.kettle.metadata.toKotlinMetadata()` public, this file still compiles unchanged. Its own copies are
-    private top-level declarations in package `dev.kettle.testkit.consumer`, and it does not import the
-    `dev.kettle.metadata` names (its only `dev.kettle.metadata` imports are `METADATA_DESC` and `value`). A
-    same-package declaration takes priority over a declaration it has not imported, so no overload ambiguity
-    arises. Four sibling files in the same package already declare identical private copies today, which
-    shows that private top-level copies in different files do not conflict.
-  - Migration once unblocked: delete the 3 private helpers. Route `classNodeOf(x)` to
-    `MetadataReader.classNodeOf(x)` and `n.reconstructMetadataAnnotation()` to
-    `n.metadataAnnotation()?.toKotlinMetadata()`. Add the 3 `dev.kettle.metadata` imports and drop any that
-    become unused. This is the same recipe Plan 136-02 applies to the 4 clean testkit files.
-  - Precondition to resume: `git status --short -- kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ContextReceiverTypesMeasurementTest.kt`
-    prints nothing, checked immediately before editing.
+The migration is the same for every file:
+- Delete the private `classNodeOf`, `ClassNode.metadataAnnotation()` and
+  `ClassNode.reconstructMetadataAnnotation()`.
+- Replace `classNodeOf(x)` with `MetadataReader.classNodeOf(x)`.
+- Replace `n.reconstructMetadataAnnotation()` with `n.metadataAnnotation()?.toKotlinMetadata()`. Where a local
+  `ann = n.metadataAnnotation()` already exists, use `ann?.toKotlinMetadata()`.
+- Add imports for `dev.kettle.metadata.{MetadataReader,metadataAnnotation,toKotlinMetadata}`, and drop any
+  import that becomes unused.
+- In `MultiFileClassGroundTruthTest.kt`, keep `classNodeWithCodeOf`: it reads with flag `0`, not SKIP_CODE, so
+  it is not a duplicate.
 
-DEDUP-10 ships PARTIAL in this phase: 5 of 6 `classNodeOf` duplicates and 4 of 5 `metadataAnnotation()`
-duplicates are removed. Separately, as a disclosed scope extension, 4 of 5 `reconstructMetadataAnnotation()`
-duplicates go too, along with the inline lookup and `Metadata(...)` reconstruction in
-`PerUnitEmissionRobustnessTest.kt`. DEDUP-10 stays `[ ]` until the file above lands.
+Coexistence once Plan 136-02 makes `dev.kettle.metadata.metadataAnnotation()` and `toKotlinMetadata()` public:
+- Each deferred file's 3 copies are private top-level declarations in package `dev.kettle.testkit.consumer`.
+- None of the 4 files imports the widened names. Measured at revision, their `dev.kettle.metadata` imports
+  are only `METADATA_DESC`, `value`, `MetadataExtractionResult` and `MetadataModuleExtractor`.
+- A same-package declaration wins over a name the file has not imported, so no overload ambiguity arises.
+- Private top-level copies in different files of one package do not conflict. These files already prove it
+  today.
 
-## TESTUTIL-01: `ConsumerMainTest.kt` import migration deferred (out of TESTUTIL-01's own scope)
+Deferred files (each held 3 duplicate declarations at revision):
+- `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ContextReceiverTypesMeasurementTest.kt`
+  - Status ` M`, mtime `Nov 7 10:56:26`.
+  - Reason: the live session is rewriting the `reconstructMetadataAnnotation()` bodies to expression form.
+- `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileClassGroundTruthTest.kt`
+  - Clean at planning. Status ` M` at revision, mtime `Nov 7 11:23:46` (first seen `11:22:02`).
+  - Reason: a live destructuring rewrite.
+- `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt`
+  - Clean at planning. Status ` M` at revision, mtime `Nov 7 11:21:51`.
+  - Reason: the same live idiom pass.
+- `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt`
+  - Clean at planning and at checker time. Status ` M` at revision, mtime `Nov 7 11:23:46`.
+  - Reason: the same live idiom pass.
+- Resume precondition, for each file: `git status --short -- <path>` prints nothing at the moment of editing,
+  and the mtime is at least 10 minutes old.
+
+What ships in DEDUP-10 this phase (PARTIAL; stays `[ ]`):
+- `classNodeOf`: 2 of 6 duplicates removed (`PerUnitEmissionRobustnessTest.kt`, `ActualTypeAliasFixtureHygieneTest.kt`).
+- `metadataAnnotation()`: 1 of 5 removed (`ActualTypeAliasFixtureHygieneTest.kt`).
+- Disclosed scope extension: `reconstructMetadataAnnotation()` 1 of 5, plus
+  `PerUnitEmissionRobustnessTest.kt`'s inline lookup and `Metadata(...)` reconstruction.
+
+## TESTUTIL-01: `ConsumerMainTest.kt` import migration deferred (outside TESTUTIL-01's scope)
 
 - `kettle-consumer/src/test/kotlin/dev/kettle/consumer/ConsumerMainTest.kt` imports
   `org.junit.jupiter.api.assertThrows` (planning-time line 6).
-  - Why deferred: the file is ` M` with mtime `Nov 7 10:41:06`, a live writer. TESTUTIL-01 only requires the
-    helper to exist and be consumable from `kettle-consumer`. Plan 136-03 proves that with a new test file.
-  - Migration once unblocked (optional; nothing requires it): switch the import to
-    `dev.kettle.util.assertThrows`.
-  - Precondition to resume: `git status --short -- kettle-consumer/src/test/kotlin/dev/kettle/consumer/ConsumerMainTest.kt`
-    prints nothing.
+  - Status ` M`, mtime `Nov 7 10:41:06`.
+  - TESTUTIL-01 only requires the helper to exist and to be consumable from `kettle-consumer`. Plan 136-03
+    proves both with a new test file.
+  - Optional migration once unblocked: switch the import to `dev.kettle.util.assertThrows`.
+  - Resume precondition: `git status --short -- <path>` prints nothing.
 
 ## Hard rule for every precondition above
 
-"Clean" means a fresh `git status --short -- <path>` with no output, taken at the moment of editing. Earlier
-research or planning snapshots do not count. If a file shows clean but its mtime is under 10 minutes old
-(`stat -f %Sm <path>`), treat it as still live and wait.
-
-## Post-planning observation (2026-11-07 11:21 CET)
-
-Right after the plans were committed, both of Plan 136-01's own targets became dirty with a live writer:
-- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ModuleFacadeRuntimeBackingTest.kt` (` M`, mtime 11:13:50)
-- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingPassTest.kt` (` M`, mtime 11:11:35)
-
-The foreign diff is the concurrent session's `assertThrows(X::class.java)` to `assertThrows<X>` conversion. In
-`RuntimeBackingPassTest.kt` it also changes a `getConstructor(...)` line, which looked mid-edit at observation
-time. Neither diff touches the 4 `URLClassLoader(` lines. Plan 136-01's Task 1 preflight stops and re-defers
-when its targets are dirty. Expect 136-01 to stop at preflight until both files are committed by their owner
-and clean again. Plans 136-02 and 136-03 do not depend on 136-01's code edits. Their only dependency is
-136-01's `PHASE_BASE` record. If 136-01 is re-deferred, its SUMMARY must still record `PHASE_BASE`.
+"Clean" means a fresh `git status --short -- <path>` with no output, taken when you are about to edit. A
+research, planning or revision snapshot does not count. If a file shows clean but its mtime is under 10
+minutes old (`stat -f %Sm <path>`), treat it as still live and wait.

@@ -28,7 +28,7 @@ created: 2026-11-07
 ## Sampling Rate
 
 - **After every task commit:** the targeted `--tests` run for the classes that task touched, plus a per-testcase diff against the plan's own pre-edit baseline
-- **After every plan wave:** each plan's own before/after per-testcase diff must be empty (136-01, 136-02) or contain only declared additions (136-03)
+- **After every plan wave:** 136-02's before/after per-testcase diff must be empty, and 136-03's may contain only its declared additions. 136-01 is WITHDRAWN and has no tasks.
 - **Before `/gsd:verify-work`:** the phase-wide two-worktree gate in 136-03 Task 3 must pass for kettle-util, kettle-metadata-frontend, kettle-tasty-emitter, kettle-consumer and kettle-testkit
 - **Max feedback latency:** about 30 min (kettle-testkit targeted classes)
 
@@ -38,15 +38,12 @@ created: 2026-11-07
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 136-01-01 | 01 | 1 | DEDUP-09 | baseline | `./gradlew :kettle-tasty-emitter:test --tests '*ModuleFacadeRuntimeBackingTest*' --tests '*RuntimeBackingPassTest*' --rerun --no-build-cache` (in `$WT` at PHASE_BASE) | ✅ | ⬜ pending |
-| 136-01-02 | 01 | 1 | DEDUP-09 | parity + grep | same command after the edit; `diff base.cases head.cases` empty; `grep -c "URLClassLoader("` = 0 in both files | ✅ | ⬜ pending |
-| 136-01-03 | 01 | 1 | DEDUP-09 | doc | `grep -cE '^PHASE_BASE: [0-9a-f]{40}' 136-01-SUMMARY.md` = 1; `grep -cF 'DEDUP-09 status: PARTIAL (4/6)'` = 1 | ❌ (created by task) | ⬜ pending |
-| 136-02-01 | 02 | 2 | DEDUP-10 | baseline | `:kettle-metadata-frontend:test`; `:kettle-consumer:test --tests '*PerUnitEmissionRobustnessTest*'`; `:kettle-testkit:test --tests` for the 4 classes (each `--rerun --no-build-cache`, in `$WT`) | ✅ | ⬜ pending |
-| 136-02-02 | 02 | 2 | DEDUP-10 | compile + grep | `compileKotlin`/`compileTestKotlin` for kettle-metadata-frontend, kettle-consumer, kettle-testkit, kettle-tasty-emitter, kettle-compiler-plugin with `--rerun --no-build-cache`; 0 `ambiguity`/`Conflicting overloads`; `grep -cE '^private fun (ClassNode\.)?(classNodeOf|metadataAnnotation|reconstructMetadataAnnotation)\('` = 0 in the 5 files | ✅ | ⬜ pending |
-| 136-02-03 | 02 | 2 | DEDUP-10 | parity | the 3 baseline commands again; `mf.diff`, `consumer.diff`, `testkit.diff` all empty; residual census = 7 lines | ✅ | ⬜ pending |
-| 136-03-01 | 03 | 3 | TESTUTIL-01 | unit (TDD) | RED: `./gradlew :kettle-util:compileTestKotlin --rerun --no-build-cache` fails with `Unresolved reference ... assertThrows`; GREEN: `./gradlew :kettle-util:test --rerun --no-build-cache` gives AssertThrowsTest `tests="5"` 0 failures; checker probe `w:` present; POM/module.json diff empty | ❌ W0 (AssertThrowsTest.kt is written RED-first by this task) | ⬜ pending |
-| 136-03-02 | 03 | 3 | TESTUTIL-01 | integration | `./gradlew :kettle-consumer:test --tests '*UtilTestFixturesConsumptionTest*' --rerun --no-build-cache` gives `tests="1"` 0 failures | ❌ (created by task) | ⬜ pending |
-| 136-03-03 | 03 | 3 | DEDUP-09, DEDUP-10, TESTUTIL-01 | phase gate | per module m in {kettle-util, kettle-metadata-frontend, kettle-tasty-emitter, kettle-consumer, kettle-testkit}: `./gradlew :${m}:test --rerun --no-build-cache --continue` in `$WB` then `$WH`; `diff base-${m}.cases head-${m}.cases` contains only the 6 declared head-only PASS additions | ✅ | ⬜ pending |
+| 136-02-01 | 02 | 1 | DEDUP-10 | baseline | `:kettle-metadata-frontend:test`; `:kettle-consumer:test --tests '*PerUnitEmissionRobustnessTest*'`; `:kettle-testkit:test --tests '*ActualTypeAliasFixtureHygieneTest*'` (each `--rerun --no-build-cache`, in `$WT` at PHASE_BASE); `grep -cE '^PHASE_BASE: [0-9a-f]{40}' 136-02-SUMMARY.md` = 1 at plan end | ✅ | ⬜ pending |
+| 136-02-02 | 02 | 1 | DEDUP-10 | compile + grep | `compileKotlin`/`compileTestKotlin` for kettle-metadata-frontend, kettle-consumer, kettle-testkit, kettle-tasty-emitter, kettle-compiler-plugin with `--rerun --no-build-cache`; 0 `ambiguity`/`Conflicting overloads`; `grep -cE '^private fun (ClassNode\.)?(classNodeOf|metadataAnnotation|reconstructMetadataAnnotation)\('` = 0 in PerUnitEmissionRobustnessTest.kt and ActualTypeAliasFixtureHygieneTest.kt | ✅ | ⬜ pending |
+| 136-02-03 | 02 | 1 | DEDUP-10 | parity | the 3 baseline commands again; `mf.diff`, `consumer.diff`, `testkit.diff` all empty; residual census = 16 lines (12 from the 4 deferred files) | ✅ | ⬜ pending |
+| 136-03-01 | 03 | 2 | TESTUTIL-01 | unit (TDD) | RED: `./gradlew :kettle-util:compileTestKotlin --rerun --no-build-cache` fails with `Unresolved reference ... assertThrows`; GREEN: `./gradlew :kettle-util:test --rerun --no-build-cache` gives AssertThrowsTest `tests="5"` 0 failures; checker probe `w:` present; POM/module.json diff empty | ❌ W0 (AssertThrowsTest.kt is written RED-first by this task) | ⬜ pending |
+| 136-03-02 | 03 | 2 | TESTUTIL-01 | integration | `./gradlew :kettle-consumer:test --tests '*UtilTestFixturesConsumptionTest*' --rerun --no-build-cache` gives `tests="1"` 0 failures | ❌ (created by task) | ⬜ pending |
+| 136-03-03 | 03 | 2 | DEDUP-09, DEDUP-10, TESTUTIL-01 | phase gate | per module m in {kettle-util, kettle-metadata-frontend, kettle-tasty-emitter, kettle-consumer, kettle-testkit}: `./gradlew :${m}:test --rerun --no-build-cache --continue` in `$WB` then `$WH`; `diff base-${m}.cases head-${m}.cases` contains only the 6 declared head-only PASS additions | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -64,7 +61,7 @@ created: 2026-11-07
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| Deferred live-writer files are untouched | DEDUP-09, DEDUP-10, TESTUTIL-01 | Depends on the concurrent session's state, not on code | `git log --format=%s <PHASE_BASE>..HEAD -- ClassFileEditorTest.kt ContextReceiverTypesMeasurementTest.kt ConsumerMainTest.kt` shows no `136-0N` commit; `deferred-items.md` has a `## Status at phase close` section |
+| Deferred live-writer files are untouched | DEDUP-09, DEDUP-10, TESTUTIL-01 | Depends on the concurrent session's state, not on code | `git log --format=%s <PHASE_BASE>..HEAD -- ClassFileEditorTest.kt ModuleFacadeRuntimeBackingTest.kt RuntimeBackingPassTest.kt ContextReceiverTypesMeasurementTest.kt MultiFileClassGroundTruthTest.kt MultiFileFacadeFixtureTest.kt KotlinxDatetimeConsumerProofTest.kt ConsumerMainTest.kt` shows no `136-0N` commit; `deferred-items.md` has a `## Status at phase close` section |
 
 ---
 
