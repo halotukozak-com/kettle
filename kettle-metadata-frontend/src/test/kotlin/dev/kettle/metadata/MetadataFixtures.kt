@@ -71,10 +71,8 @@ fun stripMetadata(classBytes: ByteArray): ByteArray {
 }
 
 /** Reads one entry's raw bytes out of a jar at [jar], e.g. `"kettle/sample/Point.class"`. */
-fun classBytesFromJar(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
-    val zipEntry = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
-    zip.getInputStream(zipEntry).use { it.readBytes() }
-}
+fun classBytesFromJar(jar: Path, entry: String): ByteArray =
+    ZipFile(jar.toFile()).getBytes(entry) ?: error("no entry '$entry' in $jar")
 
 /** The pinned toy fixture jar (kotlinc matching Kettle's `kettleKotlinVersion` pin, `@Metadata` `mv` = 2.4.0's). */
 val PINNED_TOY_JAR: Path = Path.of(

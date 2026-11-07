@@ -37,8 +37,7 @@ class ToyFixtureHygieneTest {
             val names = zip.names
             assertTrue(names.none { it.contains("dev/kettle") }, "found a dev/kettle entry: $names")
 
-            val pointEntry = zip.getEntry("kettle/sample/Point.class") ?: error("Point.class not found in jar")
-            val pointBytes = zip.getInputStream(pointEntry).use { it.readBytes() }
+            val pointBytes = zip.getBytes("kettle/sample/Point.class") ?: error("Point.class not found in jar")
             val text = String(pointBytes, StandardCharsets.ISO_8859_1)
             assertFalse(text.contains("TASTY"), "Point.class unexpectedly contains the ASCII bytes 'TASTY'")
             assertFalse(text.contains("dev/kettle"), "Point.class unexpectedly contains 'dev/kettle'")

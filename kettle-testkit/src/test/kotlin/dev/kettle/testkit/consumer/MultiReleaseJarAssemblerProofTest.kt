@@ -52,10 +52,8 @@ class MultiReleaseJarAssemblerProofTest {
         return DerivedJarResult(d.jar, d.skipped)
     }
 
-    private fun entryBytes(jar: Path, name: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
-        val entry = zip.getEntry(name) ?: error("$name not found in $jar")
-        zip.getInputStream(entry).use { it.readBytes() }
-    }
+    private fun entryBytes(jar: Path, name: String): ByteArray =
+        ZipFile(jar.toFile()).getBytes(name) ?: error("$name not found in $jar")
 
     private fun uuidIn(haystack: ByteArray, needle: List<Byte>): Boolean = (0..haystack.size - needle.size).any { s ->
         haystack.toList().subList(s, s + needle.size) == needle
@@ -142,10 +140,10 @@ class MultiReleaseJarAssemblerProofTest {
         assertTrue(uuidIn(baseClass, wantUuid), "base Coupon.class does not carry the .tasty UUID bytes")
         assertTrue(uuidIn(versionedClass, wantUuid), "versioned Coupon.class does not carry the SAME .tasty UUID bytes")
 
-        val manifest = ZipFile(jar.toFile()).use { zip ->
-            val entry = zip.getEntry("META-INF/MANIFEST.MF") ?: error("META-INF/MANIFEST.MF not found in $jar")
-            zip.getInputStream(entry).use { String(it.readBytes(), Charsets.UTF_8) }
-        }
+        val manifest = String(
+            ZipFile(jar.toFile()).getBytes("META-INF/MANIFEST.MF") ?: error("META-INF/MANIFEST.MF not found in $jar"),
+            Charsets.UTF_8,
+        )
         assertTrue(
             Regex("""(?im)^Multi-Release:\s*true\s*$""").containsMatchIn(manifest),
             "expected Multi-Release: true to survive assembly:\n$manifest",

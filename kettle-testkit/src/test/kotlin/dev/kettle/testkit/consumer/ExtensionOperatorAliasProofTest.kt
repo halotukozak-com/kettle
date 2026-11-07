@@ -55,10 +55,7 @@ class ExtensionOperatorAliasProofTest {
         "%02x".format(it)
     }
 
-    private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
-        val entry = zip.getEntry(name) ?: return null
-        zip.getInputStream(entry).use { it.readBytes() }
-    }
+    private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).getBytes(name)
 
     private fun entryNames(jar: Path): Set<String> = ZipFile(jar.toFile()).files().names
 

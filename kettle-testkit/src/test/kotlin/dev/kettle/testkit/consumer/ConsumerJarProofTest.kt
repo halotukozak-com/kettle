@@ -39,10 +39,7 @@ class ConsumerJarProofTest {
             outJar = tmp.resolve("toy-derived.jar"),
         ).result
 
-    private fun readEntry(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
-        val entry = zip.getEntry(name) ?: return null
-        zip.getInputStream(entry).use { it.readBytes() }
-    }
+    private fun readEntry(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).getBytes(name)
 
     /** Writes a fresh jar at [out] containing exactly [entries] (name -> bytes), deterministically. */
     private fun writeJar(out: Path, entries: Map<String, ByteArray>) {

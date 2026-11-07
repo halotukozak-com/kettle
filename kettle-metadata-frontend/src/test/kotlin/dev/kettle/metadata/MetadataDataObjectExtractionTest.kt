@@ -28,10 +28,8 @@ class MetadataDataObjectExtractionTest {
     )
 
     /** Reads one entry's raw bytes out of [dataObjectFixtureJar], mirroring [coreEntry]'s own idiom. */
-    private fun dataObjectEntry(name: String): ByteArray = ZipFile(dataObjectFixtureJar.toFile()).use { zip ->
-        val entry = zip.getEntry(name) ?: error("no entry '$name' in $dataObjectFixtureJar")
-        zip.getInputStream(entry).use { it.readBytes() }
-    }
+    private fun dataObjectEntry(name: String): ByteArray =
+        ZipFile(dataObjectFixtureJar.toFile()).getBytes(name) ?: error("no entry '$name' in $dataObjectFixtureJar")
 
     @Test
     fun `kotlin-metadata reads a data object's isData and ClassKind`() {

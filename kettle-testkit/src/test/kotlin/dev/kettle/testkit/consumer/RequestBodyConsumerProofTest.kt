@@ -126,10 +126,7 @@ class RequestBodyConsumerProofTest {
             ?: Regex("""Cannot resolve reference to type (kotlin\.type\.\S+)""").find(output)?.groupValues?.get(1)
 
     private fun classNodeFromJar(jar: Path, entry: String): ClassNode {
-        val bytes = ZipFile(jar.toFile()).use { zip ->
-            val e = zip.getEntry(entry) ?: error("no $entry entry in $jar")
-            zip.getInputStream(e).use { it.readBytes() }
-        }
+        val bytes = ZipFile(jar.toFile()).getBytes(entry) ?: error("no $entry entry in $jar")
         val node = ClassNode()
         ClassReader(bytes).accept(node, ClassReader.SKIP_CODE)
         return node

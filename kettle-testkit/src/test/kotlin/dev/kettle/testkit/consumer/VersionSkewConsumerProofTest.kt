@@ -112,11 +112,7 @@ class VersionSkewConsumerProofTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun pair2MetadataVersion(jar: Path): List<Int> {
-        val bytes = ZipFile(jar.toFile()).use { zip ->
-            zip.getInputStream(zip.getEntry("kettle/skew/Pair2.class") ?: error("no Pair2.class in $jar")).use {
-                it.readBytes()
-            }
-        }
+        val bytes = ZipFile(jar.toFile()).getBytes("kettle/skew/Pair2.class") ?: error("no Pair2.class in $jar")
         val node = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
         val ann: AnnotationNode = node.visibleAnnotations.orEmpty().firstOrNull { it.desc == METADATA_DESC }
             ?: error("Pair2.class in $jar carries no @kotlin.Metadata")

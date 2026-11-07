@@ -79,10 +79,8 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 
-    private fun classBytesFromJar(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
-        val zipEntry = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
-        zip.getInputStream(zipEntry).use { it.readBytes() }
-    }
+    private fun classBytesFromJar(jar: Path, entry: String): ByteArray =
+        ZipFile(jar.toFile()).getBytes(entry) ?: error("no entry '$entry' in $jar")
 
     /** Drives the real jar through the REAL production assembler, printing a full report BEFORE any
      *  assertion runs -- a red run must never destroy its own evidence. */

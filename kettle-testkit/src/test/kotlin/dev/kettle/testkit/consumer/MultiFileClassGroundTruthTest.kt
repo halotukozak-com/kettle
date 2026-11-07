@@ -6,6 +6,7 @@ import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.metadata.value
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.util.NES
+import dev.kettle.util.ZipFile
 import dev.kettle.util.catchToNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -19,7 +20,6 @@ import org.objectweb.asm.tree.MethodInsnNode
 import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import dev.kettle.util.ZipFile
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 
@@ -51,8 +51,8 @@ private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
 /** Every `.class` entry's raw bytes in [jar], keyed by its ZIP entry name (e.g. `"kotlinx/datetime/LocalDate.class"`). */
 private fun classEntriesOf(jar: Path): List<Pair<String, ByteArray>> = ZipFile(jar.toFile()).use { zip ->
     zip
-        .classFiles()
-        .map { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
+        .classFiles().names
+        .map { name -> name to zip.getBytes(name)!! }
         .toList()
 }
 
@@ -306,10 +306,8 @@ class MultiFileClassGroundTruthTest {
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the facade's methods are pure invokestatic forwarders onto its parts`() {
         val facadeEntryName = "kotlinx/datetime/LocalDateTimeKt.class"
-        val bytes = ZipFile(datetimeJar.toFile()).use { zip ->
-            val e = zip.getEntry(facadeEntryName) ?: error("no $facadeEntryName in $datetimeJar")
-            zip.getInputStream(e).use { it.readBytes() }
-        }
+        val bytes = ZipFile(datetimeJar.toFile()).getBytes(facadeEntryName)
+            ?: error("no $facadeEntryName in $datetimeJar")
         val skipCodeNode = classNodeOf(bytes)
         val metadataAnn = skipCodeNode.reconstructMetadataAnnotation() ?: error("$facadeEntryName carries no @Metadata")
         val decoded = KotlinClassMetadata.readLenient(metadataAnn)

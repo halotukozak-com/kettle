@@ -229,9 +229,7 @@ class MultiReleaseJarSupportTest {
                 "META-INF/versions/9/kettle/mrjar/Coupon.class" in names,
                 "missing versioned class entry: $names",
             )
-            val manifest = zip
-                .getInputStream(zip.getEntry("META-INF/MANIFEST.MF")!!)
-                .use { String(it.readBytes(), Charsets.UTF_8) }
+            val manifest = String(zip.getBytes("META-INF/MANIFEST.MF")!!, Charsets.UTF_8)
             assertTrue(
                 Regex("""(?im)^Multi-Release:\s*true\s*$""").containsMatchIn(manifest),
                 "expected Multi-Release: true to survive assembly:\n$manifest",

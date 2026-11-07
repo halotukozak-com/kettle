@@ -40,8 +40,7 @@ class CoreFixtureHygieneTest {
             val classEntries = names.filter { it.endsWith(".class") }
             assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar: $names")
             for (entryName in classEntries) {
-                val entry = zip.getEntry(entryName) ?: error("$entryName not found in jar")
-                val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                val bytes = zip.getBytes(entryName)!!
                 val text = String(bytes, StandardCharsets.ISO_8859_1)
                 assertFalse("TASTY" in text, "$entryName unexpectedly contains the ASCII bytes 'TASTY'")
                 assertFalse("dev/kettle" in text, "$entryName unexpectedly contains 'dev/kettle'")
@@ -80,17 +79,15 @@ class CoreFixtureHygieneTest {
     @Test
     fun `Greeter is an interface and EnglishGreeter is not`() {
         ZipFile(coreFixtureJarPath.toFile()).use { zip ->
-            val greeterEntry = zip.getEntry("kettle/core/Greeter.class") ?: error("Greeter.class not found in jar")
-            val greeterBytes = zip.getInputStream(greeterEntry).use { it.readBytes() }
+            val greeterBytes = zip.getBytes("kettle/core/Greeter.class") ?: error("Greeter.class not found in jar")
             val greeterAccess = ClassReader(greeterBytes).access
             assertTrue(
                 (greeterAccess and Opcodes.ACC_INTERFACE) != 0,
                 "kettle/core/Greeter.class does not carry ACC_INTERFACE (access=$greeterAccess)",
             )
 
-            val implEntry =
-                zip.getEntry("kettle/core/EnglishGreeter.class") ?: error("EnglishGreeter.class not found in jar")
-            val implBytes = zip.getInputStream(implEntry).use { it.readBytes() }
+            val implBytes =
+                zip.getBytes("kettle/core/EnglishGreeter.class") ?: error("EnglishGreeter.class not found in jar")
             val implAccess = ClassReader(implBytes).access
             assertFalse(
                 (implAccess and Opcodes.ACC_INTERFACE) != 0,
