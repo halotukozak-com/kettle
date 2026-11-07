@@ -13,7 +13,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
+import dev.kettle.util.ZipFile
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
@@ -100,13 +100,7 @@ class ScalaConsumerDependencyTest {
         }
 
         /** Every entry name in [jarFile], sorted -- reused for assertions and for failure messages alike. */
-        private fun entriesOf(jarFile: Path): List<String> = ZipFile(jarFile.toFile()).use { zip ->
-            zip
-                .stream()
-                .map { it.name }
-                .sorted()
-                .toList()
-        }
+        private fun entriesOf(jarFile: Path): List<String> = ZipFile(jarFile.toFile()).names.sorted()
 
         /**
          * Copies [source] to [dest] verbatim EXCEPT for entries ending in `.tasty` -- the negative control

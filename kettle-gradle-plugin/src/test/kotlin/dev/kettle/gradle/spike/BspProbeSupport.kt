@@ -1,12 +1,12 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.util.ZipFile
 import java.io.File
 import java.net.URI
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 
 /** Whether a BSP-layer's reported classpath carries the ORIGINAL plain-Kotlin jar, the DERIVED
  *  (TASTY-carrying) jar, both, or neither. */
@@ -37,7 +37,7 @@ private fun isDerivedJar(path: String): Boolean {
     val file = File(path)
     if (!file.isFile || !path.endsWith(".jar")) return false
     return ZipFile(file).use { zip ->
-        val names = zip.stream().map { it.name }.toList()
+        val names = zip.names
         names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
     }
 }

@@ -2,11 +2,11 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.util.NES
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
-import java.util.zip.ZipFile
 import kotlin.metadata.ClassKind
 import kotlin.metadata.isData
 import kotlin.metadata.jvm.KotlinClassMetadata

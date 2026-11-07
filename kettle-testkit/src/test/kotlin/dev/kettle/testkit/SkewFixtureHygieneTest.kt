@@ -1,6 +1,7 @@
 package dev.kettle.testkit
 
 import dev.kettle.metadata.METADATA_DESC
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -13,7 +14,6 @@ import org.objectweb.asm.tree.MethodNode
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * Grep-hard proof that the version-skew fixture (`kettle.skew.*`) is a genuinely un-Kettled, plain-kotlinc
@@ -63,14 +63,6 @@ class SkewFixtureHygieneTest {
         "KMP expect/actual" to ["kettle/skew/Tally.class", "kettle/skew/SkewActualKt.class"],
     )
 
-    private fun entryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
-        zip
-            .entries()
-            .asSequence()
-            .map { it.name }
-            .toList()
-    }
-
     private fun classBytes(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
         val e = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
         zip.getInputStream(e).use { it.readBytes() }
@@ -93,9 +85,11 @@ class SkewFixtureHygieneTest {
 
     @Test
     fun `every skew jar exists, carries kettle-skew-Pair2 and no dev-kettle entry`() {
-        allJars.forEach { (label, jar) ->
+        for ([label, jar] in allJars) {
             assertTrue(Files.exists(jar), "$label skew fixture jar does not exist: $jar")
-            val names = entryNames(jar)
+            val names = ZipFile(jar.toFile()).use { zip ->
+                zip.names
+            }
             assertTrue("kettle/skew/Pair2.class" in names, "$label jar is missing kettle/skew/Pair2.class: $names")
             assertTrue(names.none { it.contains("dev/kettle") }, "$label jar has a dev/kettle entry: $names")
         }
@@ -103,10 +97,12 @@ class SkewFixtureHygieneTest {
 
     @Test
     fun `every jar carries one curated fixture per construct category`() {
-        allJars.forEach { (label, jar) ->
-            val names = entryNames(jar)
-            constructCategories.forEach { (category, entries) ->
-                entries.forEach { entry ->
+        for ([label, jar] in allJars) {
+            val names = ZipFile(jar.toFile()).use { zip ->
+                zip.names
+            }
+            for ([category, entries] in constructCategories) {
+                for (entry in entries) {
                     assertTrue(
                         entry in names,
                         "$label jar is missing '$category' entry $entry: $names",
@@ -119,18 +115,15 @@ class SkewFixtureHygieneTest {
     /** ASM method descriptors survive `SKIP_CODE`, so this does not need a full class parse. */
     @Test
     fun `the suspend fn is compiled as a real suspend function by every kotlinc line`() {
-        allJars.forEach { (label, jar) ->
+        allJars.forEach { [label, jar] ->
             val node = ClassNode().also {
                 ClassReader(classBytes(jar, "kettle/skew/SkewSuspendKt.class")).accept(it, ClassReader.SKIP_CODE)
             }
-            val method: MethodNode = node.methods.orEmpty().firstOrNull { it.name == "answerLater" }
-                ?: error(
-                    "$label jar's SkewSuspendKt.class has no method 'answerLater': ${
-                        node.methods.orEmpty().map {
-                            it.name
-                        }
-                    }",
-                )
+            val method: MethodNode = node.methods?.firstOrNull { it.name == "answerLater" } ?: error(
+                "$label jar's SkewSuspendKt.class has no method 'answerLater': ${
+                    node.methods.orEmpty().map { it.name }
+                }",
+            )
             assertTrue(
                 method.desc.endsWith("Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
                 "$label jar's answerLater descriptor must end with the Continuation-param suspend shape, got ${method.desc}",
@@ -140,16 +133,16 @@ class SkewFixtureHygieneTest {
 
     @Test
     fun `no class in any skew jar was produced by Kettle`() {
-        allJars.forEach { (label, jar) ->
+        for ([label, jar] in allJars) {
             ZipFile(jar.toFile()).use { zip ->
-                zip.entries().asSequence().map { it.name }.filter { it.endsWith(".class") }.forEach { entryName ->
-                    val entry = zip.getEntry(entryName) ?: error("$entryName not found in $label jar")
+                for (entry in zip.classFiles()) {
+                    val entry = zip.getEntry(entry.name) ?: error("$entry not found in $label jar")
                     val text = String(zip.getInputStream(entry).use { it.readBytes() }, StandardCharsets.ISO_8859_1)
                     assertFalse(
                         text.contains("TASTY"),
-                        "$label:$entryName unexpectedly contains the ASCII bytes 'TASTY'",
+                        "$label:$entry unexpectedly contains the ASCII bytes 'TASTY'",
                     )
-                    assertFalse(text.contains("dev/kettle"), "$label:$entryName unexpectedly contains 'dev/kettle'")
+                    assertFalse(text.contains("dev/kettle"), "$label:$entry unexpectedly contains 'dev/kettle'")
                 }
             }
         }
@@ -157,8 +150,10 @@ class SkewFixtureHygieneTest {
 
     @Test
     fun `every skew jar is genuinely unsigned and single-release`() {
-        allJars.forEach { (label, jar) ->
-            val names = entryNames(jar)
+        for ([label, jar] in allJars) {
+            val names = ZipFile(jar.toFile()).use { zip ->
+                zip.names
+            }
             assertTrue(
                 names.none { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) },
                 "$label jar has signing entries, must be unsigned: $names",

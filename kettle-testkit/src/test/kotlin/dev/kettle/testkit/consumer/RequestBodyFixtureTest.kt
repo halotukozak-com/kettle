@@ -4,6 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -15,7 +16,6 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 
 /**
  * The SYNTHETIC half of the ByteArray/abstract-member regression bar (the real-`okhttp-jvm` half is

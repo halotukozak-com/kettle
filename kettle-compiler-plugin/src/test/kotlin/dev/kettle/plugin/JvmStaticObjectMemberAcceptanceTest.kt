@@ -16,7 +16,7 @@ import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.util.zip.ZipFile
+import dev.kettle.util.ZipFile
 
 /**
  * Real-JVM acceptance evidence that a plain Kotlin `object`'s `@JvmStatic val` (a bare static getter with

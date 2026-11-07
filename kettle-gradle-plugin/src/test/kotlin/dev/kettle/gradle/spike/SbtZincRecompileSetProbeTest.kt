@@ -1,5 +1,6 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -9,7 +10,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 import kotlin.io.path.name
 import kotlin.streams.asSequence
 
@@ -400,7 +400,7 @@ private fun findDerivedJar(cp: List<String>): File {
         .filter { f ->
             f.isFile &&
                 ZipFile(f).use { zip ->
-                    val names = zip.stream().map { it.name }.toList()
+                    val names = zip.names
                     names.contains("kettle/zincbump/Greeting.class") && names.any { it.endsWith(".tasty") }
                 }
         }

@@ -2,12 +2,12 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * Structural-only assertions on the [DerivedJarAssembler]'s output — no scalac, leg-independent. The
@@ -108,13 +108,7 @@ class DerivedJarAssemblyTest {
                 tmp,
                 tmp.resolve("toy-derived.jar"),
             ).result
-        ZipFile(result.derivedJar.toFile()).use { zip ->
-            val leaked = zip
-                .entries()
-                .asSequence()
-                .filter { it.name.endsWith(".kettle-backing") }
-                .toList()
-            assertTrue(leaked.isEmpty(), "expected no leaked .kettle-backing sidecars, got: ${leaked.map { it.name }}")
-        }
+        val leaked = ZipFile(result.derivedJar.toFile()).names.filter { it.endsWith(".kettle-backing") }
+        assertTrue(leaked.isEmpty(), "expected no leaked .kettle-backing sidecars, got: $leaked")
     }
 }

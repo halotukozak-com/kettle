@@ -1,6 +1,7 @@
 package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.util.ZipFile
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -9,7 +10,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * The cheap combined sanity probe: a single leg, `compileScala` only, no JVM execution yet -- proves
@@ -39,7 +39,7 @@ class ConsumerTransformSanityProbeTest {
             "expected exactly one *-kettle-derived.jar on the resolved compileClasspath, found: $files",
         )
 
-        val entries = ZipFile(derivedJar!!.toFile()).use { zip -> zip.stream().map { it.name }.toList() }
+        val entries = ZipFile(derivedJar!!.toFile()).names
         assertTrue(
             entries.any {
                 it.endsWith(".tasty")

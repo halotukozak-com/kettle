@@ -1,5 +1,6 @@
 package dev.kettle.testkit
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -7,7 +8,6 @@ import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * Grep-hard proof that the extension-function/context-parameter fixture jar (`kettle.extctx.*`) is a
@@ -30,31 +30,23 @@ class ExtContextFixtureHygieneTest {
             "ext-context fixture jar does not exist: $extContextFixtureJarPath",
         )
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
-            val names = zip
-                .entries()
-                .asSequence()
-                .map { it.name }
-                .toList()
-            assertTrue(names.none { it.contains("dev/kettle") }, "found a dev/kettle entry: $names")
+            val names = zip.names
+            assertTrue(names.none { "dev/kettle" in it }, "found a dev/kettle entry: $names")
         }
     }
 
     @Test
     fun `no class in the fixture jar was produced by Kettle`() {
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
-            val names = zip
-                .entries()
-                .asSequence()
-                .map { it.name }
-                .toList()
+            val names = zip.names
             val classEntries = names.filter { it.endsWith(".class") }
             assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar: $names")
-            classEntries.forEach { entryName ->
+            for (entryName in classEntries) {
                 val entry = zip.getEntry(entryName) ?: error("$entryName not found in jar")
                 val bytes = zip.getInputStream(entry).use { it.readBytes() }
                 val text = String(bytes, StandardCharsets.ISO_8859_1)
-                assertFalse(text.contains("TASTY"), "$entryName unexpectedly contains the ASCII bytes 'TASTY'")
-                assertFalse(text.contains("dev/kettle"), "$entryName unexpectedly contains 'dev/kettle'")
+                assertFalse("TASTY" in text, "$entryName unexpectedly contains the ASCII bytes 'TASTY'")
+                assertFalse("dev/kettle" in text, "$entryName unexpectedly contains 'dev/kettle'")
             }
         }
     }
@@ -62,11 +54,7 @@ class ExtContextFixtureHygieneTest {
     @Test
     fun `the fixture jar is genuinely unsigned and single-release`() {
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
-            val names = zip
-                .entries()
-                .asSequence()
-                .map { it.name }
-                .toList()
+            val names = zip.names
             val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
             assertTrue(signatureEntries.isEmpty(), "found signing entries, jar must be unsigned: $signatureEntries")
             val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
@@ -80,22 +68,19 @@ class ExtContextFixtureHygieneTest {
     @Test
     fun `the exact class-entry set is present -- Point, PointKt, WeighingKt, Logger, no companion`() {
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
-            val names = zip
-                .entries()
-                .asSequence()
-                .map { it.name }
-                .filter { it.endsWith(".class") }
-                .toSet()
+            val names = zip.classFiles().names
             val expected = setOf(
                 "kettle/extctx/Point.class",
                 "kettle/extctx/PointKt.class",
                 "kettle/extctx/WeighingKt.class",
                 "kettle/extctx/Logger.class",
             )
-            expected.forEach { assertTrue(it in names, "missing $it: $names") }
+            for (it in expected) {
+                assertTrue(it in names, "missing $it: $names")
+            }
             assertFalse(
-                "kettle/extctx/Point\$Companion.class" in names,
-                "did not expect a Point\$Companion.class entry (Point declares no companion object): $names",
+                $$"kettle/extctx/Point$Companion.class" in names,
+                $$"did not expect a Point$Companion.class entry (Point declares no companion object): $$names",
             )
             // Assert the EXACT set -- no unexpected extra class, per this test's own name.
             assertTrue(

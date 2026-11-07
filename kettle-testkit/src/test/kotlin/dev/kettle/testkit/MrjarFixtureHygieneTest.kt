@@ -1,5 +1,6 @@
 package dev.kettle.testkit
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -8,7 +9,6 @@ import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * Grep-hard proof that the multi-release fixture jar (`kettle.mrjar.*`) is a genuinely un-Kettled,
@@ -28,14 +28,6 @@ class MrjarFixtureHygieneTest {
     private val baseEntry = "kettle/mrjar/Coupon.class"
     private val versionedEntry = "META-INF/versions/9/kettle/mrjar/Coupon.class"
 
-    private fun entryNames(): List<String> = ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
-        zip
-            .entries()
-            .asSequence()
-            .map { it.name }
-            .toList()
-    }
-
     private fun entryBytes(name: String): ByteArray = ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
         val entry = zip.getEntry(name) ?: error("$name not found in $mrjarFixtureJarPath")
         zip.getInputStream(entry).use { it.readBytes() }
@@ -51,10 +43,10 @@ class MrjarFixtureHygieneTest {
         assertNotNull(System.getProperty("kettle.mrjarFixture.jar"))
         assertTrue(Files.exists(mrjarFixtureJarPath), "MRJAR fixture jar does not exist: $mrjarFixtureJarPath")
         ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
-            for (entry in zip.entries().asSequence().filter { it.name.endsWith(".class") }) {
+            for (entry in zip.classFiles()) {
                 val text = zip.getInputStream(entry).use { String(it.readBytes(), StandardCharsets.ISO_8859_1) }
-                assertFalse(text.contains("TASTY"), "${entry.name} unexpectedly contains the ASCII bytes 'TASTY'")
-                assertFalse(text.contains("dev/kettle"), "${entry.name} unexpectedly contains 'dev/kettle'")
+                assertFalse("TASTY" in text, "${entry.name} unexpectedly contains the ASCII bytes 'TASTY'")
+                assertFalse("dev/kettle" in text, "${entry.name} unexpectedly contains 'dev/kettle'")
             }
         }
     }
@@ -70,7 +62,9 @@ class MrjarFixtureHygieneTest {
 
     @Test
     fun `both the base and the META-INF versions 9 copy of Coupon exist`() {
-        val names = entryNames()
+        val names = ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
+            zip.names
+        }
         assertTrue(baseEntry in names, "missing base entry $baseEntry: $names")
         assertTrue(versionedEntry in names, "missing versioned entry $versionedEntry: $names")
     }

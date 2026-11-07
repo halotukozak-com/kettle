@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.util.zip.ZipFile
+import dev.kettle.util.ZipFile
 
 /**
  * Proven end-to-end for the Gradle artifact-transform delivery path — the published-jar analogue of
@@ -88,7 +88,7 @@ class ConsumerTransformAcceptanceTest {
             val entry = zip.getEntry("kettle/dataenum/Money.class")
                 ?: error(
                     "no kettle/dataenum/Money.class in $derivedJar; entries: " +
-                        zip.stream().map { it.name }.toList(),
+                        zip.names,
                 )
             zip.getInputStream(entry).use { it.readBytes() }
         }

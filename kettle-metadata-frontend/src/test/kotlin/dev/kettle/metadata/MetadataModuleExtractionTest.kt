@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.NES
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -9,7 +10,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * Proves `MetadataModuleExtractor` -- the front-end's public entry point -- against the real core fixture
@@ -131,7 +131,7 @@ class MetadataModuleExtractionTest {
         @TempDir explodedDir: Path,
     ) {
         ZipFile(coreFixtureJar.toFile()).use { zip ->
-            zip.entries().asSequence().filter { !it.isDirectory }.forEach { entry ->
+            for (entry in zip.files()) {
                 val out = explodedDir.resolve(entry.name)
                 Files.createDirectories(out.parent)
                 zip.getInputStream(entry).use { input -> Files.copy(input, out) }

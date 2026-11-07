@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -14,7 +15,6 @@ import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * The synthetic half of a regression pair (the real-`http4k-core` half is `Http4kConsumerProofTest`; both

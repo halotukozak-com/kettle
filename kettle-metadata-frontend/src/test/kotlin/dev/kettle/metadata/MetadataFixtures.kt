@@ -1,11 +1,11 @@
 package dev.kettle.metadata
 
+import dev.kettle.util.ZipFile
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 

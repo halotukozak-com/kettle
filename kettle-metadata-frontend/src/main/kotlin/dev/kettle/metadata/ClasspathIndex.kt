@@ -4,6 +4,7 @@ package dev.kettle.metadata
 
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.ZipFile
 import dev.kettle.util.assumeNotNull
 import dev.kettle.util.nullable
 import dev.kettle.util.removeSuffix
@@ -12,7 +13,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
-import java.util.zip.ZipFile
 import kotlin.metadata.ClassKind
 import kotlin.metadata.KmClass
 import kotlin.metadata.jvm.KotlinClassMetadata
@@ -143,9 +143,7 @@ class ClasspathIndex private constructor(
         } else {
             ZipFile(root.toFile()).use { zip ->
                 zip
-                    .entries()
-                    .asSequence()
-                    .filter { !it.isDirectory && it.name.endsWith(".class") }
+                    .classFiles()
                     .map { NES(it.name) }
                     .map { it.removeSuffix(".class") to it }
                     .toList()

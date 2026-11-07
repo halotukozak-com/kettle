@@ -1,6 +1,7 @@
 package dev.kettle.consumer
 
 import dev.kettle.metadata.MetadataModuleExtractor
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -8,7 +9,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * Structural-only proof that the REAL, production `DerivedJarAssembler` drives the unchanged
@@ -33,15 +33,6 @@ class DerivedJarAssemblerTest {
         Unit::class.java.protectionDomain.codeSource.location
             .toURI(),
     )
-
-    private fun inputEntryNames(): List<String> = ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
-        zip
-            .entries()
-            .asSequence()
-            .filterNot { it.isDirectory }
-            .map { it.name }
-            .toList()
-    }
 
     private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
         val entry = zip.getEntry(name) ?: return null
@@ -85,15 +76,8 @@ class DerivedJarAssemblerTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        val inputNames = inputEntryNames().toSet()
-        val outputNames = ZipFile(result.jar.toFile()).use { zip ->
-            zip
-                .entries()
-                .asSequence()
-                .filterNot { it.isDirectory }
-                .map { it.name }
-                .toSet()
-        }
+        val inputNames = ZipFile(dataEnumSealedFixtureJar.toFile()).directories().names
+        val outputNames = ZipFile(result.jar.toFile()).names
         assertTrue(
             outputNames.containsAll(inputNames),
             "derived jar dropped input entries: ${inputNames - outputNames}",
@@ -111,14 +95,8 @@ class DerivedJarAssemblerTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        ZipFile(result.jar.toFile()).use { zip ->
-            val leaked = zip
-                .entries()
-                .asSequence()
-                .filter { it.name.endsWith(".kettle-backing") }
-                .toList()
-            assertTrue(leaked.isEmpty(), "expected no leaked .kettle-backing sidecars, got: ${leaked.map { it.name }}")
-        }
+        val leaked = ZipFile(result.jar.toFile()).names.filter { it.endsWith(".kettle-backing") }
+        assertTrue(leaked.isEmpty(), "expected no leaked .kettle-backing sidecars, got: $leaked")
     }
 
     @Test
@@ -206,14 +184,7 @@ class DerivedJarAssemblerTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        val outputNames = ZipFile(result.jar.toFile()).use { zip ->
-            zip
-                .entries()
-                .asSequence()
-                .filterNot { it.isDirectory }
-                .map { it.name }
-                .toSet()
-        }
+        val outputNames = ZipFile(result.jar.toFile()).files().names
         assertTrue(outputNames.any { it.endsWith(".tasty") }, "expected at least one .tasty entry in the derived jar")
     }
 }

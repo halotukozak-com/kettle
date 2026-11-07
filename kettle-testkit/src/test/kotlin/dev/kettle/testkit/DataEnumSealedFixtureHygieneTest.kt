@@ -1,5 +1,6 @@
 package dev.kettle.testkit
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -11,7 +12,6 @@ import org.objectweb.asm.tree.ClassNode
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * Grep-hard proof that the data/enum/sealed fixture jar (`kettle.dataenum.*`) is a genuinely un-Kettled,
@@ -28,7 +28,7 @@ class DataEnumSealedFixtureHygieneTest {
     }
 
     private fun classNode(entryName: String): ClassNode = ZipFile(dataEnumSealedFixtureJarPath.toFile()).use { zip ->
-        val entry = zip.getEntry(entryName) ?: error("$entryName not found in jar")
+        val entry = zip[entryName] ?: error("$entryName not found in jar")
         val bytes = zip.getInputStream(entry).use { it.readBytes() }
         val node = ClassNode()
         ClassReader(bytes).accept(node, ClassReader.SKIP_CODE)
@@ -42,75 +42,54 @@ class DataEnumSealedFixtureHygieneTest {
             Files.exists(dataEnumSealedFixtureJarPath),
             "data/enum/sealed fixture jar does not exist: $dataEnumSealedFixtureJarPath",
         )
-        ZipFile(dataEnumSealedFixtureJarPath.toFile()).use { zip ->
-            val names = zip
-                .entries()
-                .asSequence()
-                .map { it.name }
-                .toList()
-            assertTrue(names.none { it.contains("dev/kettle") }, "found a dev/kettle entry: $names")
-        }
+        val names = ZipFile(dataEnumSealedFixtureJarPath.toFile()).names
+        assertTrue(names.none { "dev/kettle" in it }, "found a dev/kettle entry: $names")
     }
 
     @Test
     fun `no class in the fixture jar was produced by Kettle`() {
         ZipFile(dataEnumSealedFixtureJarPath.toFile()).use { zip ->
-            val names = zip
-                .entries()
-                .asSequence()
-                .map { it.name }
-                .toList()
-            val classEntries = names.filter { it.endsWith(".class") }
-            assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar: $names")
-            classEntries.forEach { entryName ->
+            val classEntries = zip.classFiles().names
+            assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar")
+            for (entryName in classEntries) {
                 val entry = zip.getEntry(entryName) ?: error("$entryName not found in jar")
                 val bytes = zip.getInputStream(entry).use { it.readBytes() }
                 val text = String(bytes, StandardCharsets.ISO_8859_1)
-                assertFalse(text.contains("TASTY"), "$entryName unexpectedly contains the ASCII bytes 'TASTY'")
-                assertFalse(text.contains("dev/kettle"), "$entryName unexpectedly contains 'dev/kettle'")
+                assertFalse("TASTY" in text, "$entryName unexpectedly contains the ASCII bytes 'TASTY'")
+                assertFalse("dev/kettle" in text, "$entryName unexpectedly contains 'dev/kettle'")
             }
         }
     }
 
     @Test
     fun `the fixture jar is genuinely unsigned and single-release`() {
-        ZipFile(dataEnumSealedFixtureJarPath.toFile()).use { zip ->
-            val names = zip
-                .entries()
-                .asSequence()
-                .map { it.name }
-                .toList()
-            val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
-            assertTrue(signatureEntries.isEmpty(), "found signing entries, jar must be unsigned: $signatureEntries")
-            val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
-            assertTrue(
-                mrjarEntries.isEmpty(),
-                "found META-INF/versions/ entries, jar must be single-release: $mrjarEntries",
-            )
-        }
+        val names = ZipFile(dataEnumSealedFixtureJarPath.toFile()).names
+        val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
+        assertTrue(signatureEntries.isEmpty(), "found signing entries, jar must be unsigned: $signatureEntries")
+        val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
+        assertTrue(
+            mrjarEntries.isEmpty(),
+            "found META-INF/versions/ entries, jar must be single-release: $mrjarEntries",
+        )
     }
 
     @Test
     fun `all ten locked class entries are present`() {
-        ZipFile(dataEnumSealedFixtureJarPath.toFile()).use { zip ->
-            val names = zip
-                .entries()
-                .asSequence()
-                .map { it.name }
-                .toSet()
-            val expected = [
-                "kettle/dataenum/Money.class",
-                "kettle/dataenum/Ratio.class",
-                "kettle/dataenum/Palette.class",
-                "kettle/dataenum/Palette\$GREEN.class",
-                "kettle/dataenum/Suit.class",
-                "kettle/dataenum/Shape.class",
-                "kettle/dataenum/Circle.class",
-                "kettle/dataenum/Polygon.class",
-                "kettle/dataenum/Square.class",
-                "kettle/dataenum/Triangle.class",
-            ]
-            expected.forEach { assertTrue(it in names, "missing $it: $names") }
+        val names = ZipFile(dataEnumSealedFixtureJarPath.toFile()).names
+        val expected = [
+            "kettle/dataenum/Money.class",
+            "kettle/dataenum/Ratio.class",
+            "kettle/dataenum/Palette.class",
+            $$"kettle/dataenum/Palette$GREEN.class",
+            "kettle/dataenum/Suit.class",
+            "kettle/dataenum/Shape.class",
+            "kettle/dataenum/Circle.class",
+            "kettle/dataenum/Polygon.class",
+            "kettle/dataenum/Square.class",
+            "kettle/dataenum/Triangle.class",
+        ]
+        for (it in expected) {
+            assertTrue(it in names, "missing $it: $names")
         }
     }
 
@@ -121,16 +100,16 @@ class DataEnumSealedFixtureHygieneTest {
         // The bodied entry compiles to its own anonymous subclass, listed in the owner's own ASM
         // InnerClasses record; the plain entries are not.
         assertTrue(
-            "kettle/dataenum/Palette\$GREEN" in innerClassNames,
-            "expected kettle/dataenum/Palette\$GREEN in InnerClasses, got $innerClassNames",
+            $$"kettle/dataenum/Palette$GREEN" in innerClassNames,
+            $$"expected kettle/dataenum/Palette$GREEN in InnerClasses, got $$innerClassNames",
         )
         assertFalse(
-            "kettle/dataenum/Palette\$RED" in innerClassNames,
-            "did not expect kettle/dataenum/Palette\$RED in InnerClasses, got $innerClassNames",
+            $$"kettle/dataenum/Palette$RED" in innerClassNames,
+            $$"did not expect kettle/dataenum/Palette$RED in InnerClasses, got $$innerClassNames",
         )
         assertFalse(
-            "kettle/dataenum/Palette\$BLUE" in innerClassNames,
-            "did not expect kettle/dataenum/Palette\$BLUE in InnerClasses, got $innerClassNames",
+            $$"kettle/dataenum/Palette$BLUE" in innerClassNames,
+            $$"did not expect kettle/dataenum/Palette$BLUE in InnerClasses, got $$innerClassNames",
         )
         // Record the shape so a future kotlinc change to this InnerClasses record fails here, not later
         // against a confusing downstream symptom.

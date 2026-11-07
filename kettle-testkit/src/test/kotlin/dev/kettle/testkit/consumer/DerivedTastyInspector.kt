@@ -1,9 +1,9 @@
 package dev.kettle.testkit.consumer
 
+import dev.kettle.util.ZipFile
 import dotty.tools.tasty.TastyReader
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * A deliberately NARROWER port of
@@ -74,9 +74,7 @@ internal object DerivedTastyInspector {
     /** Every `*.tasty` entry inside [jar], keyed by its zip entry name (e.g. `okhttp3/WebSocketListener.tasty`). */
     fun tastyEntries(jar: Path): Map<String, ByteArray> = ZipFile(jar.toFile()).use { zip ->
         zip
-            .entries()
-            .asSequence()
-            .filter { !it.isDirectory && it.name.endsWith(".tasty") }
+            .tastyFiles()
             .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
     }
 

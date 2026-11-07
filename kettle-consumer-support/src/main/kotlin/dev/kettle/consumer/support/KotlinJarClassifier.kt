@@ -1,7 +1,7 @@
 package dev.kettle.consumer.support
 
+import dev.kettle.util.ZipFile
 import java.io.File
-import java.util.zip.ZipFile
 
 /**
  * The single canonical Kotlin-jar classifier for every consumer-side delivery layer (Gradle, sbt, Mill),
@@ -40,14 +40,10 @@ object KotlinJarClassifier {
      * derive TASTY for. A jar with none has nothing to derive.
      */
     fun carriesKotlinMetadata(jar: File): Boolean = jar.isFile && ZipFile(jar).use { zip ->
-        zip
-            .entries()
-            .asSequence()
-            .filter { !it.isDirectory && it.name.endsWith(".class") }
-            .any { entry ->
-                val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                indexOfBytes(bytes, KOTLIN_METADATA_MARKER) >= 0
-            }
+        zip.classFiles().any { entry ->
+            val bytes = zip.getInputStream(entry).use { it.readBytes() }
+            indexOfBytes(bytes, KOTLIN_METADATA_MARKER) >= 0
+        }
     }
 
     /**
@@ -73,9 +69,8 @@ object KotlinJarClassifier {
             .any { it.startsWith(KOTLIN_RUNTIME_COMPONENT_MANIFEST_PREFIX) }
     }
 
-    private fun hasKotlinModuleEntry(zip: ZipFile): Boolean = zip.entries().asSequence().any { entry ->
-        entry.name.startsWith(KOTLIN_MODULE_ENTRY_PREFIX) &&
-            entry.name.endsWith(KOTLIN_MODULE_ENTRY_SUFFIX)
+    private fun hasKotlinModuleEntry(zip: ZipFile): Boolean = zip.all().any { entry ->
+        entry.name.startsWith(KOTLIN_MODULE_ENTRY_PREFIX) && entry.name.endsWith(KOTLIN_MODULE_ENTRY_SUFFIX)
     }
 
     private fun indexOfBytes(haystack: ByteArray, needle: ByteArray): Int =

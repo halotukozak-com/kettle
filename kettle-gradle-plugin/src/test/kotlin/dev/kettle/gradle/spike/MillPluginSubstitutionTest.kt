@@ -1,5 +1,6 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -9,7 +10,6 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 
 /**
  * The real-subprocess acceptance test for
@@ -148,7 +148,7 @@ class MillPluginSubstitutionTest {
                 "\n--- mill show probe.runClasspath output ---\n${runCpResult.output}\n",
         )
 
-        val compileDerivedEntries = ZipFile(compileDerived).use { zip -> zip.stream().map { it.name }.toList() }
+        val compileDerivedEntries = ZipFile(compileDerived).names
         val runOutputEvidence = buildString {
             appendLine("--- build.mill ---")
             append(buildMillText)
@@ -191,7 +191,7 @@ private fun assertSubstitutedClasspath(
         .filter { f ->
             f.isFile &&
                 ZipFile(f).use { zip ->
-                    val names = zip.stream().map { it.name }.toList()
+                    val names = zip.names
                     names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
                 }
         }

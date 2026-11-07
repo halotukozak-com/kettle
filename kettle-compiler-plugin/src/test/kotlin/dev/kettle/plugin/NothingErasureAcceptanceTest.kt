@@ -13,7 +13,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.util.zip.ZipFile
+import dev.kettle.util.ZipFile
 
 /**
  * A real kotlinc fixture whose signatures carry `Nothing` -- a top-level function, an extension function, an
@@ -61,12 +61,8 @@ class NothingErasureAcceptanceTest {
             """
     }
 
-    private fun jarEntryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
-        zip
-            .entries()
-            .asSequence()
-            .map { it.name }
-            .toList()
+    private fun jarEntryNames(jar: Path): Set<String> = ZipFile(jar.toFile()).use { zip ->
+        zip.names
     }
 
     private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray = ZipFile(jar.toFile()).use { zip ->

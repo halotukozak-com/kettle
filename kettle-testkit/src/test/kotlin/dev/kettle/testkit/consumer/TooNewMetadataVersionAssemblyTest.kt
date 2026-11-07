@@ -5,6 +5,7 @@ import dev.kettle.metadata.METADATA_DESC
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -19,7 +20,6 @@ import java.io.BufferedOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.outputStream
 
@@ -77,11 +77,7 @@ class TooNewMetadataVersionAssemblyTest {
      *  other entry copied byte-for-byte. The original fixture jar is only ever opened for reading. */
     private fun tooNewCopy(out: Path): Path {
         val entries = ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
-            zip
-                .entries()
-                .asSequence()
-                .filterNot { it.isDirectory }
-                .associate { e -> e.name to zip.getInputStream(e).use { it.readBytes() } }
+            zip.files().associate { e -> e.name to zip.getInputStream(e).use { it.readBytes() } }
         }
         Files.createDirectories(out.parent)
         ZipOutputStream(BufferedOutputStream(out.outputStream())).use { zos ->

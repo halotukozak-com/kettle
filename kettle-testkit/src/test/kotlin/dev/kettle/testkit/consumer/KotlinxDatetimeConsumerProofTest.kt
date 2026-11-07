@@ -21,7 +21,7 @@ import org.objectweb.asm.tree.ClassNode
 import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
+import dev.kettle.util.ZipFile
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 
@@ -56,9 +56,7 @@ private data class DatetimeClassFacts(
 /** Every `.class` entry's raw bytes in [jar], keyed by its ZIP entry name. */
 private fun classEntriesOf(jar: Path): List<Pair<String, ByteArray>> = ZipFile(jar.toFile()).use { zip ->
     zip
-        .entries()
-        .asSequence()
-        .filter { !it.isDirectory && it.name.endsWith(".class") }
+        .classFiles()
         .map { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
         .toList()
 }

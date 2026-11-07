@@ -3,24 +3,15 @@ package dev.kettle.testkit
 import dev.kettle.metadata.MetadataReader
 import dev.kettle.metadata.metadataAnnotation
 import dev.kettle.metadata.toKotlinMetadata
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
-import java.util.zip.ZipFile
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
 import kotlin.metadata.jvm.KotlinClassMetadata
-
-/** Every classfile entry name in [jar]. */
-private fun entryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
-    zip
-        .entries()
-        .asSequence()
-        .map { it.name }
-        .toList()
-}
 
 private fun classBytes(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
     val e = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
@@ -59,7 +50,7 @@ class ActualTypeAliasFixtureHygieneTest {
 
     @Test
     fun `the fixture jar contains exactly the expected class inventory, and the expect class produces no JVM class`() {
-        val names = entryNames(jar).filter { it.endsWith(".class") }
+        val names = ZipFile(jar.toFile()).classFiles().names
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED class inventory: $names")
         assertTrue(
             "kettle/aliasfix/AtomicsKt.class" in names,

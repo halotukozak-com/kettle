@@ -1,5 +1,6 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
@@ -9,7 +10,6 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 
 /**
  * Does Mill's PERSISTENT daemon -- a single long-lived JVM handling every module's task bodies across
@@ -139,7 +139,7 @@ class MillPluginHostileNeighborTest {
                 .filter { f ->
                     f.isFile &&
                         ZipFile(f).use { zip ->
-                            val names = zip.stream().map { it.name }.toList()
+                            val names = zip.names
                             names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
                         }
                 }

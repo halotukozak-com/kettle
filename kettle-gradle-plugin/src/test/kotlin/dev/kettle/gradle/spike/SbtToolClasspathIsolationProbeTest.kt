@@ -1,5 +1,6 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -7,7 +8,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * The measured answer to "does sbt have a `detachedConfiguration` analogue". Pattern 1 (a hidden Ivy
@@ -173,7 +173,7 @@ class SbtToolClasspathIsolationProbeTest {
             "derived jar not found at $derivedJar. directory listing:\n$derivedJarDirListing",
         )
 
-        val entries = ZipFile(derivedJar.toFile()).use { zip -> zip.stream().map { it.name }.toList() }
+        val entries = ZipFile(derivedJar.toFile()).names
         assertTrue(
             entries.any { it.endsWith(".tasty") },
             "derived jar has no .tasty entry -- ConsumerMain did not run for real. entries: $entries",

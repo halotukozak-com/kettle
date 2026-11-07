@@ -1,5 +1,6 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -11,7 +12,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 
 /**
  * The Mill twin of [ScalaCliExportSbtTest]: a real `scala-cli export --mill`, retrofitted with the real
@@ -180,7 +180,7 @@ class ScalaCliExportMillTest {
             .filter { f ->
                 f.isFile &&
                     ZipFile(f).use { zip ->
-                        val names = zip.stream().map { it.name }.toList()
+                        val names = zip.names
                         names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
                     }
             }
@@ -254,7 +254,7 @@ class ScalaCliExportMillTest {
             },
         )
 
-        val derivedJarEntries = ZipFile(derivedJar).use { zip -> zip.stream().map { it.name }.toList() }
+        val derivedJarEntries = ZipFile(derivedJar).names
         ExternalLauncher.recordScalaCliEvidence(
             "29-02-export-mill-run-output.txt",
             buildString {

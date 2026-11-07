@@ -1,11 +1,11 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * sbt's plugin classloader is parent-first, so a globally-installed plugin's own ASM can win over a
@@ -163,7 +163,7 @@ class SbtHostileNeighborProbeTest {
                 verdictYes = false
                 failureDetail.appendLine("derived jar missing at $derivedJar with hostile neighbor present")
             } else {
-                val entries = ZipFile(derivedJar.toFile()).use { zip -> zip.stream().map { it.name }.toList() }
+                val entries = ZipFile(derivedJar.toFile()).names
                 evidence.appendLine("derived jar entries (hostile neighbor present, sorted):")
                 entries.sorted().forEach { evidence.appendLine(it) }
                 evidence.appendLine()

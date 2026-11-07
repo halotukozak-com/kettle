@@ -10,12 +10,12 @@ import dev.kettle.metadata.MetadataDiagnostic
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.UnsupportedFeature
+import dev.kettle.util.ZipFile
 import java.io.BufferedOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.outputStream
 
@@ -151,11 +151,7 @@ object DerivedJarAssembler {
     // regenerate the manifest; an unsigned jar copies straight through as a byte-for-byte no-op.
     private fun explodeIntoWorkDir(plainJar: Path, work: Path) {
         ZipFile(plainJar.toFile()).use { zip ->
-            val entries = zip
-                .entries()
-                .asSequence()
-                .filterNot { it.isDirectory }
-                .toList()
+            val entries = zip.files().toList()
             val signed = entries.any { SignedJarHygiene.isSignatureFile(it.name) }
             for (entry in entries) {
                 if (!signed || !SignedJarHygiene.isSignatureFile(entry.name)) {

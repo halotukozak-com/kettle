@@ -5,11 +5,11 @@ import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties
-import java.util.zip.ZipFile
 import kotlin.io.path.extension
 import kotlin.io.path.name
 import kotlin.io.path.readText
@@ -114,14 +114,6 @@ object TastyDumpFixtureRunner {
     private fun normalizeSourcePaths(dump: String): String =
         Regex("""name="[^"]*/([\w.$-]+\.(?:scala|kt))"""").replace(dump) { """name="${it.groupValues[1]}"""" }
 
-    private fun tastyEntries(jar: Path): Map<String, ByteArray> = ZipFile(jar.toFile()).use { zip ->
-        zip
-            .entries()
-            .asSequence()
-            .filter { !it.isDirectory && it.name.endsWith(".tasty") }
-            .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
-    }
-
     /** Runs the fixture folder at [dir] (one `setup.properties`, for [SourceKind.SCALA] exactly one
      *  `*.scala` file, and one `expected.check`) and returns the outcome. */
     fun run(dir: Path, tmp: Path): TastyDumpFixtureResult {
@@ -156,7 +148,7 @@ object TastyDumpFixtureRunner {
                 }
 
                 val stageOutDirs = mutableListOf<Path>()
-                for ((stage, name) in order.withIndex()) {
+                for ([stage, name] in order.withIndex()) {
                     val file = scalaSources.getValue(name)
                     val outDir = tmp.resolve("out$stage")
                     val result = ScalaOracle.compile(
@@ -215,7 +207,11 @@ object TastyDumpFixtureRunner {
                 log("[${dir.name}] derived jar: ${derived.jar}")
                 log("[${dir.name}] skipped (${derived.skipped.size}): ${derived.skipped}")
 
-                val entries = tastyEntries(derived.jar)
+                val entries = ZipFile(derived.jar.toFile()).use { zip ->
+                    zip
+                        .tastyFiles()
+                        .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
+                }
                 entries[spec.tastyEntry]
                     ?: return fail(
                         "expected derived jar to contain tasty entry '${spec.tastyEntry}'; actual entries: ${entries.keys.sorted()}",

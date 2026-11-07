@@ -1,6 +1,7 @@
 package dev.kettle.consumer
 
 import dev.kettle.emitter.classfile.TastyAttributionPass
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -8,7 +9,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
-import java.util.zip.ZipFile
 
 /**
  * Assembly determinism, the untouched-cache-artifact property, and the 3.8.4-only bare-`.tasty`
@@ -28,15 +28,6 @@ class DeterministicAssemblyTest {
 
     private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {
         "%02x".format(it)
-    }
-
-    private fun entryNames(jar: Path): Set<String> = ZipFile(jar.toFile()).use { zip ->
-        zip
-            .entries()
-            .asSequence()
-            .filterNot { it.isDirectory }
-            .map { it.name }
-            .toSet()
     }
 
     private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
@@ -115,7 +106,7 @@ class DeterministicAssemblyTest {
             outJar = tmp.resolve("derived.jar"),
         )
 
-        val names = entryNames(result.jar)
+        val names = ZipFile(result.jar.toFile()).tastyFiles().names
         val tastyEntries = names.filter { it.endsWith(".tasty") }
         assertTrue(tastyEntries.isNotEmpty(), "expected at least one .tasty entry to check")
 
@@ -152,8 +143,8 @@ class DeterministicAssemblyTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        val inputNames = entryNames(dataEnumSealedFixtureJar)
-        val outputNames = entryNames(result.jar)
+        val inputNames = ZipFile(dataEnumSealedFixtureJar.toFile()).files().names
+        val outputNames = ZipFile(result.jar.toFile()).files().names
         assertTrue(
             outputNames.containsAll(inputNames),
             "derived jar dropped input entries: ${inputNames - outputNames}",

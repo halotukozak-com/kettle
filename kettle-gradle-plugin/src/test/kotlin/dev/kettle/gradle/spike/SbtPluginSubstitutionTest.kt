@@ -1,5 +1,6 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -9,7 +10,6 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 
 /**
  * The real-subprocess acceptance test for
@@ -154,7 +154,7 @@ class SbtPluginSubstitutionTest {
                 "\n\nORIGINAL kettle-dataenum-fixture-1.0.jar present: no\n",
         )
 
-        val derivedJarEntries = ZipFile(compileDerivedJar).use { zip -> zip.stream().map { it.name }.toList() }
+        val derivedJarEntries = ZipFile(compileDerivedJar).names
         val buildSbtText = Files.readString(projectDir.resolve("build.sbt"))
         val pluginsSbtText = Files.readString(projectDir.resolve("project/plugins.sbt"))
 
@@ -204,7 +204,7 @@ private fun assertSubstitutedClasspath(
         .filter { f ->
             f.isFile &&
                 ZipFile(f).use { zip ->
-                    val names = zip.stream().map { it.name }.toList()
+                    val names = zip.names
                     names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
                 }
         }

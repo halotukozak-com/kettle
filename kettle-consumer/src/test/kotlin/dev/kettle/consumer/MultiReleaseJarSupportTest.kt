@@ -4,6 +4,7 @@ import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.util.NES
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -195,7 +196,7 @@ class MultiReleaseJarSupportTest {
         assertTrue(hasTasty(Files.readAllBytes(versionedClass)), "versioned Coupon.class must carry a TASTY attribute")
 
         val wantUuid = TastyAttributionPass.uuidOf(Files.readAllBytes(baseTasty)).toList()
-        for ((label, bytes) in [
+        for ([label, bytes] in [
             "base" to Files.readAllBytes(baseClass),
             "versioned" to Files.readAllBytes(versionedClass),
         ]) {
@@ -221,21 +222,16 @@ class MultiReleaseJarSupportTest {
             workRoot = tmp,
             outJar = tmp.resolve("mrjar-derived.jar"),
         )
-        java.util.zip.ZipFile(d.jar.toFile()).use { zip ->
-            val names = zip
-                .entries()
-                .asSequence()
-                .map { it.name }
-                .toSet()
+        ZipFile(d.jar.toFile()).use { zip ->
+            val names = zip.names
             assertTrue("kettle/mrjar/Coupon.class" in names, "missing base class entry: $names")
             assertTrue(
                 "META-INF/versions/9/kettle/mrjar/Coupon.class" in names,
                 "missing versioned class entry: $names",
             )
             val manifest = zip
-                .getInputStream(
-                    zip.getEntry("META-INF/MANIFEST.MF"),
-                ).use { String(it.readBytes(), Charsets.UTF_8) }
+                .getInputStream(zip.getEntry("META-INF/MANIFEST.MF")!!)
+                .use { String(it.readBytes(), Charsets.UTF_8) }
             assertTrue(
                 Regex("""(?im)^Multi-Release:\s*true\s*$""").containsMatchIn(manifest),
                 "expected Multi-Release: true to survive assembly:\n$manifest",

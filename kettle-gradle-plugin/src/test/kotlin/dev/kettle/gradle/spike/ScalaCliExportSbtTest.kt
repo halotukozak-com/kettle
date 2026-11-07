@@ -1,5 +1,6 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -10,7 +11,6 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 
 /**
  * Proves the DOCUMENTED scala-cli redirect is real: a real `scala-cli export --sbt` of a real scala-cli
@@ -194,7 +194,7 @@ class ScalaCliExportSbtTest {
             .filter { f ->
                 f.isFile &&
                     ZipFile(f).use { zip ->
-                        val names = zip.stream().map { it.name }.toList()
+                        val names = zip.names
                         names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
                     }
             }
@@ -262,7 +262,7 @@ class ScalaCliExportSbtTest {
                 "the TASTY-only construct): FAILED-AS-EXPECTED\n",
         )
 
-        val derivedJarEntries = ZipFile(derivedJar).use { zip -> zip.stream().map { it.name }.toList() }
+        val derivedJarEntries = ZipFile(derivedJar).names
         val runOutputEvidence = buildString {
             append(header)
             appendLine("--- project/plugins.sbt (final) ---")

@@ -19,7 +19,7 @@ import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
+import dev.kettle.util.ZipFile
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 
@@ -47,9 +47,8 @@ private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
 /** Every classfile entry under `kettle/multifile/` in [jar], keyed by its ZIP entry name, raw bytes. */
 private fun multifileClassEntries(jar: Path): List<Pair<String, ByteArray>> = ZipFile(jar.toFile()).use { zip ->
     zip
-        .entries()
-        .asSequence()
-        .filter { !it.isDirectory && it.name.startsWith("kettle/multifile/") && it.name.endsWith(".class") }
+        .classFiles()
+        .filter { it.name.startsWith("kettle/multifile/") }
         .map { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
         .toList()
 }

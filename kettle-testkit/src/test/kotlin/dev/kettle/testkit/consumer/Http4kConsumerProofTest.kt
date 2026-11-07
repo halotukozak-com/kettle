@@ -9,6 +9,7 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
+import dev.kettle.util.ZipFile
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -21,7 +22,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 
 /**
  * Drives the real production `DerivedJarAssembler` over the real published, unmodified
@@ -400,18 +400,12 @@ class Http4kConsumerProofTest {
     ) {
         val d = deriveRecording(tmp, "40.1-03-queryfacade")
 
-        val queryFacadeEntryName = "org/http4k/lens/Query\$.class"
-        val facadeBytes = ZipFile(d.jar.toFile()).use { zip ->
-            val entry = zip.getEntry(queryFacadeEntryName)
-                ?: error(
-                    "no $queryFacadeEntryName found in ${d.jar}; org/http4k/lens/ entries present were: " +
-                        zip
-                            .entries()
-                            .asSequence()
-                            .filter { it.name.startsWith("org/http4k/lens/") }
-                            .map { it.name }
-                            .toList(),
-                )
+        val queryFacadeEntryName = "org/http4k/lens/Query$.class"
+        val facadeBytes = ZipFile(d.jar.toFile()).use { zip: ZipFile ->
+            val entry = zip.getEntry(queryFacadeEntryName) ?: error(
+                "no $queryFacadeEntryName found in ${d.jar}; org/http4k/lens/ entries present were: " +
+                    zip.names.filter { it.startsWith("org/http4k/lens/") },
+            )
             zip.getInputStream(entry).use { it.readBytes() }
         }
         val facts = ClassFileFacts.read(facadeBytes)
@@ -482,7 +476,7 @@ class Http4kConsumerProofTest {
             buildString {
                 appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
                 appendLine()
-                appendLine("derived facade class: org/http4k/lens/Query\$")
+                appendLine("derived facade class: org/http4k/lens/Query$")
                 appendLine(
                     "measured superName (must be org/http4k/lens/BiDiLensSpec; 37-04's own pre-fix " +
                         "baseline was java/lang/Object): ${facts.superName}",
@@ -531,7 +525,7 @@ class Http4kConsumerProofTest {
         assertEquals(
             "org/http4k/lens/BiDiLensSpec",
             facts.superName,
-            "expected the derived org/http4k/lens/Query\$.class to declare super_class " +
+            "expected the derived org/http4k/lens/Query$.class to declare super_class " +
                 "org/http4k/lens/BiDiLensSpec (37-04's own pre-fix baseline recorded java/lang/Object -- " +
                 "see evidence/37-04-lens-rung3-scala-3.8.4.txt); measured: ${facts.superName}",
         )
@@ -551,7 +545,7 @@ class Http4kConsumerProofTest {
         val executionFailureMessage = executionOutcome?.exceptionOrNull()?.let { e -> e.cause?.message ?: e.message }
         assertFalse(
             executionFailureMessage?.contains("VerifyError") == true,
-            "the VerifyError this test disproves ('Type org/http4k/lens/Query\$ ... is not assignable to " +
+            "the VerifyError this test disproves ('Type org/http4k/lens/Query$ ... is not assignable to " +
                 "org/http4k/lens/BiDiLensSpec') must be ABSENT from execution; outcome: $executionOutcome",
         )
         assertTrue(
