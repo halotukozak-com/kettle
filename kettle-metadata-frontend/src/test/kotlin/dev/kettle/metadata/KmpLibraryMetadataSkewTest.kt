@@ -220,9 +220,9 @@ class KmpLibraryMetadataSkewTest {
         /**
          * The EXACT, measured set of @Metadata-bearing classes (by internal name) for which
          * [MetadataReader.readMetadataLenient] returns `null`, per jar label. Pinned from a real run against
-         * the coordinates resolved in `build.gradle.kts` -- see `evidence/70-02-metadata-skew-preflight.txt`
-         * `## Findings`. Empty here means the real run found zero such classes in every jar; widen only if a
-         * re-measurement finds a new one, never to silently tolerate an unexplained regression.
+         * the coordinates resolved in `build.gradle.kts`. Empty here means the real run found zero such
+         * classes in every jar; widen only if a re-measurement finds a new one, never to silently tolerate
+         * an unexplained regression.
          */
         private val PINNED_LENIENT_NULL_CLASSES: Map<String, List<String>> = emptyMap()
     }
