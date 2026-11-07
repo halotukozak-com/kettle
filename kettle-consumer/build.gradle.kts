@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":kettle-tasty-emitter"))
 
     testImplementation(libs.junit.jupiter)
+    testImplementation(testFixtures(project(":kettle-util")))
     testImplementation(libs.kctfork.core)
     // PerUnitEmissionRobustnessTest forges one compiled unit's
     // @kotlin.Metadata annotation (via kotlin-metadata-jvm's KmClass read/mutate/write round trip, over an
