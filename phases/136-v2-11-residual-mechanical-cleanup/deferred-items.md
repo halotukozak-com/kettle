@@ -112,3 +112,22 @@ REQUIREMENTS.md, marked PARTIAL. See `136-02-SUMMARY.md` for the full collision 
 "Clean" means a fresh `git status --short -- <path>` with no output, taken when you are about to edit. A
 research, planning or revision snapshot does not count. If a file shows clean but its mtime is under 10
 minutes old (`stat -f %Sm <path>`), treat it as still live and wait.
+
+## Status at phase close (2026-11-07 17:46 CET, PHASE_HEAD `0cc8d442`)
+
+Re-measured at phase close, `git status --short` and `stat -f %Sm`, for all 8 deferred files:
+
+- `kettle-tasty-emitter/.../ClassFileEditorTest.kt` — CLEAN, mtime `Nov 7 11:41:40` — resume precondition met.
+- `kettle-tasty-emitter/.../ModuleFacadeRuntimeBackingTest.kt` — CLEAN, mtime `Nov 7 11:41:39` — resume precondition met.
+- `kettle-tasty-emitter/.../RuntimeBackingPassTest.kt` — CLEAN, mtime `Nov 7 13:26:22` — resume precondition met.
+- `kettle-testkit/.../consumer/ContextReceiverTypesMeasurementTest.kt` — CLEAN, mtime `Nov 7 15:25:50` — resume precondition met.
+- `kettle-testkit/.../consumer/MultiFileClassGroundTruthTest.kt` — CLEAN, mtime `Nov 7 16:56:41` — resume precondition met.
+- `kettle-testkit/.../consumer/MultiFileFacadeFixtureTest.kt` — CLEAN, mtime `Nov 7 16:57:14` — resume precondition met.
+- `kettle-testkit/.../consumer/KotlinxDatetimeConsumerProofTest.kt` — CLEAN, mtime `Nov 7 16:56:57` — resume precondition met.
+- `kettle-consumer/src/test/kotlin/dev/kettle/consumer/ConsumerMainTest.kt` — STILL ` M` (dirty), mtime
+  `Nov 7 15:01:25` — resume precondition NOT met; this is the `org.junit.jupiter.api.assertThrows` import
+  migration named under TESTUTIL-01 above, still outside this phase's scope.
+
+All 7 DEDUP-09/DEDUP-10 files are now clean with mtimes well past the 10-minute threshold: they are
+candidates for a future follow-up plan, but Phase 136 itself closes with DEDUP-09/DEDUP-10 PARTIAL per
+REQUIREMENTS.md, since neither was in scope for a re-attempt in this phase's own plans.

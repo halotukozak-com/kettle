@@ -75,25 +75,32 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   `data class`, move only the real invariant into a nested `sealed interface Shape` (`Named`/`TypeParam`),
   with `packageName`/`isTypeParameterRef` as computed properties over `shape`. This keeps the 11 non-invariant
   `.copy()` sites (17 sites, 3 modules) compiling unchanged.
-- [ ] **DEDUP-09**: The 6 remaining `URLClassLoader(` construction sites across 3 test files
+- [ ] **DEDUP-09** [PARTIAL]: The 6 remaining `URLClassLoader(` construction sites across 3 test files
   (`ModuleFacadeRuntimeBackingTest.kt`, `RuntimeBackingPassTest.kt`, `ClassFileEditorTest.kt`) — deferred
   from v2.11 Phase 123 because they sat in a then-concurrent `classfile`/`asm` migration zone — routed
   through kettle-util's `urlClassLoaderOf` factory. **Research correction (2026-11-07):** NOT blocked by
   the migration the requirement text names (that migration landed at `f06e4903`/`9f3fe0e7` and later). All
   6 target sites are themselves currently clean in `git status`; a separate, orthogonal, currently-dirty
   idiom-cleanup pass touches sibling files in the same package but doesn't rename anything these 6 sites
-  depend on. Proceed, but re-check `git status --short` immediately before editing.
-- [ ] **DEDUP-10**: The still-duplicated local `classNodeOf`/`metadataAnnotation()`-shaped helpers (observed
-  outside v2.11 Phase 123's declared scope) consolidated into one shared helper reused by all call sites,
-  matching the DEDUP-01/02 pattern. **Research correction (2026-11-07):** re-measured at 6 duplicate
-  `classNodeOf` definitions + 5 duplicate `metadataAnnotation()` definitions, all byte-identical, in
+  depend on. Proceed, but re-check `git status --short` immediately before editing. **PARTIAL (Phase 136,
+  2026-11-07):** 0/6 shipped; all 6 deferred (ModuleFacadeRuntimeBackingTest.kt 1, RuntimeBackingPassTest.kt
+  3, ClassFileEditorTest.kt 2): live foreign writers (Plan 136-01 withdrawn). See
+  phases/136-v2-11-residual-mechanical-cleanup/deferred-items.md.
+- [ ] **DEDUP-10** [PARTIAL]: The still-duplicated local `classNodeOf`/`metadataAnnotation()`-shaped helpers
+  (observed outside v2.11 Phase 123's declared scope) consolidated into one shared helper reused by all
+  call sites, matching the DEDUP-01/02 pattern. **Research correction (2026-11-07):** re-measured at 6
+  duplicate `classNodeOf` definitions + 5 duplicate `metadataAnnotation()` definitions, all byte-identical, in
   `kettle-testkit` (5 files) + `kettle-consumer` (1 file, `classNodeOf` only). `classNodeOf` is already
   public on `MetadataReader` (just delete dupes); `metadataAnnotation()` needs widening from `private` to
   public on `MetadataReader.kt`, mirroring DEDUP-01's `METADATA_DESC` move. A related duplicate,
   `reconstructMetadataAnnotation()` (5 identical copies, same 5 files), was found alongside but is NOT
   literally named by this requirement — fold it in as a disclosed scope extension (same files, same
-  recipe), not a silent merge.
-- [ ] **TESTUTIL-01** (added 2026-11-07, user-initiated): A reified `assertThrows<T : Throwable>(
+  recipe), not a silent merge. **PARTIAL (Phase 136, 2026-11-07):** 2/6 classNodeOf + 1/5
+  metadataAnnotation() removed; reconstructMetadataAnnotation() 1/5 + PerUnitEmissionRobustnessTest.kt
+  inline copy as a disclosed scope extension; ContextReceiverTypesMeasurementTest.kt,
+  MultiFileClassGroundTruthTest.kt, MultiFileFacadeFixtureTest.kt, KotlinxDatetimeConsumerProofTest.kt
+  deferred: live foreign writers. See deferred-items.md.
+- [x] **TESTUTIL-01** (added 2026-11-07, user-initiated): A reified `assertThrows<T : Throwable>(
   noinline executable: () -> Any): T` helper — matching JUnit5's own `assertThrows` contract (fails the
   test if nothing/the wrong type is thrown) but relaxing the lambda's return type to `Any` (discarding it
   explicitly via `val _ = executable()`) so call sites wrapping an expression-returning function don't trip
@@ -210,9 +217,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMMUNITY2-09 | 133 | Pending |
 | COMMUNITY2-10 | 134 | Pending |
 | INVARIANT-06 | 135 | Pending |
-| DEDUP-09 | 136 | Pending |
-| DEDUP-10 | 136 | Pending |
-| TESTUTIL-01 | 136 | Pending |
+| DEDUP-09 | 136 | Partial |
+| DEDUP-10 | 136 | Partial |
+| TESTUTIL-01 | 136 | Complete |
 | FIXTURE-01 | 137 | Pending (research done, execution not yet run) |
 | FIXTURE-02a | 138 | Pending |
 | FIXTURE-02b | 139 | Pending |

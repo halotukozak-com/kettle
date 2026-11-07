@@ -797,8 +797,9 @@ touches sibling files in the same package but doesn't rename anything these site
      the pre-change baseline.
 **Plans**: 2 plans (136-01 withdrawn)
 - [—] 136-01-PLAN.md — WITHDRAWN: all 6 DEDUP-09 sites sit in live-writer files (ModuleFacadeRuntimeBackingTest.kt, RuntimeBackingPassTest.kt, ClassFileEditorTest.kt); deferred, see deferred-items.md
-- [ ] 136-02-PLAN.md — DEDUP-10: widen metadataAnnotation/toKotlinMetadata, delete the clean dupes in PerUnitEmissionRobustnessTest.kt + ActualTypeAliasFixtureHygieneTest.kt (4 live-writer testkit files deferred); records PHASE_BASE
-- [ ] 136-03-PLAN.md — TESTUTIL-01 test-fixtures assertThrows (TDD) + phase-wide parity gate + closing bookkeeping
+- [x] 136-02-PLAN.md — DEDUP-10: widen metadataAnnotation/toKotlinMetadata, delete the clean dupes in PerUnitEmissionRobustnessTest.kt + ActualTypeAliasFixtureHygieneTest.kt (4 live-writer testkit files deferred); records PHASE_BASE
+- [x] 136-03-PLAN.md — TESTUTIL-01 test-fixtures assertThrows (TDD) + phase-wide parity gate + closing bookkeeping
+**Status**: Executed 2026-11-07 — TESTUTIL-01 complete; DEDUP-09/DEDUP-10 PARTIAL (7 deferred files with live foreign writers: 3 for DEDUP-09, 4 for DEDUP-10; 136-01 withdrawn; see deferred-items.md)
 
 ### Phase 137: FIXTURE-01 — ScalaOracle.compile Call-Site Triage
 
@@ -922,7 +923,7 @@ dedicated phase rather than a quick third item alongside DEDUP-09/10.
 | 133. Sweep Wave 2 -- I/O & Structural-DSL Cluster | 0/? | Not started | - |
 | 134. Closing -- Disclosure, Full Collision Check & Blanket Gate | 0/? | Not started | - |
 | 135. KTypeRef Sealed-Hierarchy Remodel | 0/? | Not started (research done) | - |
-| 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 0/? | Not started (research done) | - |
+| 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 2/2 | Partial | 2026-11-07 |
 | 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 0/3 | Planned | - |
 | 138. FIXTURE-02a -- Build & Prove New Compiler-Plugin-Derive Fixture Infra | 0/? | Not started | - |
 | 139. FIXTURE-02b -- Bulk Migration Wave | 0/? | Not started | - |
