@@ -110,29 +110,29 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| COMMUNITY2-01 | TBD | Pending |
-| COMMUNITY2-02 | TBD | Pending |
-| COMMUNITY2-03 | TBD | Pending |
-| COMMUNITY2-04 | TBD | Pending |
-| COMMUNITY2-05 | TBD | Pending |
-| COMMUNITY2-06 | TBD | Pending |
-| COMMUNITY2-07 | TBD | Pending |
-| COMMUNITY2-08 | TBD | Pending |
-| COMMUNITY2-09 | TBD | Pending |
-| COMMUNITY2-10 | TBD | Pending |
-| INVARIANT-06 | TBD | Pending |
-| DEDUP-09 | TBD | Pending |
-| DEDUP-10 | TBD | Pending |
-| COMMENT-02 | TBD | Pending |
-| FIXTURE-01 | TBD | Pending |
-| FIXTURE-02 | TBD | Pending |
-| FIXTURE-03 | TBD | Pending |
+| COMMUNITY2-01 | 131 | Pending |
+| COMMUNITY2-02 | 132 | Pending |
+| COMMUNITY2-03 | 133 | Pending |
+| COMMUNITY2-04 | 132 | Pending |
+| COMMUNITY2-05 | 133 | Pending |
+| COMMUNITY2-06 | 132 | Pending |
+| COMMUNITY2-07 | 133 | Pending |
+| COMMUNITY2-08 | 132 | Pending |
+| COMMUNITY2-09 | 133 | Pending |
+| COMMUNITY2-10 | 134 | Pending |
+| INVARIANT-06 | 135 | Pending |
+| DEDUP-09 | 136 | Pending |
+| DEDUP-10 | 136 | Pending |
+| COMMENT-02 | 136 | Pending |
+| FIXTURE-01 | 137 | Pending |
+| FIXTURE-02 | 140 | Pending |
+| FIXTURE-03 | 140 | Pending |
 
 **Coverage:**
 - v1 requirements: 17 total
-- Mapped to phases: 0 (roadmap creation pending)
-- Unmapped: 17 ⚠️ (expected until the roadmapper runs)
+- Mapped to phases: 17 (Phases 131-140)
+- Unmapped: 0 ✅
 
 ---
 *Requirements defined: 2026-11-06*
-*Last updated: 2026-11-06 after initial definition*
+*Last updated: 2026-11-07 after roadmap creation (phases 131-140 locked, 100% coverage)*

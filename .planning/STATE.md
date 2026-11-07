@@ -3747,6 +3747,14 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
+**Phase 131 (Foundation, Candidate Lock & Harness) -- NOT STARTED. Plan: -- (no PLAN.md authored yet for
+any v2.12 phase). Status: Roadmap created. Last activity: 2026-11-07 -- v2.12 roadmap created (10 phases,
+131-140, covering all 17 v1 requirements: COMMUNITY2-01..10 in Phases 131-134, INVARIANT-06/DEDUP-09/
+DEDUP-10/COMMENT-02 in Phases 135-136, FIXTURE-01/02/03 in Phases 137-140 -- the last four provisional,
+pending Phase 137's real triage numbers). NEXT STEP: `/gsd:plan-phase 131` (or `/gsd:discuss-phase 131` first if scope discussion is wanted).**
+
+Previously:
+
 **Phase 130 (Milestone Closure) fully closed 2026-11-06 with 2/2 plans. Whole-milestone gate:
 MILESTONE_BASE `388d2b84` vs MILESTONE_HEAD `9dc1235b`, 12 modules + buildSrc FROM-CACHE, zero
 regressions -- byte-identical per-testcase apart from 59 disclosed additions, named pre-existing
