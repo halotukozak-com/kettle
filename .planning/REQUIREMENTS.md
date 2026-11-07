@@ -167,26 +167,37 @@ real split is NOT a simple fits/doesn't-fit binary — it's ~6 structural cluste
   shape** — `ConsumerFixture`'s `library=` key only resolves a pre-built Gradle jar, not a literal `.kt`
   string derived through the plugin. User decision (2026-11-07, AskUserQuestion): build a NEW fixture
   family for this shape rather than leaving it out of scope — the single biggest investment in this thread.
-- **Cluster 2:** a smaller set already resolvable with care (sample confirmed, exact count TBD by Phase
-  137's full triage).
+  *Corrected 2026-11-07 by Phase 137 (137-TRIAGE.md): measured exactly 79 files / 156 file-primary sites /
+  154 site-level sites — the research's ~164/81 estimate was close but not exact; the 2-file/8-10-site
+  delta is explained entirely by one file (`ValueClassMemberBridgeAcceptanceTest.kt`) whose majority shape
+  is a metadata-path derivation, not the IR-plugin-derive shape.*
+- **Cluster 2:** corrected 2026-11-07 by Phase 137 (137-TRIAGE.md): not "a smaller set already resolvable with care" — it is the HAND-RESOLVED RESIDUE, every live call-site file that is not C1/C3/C4/C5/C6, with no default verdict; 12 files / 27 file-primary sites (29 site-level sites) landed here after the full hand-read, each with its own named (a)/(b)/(c) verdict and reason.
 - **Cluster 3 (~27 of 36 `kettle-tasty-emitter` files):** hand-built typed `Scala3ClassDef`/
   `Scala3SourceUnit` Kotlin model objects. Explicitly OUT of scope — `kettle-test-authoring` rules this out
   ("typed model inputs stay in Kotlin, not declarative folders"), and a real prior attempt to fixture-ize
   an analogous shape (`RuntimeBackingSpecFixture`) was REVERTED (commit `62282ed0`) for exactly this
-  reason — a direct cautionary precedent, not a hypothetical concern.
+  reason — a direct cautionary precedent, not a hypothetical concern. *Corrected 2026-11-07 by Phase 137
+  (137-TRIAGE.md): measured exactly 24 files / 91 sites, after moving `MinimalClassRoundTripTest.kt` IN (a
+  typed-model shape the mechanical S3b regex missed) and moving `ArrowShapeGroundTruthTest.kt`/
+  `AuxConstructorGroundTruthTest.kt` OUT (false-positive KDoc S3 signal; both are genuine Cluster 4 ground
+  truth).*
 - **Cluster 4:** plain-Scala-only ground-truth tests — genuinely fits the EXISTING `TastyDumpFixture`
-  `SourceKind.SCALA`/`ScalaExecFixture` mechanism already, no new infra needed.
+  `SourceKind.SCALA`/`ScalaExecFixture` mechanism already, no new infra needed. *Measured 2026-11-07 by
+  Phase 137 (137-TRIAGE.md): 8 files / 11 sites, scoped to `kettle-tasty-emitter`.*
 - **Cluster 5:** the fixture-runner plumbing's OWN call sites (`TastyDumpFixture.kt`, `ScalaExecFixture.kt`,
   `ConsumerJarOracle.kt`) — excluded from any migration count, these ARE the mechanism, not targets.
 - **Cluster 6:** one dead historical evidence file under `.planning/` — not live test source, excluded.
 
-- [ ] **FIXTURE-01**: Every one of the 292 `ScalaOracle.compile(` call sites is triaged into: (a)
+- [x] **FIXTURE-01**: Every one of the 292 `ScalaOracle.compile(` call sites is triaged into: (a)
   string-embedded Scala source genuinely suited to a `ConsumerFixture`/`TastyDumpFixture` folder migration,
   (b) an ad-hoc probe or negative-compile-error assertion with no natural folder shape, kept as-is with a
   named reason, or (c) already folder-based and miscounted by the grep. Written as a triage document with
   per-file counts; zero sites left unclassified. **Research complete 2026-11-07** — see the 6-cluster
   breakdown above; full per-file enumeration of Clusters 2/4 deferred to this phase's own execution (the
-  research gave the methodology, not the exhaustive list).
+  research gave the methodology, not the exhaustive list). **Execution complete 2026-11-07** (Phase 137,
+  137-TRIAGE.md): 127 files / 292 sites fully triaged — C1=79f/156s, C2=12f/27s, C3=24f/91s, C4=8f/11s,
+  C5=3f/4s, C6=1f/3s (verdict totals: a=88f/168s, b=35f/117s, c=4f/7s); independently re-verified by
+  `137-check.sh` (TRIAGE COMPLETE).
 - [ ] **FIXTURE-02a** (NEW, added 2026-11-07 per user decision): A new `ConsumerFixture`-family folder
   mechanism is built and proven for Cluster 1's shape — deriving a literal inline Kotlin source string
   through the real compiler-plugin pipeline (not a pre-built jar), with the same `setup.properties` +
@@ -197,10 +208,12 @@ real split is NOT a simple fits/doesn't-fit binary — it's ~6 structural cluste
   each batch committed with its validation count (e.g. "49/49 passed") per `kettle-test-authoring`. The
   original `@Test` is deleted once its folder fixture is green; no original is deleted while red or
   unverified. Cluster 3 is explicitly NOT migrated (see Out of Scope).
+  Corrected 2026-11-07 by Phase 137 (137-TRIAGE.md): the allowed exception list for the final re-grep is Cluster 3 + every b-verdict file named in 137-TRIAGE.md (35 files / 117 sites, listed there) + Cluster 5 + Cluster 6, not only C3/C5/C6. Cluster 2 files with an a-verdict whose target is a new mode (for example derived-jar-mode) use FIXTURE-02a's new family, not an existing folder family.
 - [ ] **FIXTURE-03**: A final repo-wide re-grep for `ScalaOracle.compile(` shows zero matches outside: the
   Cluster-3 typed-model exception list (named explicitly, file + reason), Cluster 5's fixture-runner-plumbing
   call sites, and Cluster 6's dead file — all disclosed rather than left as a silent residual, per
   `repo-wide-pattern-sweep`.
+  Corrected 2026-11-07 by Phase 137 (137-TRIAGE.md): the allowed exception list for the final re-grep is Cluster 3 + every b-verdict file named in 137-TRIAGE.md (35 files / 117 sites, listed there) + Cluster 5 + Cluster 6, not only C3/C5/C6. Cluster 2 files with an a-verdict whose target is a new mode (for example derived-jar-mode) use FIXTURE-02a's new family, not an existing folder family.
 
 ## Out of Scope
 
@@ -236,7 +249,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DEDUP-09 | 136 | Partial |
 | DEDUP-10 | 136 | Partial |
 | TESTUTIL-01 | 136 | Complete |
-| FIXTURE-01 | 137 | Pending (research done, execution not yet run) |
+| FIXTURE-01 | 137 | Complete |
 | FIXTURE-02a | 138 | Pending |
 | FIXTURE-02b | 139 | Pending |
 | FIXTURE-03 | 140 | Pending |

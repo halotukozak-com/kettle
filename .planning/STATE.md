@@ -3765,6 +3765,21 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
+**Phase 137 (FIXTURE-01 -- ScalaOracle.compile Call-Site Triage) FULLY CLOSED 2026-11-07, 3/3 plans,
+FIXTURE-01 Complete. Independent closing-gate re-run confirmed `137-check.sh` prints TRIAGE COMPLETE (127
+files/292 sites, zero live drift vs the frozen snapshot) and the scope guard found zero source/test edits
+by this phase (4 foreign `(135-0*)` commits touching `*/src/*` disclosed and excluded). Real measured
+per-cluster counts: C1=79 files/156 file-primary sites/154 site-level sites (vs the research's rounded
+~164/81 -- the delta is one mixed file, `ValueClassMemberBridgeAcceptanceTest.kt`), C2=12 files/27 sites
+(redefined as the hand-resolved residue, no default verdict), C3=24 files/91 sites, C4=8 files/11 sites,
+C5=3 files/4 sites, C6=1 file/3 sites (verdict totals a=88f/168s, b=35f/117s, c=4f/7s). Phase 138's scope
+needs correction per 137-TRIAGE.md: the new fixture family needs two modes from the first pilot
+(`new-plugin-derive` and `new-plugin-derive(derived-jar-mode)`), not one added later. See 137-TRIAGE.md,
+137-01-SUMMARY.md, 137-02-SUMMARY.md, 137-03-SUMMARY.md for full detail.
+NEXT STEP: re-plan Phase 138 from 137-TRIAGE.md's real C1 count and shape tags (/gsd:plan-phase 138).
+Phase 131's gsd-verifier is also still due; Phases 135/139/140 (Threads B/C residuals) remain open and
+independent.**
+
 **Phase 141 (COMMENT-02 -- Comment-Citation Re-sweep) FULLY CLOSED 2026-11-07, 3/3 plans, COMMENT-02
 Complete. 141-01 stripped 35 kettle-compiler-plugin files (133 diff lines); 141-02 stripped 34 files
 across kettle-mapper/kettle-tasty-emitter/kettle-metadata-frontend/kettle-testkit/kettle-gradle-plugin/
@@ -3792,6 +3807,8 @@ NEXT STEP: Phase 131 (Foundation, Candidate Lock & Harness) is already complete 
 Complete) -- gsd-verifier for Phase 131, then /gsd:plan-phase 132 and 133 (mutually independent, depend
 only on 131). Phases 135/137-140 (Threads B/C residuals) remain open and independent of this phase.**
 
+Previously:
+
 **Phase 136 (v2.11 Residual Mechanical Cleanup & assertThrows Test Util) EXECUTED 2026-11-07, 2/2 plans
 (136-01 WITHDRAWN). TESTUTIL-01 Complete: `assertThrows<T>` reified helper shipped on a new
 `java-test-fixtures` source set on `kettle-util`, consumed by `kettle-consumer` via
@@ -3803,8 +3820,6 @@ kettle-tasty-emitter/kettle-consumer/kettle-testkit: byte-identical per-testcase
 head-only PASS additions (5 AssertThrowsTest + 1 UtilTestFixturesConsumptionTest); 15 pre-existing failures
 (kettle-tasty-emitter 4, kettle-consumer 1, kettle-testkit 10) reproduce identically on both trees. See
 136-GATE-EVIDENCE.md, 136-03-SUMMARY.md.
-
-Previously:
 
 **Phase 131 (Foundation, Candidate Lock & Harness) -- PHASE 131 COMPLETE 2026-11-07, 2/2 plans,
 COMMUNITY2-01 Complete. PHASE131-RESOLUTION: PASS (9/9 probes resolve to the correct JVM library
