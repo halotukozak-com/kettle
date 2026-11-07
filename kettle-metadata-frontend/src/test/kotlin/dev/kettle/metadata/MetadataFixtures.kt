@@ -2,7 +2,6 @@ package dev.kettle.metadata
 
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Files
 import java.nio.file.Path
@@ -21,11 +20,6 @@ import kotlin.metadata.jvm.Metadata
 /** Parses [bytes] into an ASM [ClassNode]. Method bodies are skipped — nothing here executes a class. */
 fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
 
-/** The `@kotlin.Metadata` annotation node on this class, or `null` if the class carries none (stripped/not Kotlin). */
-fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
-    it.desc == METADATA_DESC
-}
-
 /** The raw `mv` (metadata-version) array off this class's `@Metadata` annotation, or `null` if absent. */
 fun ClassNode.metadataVersion(): List<Int>? = metadataAnnotation()?.value<List<Int>>("mv")
 
@@ -34,18 +28,7 @@ fun ClassNode.metadataVersion(): List<Int>? = metadataAnnotation()?.value<List<I
  * the raw material both [readMetadataLenient] and a deliberate `readStrict` contrast test feed to the
  * `kotlin-metadata-jvm` reader. Returns `null` when the class carries no `@Metadata` annotation at all.
  */
-fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
-    val ann = metadataAnnotation() ?: return null
-    return Metadata(
-        kind = ann.value<Int>("k"),
-        metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
-        data1 = ann.value<List<String>>("d1")?.toTypedArray(),
-        data2 = ann.value<List<String>>("d2")?.toTypedArray(),
-        extraString = ann.value<String>("xs"),
-        packageName = ann.value<String>("pn"),
-        extraInt = ann.value<Int>("xi"),
-    )
-}
+fun ClassNode.reconstructMetadataAnnotation(): Metadata? = metadataAnnotation()?.toKotlinMetadata()
 
 /**
  * Reads this class's `@kotlin.Metadata` annotation with [KotlinClassMetadata.readLenient] — never
