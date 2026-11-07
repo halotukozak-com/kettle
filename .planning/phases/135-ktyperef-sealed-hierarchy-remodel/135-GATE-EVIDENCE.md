@@ -6,7 +6,9 @@
 PHASE_BASE: 025f811ea47da900fb9b08034cf1ea7ecfc6655a
 ```
 
-`GATE_BASE: (set by Task 2)`
+```
+GATE_BASE: 2bac46b2d508b98d5ae1892d4627732f357b70cd
+```
 
 ## Foreign-dirty census
 
@@ -312,6 +314,39 @@ in parallel, for any before/after gate Plan 02/04 runs against `kettle-gradle-pl
   receiver test-source null-check, in a foreign-dirty file this phase never edits.
 - Item f: identical set; line numbers drifted by 1-4 lines, same as item b.
 - Item g/h/i: identical GATE_MODULES, Scala-leg equality, and CACHE_SERIAL conclusion.
+
+## Pins
+
+8 new `@Test` functions appended to `KTypeRefTest.kt`, all GREEN against the pre-remodel flat `KTypeRef`:
+
+- `a flat named ref exposes its package and is not a type-parameter ref`
+- `typeParameter builds a package-less type-parameter ref`
+- `a flat type-parameter ref equals the typeParameter factory result`
+- `a type-parameter ref with a package is rejected with the invariant message`
+- `a named ref without a package is rejected with the invariant message`
+- `copying a non-invariant field keeps a type-parameter ref package-less`
+- `copying a non-invariant field keeps a named ref package`
+- `a type-parameter ref can carry type arguments`
+
+Verified in a detached worktree (`git worktree add --detach wt-135-01 HEAD`, own-path patch applied, worktree
+removed after):
+
+```
+$ ./gradlew :kettle-model:test --tests "dev.kettle.model.intermediate.KTypeRefTest" --tests "dev.kettle.model.intermediate.KotlinDeclsTest" --rerun --console=plain
+BUILD SUCCESSFUL in 4s
+```
+
+JUnit XML, `kettle-model/build/test-results/test/` inside the worktree:
+
+| Class | tests | failures | errors |
+|---|---|---|---|
+| `KTypeRefTest` | 18 (10 pre-existing + 8 new) | 0 | 0 |
+| `KotlinDeclsTest` | 41 | 0 | 0 |
+
+One retry was needed: a first launch raced a second, stray background invocation of the same command against
+the same worktree (`kettle-util:compileKotlin FAILED` with "Unable to delete directory", a classic concurrent-
+build-in-one-tree contention per `kettle-gradle-build-hygiene`). Confirmed both stray processes had exited,
+reran clean, got the result above. No pin needed its expectation corrected against measured behavior.
 - Foreign-dirty footprint: 40 entries this run (not the 37-files-plus-`IO.kt` count narrated in the dispatch
   prompt, and not planning's unrelated earlier snapshot) — composition also differs (no `.metals/`/`.openidea/`
   lines this run; a new untracked `.planning/phases/137-.../137-SNAPSHOT-counts.txt` from an unrelated
