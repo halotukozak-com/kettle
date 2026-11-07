@@ -1,6 +1,7 @@
 plugins {
     id("org.jetbrains.kotlin.jvm")
     `java-library`
+    `java-test-fixtures`
 }
 
 kotlin {
@@ -17,9 +18,16 @@ kotlin {
 }
 
 dependencies {
+    // The helper is inline, so its JUnit calls compile into each consumer's own bytecode.
+    testFixturesApi(libs.junit.jupiter)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
+
+// Test fixtures stay a build-internal source set: kettle-util's published artifact carries no test variant.
+val javaComponent = components["java"] as AdhocComponentWithVariants
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }
 
 tasks.test {
     useJUnitPlatform()
