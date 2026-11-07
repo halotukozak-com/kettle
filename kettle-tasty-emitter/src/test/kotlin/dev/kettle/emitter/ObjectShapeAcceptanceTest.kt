@@ -19,11 +19,11 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Proves TYPE-04 and TYPE-05 through a real Scala 3 compiler over hand-built [Scala3SourceUnit] values:
- * [dev.kettle.emitter.pickle.Scala3TreePickler.pickle]'s object/companion/`$package` output is not merely
- * byte-shaped correctly — it round-trips through scalac, is really read (not silently ignored), and a
- * consumer can call its members. This does NOT close TYPE-04/05 for real: that needs the Kotlin IR
- * extractor (03-06's mapper, 03-07's wiring) driving the pickler, not hand-built fixtures — see 03-08.
+ * Proves the object/companion TASTY shape through a real Scala 3 compiler over hand-built [Scala3SourceUnit]
+ * values: [dev.kettle.emitter.pickle.Scala3TreePickler.pickle]'s object/companion/`$package` output is not
+ * merely byte-shaped correctly — it round-trips through scalac, is really read (not silently ignored), and
+ * a consumer can call its members. This does NOT close the shape end to end: that still needs the Kotlin
+ * IR extractor driving the pickler, not hand-built fixtures.
  *
  * The `-Werror` + plain package-import test for the `$package` facade is the whole point of the top-level
  * def/val work: a test that merely asserted a `SYNTHETIC` byte is present would pass for a file scalac

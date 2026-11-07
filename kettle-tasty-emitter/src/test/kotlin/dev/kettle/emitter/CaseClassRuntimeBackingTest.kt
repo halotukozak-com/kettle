@@ -392,7 +392,7 @@ class CaseClassRuntimeBackingTest {
 
     @Test
     fun `DEFARG-01 -- reduced-arity copy overloads exist and source omitted fields via GETFIELD`() {
-        // Point(x, y) with the DEFARG-01 overload set that survives the erasure filter for two Int fields:
+        // Point(x, y) with the default-argument overload set that survives the erasure filter for two Int fields:
         // drop-y (suppliedIndices [0]) and the zero-arg copy (suppliedIndices []).
         val spec = pointSpec.copy(
             copyOverloads = [

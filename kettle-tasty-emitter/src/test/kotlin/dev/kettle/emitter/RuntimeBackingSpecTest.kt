@@ -729,7 +729,7 @@ class RuntimeBackingSpecTest {
         assertTrue(Files.readString(outerSidecarPath).contains("root kettle/sample/Either"))
     }
 
-    // ---- FIDELITY-15: nested plain (non-case) classes ----
+    // ---- Nested plain (non-case) classes ----
 
     private val nestedInner = Scala3ClassDef(
         packageName = pkg,

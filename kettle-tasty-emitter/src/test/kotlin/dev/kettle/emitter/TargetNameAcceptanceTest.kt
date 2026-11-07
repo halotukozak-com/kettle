@@ -17,17 +17,17 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Proves the TASTY half of VARARG-01's `@targetName` gap closure, real-`dotc`-round-trip, over
+ * Proves the TASTY half of the `@targetName` gap closure, real-`dotc`-round-trip, over
  * Kettle-written TASTY: two same-erasure vararg overloads (`merge(String*)` / `merge(Integer*)`) on one
  * `$package` facade, each carrying a distinct `@targetName` per
  * [dev.kettle.emitter.VarargOverloadDisambiguation]/[dev.kettle.emitter.pickle.Scala3TreePickler], compile
  * clean under real `dotc -Werror` on BOTH matrix legs, with `T*` call syntax on both, resolved by argument
- * type to two distinct real JVM names -- the exact shape plan 40-08's spike measured against real scalac
- * TASTY, now reproduced end to end against KETTLE-written TASTY.
+ * type to two distinct real JVM names -- the exact shape previously measured against real scalac TASTY,
+ * now reproduced end to end against KETTLE-written TASTY.
  *
  * Execution is deliberately NOT asserted here: no real kotlinc host class exists for a hand-built unit, so
- * there is nothing to link against at runtime. Plan 40-10 owns the execution rung (the runtime-backing half
- * that makes the facade's real forwarder method actually be named what this TASTY now says).
+ * there is nothing to link against at runtime. The runtime-backing half (the half that makes the facade's
+ * real forwarder method actually be named what this TASTY now says) is proven separately.
  */
 class TargetNameAcceptanceTest {
     @Test
