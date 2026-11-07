@@ -5,12 +5,12 @@ import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * **The multi-release-jar half's rung-3 evidence, both legs.** Drives the REAL `kettle-consumer` production
@@ -122,13 +122,7 @@ class MultiReleaseJarAssemblerProofTest {
         val derived = derived(tmp)
         val jar = derived.derivedJar
 
-        val names = ZipFile(jar.toFile()).use { zip ->
-            zip
-                .entries()
-                .asSequence()
-                .map { it.name }
-                .toSet()
-        }
+        val names = ZipFile(jar.toFile()).names
         assertTrue(baseEntry in names, "missing $baseEntry in the derived jar: $names")
         assertTrue(versionedEntry in names, "missing $versionedEntry in the derived jar: $names")
 
@@ -149,7 +143,8 @@ class MultiReleaseJarAssemblerProofTest {
         assertTrue(uuidIn(versionedClass, wantUuid), "versioned Coupon.class does not carry the SAME .tasty UUID bytes")
 
         val manifest = ZipFile(jar.toFile()).use { zip ->
-            zip.getInputStream(zip.getEntry("META-INF/MANIFEST.MF")).use { String(it.readBytes(), Charsets.UTF_8) }
+            val entry = zip.getEntry("META-INF/MANIFEST.MF") ?: error("META-INF/MANIFEST.MF not found in $jar")
+            zip.getInputStream(entry).use { String(it.readBytes(), Charsets.UTF_8) }
         }
         assertTrue(
             Regex("""(?im)^Multi-Release:\s*true\s*$""").containsMatchIn(manifest),

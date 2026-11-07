@@ -1,17 +1,18 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.metadata.MetadataDiagnostic
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * **Rung-3 evidence for the `@JvmInline value class` mechanism, both legs.**
@@ -224,7 +225,7 @@ class ValueClassConsumerProofTest {
             d.mapperUnsupported
                 .filter { it.declarationName.toString().contains("AppliedIntRepo") }
                 .map {
-                    dev.kettle.metadata.MetadataDiagnostic(
+                    MetadataDiagnostic(
                         it.declarationName.toString(),
                         it.reason.toString(),
                         it.location,
@@ -304,7 +305,7 @@ class ValueClassConsumerProofTest {
             d.mapperUnsupported
                 .filter { it.declarationName.toString().contains("IntComparator") }
                 .map {
-                    dev.kettle.metadata.MetadataDiagnostic(
+                    MetadataDiagnostic(
                         it.declarationName.toString(),
                         it.reason.toString(),
                         it.location,
@@ -364,7 +365,7 @@ class ValueClassConsumerProofTest {
             d.mapperUnsupported
                 .filter { it.declarationName.toString().contains("IntBox") }
                 .map {
-                    dev.kettle.metadata.MetadataDiagnostic(
+                    MetadataDiagnostic(
                         it.declarationName.toString(),
                         it.reason.toString(),
                         it.location,

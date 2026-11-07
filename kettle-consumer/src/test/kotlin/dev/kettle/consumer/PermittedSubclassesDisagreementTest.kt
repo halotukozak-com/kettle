@@ -4,6 +4,7 @@ import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.util.NES
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,7 +18,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.outputStream
 import kotlin.io.path.readBytes
@@ -51,7 +51,7 @@ class PermittedSubclassesDisagreementTest {
      */
     private fun patchedJar(out: Path, mutate: (MutableList<String>) -> Unit): Path {
         val entries = ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
-            zip.entries().asSequence().filterNot { it.isDirectory }.associate { entry ->
+            zip.files().associate { entry ->
                 val bytes = zip.getInputStream(entry).use { it.readBytes() }
                 entry.name to if (entry.name == shapeEntry) patchedShapeBytes(bytes, mutate) else bytes
             }

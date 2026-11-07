@@ -9,6 +9,7 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.ScalaVersions
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -17,7 +18,6 @@ import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.Opcodes
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 
 /**
  * The `varargFixture` jar's own end-to-end proof: real derive, real `-Werror` Scala 3 `T*` compile, real
@@ -56,8 +56,8 @@ class VarargFixtureTest {
      * convention, not guaranteed spelling to hand-assume).
      */
     private fun facadeClassBytes(jar: Path): Pair<String, ByteArray> = ZipFile(jar.toFile()).use { zip ->
-        val entry = zip.entries().asSequence().firstOrNull {
-            !it.isDirectory && it.name.startsWith("kettle/vararg/") && it.name.endsWith($$"$package$.class")
+        val entry = zip.classFiles().firstOrNull {
+            it.name.startsWith("kettle/vararg/") && it.name.endsWith($$"$package$.class")
         } ?: error($$"no kettle/vararg/*$package$.class entry found in $$jar")
         entry.name.removeSuffix(".class") to zip.getInputStream(entry).use { it.readBytes() }
     }

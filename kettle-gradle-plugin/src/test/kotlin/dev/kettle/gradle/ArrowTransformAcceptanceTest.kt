@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
+import dev.kettle.util.ZipFile
 
 /**
  * ONE full `dev.kettle.consumer` Gradle end-to-end run of a real Scala 3 project applying

@@ -18,7 +18,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
-import java.util.zip.ZipFile
+import dev.kettle.util.ZipFile
 import kotlin.time.Duration.Companion.seconds
 
 /**

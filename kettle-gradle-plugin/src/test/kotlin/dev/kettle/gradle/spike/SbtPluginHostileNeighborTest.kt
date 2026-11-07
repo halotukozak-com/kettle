@@ -1,5 +1,6 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
@@ -10,7 +11,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 
 /**
  * Proves tool dependencies never leak and derivation is a genuine subprocess, against the PUBLISHED
@@ -153,7 +153,7 @@ class SbtPluginHostileNeighborTest {
                 .filter { f ->
                     f.isFile &&
                         ZipFile(f).use { zip ->
-                            val names = zip.stream().map { it.name }.toList()
+                            val names = zip.names
                             names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
                         }
                 }

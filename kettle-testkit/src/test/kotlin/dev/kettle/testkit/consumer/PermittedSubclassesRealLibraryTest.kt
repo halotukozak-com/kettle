@@ -4,13 +4,13 @@ import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import java.io.File
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * Measures the `PermittedSubclasses`/`@Metadata` precedence rule on real, unmodified, published Kotlin

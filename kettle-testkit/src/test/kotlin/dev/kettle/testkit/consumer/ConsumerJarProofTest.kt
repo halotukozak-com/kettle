@@ -3,6 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -12,7 +13,6 @@ import java.io.BufferedOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.outputStream
 
@@ -65,11 +65,7 @@ class ConsumerJarProofTest {
         out: Path,
     ) {
         val original = ZipFile(source.toFile()).use { zip ->
-            zip
-                .entries()
-                .asSequence()
-                .filterNot { it.isDirectory }
-                .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
+            zip.files().associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
         }
         writeJar(out, original + replacements)
     }
@@ -82,7 +78,7 @@ class ConsumerJarProofTest {
     ): ByteArray {
         require(needle.size == replacement.size)
         val start = (0..haystack.size - needle.size).firstOrNull { i ->
-            (0 until needle.size).all { j -> haystack[i + j] == needle[j] }
+            needle.indices.all { j -> haystack[i + j] == needle[j] }
         } ?: error("needle not found in haystack (${needle.size} bytes)")
         return haystack.copyOf().also { out ->
             replacement.copyInto(out, destinationOffset = start)

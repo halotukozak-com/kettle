@@ -5,12 +5,12 @@ import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.testkit.DerivedJarResult
+import dev.kettle.util.ZipFile
 import java.io.BufferedOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.outputStream
 
@@ -37,7 +37,7 @@ object DerivedJarAssembler {
         // 2. Explode plainJar into work FIRST. COPY-FIRST is mandatory: never point any pass at a
         // resolved artifact's own directory (it would corrupt the shared Gradle/Coursier cache).
         ZipFile(plainJar.toFile()).use { zip ->
-            zip.entries().asSequence().filterNot { it.isDirectory }.forEach { entry ->
+            for (entry in zip.files()) {
                 val target = work.resolve(entry.name)
                 Files.createDirectories(target.parent)
                 zip.getInputStream(entry).use { input ->

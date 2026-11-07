@@ -4,12 +4,12 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * **The signed-jar half's rung-3 evidence, both legs.** Drives the REAL `kettle-consumer` production
@@ -111,11 +111,7 @@ class SignedJarAssemblerProofTest {
     ) {
         val derived = derived(tmp)
         val entries = ZipFile(derived.derivedJar.toFile()).use { zip ->
-            zip
-                .entries()
-                .asSequence()
-                .map { it.name }
-                .toList()
+            zip.names
         }
         val survivors = entries.filter { signatureEntry.matches(it) }
         // Recorded verbatim for the SUMMARY, per leg.

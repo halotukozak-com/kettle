@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.NES
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -9,7 +10,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 class ClasspathIndexTest {
     @Test
@@ -84,7 +84,7 @@ class ClasspathIndexTest {
 
     private fun explode(jar: Path, targetDir: Path) {
         ZipFile(jar.toFile()).use { zip ->
-            zip.entries().asSequence().filterNot { it.isDirectory }.forEach { entry ->
+            for (entry in zip.files()) {
                 val target = targetDir.resolve(entry.name)
                 Files.createDirectories(target.parent)
                 zip.getInputStream(entry).use { input -> Files.copy(input, target) }

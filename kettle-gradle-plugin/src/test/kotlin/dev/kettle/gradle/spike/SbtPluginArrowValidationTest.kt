@@ -1,6 +1,7 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -11,7 +12,6 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 
 /**
  * The sbt-delivery analogue of the Gradle bar ([dev.kettle.gradle.ArrowTransformAcceptanceTest]): a real,

@@ -4,13 +4,13 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.security.MessageDigest
-import java.util.zip.ZipFile
 
 /**
  * **22-02's own rung-3 close for CPARITY-04's operator-alias clause.** Drives the REAL `kettle-consumer`
@@ -61,14 +61,7 @@ class ExtensionOperatorAliasProofTest {
         zip.getInputStream(entry).use { it.readBytes() }
     }
 
-    private fun entryNames(jar: Path): Set<String> = ZipFile(jar.toFile()).use { zip ->
-        zip
-            .entries()
-            .asSequence()
-            .filterNot { it.isDirectory }
-            .map { it.name }
-            .toSet()
-    }
+    private fun entryNames(jar: Path): Set<String> = ZipFile(jar.toFile()).files().names
 
     @Test
     fun `p1 + p2 resolves and executes via the real derived jar -- empty skip list`(

@@ -1,5 +1,6 @@
 package dev.kettle.testkit
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -7,7 +8,6 @@ import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * Grep-hard proof that the signed-jar fixture is a genuine before/after pair -- `signedFixtureJar`
@@ -41,15 +41,6 @@ class SignedFixtureHygieneTest {
     private val blockRegex = Regex("""^META-INF/[^/]+\.(RSA|DSA|EC)$""")
     private val digestRegex = Regex("""[A-Za-z0-9-]+-Digest:""")
 
-    private fun entryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
-        zip
-            .entries()
-            .asSequence()
-            .map {
-                it.name
-            }.toList()
-    }
-
     private fun manifestText(jar: Path): String = ZipFile(jar.toFile()).use { zip ->
         val e = zip.getEntry("META-INF/MANIFEST.MF") ?: error("$jar has no META-INF/MANIFEST.MF")
         zip.getInputStream(e).use { String(it.readBytes(), StandardCharsets.UTF_8) }
@@ -63,10 +54,14 @@ class SignedFixtureHygieneTest {
         assertTrue(Files.exists(signedJar), "signed signed-fixture jar does not exist: $signedJar")
         for (jar in [unsignedJar, signedJar]) {
             ZipFile(jar.toFile()).use { zip ->
-                zip.entries().asSequence().filter { it.name.endsWith(".class") }.forEach { entry ->
-                    val text = zip.getInputStream(entry).use { String(it.readBytes(), StandardCharsets.ISO_8859_1) }
-                    assertFalse(text.contains("TASTY"), "${entry.name} in $jar unexpectedly contains 'TASTY'")
-                    assertFalse(text.contains("dev/kettle"), "${entry.name} in $jar unexpectedly contains 'dev/kettle'")
+                for (entry in zip.classFiles()) {
+                    val text =
+                        zip.getInputStream(entry).use { String(it.readBytes(), StandardCharsets.ISO_8859_1) }
+                    assertFalse("TASTY" in text, "${entry.name} in $jar unexpectedly contains 'TASTY'")
+                    assertFalse(
+                        "dev/kettle" in text,
+                        "${entry.name} in $jar unexpectedly contains 'dev/kettle'",
+                    )
                 }
                 assertTrue(
                     zip.getEntry("kettle/signed/Ticket.class") != null,
@@ -78,7 +73,7 @@ class SignedFixtureHygieneTest {
 
     @Test
     fun `the UNSIGNED base jar carries no signature file, no signature block, and no digest attributes`() {
-        val names = entryNames(unsignedJar)
+        val names = ZipFile(unsignedJar.toFile()).names
         assertTrue(names.none { sfRegex.matches(it) }, "unsigned jar unexpectedly has a .SF entry: $names")
         assertTrue(names.none { blockRegex.matches(it) }, "unsigned jar unexpectedly has a signature block: $names")
         assertFalse(
@@ -89,7 +84,7 @@ class SignedFixtureHygieneTest {
 
     @Test
     fun `the SIGNED jar genuinely carries a SF file, a signature block, and per-entry SHA-256-Digest attributes`() {
-        val names = entryNames(signedJar)
+        val names = ZipFile(signedJar.toFile()).names
         val sfEntries = names.filter { sfRegex.matches(it) }
         val blockEntries = names.filter { blockRegex.matches(it) }
         assertTrue(sfEntries.size == 1, "expected exactly one META-INF/<ALIAS>.SF entry, got: $names")

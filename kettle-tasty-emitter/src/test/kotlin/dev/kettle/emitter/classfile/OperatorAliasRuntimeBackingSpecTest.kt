@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
-import java.util.zip.ZipFile
+import dev.kettle.util.ZipFile
 
 /**
  * 22-02 Task 2 (CPARITY-04, extension-operator alias -- the emitter-side composition, verified against real

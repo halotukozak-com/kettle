@@ -2,6 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.metadata.METADATA_DESC
 import dev.kettle.metadata.value
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -9,7 +10,6 @@ import org.objectweb.asm.ClassReader
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Path
-import java.util.zip.ZipFile
 import kotlin.metadata.ExperimentalContextReceivers
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata

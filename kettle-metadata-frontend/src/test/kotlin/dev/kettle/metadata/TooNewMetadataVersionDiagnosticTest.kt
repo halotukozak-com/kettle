@@ -2,6 +2,7 @@
 
 package dev.kettle.metadata
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -10,7 +11,6 @@ import java.io.BufferedOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.outputStream
 import kotlin.metadata.jvm.JvmMetadataVersion
@@ -36,11 +36,7 @@ class TooNewMetadataVersionDiagnosticTest {
      *  copy the entry byte-for-byte). The original jar is only ever opened for reading. */
     private fun rebuiltCoreJar(out: Path, transform: (name: String, bytes: ByteArray) -> ByteArray?): Path {
         val entries = ZipFile(coreFixtureJar.toFile()).use { zip ->
-            zip
-                .entries()
-                .asSequence()
-                .filterNot { it.isDirectory }
-                .associate { e -> e.name to zip.getInputStream(e).use { it.readBytes() } }
+            zip.files().associate { e -> e.name to zip.getInputStream(e).use { it.readBytes() } }
         }
         Files.createDirectories(out.parent)
         ZipOutputStream(BufferedOutputStream(out.outputStream())).use { zos ->

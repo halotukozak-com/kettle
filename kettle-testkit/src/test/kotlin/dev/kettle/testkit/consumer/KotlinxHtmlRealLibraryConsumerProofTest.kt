@@ -3,6 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -12,7 +13,6 @@ import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import java.util.jar.JarFile
-import java.util.zip.ZipFile
 
 /**
  * A `skipped`/rendered-`mapperUnsupported` message's own declaration name. Handles the two shapes measured

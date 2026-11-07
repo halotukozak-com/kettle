@@ -1,5 +1,6 @@
 package dev.kettle.metadata
 
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -10,7 +11,6 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.io.File
-import java.util.zip.ZipFile
 import kotlin.metadata.jvm.JvmMetadataVersion
 import kotlin.metadata.jvm.KotlinClassMetadata
 
@@ -92,8 +92,8 @@ class KmpLibraryMetadataSkewTest {
         var aboveCeiling = 0
         var usableSample: String? = null
         ZipFile(jar).use { zip ->
-            zip.entries().asSequence()
-                .filter { it.name.endsWith(".class") && !it.name.startsWith("META-INF/") }
+            zip.classFiles()
+                .filter { !it.name.startsWith("META-INF/") }
                 .forEach { entry ->
                     classCount++
                     val bytes = zip.getInputStream(entry).use { it.readBytes() }

@@ -4,6 +4,7 @@ import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.util.NES
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -13,7 +14,6 @@ import java.io.BufferedOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.outputStream
 
@@ -51,9 +51,7 @@ class SealedRefusalTest {
     private fun mutilatedJar(out: Path, omit: String): Path {
         val survivingEntries = ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
             zip
-                .entries()
-                .asSequence()
-                .filterNot { it.isDirectory }
+                .files()
                 .filterNot { it.name == omit }
                 .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
         }
