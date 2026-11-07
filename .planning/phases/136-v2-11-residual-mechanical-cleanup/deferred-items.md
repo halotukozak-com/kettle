@@ -72,11 +72,30 @@ Deferred files (each held 3 duplicate declarations at revision):
 - Resume precondition, for each file: `git status --short -- <path>` prints nothing at the moment of editing,
   and the mtime is at least 10 minutes old.
 
-What ships in DEDUP-10 this phase (PARTIAL; stays `[ ]`):
-- `classNodeOf`: 2 of 6 duplicates removed (`PerUnitEmissionRobustnessTest.kt`, `ActualTypeAliasFixtureHygieneTest.kt`).
-- `metadataAnnotation()`: 1 of 5 removed (`ActualTypeAliasFixtureHygieneTest.kt`).
-- Disclosed scope extension: `reconstructMetadataAnnotation()` 1 of 5, plus
-  `PerUnitEmissionRobustnessTest.kt`'s inline lookup and `Metadata(...)` reconstruction.
+### Plan 136-02 execution attempt (2026-11-07 ~11:43 CET, PHASE_BASE `2872fab2`): collision found, no edits made
+
+Plan 136-02's own Task 1 preflight (immediately before any edit) re-checked `git status --short` and the mtime
+of its own 4 target files. `ActualTypeAliasFixtureHygieneTest.kt` -- clean at plan revision (`9c525a9a`,
+11:26 CET) -- had gone dirty again: status ` M`, mtime `Nov 7 11:42:14`, under two minutes before the check.
+The diff is a live reflow of a `println(...)` string-template call elsewhere in the file (wrapping
+`atomicRef.typeParameters.map { it.name }` onto its own `${ ... }` block), not a touch on the
+`classNodeOf`/`metadataAnnotation`/`reconstructMetadataAnnotation` declarations themselves, but it proves an
+active writer, so the file is still live per the hard rule below.
+
+Per the plan's own Task 1 instruction ("If any of the 4 shows ANY status ... STOP without editing") and the
+dispatch's explicit same-scenario override, execution stopped at preflight. Task 2 (widen the production
+helpers, de-duplicate the 2 clean test files) and Task 3 were not run. `MetadataReader.kt`,
+`MetadataFixtures.kt`, and `PerUnitEmissionRobustnessTest.kt` were re-confirmed clean at the same moment and
+were not touched either, because Tasks 2-3 are one coupled edit-and-compile-gate batch across all 4 files
+(the public-visibility widening and the downstream-ambiguity compile check assume all 4 land together).
+
+- Resume precondition for `ActualTypeAliasFixtureHygieneTest.kt`: `git status --short -- <path>` prints
+  nothing at the moment of editing, and the mtime is at least 10 minutes old.
+
+What shipped in DEDUP-10 this wave: 0/6. All 6 duplicate-helper sites remain, across all 4 originally-planned
+files, deferred. `classNodeOf` is 0/6 removed (not the 2/6 the plan intended), `metadataAnnotation()` is 0/5
+removed, and the disclosed scope extension (`reconstructMetadataAnnotation()`) is 0/5. It stays `[ ]` in
+REQUIREMENTS.md, marked PARTIAL. See `136-02-SUMMARY.md` for the full collision evidence and `PHASE_BASE`.
 
 ## TESTUTIL-01: `ConsumerMainTest.kt` import migration deferred (outside TESTUTIL-01's scope)
 
