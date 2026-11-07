@@ -3,8 +3,12 @@ package dev.kettle.model.intermediate
 import dev.kettle.model.intermediate.KTypeRef.starProjectionSubstitute
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * `KTypeRef.valueClassUnderlying` is an additive, defaulted-null field carrying a `@JvmInline value
@@ -108,5 +112,78 @@ class KTypeRefTest {
             starProjectionSubstitute(NES("kotlinx.html"), KVariance.OUT, boundedOnlyByAny = true),
             KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")),
         )
+    }
+
+    @Test
+    fun `a flat named ref exposes its package and is not a type-parameter ref`() {
+        val ref = KTypeRef(NES("com.example"), NES("Widget"))
+        assertEquals(NES("com.example"), ref.packageName)
+        assertFalse(ref.isTypeParameterRef)
+        assertEquals(NES("com.example.Widget"), ref.dottedName)
+        assertEquals("com.example.Widget", ref.toString())
+    }
+
+    @Test
+    fun `typeParameter builds a package-less type-parameter ref`() {
+        val ref = KTypeRef.typeParameter(NES("T"))
+        assertNull(ref.packageName)
+        assertTrue(ref.isTypeParameterRef)
+        assertEquals("T", ref.toString())
+    }
+
+    @Test
+    fun `a flat type-parameter ref equals the typeParameter factory result`() {
+        val flat = KTypeRef(null, NES("T"), isTypeParameterRef = true)
+        val factory = KTypeRef.typeParameter(NES("T"))
+        assertEquals(factory, flat)
+        assertEquals(factory.hashCode(), flat.hashCode())
+    }
+
+    @Test
+    fun `a type-parameter ref with a package is rejected with the invariant message`() {
+        val error = assertThrows<IllegalArgumentException> {
+            KTypeRef(NES("kotlin"), NES("T"), isTypeParameterRef = true)
+        }
+        assertEquals(
+            "a type-parameter ref must have an empty package and a named type must have one; got " +
+                "packageName='kotlin', isTypeParameterRef=true",
+            error.message,
+        )
+    }
+
+    @Test
+    fun `a named ref without a package is rejected with the invariant message`() {
+        val error = assertThrows<IllegalArgumentException> {
+            KTypeRef(null, NES("T"))
+        }
+        assertEquals(
+            "a type-parameter ref must have an empty package and a named type must have one; got " +
+                "packageName='null', isTypeParameterRef=false",
+            error.message,
+        )
+    }
+
+    @Test
+    fun `copying a non-invariant field keeps a type-parameter ref package-less`() {
+        val ref = KTypeRef.typeParameter(NES("R")).copy(isNullable = true)
+        assertTrue(ref.isTypeParameterRef)
+        assertNull(ref.packageName)
+        assertTrue(ref.isNullable)
+        assertEquals(KTypeRef(null, NES("R"), isTypeParameterRef = true, isNullable = true), ref)
+    }
+
+    @Test
+    fun `copying a non-invariant field keeps a named ref package`() {
+        val ref = KTypeRef.INT.copy(overridesPrimitiveGenericSupertypeMember = true)
+        assertEquals(NES("kotlin"), ref.packageName)
+        assertFalse(ref.isTypeParameterRef)
+        assertNotEquals(KTypeRef.INT, ref)
+    }
+
+    @Test
+    fun `a type-parameter ref can carry type arguments`() {
+        val ref = KTypeRef.typeParameter(NES("F")).copy(typeArguments = [KTypeRef.INT])
+        assertEquals("F<kotlin.Int>", ref.toString())
+        assertTrue(ref.isTypeParameterRef)
     }
 }
