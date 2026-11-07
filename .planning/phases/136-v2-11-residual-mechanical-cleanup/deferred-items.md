@@ -63,3 +63,16 @@ duplicates go too, along with the inline lookup and `Metadata(...)` reconstructi
 "Clean" means a fresh `git status --short -- <path>` with no output, taken at the moment of editing. Earlier
 research or planning snapshots do not count. If a file shows clean but its mtime is under 10 minutes old
 (`stat -f %Sm <path>`), treat it as still live and wait.
+
+## Post-planning observation (2026-11-07 11:21 CET)
+
+Right after the plans were committed, both of Plan 136-01's own targets became dirty with a live writer:
+- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ModuleFacadeRuntimeBackingTest.kt` (` M`, mtime 11:13:50)
+- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingPassTest.kt` (` M`, mtime 11:11:35)
+
+The foreign diff is the concurrent session's `assertThrows(X::class.java)` to `assertThrows<X>` conversion. In
+`RuntimeBackingPassTest.kt` it also changes a `getConstructor(...)` line, which looked mid-edit at observation
+time. Neither diff touches the 4 `URLClassLoader(` lines. Plan 136-01's Task 1 preflight stops and re-defers
+when its targets are dirty. Expect 136-01 to stop at preflight until both files are committed by their owner
+and clean again. Plans 136-02 and 136-03 do not depend on 136-01's code edits. Their only dependency is
+136-01's `PHASE_BASE` record. If 136-01 is re-deferred, its SUMMARY must still record `PHASE_BASE`.
