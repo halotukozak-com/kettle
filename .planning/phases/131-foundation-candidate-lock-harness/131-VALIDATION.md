@@ -1,9 +1,9 @@
 ---
 phase: 131
 slug: foundation-candidate-lock-harness
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-11-07
 ---
 
@@ -52,11 +52,11 @@ live-tree test result would measure foreign state, not this phase's build-script
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 131-01-01 | 01 | 1 | COMMUNITY2-01 | integration (Gradle resolution) | `./gradlew :kettle-testkit:dependencies --configuration <ktorServerCoreProbe/mockkProbe/cliktProbe/sqldelightRuntimeProbe> --console=plain`, per probe `grep -cF -- '<artifact:version>'` ≥ 1 and a separate `grep -E '^BUILD (SUCCESSFUL\|FAILED)'`; `grep -cF 'resolvableProbe("' kettle-testkit/build.gradle.kts` = 31 | ❌ W0 (probes added by this task) | ⬜ pending |
-| 131-01-02 | 01 | 1 | COMMUNITY2-01 | integration (9-probe resolution spike + filtered clean-worktree test run) | init-script `printProbeFiles` + `./gradlew :kettle-testkit:test --tests '...KotlinxCollectionsImmutableRealLibraryConsumerProofTest' --rerun --info` (worktree); `grep -E '^PHASE131-RESOLUTION: (PASS\|PARTIAL)'` + 9 headline `FILE` greps, each scoped to its own `PROBE <name>` block (`sed -n '/^PROBE <name>$/,/^PROBE /p'`), on 131-RESOLUTION-EVIDENCE.md; bookkeeping untouched since the plan-01 base (guarded: base SHA read from `/private/tmp/claude-501/kettle-131/131-01-base.sha`, non-empty and `git cat-file -e` valid, then `git diff --stat` of REQUIREMENTS/ROADMAP/STATE prints `BOOKKEEPING_DIFF_LINES=0`; `BASE_SHA_MISSING` = fail; `- [ ] **COMMUNITY2-01**` still present) | ❌ W0 (evidence file created by this task) | ⬜ pending |
-| 131-02-01 | 02 | 2 | COMMUNITY2-01 | documentation / inspection | `grep -qF` loop over the 11 headings and 9 coordinates of 131-ACCEPTANCE-TEMPLATE.md; whitespace-normalized (`tr '\n' ' ' \| tr -s ' ' \| grep -oF`) verbatim spot checks; section-1-scoped (`sed -n '/^## 1\. Locked candidate list/,/^## 2\. .../p'`) numbered-row count `grep -cE '^\| [1-8] \| '` = 8 and section-6-scoped taxonomy-row count = 4; no residual `FEATURES.md lines 264-277`; Scope-Decision-section-scoped `arrow-core-jvm-<measured version>` row grep | ❌ W0 (template created by this task) | ⬜ pending |
-| 131-02-02 | 02 | 2 | COMMUNITY2-01 | documentation / inspection | whitespace-normalized `grep -oF 'explicitly OVERRIDDEN for Phases 132, 133, and 134'` = 1 in template and ROADMAP.md; `grep -F 'CITE-429: CONFIRMED at '`; `git diff --quiet HEAD -- .github/workflows/ci.yml` | ✅ ci.yml mitigation exists at HEAD; ❌ override paragraph authored by this task | ⬜ pending |
-| 131-02-03 | 02 | 2 | COMMUNITY2-01 | bookkeeping | `grep -E '^\| COMMUNITY2-01 \| 131 \| (Complete\|Partial) \|'` REQUIREMENTS.md; `grep -E '^\| 131\. Foundation, Candidate Lock & Harness \| 2/2 \|'` ROADMAP.md; `nyquist_compliant: true` here; `PHASE 131 COMPLETE` under STATE.md `## Current Position` (research paragraph gone, `Previously:` count ≤ baseline); first STATE.md `status:` line names Phase 131 complete; closing-commit scope check `[ "$(git show --stat --format= HEAD \| grep -cE 'src/\|...')" = 0 ] && echo SCOPE_OK` | ✅ | ⬜ pending |
+| 131-01-01 | 01 | 1 | COMMUNITY2-01 | integration (Gradle resolution) | `./gradlew :kettle-testkit:dependencies --configuration <ktorServerCoreProbe/mockkProbe/cliktProbe/sqldelightRuntimeProbe> --console=plain`, per probe `grep -cF -- '<artifact:version>'` ≥ 1 and a separate `grep -E '^BUILD (SUCCESSFUL\|FAILED)'`; `grep -cF 'resolvableProbe("' kettle-testkit/build.gradle.kts` = 31 | ✅ (probes added, commit `79b96e15`) | ✅ green |
+| 131-01-02 | 01 | 1 | COMMUNITY2-01 | integration (9-probe resolution spike + filtered clean-worktree test run) | init-script `printProbeFiles` + `./gradlew :kettle-testkit:test --tests '...KotlinxCollectionsImmutableRealLibraryConsumerProofTest' --rerun --info` (worktree); `grep -E '^PHASE131-RESOLUTION: (PASS\|PARTIAL)'` + 9 headline `FILE` greps, each scoped to its own `PROBE <name>` block (`sed -n '/^PROBE <name>$/,/^PROBE /p'`), on 131-RESOLUTION-EVIDENCE.md; bookkeeping untouched since the plan-01 base (guarded: base SHA read from `/private/tmp/claude-501/kettle-131/131-01-base.sha`, non-empty and `git cat-file -e` valid, then `git diff --stat` of REQUIREMENTS/ROADMAP/STATE prints `BOOKKEEPING_DIFF_LINES=0`; `BASE_SHA_MISSING` = fail; `- [ ] **COMMUNITY2-01**` still present) | ✅ (evidence file, commit `9292c3a2`; PASS verdict, 1 disclosed cliktProbe filename anomaly) | ✅ green |
+| 131-02-01 | 02 | 2 | COMMUNITY2-01 | documentation / inspection | `grep -qF` loop over the 11 headings and 9 coordinates of 131-ACCEPTANCE-TEMPLATE.md; whitespace-normalized (`tr '\n' ' ' \| tr -s ' ' \| grep -oF`) verbatim spot checks; section-1-scoped (`sed -n '/^## 1\. Locked candidate list/,/^## 2\. .../p'`) numbered-row count `grep -cE '^\| [1-8] \| '` = 8 and section-6-scoped taxonomy-row count = 4; no residual `FEATURES.md lines 264-277`; Scope-Decision-section-scoped `arrow-core-jvm-<measured version>` row grep | ✅ (template, commit `eabe8a81`) | ✅ green |
+| 131-02-02 | 02 | 2 | COMMUNITY2-01 | documentation / inspection | whitespace-normalized `grep -oF 'explicitly OVERRIDDEN for Phases 132, 133, and 134'` = 1 in template and ROADMAP.md; `grep -F 'CITE-429: CONFIRMED at '`; `git diff --quiet HEAD -- .github/workflows/ci.yml` | ✅ ci.yml mitigation exists at HEAD; ✅ override paragraph authored, commit `d94a6aa4` | ✅ green |
+| 131-02-03 | 02 | 2 | COMMUNITY2-01 | bookkeeping | `grep -E '^\| COMMUNITY2-01 \| 131 \| (Complete\|Partial) \|'` REQUIREMENTS.md; `grep -E '^\| 131\. Foundation, Candidate Lock & Harness \| 2/2 \|'` ROADMAP.md; `nyquist_compliant: true` here; `PHASE 131 COMPLETE` under STATE.md `## Current Position` (research paragraph gone, `Previously:` count ≤ baseline); first STATE.md `status:` line names Phase 131 complete; closing-commit scope check `[ "$(git show --stat --format= HEAD \| grep -cE 'src/\|...')" = 0 ] && echo SCOPE_OK` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -64,12 +64,12 @@ live-tree test result would measure foreign state, not this phase's build-script
 
 ## Wave 0 Requirements
 
-- [ ] `kettle-testkit/build.gradle.kts` — 9 new `*Probe` Configurations via the one-line `resolvableProbe(...)`
+- [x] `kettle-testkit/build.gradle.kts` — 9 new `*Probe` Configurations via the one-line `resolvableProbe(...)`
   helper (8 candidates + `ktorServerTestHostProbe`), exact pins, `tasks.test` wiring (plan 131-01 Task 1).
-- [ ] `.planning/phases/131-foundation-candidate-lock-harness/131-RESOLUTION-EVIDENCE.md` — measured manifest (plan 131-01 Task 2).
-- [ ] `.planning/phases/131-foundation-candidate-lock-harness/131-ACCEPTANCE-TEMPLATE.md` — phase-owned,
+- [x] `.planning/phases/131-foundation-candidate-lock-harness/131-RESOLUTION-EVIDENCE.md` — measured manifest (plan 131-01 Task 2).
+- [x] `.planning/phases/131-foundation-candidate-lock-harness/131-ACCEPTANCE-TEMPLATE.md` — phase-owned,
   citable template for Phases 132-134 (plan 131-02 Task 1).
-- [ ] A fresh v2.12 Rule-1/Rule-3 override paragraph in ROADMAP.md's v2.12 overview and the template (plan 131-02 Task 2).
+- [x] A fresh v2.12 Rule-1/Rule-3 override paragraph in ROADMAP.md's v2.12 overview and the template (plan 131-02 Task 2).
 
 ---
 
@@ -84,11 +84,11 @@ live-tree test result would measure foreign state, not this phase's build-script
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 6 min
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 6 min
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved 2026-11-07

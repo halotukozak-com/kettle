@@ -26,7 +26,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
 `kotlinx-serialization-json`, `exposed-core`, `moshi-kotlin`, `kotlinx-collections-immutable`,
 `kotlin-logging`, `kotlinx-html`, `koin-core`, `kotlinx-coroutines-core`, `kotlinx-datetime`.
 
-- [ ] **COMMUNITY2-01**: Candidate list locked 2026-11-07 by Phase 131's research (all 8 coordinates
+- [x] **COMMUNITY2-01**: Candidate list locked 2026-11-07 by Phase 131's research (all 8 coordinates
   verified live against repo1.maven.org): `io.ktor:ktor-server-core-jvm:3.6.1` (+ `ktor-server-test-host-jvm`
   for an in-process smoke test), `io.kotest:kotest-assertions-core-jvm:6.2.6`, `io.mockk:mockk-jvm:1.14.11`,
   `com.squareup.okio:okio-jvm:3.18.2`, `app.cash.sqldelight:runtime-jvm:2.4.1` (DSL-construction-only scope,
@@ -36,7 +36,8 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   contradiction:** MockK and Kotest were both named in v2.6-REQUIREMENTS.md's own Out of Scope table as
   "Tier-2/3 stretch candidates" (test-scope libraries, weaker consumer-dependency fit) — exactly the
   "available... if ever needed" status that makes them legitimate picks for THIS round, not a reversal of
-  that decision.
+  that decision. Locked in .planning/phases/131-foundation-candidate-lock-harness/131-ACCEPTANCE-TEMPLATE.md;
+  resolution evidence in 131-RESOLUTION-EVIDENCE.md.
 - [ ] **COMMUNITY2-02**: Ktor (`ktor-server-core-jvm`) measured end-to-end (real derive → real-scalac-compile
   → real-JVM smoke test via `ktor-server-test-host-jvm`'s in-process routing, both Scala 3 matrix legs),
   landing a FULL PASS or an honestly disclosed PARTIAL/BLOCKED per the 4-way failure taxonomy v2.6
@@ -187,7 +188,7 @@ Explicitly excluded. Documented to prevent scope creep.
 | `Scala3TypeRef`'s flat-shape companion `invoke()` factory (narrowing or removing it) | Confirmed by v2.11 Phase 125 and the v2.11 milestone audit as a deliberate, sanctioned call site for `RuntimeBackingSpecBuilders.kt` and several test suites — "by design, not an oversight," not a leftover to clean up. |
 | `skeleton_diff.py`'s backtick-quoting bug | A GSD workflow tooling artifact (a reference script embedded in a `PLAN.md`), not Kettle product code. Already disclosed and worked around in v2.11 Phase 128's `deferred-items.md`; no product fix applies. |
 | The gate-evidence step-ordering hazard (clean-before-extract destroying test XML) | Same as above — a GSD gate-authoring process note, not a Kettle defect. Already disclosed and recovered from in v2.11 Phase 128. |
-| Fixing any COMMUNITY2 engine gap found this round | Matches v2.6's own binding scope override: find and disclose this round, fix in a dedicated future milestone. Mixing discovery and fixing in one round risks the same scope-creep v2.6 explicitly avoided. |
+| Fixing any COMMUNITY2 engine gap found this round | Matches v2.6's own binding scope override: find and disclose this round, fix in a dedicated future milestone. Mixing discovery and fixing in one round risks the same scope-creep v2.6 explicitly avoided. Full override text: ROADMAP.md v2.12 overview (restated 2026-11-07, Phase 131). |
 | `INVARIANT-06`'s structural siblings not yet named | If the `KTypeRef` remodel surfaces further similarly-shaped types beyond `KTypeRef` itself, name them as a new disclosed candidate for a future milestone rather than absorbing them here — matches this project's "narrow to the literal requirement" planning discipline. |
 | Migrating FIXTURE Cluster 3 (typed-model `Scala3ClassDef`/`Scala3SourceUnit` construction, ~27 of 36 `kettle-tasty-emitter` files) | `kettle-test-authoring` explicitly rules this out ("typed model inputs stay in Kotlin, not declarative folders"), and a real prior attempt (`RuntimeBackingSpecFixture`) was REVERTED at commit `62282ed0` for exactly this reason. Not a leftover — a confirmed non-fit. |
 | `reconstructMetadataAnnotation()`'s duplication beyond what DEDUP-10 literally folds in | If Phase 136's execution finds this extends further than the 5 already-identified files, name the extra sites as a disclosed deviation, not silently absorbed. |
@@ -198,7 +199,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| COMMUNITY2-01 | 131 | Pending (research done, execution not yet run) |
+| COMMUNITY2-01 | 131 | Complete |
 | COMMUNITY2-02 | 132 | Pending |
 | COMMUNITY2-03 | 133 | Pending |
 | COMMUNITY2-04 | 132 | Pending |
@@ -225,8 +226,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-11-06*
-*Last updated: 2026-11-07 — mid-scoping corrections from Phase 131/135/136/137 research plus 2
-user-initiated additions: TESTUTIL-01 (new `assertThrows<T>` test-fixtures helper) and Thread C's
-FIXTURE-02 split into 02a (build new compiler-plugin-derive fixture infra) + 02b (bulk migration),
-reflecting the "build new infrastructure for Cluster 1" decision. COMMENT-02 promoted to its own phase
-(141) given its real ~67-file scope. Phases 131-140 → 131-141.*
+*Last updated: 2026-11-07 — after Phase 131 close (COMMUNITY2-01 Complete).*
