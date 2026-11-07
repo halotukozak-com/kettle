@@ -147,10 +147,8 @@ class JvmStaticObjectMemberAcceptanceTest {
         return insns
     }
 
-    private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
-        val entry = zip.getEntry(entryName) ?: error("$entryName not found in $jar")
-        zip.getInputStream(entry).use { it.readBytes() }
-    }
+    private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray =
+        ZipFile(jar.toFile()).getBytes(entryName) ?: error("$entryName not found in $jar")
 
     // ------------------------------------------------------------------------------------------------------
     // IR plugin path (Task 1)

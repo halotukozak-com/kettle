@@ -65,11 +65,9 @@ class NothingErasureAcceptanceTest {
         zip.names
     }
 
-    private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
-        val entry = zip.getEntry(entryName)
+    private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray =
+        ZipFile(jar.toFile()).getBytes(entryName)
             ?: error("$entryName not found in $jar; entries were: ${jarEntryNames(jar)}")
-        zip.getInputStream(entry).use { it.readBytes() }
-    }
 
     /** Derives [fileName]/[fixture] through the real metadata (derived-jar) path and asserts every
      *  skip/diagnostic channel is empty BEFORE returning -- the evidence must be recorded even on a red run,

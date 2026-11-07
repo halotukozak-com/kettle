@@ -60,10 +60,8 @@ object KotlinJarClassifier {
     )
 
     private fun hasRuntimeComponentManifestMarker(zip: ZipFile): Boolean {
-        val manifestEntry = zip.getEntry("META-INF/MANIFEST.MF") ?: return false
-        return zip
-            .getInputStream(manifestEntry)
-            .use { it.readBytes() }
+        val manifestBytes = zip.getBytes("META-INF/MANIFEST.MF") ?: return false
+        return manifestBytes
             .toString(Charsets.UTF_8)
             .lineSequence()
             .any { it.startsWith(KOTLIN_RUNTIME_COMPONENT_MANIFEST_PREFIX) }

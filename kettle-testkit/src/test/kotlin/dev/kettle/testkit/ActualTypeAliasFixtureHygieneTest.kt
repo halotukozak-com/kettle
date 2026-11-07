@@ -13,10 +13,8 @@ import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
 import kotlin.metadata.jvm.KotlinClassMetadata
 
-private fun classBytes(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
-    val e = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
-    zip.getInputStream(e).use { it.readBytes() }
-}
+private fun classBytes(jar: Path, entry: String): ByteArray =
+    ZipFile(jar.toFile()).getBytes(entry) ?: error("no entry '$entry' in $jar")
 
 /** Reads one `.class` entry's `@Metadata` as a [KotlinClassMetadata], failing loudly if there is none. */
 private fun readMetadata(jar: Path, entry: String): KotlinClassMetadata {

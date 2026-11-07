@@ -48,10 +48,8 @@ class CompanionFixtureTest {
         },
     ) { derive(tmp) }
 
-    private fun classBytesFromFixtureJar(entry: String): ByteArray = ZipFile(companionFixtureJar.toFile()).use { zip ->
-        val e = zip.getEntry(entry) ?: error("no $entry entry in $companionFixtureJar")
-        zip.getInputStream(e).use { it.readBytes() }
-    }
+    private fun classBytesFromFixtureJar(entry: String): ByteArray =
+        ZipFile(companionFixtureJar.toFile()).getBytes(entry) ?: error("no $entry entry in $companionFixtureJar")
 
     private fun classNode(entry: String): ClassNode {
         val node = ClassNode()

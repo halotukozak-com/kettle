@@ -92,10 +92,8 @@ private fun skipsTouchingRequiredSurface(skips: List<String>): List<String> = sk
 }
 
 /** Reads one entry's raw bytes out of a jar at [jar], e.g. `"arrow/core/raise/RaiseKt$package$.class"`. */
-private fun classBytesFromJar(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
-    val zipEntry = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
-    zip.getInputStream(zipEntry).use { it.readBytes() }
-}
+private fun classBytesFromJar(jar: Path, entry: String): ByteArray =
+    ZipFile(jar.toFile()).getBytes(entry) ?: error("no entry '$entry' in $jar")
 
 /**
  * Drives the real `kettle-consumer` production [DerivedJarAssembler] (never a hand-built stand-in) over the

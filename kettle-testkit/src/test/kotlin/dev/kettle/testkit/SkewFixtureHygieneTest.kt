@@ -63,10 +63,8 @@ class SkewFixtureHygieneTest {
         "KMP expect/actual" to ["kettle/skew/Tally.class", "kettle/skew/SkewActualKt.class"],
     )
 
-    private fun classBytes(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
-        val e = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
-        zip.getInputStream(e).use { it.readBytes() }
-    }
+    private fun classBytes(jar: Path, entry: String): ByteArray =
+        ZipFile(jar.toFile()).getBytes(entry) ?: error("no entry '$entry' in $jar")
 
     /** The `mv` array off `Pair2`'s `@kotlin.Metadata` annotation, read straight from the ASM node. */
     @Suppress("UNCHECKED_CAST")
@@ -136,8 +134,7 @@ class SkewFixtureHygieneTest {
         for ([label, jar] in allJars) {
             ZipFile(jar.toFile()).use { zip ->
                 for (entry in zip.classFiles()) {
-                    val entry = zip.getEntry(entry.name) ?: error("$entry not found in $label jar")
-                    val text = String(zip.getInputStream(entry).use { it.readBytes() }, StandardCharsets.ISO_8859_1)
+                    val text = String(zip.getBytes(entry.name)!!, StandardCharsets.ISO_8859_1)
                     assertFalse(
                         text.contains("TASTY"),
                         "$label:$entry unexpectedly contains the ASCII bytes 'TASTY'",
@@ -151,9 +148,7 @@ class SkewFixtureHygieneTest {
     @Test
     fun `every skew jar is genuinely unsigned and single-release`() {
         for ([label, jar] in allJars) {
-            val names = ZipFile(jar.toFile()).use { zip ->
-                zip.names
-            }
+            val names = ZipFile(jar.toFile()).names
             assertTrue(
                 names.none { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) },
                 "$label jar has signing entries, must be unsigned: $names",

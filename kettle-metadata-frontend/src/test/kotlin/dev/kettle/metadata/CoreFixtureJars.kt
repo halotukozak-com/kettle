@@ -61,10 +61,8 @@ val kotlinStdlibJar: Path = Path.of(
 )
 
 /** Reads one entry's raw bytes out of [coreFixtureJar], e.g. `"kettle/core/Point.class"`. */
-fun coreEntry(name: String): ByteArray = ZipFile(coreFixtureJar.toFile()).use { zip ->
-    val entry = zip.getEntry(name) ?: error("no entry '$name' in $coreFixtureJar")
-    zip.getInputStream(entry).use { it.readBytes() }
-}
+fun coreEntry(name: String): ByteArray =
+    ZipFile(coreFixtureJar.toFile()).getBytes(name) ?: error("no entry '$name' in $coreFixtureJar")
 
 /** Every `.class` entry name in [coreFixtureJar]. */
 fun coreEntryNames() = ZipFile(coreFixtureJar.toFile()).use { zip ->
@@ -72,10 +70,8 @@ fun coreEntryNames() = ZipFile(coreFixtureJar.toFile()).use { zip ->
 }
 
 /** Reads one entry's raw bytes out of [dataEnumSealedFixtureJar], e.g. `"kettle/dataenum/Money.class"`. */
-fun dataEnumEntry(name: String): ByteArray = ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
-    val entry = zip.getEntry(name) ?: error("no entry '$name' in $dataEnumSealedFixtureJar")
-    zip.getInputStream(entry).use { it.readBytes() }
-}
+fun dataEnumEntry(name: String): ByteArray =
+    ZipFile(dataEnumSealedFixtureJar.toFile()).getBytes(name) ?: error("no entry '$name' in $dataEnumSealedFixtureJar")
 
 /** The companion-surface fixture jar (`kettle.companion.*`), reachable as
  * `-Dkettle.companionFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`). */

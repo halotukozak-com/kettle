@@ -87,10 +87,7 @@ class RequestBodyFixtureTest {
     }
 
     private fun classBytesFromFixtureJar(entry: String): ByteArray =
-        ZipFile(requestBodyFixtureJar.toFile()).use { zip ->
-            val e = zip.getEntry(entry) ?: error("no $entry entry in $requestBodyFixtureJar")
-            zip.getInputStream(e).use { it.readBytes() }
-        }
+        ZipFile(requestBodyFixtureJar.toFile()).getBytes(entry) ?: error("no $entry entry in $requestBodyFixtureJar")
 
     private fun classNode(entry: String): ClassNode {
         val node = ClassNode()

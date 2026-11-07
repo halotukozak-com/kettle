@@ -14,14 +14,7 @@ import java.nio.file.Path
  * behavioural (rung-3, both-legs) proof lives in `ConsumerJarProofTest`.
  */
 class DerivedJarAssemblyTest {
-    private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
-        val entry = zip.getEntry(name) ?: return null
-        zip.getInputStream(entry).use { it.readBytes() }
-    }
-
-    private fun entryExists(jar: Path, name: String): Boolean = ZipFile(jar.toFile()).use { zip ->
-        zip.getEntry(name) != null
-    }
+    private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).getBytes(name)
 
     @Test
     fun `the derived jar patches kotlincs own Point class at its real package path`(
@@ -41,7 +34,9 @@ class DerivedJarAssemblyTest {
         assertTrue(ascii.contains("TASTY"), "expected Point.class to carry a TASTY attribute")
 
         assertFalse(
-            entryExists(result.derivedJar, "Point.class"),
+            ZipFile(result.derivedJar.toFile()).use { zip ->
+                zip.getEntry("Point.class") != null
+            },
             "a root-level Point.class means the .tasty was written at the wrong package path",
         )
 

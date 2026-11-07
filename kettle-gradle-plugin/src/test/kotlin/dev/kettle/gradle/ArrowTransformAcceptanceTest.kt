@@ -2,6 +2,7 @@ package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -13,7 +14,6 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import dev.kettle.util.ZipFile
 
 /**
  * ONE full `dev.kettle.consumer` Gradle end-to-end run of a real Scala 3 project applying
@@ -76,13 +76,10 @@ class ArrowTransformAcceptanceTest {
         }
             ?: error("no arrow-core-jvm*-kettle-derived.jar on the resolved runtimeClasspath: $names")
 
-        val eitherClassBytes = ZipFile(derivedArrowCore.toFile()).use { zip ->
-            val entry = zip.getEntry("arrow/core/Either.class")
-                ?: error("no arrow/core/Either.class in $derivedArrowCore")
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+        val eitherClassBytes = ZipFile(derivedArrowCore.toFile()).getBytes("arrow/core/Either.class")
+            ?: error("no arrow/core/Either.class in $derivedArrowCore")
         assertTrue(
-            String(eitherClassBytes, StandardCharsets.ISO_8859_1).contains("TASTY"),
+            "TASTY" in String(eitherClassBytes, StandardCharsets.ISO_8859_1),
             "the substituted arrow-core-jvm derived jar's arrow/core/Either.class carries no TASTY " +
                 "attribute — scalac would silently fall back to Java interop",
         )
@@ -125,11 +122,7 @@ class ArrowTransformAcceptanceTest {
         // The execute half: a real JVM runs the compiled Scala program against the full resolved
         // (transformed) runtimeClasspath — the derived arrow-core-jvm + derived glue + the (passed-through
         // or derived) siblings + kotlin-stdlib.
-        val executed = ScalaOracle.invokeObjectMethod(
-            listOf(scalaClassesDir) + files,
-            CONSUMER_FQN,
-            "run",
-        )
+        val executed = ScalaOracle.invokeObjectMethod([scalaClassesDir] + files, CONSUMER_FQN, "run",)
         println(
             "[ArrowTransformAcceptanceTest] executed ArrowTransformConsumer.run() on Scala ${ScalaOracle.scalaVersion} => $executed",
         )

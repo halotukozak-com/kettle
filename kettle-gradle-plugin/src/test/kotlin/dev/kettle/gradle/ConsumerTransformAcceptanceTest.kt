@@ -84,13 +84,12 @@ class ConsumerTransformAcceptanceTest {
 
         // The resolved jar's own Money.class entry must carry the TASTY class-file attribute
         // (KettleGradlePluginFunctionalTest's byte-scan idiom).
-        val moneyClassBytes = ZipFile(derivedJar.toFile()).use { zip ->
-            val entry = zip.getEntry("kettle/dataenum/Money.class")
+        val moneyClassBytes = ZipFile(derivedJar.toFile()).let { zip ->
+            zip.getBytes("kettle/dataenum/Money.class")
                 ?: error(
                     "no kettle/dataenum/Money.class in $derivedJar; entries: " +
                         zip.names,
                 )
-            zip.getInputStream(entry).use { it.readBytes() }
         }
         assertTrue(
             String(moneyClassBytes, StandardCharsets.ISO_8859_1).contains("TASTY"),

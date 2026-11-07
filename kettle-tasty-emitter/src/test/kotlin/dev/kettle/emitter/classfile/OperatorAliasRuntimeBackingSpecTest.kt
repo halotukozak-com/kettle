@@ -55,10 +55,8 @@ class OperatorAliasRuntimeBackingSpecTest {
             .toURI(),
     )
 
-    private fun entryBytes(jar: Path, name: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
-        val entry = requireNotNull(zip.getEntry(name)) { "$name not found in $jar" }
-        zip.getInputStream(entry).use { it.readBytes() }
-    }
+    private fun entryBytes(jar: Path, name: String): ByteArray =
+        requireNotNull(ZipFile(jar.toFile()).getBytes(name)) { "$name not found in $jar" }
 
     /** The real, kotlinc-compiled `plus(Lkettle/extctx/Point;Lkettle/extctx/Point;)Lkettle/extctx/Point;` descriptor,
      *  read directly off the fixture's own `PointKt.class` bytes -- never hand-typed. */

@@ -41,10 +41,8 @@ private fun ClassNode.reconstructMetadataAnnotation(): Metadata? = metadataAnnot
 }
 
 /** Reads one entry's raw bytes out of a jar at [jar], e.g. `"kettle/extctx/WeighingKt.class"`. */
-private fun classBytesFromJar(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
-    val zipEntry = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
-    zip.getInputStream(zipEntry).use { it.readBytes() }
-}
+private fun classBytesFromJar(jar: Path, entry: String): ByteArray =
+    ZipFile(jar.toFile()).getBytes(entry) ?: error("no entry '$entry' in $jar")
 
 /**
  * Ships and runs in CI as a permanent regression test, like `MetadataVersionGroundTruthTest`. Pins the

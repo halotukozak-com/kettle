@@ -155,9 +155,6 @@ class ClasspathIndex private constructor(
 private fun readBytes(location: ClassLocation): ByteArray = if (Files.isDirectory(location.root)) {
     Files.readAllBytes(location.root.resolve(location.entryName.toString()))
 } else {
-    ZipFile(location.root.toFile()).use { zip ->
-        val entry =
-            zip.getEntry(location.entryName.toString()) ?: error("no entry '${location.entryName}' in ${location.root}")
-        zip.getInputStream(entry).use { it.readBytes() }
-    }
+    ZipFile(location.root.toFile()).getBytes(location.entryName.toString())
+        ?: error("no entry '${location.entryName}' in ${location.root}")
 }
