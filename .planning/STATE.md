@@ -3747,11 +3747,15 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**Phase 131 (Foundation, Candidate Lock & Harness) -- NOT STARTED. Plan: -- (no PLAN.md authored yet for
-any v2.12 phase). Status: Roadmap created. Last activity: 2026-11-07 -- v2.12 roadmap created (10 phases,
-131-140, covering all 17 v1 requirements: COMMUNITY2-01..10 in Phases 131-134, INVARIANT-06/DEDUP-09/
-DEDUP-10/COMMENT-02 in Phases 135-136, FIXTURE-01/02/03 in Phases 137-140 -- the last four provisional,
-pending Phase 137's real triage numbers). NEXT STEP: `/gsd:plan-phase 131` (or `/gsd:discuss-phase 131` first if scope discussion is wanted).**
+**Phases 131/135/136/137 -- RESEARCH COMPLETE (2026-11-07), no plans authored yet for any v2.12 phase.
+Status: roadmap corrected 131-140 -> 131-141 from the 4 research rounds' own findings (jackson-module-kotlin
+swapped for clikt; KTypeRef design diverges from a literal Phase-125 mirror; COMMENT-02 split to new Phase
+141 given its real ~67-file scope; FIXTURE-02 split into 02a build-new-infra + 02b bulk-migrate per the
+user's "build new infrastructure for Cluster 1" decision). Plus 2 user-initiated additions folded in:
+TESTUTIL-01 (new assertThrows<T> helper via a new java-test-fixtures source set on kettle-util, Phase 136)
+and Thread C's infra-build decision itself. 19 v1 requirements total (was 17), 11 phases (was 10).
+NEXT STEP: spawn gsd-planner for Phase 131 (research already done, skip re-research), then 135/136/137,
+then re-plan 138-140 once Phase 137 actually executes and produces its real per-cluster counts.**
 
 Previously:
 

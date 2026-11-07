@@ -26,23 +26,36 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
 `kotlinx-serialization-json`, `exposed-core`, `moshi-kotlin`, `kotlinx-collections-immutable`,
 `kotlin-logging`, `kotlinx-html`, `koin-core`, `kotlinx-coroutines-core`, `kotlinx-datetime`.
 
-- [ ] **COMMUNITY2-01**: A final candidate list of new, genuinely popular Kotlin/JVM libraries (distinct
-  from the 11 above) is locked with confirmed, Maven-Central-resolvable coordinates, reusing v2.6's shared
-  per-library acceptance template/harness rather than reinventing it. Tentative candidates to re-measure at
-  kickoff (not trusted as final — per `kettle-measurement-first-planning`): Ktor (`ktor-server-core` and/or
-  `ktor-client-core`; note `ktor-client-core` only had a narrow KMP `actual`-target touch in v2.1, never a
-  full community sweep), Kotest, MockK, Okio, `jackson-module-kotlin`, SQLDelight, `arrow-fx-coroutines`,
-  `kotlinx-io`.
-- [ ] **COMMUNITY2-02**: Candidate library 1 measured end-to-end (real derive → real-scalac-compile →
-  real-JVM smoke test on both Scala 3 matrix legs), landing a FULL PASS or an honestly disclosed
-  PARTIAL/BLOCKED per the 4-way failure taxonomy v2.6 established.
-- [ ] **COMMUNITY2-03**: Candidate library 2 measured end-to-end, same bar.
-- [ ] **COMMUNITY2-04**: Candidate library 3 measured end-to-end, same bar.
-- [ ] **COMMUNITY2-05**: Candidate library 4 measured end-to-end, same bar.
-- [ ] **COMMUNITY2-06**: Candidate library 5 measured end-to-end, same bar.
-- [ ] **COMMUNITY2-07**: Candidate library 6 measured end-to-end, same bar.
-- [ ] **COMMUNITY2-08**: Candidate library 7 measured end-to-end, same bar.
-- [ ] **COMMUNITY2-09**: Candidate library 8 measured end-to-end, same bar.
+- [ ] **COMMUNITY2-01**: Candidate list locked 2026-11-07 by Phase 131's research (all 8 coordinates
+  verified live against repo1.maven.org): `io.ktor:ktor-server-core-jvm:3.6.1` (+ `ktor-server-test-host-jvm`
+  for an in-process smoke test), `io.kotest:kotest-assertions-core-jvm:6.2.6`, `io.mockk:mockk-jvm:1.14.11`,
+  `com.squareup.okio:okio-jvm:3.18.2`, `app.cash.sqldelight:runtime-jvm:2.4.1` (DSL-construction-only scope,
+  no live DB), `io.arrow-kt:arrow-fx-coroutines-jvm:2.3.0`, `org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.2`,
+  and `com.github.ajalt.clikt:clikt-jvm:5.1.0` (swapped in for the originally-tentative
+  `jackson-module-kotlin`, confirmed a duplicate of v2.6 Phase 90's `COMMUNITY-04`). **Disclosed, not a
+  contradiction:** MockK and Kotest were both named in v2.6-REQUIREMENTS.md's own Out of Scope table as
+  "Tier-2/3 stretch candidates" (test-scope libraries, weaker consumer-dependency fit) — exactly the
+  "available... if ever needed" status that makes them legitimate picks for THIS round, not a reversal of
+  that decision.
+- [ ] **COMMUNITY2-02**: Ktor (`ktor-server-core-jvm`) measured end-to-end (real derive → real-scalac-compile
+  → real-JVM smoke test via `ktor-server-test-host-jvm`'s in-process routing, both Scala 3 matrix legs),
+  landing a FULL PASS or an honestly disclosed PARTIAL/BLOCKED per the 4-way failure taxonomy v2.6
+  established.
+- [ ] **COMMUNITY2-03**: Kotest (`kotest-assertions-core-jvm`, matcher DSL only — scope narrowed off
+  `Spec`-class JUnit5-`TestEngine`-discovered hierarchies, which don't fit Kettle's `ConsumerJarOracle`
+  call pattern) measured end-to-end, same bar.
+- [ ] **COMMUNITY2-04**: MockK (`mockk-jvm`, smoke-tested via `MockKDsl`'s non-reified fallback entry points
+  — `internalMockk`/`internalEvery`/`internalVerify` — mirroring the `koin-core` reified-boundary
+  precedent) measured end-to-end, same bar.
+- [ ] **COMMUNITY2-05**: Okio (`okio-jvm`) measured end-to-end, same bar.
+- [ ] **COMMUNITY2-06**: `clikt-jvm` (the swap-in replacing the duplicate `jackson-module-kotlin`
+  candidate — a delegated-property CLI DSL, a genuinely new construct category) measured end-to-end, same
+  bar.
+- [ ] **COMMUNITY2-07**: SQLDelight (`sqldelight:runtime-jvm`, DSL-construction-only scope — a hand-written
+  `SqlDriver` stub, no live DB, no generated-code Gradle plugin invocation) measured end-to-end, same bar.
+- [ ] **COMMUNITY2-08**: `arrow-fx-coroutines-jvm` (pulls `arrow-core-jvm:2.3.0`, newer than the `2.2.3`
+  already validated at v2.5 — classpath-only, not new coverage on its own) measured end-to-end, same bar.
+- [ ] **COMMUNITY2-09**: `kotlinx-io-core-jvm` measured end-to-end, same bar.
 - [ ] **COMMUNITY2-10**: Every finding from COMMUNITY2-02..09 disclosed in `docs/FEATURE_PARITY.md`'s Known
   Gaps, a cross-library integration/collision check across all this round's derived jars confirms zero
   cross-library interference, and the milestone's own before/after blanket gate shows zero engine `src/main`
@@ -54,21 +67,55 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   KotlinDecls.kt`) — which carries the same nullable-field tagged-union shape `Scala3TypeRef` had before
   INVARIANT-01 — gets the same sealed-hierarchy remodel, now that the pattern is validated on the larger
   type. Re-measure the exact field shape and call-site count fresh at kickoff; do not trust v2.11's
-  description of `Scala3TypeRef`'s shape as necessarily identical.
+  description of `Scala3TypeRef`'s shape as necessarily identical. **Research correction (2026-11-07):**
+  `KTypeRef`'s real shape diverges from `Scala3TypeRef` — 11 fields but only ONE `require()`, not four, and
+  several "orthogonal" fields (`isNullable`, `typeArguments`) are genuinely shared across both shapes, not
+  variant-owned. The recommended design is NOT a literal Phase-125 mirror: keep `KTypeRef` a single
+  `data class`, move only the real invariant into a nested `sealed interface Shape` (`Named`/`TypeParam`),
+  with `packageName`/`isTypeParameterRef` as computed properties over `shape`. This keeps the 11 non-invariant
+  `.copy()` sites (17 sites, 3 modules) compiling unchanged.
 - [ ] **DEDUP-09**: The 6 remaining `URLClassLoader(` construction sites across 3 test files
   (`ModuleFacadeRuntimeBackingTest.kt`, `RuntimeBackingPassTest.kt`, `ClassFileEditorTest.kt`) — deferred
   from v2.11 Phase 123 because they sat in a then-concurrent `classfile`/`asm` migration zone — routed
-  through kettle-util's `urlClassLoaderOf` factory, now that the migration has landed (confirm it has
-  landed before starting; v2.11 Phase 129's own ROADMAP note says DECOMP-01 was unblocked when it did).
+  through kettle-util's `urlClassLoaderOf` factory. **Research correction (2026-11-07):** NOT blocked by
+  the migration the requirement text names (that migration landed at `f06e4903`/`9f3fe0e7` and later). All
+  6 target sites are themselves currently clean in `git status`; a separate, orthogonal, currently-dirty
+  idiom-cleanup pass touches sibling files in the same package but doesn't rename anything these 6 sites
+  depend on. Proceed, but re-check `git status --short` immediately before editing.
 - [ ] **DEDUP-10**: The still-duplicated local `classNodeOf`/`metadataAnnotation()`-shaped helpers (observed
   outside v2.11 Phase 123's declared scope) consolidated into one shared helper reused by all call sites,
-  matching the DEDUP-01/02 pattern. Re-measure the real site count fresh — do not trust the "observed"
-  framing as a confirmed count.
+  matching the DEDUP-01/02 pattern. **Research correction (2026-11-07):** re-measured at 6 duplicate
+  `classNodeOf` definitions + 5 duplicate `metadataAnnotation()` definitions, all byte-identical, in
+  `kettle-testkit` (5 files) + `kettle-consumer` (1 file, `classNodeOf` only). `classNodeOf` is already
+  public on `MetadataReader` (just delete dupes); `metadataAnnotation()` needs widening from `private` to
+  public on `MetadataReader.kt`, mirroring DEDUP-01's `METADATA_DESC` move. A related duplicate,
+  `reconstructMetadataAnnotation()` (5 identical copies, same 5 files), was found alongside but is NOT
+  literally named by this requirement — fold it in as a disclosed scope extension (same files, same
+  recipe), not a silent merge.
+- [ ] **TESTUTIL-01** (added 2026-11-07, user-initiated): A reified `assertThrows<T : Throwable>(
+  noinline executable: () -> Any): T` helper — matching JUnit5's own `assertThrows` contract (fails the
+  test if nothing/the wrong type is thrown) but relaxing the lambda's return type to `Any` (discarding it
+  explicitly via `val _ = executable()`) so call sites wrapping an expression-returning function don't trip
+  this repo's `-Xreturn-value-checker=full` ignored-return warning, annotated `@IgnorableReturnValue`. Lives
+  in a NEW `java-test-fixtures` source set on `kettle-util` (this repo's first use of that Gradle plugin,
+  confirmed via grep — no prior precedent), consumed via `testImplementation(testFixtures(project(
+  ":kettle-util")))`, since `kettle-util/src/main` must not gain JUnit5 as a production dependency and
+  plain `src/test` output isn't visible to other modules (specifically `kettle-consumer`, which cannot
+  depend on `kettle-testkit` per its own build-file comment).
+
+### Comment-Citation Re-sweep (COMMENT)
+
 - [ ] **COMMENT-02**: Comment-citation residuals outside v2.11 COMMENT-01's 15 cited sites — evidence-file
   basenames, `[TAG-NN]` log tags, requirement IDs inside KDoc/assertion messages, evidence-path pointers,
   and `ConsumerJarProofTest.kt`'s 3 "former 3.3.8" measurement-report strings — stripped per
   `kettle-code-comment-hygiene`. Re-sweep the whole repo for this shape per `repo-wide-pattern-sweep`, not
-  just the sites named in v2.11 Phase 128's `deferred-items.md`.
+  just the sites named in v2.11 Phase 128's `deferred-items.md`. **Research correction (2026-11-07):**
+  drastically bigger than "small" — ~103 genuine comment/KDoc requirement-ID citations across 67 files (not
+  15), plus new evidence-path-pointer and evidence-basename-argument files. Given this real size, promoted
+  to its own dedicated phase rather than bundled with DEDUP-09/10. **Scope correction:** of
+  `ConsumerJarProofTest.kt`'s cited "3 former 3.3.8 strings" (lines 259/287/316), only line 287 is a real
+  comment — lines 259 and 316 are assertion-message STRING LITERALS, which `kettle-code-comment-hygiene`'s
+  own rule 4 says to leave untouched (code, not comments). Only line 287 is in scope.
 
 ### ConsumerFixture Folder Migration (FIXTURE)
 
@@ -78,19 +125,47 @@ was the milestone's largest). Not every site fits `kettle-test-authoring`'s fold
 are ad-hoc probes or negative-compile-error assertions with no natural folder shape); the real scope is
 measured first, migrated in batches, per the skill's own migration discipline.
 
+**Research correction (2026-11-07, Phase 137's own triage research):** 292/127 re-confirmed exactly. The
+real split is NOT a simple fits/doesn't-fit binary — it's ~6 structural clusters:
+- **Cluster 1 (56% of sites, ~164 sites/81 files, mostly `kettle-compiler-plugin`):** inline Kotlin source
+  derived live through the real compiler-plugin pipeline. **No existing folder mechanism covers this
+  shape** — `ConsumerFixture`'s `library=` key only resolves a pre-built Gradle jar, not a literal `.kt`
+  string derived through the plugin. User decision (2026-11-07, AskUserQuestion): build a NEW fixture
+  family for this shape rather than leaving it out of scope — the single biggest investment in this thread.
+- **Cluster 2:** a smaller set already resolvable with care (sample confirmed, exact count TBD by Phase
+  137's full triage).
+- **Cluster 3 (~27 of 36 `kettle-tasty-emitter` files):** hand-built typed `Scala3ClassDef`/
+  `Scala3SourceUnit` Kotlin model objects. Explicitly OUT of scope — `kettle-test-authoring` rules this out
+  ("typed model inputs stay in Kotlin, not declarative folders"), and a real prior attempt to fixture-ize
+  an analogous shape (`RuntimeBackingSpecFixture`) was REVERTED (commit `62282ed0`) for exactly this
+  reason — a direct cautionary precedent, not a hypothetical concern.
+- **Cluster 4:** plain-Scala-only ground-truth tests — genuinely fits the EXISTING `TastyDumpFixture`
+  `SourceKind.SCALA`/`ScalaExecFixture` mechanism already, no new infra needed.
+- **Cluster 5:** the fixture-runner plumbing's OWN call sites (`TastyDumpFixture.kt`, `ScalaExecFixture.kt`,
+  `ConsumerJarOracle.kt`) — excluded from any migration count, these ARE the mechanism, not targets.
+- **Cluster 6:** one dead historical evidence file under `.planning/` — not live test source, excluded.
+
 - [ ] **FIXTURE-01**: Every one of the 292 `ScalaOracle.compile(` call sites is triaged into: (a)
   string-embedded Scala source genuinely suited to a `ConsumerFixture`/`TastyDumpFixture` folder migration,
   (b) an ad-hoc probe or negative-compile-error assertion with no natural folder shape, kept as-is with a
   named reason, or (c) already folder-based and miscounted by the grep. Written as a triage document with
-  per-file counts; zero sites left unclassified.
-- [ ] **FIXTURE-02**: Every site classified (a) under FIXTURE-01 is migrated into a `ConsumerFixture` or
-  `TastyDumpFixture` folder (`setup.properties` + real `.scala` sources + `expected.check`), in batches,
+  per-file counts; zero sites left unclassified. **Research complete 2026-11-07** — see the 6-cluster
+  breakdown above; full per-file enumeration of Clusters 2/4 deferred to this phase's own execution (the
+  research gave the methodology, not the exhaustive list).
+- [ ] **FIXTURE-02a** (NEW, added 2026-11-07 per user decision): A new `ConsumerFixture`-family folder
+  mechanism is built and proven for Cluster 1's shape — deriving a literal inline Kotlin source string
+  through the real compiler-plugin pipeline (not a pre-built jar), with the same `setup.properties` +
+  real-source + `expected.check` contract the existing families use. Proven on a pilot batch (not the full
+  164 sites) before the bulk migration wave commits to the design.
+- [ ] **FIXTURE-02b**: Every Cluster-1 site is migrated using FIXTURE-02a's new mechanism, and every
+  Cluster-2/4 site is migrated into the existing `ConsumerFixture`/`TastyDumpFixture` folders, in batches,
   each batch committed with its validation count (e.g. "49/49 passed") per `kettle-test-authoring`. The
   original `@Test` is deleted once its folder fixture is green; no original is deleted while red or
-  unverified.
-- [ ] **FIXTURE-03**: A final repo-wide re-grep for `ScalaOracle.compile(` shows zero matches outside the
-  FIXTURE-01(b) ad-hoc-probe exception list, which is itself named explicitly (file + reason) rather than
-  left as a silent residual, per `repo-wide-pattern-sweep`.
+  unverified. Cluster 3 is explicitly NOT migrated (see Out of Scope).
+- [ ] **FIXTURE-03**: A final repo-wide re-grep for `ScalaOracle.compile(` shows zero matches outside: the
+  Cluster-3 typed-model exception list (named explicitly, file + reason), Cluster 5's fixture-runner-plumbing
+  call sites, and Cluster 6's dead file — all disclosed rather than left as a silent residual, per
+  `repo-wide-pattern-sweep`.
 
 ## Out of Scope
 
@@ -103,6 +178,8 @@ Explicitly excluded. Documented to prevent scope creep.
 | The gate-evidence step-ordering hazard (clean-before-extract destroying test XML) | Same as above — a GSD gate-authoring process note, not a Kettle defect. Already disclosed and recovered from in v2.11 Phase 128. |
 | Fixing any COMMUNITY2 engine gap found this round | Matches v2.6's own binding scope override: find and disclose this round, fix in a dedicated future milestone. Mixing discovery and fixing in one round risks the same scope-creep v2.6 explicitly avoided. |
 | `INVARIANT-06`'s structural siblings not yet named | If the `KTypeRef` remodel surfaces further similarly-shaped types beyond `KTypeRef` itself, name them as a new disclosed candidate for a future milestone rather than absorbing them here — matches this project's "narrow to the literal requirement" planning discipline. |
+| Migrating FIXTURE Cluster 3 (typed-model `Scala3ClassDef`/`Scala3SourceUnit` construction, ~27 of 36 `kettle-tasty-emitter` files) | `kettle-test-authoring` explicitly rules this out ("typed model inputs stay in Kotlin, not declarative folders"), and a real prior attempt (`RuntimeBackingSpecFixture`) was REVERTED at commit `62282ed0` for exactly this reason. Not a leftover — a confirmed non-fit. |
+| `reconstructMetadataAnnotation()`'s duplication beyond what DEDUP-10 literally folds in | If Phase 136's execution finds this extends further than the 5 already-identified files, name the extra sites as a disclosed deviation, not silently absorbed. |
 
 ## Traceability
 
@@ -110,7 +187,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| COMMUNITY2-01 | 131 | Pending |
+| COMMUNITY2-01 | 131 | Pending (research done, execution not yet run) |
 | COMMUNITY2-02 | 132 | Pending |
 | COMMUNITY2-03 | 133 | Pending |
 | COMMUNITY2-04 | 132 | Pending |
@@ -123,16 +200,22 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INVARIANT-06 | 135 | Pending |
 | DEDUP-09 | 136 | Pending |
 | DEDUP-10 | 136 | Pending |
-| COMMENT-02 | 136 | Pending |
-| FIXTURE-01 | 137 | Pending |
-| FIXTURE-02 | 140 | Pending |
+| TESTUTIL-01 | 136 | Pending |
+| FIXTURE-01 | 137 | Pending (research done, execution not yet run) |
+| FIXTURE-02a | 138 | Pending |
+| FIXTURE-02b | 139 | Pending |
 | FIXTURE-03 | 140 | Pending |
+| COMMENT-02 | 141 | Pending |
 
 **Coverage:**
-- v1 requirements: 17 total
-- Mapped to phases: 17 (Phases 131-140)
+- v1 requirements: 19 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b)
+- Mapped to phases: 19 (Phases 131-141)
 - Unmapped: 0 ✅
 
 ---
 *Requirements defined: 2026-11-06*
-*Last updated: 2026-11-07 after roadmap creation (phases 131-140 locked, 100% coverage)*
+*Last updated: 2026-11-07 — mid-scoping corrections from Phase 131/135/136/137 research plus 2
+user-initiated additions: TESTUTIL-01 (new `assertThrows<T>` test-fixtures helper) and Thread C's
+FIXTURE-02 split into 02a (build new compiler-plugin-derive fixture infra) + 02b (bulk migration),
+reflecting the "build new infrastructure for Cluster 1" decision. COMMENT-02 promoted to its own phase
+(141) given its real ~67-file scope. Phases 131-140 → 131-141.*

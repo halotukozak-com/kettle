@@ -541,54 +541,73 @@ milestone's scoping.
 
 </details>
 
-- [ ] **Phase 131: Foundation, Candidate Lock & Harness** - Lock the final COMMUNITY2 candidate list
-  (re-verifying all 8 tentative names, swapping any already-covered one), confirm Maven coordinates, reuse
-  v2.6's shared acceptance template verbatim.
-- [ ] **Phase 132: Sweep Wave 1 — Reflection & Suspend-Heavy Cluster** - Ktor, MockK, jackson-module-kotlin
-  (or its swap), and arrow-fx-coroutines each derive and get a real smoke test, or an honest disclosure.
+- [ ] **Phase 131: Foundation, Candidate Lock & Harness** - Lock the final COMMUNITY2 candidate list.
+  **Research complete 2026-11-07**: 8 coordinates verified (Ktor, Kotest, MockK, Okio, SQLDelight,
+  arrow-fx-coroutines, kotlinx-io, and `clikt` swapped in for the duplicate `jackson-module-kotlin`); MockK
+  and Kotest's v2.6 "Tier-2/3 stretch candidate" status disclosed, not a contradiction.
+- [ ] **Phase 132: Sweep Wave 1 — Reflection & Suspend-Heavy Cluster** - Ktor, MockK, `clikt`, and
+  `arrow-fx-coroutines` each derive and get a real smoke test, or an honest disclosure.
 - [ ] **Phase 133: Sweep Wave 2 — I/O & Structural-DSL Cluster** - Kotest, Okio, SQLDelight, and kotlinx-io
   each derive and get a real smoke test, or an honest disclosure.
 - [ ] **Phase 134: Closing — Disclosure, Full Collision Check & Blanket Gate** - Every Wave 1/2 finding
   lands in `docs/FEATURE_PARITY.md`, a full 8-library collision check runs, one blanket gate confirms zero
   regression.
-- [ ] **Phase 135: KTypeRef Sealed-Hierarchy Remodel** - Remodel `KTypeRef` into a sealed hierarchy matching
-  the pattern INVARIANT-01 validated on `Scala3TypeRef`.
-- [ ] **Phase 136: v2.11 Residual Mechanical Cleanup** - Route the 6 remaining `URLClassLoader(` sites
-  through `urlClassLoaderOf`, consolidate duplicated `classNodeOf`/`metadataAnnotation()` helpers, and
-  re-sweep the repo for comment-citation residuals outside COMMENT-01's 15 sites.
+- [ ] **Phase 135: KTypeRef Sealed-Hierarchy Remodel** - Remodel `KTypeRef`. **Research complete
+  2026-11-07**: diverges from a literal Phase-125 mirror — `KTypeRef` stays one `data class`, with only its
+  one real invariant moved into a nested `sealed interface Shape`, keeping 17 non-invariant `.copy()` sites
+  across 3 modules compiling unchanged.
+- [ ] **Phase 136: v2.11 Residual Mechanical Cleanup & assertThrows Test Util** - Route the 6 remaining
+  `URLClassLoader(` sites through `urlClassLoaderOf`, consolidate duplicated `classNodeOf`/
+  `metadataAnnotation()` helpers (plus the newly-found `reconstructMetadataAnnotation()` duplicate), and add
+  a new `assertThrows<T>` helper (TESTUTIL-01, user-initiated 2026-11-07) via `kettle-util`'s first
+  `java-test-fixtures` source set.
 - [ ] **Phase 137: FIXTURE-01 — ScalaOracle.compile Call-Site Triage** - Classify all 292
-  `ScalaOracle.compile(` call sites across 127 files into folder-migration-suited vs. ad-hoc-probe vs.
-  already-folder-based, with per-file counts.
-- [ ] **Phase 138: FIXTURE-02 Migration Wave 1 (provisional)** - Migrate the first batch of
-  FIXTURE-01-classified folder-suited sites into `ConsumerFixture`/`TastyDumpFixture` folders.
-- [ ] **Phase 139: FIXTURE-02 Migration Wave 2 (provisional)** - Migrate the second batch of
-  FIXTURE-01-classified folder-suited sites.
-- [ ] **Phase 140: FIXTURE-02 Migration Wave 3 & Final Re-grep Closing (provisional)** - Migrate the final
-  batch, then re-grep the whole repo confirming zero `ScalaOracle.compile(` matches outside the named
-  ad-hoc-probe exception list.
+  `ScalaOracle.compile(` call sites across 127 files. **Research complete 2026-11-07**: 6 structural
+  clusters found, not a simple fits/doesn't-fit split — Cluster 1 (56%, 164 sites/81 files,
+  `kettle-compiler-plugin`) has NO existing folder mechanism; Cluster 3 (~27 files, typed-model inputs) is
+  confirmed out of scope by a real prior revert (`62282ed0`). User decision 2026-11-07: build new
+  infrastructure for Cluster 1 rather than leaving it out of scope.
+- [ ] **Phase 138: FIXTURE-02a — Build & Prove New Compiler-Plugin-Derive Fixture Infrastructure** - A new
+  `ConsumerFixture`-family folder mechanism for Cluster 1's shape (derive a literal inline Kotlin source
+  string through the real compiler-plugin pipeline), proven on a pilot batch before the bulk wave commits
+  to the design.
+- [ ] **Phase 139: FIXTURE-02b — Bulk Migration Wave** - Migrate Cluster 1 (via Phase 138's new mechanism)
+  and Clusters 2/4 (via the existing `ConsumerFixture`/`TastyDumpFixture` folders) in batches.
+- [ ] **Phase 140: FIXTURE-02b Closing & Final Re-grep** - Close out any remaining migration batch, then
+  re-grep the whole repo confirming zero `ScalaOracle.compile(` matches outside the disclosed Cluster
+  3/5/6 exception lists.
+- [ ] **Phase 141: COMMENT-02 — Comment-Citation Re-sweep (NEW, split out 2026-11-07)** - Strip comment
+  citations outside COMMENT-01's 15 sites across the real measured ~67 files (not the originally-assumed
+  "small" scope), excluding the 2 assertion-message string literals the hygiene skill's own rule protects.
 
 **Grouping rationale:** Thread A (Phases 131-134) mirrors v2.6's own Foundation → sweep-waves → Closing
 shape verbatim — Phase 131 locks the candidate list and reuses the harness before any wave starts, the 8
 surviving candidates split into two 4-library waves by construct-category diversity (Phase 132: the
-reflection/suspend-heavy cluster — Ktor's routing DSL, MockK's reflective proxying, `jackson-module-kotlin`'s
-reflective construction, `arrow-fx-coroutines`' Arrow+coroutines combination — the highest-defect-finding
-picks, proving the template works first; Phase 133: the I/O/structural-DSL cluster — Kotest's spec
-hierarchy, Okio's buffer/operator surface, SQLDelight's generated-code DSL, `kotlinx-io`'s I/O primitives),
+reflection/suspend-heavy cluster — Ktor's routing DSL, MockK's reflective proxying, `clikt`'s
+delegated-property CLI DSL, `arrow-fx-coroutines`' Arrow+coroutines combination — the highest-defect-finding
+picks, proving the template works first; Phase 133: the I/O/structural-DSL cluster — Kotest's matcher DSL,
+Okio's buffer/operator surface, SQLDelight's DSL-construction-only surface, `kotlinx-io`'s I/O primitives),
 and Phase 134 closes with disclosure + a full 8-library collision check + the one blanket gate reserved for
-this thread. Threads B (Phases 135-136) and C (Phases 137-140) are independent of Thread A and of each
+this thread. Threads B (Phases 135-136, 141) and C (Phases 137-140) are independent of Thread A and of each
 other, and are sequenced to run as parallel waves alongside it, matching this project's established
 Phase-90/91-style parallel structure.
 
-**Known roadmap uncertainty (Thread C):** FIXTURE-01 (Phase 137) is a measurement pass whose real output —
-how many of the 292 call sites are actually folder-migration-suited, and how they cluster by file/module —
-is not yet known. Phases 138-140 budget three provisional migration-wave phases for FIXTURE-02 (292 sites/
-127 files is over 10x DEDUP-04's 21-site/15-file precedent, itself called v2.11's largest single item), but
-the real wave count and per-wave batch boundaries are deliberately NOT invented here — they are set from
-FIXTURE-01's own real triage numbers once Phase 137 closes, the same way v2.11 Phase 129's roadmap corrected
-"11 branches" to the real measured "12" after research landed. Expect this roadmap's Phases 138-140 to be
-adjusted — via `/gsd:insert-phase` or a direct roadmap revision — once Phase 137's triage document exists;
-treat the current three-wave split as a placeholder shape, not a commitment to exactly three phases or any
-particular per-wave site count.
+**Roadmap corrections from research (2026-11-07):** All four independent-thread phases (131, 135, 136, 137)
+completed research before planning, and three produced real corrections to this roadmap's original
+assumptions, each disclosed rather than silently absorbed:
+- **Phase 131**: `jackson-module-kotlin` confirmed a duplicate of v2.6 Phase 90, swapped for `clikt`.
+- **Phase 135**: the literal "mirror Phase 125" framing was wrong — `KTypeRef`'s real shape only has 1
+  invariant (not 4), and a nested-`Shape` design beats a full sealed-outer-class rewrite on measured risk.
+- **Phase 137**: FIXTURE-02's original 3-wave "migrate everything classified (a)" framing undersold the real
+  complexity. The 292 sites split into 6 clusters, not a binary fits/doesn't-fit call — 56% of all sites
+  (Cluster 1) need brand-new fixture infrastructure, not just migration effort, which the user confirmed
+  building (2026-11-07) rather than descoping. Phases 138-140 are rewritten accordingly: 138 builds+proves
+  the new mechanism, 139 does the bulk migration, 140 closes. A further FIXTURE-02 wave split within 139 may
+  still be needed once its own execution measures the real Cluster-1/2/4 batch sizes — this roadmap does
+  not commit to 139 being exactly one phase if that real count implies otherwise.
+- **Phase 136**: COMMENT-02 measured at ~67 files (not 15/"small"), too large to bundle with DEDUP-09/10 —
+  split out into its own Phase 141. TESTUTIL-01 (a new user-initiated `assertThrows<T>` test helper) folded
+  into Phase 136 instead, since it's small and mechanical like DEDUP-09/10.
 
 ## Phase Details
 
@@ -601,45 +620,60 @@ starts.
 **Depends on**: Nothing (first phase of the milestone)
 **Requirements**: COMMUNITY2-01
 **Success Criteria** (what must be TRUE):
-  1. The final 8-library list is written down and cross-checked against all 11 already real-library-
-     validated libraries across v2.6/v2.7/v2.8 (`arrow-core`, `http4k-core`, `kotlinx-serialization-json`,
-     `exposed-core`, `moshi-kotlin`, `kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`,
-     `koin-core`, `kotlinx-coroutines-core`, `kotlinx-datetime`) — with zero accidental overlap. In
-     particular, `jackson-module-kotlin` is re-verified against v2.6 Phase 90's own record (it already
-     derived there, outcome COMMUNITY-04 PARTIAL) and, once confirmed covered, swapped for a genuinely new
-     candidate rather than wasting a sweep slot re-measuring already-covered ground.
-  2. Each of the 8 surviving candidates resolves to its correct `-jvm`/variant-selected Maven Central
-     artifact via a real Gradle resolution spike (not a hand-guessed GAV), with its full resolved classpath
-     (including transitive siblings) recorded.
+  1. The final 8-library list is locked: `io.ktor:ktor-server-core-jvm:3.6.1` (+
+     `ktor-server-test-host-jvm:3.6.1` for an in-process smoke test), `io.kotest:kotest-assertions-core-jvm:
+     6.2.6`, `io.mockk:mockk-jvm:1.14.11`, `com.squareup.okio:okio-jvm:3.18.2`,
+     `app.cash.sqldelight:runtime-jvm:2.4.1`, `io.arrow-kt:arrow-fx-coroutines-jvm:2.3.0`,
+     `org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.2`, `com.github.ajalt.clikt:clikt-jvm:5.1.0` (swapped in
+     for `jackson-module-kotlin`, confirmed a duplicate of v2.6 Phase 90's `COMMUNITY-04`). Cross-checked
+     against all 11 already-validated libraries with zero accidental overlap. MockK/Kotest's v2.6 "Tier-2/3
+     stretch candidate" status (test-scope, weaker consumer-dependency fit) is disclosed in this phase's own
+     evidence, not silently promoted.
+  2. Each of the 8 candidates' real Maven Central coordinate is confirmed resolvable (done — see RESEARCH.md
+     for the live repo1.maven.org verification), with scope decisions recorded for the non-trivial ones:
+     SQLDelight DSL-construction-only (hand-written `SqlDriver` stub, no live DB), Kotest narrowed to
+     `kotest-assertions-core-jvm` only (not `Spec`-class hierarchies, which are JUnit5-`TestEngine`-
+     discovered, not `ConsumerJarOracle`-callable), MockK's smoke-test entry point set to `MockKDsl`'s
+     non-reified fallback methods (`internalMockk`/`internalEvery`/`internalVerify`, mirroring the
+     `koin-core` reified-boundary precedent).
   3. v2.6's shared acceptance template (floor assertions, construct-category scaling rule, 4-way failure
      taxonomy: derivation crash / skip-at-call-site / compiles-but-throws-at-runtime / transitive-dependency
-     failure) is confirmed reused verbatim from `89-ACCEPTANCE-TEMPLATE.md`, not reinvented.
+     failure) is confirmed reused verbatim from the archived
+     `.planning/milestones/v2.6-phases/89-foundation-candidate-lock-harness/89-ACCEPTANCE-TEMPLATE.md`
+     (note: NOT the old `.planning/phases/89-.../` path — that milestone is archived).
   4. The Maven Central 429 mitigation (combined invocation + concurrency group + per-leg stagger) is
-     confirmed reused verbatim in this milestone's harness.
-  5. v2.6's explicit Rule-1/Rule-3 scope override (any real engine gap found while sweeping is disclosed,
-     never fixed inline) is restated and confirmed in place before Phase 132's plans are drafted.
+     confirmed reused verbatim; the harness mechanics themselves have moved since v2.6 — a `buildSrc` dedup
+     pass collapsed the old 4-line resolvable-configuration block into a one-line `Project.resolvableProbe(
+     name: String)` helper (`buildSrc/src/main/kotlin/KettleGradleHelpers.kt:62-65`) — use that helper, not
+     the old 4-line block.
+  5. v2.6's Rule-1/Rule-3 scope override (any real engine gap found while sweeping is disclosed, never fixed
+     inline) is AUTHORED FRESH for v2.12 (not merely cited — only a one-line mention survives in
+     REQUIREMENTS.md's Out of Scope table) and confirmed in place before Phase 132's plans are drafted.
 **Plans**: TBD
 
 ### Phase 132: Sweep Wave 1 — Reflection & Suspend-Heavy Cluster
 
-**Goal**: Ktor, MockK, `jackson-module-kotlin` (or its Phase 131 swap), and `arrow-fx-coroutines` each
-derive through the real production pipeline and get a real, value-asserted JVM smoke test on both Scala 3
-matrix legs, or an honest Partial/Blocked disclosure per the 4-way failure taxonomy.
+**Goal**: Ktor, MockK, `clikt`, and `arrow-fx-coroutines` each derive through the real production pipeline
+and get a real, value-asserted JVM smoke test on both Scala 3 matrix legs, or an honest Partial/Blocked
+disclosure per the 4-way failure taxonomy.
 **Depends on**: Phase 131 (needs the locked candidate list, template, and harness)
 **Requirements**: COMMUNITY2-02, COMMUNITY2-04, COMMUNITY2-06, COMMUNITY2-08
 **Scope note**: per this milestone's restated Rule-1/Rule-3 override, any real engine gap found while
 deriving/smoke-testing any of this wave's four libraries is disclosed as a Known gap in
 `docs/FEATURE_PARITY.md` and this phase's own closing evidence — it is NOT in scope to fix inline.
 **Success Criteria** (what must be TRUE):
-  1. Ktor's routing/plugin DSL (`ktor-server-core` and/or `ktor-client-core`, per Phase 131's final pick)
-     derives via the real `DerivedJarAssembler` and a real, value-asserted JVM smoke test passes against the
-     real published jar on both Scala 3 matrix legs, or is disclosed Partial/Blocked.
-  2. MockK's reflective proxying/mocking DSL (`every { }`/`answers`) derives and passes the same real
-     smoke-test bar, or is disclosed the same way.
-  3. `jackson-module-kotlin` (or Phase 131's confirmed swap) derives and passes the same real smoke-test
-     bar, or is disclosed the same way.
-  4. `arrow-fx-coroutines`'s Arrow+coroutines combination surface derives and passes the same real
-     smoke-test bar, or is disclosed the same way.
+  1. Ktor's routing DSL (`ktor-server-core-jvm:3.6.1`) derives via the real `DerivedJarAssembler` and a
+     real, value-asserted in-process smoke test (via `ktor-server-test-host-jvm`, avoiding a live socket
+     bind) passes against the real published jar on both Scala 3 matrix legs, or is disclosed
+     Partial/Blocked.
+  2. MockK's reflective proxying/mocking DSL derives and passes the same real smoke-test bar via
+     `MockKDsl`'s non-reified fallback entry points (`internalMockk`/`internalEvery`/`internalVerify`), or
+     is disclosed the same way.
+  3. `clikt-jvm:5.1.0`'s delegated-property CLI DSL derives and passes the same real smoke-test bar, or is
+     disclosed the same way.
+  4. `arrow-fx-coroutines-jvm:2.3.0`'s Arrow+coroutines combination surface derives and passes the same
+     real smoke-test bar, or is disclosed the same way. (Pulls `arrow-core-jvm:2.3.0`, newer than the
+     `2.2.3` already validated at v2.5 — classpath-only coverage, not a new library on its own.)
   5. A cross-library integration/collision check across this wave's four derived jars confirms zero
      package-namespace collision, or finds and discloses one.
 **Plans**: TBD
@@ -654,14 +688,17 @@ matrix legs, or an honest disclosure per the 4-way failure taxonomy.
 deriving/smoke-testing any of this wave's four libraries is disclosed as a Known gap in
 `docs/FEATURE_PARITY.md` and this phase's own closing evidence — it is NOT in scope to fix inline.
 **Success Criteria** (what must be TRUE):
-  1. Kotest's spec-class hierarchy and matcher DSL derives via the real `DerivedJarAssembler` and a real,
-     value-asserted JVM smoke test passes on both Scala 3 matrix legs, or is disclosed Partial/Blocked.
+  1. Kotest's matcher DSL (`kotest-assertions-core-jvm:6.2.6` ONLY — not `Spec`-class hierarchies, which
+     are JUnit5-`TestEngine`-discovered, not `ConsumerJarOracle`-callable) derives via the real
+     `DerivedJarAssembler` and a real, value-asserted JVM smoke test passes on both Scala 3 matrix legs, or
+     is disclosed Partial/Blocked.
   2. Okio's buffer/operator-overload surface derives and passes the same real smoke-test bar, or is
      disclosed the same way.
-  3. SQLDelight's generated-code runtime surface derives and passes the same real smoke-test bar, or is
+  3. SQLDelight's `runtime-jvm` DSL-construction-only surface (a hand-written `SqlDriver` stub, no live DB,
+     no generated-code Gradle plugin invocation) derives and passes the same real smoke-test bar, or is
      disclosed the same way.
-  4. `kotlinx-io`'s I/O primitive surface derives and passes the same real smoke-test bar, or is disclosed
-     the same way.
+  4. `kotlinx-io-core-jvm`'s I/O primitive surface derives and passes the same real smoke-test bar, or is
+     disclosed the same way.
   5. A cross-library integration/collision check across this wave's four derived jars confirms zero
      package-namespace collision, or finds and discloses one.
 **Plans**: TBD
@@ -696,39 +733,62 @@ behavior change.
 **Success Criteria** (what must be TRUE):
   1. `KTypeRef`'s real field shape and call-site count are re-measured fresh at kickoff rather than trusted
      from v2.11's description of `Scala3TypeRef`'s own (now-resolved) shape — the two types are not assumed
-     identical.
-  2. `KTypeRef` is a sealed hierarchy with one subtype per variant, replacing the single flat/nullable shape,
-     with any `require()`/invariant-check it carries structurally guaranteed by the correct variant's own
-     constructor shape instead.
+     identical. **Research complete 2026-11-07**: 11 constructor fields, only ONE `require()`
+     (`isTypeParameterRef == (packageName == null)`), not four; `isNullable`/`typeArguments` are genuinely
+     shared across both shapes, not variant-owned (confirmed by live call sites, e.g.
+     `FBoundedMethodTypeParamNarrowingTest.kt:157`).
+  2. `KTypeRef` adopts the research's recommended design: stays a single `data class`, with only the one
+     real invariant moved into a nested `sealed interface Shape` (`Named(packageName)` / `data object
+     TypeParam`), `packageName`/`isTypeParameterRef` becoming computed properties over `shape`. This is a
+     deliberate divergence from literally mirroring Phase 125's full sealed-outer-class shape — Phase 125's
+     own `.copy()` blast radius was 1 field/5 sites/2 modules, while `KTypeRef`'s is 6 fields/17 sites/3
+     modules (6 in MAIN source, in `kettle-metadata-frontend`/`kettle-compiler-plugin`, neither touched by
+     Phase 125) — a literal mirror would force 6 new `withX` helpers instead of 1. The flat 11-arg
+     construction shape survives as a companion `operator fun invoke` bridge for existing call sites.
   3. Every call site that pattern-matched or null-checked the old flat shape is migrated to exhaustive
-     variant matching or smart-cast access; a grep for the old nullable-field access pattern outside the
-     type's own definition returns zero matches.
-  4. A real before/after test re-run for `kettle-model` and every downstream-dependent module produces
-     identical pass/fail/skip counts to the pre-change baseline.
+     variant matching or smart-cast access over `shape`; a grep for the old nullable-field access pattern
+     outside the type's own definition returns zero matches. The 17 non-invariant `.copy()` sites across 3
+     modules are NOT touched — they keep compiling unchanged against the flat shape.
+  4. A real before/after test re-run for `kettle-model` AND both of `KTypeRef`'s two independent real
+     producers — `IrModuleExtractor.kt` (kettle-compiler-plugin, Kotlin IR path) and
+     `MetadataClassExtractor.kt`/`MetadataTypeMapperImpl.kt` (kettle-metadata-frontend, `.kotlin_metadata`
+     path) — produces identical pass/fail/skip counts to the pre-change baseline. (Unlike `Scala3TypeRef`'s
+     single producer in kettle-mapper, `KTypeRef` has two, each needing its own full re-run, not
+     compile-only.)
 **Plans**: TBD
 
-### Phase 136: v2.11 Residual Mechanical Cleanup
+### Phase 136: v2.11 Residual Mechanical Cleanup & assertThrows Test Util
 
-**Goal**: The three remaining small, independent v2.11 tech-debt residuals — the deferred `URLClassLoader`
-sites, the duplicated `classNodeOf`/`metadataAnnotation()` helpers, and the comment-citation residuals
-outside COMMENT-01's 15 cited sites — are each closed with zero behavior change outside the comment-only
-edits.
-**Depends on**: Nothing (independent of Phase 135; confirm the concurrent `classfile`/`asm` migration v2.11
-Phase 123 deferred DEDUP-09 behind has actually landed before starting — per v2.11 Phase 129's own ROADMAP
-note that DECOMP-01 was unblocked when it did)
-**Requirements**: DEDUP-09, DEDUP-10, COMMENT-02
+**Goal**: The two remaining small, independent v2.11 tech-debt residuals — the deferred `URLClassLoader`
+sites and the duplicated `classNodeOf`/`metadataAnnotation()` helpers — are closed with zero behavior
+change, and a new user-initiated `assertThrows<T>` test helper is added via `kettle-util`'s first
+`java-test-fixtures` source set. (COMMENT-02 was split out to its own Phase 141 given its real ~67-file
+scope — see Phase 141.)
+**Depends on**: Nothing (independent of Phase 135). **Research complete 2026-11-07**: DEDUP-09 is NOT
+blocked by the migration the requirement text names (that landed at `f06e4903`/`9f3fe0e7`+); the 6 target
+sites are themselves clean in `git status`. A separate, orthogonal, currently-dirty idiom-cleanup pass
+touches sibling files in the same package but doesn't rename anything these sites depend on — re-check
+`git status --short` immediately before editing anyway, per `shared-worktree-foreign-dirty-files`.
+**Requirements**: DEDUP-09, DEDUP-10, TESTUTIL-01
 **Success Criteria** (what must be TRUE):
   1. The 6 remaining `URLClassLoader(` construction sites across the 3 cited test files
      (`ModuleFacadeRuntimeBackingTest.kt`, `RuntimeBackingPassTest.kt`, `ClassFileEditorTest.kt`) are routed
      through kettle-util's `urlClassLoaderOf` factory; grep for raw `URLClassLoader(` construction in those
      files outside `urlClassLoaderOf`'s own definition returns zero matches.
-  2. The real count of duplicated local `classNodeOf`/`metadataAnnotation()`-shaped helpers is re-measured
-     fresh (not trusted from the "observed" framing in REQUIREMENTS.md) and consolidated into one shared
-     helper reused by every call site, matching the DEDUP-01/02 pattern.
-  3. A fresh repo-wide sweep for comment-citation residuals (evidence-file basenames, `[TAG-NN]` log tags,
-     requirement IDs inside KDoc/assertion messages, evidence-path pointers, and
-     `ConsumerJarProofTest.kt`'s 3 "former 3.3.8" measurement-report strings) outside COMMENT-01's 15 cited
-     sites is stripped per the project's comment-hygiene convention.
+  2. The real, re-measured duplicates are consolidated: 6 duplicate `classNodeOf` definitions (already
+     public on `MetadataReader`, just delete the dupes and route through it) and 5 duplicate
+     `metadataAnnotation()` definitions (widen from `private` to public on `MetadataReader.kt`, mirroring
+     DEDUP-01's `METADATA_DESC` move), across `kettle-testkit` (5 files) + `kettle-consumer` (1 file,
+     `classNodeOf` only). The related `reconstructMetadataAnnotation()` duplicate (5 identical copies, same
+     5 files, found alongside but not literally named by DEDUP-10) is folded in as a disclosed scope
+     extension, named explicitly in this phase's SUMMARY, not silently merged.
+  3. A new `assertThrows<T : Throwable>(noinline executable: () -> Any): T` helper (matching JUnit5's own
+     `assertThrows` contract — fails if nothing/the wrong type is thrown — but relaxing the lambda's return
+     type to `Any`, discarding it via `val _ = executable()`, annotated `@IgnorableReturnValue` to satisfy
+     this repo's `-Xreturn-value-checker=full`) is added to a NEW `java-test-fixtures` source set on
+     `kettle-util` (confirmed via grep: this repo's first use of that Gradle plugin). Consumed via
+     `testImplementation(testFixtures(project(":kettle-util")))` from at least `kettle-consumer`'s test
+     sources (which cannot depend on `kettle-testkit` per that module's own build-file comment).
   4. A real before/after test re-run for every touched module produces identical pass/fail/skip counts to
      the pre-change baseline.
 **Plans**: TBD
@@ -736,87 +796,125 @@ note that DECOMP-01 was unblocked when it did)
 ### Phase 137: FIXTURE-01 — ScalaOracle.compile Call-Site Triage
 
 **Goal**: Every one of the 292 `ScalaOracle.compile(` call sites across 127 files is classified, with zero
-site left unclassified, producing the real scope FIXTURE-02's migration waves will be sized from.
+site left unclassified, producing the real scope FIXTURE-02a/02b will be sized from.
 **Depends on**: Nothing (independent of Threads A and B)
 **Requirements**: FIXTURE-01
+**Research complete 2026-11-07** — re-confirmed 292/127 exactly; found 6 structural clusters, not a
+fits/doesn't-fit binary. Full detail in `137-RESEARCH.md`; this phase's own execution still needs to
+produce the exhaustive per-file enumeration (research gave the methodology + worked samples, not every one
+of 127 files individually).
 **Success Criteria** (what must be TRUE):
-  1. Every one of the 292 call sites is triaged into exactly one of: (a) string-embedded Scala source
-     genuinely suited to a `ConsumerFixture`/`TastyDumpFixture` folder migration, (b) an ad-hoc probe or
-     negative-compile-error assertion with no natural folder shape, kept as-is with a named reason, or (c)
-     already folder-based and miscounted by the original grep.
-  2. The triage is written down as a document with per-file counts for each of the three categories, zero
-     sites left unclassified.
-  3. The real count of category-(a) folder-migration-suited sites — the number FIXTURE-02's migration waves
-     will actually move — is stated explicitly, correcting this roadmap's placeholder three-wave Phase
-     138-140 split if the real number implies a different split.
+  1. Every one of the 292 call sites is triaged into exactly one of 6 clusters: (1) inline Kotlin derived
+     live through the compiler-plugin pipeline — no existing folder mechanism (research measured ~164
+     sites/81 files, mostly `kettle-compiler-plugin`); (2) a smaller set already resolvable with care
+     (exact count TBD by this phase's full enumeration); (3) hand-built typed `Scala3ClassDef`/
+     `Scala3SourceUnit` model objects — OUT OF SCOPE, confirmed by the `62282ed0` revert precedent
+     (research measured ~27 of 36 `kettle-tasty-emitter` files); (4) plain-Scala-only ground-truth tests —
+     fits the EXISTING `TastyDumpFixture`/`ScalaExecFixture` mechanism already; (5) the fixture-runner
+     plumbing's own call sites — excluded, these ARE the mechanism; (6) one dead historical evidence file —
+     excluded.
+  2. The triage is written down as a document with per-file counts for each of the 6 clusters, zero sites
+     left unclassified, verified by arithmetic (row count = 127, summed call-site count = 292).
+  3. The real per-cluster counts — especially Cluster 1's size, which determines how much new fixture
+     infrastructure Phase 138 actually needs to support — are stated explicitly, correcting Phase 138's own
+     scope if the real number implies a different design than assumed.
 **Plans**: TBD
 
-### Phase 138: FIXTURE-02 Migration Wave 1 (provisional)
+### Phase 138: FIXTURE-02a — Build & Prove New Compiler-Plugin-Derive Fixture Infrastructure
 
-**Goal**: The first batch of FIXTURE-01-classified, folder-migration-suited `ScalaOracle.compile(` call
-sites is migrated into `ConsumerFixture`/`TastyDumpFixture` folders, each original `@Test` deleted only once
-its folder fixture is green.
-*Provisional — this phase's exact scope (which sites, how many) is set from Phase 137's real triage
-document, not invented here; see this roadmap's Known Roadmap Uncertainty note above.*
-**Depends on**: Phase 137 (needs the real triage classification and per-file counts)
-**Requirements**: FIXTURE-02 (partial — this is the first of a provisional 3-wave split; the requirement is
-closed when the final wave, Phase 140, confirms the whole classified set has migrated)
+**Goal**: A new `ConsumerFixture`-family folder mechanism exists and is proven for Cluster 1's shape —
+deriving a literal inline Kotlin source string through the real compiler-plugin pipeline (not a pre-built
+Gradle jar, which is all the existing `ConsumerFixture`'s `library=` key resolves) — with the same
+`setup.properties` + real-source + `expected.check` contract the existing families use, before the bulk
+migration wave (Phase 139) commits to the design.
+**User decision (2026-11-07):** build this new infrastructure rather than leaving Cluster 1 (56% of all
+292 sites) out of scope — the single biggest investment in Thread C.
+**Depends on**: Phase 137 (needs the real Cluster 1 count and sample call shapes to design against)
+**Requirements**: FIXTURE-02a
 **Success Criteria** (what must be TRUE):
-  1. Phase 137's triage document is used to select this wave's batch of category-(a) sites (roughly the
-     first third of the real count, sized from the real triage numbers rather than a pre-invented figure).
-  2. Every site in this wave's batch is migrated into a `ConsumerFixture` or `TastyDumpFixture` folder
-     (`setup.properties` + real `.scala` sources + `expected.check`).
-  3. This wave's batch is committed with its own validation count (e.g. "N/N passed"), and no original
-     `@Test` is deleted while its folder fixture is red or unverified.
+  1. A new fixture folder family (e.g. `PluginDeriveFixture`) is designed and implemented, reusing the
+     `setup.properties`/`expected.check` contract conventions from `ConsumerFixture`/`TastyDumpFixture`
+     where they fit, diverging only where Cluster 1's shape genuinely requires it (deriving from a literal
+     `.kt` source string via the real compiler-plugin pipeline, not resolving a pre-built jar property).
+  2. The new mechanism is proven on a pilot batch of real Cluster 1 sites (not all 164 — enough to validate
+     the design handles the real shape variety found in Phase 137's samples) before Phase 139 commits to
+     migrating the rest with it.
+  3. The pilot batch's original `@Test`s are deleted only once their folder fixtures are green, committed
+     with a real validation count.
+  4. A real before/after test re-run for every touched module (at minimum `kettle-compiler-plugin`,
+     `kettle-testkit`) produces identical pass/fail/skip counts to the pre-change baseline, aside from the
+     intentionally-migrated tests' new location.
 **Plans**: TBD
 
-### Phase 139: FIXTURE-02 Migration Wave 2 (provisional)
+### Phase 139: FIXTURE-02b — Bulk Migration Wave
 
-**Goal**: The second batch of FIXTURE-01-classified, folder-migration-suited call sites is migrated, same
-bar as Phase 138.
-*Provisional — see this roadmap's Known Roadmap Uncertainty note above.*
-**Depends on**: Phase 138 (sequential waves, not parallel, to avoid two batches colliding on the same
-source files mid-migration — matching this project's standing concurrent-build-tool/shared-edit-zone
-discipline)
-**Requirements**: FIXTURE-02 (partial — second of the provisional 3-wave split)
+**Goal**: The remaining Cluster 1 sites are migrated using Phase 138's proven new mechanism, and Cluster
+2/4 sites are migrated into the existing `ConsumerFixture`/`TastyDumpFixture` folders, in batches.
+*Note: this phase's own real batch count/split may need adjustment once its execution measures the real
+remaining-site count after Phase 138's pilot — this roadmap does not commit to exactly one phase here if
+that count implies otherwise (same "measure, don't invent" discipline as the rest of this milestone).*
+**Depends on**: Phase 138 (needs the proven new mechanism for Cluster 1); sequential with Phase 140, not
+parallel, to avoid two batches colliding on the same source files mid-migration
+**Requirements**: FIXTURE-02b (partial — may close across this phase and Phase 140 together)
 **Success Criteria** (what must be TRUE):
-  1. This wave's batch (the next slice of Phase 137's real triage list after Phase 138's batch) is selected
-     and migrated into `ConsumerFixture`/`TastyDumpFixture` folders.
-  2. This wave's batch is committed with its own validation count (e.g. "N/N passed"), and no original
-     `@Test` is deleted while its folder fixture is red or unverified.
-  3. A cumulative re-grep after this wave confirms the running total of migrated sites matches Phase 137's
-     expected count so far, with any drift disclosed rather than silently absorbed.
+  1. Every remaining Cluster 1 site (after Phase 138's pilot) is migrated via the new mechanism; every
+     Cluster 2/4 site is migrated via the existing folder families.
+  2. Each batch is committed with its own validation count (e.g. "N/N passed"), and no original `@Test` is
+     deleted while its folder fixture is red or unverified.
+  3. A cumulative re-grep after this phase confirms the running total of migrated sites matches Phase 137's
+     real triage count so far, with any drift disclosed rather than silently absorbed.
 **Plans**: TBD
 
-### Phase 140: FIXTURE-02 Migration Wave 3 & Final Re-grep Closing (provisional)
+### Phase 140: FIXTURE-02b Closing & Final Re-grep
 
-**Goal**: The final batch of FIXTURE-01-classified, folder-migration-suited call sites is migrated, closing
-FIXTURE-02, and a final repo-wide re-grep confirms FIXTURE-03's zero-residual bar.
-*Provisional — see this roadmap's Known Roadmap Uncertainty note above. If Phase 137's real triage implies
-more than 3 total migration waves are needed, this phase's own scope is to close out whichever batch remains
-last, not necessarily a literal "third" of the original count.*
+**Goal**: Any remaining migration batch is closed out, FIXTURE-02b is confirmed complete, and a final
+repo-wide re-grep confirms FIXTURE-03's zero-residual bar.
 **Depends on**: Phase 139 (final wave, after all prior batches have landed)
-**Requirements**: FIXTURE-02 (closing — this wave's completion ticks the requirement), FIXTURE-03
+**Requirements**: FIXTURE-02b (closing, if not already closed by Phase 139), FIXTURE-03
 **Success Criteria** (what must be TRUE):
-  1. Every remaining FIXTURE-01-classified, folder-migration-suited site is migrated into a
-     `ConsumerFixture`/`TastyDumpFixture` folder, each committed with its own validation count.
-  2. A final repo-wide re-grep for `ScalaOracle.compile(` shows zero matches outside the FIXTURE-01(b)
-     ad-hoc-probe exception list, which is itself named explicitly (file + reason).
-  3. FIXTURE-02 is confirmed complete across all of Phases 138-140 together — every category-(a) site from
-     Phase 137's triage document has a corresponding folder fixture, with zero silently dropped.
+  1. Every Cluster 1/2/4 site from Phase 137's triage document has a corresponding folder fixture, with
+     zero silently dropped — confirmed complete across Phases 138-140 together.
+  2. A final repo-wide re-grep for `ScalaOracle.compile(` shows zero matches outside the Cluster 3
+     (typed-model, out of scope), Cluster 5 (fixture-runner plumbing's own call sites), and Cluster 6 (dead
+     file) exception lists — each named explicitly (file + reason), not left as a silent residual.
+**Plans**: TBD
+
+### Phase 141: COMMENT-02 — Comment-Citation Re-sweep
+
+**Goal**: Comment-citation residuals outside v2.11 COMMENT-01's 15 cited sites are stripped per
+`kettle-code-comment-hygiene`, across the real measured scope.
+**Split out 2026-11-07** from the original Phase 136 bundling — research found this is far bigger than
+"small" (~103 genuine comment/KDoc requirement-ID citations across 67 files, not 15), warranting its own
+dedicated phase rather than a quick third item alongside DEDUP-09/10.
+**Depends on**: Nothing (independent of every other v2.12 phase)
+**Requirements**: COMMENT-02
+**Success Criteria** (what must be TRUE):
+  1. All ~103 real citations across ~67 files (re-confirmed fresh at execution time, not trusted from this
+     research estimate) are classified per `kettle-code-comment-hygiene`'s own rules: real comments/KDoc
+     get the citation stripped (keeping only the non-obvious "why"); string literals (assertion messages,
+     etc.) are left untouched, since that skill's rule 4 treats them as code, not comments.
+  2. Of `ConsumerJarProofTest.kt`'s cited "3 former 3.3.8 strings" (lines 259/287/316), only line 287 (the
+     real comment) is edited — lines 259 and 316 are assertion-message string literals and are explicitly
+     left alone, per the research's own correction.
+  3. A fresh repo-wide re-grep for the residual shapes (evidence-file basenames, `[TAG-NN]` log tags,
+     requirement-ID citations in KDoc/assertion messages, evidence-path pointers) outside the protected
+     string-literal set and outside COMMENT-01's original 15 sites returns zero matches.
+  4. A real before/after test re-run for every touched module produces identical pass/fail/skip counts
+     (comment-only edits).
 **Plans**: TBD
 
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 131. Foundation, Candidate Lock & Harness | 0/? | Not started | - |
+| 131. Foundation, Candidate Lock & Harness | 0/? | Not started (research done) | - |
 | 132. Sweep Wave 1 -- Reflection & Suspend-Heavy Cluster | 0/? | Not started | - |
 | 133. Sweep Wave 2 -- I/O & Structural-DSL Cluster | 0/? | Not started | - |
 | 134. Closing -- Disclosure, Full Collision Check & Blanket Gate | 0/? | Not started | - |
-| 135. KTypeRef Sealed-Hierarchy Remodel | 0/? | Not started | - |
-| 136. v2.11 Residual Mechanical Cleanup | 0/? | Not started | - |
-| 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 0/? | Not started | - |
-| 138. FIXTURE-02 Migration Wave 1 (provisional) | 0/? | Not started | - |
-| 139. FIXTURE-02 Migration Wave 2 (provisional) | 0/? | Not started | - |
-| 140. FIXTURE-02 Migration Wave 3 & Final Re-grep Closing (provisional) | 0/? | Not started | - |
+| 135. KTypeRef Sealed-Hierarchy Remodel | 0/? | Not started (research done) | - |
+| 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 0/? | Not started (research done) | - |
+| 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 0/? | Not started (research done) | - |
+| 138. FIXTURE-02a -- Build & Prove New Compiler-Plugin-Derive Fixture Infra | 0/? | Not started | - |
+| 139. FIXTURE-02b -- Bulk Migration Wave | 0/? | Not started | - |
+| 140. FIXTURE-02b Closing & Final Re-grep | 0/? | Not started | - |
+| 141. COMMENT-02 -- Comment-Citation Re-sweep | 0/? | Not started | - |
