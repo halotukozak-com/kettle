@@ -134,3 +134,20 @@ files are still clean, before attempting Task 2 again.
 ---
 *Phase: 136-v2-11-residual-mechanical-cleanup*
 *Completed: 2026-11-07*
+
+## Self-Check: PASSED
+
+- Commit `09898caf` (deferred-items.md collision record) resolves in `git log --oneline --all`.
+- Commit `724680e8` (this summary) resolves in `git log --oneline --all`.
+- `.planning/phases/136-v2-11-residual-mechanical-cleanup/deferred-items.md` and
+  `136-02-SUMMARY.md` both exist on disk at HEAD.
+- `PHASE_BASE: 2872fab217b44dfdc8ebe0cbe80b14beac90aaff` line confirmed present in this file.
+- `git diff --stat <each commit>~1 <each commit> -- .planning/STATE.md .planning/ROADMAP.md .planning/REQUIREMENTS.md`
+  is empty for both commits: neither bookkeeping file was touched by this plan.
+- `git status --short` for the 3 non-colliding target files (`MetadataReader.kt`, `MetadataFixtures.kt`,
+  `PerUnitEmissionRobustnessTest.kt`) is empty: confirmed untouched.
+- Disclosed, not hidden: a second concurrent session committed `79b96e15`
+  (`build(testkit): add resolvable probes for the second real-library sweep`, touching only
+  `kettle-testkit/build.gradle.kts`) directly to `master` between this plan's two commits
+  (`11:45:34` and `11:45:48`), independent confirmation of how live the shared worktree is right now.
+  That commit is not this plan's and is named here only as evidence.
