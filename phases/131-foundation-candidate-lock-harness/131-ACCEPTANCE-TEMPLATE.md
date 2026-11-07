@@ -227,7 +227,38 @@ scope note, not a defect.
 
 ## 9. Inherited mechanisms and the v2.12 scope override
 
-TODO-TASK-2
+### Maven Central 429 mitigation (reused verbatim)
+
+- Concurrency group (`.github/workflows/ci.yml:12-13`):
+  ```
+  concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+  ```
+- Per-leg 45-second stagger (`.github/workflows/ci.yml:68`):
+  ```
+          run: sleep $(( ${{ strategy.job-index }} * 45 ))
+  ```
+- Single combined `./gradlew build ... --continue` invocation (`.github/workflows/ci.yml:144`):
+  ```
+          run: ./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 :kettle-compiler-plugin:testKt21 :kettle-compiler-plugin:testKt22 :kettle-compiler-plugin:testKt23 :kettle-compiler-plugin:testKt24 --continue -PscalaTestVersion=${{ matrix.scala3-version }}
+  ```
+
+The new probes resolve inside `:kettle-testkit:test`, which already runs in that combined invocation, so no new CI step or mitigation exists or is needed.
+
+CITE-429: CONFIRMED at 02f330c6
+
+### Rule-1/Rule-3 scope override (authored fresh for v2.12)
+
+At v2.6 the paragraph pre-existed in ROADMAP.md; for v2.12 only REQUIREMENTS.md's one-line Out of Scope row existed, so this phase authored it.
+
+> **Scope override (Thread A) — restated 2026-11-07 from this milestone's REQUIREMENTS.md Out of Scope row (scoped 2026-11-06); it governs every COMMUNITY2 sweep phase below:** this project's standing executor conventions (Rule 1, "a bug found mid-plan is in scope, fix it"; Rule 3, "a blocking issue gets an auto-fix") are explicitly OVERRIDDEN for Phases 132, 133, and 134. Any real Kettle engine gap found while deriving, compiling, or smoke-testing a swept COMMUNITY2 library in Phases 132 or 133 is NOT in scope to fix under Rule 1 or Rule 3 — it gets disclosed as a Known gap in `docs/FEATURE_PARITY.md` and recorded in the owning phase's own closing evidence, classified by the 4-way failure taxonomy locked in `.planning/phases/131-foundation-candidate-lock-harness/131-ACCEPTANCE-TEMPLATE.md`, and left for a dedicated future fix milestone. Phase 134 discloses those findings and confirms zero engine fix in Thread A's diff; it fixes nothing either. Test-harness authoring (smoke-test code, Scala fixtures, probe wiring) is not an engine fix and stays in scope. This matches v2.6's own user-confirmed override (archived in `.planning/milestones/v2.6-ROADMAP.md`) and does not govern Threads B or C (Phases 135-141), where the standing conventions apply. A plan-checker or executor meeting a real engine gap in Phases 132-134 must not fall back to the standing auto-fix convention.
+
+OVERRIDE-AUTHORED: 2026-11-07
+CITE-OVERRIDE: written to ROADMAP.md v2.12 overview at line 51
+CITE-SCOPE-NOTE-132: ROADMAP.md line 663
+CITE-SCOPE-NOTE-133: ROADMAP.md line 689
+
+Every planner, plan-checker and executor prompt for Phases 132-134 must restate the override verbatim, because subagents do not inherit it (`kettle-gsd-phase-workflow`, "Sweep milestones: scope override").
 
 ## 10. Per-wave evidence shape
 
