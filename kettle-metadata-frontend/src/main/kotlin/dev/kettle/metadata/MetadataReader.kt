@@ -55,7 +55,8 @@ object MetadataReader {
     }
 }
 
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
+/** This class's `@kotlin.Metadata` annotation node, or `null` if it carries none. */
+fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
     it.desc == METADATA_DESC
 }
 
@@ -68,7 +69,7 @@ fun <T> AnnotationNode.value(key: String): T? = nullable {
 }
 
 /** Reconstructs a [Metadata] annotation instance from this class's `@kotlin.Metadata` ASM annotation node. */
-private fun AnnotationNode.toKotlinMetadata(): Metadata = Metadata(
+fun AnnotationNode.toKotlinMetadata(): Metadata = Metadata(
     kind = value<Int>("k"),
     metadataVersion = value<List<Int>>("mv")?.toIntArray(),
     data1 = value<List<String>>("d1")?.toTypedArray(),
