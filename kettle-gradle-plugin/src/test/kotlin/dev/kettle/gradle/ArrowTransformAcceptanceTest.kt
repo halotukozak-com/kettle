@@ -23,12 +23,12 @@ import dev.kettle.util.ZipFile
  * surface (`Either`/`Option`/`Ior` exhaustive matching through the derived glue, `Either.swap()`, and
  * `Either<out A, out B>` declaration-site variance), and a `TASTY` attribute on the substituted
  * `arrow-core-jvm` derived jar. (The `X.right()`/`X.left()` top-level extension-function surface is proven
- * headless by `ArrowConsumerProofTest` on both legs -- 24-02 -- and is not re-exercised here: forcing the
- * `arrow.core` package facade to fully load surfaces 24-02's measured frozen-code Kotlin-function-typed-
- * parameter limitation on `EitherKt.flatMap` et al., which is out of this plan's scope to fix.)
+ * headless by `ArrowConsumerProofTest` on both legs and is not re-exercised here: forcing the
+ * `arrow.core` package facade to fully load surfaces a measured frozen-code Kotlin-function-typed-
+ * parameter limitation on `EitherKt.flatMap` et al., which is out of scope to fix here.)
  *
- * The headless Plan-02 proof (`ArrowConsumerProofTest`) is CVALID-01's CORE evidence; this test proves the
- * real user-facing shape — one plugin + one `implementation(...)`. Depends on 24-03 Task 1's Kotlin-runtime
+ * The headless `ArrowConsumerProofTest` proof is the CORE evidence; this test proves the
+ * real user-facing shape — one plugin + one `implementation(...)`. Depends on the Kotlin-runtime
  * denylist (without it the transform sends `kotlin-stdlib` to `ConsumerMain` and the build chokes — Pitfall
  * D).
  *

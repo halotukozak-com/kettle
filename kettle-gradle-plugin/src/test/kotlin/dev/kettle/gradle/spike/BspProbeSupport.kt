@@ -66,7 +66,7 @@ fun jarUris(text: String): List<String> {
  *
  * Every caller in this package drives the SAME session script over a [request]/[notify] sequence:
  * `build/initialize` -> `build/initialized` -> `workspace/buildTargets` -> `buildTarget/scalacOptions` for
- * the target under measurement, then [close]. The classpath this project's METALS-01 probes classify is
+ * the target under measurement, then [close]. The classpath this project's probes classify is
  * `buildTarget/scalacOptions`'s own `classpath` field on that final response.
  */
 internal class BspStdioSession(builder: ProcessBuilder) : AutoCloseable {

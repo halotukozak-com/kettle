@@ -134,12 +134,12 @@ object KettleSampleProject {
             """.trimIndent() + "\n",
         )
         // Shapes chosen precisely because Java-interop reading of the same jar could NOT provide them to
-        // Scala 3 -- ScalaConsumerDependencyTest's no-Java-interop-fallback discriminator (ARROW-01):
-        //  - Point as a real Scala 3 case class needs `unapply` in TASTY (DATA-01) plus real Point$.MODULE$
-        //    runtime backing (04-11) for `case Point(x, y) =>` with binding.
+        // Scala 3 -- ScalaConsumerDependencyTest's no-Java-interop-fallback discriminator:
+        //  - Point as a real Scala 3 case class needs `unapply` in TASTY plus real Point$.MODULE$
+        //    runtime backing for `case Point(x, y) =>` with binding.
         //  - Point.manhattan() is an extension function, needing the TASTY EXTENSION flag for dot-syntax
-        //    (EXT-01) plus 08-05's MODULE$ facade forwarder to execute.
-        //  - describe is a plain top-level function, needing 08-05's facade forwarder too.
+        //    plus the MODULE$ facade forwarder to execute.
+        //  - describe is a plain top-level function, needing the facade forwarder too.
         write(
             sources.resolve("Library.kt"),
             //language=kotlin

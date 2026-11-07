@@ -29,7 +29,7 @@ import scala.jdk.CollectionConverters.*
  * (other than `dev.kettle.consumer.support.*`), `dev.kettle.mapper.*`, `dev.kettle.tasty.*`,
  * `org.objectweb.asm.*` or `kotlin.metadata.*` type is ever imported here. Turning it into a typed
  * reference would force kettle-consumer onto this plugin's own classpath and reintroduce the exact
- * leak MILL-01's isolation bar exists to prevent.
+ * isolation leak this guards against.
  */
 trait KettleModule extends ScalaModule {
 
