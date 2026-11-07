@@ -2,12 +2,9 @@
 gsd_state_version: 1.0
 milestone: v2.12
 milestone_name: v2.12 Community Build Round 2 & v2.11 Residual Cleanup -- two threads in one milestone per
-  explicit user direction 2026-11-06 (AskUserQuestion: "Połączyć oba"). Phase: Not started (defining
-  requirements/roadmap).
-status: "v2.12 Community Build Round 2 & v2.11 Residual Cleanup STARTED 2026-11-06 -- requirements defined
-  (14 reqs: COMMUNITY2-01..10 for a second real-library sweep beyond v2.6's 10, plus INVARIANT-06/DEDUP-09/
-  DEDUP-10/COMMENT-02 for the genuinely-actionable v2.11 residuals). Roadmap creation in progress. NEXT
-  STEP: spawn gsd-roadmapper, then /gsd:discuss-phase or /gsd:plan-phase on the first new phase.
+  explicit user direction 2026-11-06 (AskUserQuestion: "Połączyć oba"). Phase: 131 complete.
+status: "Phase 131 (Foundation, Candidate Lock & Harness) -- PHASE 131 COMPLETE 2026-11-07, 2/2 plans,
+  COMMUNITY2-01 Complete. NEXT STEP: gsd-verifier for Phase 131, then /gsd:plan-phase 132 and 133.
 
   Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II ARCHIVED 2026-11-06 -- milestone fully
   SHIPPED: 22/22 requirements, 8/8 phases, milestone audit tech_debt (zero critical blockers; 6 of 8 phases
@@ -3747,17 +3744,15 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**Phases 131/135/136/137 -- RESEARCH COMPLETE (2026-11-07), no plans authored yet for any v2.12 phase.
-Status: roadmap corrected 131-140 -> 131-141 from the 4 research rounds' own findings (jackson-module-kotlin
-swapped for clikt; KTypeRef design diverges from a literal Phase-125 mirror; COMMENT-02 split to new Phase
-141 given its real ~67-file scope; FIXTURE-02 split into 02a build-new-infra + 02b bulk-migrate per the
-user's "build new infrastructure for Cluster 1" decision). Plus 2 user-initiated additions folded in:
-TESTUTIL-01 (new assertThrows<T> helper via a new java-test-fixtures source set on kettle-util, Phase 136)
-and Thread C's infra-build decision itself. 19 v1 requirements total (was 17), 11 phases (was 10).
-NEXT STEP: spawn gsd-planner for Phase 131 (research already done, skip re-research), then 135/136/137,
-then re-plan 138-140 once Phase 137 actually executes and produces its real per-cluster counts.**
-
-Previously:
+**Phase 131 (Foundation, Candidate Lock & Harness) -- PHASE 131 COMPLETE 2026-11-07, 2/2 plans,
+COMMUNITY2-01 Complete. PHASE131-RESOLUTION: PASS (9/9 probes resolve to the correct JVM library
+content from Maven Central; 1 disclosed cliktProbe on-disk-filename anomaly, see evidence). 9 kept
+`resolvableProbe` configurations (8 candidates + `ktorServerTestHostProbe` support probe) now live in
+`kettle-testkit/build.gradle.kts`. A fresh v2.12 Rule-1/Rule-3 scope override now governs Phases 132-134
+from ROADMAP.md's v2.12 overview. See 131-RESOLUTION-EVIDENCE.md, 131-ACCEPTANCE-TEMPLATE.md,
+131-01-SUMMARY.md, 131-02-SUMMARY.md.
+NEXT STEP: gsd-verifier for Phase 131 (131-VERIFICATION.md), then /gsd:plan-phase 132 and 133
+(mutually independent; both depend only on 131); Threads B/C phases 135/136/137 were already independent.**
 
 **Phase 130 (Milestone Closure) fully closed 2026-11-06 with 2/2 plans. Whole-milestone gate:
 MILESTONE_BASE `388d2b84` vs MILESTONE_HEAD `9dc1235b`, 12 modules + buildSrc FROM-CACHE, zero

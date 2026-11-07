@@ -543,7 +543,7 @@ milestone's scoping.
 
 </details>
 
-- [ ] **Phase 131: Foundation, Candidate Lock & Harness** - Lock the final COMMUNITY2 candidate list.
+- [x] **Phase 131: Foundation, Candidate Lock & Harness** - Lock the final COMMUNITY2 candidate list.
   **Research complete 2026-11-07**: 8 coordinates verified (Ktor, Kotest, MockK, Okio, SQLDelight,
   arrow-fx-coroutines, kotlinx-io, and `clikt` swapped in for the duplicate `jackson-module-kotlin`); MockK
   and Kotest's v2.6 "Tier-2/3 stretch candidate" status disclosed, not a contradiction.
@@ -651,7 +651,9 @@ starts.
   5. v2.6's Rule-1/Rule-3 scope override (any real engine gap found while sweeping is disclosed, never fixed
      inline) is AUTHORED FRESH for v2.12 (not merely cited — only a one-line mention survives in
      REQUIREMENTS.md's Out of Scope table) and confirmed in place before Phase 132's plans are drafted.
-**Plans**: TBD
+**Plans**: 2 plans
+- [x] 131-01-PLAN.md — probes + resolution spike (9 kept resolvableProbe configurations, 131-RESOLUTION-EVIDENCE.md)
+- [x] 131-02-PLAN.md — acceptance template, v2.12 scope override, phase close
 
 ### Phase 132: Sweep Wave 1 — Reflection & Suspend-Heavy Cluster
 
@@ -915,7 +917,7 @@ dedicated phase rather than a quick third item alongside DEDUP-09/10.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 131. Foundation, Candidate Lock & Harness | 0/? | Not started (research done) | - |
+| 131. Foundation, Candidate Lock & Harness | 2/2 | Complete | 2026-11-07 |
 | 132. Sweep Wave 1 -- Reflection & Suspend-Heavy Cluster | 0/? | Not started | - |
 | 133. Sweep Wave 2 -- I/O & Structural-DSL Cluster | 0/? | Not started | - |
 | 134. Closing -- Disclosure, Full Collision Check & Blanket Gate | 0/? | Not started | - |
