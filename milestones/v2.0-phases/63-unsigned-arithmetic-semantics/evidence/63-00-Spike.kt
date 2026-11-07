@@ -26,11 +26,10 @@ class UnsignedArithmeticResearchSpikeTest {
             )
         }
 
-        val resultsFile: Path =
-            Paths.get(
-                "/private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/" +
-                    "29251c35-5f70-4a3d-b278-5568997fa81a/scratchpad/63-unsigned-results.txt",
-            )
+        val resultsFile: Path = Paths.get(
+            "/private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/" +
+                "29251c35-5f70-4a3d-b278-5568997fa81a/scratchpad/63-unsigned-results.txt",
+        )
 
         fun record(line: String) {
             Files.writeString(
@@ -170,8 +169,7 @@ class UnsignedArithmeticResearchSpikeTest {
                       def rawSmall: Int = kettle.sample.smallUInt()
                       // Directly compares two erased-to-Int UInt values with Scala's OWN native `<` --
                       // no Kettle-emitted forwarder call happens at this expression at all.
-                      def directLess: Boolean =
-                        val x = kettle.sample.bigUInt()
+                      def directLess: Boolean =             val x = kettle.sample.bigUInt()
                         val y = kettle.sample.smallUInt()
                         x < y
                     """.trimIndent(),
@@ -224,8 +222,7 @@ class UnsignedArithmeticResearchSpikeTest {
                       // Two SEPARATELY-obtained, NULLABLE UInt values -- each a real, boxed instance if
                       // Phase 62's class-derivation mechanism applies to UInt at this position -- compared
                       // via the REAL Comparable[UInt] dispatch (classParentApply), not Scala's own native `<`.
-                      def dispatchedCompare: Int =
-                        val x = kettle.sample.bigUIntN()
+                      def dispatchedCompare: Int =             val x = kettle.sample.bigUIntN()
                         val y = kettle.sample.smallUIntN()
                         x.compareTo(y)
                     """.trimIndent(),
