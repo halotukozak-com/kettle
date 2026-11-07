@@ -28,7 +28,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * Real-pipeline proof for SUSPEND-05: a same-named suspend/non-suspend pair, compiled through the real
+ * Real-pipeline proof that a same-named suspend/non-suspend pair, compiled through the real
  * kotlinc -> Kettle compiler-plugin -> real scalac -> real JVM pipeline, keeps both members independently
  * callable. SC1 is proven by direct TASTY inspection of the real derived facade; SC2 by real JVM execution
  * of both members of every pair, on both CPS outcomes.
@@ -515,7 +515,7 @@ class SuspendOverloadRuntimeRoundTripTest {
 
         // Passing a literal `null` here NPEs on kotlinc's own `Intrinsics.checkNotNullParameter` for the
         // plain member's non-null `Continuation<Int>` parameter -- an ordinary Kotlin-interop fact about
-        // calling any non-null-typed function with null, unrelated to SUSPEND-05. A real (unused) instance
+        // calling any non-null-typed function with null, unrelated to this test's own overload concern. A real (unused) instance
         // is passed instead, matching what the plain `edge` body actually does with it (nothing).
         //language=Scala
         val edgeConsumer = $$"""

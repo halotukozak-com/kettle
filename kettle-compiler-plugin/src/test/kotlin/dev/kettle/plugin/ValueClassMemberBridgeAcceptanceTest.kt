@@ -22,8 +22,7 @@ import dev.kettle.util.ZipFile
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Real-JVM acceptance evidence for VALCLASS-07's widened scope (`RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE`,
- * shipped by 62.1-01/62.1-02): both bridge shapes (static-only, e.g. `Duration.plus`; name-mangled
+ * Real-JVM acceptance evidence for the widened `RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE` scope: both bridge shapes (static-only, e.g. `Duration.plus`; name-mangled
  * dispatchable, e.g. `Duration.compareTo`), both front-end paths (the IR plugin path here in Task 1; the
  * metadata/derived-jar path in Task 2 over a real `kotlin.time.Duration` slice), and the SC3 regression
  * (every pre-existing boxed-argument `compareTo` test stays green unmodified).
@@ -295,7 +294,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         // above -- NOT every member-bridge skip the real Duration class happens to sweep in. A property
         // whose OWN type recursively erases to the SAME value class (`absoluteValue: Duration`, real
         // compiled `getAbsoluteValue-UwyO8pc(J): J`) needs a return-side box-impl round-trip the bridge
-        // mechanism doesn't implement -- genuinely outside VALCLASS-07's shipped scope, not a regression
+        // mechanism doesn't implement -- genuinely outside this test's shipped scope, not a regression
         // (this property was never successfully bridged before -- `hasDispatchableTwin` for a PROPERTY
         // didn't exist, so this skip category was unreachable). Likewise a default-valued `toString`'s
         // own `$default` bounce is a different, unrelated mechanism entirely.

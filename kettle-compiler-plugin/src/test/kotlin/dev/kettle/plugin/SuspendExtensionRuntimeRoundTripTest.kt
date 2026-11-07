@@ -19,7 +19,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * Proves SUSPEND-03 by real composition: a Kotlin `suspend` extension function goes through the full real
+ * Proves by real composition: a Kotlin `suspend` extension function goes through the full real
  * pipeline (real kotlinc -> Kettle plugin -> real scalac -> real JVM), the derived facade's descriptor is
  * byte-identical to kotlinc's own host descriptor (SC1), and it executes correctly on a real JVM on both
  * CPS outcomes -- did-not-suspend and did-suspend-and-resumed (SC2).
@@ -366,7 +366,7 @@ class SuspendExtensionRuntimeRoundTripTest {
      * A table-stakes value-class receiver (Meters, no own type params, no interface) now erases the same
      * way a value-class-typed ordinary parameter/return does -- `plusOne` ships and round-trips on a real
      * JVM. `plusOneSuspend` still refuses, but through the pre-existing, unrelated
-     * SUSPEND_VALUE_CLASS_COMPOUNDING guard (SUSPEND-02): a suspend function's own compiled host is
+     * SUSPEND_VALUE_CLASS_COMPOUNDING guard: a suspend function's own compiled host is
      * name-mangled the same way whether the mangling comes from a parameter or a receiver, and the suspend
      * forwarder's exact host-name lookup cannot resolve either shape yet -- this was true before and stays
      * true after erasing the receiver, so it is not a new regression here.

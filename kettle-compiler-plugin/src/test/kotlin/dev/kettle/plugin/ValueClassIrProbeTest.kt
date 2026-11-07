@@ -33,7 +33,7 @@ import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.visibility
 
 /**
- * **MEASUREMENT ONLY.** This file carries NO requirement ID — VALCLASS-01/02 are ticked only by 17-04. It
+ * **MEASUREMENT ONLY.** This file carries NO requirement ID. It
  * changes NO production code. It re-measures, against the real pinned `kotlin-compiler:2.4.0`, the
  * `@JvmInline value class` ABI facts `ValueClassAcceptanceTest`'s own KDoc recorded pre-2026-08-29
  * (private/synthetic real `<init>`, a static `constructor-impl` factory returning the unboxed underlying,

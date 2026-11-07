@@ -12,7 +12,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * Proves VALCLASS-05's suspend-function shape by real composition: a Kotlin `suspend fun f(): Result<T>`
+ * Proves the suspend-function shape by real composition: a Kotlin `suspend fun f(): Result<T>`
  * goes through the full real pipeline (real kotlinc -> Kettle plugin -> real scalac -> real JVM) and
  * round-trips correctly on both CPS outcomes -- the synchronous (did-not-suspend) fast path and a genuine
  * suspend-then-resume on another thread -- for all three body shapes: success, legitimate `Result.failure`,
