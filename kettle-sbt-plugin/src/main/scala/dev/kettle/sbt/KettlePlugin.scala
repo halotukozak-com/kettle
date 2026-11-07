@@ -11,15 +11,15 @@ import scala.collection.JavaConverters._
  * dependencies are substituted with Kettle-derived (TASTY-carrying) jars on BOTH the Compile and
  * Runtime classpaths.
  *
- * ISOLATION (SBT-03, 26-SPIKE-VERDICT.md section 1, measured PASS): `dev.kettle:kettle-consumer`
- * resolves ONLY into the hidden `kettle-tool` Ivy configuration -- nothing on Compile/Runtime extends
- * it -- and derivation runs via a genuine `sbt.Fork.java` subprocess.
+ * ISOLATION (measured PASS): `dev.kettle:kettle-consumer` resolves ONLY into the hidden `kettle-tool`
+ * Ivy configuration -- nothing on Compile/Runtime extends it -- and derivation runs via a genuine
+ * `sbt.Fork.java` subprocess.
  *
- * LOAD-BEARING (27-RESEARCH Pitfall B): the ConsumerMain main-class name is a plain STRING, and no
+ * LOAD-BEARING: the ConsumerMain main-class name is a plain STRING, and no
  * `dev.kettle.consumer.*` / `dev.kettle.mapper.*` / `dev.kettle.tasty.*` / `org.objectweb.asm.*` /
  * `kotlin.metadata.*` type is ever imported here. Turning it into a typed reference would force
- * kettle-consumer onto this plugin's own meta-build classpath and reintroduce the exact leak SBT-03
- * exists to prevent.
+ * kettle-consumer onto this plugin's own meta-build classpath and reintroduce the exact isolation leak
+ * this guards against.
  */
 object KettlePlugin extends AutoPlugin {
   override def trigger = allRequirements
