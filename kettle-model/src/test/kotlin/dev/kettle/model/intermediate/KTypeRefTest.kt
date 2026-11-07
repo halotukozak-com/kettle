@@ -186,4 +186,24 @@ class KTypeRefTest {
         assertEquals("F<kotlin.Int>", ref.toString())
         assertTrue(ref.isTypeParameterRef)
     }
+
+    @Test
+    fun `a Named shape builds the same ref as the flat bridge`() {
+        val ref = KTypeRef(KTypeRef.Named(NES("com.example")), NES("Widget"))
+        assertEquals(KTypeRef(NES("com.example"), NES("Widget")), ref)
+        assertEquals(NES("com.example"), ref.packageName)
+    }
+
+    @Test
+    fun `the TypeParam shape builds the same ref as typeParameter`() {
+        val ref = KTypeRef(KTypeRef.TypeParam, NES("T"))
+        assertEquals(KTypeRef.typeParameter(NES("T")), ref)
+        assertTrue(ref.isTypeParameterRef)
+    }
+
+    @Test
+    fun `the flat bridge picks the Named shape for a packaged ref`() {
+        assertEquals(KTypeRef.Named(NES("kotlin")), KTypeRef(NES("kotlin"), NES("Int")).shape)
+        assertEquals(KTypeRef.TypeParam, KTypeRef.typeParameter(NES("T")).shape)
+    }
 }
