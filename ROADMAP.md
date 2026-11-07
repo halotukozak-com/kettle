@@ -818,7 +818,10 @@ of 127 files individually).
   3. The real per-cluster counts — especially Cluster 1's size, which determines how much new fixture
      infrastructure Phase 138 actually needs to support — are stated explicitly, correcting Phase 138's own
      scope if the real number implies a different design than assumed.
-**Plans**: TBD
+**Plans**: 3 plans
+- [ ] 137-01-PLAN.md — Freeze the call-site snapshot; ordered-rule classifier, hand-read queue, RED completeness checker
+- [ ] 137-02-PLAN.md — Hand-read every queued file; render the exhaustive per-file 137-TRIAGE.md; checker GREEN
+- [ ] 137-03-PLAN.md — Closing gate + zero-src scope guard; tick FIXTURE-01; dated premise corrections (Cluster 2, Phase 138 scope)
 
 ### Phase 138: FIXTURE-02a — Build & Prove New Compiler-Plugin-Derive Fixture Infrastructure
 
@@ -913,7 +916,7 @@ dedicated phase rather than a quick third item alongside DEDUP-09/10.
 | 134. Closing -- Disclosure, Full Collision Check & Blanket Gate | 0/? | Not started | - |
 | 135. KTypeRef Sealed-Hierarchy Remodel | 0/? | Not started (research done) | - |
 | 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 0/? | Not started (research done) | - |
-| 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 0/? | Not started (research done) | - |
+| 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 0/3 | Planned | - |
 | 138. FIXTURE-02a -- Build & Prove New Compiler-Plugin-Derive Fixture Infra | 0/? | Not started | - |
 | 139. FIXTURE-02b -- Bulk Migration Wave | 0/? | Not started | - |
 | 140. FIXTURE-02b Closing & Final Re-grep | 0/? | Not started | - |
