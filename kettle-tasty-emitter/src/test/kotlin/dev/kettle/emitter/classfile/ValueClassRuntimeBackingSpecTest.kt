@@ -2,6 +2,12 @@
 
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.asm.APIVersion
+import dev.kettle.emitter.asm.AccessFlag
+import dev.kettle.emitter.asm.ClassReader
+import dev.kettle.emitter.asm.ClassVisitor
+import dev.kettle.emitter.asm.MethodVisitor
+import dev.kettle.emitter.asm.Opcode
 import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
@@ -20,13 +26,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import dev.kettle.emitter.asm.APIVersion
-import dev.kettle.emitter.asm.AccessFlag
-import dev.kettle.emitter.asm.ClassReader
-import dev.kettle.emitter.asm.ClassVisitor
-import dev.kettle.emitter.asm.MethodVisitor
-import dev.kettle.emitter.asm.Opcode
-
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
@@ -54,7 +53,7 @@ class ValueClassRuntimeBackingSpecTest {
     private fun instructionsOf(
         classBytes: ByteArray,
         methodName: String,
-        methodDescriptor: String
+        methodDescriptor: String,
     ): List<String> {
         val insns = mutableListOf<String>()
         ClassReader(classBytes).accept(
@@ -65,28 +64,29 @@ class ValueClassRuntimeBackingSpecTest {
                     descriptor: NonEmptyString,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
-                ): MethodVisitor? = ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
-                    object : MethodVisitor(APIVersion.ASM9) {
-                        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
-                            insns += "VAR_$opcode $varIndex"
-                        }
+                ): MethodVisitor? =
+                    ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
+                        object : MethodVisitor(APIVersion.ASM9) {
+                            override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
+                                insns += "VAR_$opcode $varIndex"
+                            }
 
-                        override fun visitInsn(opcode: Opcode) {
-                            insns += "INSN_$opcode"
-                        }
+                            override fun visitInsn(opcode: Opcode) {
+                                insns += "INSN_$opcode"
+                            }
 
-                        override fun visitMethodInsn(
-                            opcode: Opcode,
-                            owner: NonEmptyString,
-                            name: NonEmptyString,
-                            descriptor: NonEmptyString,
-                            isInterface: Boolean,
-                        ) {
-                            val op = if (opcode == Opcode.INVOKESTATIC) "INVOKESTATIC" else "OP_$opcode"
-                            insns += "$op $owner.$name$descriptor"
+                            override fun visitMethodInsn(
+                                opcode: Opcode,
+                                owner: NonEmptyString,
+                                name: NonEmptyString,
+                                descriptor: NonEmptyString,
+                                isInterface: Boolean,
+                            ) {
+                                val op = if (opcode == Opcode.INVOKESTATIC) "INVOKESTATIC" else "OP_$opcode"
+                                insns += "$op $owner.$name$descriptor"
+                            }
                         }
                     }
-                }
             },
         )
         return insns

@@ -33,8 +33,7 @@ object ArrowEmittedClasspath {
     }
 
     /** Kettle warnings whose text names [simpleTypeName], e.g. every diagnostic mentioning `Either`. */
-    fun warningsMentioning(simpleTypeName: String): List<String> =
-        output.kettleWarnings.filter { it.contains(simpleTypeName) }
+    fun warningsMentioning(simpleTypeName: String): List<String> = output.kettleWarnings.filter { simpleTypeName in it }
 
     /**
      * True when a `.tasty` file whose name is exactly `<name>.tasty` (at any package path) is present in the

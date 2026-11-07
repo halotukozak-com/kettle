@@ -30,13 +30,12 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Sorter with a self-referencing Comparable bound is not refused`() {
         // class Sorter<T : Comparable<T>>
-        val comparableOfT =
-            KTypeRef(
-                NES("kotlin"),
-                NES("Comparable"),
-                typeArguments = [KTypeRef.typeParameter(NES("T"))],
-                isInterface = true,
-            )
+        val comparableOfT = KTypeRef(
+            NES("kotlin"),
+            NES("Comparable"),
+            typeArguments = [KTypeRef.typeParameter(NES("T"))],
+            isInterface = true,
+        )
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = NES("Sorter"),
@@ -61,8 +60,7 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Builder with a self-referencing owner-class bound is not refused`() {
         // class Builder<T : Builder<T>>
-        val builderOfT =
-            KTypeRef(PKG, NES("Builder"), typeArguments = [KTypeRef.typeParameter(NES("T"))])
+        val builderOfT = KTypeRef(PKG, NES("Builder"), typeArguments = [KTypeRef.typeParameter(NES("T"))])
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = NES("Builder"),
@@ -87,12 +85,11 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `EnumBox with a self-referencing Enum bound is not refused`() {
         // class EnumBox<T : Enum<T>>
-        val enumOfT =
-            KTypeRef(
-                NES("kotlin"),
-                NES("Enum"),
-                typeArguments = [KTypeRef.typeParameter(NES("T"))],
-            )
+        val enumOfT = KTypeRef(
+            NES("kotlin"),
+            NES("Enum"),
+            typeArguments = [KTypeRef.typeParameter(NES("T"))],
+        )
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = NES("EnumBox"),
@@ -172,13 +169,12 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Ranked with several bounds including an applied one is refused`() {
         // class Ranked<T> where T : Comparable<T>, T : java.io.Serializable
-        val comparableOfT =
-            KTypeRef(
-                NES("kotlin"),
-                NES("Comparable"),
-                typeArguments = [KTypeRef.typeParameter(NES("T"))],
-                isInterface = true,
-            )
+        val comparableOfT = KTypeRef(
+            NES("kotlin"),
+            NES("Comparable"),
+            typeArguments = [KTypeRef.typeParameter(NES("T"))],
+            isInterface = true,
+        )
         val serializable = KTypeRef(NES("java.io"), NES("Serializable"), isInterface = true)
         val decl = KClassDecl(
             packageName = PKG,
@@ -203,13 +199,12 @@ class ClassLevelFBoundNarrowingTest {
     @Test
     fun `Paired with a bound naming a sibling type parameter is refused`() {
         // class Paired<A, B : Comparable<A>>
-        val comparableOfA =
-            KTypeRef(
-                NES("kotlin"),
-                NES("Comparable"),
-                typeArguments = [KTypeRef.typeParameter(NES("A"))],
-                isInterface = true,
-            )
+        val comparableOfA = KTypeRef(
+            NES("kotlin"),
+            NES("Comparable"),
+            typeArguments = [KTypeRef.typeParameter(NES("A"))],
+            isInterface = true,
+        )
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = NES("Paired"),
@@ -217,7 +212,8 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [
                 KTypeParam(
                     NES("A"),
-                ), KTypeParam(NES("B"), upperBounds = [comparableOfA]),
+                ),
+                KTypeParam(NES("B"), upperBounds = [comparableOfA]),
             ],
         )
 

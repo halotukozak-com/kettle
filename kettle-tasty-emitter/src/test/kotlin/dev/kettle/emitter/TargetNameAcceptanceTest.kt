@@ -9,12 +9,12 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.NES
 
 /**
  * Proves the TASTY half of VARARG-01's `@targetName` gap closure, real-`dotc`-round-trip, over
@@ -61,16 +61,16 @@ class TargetNameAcceptanceTest {
         val seqDescriptor = "(Lscala/collection/immutable/Seq;)I"
         assertTrue(
             refs.any {
-                it.kind == RefKind.METHOD && it.name == "merge\$vararg\$String" && it.descriptor == seqDescriptor
+                it.kind == RefKind.METHOD && it.name == $$"merge$vararg$String" && it.descriptor == seqDescriptor
             },
-            "expected a call site referencing merge\$vararg\$String$seqDescriptor, refs were: $refs",
+            $$"expected a call site referencing merge$vararg$String$$seqDescriptor, refs were: $$refs",
         )
         assertTrue(
             refs.any {
-                it.kind == RefKind.METHOD && it.name == "merge\$vararg\$Integer" &&
+                it.kind == RefKind.METHOD && it.name == $$"merge$vararg$Integer" &&
                     it.descriptor == seqDescriptor
             },
-            "expected a call site referencing merge\$vararg\$Integer$seqDescriptor, refs were: $refs",
+            $$"expected a call site referencing merge$vararg$Integer$$seqDescriptor, refs were: $$refs",
         )
         assertFalse(
             refs.any { it.name == "merge" },

@@ -40,9 +40,9 @@ class ArrowExtensionFunctionAcceptanceTest {
             source: String,
             werror: Boolean = true,
         ): ScalaCompileResult =
-            // kotlinStdlibJar on the compile classpath too (not just execution, below): Kettle's TASTY can
-            // reference the real kotlin.jvm.functions.FunctionN class, which scalac needs to resolve at
-            // compile time -- harmless to add unconditionally for tests in this file that never reference
+        // kotlinStdlibJar on the compile classpath too (not just execution, below): Kettle's TASTY can
+        // reference the real kotlin.jvm.functions.FunctionN class, which scalac needs to resolve at
+        // compile time -- harmless to add unconditionally for tests in this file that never reference
             // it.
             ScalaOracle.compile(
                 mapOf(fileName to source),
@@ -65,22 +65,22 @@ class ArrowExtensionFunctionAcceptanceTest {
     @Test
     fun `which arrow extension functions kettle emitted`() {
         val out = ArrowEmittedClasspath.output
-        val packageFacades = out.files.filter { it.startsWith("arrow/core/") && it.endsWith("\$package.tasty") }
+        val packageFacades = out.files.filter { it.startsWith("arrow/core/") && it.endsWith($$"$package.tasty") }
         assertTrue(
             packageFacades.isNotEmpty(),
-            "expected at least one arrow/core/*\$package.tasty facade (Kotlin top-level/extension functions) " +
+            $$"expected at least one arrow/core/*$package.tasty facade (Kotlin top-level/extension functions) " +
                 "to survive; facades found: $packageFacades; all files: ${out.files}; " +
                 "kettleWarnings: ${out.kettleWarnings}",
         )
         assertTrue(
-            packageFacades.contains("arrow/core/Either\$package.tasty"),
+            $$"arrow/core/Either$package.tasty" in packageFacades,
             "expected Either.kt's top-level extensions (right/left/flatten/merge/...) at " +
-                "arrow/core/Either\$package.tasty; facades found: $packageFacades; all files: ${out.files}",
+                $$"arrow/core/Either$package.tasty; facades found: $$packageFacades; all files: $${out.files}",
         )
         assertTrue(
-            packageFacades.contains("arrow/core/Option\$package.tasty"),
+            $$"arrow/core/Option$package.tasty" in packageFacades,
             "expected Option.kt's top-level extensions (some/none/flatten/...) at " +
-                "arrow/core/Option\$package.tasty; facades found: $packageFacades; all files: ${out.files}",
+                $$"arrow/core/Option$package.tasty; facades found: $$packageFacades; all files: $${out.files}",
         )
     }
 
@@ -101,7 +101,7 @@ class ArrowExtensionFunctionAcceptanceTest {
         assertTrue(
             compiled.success,
             "consumer compilation against Kettle TASTY failed for arrow.core.right (a NoSuchFieldError: " +
-                "MODULE$ at runtime would mean 08-05's forwarder did not reach Either\$package; a " +
+                $$"MODULE$ at runtime would mean 08-05's forwarder did not reach Either$package; a " +
                 "NoSuchMethodError-shaped failure would mean the generic descriptor derivation is wrong, see " +
                 "08-06 Task 2):\n" + compiled.output,
         )
@@ -174,11 +174,11 @@ class ArrowExtensionFunctionAcceptanceTest {
         // A REAL same-named pair on different receivers, both zero-parameter:
         //   Either.kt:  fun <A, B> Either<A, Either<A, B>>.flatten(): Either<A, B>
         //   Option.kt:  fun <A> Option<Option<A>>.flatten(): Option<A>
-        val packageFacades = out.files.filter { it.startsWith("arrow/core/") && it.endsWith("\$package.tasty") }
+        val packageFacades = out.files.filter { it.startsWith("arrow/core/") && it.endsWith($$"$package.tasty") }
         assertTrue(
-            packageFacades.contains("arrow/core/Either\$package.tasty") &&
-                packageFacades.contains("arrow/core/Option\$package.tasty"),
-            "expected both Either\$package and Option\$package to survive so their respective flatten() " +
+            $$"arrow/core/Either$package.tasty" in packageFacades &&
+                $$"arrow/core/Option$package.tasty" in packageFacades,
+            $$"expected both Either$package and Option$package to survive so their respective flatten() " +
                 "extensions could even be considered; facades found: $packageFacades",
         )
         // A plain substring match on "flatten" is too broad here: real Arrow ALSO declares
@@ -188,7 +188,7 @@ class ArrowExtensionFunctionAcceptanceTest {
         // "Option.flatten" in a rendered warning (KotlinToScala3Mapper.mapFunction's own `"$ownerFullName.
         // ${fn.name}"` fullName format).
         assertTrue(
-            out.kettleWarnings.none { it.contains("Either.flatten") || it.contains("Option.flatten") },
+            out.kettleWarnings.none { "Either.flatten" in it || "Option.flatten" in it },
             "expected neither Either.flatten() nor Option.flatten() to be refused (neither has a " +
                 "function-typed parameter of its own); warnings were: ${out.kettleWarnings}",
         )
@@ -227,8 +227,7 @@ class ArrowExtensionFunctionAcceptanceTest {
             import arrow.core.Either
 
             object ArrowMapLeftConsumer:
-              def run: String =
-                val left: Either[String, Int] = Either.Left("boom")
+              def run: String =     val left: Either[String, Int] = Either.Left("boom")
                 left.mapLeft(s => s.length).toString
         """.trimIndent()
         val compiled = compile(out, tmp, "ArrowMapLeftConsumer.scala", consumer)

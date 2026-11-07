@@ -108,7 +108,7 @@ class SuspendAbiConstructionAcceptanceTest {
 
         fun fixture(
             tmp: Path,
-            @Language("kotlin") source: String = FIXTURE_SOURCE
+            @Language("kotlin") source: String = FIXTURE_SOURCE,
         ): KettleEmittedOutput = KettleEmittedClasspath.from(
             tmp,
             "Suspend.kt" to source.trimIndent(),
@@ -243,8 +243,7 @@ class SuspendAbiConstructionAcceptanceTest {
             import scala.concurrent.duration.Duration
 
             object ContextSuspend:
-              def run: String =
-                val l = new Logger { def log(msg: String): Unit = () }
+              def run: String =     val l = new Logger { def log(msg: String): Unit = () }
                 given Logger = l
                 Await.result(Future.fromSuspend(greetSuspend("bob")), Duration.Inf)
             """.trimIndent(),
@@ -263,13 +262,13 @@ class SuspendAbiConstructionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp, DEFAULT_FIXTURE_SOURCE)
-        val warning = out.kettleWarnings.singleOrNull { it.contains("greetDefault") }
+        val warning = out.kettleWarnings.singleOrNull { "greetDefault" in it }
         assertTrue(
             warning != null,
             "expected a Kettle warning naming greetDefault; got: ${out.kettleWarnings}",
         )
         assertTrue(
-            warning!!.contains("SUSPEND-02") && warning.contains("suspend function with a default-valued parameter"),
+            "SUSPEND-02" in warning!! && "suspend function with a default-valued parameter" in warning,
             "expected the warning to name SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING's own tracked-as/label text; got: $warning",
         )
 
@@ -298,7 +297,7 @@ class SuspendAbiConstructionAcceptanceTest {
                 compiled.output,
         )
         assertTrue(
-            compiled.output.contains("greetDefault"),
+            "greetDefault" in compiled.output,
             "expected the diagnostic to name greetDefault:\n" + compiled.output,
         )
     }
@@ -322,18 +321,18 @@ class SuspendAbiConstructionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp, VALUE_CLASS_FIXTURE_SOURCE)
-        val warning = out.kettleWarnings.singleOrNull { it.contains("addMeter") }
+        val warning = out.kettleWarnings.singleOrNull { "addMeter" in it }
         assertTrue(
             warning != null,
             "expected a Kettle warning naming addMeter (the new SUSPEND_VALUE_CLASS_COMPOUNDING refusal); got: ${out.kettleWarnings}",
         )
         assertTrue(
-            warning!!.contains("SUSPEND-02"),
+            "SUSPEND-02" in warning!!,
             "expected the warning to be tracked as SUSPEND-02; got: $warning",
         )
         assertTrue(
             out.attribution.runtimeBacking.skipped
-                .none { it.contains("addMeter") },
+                .none { "addMeter" in it },
             "expected NO runtime-backing skip for addMeter -- it must be refused up front at the mapper level, " +
                 "never emitted with a broken/skipped forwarder behind it; skips were: ${out.attribution.runtimeBacking.skipped}",
         )
@@ -361,7 +360,7 @@ class SuspendAbiConstructionAcceptanceTest {
                 compiled.output,
         )
         assertTrue(
-            compiled.output.contains("addMeter"),
+            "addMeter" in compiled.output,
             "expected the diagnostic to name addMeter:\n" + compiled.output,
         )
     }

@@ -1,6 +1,5 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.ExtensionGroundTruthTest.currentScalaHasSip54
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -123,7 +122,8 @@ class ExtensionGroundTruthTest {
         /** `extension (b: Box) def plus(n: Int): Int` -- SPLITCLAUSE separates receiver from a NON-EMPTY own
          *  clause. Used externally by `Scala3TreePicklerTest`. */
         val EXTENSION_WITH_OWN_PARAMS_CLAUSE_TAGS: List<Int> = [
-            TastyFormat.PARAM(), TastyFormat.SPLITCLAUSE(), TastyFormat
+            TastyFormat.PARAM(), TastyFormat.SPLITCLAUSE(),
+            TastyFormat
                 .PARAM(),
         ]
 

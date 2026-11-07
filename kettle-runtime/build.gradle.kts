@@ -1,6 +1,4 @@
-import org.gradle.api.tasks.scala.ScalaCompile
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.gradle.process.CommandLineArgumentProvider
 
 plugins {
     scala
@@ -144,12 +142,12 @@ tasks.test {
 val forbiddenRuntimeArtifacts = listOf("kotlinx-coroutines")
 
 val checkRuntimePurity = registerPurityGate(
-        taskName = "checkRuntimePurity",
-        moduleName = ":kettle-runtime",
-        kind = "kotlinx-coroutines or project",
-        forbidden = forbiddenRuntimeArtifacts,
-        forbidProjectDependencies = true,
-    )
+    taskName = "checkRuntimePurity",
+    moduleName = ":kettle-runtime",
+    kind = "kotlinx-coroutines or project",
+    forbidden = forbiddenRuntimeArtifacts,
+    forbidProjectDependencies = true,
+)
 
 tasks.named("check") {
     dependsOn(checkRuntimePurity)

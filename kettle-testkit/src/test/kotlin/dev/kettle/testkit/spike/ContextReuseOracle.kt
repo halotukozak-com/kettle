@@ -40,10 +40,11 @@ internal enum class ContextStrategy { ISOLATED, REUSE }
 internal class ContextReuseOracle(private val strategy: ContextStrategy) : AutoCloseable {
 
     private val driverClass: Class<*> = loader.loadClass("dotty.tools.dotc.Driver")
-    private val ctxClass: Class<*> = loader.loadClass("dotty.tools.dotc.core.Contexts\$Context")
-    private val contextBaseClass: Class<*> = loader.loadClass("dotty.tools.dotc.core.Contexts\$ContextBase")
+    private val ctxClass: Class<*> = loader.loadClass($$"dotty.tools.dotc.core.Contexts$Context")
+    private val contextBaseClass: Class<*> = loader.loadClass($$"dotty.tools.dotc.core.Contexts$ContextBase")
     private val reporterClass: Class<*> = loader.loadClass("dotty.tools.dotc.reporting.Reporter")
     private val consoleReporterClass: Class<*> = loader.loadClass("dotty.tools.dotc.reporting.ConsoleReporter")
+
     private val processMethod: Method = driverClass.getMethod("process", Array<String>::class.java, ctxClass)
 
     /** Held only for [ContextStrategy.REUSE]; both are recreated per compile under [ContextStrategy.ISOLATED]. */
@@ -82,7 +83,7 @@ internal class ContextReuseOracle(private val strategy: ContextStrategy) : AutoC
                     classpath,
                     "-color:never",
                 ) + options
-        ).toTypedArray()
+            ).toTypedArray()
 
         val captured = ByteArrayOutputStream()
         val originalContextLoader = Thread.currentThread().contextClassLoader
@@ -141,10 +142,10 @@ internal class ContextReuseOracle(private val strategy: ContextStrategy) : AutoC
 
     private val defaultReader: Any? by lazy {
         val module = loader
-            .loadClass("dotty.tools.dotc.reporting.ConsoleReporter\$")
-            .getField("MODULE\$")
+            .loadClass("dotty.tools.dotc.reporting.ConsoleReporter$")
+            .getField("MODULE$")
             .get(null)
-        module.javaClass.getMethod("\$lessinit\$greater\$default\$1").invoke(module)
+        module.javaClass.getMethod($$"$lessinit$greater$default$1").invoke(module)
     }
 
     /** Releases this instance's own dotc state. The shared [loader] is deliberately left open. */

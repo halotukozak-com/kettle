@@ -10,12 +10,12 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.NES
 
 /**
  * Proves DATA-01's TASTY shape through a real Scala 3 compiler over a hand-built `Scala3SourceUnit`:
@@ -210,7 +210,8 @@ class CaseClassShapeAcceptanceTest {
             traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE],
             kind = Scala3CaseClass(
                 caseAccessors = [
-                    Scala3ValDef(NES("x"), Scala3TypeRef.INT), Scala3ValDef(
+                    Scala3ValDef(NES("x"), Scala3TypeRef.INT),
+                    Scala3ValDef(
                         NES("y"),
                         Scala3TypeRef.INT,
                     ),
@@ -222,19 +223,32 @@ class CaseClassShapeAcceptanceTest {
                     NES("copy"),
                     POINT,
                     params = [
-                        Scala3Param(NES("x"), Scala3TypeRef.INT), Scala3Param(
+                        Scala3Param(NES("x"), Scala3TypeRef.INT),
+                        Scala3Param(
                             NES("y"),
                             Scala3TypeRef.INT,
                         ),
                     ],
                 ),
-                Scala3DefDef(NES("equals"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(NES("that"), Scala3TypeRef.ANY)]),
+                Scala3DefDef(
+                    NES("equals"),
+                    Scala3TypeRef.BOOLEAN,
+                    params = [Scala3Param(NES("that"), Scala3TypeRef.ANY)],
+                ),
                 Scala3DefDef(NES("hashCode"), Scala3TypeRef.INT, hasParamClause = false),
                 Scala3DefDef(NES("toString"), Scala3TypeRef.STRING, hasParamClause = false),
-                Scala3DefDef(NES("canEqual"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(NES("that"), Scala3TypeRef.ANY)]),
+                Scala3DefDef(
+                    NES("canEqual"),
+                    Scala3TypeRef.BOOLEAN,
+                    params = [Scala3Param(NES("that"), Scala3TypeRef.ANY)],
+                ),
                 Scala3DefDef(NES("productArity"), Scala3TypeRef.INT, hasParamClause = false),
                 Scala3DefDef(NES("productPrefix"), Scala3TypeRef.STRING, hasParamClause = false),
-                Scala3DefDef(NES("productElement"), Scala3TypeRef.ANY, params = [Scala3Param(NES("n"), Scala3TypeRef.INT)]),
+                Scala3DefDef(
+                    NES("productElement"),
+                    Scala3TypeRef.ANY,
+                    params = [Scala3Param(NES("n"), Scala3TypeRef.INT)],
+                ),
                 Scala3DefDef(
                     NES("productElementName"),
                     Scala3TypeRef.STRING,
@@ -253,7 +267,8 @@ class CaseClassShapeAcceptanceTest {
                     NES("apply"),
                     POINT,
                     params = [
-                        Scala3Param(NES("x"), Scala3TypeRef.INT), Scala3Param(
+                        Scala3Param(NES("x"), Scala3TypeRef.INT),
+                        Scala3Param(
                             NES("y"),
                             Scala3TypeRef.INT,
                         ),

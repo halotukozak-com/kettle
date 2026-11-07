@@ -262,9 +262,8 @@ internal object CaseClassRuntimeBacking {
                 } else {
                     when (val shape = shapeOf(hostInternalName)) {
                         null -> {
-                            skippedForwarders +=
-                                "kettle: $module.$name forwards to $hostInternalName, " +
-                                    "which has no compiled class file; skipped"
+                            skippedForwarders += "kettle: $module.$name forwards to $hostInternalName, " +
+                                "which has no compiled class file; skipped"
                         }
 
                         else -> {
@@ -272,19 +271,17 @@ internal object CaseClassRuntimeBacking {
                             val actualIsStatic = shape.methods[key]
                             when {
                                 actualIsStatic == null -> {
-                                    skippedForwarders +=
-                                        "kettle: $module.$name expected " +
-                                            "$hostInternalName.$hostName$descriptor, but that host " +
-                                            "declares under '$hostName': " +
-                                            shape.methods.keys.filter { it.startsWith(hostName) }
+                                    skippedForwarders += "kettle: $module.$name expected " +
+                                        "$hostInternalName.$hostName$descriptor, but that host " +
+                                        "declares under '$hostName': " +
+                                        shape.methods.keys.filter { it.startsWith(hostName) }
                                 }
 
                                 actualIsStatic != hostIsStatic -> {
-                                    skippedForwarders +=
-                                        "kettle: $module.$name expected " +
-                                            "$hostInternalName.$hostName$descriptor to be " +
-                                            "${if (hostIsStatic) "static" else "an instance method"}, but it is " +
-                                            "${if (actualIsStatic) "static" else "an instance method"}; skipped"
+                                    skippedForwarders += "kettle: $module.$name expected " +
+                                        "$hostInternalName.$hostName$descriptor to be " +
+                                        "${if (hostIsStatic) "static" else "an instance method"}, but it is " +
+                                        "${if (actualIsStatic) "static" else "an instance method"}; skipped"
                                 }
 
                                 else -> {
@@ -359,8 +356,7 @@ internal object CaseClassRuntimeBacking {
             // identical shape to ModuleFacadeRuntimeBacking's own use of OperatorAliasRuntimeBacking, just
             // landing on THIS (case-class companion) module class.
             for (alias in spec.facade?.operatorAliases.orEmpty()) {
-                val reason =
-                    OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
+                val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
                 if (reason != null) {
                     skippedForwarders += reason
                 } else {
@@ -392,7 +388,10 @@ internal object CaseClassRuntimeBacking {
 // ---- Task 2: augmenting kotlinc's root class ----
 
     /** name -> descriptor for declared fields, plus the set of declared `<init>` descriptors. */
-    private data class RootShape(val fieldDescriptors: Map<NonEmptyString, NonEmptyString>, val ctorDescriptors: Set<NonEmptyString>)
+    private data class RootShape(
+        val fieldDescriptors: Map<NonEmptyString, NonEmptyString>,
+        val ctorDescriptors: Set<NonEmptyString>,
+    )
 
     /** Reads [rootClassBytes]' declared fields and constructors via the shared [readDeclaredMembers] walker
      *  — the "descriptor safety rule". */
@@ -411,7 +410,10 @@ internal object CaseClassRuntimeBacking {
         return RootShape(fields, ctors)
     }
 
-    private fun MethodVisitor.emitProductElementSwitch(root: NonEmptyString, accessors: List<RuntimeBackingSpec.Accessor>) {
+    private fun MethodVisitor.emitProductElementSwitch(
+        root: NonEmptyString,
+        accessors: List<RuntimeBackingSpec.Accessor>,
+    ) {
         visitVarInsn(Opcode.ILOAD, 1)
         val labels = Array(accessors.size) { Label() }
         val default = Label()

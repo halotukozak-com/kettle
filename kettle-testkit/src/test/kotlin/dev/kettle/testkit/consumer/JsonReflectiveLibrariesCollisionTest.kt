@@ -59,7 +59,7 @@ private fun artifactKey(fileName: String): String {
 private fun dedupeByHighestVersion(paths: List<Path>): List<Path> = paths
     .distinct()
     .groupBy { artifactKey(it.fileName.toString()) }
-    .map { (_, group) -> group.maxByOrNull { it.fileName.toString() }!! }
+    .map { [_, group] -> group.maxByOrNull { it.fileName.toString() }!! }
 
 /**
  * Checks the four wave-1 headline jars together, something no single-library proof test can show on its
@@ -73,7 +73,7 @@ class JsonReflectiveLibrariesCollisionTest {
     private fun filesFor(systemProperty: String): List<Path> = (
         System.getProperty(systemProperty)
             ?: error("$systemProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private fun selectHeadline(files: List<Path>, exactFileName: String): Path =
         files.singleOrNull { it.fileName.toString() == exactFileName }
@@ -202,14 +202,12 @@ class JsonReflectiveLibrariesCollisionTest {
             package kettle.consumer.jsonwave
 
             object ExposedCombinedProbe:
-              def run: String =
-                val qb = new org.jetbrains.exposed.v1.core.QueryBuilder(false)
+              def run: String =     val qb = new org.jetbrains.exposed.v1.core.QueryBuilder(false)
                 qb.invoke(b => { b.append("users.id"); kotlin.Unit.INSTANCE })
                 qb.toString
 
             object KxJsonCombinedProbe:
-              def run: String =
-                val defaultJson = kotlinx.serialization.json.Json(
+              def run: String =     val defaultJson = kotlinx.serialization.json.Json(
                   (jb: kotlinx.serialization.json.JsonBuilder) => kotlin.Unit.INSTANCE,
                 )
                 val ints = kotlinx.serialization.builtins.BuiltinSerializersKt.serializer(
@@ -219,14 +217,12 @@ class JsonReflectiveLibrariesCollisionTest {
                 defaultJson.encodeToString(listOfInts, java.util.List.of(1, 2, 3))
 
             object JacksonCombinedProbe:
-              def run: String =
-                val mapper = com.fasterxml.jackson.module.kotlin.jacksonObjectMapper()
+              def run: String =     val mapper = com.fasterxml.jackson.module.kotlin.jacksonObjectMapper()
                 val w = mapper.readValue("{\"name\":\"widget-a\"}", classOf[kettle.reflectivetarget.Widget])
                 w.getPriority.toString
 
             object Combined:
-              def run: String =
-                ExposedCombinedProbe.run + "|" + KxJsonCombinedProbe.run + "|" + JacksonCombinedProbe.run
+              def run: String =     ExposedCombinedProbe.run + "|" + KxJsonCombinedProbe.run + "|" + JacksonCombinedProbe.run
         """.trimIndent()
 
         val outDir = tmp.resolve("out")

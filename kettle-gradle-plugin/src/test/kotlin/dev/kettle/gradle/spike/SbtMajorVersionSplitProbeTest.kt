@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.Comparator
 
 /**
  * sbt 1.x plugins compile against Scala 2.12 and sbt 2.x plugins against Scala 3.x;

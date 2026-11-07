@@ -32,9 +32,8 @@ class MrjarFixtureHygieneTest {
         zip
             .entries()
             .asSequence()
-            .map {
-                it.name
-            }.toList()
+            .map { it.name }
+            .toList()
     }
 
     private fun entryBytes(name: String): ByteArray = ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
@@ -52,7 +51,7 @@ class MrjarFixtureHygieneTest {
         assertNotNull(System.getProperty("kettle.mrjarFixture.jar"))
         assertTrue(Files.exists(mrjarFixtureJarPath), "MRJAR fixture jar does not exist: $mrjarFixtureJarPath")
         ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
-            zip.entries().asSequence().filter { it.name.endsWith(".class") }.forEach { entry ->
+            for (entry in zip.entries().asSequence().filter { it.name.endsWith(".class") }) {
                 val text = zip.getInputStream(entry).use { String(it.readBytes(), StandardCharsets.ISO_8859_1) }
                 assertFalse(text.contains("TASTY"), "${entry.name} unexpectedly contains the ASCII bytes 'TASTY'")
                 assertFalse(text.contains("dev/kettle"), "${entry.name} unexpectedly contains 'dev/kettle'")

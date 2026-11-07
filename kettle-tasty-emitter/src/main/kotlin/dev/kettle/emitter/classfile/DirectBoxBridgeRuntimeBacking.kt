@@ -281,7 +281,13 @@ internal object DirectBoxBridgeRuntimeBacking {
         for ([index, argType] in Type.getArgumentTypes(bridge.hostDescriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
-                visitMethodInsn(Opcode.INVOKESTATIC, RESULT_INTERNAL_NAME, JvmNames.BOX_IMPL, BOX_IMPL_DESCRIPTOR, false)
+                visitMethodInsn(
+                    Opcode.INVOKESTATIC,
+                    RESULT_INTERNAL_NAME,
+                    JvmNames.BOX_IMPL,
+                    BOX_IMPL_DESCRIPTOR,
+                    false,
+                )
             }
             slot += argType.size
         }

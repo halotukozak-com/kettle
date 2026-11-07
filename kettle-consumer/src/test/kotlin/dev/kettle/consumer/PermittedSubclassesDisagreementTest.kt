@@ -94,7 +94,7 @@ class PermittedSubclassesDisagreementTest {
 
         val mapped = result.module.mapped()
         assertFalse(
-            mapped.unsupported.any { it.reason.contains("PermittedSubclasses") },
+            mapped.unsupported.any { "PermittedSubclasses" in it.reason },
             "expected no PermittedSubclasses-related refusal on the clean fixture, got: ${mapped.unsupported}",
         )
         val shapeClassDef = mapped.units
@@ -115,7 +115,7 @@ class PermittedSubclassesDisagreementTest {
 
     @Test
     fun `a PermittedSubclasses list missing a real child refuses to seal Shape`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val originalHashBefore = sha256(dataEnumSealedFixtureJar)
         var removed = ""
@@ -126,13 +126,12 @@ class PermittedSubclassesDisagreementTest {
         val mapped = module.mapped()
 
         val refusals = mapped.unsupported.filter {
-            it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE &&
-                it.declarationName.toString().contains("Shape")
+            it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE && "Shape" in it.declarationName
         }
         assertEquals(1, refusals.size, "expected exactly one Shape refusal, got: ${mapped.unsupported}")
         val reason = refusals.single().reason
-        assertTrue(reason.contains("PermittedSubclasses"), "got: $reason")
-        assertTrue(reason.contains(removed), "expected reason to name the removed entry '$removed', got: $reason")
+        assertTrue("PermittedSubclasses" in reason, "got: $reason")
+        assertTrue(removed in reason, "expected reason to name the removed entry '$removed', got: $reason")
 
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }
@@ -148,7 +147,7 @@ class PermittedSubclassesDisagreementTest {
 
     @Test
     fun `a PermittedSubclasses list with an unknown extra entry refuses to seal Shape`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val originalHashBefore = sha256(dataEnumSealedFixtureJar)
         val patched = patchedJar(tmp.resolve("extra-child.jar")) { permitted ->
@@ -158,12 +157,11 @@ class PermittedSubclassesDisagreementTest {
         val mapped = module.mapped()
 
         val refusals = mapped.unsupported.filter {
-            it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE &&
-                it.declarationName.toString().contains("Shape")
+            it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE && "Shape" in it.declarationName
         }
         assertEquals(1, refusals.size, "expected exactly one Shape refusal, got: ${mapped.unsupported}")
         val reason = refusals.single().reason
-        assertTrue(reason.contains("kettle/dataenum/Phantom"), "got: $reason")
+        assertTrue("kettle/dataenum/Phantom" in reason, "got: $reason")
 
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }

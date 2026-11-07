@@ -54,12 +54,12 @@ class JvmStaticObjectMemberAcceptanceTest {
             """
 
         //language=Scala
-        const val CONSUMER = """
+        const val CONSUMER = $$"""
             package kettle.consumer.jvmstatic
             import kettle.jvmstatic.{Registry, Holder}
 
             object Consumer:
-              def run: String = s"${'$'}{Registry.answer}|${'$'}{Registry.greeting}|${'$'}{Registry.plain}|${'$'}{Holder.shared}"
+              def run: String = s"${Registry.answer}|${Registry.greeting}|${Registry.plain}|${Holder.shared}"
             """
     }
 
@@ -102,7 +102,7 @@ class JvmStaticObjectMemberAcceptanceTest {
         val opcode: Int,
         val owner: String,
         val name: String,
-        val descriptor: String
+        val descriptor: String,
     )
 
     /** Every `visitMethodInsn`/`visitFieldInsn` a real compiled method named [methodName] contains, in
@@ -135,7 +135,7 @@ class JvmStaticObjectMemberAcceptanceTest {
                             opcode: Int,
                             owner: String,
                             name: String,
-                            descriptor: String
+                            descriptor: String,
                         ) {
                             insns += Insn(opcode, owner, name, descriptor)
                         }
@@ -222,11 +222,11 @@ class JvmStaticObjectMemberAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val derived = deriveRegistryJar(tmp)
-        val moduleBytes = readJarEntryBytes(derived.jar, "kettle/jvmstatic/Registry\$.class")
+        val moduleBytes = readJarEntryBytes(derived.jar, "kettle/jvmstatic/Registry$.class")
         val moduleMethods = readMethodStaticness(moduleBytes)
         assertTrue(
             moduleMethods.keys.any { it.startsWith("answer(") },
-            "expected Registry\$.class to declare an 'answer' forwarder; got: ${moduleMethods.keys.sorted()}",
+            $$"expected Registry$.class to declare an 'answer' forwarder; got: $${moduleMethods.keys.sorted()}",
         )
 
         val insns = readMethodInstructions(moduleBytes, "answer")

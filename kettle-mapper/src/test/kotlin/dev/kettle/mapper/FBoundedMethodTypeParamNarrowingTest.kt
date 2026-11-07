@@ -52,13 +52,12 @@ class FBoundedMethodTypeParamNarrowingTest {
             typeParameters = [KTypeParam(NES("T"), upperBounds = [comparableOfT])],
             valueParameters = [KValueParam(NES("a"), tp("T")), KValueParam(NES("b"), tp("T"))],
         )
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Holder"),
-                shape = KPlainClass(),
-                functions = [fn],
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            functions = [fn],
+        )
 
         val result = fileWith(decl).mapped()
 
@@ -86,13 +85,12 @@ class FBoundedMethodTypeParamNarrowingTest {
             typeParameters = [KTypeParam(NES("T"), upperBounds = [comparableOfT, serializable])],
             valueParameters = [KValueParam(NES("a"), tp("T"))],
         )
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Holder"),
-                shape = KPlainClass(),
-                functions = [fn],
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            functions = [fn],
+        )
 
         val result = fileWith(decl).mapped()
 
@@ -125,13 +123,12 @@ class FBoundedMethodTypeParamNarrowingTest {
             typeParameters = [KTypeParam(NES("T"), upperBounds = [named])],
             valueParameters = [KValueParam(NES("t"), tp("T"))],
         )
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Holder"),
-                shape = KPlainClass(),
-                functions = [fn],
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            functions = [fn],
+        )
 
         val result = fileWith(decl).mapped()
 
@@ -165,13 +162,12 @@ class FBoundedMethodTypeParamNarrowingTest {
                 KValueParam(NES("u"), tp("U")),
             ),
         )
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Holder"),
-                shape = KPlainClass(),
-                functions = listOf(fn),
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            functions = listOf(fn),
+        )
 
         val result = fileWith(decl).mapped()
 

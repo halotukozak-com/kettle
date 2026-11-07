@@ -2,9 +2,8 @@ package dev.kettle.testkit.fixture
 
 import dev.kettle.testkit.FixtureDescription
 import org.junit.jupiter.api.DynamicTest
-import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.TestFactory
-import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.Timeout
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -20,7 +19,8 @@ class ConsumerFixtureFactoryTest {
     @TestFactory
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `consumer fixtures`(): List<DynamicTest> {
-        val root = javaClass.classLoader.getResource("consumerFixtures")
+        val root = javaClass.classLoader
+            .getResource("consumerFixtures")
             ?.let { Path.of(it.toURI()) }
             ?: error("consumerFixtures resource directory not found on the test runtime classpath")
         val fixtures = ConsumerFixtureRunner.discover(root)

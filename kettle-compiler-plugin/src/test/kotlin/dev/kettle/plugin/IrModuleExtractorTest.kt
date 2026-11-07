@@ -39,7 +39,7 @@ class IrModuleExtractorTest {
     private fun extract(
         fileName: String,
         source: String,
-        extraArgs: List<String> = []
+        extraArgs: List<String> = [],
     ): KFileDecl {
         val result = KettleCompilation.compile(fileName to source, extraArgs = extraArgs)
         check(result.success) { "compilation failed:\n" + result.messages }
@@ -223,7 +223,7 @@ class IrModuleExtractorTest {
         assertTrue(companion != null, "expected a companion nested inside Host")
         assertEquals(KDeclKind.OBJECT, companion!!.kind)
         assertTrue(companion.isCompanion)
-        assertTrue(host.nested.contains(companion))
+        assertTrue(companion in host.nested)
     }
 
     @Test
@@ -382,7 +382,7 @@ class IrModuleExtractorTest {
         val functionNames = point.functions.map { it.name.toString() }
         for (synthesized in ["equals", "hashCode", "toString", "copy", "component1", "component2"]) {
             assertFalse(
-                functionNames.contains(synthesized),
+                synthesized in functionNames,
                 "expected $synthesized to be excluded from functions, but functions were: $functionNames",
             )
         }
@@ -403,12 +403,12 @@ class IrModuleExtractorTest {
         val named = file.classes.single()
         val functionNames = named.functions.map { it.name.toString() }
         assertTrue(
-            functionNames.contains("toString"),
+            "toString" in functionNames,
             "expected user-authored toString to be preserved: $functionNames",
         )
         for (synthesized in ["equals", "hashCode", "copy", "component1"]) {
             assertFalse(
-                functionNames.contains(synthesized),
+                synthesized in functionNames,
                 "expected $synthesized to still be excluded from functions, but functions were: $functionNames",
             )
         }
@@ -493,7 +493,7 @@ class IrModuleExtractorTest {
         val functionNames = color.functions.map { it.name.toString() }
         for (synthetic in listOf("values", "valueOf", "entries")) {
             assertFalse(
-                functionNames.contains(synthetic),
+                synthetic in functionNames,
                 "expected $synthetic to be excluded from functions, but functions were: $functionNames",
             )
         }
@@ -509,7 +509,7 @@ class IrModuleExtractorTest {
         val color = file.classes.single()
         val propertyNames = color.properties.map { it.name }
         assertFalse(
-            propertyNames.contains(NES("entries")),
+            NES("entries") in propertyNames,
             "expected entries to be excluded from properties, but properties were: $propertyNames",
         )
     }
@@ -528,8 +528,8 @@ class IrModuleExtractorTest {
             "package kettle.sample\nannotation class Marker\nclass Kept",
         )
         val classNames = file.classes.map { it.simpleName }
-        assertFalse(classNames.contains(NES("Marker")), "expected Marker to be skipped, got: $classNames")
-        assertTrue(classNames.contains(NES("Kept")), "expected Kept to still be extracted, got: $classNames")
+        assertFalse(NES("Marker") in classNames, "expected Marker to be skipped, got: $classNames")
+        assertTrue(NES("Kept") in classNames, "expected Kept to still be extracted, got: $classNames")
     }
 
     // --- Sealed hierarchies ---

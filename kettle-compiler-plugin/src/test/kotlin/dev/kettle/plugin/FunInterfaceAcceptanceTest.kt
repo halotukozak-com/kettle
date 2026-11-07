@@ -112,8 +112,7 @@ class FunInterfaceAcceptanceTest {
             import kettle.sample.Applier
 
             object MemberFunIface:
-              def run: Int =
-                val a = new Applier()
+              def run: Int =     val a = new Applier()
                 a.apply(5, x => x + 100)
             """.trimIndent(),
         )
@@ -133,8 +132,7 @@ class FunInterfaceAcceptanceTest {
             import kettle.sample.{IntTransformer, applyTransformer}
 
             object ExplicitFunIface:
-              def run: Int =
-                val t = new IntTransformer:
+              def run: Int =     val t = new IntTransformer:
                   def transform(x: Int): Int = x - 1
                 applyTransformer(5, t)
             """.trimIndent(),

@@ -12,6 +12,7 @@ import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
+import dev.kettle.util.NES
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -25,7 +26,6 @@ import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import dev.kettle.util.NES
 
 /**
  * Real-pipeline proof for SUSPEND-05: a same-named suspend/non-suspend pair, compiled through the real
@@ -182,46 +182,47 @@ class SuspendOverloadRuntimeRoundTripTest {
         }
 
         /** Every `.class` file under [classesDir], keyed by internal name. */
-        fun compiledClasses(classesDir: Path): Map<String, SuspendOverloadClassShape> = Files.walk(classesDir).use { paths ->
-            paths
-                .filter { it.toString().endsWith(".class") }
-                .toList()
-                .associate { classFile ->
-                    var internalName = ""
-                    var superName: String? = null
-                    var interfaces: List<String> = []
-                    val methods = mutableMapOf<String, Int>()
-                    ClassReader(Files.readAllBytes(classFile)).accept(
-                        object : ClassVisitor(Opcodes.ASM9) {
-                            override fun visit(
-                                version: Int,
-                                access: Int,
-                                name: String,
-                                signature: String?,
-                                superNm: String?,
-                                ifaces: Array<out String>?,
-                            ) {
-                                internalName = name
-                                superName = superNm
-                                interfaces = ifaces?.toList().orEmpty()
-                            }
+        fun compiledClasses(classesDir: Path): Map<String, SuspendOverloadClassShape> =
+            Files.walk(classesDir).use { paths ->
+                paths
+                    .filter { it.toString().endsWith(".class") }
+                    .toList()
+                    .associate { classFile ->
+                        var internalName = ""
+                        var superName: String? = null
+                        var interfaces: List<String> = []
+                        val methods = mutableMapOf<String, Int>()
+                        ClassReader(Files.readAllBytes(classFile)).accept(
+                            object : ClassVisitor(Opcodes.ASM9) {
+                                override fun visit(
+                                    version: Int,
+                                    access: Int,
+                                    name: String,
+                                    signature: String?,
+                                    superNm: String?,
+                                    ifaces: Array<out String>?,
+                                ) {
+                                    internalName = name
+                                    superName = superNm
+                                    interfaces = ifaces?.toList().orEmpty()
+                                }
 
-                            override fun visitMethod(
-                                access: Int,
-                                name: String,
-                                descriptor: String,
-                                signature: String?,
-                                exceptions: Array<out String>?,
-                            ): MethodVisitor? {
-                                methods["$name $descriptor"] = access
-                                return null
-                            }
-                        },
-                        ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-                    )
-                    internalName to SuspendOverloadClassShape(superName, interfaces, methods)
-                }
-        }
+                                override fun visitMethod(
+                                    access: Int,
+                                    name: String,
+                                    descriptor: String,
+                                    signature: String?,
+                                    exceptions: Array<out String>?,
+                                ): MethodVisitor? {
+                                    methods["$name $descriptor"] = access
+                                    return null
+                                }
+                            },
+                            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+                        )
+                        internalName to SuspendOverloadClassShape(superName, interfaces, methods)
+                    }
+            }
 
         private val OPCODE_NAMES = mapOf(
             Opcodes.INVOKEVIRTUAL to "INVOKEVIRTUAL",
@@ -275,8 +276,8 @@ class SuspendOverloadRuntimeRoundTripTest {
          * appends the module-suffix `$` itself.
          */
         fun facadeModuleFqn(out: KettleEmittedOutput): String {
-            val facadeTastyFile = out.files.singleOrNull { it.endsWith("\$package.tasty") }
-                ?: error("expected exactly one \$package.tasty facade; files were: ${out.files}")
+            val facadeTastyFile = out.files.singleOrNull { it.endsWith($$"$package.tasty") }
+                ?: error($$"expected exactly one $package.tasty facade; files were: $${out.files}")
             return facadeTastyFile.removeSuffix(".tasty").replace('/', '.')
         }
 
@@ -311,7 +312,7 @@ class SuspendOverloadRuntimeRoundTripTest {
         fun classFunctionsNamed(
             module: KModule,
             className: String,
-            name: String
+            name: String,
         ): List<KFunctionDecl> {
             val cls: KClassDecl = module.files.flatMap { it.classes }.single { it.simpleName == NES(className) }
             return cls.functions.filter { it.name == NES(name) }
@@ -407,13 +408,13 @@ class SuspendOverloadRuntimeRoundTripTest {
             println("signedNamesOf(facade, \"$name\") = $signed")
             assertEquals(2, signed.size, "expected two signed names for '$name'; got: $signed")
             assertEquals(2, signed.toSet().size, "expected two DISTINCT signed names for '$name'; got: $signed")
-            val suspendOne = signed.singleOrNull { it.contains("kotlin.coroutines.Continuation") }
+            val suspendOne = signed.singleOrNull { "kotlin.coroutines.Continuation" in it }
             assertTrue(
                 suspendOne != null,
                 "expected exactly one '$name' signed name to carry kotlin.coroutines.Continuation; got: $signed",
             )
             assertTrue(
-                suspendOne!!.contains("java.lang.Object"),
+                "java.lang.Object" in suspendOne!!,
                 "expected the suspend '$name' signed name to end in java.lang.Object; got: $suspendOne",
             )
         }
@@ -424,13 +425,13 @@ class SuspendOverloadRuntimeRoundTripTest {
             println("signedNamesOf(Svc, \"$name\") = $signed")
             assertEquals(2, signed.size, "expected two signed names for Svc.'$name'; got: $signed")
             assertEquals(2, signed.toSet().size, "expected two DISTINCT signed names for Svc.'$name'; got: $signed")
-            val suspendOne = signed.singleOrNull { it.contains("kotlin.coroutines.Continuation") }
+            val suspendOne = signed.singleOrNull { "kotlin.coroutines.Continuation" in it }
             assertTrue(
                 suspendOne != null,
                 "expected exactly one Svc.'$name' signed name to carry kotlin.coroutines.Continuation; got: $signed",
             )
             assertTrue(
-                suspendOne!!.contains("java.lang.Object"),
+                "java.lang.Object" in suspendOne!!,
                 "expected the suspend Svc.'$name' signed name to end in java.lang.Object; got: $suspendOne",
             )
         }
@@ -440,13 +441,13 @@ class SuspendOverloadRuntimeRoundTripTest {
         println("signedNamesOf(Api, \"ping\") = $pingSigned")
         assertEquals(2, pingSigned.size, "expected two signed names for Api.ping; got: $pingSigned")
         assertEquals(2, pingSigned.toSet().size, "expected two DISTINCT signed names for Api.ping; got: $pingSigned")
-        val pingSuspend = pingSigned.singleOrNull { it.contains("kotlin.coroutines.Continuation") }
+        val pingSuspend = pingSigned.singleOrNull { "kotlin.coroutines.Continuation" in it }
         assertTrue(
             pingSuspend != null,
             "expected exactly one Api.ping signed name to carry kotlin.coroutines.Continuation; got: $pingSigned",
         )
         assertTrue(
-            pingSuspend!!.contains("java.lang.Object"),
+            "java.lang.Object" in pingSuspend!!,
             "expected the suspend Api.ping signed name to end in java.lang.Object; got: $pingSuspend",
         )
     }
@@ -487,11 +488,11 @@ class SuspendOverloadRuntimeRoundTripTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp, EDGE_FIXTURE_SOURCE)
-        val edgeWarnings = out.kettleWarnings.filter { it.contains("edge") }
+        val edgeWarnings = out.kettleWarnings.filter { "edge" in it }
         val edgeSkips = out.attribution.runtimeBacking.skipped
-            .filter { it.contains("edge") }
+            .filter { "edge" in it }
         val edgeVerified = out.attribution.runtimeBacking.verified
-            .filter { it.contains("edge") }
+            .filter { "edge" in it }
         println("edge kettleWarnings (all): ${out.kettleWarnings}")
         println("edge warnings naming 'edge': $edgeWarnings")
         println("edge runtimeBacking.skipped naming 'edge': $edgeSkips")
@@ -530,8 +531,7 @@ class SuspendOverloadRuntimeRoundTripTest {
               def resumeWith(result: Any): Unit = ()
 
             object EdgePair:
-              def run: String =
-                val plain = edge(DiscardContinuation)
+              def run: String =     val plain = edge(DiscardContinuation)
                 val f = Future.fromSuspend(edge())
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
         """.trimIndent()
@@ -580,8 +580,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object Load:
-              def run: String =
-                val plain = load(7)
+              def run: String =     val plain = load(7)
                 val f = Future.fromSuspend(load(7, "x"))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -606,8 +605,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             import java.util.{List as JList}
 
             object Tally:
-              def run: String =
-                val plain = tally(JList.of("a", "b", "c"))
+              def run: String =     val plain = tally(JList.of("a", "b", "c"))
                 val f = Future.fromSuspend(tally(JList.of(1, 2, 3)))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -631,8 +629,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object Fetch:
-              def run: String =
-                val plain = fetch(5)
+              def run: String =     val plain = fetch(5)
                 val gate = new Gate()
                 val f = Future.fromSuspend(fetch(5, gate))
                 val completedOnReturn = f.isCompleted
@@ -659,8 +656,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object SvcGet:
-              def run: String =
-                val s = new Svc(40)
+              def run: String =     val s = new Svc(40)
                 val plain = s.get()
                 val f = Future.fromSuspend(s.get(2))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
@@ -685,8 +681,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object SvcDescribe:
-              def run: String =
-                val s = new Svc(40)
+              def run: String =     val s = new Svc(40)
                 val plain = s.describe()
                 val gate = new Gate()
                 val f = Future.fromSuspend(s.describe(gate))
@@ -714,8 +709,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object ApiPing:
-              def run: String =
-                val api: Api = new ApiImpl()
+              def run: String =     val api: Api = new ApiImpl()
                 val plain = api.ping()
                 val f = Future.fromSuspend(api.ping(3))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
@@ -740,8 +734,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object Load:
-              def run: String =
-                val plain = load(7)
+              def run: String =     val plain = load(7)
                 val f = Future.fromSuspend(load(7, "x"))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
         """.trimIndent()
@@ -771,8 +764,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object SvcGet:
-              def run: String =
-                val s = new Svc(40)
+              def run: String =     val s = new Svc(40)
                 val plain = s.get()
                 val f = Future.fromSuspend(s.get(2))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"

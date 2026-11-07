@@ -108,7 +108,7 @@ class SuspendExtensionRuntimeRoundTripTest {
 
         fun fixture(
             tmp: Path,
-            @Language("kotlin") source: String = FIXTURE_SOURCE
+            @Language("kotlin") source: String = FIXTURE_SOURCE,
         ): KettleEmittedOutput = KettleEmittedClasspath.from(
             tmp,
             "SuspendExtension.kt" to source.trimIndent(),
@@ -134,7 +134,7 @@ class SuspendExtensionRuntimeRoundTripTest {
         fun run(
             tmp: Path,
             name: String,
-            @Language("Scala") source: String
+            @Language("Scala") source: String,
         ): Any? {
             val out = fixture(tmp)
             assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
@@ -217,16 +217,16 @@ class SuspendExtensionRuntimeRoundTripTest {
         assertTrue(kotlincHost != null, "expected kotlinc's own host class; classes were: ${members.keys}")
         expectedDescriptors.forEach { entry ->
             assertTrue(
-                kotlincHost!!.contains(entry),
+                entry in kotlincHost!!,
                 "expected kotlinc host to contain '$entry'; measured: $kotlincHost",
             )
         }
 
-        val kettleFacade = members["kettle/sample/SuspendExtension\$package\$"]
+        val kettleFacade = members[$$"kettle/sample/SuspendExtension$package$"]
         assertTrue(kettleFacade != null, "expected the Kettle facade module class; classes were: ${members.keys}")
         expectedDescriptors.forEach { entry ->
             assertTrue(
-                kettleFacade!!.contains(entry),
+                entry in kettleFacade!!,
                 "expected the Kettle facade to contain '$entry'; measured: $kettleFacade",
             )
         }
@@ -240,7 +240,7 @@ class SuspendExtensionRuntimeRoundTripTest {
             tmp,
             "DoubledSuspend",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.doubledSuspend
             import dev.kettle.runtime.fromSuspend
@@ -249,10 +249,9 @@ class SuspendExtensionRuntimeRoundTripTest {
             import scala.concurrent.duration.Duration
 
             object DoubledSuspend:
-              def run: String =
-                val f = Future.fromSuspend(21.doubledSuspend())
+              def run: String =     val f = Future.fromSuspend(21.doubledSuspend())
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, Duration.Inf)}"
+                s"$completedOnReturn:${Await.result(f, Duration.Inf)}"
             """.trimIndent(),
         )
         assertEquals("true:42", result)
@@ -266,7 +265,7 @@ class SuspendExtensionRuntimeRoundTripTest {
             tmp,
             "GreetSuspend",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.greetSuspend
             import dev.kettle.runtime.fromSuspend
@@ -275,10 +274,9 @@ class SuspendExtensionRuntimeRoundTripTest {
             import scala.concurrent.duration.Duration
 
             object GreetSuspend:
-              def run: String =
-                val f = Future.fromSuspend("bob".greetSuspend("hello"))
+              def run: String =     val f = Future.fromSuspend("bob".greetSuspend("hello"))
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, Duration.Inf)}"
+                s"$completedOnReturn:${Await.result(f, Duration.Inf)}"
             """.trimIndent(),
         )
         assertEquals("true:hello, bob", result)
@@ -292,7 +290,7 @@ class SuspendExtensionRuntimeRoundTripTest {
             tmp,
             "ShoutSuspend",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.{Logger, shoutSuspend}
             import dev.kettle.runtime.fromSuspend
@@ -301,11 +299,10 @@ class SuspendExtensionRuntimeRoundTripTest {
             import scala.concurrent.duration.Duration
 
             object ShoutSuspend:
-              def run: String =
-                given Logger = new Logger { def log(msg: String): Unit = () }
+              def run: String =     given Logger = new Logger { def log(msg: String): Unit = () }
                 val f = Future.fromSuspend("bob".shoutSuspend())
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, Duration.Inf)}"
+                s"$completedOnReturn:${Await.result(f, Duration.Inf)}"
             """.trimIndent(),
         )
         assertEquals("true:BOB!", result)
@@ -319,7 +316,7 @@ class SuspendExtensionRuntimeRoundTripTest {
             tmp,
             "DoubledLater",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.{Gate, doubledLater}
             import dev.kettle.runtime.fromSuspend
@@ -328,12 +325,11 @@ class SuspendExtensionRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object DoubledLater:
-              def run: String =
-                val gate = new Gate()
+              def run: String =     val gate = new Gate()
                 val f = Future.fromSuspend(21.doubledLater(gate))
                 val completedOnReturn = f.isCompleted
                 gate.open()
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("false:42", result)
@@ -347,7 +343,7 @@ class SuspendExtensionRuntimeRoundTripTest {
             tmp,
             "EchoLater",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.{Gate, echoLater}
             import dev.kettle.runtime.fromSuspend
@@ -356,12 +352,11 @@ class SuspendExtensionRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object EchoLater:
-              def run: String =
-                val gate = new Gate()
+              def run: String =     val gate = new Gate()
                 val f = Future.fromSuspend("hi".echoLater(gate, "!"))
                 val completedOnReturn = f.isCompleted
                 gate.open()
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("false:hi!@kettle-resumer", result)
@@ -382,8 +377,8 @@ class SuspendExtensionRuntimeRoundTripTest {
     ) {
         val out = fixture(tmp, VALUE_CLASS_RECEIVER_FIXTURE_SOURCE)
 
-        val plusOneWarning = out.kettleWarnings.singleOrNull { it.contains("plusOne:") }
-        val plusOneSuspendWarning = out.kettleWarnings.singleOrNull { it.contains("plusOneSuspend:") }
+        val plusOneWarning = out.kettleWarnings.singleOrNull { "plusOne:" in it }
+        val plusOneSuspendWarning = out.kettleWarnings.singleOrNull { "plusOneSuspend:" in it }
         assertTrue(
             plusOneWarning == null,
             "expected the non-suspend twin plusOne to ship, not be refused; got: ${out.kettleWarnings}",
@@ -393,7 +388,7 @@ class SuspendExtensionRuntimeRoundTripTest {
             "expected the suspend twin plusOneSuspend to stay refused; got: ${out.kettleWarnings}",
         )
         assertTrue(
-            plusOneSuspendWarning!!.contains("SUSPEND-02"),
+            "SUSPEND-02" in plusOneSuspendWarning!!,
             "expected plusOneSuspend refused via the pre-existing suspend+value-class compounding guard, " +
                 "not a value-class-receiver-specific one; got: '$plusOneSuspendWarning'",
         )
@@ -404,7 +399,7 @@ class SuspendExtensionRuntimeRoundTripTest {
                 "plusOneSuspend is refused before emission ever runs; skips were: ${out.attribution.runtimeBacking.skipped}",
         )
 
-        val facadeMembers = compiledMembers(out.classesDir)["kettle/sample/SuspendExtension\$package\$"]
+        val facadeMembers = compiledMembers(out.classesDir)[$$"kettle/sample/SuspendExtension$package$"]
         assertTrue(
             facadeMembers != null && facadeMembers.any { it.startsWith("plusOne ") },
             "expected plusOne present in the derived facade; got: $facadeMembers",

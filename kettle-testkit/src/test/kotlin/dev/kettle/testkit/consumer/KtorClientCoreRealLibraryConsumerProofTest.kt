@@ -42,7 +42,7 @@ class KtorClientCoreRealLibraryConsumerProofTest {
     private val files: List<Path> = (
         System.getProperty("kettle.ktorClientCoreJvm.files")
             ?: error("kettle.ktorClientCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val libJar: Path = files.singleOrNull { it.fileName.toString().startsWith("ktor-client-core-jvm") }
         ?: error("expected exactly one ktor-client-core-jvm-*.jar in the resolved file list: $files")
@@ -71,7 +71,9 @@ class KtorClientCoreRealLibraryConsumerProofTest {
                 d.frontEndDiagnostics.forEach { appendLine("  $it") }
                 appendLine("[KtorClientCoreRealLibraryConsumerProofTest] skipped (${d.skipped.size}):")
                 d.skipped.forEach { appendLine("  $it") }
-                appendLine("[KtorClientCoreRealLibraryConsumerProofTest] mapperUnsupported (${d.mapperUnsupported.size}):")
+                appendLine(
+                    "[KtorClientCoreRealLibraryConsumerProofTest] mapperUnsupported (${d.mapperUnsupported.size}):",
+                )
                 d.mapperUnsupported.forEach { appendLine("  ${it.render()}") }
                 appendLine("[KtorClientCoreRealLibraryConsumerProofTest] derived .tasty entries: $tastyKeys")
             },
@@ -87,18 +89,18 @@ class KtorClientCoreRealLibraryConsumerProofTest {
         val d = derive(tmp)
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
-        [
-            "io/ktor/client/engine/ProxyConfigJvm\$package.tasty",
+        for (key in [
+            $$"io/ktor/client/engine/ProxyConfigJvm$package.tasty",
             "io/ktor/client/engine/ProxyBuilder.tasty",
             "io/ktor/client/network/sockets/ConnectTimeoutException.tasty",
-            "io/ktor/client/network/sockets/TimeoutExceptions\$package.tasty",
-        ].forEach { key ->
+            $$"io/ktor/client/network/sockets/TimeoutExceptions$package.tasty",
+        ]) {
             assertTrue(key in tastyKeys, "expected $key among the derived .tasty entries; actual: $tastyKeys")
         }
         // The two dotted units each have exactly one public top-level member (measured via javap): record
         // whether they derived a facade of their own, either way.
-        val platformStaticConfigKey = "io/ktor/client/io/PlatformStaticConfig_jvm\$package.tasty"
-        val dispatcherSwitchingKey = "io/ktor/client/statement/DispatcherSwitching_jvm\$package.tasty"
+        val platformStaticConfigKey = $$"io/ktor/client/io/PlatformStaticConfig_jvm$package.tasty"
+        val dispatcherSwitchingKey = $$"io/ktor/client/statement/DispatcherSwitching_jvm$package.tasty"
         println("KMP-06-KTOR-PLATFORMSTATICCONFIG-TASTY-PRESENT: ${platformStaticConfigKey in tastyKeys}")
         println("KMP-06-KTOR-DISPATCHERSWITCHING-TASTY-PRESENT: ${dispatcherSwitchingKey in tastyKeys}")
 

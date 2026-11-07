@@ -133,8 +133,7 @@ class NullableTypeAcceptanceTest {
             import kettle.sample.findEven
 
             object NullableReturnConsumer:
-              def run: String =
-                val odd = findEven(3)
+              def run: String =     val odd = findEven(3)
                 val even = findEven(4)
                 (if odd == null then "null" else odd.toString) + "," + (if even == null then "null" else even.toString)
             """.trimIndent(),
@@ -155,8 +154,7 @@ class NullableTypeAcceptanceTest {
             import kettle.sample.findEven
 
             object BoxedReturnConsumer:
-              def run: String =
-                val v: Any = findEven(4)
+              def run: String =     val v: Any = findEven(4)
                 v.getClass.getName
             """.trimIndent(),
         )

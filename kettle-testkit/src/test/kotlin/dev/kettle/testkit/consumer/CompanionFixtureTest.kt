@@ -39,15 +39,14 @@ class CompanionFixtureTest {
         outJar = tmp.resolve("companion-fixture-derived.jar"),
     )
 
-    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar =
-        deriveWithEvidence(
-            baseName = baseName,
-            record = CompanionEvidence::record,
-            header = {
-                appendLine("fixture jar: $companionFixtureJar")
-                appendLine()
-            },
-        ) { derive(tmp) }
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar = deriveWithEvidence(
+        baseName = baseName,
+        record = CompanionEvidence::record,
+        header = {
+            appendLine("fixture jar: $companionFixtureJar")
+            appendLine()
+        },
+    ) { derive(tmp) }
 
     private fun classBytesFromFixtureJar(entry: String): ByteArray = ZipFile(companionFixtureJar.toFile()).use { zip ->
         val e = zip.getEntry(entry) ?: error("no $entry entry in $companionFixtureJar")

@@ -10,13 +10,13 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import dev.kettle.util.NES
 
 /**
  * Proves TYPE-04 and TYPE-05 through a real Scala 3 compiler over hand-built [Scala3SourceUnit] values:

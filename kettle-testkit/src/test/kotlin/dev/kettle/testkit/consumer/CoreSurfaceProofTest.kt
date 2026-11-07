@@ -32,12 +32,13 @@ class CoreSurfaceProofTest {
             extracted.diagnostics.isEmpty(),
             "expected zero front-end diagnostics on the clean core fixture, got: ${extracted.diagnostics}",
         )
-        val (_, report) = DerivedJarAssembler.assembleReporting(
-            plainJar = coreFixtureJar,
-            module = extracted.module,
-            workRoot = tmp,
-            outJar = tmp.resolve("core-derived-test1.jar"),
-        )
+        val report = DerivedJarAssembler
+            .assembleReporting(
+                plainJar = coreFixtureJar,
+                module = extracted.module,
+                workRoot = tmp,
+                outJar = tmp.resolve("core-derived-test1.jar"),
+            ).report
         assertTrue(
             report.runtimeBacking.skipped.isEmpty(),
             "expected zero runtime-backing skips, got: ${report.runtimeBacking.skipped}",
@@ -56,12 +57,13 @@ class CoreSurfaceProofTest {
     ) {
         val extracted = MetadataModuleExtractor.extractFrom(coreFixtureJar, [kotlinStdlibJar])
         check(extracted.diagnostics.isEmpty()) { "front-end diagnostics: ${extracted.diagnostics}" }
-        val (_, report) = DerivedJarAssembler.assembleReporting(
-            plainJar = coreFixtureJar,
-            module = extracted.module,
-            workRoot = tmp,
-            outJar = tmp.resolve("core-derived-test9.jar"),
-        )
+        val report = DerivedJarAssembler
+            .assembleReporting(
+                plainJar = coreFixtureJar,
+                module = extracted.module,
+                workRoot = tmp,
+                outJar = tmp.resolve("core-derived-test9.jar"),
+            ).report
 
         println("[CPARITY-01] TastyAttributionPass.Report for the whole core fixture:")
         println("  patched=${report.patched.map { it.fileName }}")
@@ -76,7 +78,7 @@ class CoreSurfaceProofTest {
         )
 
         val patchedNames = report.patched.map { it.fileName.toString() }.toSet()
-        [
+        for (name in [
             "Point.class",
             "Greeter.class",
             "EnglishGreeter.class",
@@ -84,7 +86,7 @@ class CoreSurfaceProofTest {
             "Sink.class",
             "Registry.class",
             "Widget.class",
-        ].forEach { name ->
+        ]) {
             assertTrue(patchedNames.contains(name), "expected $name to be patched, patched was: $patchedNames")
         }
 
@@ -94,12 +96,12 @@ class CoreSurfaceProofTest {
         val backedNames = report.runtimeBacking.backed.map { it.fileName.toString() }
         assertTrue(
             backedNames.contains($$"Utils$package$.class"),
-            "expected the single merged Utils\$package module class to be backed against the shared " +
+            $$"expected the single merged Utils$package module class to be backed against the shared " +
                 "kettle/core/Utils host, runtimeBacking.backed was: $backedNames",
         )
         assertTrue(
             backedNames.none { it == $$"UtilsA$package$.class" || it == $$"UtilsB$package$.class" },
-            "expected NO per-part \$package module classes after MULTIFILE-01's merge, backed was: $backedNames",
+            $$"expected NO per-part $package module classes after MULTIFILE-01's merge, backed was: $$backedNames",
         )
     }
 }

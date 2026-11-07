@@ -22,9 +22,9 @@ class AsmFactTest {
 
     @Test
     fun `nestingOf reports the companion's outer class, simple name and static-ness, top level is null`() {
-        val companion = MetadataReader.classNodeOf(coreEntry("kettle/core/Widget\$Companion.class"))
+        val companion = MetadataReader.classNodeOf(coreEntry($$"kettle/core/Widget$Companion.class"))
         val nesting = AsmClassFacts.nestingOf(companion)
-        assertTrue(nesting != null, "expected Widget\$Companion to report a Nesting")
+        assertTrue(nesting != null, $$"expected Widget$Companion to report a Nesting")
         assertEquals("kettle/core/Widget", nesting!!.outerInternalName)
         assertEquals("Companion", nesting.innerSimpleName)
         assertTrue(nesting.isStatic)

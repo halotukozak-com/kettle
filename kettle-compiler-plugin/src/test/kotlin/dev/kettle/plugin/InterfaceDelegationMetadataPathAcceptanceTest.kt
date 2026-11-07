@@ -59,8 +59,7 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
             import kettle.deleg.*
 
             object UserIface:
-              def run: String =
-                val g = new LoudGreeter(new PoliteGreeter())
+              def run: String =     val g = new LoudGreeter(new PoliteGreeter())
                 g.uses = 4
                 g.greet("K") + "|" + g.salutation + "|" + g.uses
             """
@@ -80,8 +79,7 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
             import kettle.deleg.*
 
             object MapDeleg:
-              def run: String =
-                val r = new Registry(java.util.Map.of("a", 1, "b", 2))
+              def run: String =     val r = new Registry(java.util.Map.of("a", 1, "b", 2))
                 "" + r.get("b") + "|" + r.containsKey("a") + "|" + r.containsKey("z") + "|" + r.size + "|" + r.isEmpty() + "|" + r.keys.size
             """
 
@@ -177,7 +175,7 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
     private fun runShape(
         tmp: Path,
         objectName: String,
-        source: String
+        source: String,
     ): Any? {
         val d = derive(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
@@ -198,7 +196,7 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
 
     @Test
     fun `a delegated user-interface var setter links and runs`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         assertEquals("Hello, K|Hello|4", runShape(tmp, "UserIface", USER_IFACE_CONSUMER))
     }
@@ -226,7 +224,7 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
 
     @Test
     fun `List of Int delegation returns kotlinc's boxed get on a real JVM`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         assertEquals("6|3|true|2", runShape(tmp, "IntListDeleg", INT_LIST_CONSUMER))
     }
@@ -236,14 +234,14 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
     // to (java.lang.CharSequence.charAt) is a kotlinc-internal remapping detail this test does not depend on.
     @Test
     fun `CharSequence delegation exposes length, get and subSequence`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         assertEquals("5|e|el", runShape(tmp, "CharSeqDeleg", CHAR_SEQ_CONSUMER))
     }
 
     @Test
     fun `Function1 delegation invokes through kotlinc's boxed descriptor`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         assertEquals("42", runShape(tmp, "FnDeleg", FN_CONSUMER))
     }
@@ -257,7 +255,7 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
 
     @Test
     fun `control -- a function-only generic user interface delegation already works`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         assertEquals("4", runShape(tmp, "ScorerDeleg", SCORER_CONSUMER))
     }
@@ -273,7 +271,7 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
      */
     @Test
     fun `a delegated primitive-bound generic var getter and setter -- generality probe`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         // The real NoSuchMethodError is raised inside ScalaOracle.invokeObjectMethod's own reflective
         // Method.invoke call, which wraps it in a java.lang.reflect.InvocationTargetException -- measured
@@ -291,7 +289,7 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
 
     @Test
     fun `no delegated member is dropped as MemberKind DELEGATION`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
         assertTrue(
@@ -302,7 +300,7 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
 
     @Test
     fun `List delegation adds no spurious ListIterator unresolved-classifier diagnostic`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
         assertTrue(

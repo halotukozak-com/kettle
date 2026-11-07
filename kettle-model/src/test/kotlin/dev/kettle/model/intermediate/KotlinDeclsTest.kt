@@ -4,9 +4,9 @@ import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class KotlinDeclsTest {
     @Test
@@ -26,14 +26,14 @@ class KotlinDeclsTest {
 
     @Test
     fun `type-parameter ref with non-empty package is rejected`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             KTypeRef(NES("kotlin"), NES("T"), isTypeParameterRef = true)
         }
     }
 
     @Test
     fun `non-parameter ref with empty package is rejected`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             KTypeRef(null, NES("T"))
         }
     }
@@ -142,7 +142,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `INTERFACE rejects a declared superClass`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             KClassDecl(
                 packageName = NES("com.x"),
                 simpleName = NES("Foo"),
@@ -201,7 +201,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `KTypeParam requires a non-blank name`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             KTypeParam(NES(" "))
         }
     }
@@ -226,7 +226,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `data class with zero primary-constructor params is rejected`() {
-        val exception = assertThrows(IllegalArgumentException::class.java) {
+        val exception = assertThrows<IllegalArgumentException> {
             KClassDecl(
                 packageName = NES("com.x"),
                 simpleName = NES("Empty"),
@@ -253,7 +253,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `KEnumEntry requires a non-blank name`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             KEnumEntry(NES(""))
         }
     }
@@ -262,8 +262,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `plain KClassDecl with no Phase 4 arguments has all-default Phase 4 fields`() {
-        val decl =
-            KClassDecl(packageName = NES("com.x"), simpleName = NES("Foo"), shape = KPlainClass())
+        val decl = KClassDecl(packageName = NES("com.x"), simpleName = NES("Foo"), shape = KPlainClass())
         assertFalse(decl.isData)
         assertTrue(decl.primaryConstructorParams.isEmpty())
         assertTrue(decl.enumEntries.isEmpty())
@@ -273,8 +272,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `a KClassDecl with isSealed false and no sealedSubclasses constructs exactly as before`() {
-        val decl =
-            KClassDecl(packageName = NES("com.x"), simpleName = NES("Foo"), shape = KPlainClass())
+        val decl = KClassDecl(packageName = NES("com.x"), simpleName = NES("Foo"), shape = KPlainClass())
         assertFalse(decl.isSealed)
         assertTrue(decl.sealedSubclasses.isEmpty())
     }
@@ -317,7 +315,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `sealedSubclasses without isSealed is rejected -- children without sealedness is a contradiction`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             KPlainClass(
                 isSealed = false,
                 sealedSubclasses = [
@@ -338,7 +336,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `KSealedSubclass rejects a type-parameter ref -- a subclass is always a named type`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             KSealedSubclass(KTypeRef.typeParameter(NES("T")))
         }
     }
@@ -366,7 +364,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `an extensionReceiver whose name collides with a value parameter is rejected`() {
-        val exception = assertThrows(IllegalArgumentException::class.java) {
+        val exception = assertThrows<IllegalArgumentException> {
             KFunctionDecl(
                 name = NES("double"),
                 returnType = KTypeRef.INT,
@@ -414,7 +412,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `a context parameter whose name collides with a value parameter is rejected`() {
-        val exception = assertThrows(IllegalArgumentException::class.java) {
+        val exception = assertThrows<IllegalArgumentException> {
             KFunctionDecl(
                 name = NES("greet"),
                 returnType = KTypeRef.STRING,
@@ -433,7 +431,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `a context parameter whose name collides with the extension receiver is rejected`() {
-        val exception = assertThrows(IllegalArgumentException::class.java) {
+        val exception = assertThrows<IllegalArgumentException> {
             KFunctionDecl(
                 name = NES("greet"),
                 returnType = KTypeRef.STRING,
@@ -455,7 +453,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `two context parameters sharing the same name are rejected`() {
-        val exception = assertThrows(IllegalArgumentException::class.java) {
+        val exception = assertThrows<IllegalArgumentException> {
             KFunctionDecl(
                 name = NES("greet"),
                 returnType = KTypeRef.STRING,
@@ -491,8 +489,7 @@ class KotlinDeclsTest {
 
     @Test
     fun `KClassDecl defaults primaryConstructorVisibility to PUBLIC`() {
-        val decl =
-            KClassDecl(packageName = NES("com.x"), simpleName = NES("Foo"), shape = KPlainClass())
+        val decl = KClassDecl(packageName = NES("com.x"), simpleName = NES("Foo"), shape = KPlainClass())
         assertEquals(KVisibility.PUBLIC, decl.primaryConstructorVisibility)
     }
 

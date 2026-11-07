@@ -8,8 +8,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
@@ -133,13 +133,14 @@ class DefaultArgumentGroundTruthTest {
          * STATIC `greet$default(String,String,int,Object)String` -- (all original value-parameter types in
          * order), then `int` (the mask), then `java.lang.Object` (the marker).
          */
-        const val GREET_DEFAULT_MEMBER: String = "greet\$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;"
+        const val GREET_DEFAULT_MEMBER: String =
+            $$"greet$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;"
 
         /** MEASURED: `resize$default` on `Box` -- the RECEIVER (`Box`) is an explicit LEADING parameter, `INVOKESTATIC`-callable. */
-        const val RESIZE_DEFAULT_MEMBER: String = "resize\$default (Lkettle/sample/Box;IIILjava/lang/Object;)I"
+        const val RESIZE_DEFAULT_MEMBER: String = $$"resize$default (Lkettle/sample/Box;IIILjava/lang/Object;)I"
 
         /** MEASURED: `threeDefaults$default`, for the two/three-dropped-trailing-parameter acceptance cases. */
-        const val THREE_DEFAULTS_DEFAULT_MEMBER: String = "threeDefaults\$default (IIIILjava/lang/Object;)I"
+        const val THREE_DEFAULTS_DEFAULT_MEMBER: String = $$"threeDefaults$default (IIIILjava/lang/Object;)I"
 
         /** MEASURED: every `$default` method kotlinc generates is `ACC_STATIC`, even for an instance method. */
         const val DEFAULT_METHOD_IS_ALWAYS_STATIC: Boolean = true
@@ -157,11 +158,11 @@ class DefaultArgumentGroundTruthTest {
         assertTrue(members.containsKey(FACADE_CLASS_NAME), "measured: $members")
         val facadeStatics = members.getValue(FACADE_CLASS_NAME).staticMethods
         assertTrue(
-            facadeStatics.contains(GREET_DEFAULT_MEMBER),
+            GREET_DEFAULT_MEMBER in facadeStatics,
             "expected '$GREET_DEFAULT_MEMBER' on $FACADE_CLASS_NAME; measured statics: $facadeStatics",
         )
         assertTrue(
-            facadeStatics.contains(THREE_DEFAULTS_DEFAULT_MEMBER),
+            THREE_DEFAULTS_DEFAULT_MEMBER in facadeStatics,
             "expected '$THREE_DEFAULTS_DEFAULT_MEMBER' on $FACADE_CLASS_NAME; measured statics: $facadeStatics",
         )
         assertTrue(DEFAULT_METHOD_IS_ALWAYS_STATIC)
@@ -176,7 +177,7 @@ class DefaultArgumentGroundTruthTest {
         assertTrue(members.containsKey(BOX_CLASS_NAME), "measured: $members")
         val boxStatics = members.getValue(BOX_CLASS_NAME).staticMethods
         assertTrue(
-            boxStatics.contains(RESIZE_DEFAULT_MEMBER),
+            RESIZE_DEFAULT_MEMBER in boxStatics,
             "expected '$RESIZE_DEFAULT_MEMBER' on $BOX_CLASS_NAME (Box as leading receiver param, INVOKESTATIC-callable " +
                 "even though resize() itself is an instance method); measured statics: $boxStatics",
         )
@@ -185,9 +186,9 @@ class DefaultArgumentGroundTruthTest {
                 .getValue(BOX_CLASS_NAME)
                 .methods
                 .filter {
-                    !boxStatics.contains(it)
-                }.any { it.startsWith("resize\$default ") },
-            "resize\$default must be STATIC, not an instance method; measured: $members",
+                    it !in boxStatics
+                }.any { it.startsWith($$"resize$default ") },
+            $$"resize$default must be STATIC, not an instance method; measured: $$members",
         )
     }
 
@@ -196,12 +197,12 @@ class DefaultArgumentGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val [out, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
-        assertTrue(members.getValue(FACADE_CLASS_NAME).staticMethods.contains(GREET_DEFAULT_MEMBER))
+        assertTrue(GREET_DEFAULT_MEMBER in members.getValue(FACADE_CLASS_NAME).staticMethods)
 
         urlClassLoaderOf(listOf(out), javaClass.classLoader).use { loader ->
             val topsKt = loader.loadClass("kettle.sample.TopsKt")
             val default = topsKt.getMethod(
-                "greet\$default",
+                $$"greet$default",
                 String::class.java,
                 String::class.java,
                 Int::class.java,
@@ -224,7 +225,7 @@ class DefaultArgumentGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val [out, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
-        assertTrue(members.getValue(BOX_CLASS_NAME).staticMethods.contains(RESIZE_DEFAULT_MEMBER))
+        assertTrue(RESIZE_DEFAULT_MEMBER in members.getValue(BOX_CLASS_NAME).staticMethods)
 
         urlClassLoaderOf(listOf(out), javaClass.classLoader).use { loader ->
             val boxClass = loader.loadClass("kettle.sample.Box")
@@ -232,7 +233,7 @@ class DefaultArgumentGroundTruthTest {
             val box = ctor.newInstance(1, 2)
 
             val default = boxClass.getMethod(
-                "resize\$default",
+                $$"resize$default",
                 boxClass,
                 Int::class.java,
                 Int::class.java,
@@ -250,12 +251,12 @@ class DefaultArgumentGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val [out, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
-        assertTrue(members.getValue(FACADE_CLASS_NAME).staticMethods.contains(THREE_DEFAULTS_DEFAULT_MEMBER))
+        assertTrue(THREE_DEFAULTS_DEFAULT_MEMBER in members.getValue(FACADE_CLASS_NAME).staticMethods)
 
         urlClassLoaderOf(listOf(out), javaClass.classLoader).use { loader ->
             val topsKt = loader.loadClass("kettle.sample.TopsKt")
             val default = topsKt.getMethod(
-                "threeDefaults\$default",
+                $$"threeDefaults$default",
                 Int::class.java,
                 Int::class.java,
                 Int::class.java,

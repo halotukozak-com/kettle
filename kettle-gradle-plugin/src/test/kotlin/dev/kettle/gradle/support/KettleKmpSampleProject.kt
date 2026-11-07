@@ -17,7 +17,7 @@ object KettleKmpSampleProject {
     enum class NonJvmTarget(
         val dsl: String,
         val sourceSet: String,
-        val platformName: String
+        val platformName: String,
     ) {
         JS("js { nodejs() }", "jsMain", "js"),
         LINUX_X64("linuxX64()", "linuxX64Main", "linuxX64"),
@@ -138,7 +138,7 @@ object KettleKmpSampleProject {
     private fun writeSettings(
         projectDir: Path,
         testRepo: String,
-        rootProjectName: String
+        rootProjectName: String,
     ) {
         val repoUri = Path.of(testRepo).toUri().toString()
         write(

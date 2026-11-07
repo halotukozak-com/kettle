@@ -41,16 +41,16 @@ class TargetNameSpikeTest {
         }
         """.trimIndent()
 
-    private fun stage1Source(): String = """
+    private fun stage1Source(): String = $$"""
         package kettle.spike
 
         import scala.annotation.targetName
 
         object Lib {
-          @targetName("pick${'$'}vararg${'$'}String")
+          @targetName("pick$vararg$String")
           def pick(xs: String*): Int = xs.length
 
-          @targetName("pick${'$'}vararg${'$'}Integer")
+          @targetName("pick$vararg$Integer")
           def pick(xs: Integer*): Int = xs.length * 10
         }
         """.trimIndent()
@@ -97,18 +97,18 @@ class TargetNameSpikeTest {
         // Arm 1 -- real JVM names: distinct @targetName values, -Werror.
         val stage1Dir = tmp.resolve("stage1")
         val arm1 = compileStage1(stage1Dir)
-        val libFacadeFile = stage1Dir.resolve("kettle/spike/Lib\$.class")
+        val libFacadeFile = stage1Dir.resolve($$"kettle/spike/Lib$.class")
         val arm1Facts = ifOrNull(arm1.success && Files.exists(libFacadeFile)) { ClassFileFacts.read(libFacadeFile) }
         report.appendLine("=== ARM 1: real JVM names (stage1) ===")
         report.appendLine(stage1Source())
         report.appendLine("compile.success = ${arm1.success}, errorCount = ${arm1.errorCount}")
         report.appendLine(arm1.output)
-        report.appendLine("Lib\$.class exists: ${Files.exists(libFacadeFile)}")
+        report.appendLine($$"Lib$.class exists: $${Files.exists(libFacadeFile)}")
         report.appendLine("measured member list: ${arm1Facts?.methodSignatures}")
         report.appendLine()
         if (verdict.startsWith("@targetName WORKS")) {
-            val stringMember = arm1Facts?.methods?.firstOrNull { it.name == "pick\$vararg\$String" }
-            val integerMember = arm1Facts?.methods?.firstOrNull { it.name == "pick\$vararg\$Integer" }
+            val stringMember = arm1Facts?.methods?.firstOrNull { it.name == $$"pick$vararg$String" }
+            val integerMember = arm1Facts?.methods?.firstOrNull { it.name == $$"pick$vararg$Integer" }
             val barePick = arm1Facts?.methods?.firstOrNull { it.name == "pick" }
             verdict = when {
                 !arm1.success || arm1.errorCount != 0 -> {
@@ -116,15 +116,15 @@ class TargetNameSpikeTest {
                 }
 
                 arm1Facts == null -> {
-                    "Arm 1: Lib\$.class not found at $libFacadeFile"
+                    $$"Arm 1: Lib$.class not found at $$libFacadeFile"
                 }
 
                 stringMember == null || stringMember.descriptor != "(Lscala/collection/immutable/Seq;)I" -> {
-                    "Arm 1: pick\$vararg\$String missing or wrong descriptor -- measured: $stringMember, full list: ${arm1Facts.methodSignatures}"
+                    $$"Arm 1: pick$vararg$String missing or wrong descriptor -- measured: $$stringMember, full list: $${arm1Facts.methodSignatures}"
                 }
 
                 integerMember == null || integerMember.descriptor != "(Lscala/collection/immutable/Seq;)I" -> {
-                    "Arm 1: pick\$vararg\$Integer missing or wrong descriptor -- measured: $integerMember, full list: ${arm1Facts.methodSignatures}"
+                    $$"Arm 1: pick$vararg$Integer missing or wrong descriptor -- measured: $$integerMember, full list: $${arm1Facts.methodSignatures}"
                 }
 
                 barePick != null -> {
@@ -158,12 +158,12 @@ class TargetNameSpikeTest {
                     "Arm 2 failed to compile with -Werror: ${arm2.output}"
                 }
 
-                arm2Refs.none { it.name == "pick\$vararg\$String" } -> {
-                    "Arm 2: consumer does not reference pick\$vararg\$String -- refs were: $arm2Refs"
+                arm2Refs.none { it.name == $$"pick$vararg$String" } -> {
+                    $$"Arm 2: consumer does not reference pick$vararg$String -- refs were: $$arm2Refs"
                 }
 
-                arm2Refs.none { it.name == "pick\$vararg\$Integer" } -> {
-                    "Arm 2: consumer does not reference pick\$vararg\$Integer -- refs were: $arm2Refs"
+                arm2Refs.none { it.name == $$"pick$vararg$Integer" } -> {
+                    $$"Arm 2: consumer does not reference pick$vararg$Integer -- refs were: $$arm2Refs"
                 }
 
                 arm2Refs.any { it.name == "pick" } -> {
@@ -217,29 +217,29 @@ class TargetNameSpikeTest {
 
         assertTrue(arm1.success, "expected Arm 1 (@targetName) to compile with -Werror:\n${arm1.output}")
         assertEquals(0, arm1.errorCount)
-        requireNotNull(arm1Facts) { "Lib\$.class not found at $libFacadeFile" }
+        requireNotNull(arm1Facts) { $$"Lib$.class not found at $$libFacadeFile" }
         assertTrue(
-            arm1Facts.hasMethod("pick\$vararg\$String", "(Lscala/collection/immutable/Seq;)I"),
+            arm1Facts.hasMethod($$"pick$vararg$String", "(Lscala/collection/immutable/Seq;)I"),
             "measured members: ${arm1Facts.methodSignatures}",
         )
         assertTrue(
-            arm1Facts.hasMethod("pick\$vararg\$Integer", "(Lscala/collection/immutable/Seq;)I"),
+            arm1Facts.hasMethod($$"pick$vararg$Integer", "(Lscala/collection/immutable/Seq;)I"),
             "measured members: ${arm1Facts.methodSignatures}",
         )
         assertTrue(
             arm1Facts.methods.none { it.name == "pick" },
-            "no bare 'pick' member may exist on Lib\$: ${arm1Facts.methodSignatures}",
+            $$"no bare 'pick' member may exist on Lib$: $${arm1Facts.methodSignatures}",
         )
 
         assertTrue(arm2.success, "expected Arm 2 (separate compilation) to compile with -Werror:\n${arm2.output}")
         assertEquals(0, arm2.errorCount)
         assertTrue(
-            arm2Refs.any { it.name == "pick\$vararg\$String" },
-            "expected the consumer to reference pick\$vararg\$String: $arm2Refs",
+            arm2Refs.any { it.name == $$"pick$vararg$String" },
+            $$"expected the consumer to reference pick$vararg$String: $$arm2Refs",
         )
         assertTrue(
-            arm2Refs.any { it.name == "pick\$vararg\$Integer" },
-            "expected the consumer to reference pick\$vararg\$Integer: $arm2Refs",
+            arm2Refs.any { it.name == $$"pick$vararg$Integer" },
+            $$"expected the consumer to reference pick$vararg$Integer: $$arm2Refs",
         )
         assertTrue(
             arm2Refs.none { it.name == "pick" },
@@ -256,7 +256,7 @@ class TargetNameSpikeTest {
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the TASTY shape of a targetName annotation on a DEFDEF is captured verbatim`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val stage1Dir = tmp.resolve("stage1")
         val arm1 = compileStage1(stage1Dir)
@@ -273,7 +273,7 @@ class TargetNameSpikeTest {
         val hasAnnotation = printed.contains("ANNOTATION")
         val hasTargetName = printed.contains("targetName")
         val hasStringConst = printed.contains("STRINGconst")
-        val hasPickString = printed.contains("pick\$vararg\$String")
+        val hasPickString = printed.contains($$"pick$vararg$String")
 
         val addressBackReferences = ["SHAREDtype", "TYPEREFsymbol", "TERMREFdirect"]
             .filter { printed.contains(it) }
@@ -305,7 +305,7 @@ class TargetNameSpikeTest {
         assertTrue(hasStringConst, "expected printed TASTY to contain STRINGconst:\n$printed")
         assertTrue(
             hasPickString,
-            "expected printed TASTY to contain pick\$vararg\$String as a string constant:\n$printed",
+            $$"expected printed TASTY to contain pick$vararg$String as a string constant:\n$$printed",
         )
     }
 }

@@ -31,7 +31,6 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
-import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.assumeNotNull
 import dev.kettle.util.catchToNull
@@ -40,8 +39,6 @@ import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.plus
 import dev.kettle.util.replaceFirstChar
-import dev.kettle.util.runCatchingNotNullOrAbort
-import dev.kettle.util.runCatchingOrAbort
 import dev.kettle.util.substringAfterLast
 
 /**
@@ -114,7 +111,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                 facade = facade,
                 // One entry per synthesized reduced-arity `copy` overload among the
                 // synthesized case-class members -- patched directly onto the real root class.
-                copyOverloads = classDef.methods.mapNotNull { m -> m.synthesis.asInstanceOf<Scala3CopyOverload>() }
+                copyOverloads = classDef.methods.mapNotNull { m -> m.synthesis as? Scala3CopyOverload }
                     .map { CopyOverload(it.suppliedIndices) },
             )
         }
@@ -581,7 +578,7 @@ private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec>
                         // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
                         // class never carries a Scala3DefDef whose synthesis is Scala3CopyOverload, so no
                         // entry is produced here.
-                        copyOverloads = cls.methods.mapNotNull { m -> m.synthesis.asInstanceOf<Scala3CopyOverload>() }
+                        copyOverloads = cls.methods.mapNotNull { m -> m.synthesis as? Scala3CopyOverload }
                             .map { CopyOverload(it.suppliedIndices) },
                     ),
                 ]
@@ -687,7 +684,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         // this map the forwarder's descriptor cannot match the real host method and gets skipped
         // (measured). Multi-bound self-referencing erasedGlb divergence stays refused separately by
         // KotlinToScala3Mapper's FBOUNDED_METHOD_TYPE_PARAMETER guard.
-        val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
+        val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
         Forwarder(
             name = NES(varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name.toString()),
             descriptor = descriptors.facade,
@@ -715,7 +712,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         assumeNotNull(def.suspendClause)
         val host = def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
         assumeNotNull(host)
-        val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
+        val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
         // A suspend forwarder's own direct-position kotlin.Result PARAMETER needs the identical
         // unbox-before-call step DirectBoxBridge builds for an ordinary function -- kotlinc
         // erases a direct Result position to bare Object identically whether the function
@@ -757,9 +754,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         assume(value.jvmGetterName != null || value.jvmFieldName == null)
         val host = value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
         assumeNotNull(host)
-        val descriptor = runCatchingOrAbort {
-            JvmDescriptors.methodDescriptor([], value.type)
-        }
+        val descriptor = catchToNull { JvmDescriptors.methodDescriptor([], value.type) }.nn()
 
         Forwarder(
             name = value.name,
@@ -785,9 +780,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
     val setterForwarders = objectDef.values.mapNullable { value ->
         assume(value.isMutable)
         val host = (value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
-        val descriptor = runCatchingOrAbort {
-            JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT)
-        }
+        val descriptor = catchToNull { JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT) }.nn()
         Forwarder(
             // The facade's own exposed name must be the REAL JVM-legal, NameTransformer-encoded
             // name (`mutable_$eq`), not the bare TASTY-visible `mutable_=` -- real scalac's own
@@ -813,7 +806,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         assume(value.jvmGetterName == null)
         assumeNotNull(value.jvmFieldName)
         val host = (value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
-        val descriptor = runCatchingOrAbort { JvmDescriptors.methodDescriptor([], value.type) }
+        val descriptor = catchToNull { JvmDescriptors.methodDescriptor([], value.type) }.nn()
         FieldForwarder(
             name = value.name,
             descriptor = descriptor,
@@ -910,10 +903,10 @@ companion fun RuntimeBackingSpec.facadeForwarders(
     // already verifies-against-real-bytes and emits this exact INVOKESTATIC-with-full-descriptor
     // shape.
     val extensionOperatorAliasForwarders = objectDef.methods.mapNullable { def ->
-        val realName = def.synthesis.asInstanceOf<Scala3OperatorAlias>().nn().realMethodName
+        val realName = (def.synthesis as? Scala3OperatorAlias).nn().realMethodName
         assumeNotNull(def.receiverParam)
         val host = (def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
-        val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
+        val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
         Forwarder(
             name = scalaJvmOperatorName(def.name),
             descriptor = descriptors.facade,
@@ -996,7 +989,7 @@ private fun buildDefaultForwarder(
     companionOuterInternalName: NonEmptyString? = null,
     companionFieldName: NonEmptyString? = null,
 ): DefaultForwarder? = nullable {
-    val forward = def.synthesis.asInstanceOf<Scala3DefaultForward>().nn()
+    val forward = (def.synthesis as? Scala3DefaultForward).nn()
     // kotlinc erases a bounded type parameter to its bound, so the real `$default` host's
     // slots carry the bound, not Object -- an unbounded one still erases to Object.
     val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
@@ -1078,7 +1071,7 @@ private fun buildOperatorAlias(
     companionOuterInternalName: NonEmptyString? = null,
     companionFieldName: NonEmptyString? = null,
 ): OperatorAlias? = nullable {
-    val realName = def.synthesis.asInstanceOf<Scala3OperatorAlias>()?.realMethodName.nn()
+    val realName = (def.synthesis as? Scala3OperatorAlias)?.realMethodName.nn()
     return catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
         OperatorAlias(
@@ -1218,7 +1211,7 @@ private fun buildDirectBoxBridge(
  * descriptor is not computable, mirroring every other builder in this file's never-throw contract.
  */
 private fun classMemberSuspendForwarder(def: Scala3DefDef, host: NonEmptyString): Forwarder? = nullable {
-    val descriptors = runCatchingNotNullOrAbort { VarargOverloadDisambiguation.descriptorsOf(def) }
+    val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
     Forwarder(
         name = def.name,
         descriptor = descriptors.facade,
@@ -1241,7 +1234,7 @@ private fun classMemberSuspendForwarder(def: Scala3DefDef, host: NonEmptyString)
  * contract: a computation failure drops just this one forwarder.
  */
 private fun buildCtorDefaultForwarder(def: Scala3DefDef, classDef: Scala3ClassDef): CtorDefaultForwarder? = nullable {
-    val forward = def.synthesis.asInstanceOf<Scala3DefaultForward>().nn()
+    val forward = (def.synthesis as? Scala3DefaultForward).nn()
     catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, Scala3TypeRef.UNIT)
         val fullParamDescriptors = classDef.ctorParams.joinToString(

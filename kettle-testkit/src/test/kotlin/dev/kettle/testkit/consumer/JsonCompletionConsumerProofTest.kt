@@ -34,7 +34,7 @@ class JsonCompletionConsumerProofTest {
                 "kettle.http4kFormatJackson.files is not set -- the test task must inject the resolved " +
                     "http4k-format-jackson file list",
             )
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private fun single(prefix: String): Path = files.singleOrNull { it.fileName.toString().startsWith(prefix) }
         ?: error("expected exactly one $prefix*.jar in the resolved file list: $files")
@@ -52,10 +52,10 @@ class JsonCompletionConsumerProofTest {
 
     /** Derives all four real http4k jars fresh under [tmp]. */
     private fun deriveAll(tmp: Path): Map<String, DerivedJarAssembler.DerivedJar> =
-        http4kJars.mapValues { (name, jar) ->
+        http4kJars.mapValues { [name, jar] ->
             DerivedJarAssembler.assemble(
                 plainJar = jar,
-                classpath = files - jar,
+                classpath = files.minusElement(jar),
                 workRoot = tmp.resolve("work-$name"),
                 outJar = tmp.resolve("$name-derived.jar"),
             )
@@ -69,7 +69,7 @@ class JsonCompletionConsumerProofTest {
     private fun probe(
         tmp: Path,
         name: String,
-        src: String
+        src: String,
     ): Pair<ScalaCompileResult, Result<Any?>?> {
         val derived = deriveAll(tmp)
         val consumerClasspath = derived.values.map { it.jar } + siblingJars
@@ -150,7 +150,7 @@ class JsonCompletionConsumerProofTest {
               }
             }
         """.trimIndent()
-        val (result, outcome) = probe(tmp, "ControlProbe", src)
+        val [result, outcome] = probe(tmp, "ControlProbe", src)
         assertTrue(result.success, "expected the Jackson-free control probe to compile -Werror\n\n${result.output}")
         assertEquals(
             "control:POST|ContentType(value=application/json, directives=[(charset, utf-8)])",
@@ -176,7 +176,7 @@ class JsonCompletionConsumerProofTest {
               }
             }
         """.trimIndent()
-        val (result, outcome) = probe(tmp, "WsJsonProbe", src)
+        val [result, outcome] = probe(tmp, "WsJsonProbe", src)
         assertTrue(result.success, "expected json(WsMessage.Companion) to compile -Werror\n\n${result.output}")
         assertEquals("ws={\"a\":1}", outcome?.getOrNull(), "WsJsonProbe outcome: $outcome")
         assertFalse(
@@ -204,7 +204,7 @@ class JsonCompletionConsumerProofTest {
               }
             }
         """.trimIndent()
-        val (result, outcome) = probe(tmp, "BodyJsonProbe", src)
+        val [result, outcome] = probe(tmp, "BodyJsonProbe", src)
         assertTrue(result.success, "expected json(Body.Companion, ...) to compile -Werror\n\n${result.output}")
         assertEquals("body={\"a\":1}", outcome?.getOrNull(), "BodyJsonProbe outcome: $outcome")
         assertTrue(src.contains("Body.Companion"), "anti-vacuity: must reference Body.Companion")
@@ -226,7 +226,7 @@ class JsonCompletionConsumerProofTest {
               }
             }
         """.trimIndent()
-        val (result, outcome) = probe(tmp, "CompanionValueProbe", src)
+        val [result, outcome] = probe(tmp, "CompanionValueProbe", src)
         assertTrue(result.success, "expected bare .Companion value access to compile -Werror\n\n${result.output}")
         assertEquals("ws=true|body=true", outcome?.getOrNull(), "CompanionValueProbe outcome: $outcome")
         assertTrue(

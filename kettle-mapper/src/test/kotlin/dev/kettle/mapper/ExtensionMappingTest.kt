@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 private val PKG = NES("kettle.sample")
 private val BOX_REF = KTypeRef(PKG, NES("Box"))
@@ -29,12 +30,11 @@ private val MONEY_REF = KTypeRef(PKG, NES("Money"))
 class ExtensionMappingTest {
     @Test
     fun `a top-level extension function maps into the package facade with its receiver as clause 1`() {
-        val fn =
-            KFunctionDecl(
-                NES("double"),
-                KTypeRef.INT,
-                extensionReceiver = KValueParam(NES("self"), BOX_REF),
-            )
+        val fn = KFunctionDecl(
+            NES("double"),
+            KTypeRef.INT,
+            extensionReceiver = KValueParam(NES("self"), BOX_REF),
+        )
         val file = KFileDecl(PKG, NES("Ext.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
@@ -76,14 +76,12 @@ class ExtensionMappingTest {
 
     @Test
     fun `an object-member extension function maps with the same receiver shape`() {
-        val fn =
-            KFunctionDecl(
-                NES("double"),
-                KTypeRef.INT,
-                extensionReceiver = KValueParam(NES("self"), BOX_REF),
-            )
-        val helpers =
-            KClassDecl(packageName = PKG, simpleName = NES("Helpers"), shape = KObject(), functions = [fn])
+        val fn = KFunctionDecl(
+            NES("double"),
+            KTypeRef.INT,
+            extensionReceiver = KValueParam(NES("self"), BOX_REF),
+        )
+        val helpers = KClassDecl(packageName = PKG, simpleName = NES("Helpers"), shape = KObject(), functions = [fn])
         val file = KFileDecl(PKG, NES("Ext.kt"), classes = [helpers])
         val result = KModule([file]).mapped()
 
@@ -103,19 +101,17 @@ class ExtensionMappingTest {
 
     @Test
     fun `a class-member extension function maps with the same receiver shape and no marker for the enclosing class`() {
-        val fn =
-            KFunctionDecl(
-                NES("double"),
-                KTypeRef.INT,
-                extensionReceiver = KValueParam(NES("self"), BOX_REF),
-            )
-        val holder =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Holder"),
-                shape = KPlainClass(),
-                functions = [fn],
-            )
+        val fn = KFunctionDecl(
+            NES("double"),
+            KTypeRef.INT,
+            extensionReceiver = KValueParam(NES("self"), BOX_REF),
+        )
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            functions = [fn],
+        )
         val file = KFileDecl(PKG, NES("Ext.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
@@ -131,12 +127,11 @@ class ExtensionMappingTest {
 
     @Test
     fun `two extension functions with the same name and different receiver types map to two independent DefDefs with distinct receiver types`() {
-        val describeOnBox =
-            KFunctionDecl(
-                NES("describe"),
-                KTypeRef.STRING,
-                extensionReceiver = KValueParam(NES("self"), BOX_REF),
-            )
+        val describeOnBox = KFunctionDecl(
+            NES("describe"),
+            KTypeRef.STRING,
+            extensionReceiver = KValueParam(NES("self"), BOX_REF),
+        )
         val describeOnMoney = KFunctionDecl(
             NES("describe"),
             KTypeRef.STRING,
@@ -164,19 +159,18 @@ class ExtensionMappingTest {
         // are both representable -- use a nested reference with a non-identifier path segment instead,
         // which stays genuinely unrepresentable.
         val nestedReceiverType = KTypeRef(PKG, NES("Outer.9Inner"))
-        val fn =
-            KFunctionDecl(
-                NES("double"),
-                KTypeRef.INT,
-                extensionReceiver = KValueParam(NES("self"), nestedReceiverType),
-            )
+        val fn = KFunctionDecl(
+            NES("double"),
+            KTypeRef.INT,
+            extensionReceiver = KValueParam(NES("self"), nestedReceiverType),
+        )
         val file = KFileDecl(PKG, NES("Ext.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
         assertTrue(result.units.isEmpty())
         assertEquals(1, result.diagnostics.size)
-        assertTrue(result.diagnostics.single().contains("nested-class reference"))
-        assertTrue(result.diagnostics.single().contains("double"))
+        assertTrue("nested-class reference" in result.diagnostics.single())
+        assertTrue("double" in result.diagnostics.single())
     }
 
     /**
@@ -191,17 +185,16 @@ class ExtensionMappingTest {
     @Test
     fun `an extension function whose receiver name collides with its own parameter is refused at construction, never reaching the mapper in a bad state`() {
         assertDoesNotThrow<MappedModule> {
-            val fn =
-                KFunctionDecl(
-                    NES("double"),
-                    KTypeRef.INT,
-                    extensionReceiver = KValueParam(NES("self"), BOX_REF),
-                )
+            val fn = KFunctionDecl(
+                NES("double"),
+                KTypeRef.INT,
+                extensionReceiver = KValueParam(NES("self"), BOX_REF),
+            )
             val file = KFileDecl(PKG, NES("Ext.kt"), topLevelFunctions = [fn])
             KModule([file]).mapped()
         }
 
-        val thrown = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) {
+        val thrown = assertThrows<IllegalArgumentException> {
             KFunctionDecl(
                 NES("double"),
                 KTypeRef.INT,
@@ -209,7 +202,7 @@ class ExtensionMappingTest {
                 valueParameters = [KValueParam(NES("self"), KTypeRef.INT)],
             )
         }
-        assertTrue(thrown.message!!.contains("collides"), "message: ${thrown.message}")
+        assertTrue("collides" in thrown.message!!, "message: ${thrown.message}")
     }
 
     @Test

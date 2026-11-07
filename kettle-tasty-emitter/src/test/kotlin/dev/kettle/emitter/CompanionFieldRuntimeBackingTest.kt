@@ -2,6 +2,17 @@
 
 package dev.kettle.emitter
 
+import dev.kettle.emitter.asm.APIVersion
+import dev.kettle.emitter.asm.AccessFlag
+import dev.kettle.emitter.asm.ClassFileVersion
+import dev.kettle.emitter.asm.ClassReader
+import dev.kettle.emitter.asm.ClassVisitor
+import dev.kettle.emitter.asm.ClassWriter
+import dev.kettle.emitter.asm.MethodVisitor
+import dev.kettle.emitter.asm.Opcode
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
+import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
@@ -14,17 +25,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
-import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
-import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
-import dev.kettle.emitter.asm.APIVersion
-import dev.kettle.emitter.asm.AccessFlag
-import dev.kettle.emitter.asm.ClassFileVersion
-import dev.kettle.emitter.asm.ClassReader
-import dev.kettle.emitter.asm.ClassVisitor
-import dev.kettle.emitter.asm.ClassWriter
-import dev.kettle.emitter.asm.MethodVisitor
-import dev.kettle.emitter.asm.Opcode
 
 
 /**
@@ -67,7 +67,12 @@ class CompanionFieldRuntimeBackingTest {
     private class Recorder : MethodVisitor(APIVersion.ASM9) {
         val insns = mutableListOf<String>()
 
-        override fun visitFieldInsn(opcode: Opcode, owner: NonEmptyString, name: NonEmptyString, descriptor: NonEmptyString) {
+        override fun visitFieldInsn(
+            opcode: Opcode,
+            owner: NonEmptyString,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+        ) {
             insns += "${opcodeName(opcode)} $owner.$name $descriptor"
         }
 
@@ -94,7 +99,13 @@ class CompanionFieldRuntimeBackingTest {
         var found = false
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
-                override fun visitMethod(access: AccessFlag, mName: NonEmptyString, mDescriptor: NonEmptyString, signature: String?, exceptions: List<NonEmptyString>): MethodVisitor? {
+                override fun visitMethod(
+                    access: AccessFlag,
+                    mName: NonEmptyString,
+                    mDescriptor: NonEmptyString,
+                    signature: String?,
+                    exceptions: List<NonEmptyString>,
+                ): MethodVisitor? {
                     if (mName.toString() == name && mDescriptor.toString() == descriptor) found = true
                     return null
                 }

@@ -94,6 +94,5 @@ object MultiReleaseJarSupport {
 
     /** Mirrors [TastyAttributionPass]'s own `alreadyAttributed` check: a fresh `TASTY` UTF8 constant
      *  anywhere in the byte stream is a sufficient, cheap signal that the class is already attributed. */
-    private fun ByteArray.hasTastyAttribute(): Boolean =
-        String(this, Charsets.ISO_8859_1).contains(TASTY_ATTRIBUTE_NAME)
+    private fun ByteArray.hasTastyAttribute(): Boolean = TASTY_ATTRIBUTE_NAME in String(this, Charsets.ISO_8859_1)
 }

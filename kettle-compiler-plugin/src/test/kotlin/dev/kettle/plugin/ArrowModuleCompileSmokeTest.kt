@@ -43,7 +43,7 @@ class ArrowModuleCompileSmokeTest {
         val knownLabels = UnsupportedConstruct.entries.map { it.label }
         for (warning in out.kettleWarnings) {
             assertTrue(
-                warning.contains("[at "),
+                "[at " in warning,
                 "expected every warning to carry a real source location (\"[at <file>:<line>]\"); " +
                     "warning was: $warning",
             )
@@ -51,7 +51,7 @@ class ArrowModuleCompileSmokeTest {
                 Regex("; tracked as [^\\]]+]$").containsMatchIn(warning),
                 "expected every warning to end with '; tracked as <requirement>]'; warning was: $warning",
             )
-            val matchedLabel = knownLabels.any { warning.contains("[$it; tracked as") }
+            val matchedLabel = knownLabels.any { "[$it; tracked as" in warning }
             assertTrue(
                 matchedLabel,
                 "expected the warning's construct label to be one of $knownLabels; warning was: $warning " +
@@ -103,7 +103,7 @@ class ArrowModuleCompileSmokeTest {
             "expected SOME arrow/core/raise/*.tasty (plain, function-type-free raise declarations, e.g. the " +
                 "bare Raise interface, are representable); files: ${out.files}",
         )
-        val raiseWarnings = out.kettleWarnings.filter { it.contains(".raise.") || it.contains("/raise/") }
+        val raiseWarnings = out.kettleWarnings.filter { ".raise." in it || "/raise/" in it }
         assertTrue(
             raiseWarnings.isNotEmpty(),
             "expected at least one located, categorised warning naming an arrow.core.raise declaration " +

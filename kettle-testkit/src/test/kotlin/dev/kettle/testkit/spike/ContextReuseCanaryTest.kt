@@ -48,7 +48,7 @@ class ContextReuseCanaryTest {
 
     @Test
     fun `both context strategies compile real Scala 3 and report real diagnostics`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         ContextReuseOracle(ContextStrategy.ISOLATED).use { isolated ->
             val outDir = tmp.resolve("smoke-isolated")
@@ -96,7 +96,7 @@ class ContextReuseCanaryTest {
 
     @Test
     fun `canary 1 - a later unrelated compile must not resolve a symbol from an earlier compile`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         ContextReuseOracle(ContextStrategy.ISOLATED).use { control ->
             assertNoCrossCompileLeak(
@@ -167,7 +167,7 @@ class ContextReuseCanaryTest {
 
     @Test
     fun `canary 2 - a stale source symbol must not shadow the artifact on extraClasspath`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         // The artifact under test is built by its own always-isolated oracle, so the arm being measured can
         // never contaminate the thing it is measured against.
@@ -238,7 +238,7 @@ class ContextReuseCanaryTest {
     @Test
     @EnabledIfSystemProperty(named = "kettle.spike.contextReuse.bench", matches = "true")
     fun `wall clock - per-compile ContextBase versus shared ContextBase`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val reportPath = Path.of(
             System.getProperty(BENCH_OUT_PROPERTY)
@@ -311,7 +311,7 @@ class ContextReuseCanaryTest {
     private fun benchCompile(
         target: ContextReuseOracle,
         tmp: Path,
-        pkg: String
+        pkg: String,
     ): Long {
         val started = System.nanoTime()
         val result = target.compile(mapOf("Bench.scala" to benchSource(pkg)), tmp.resolve(pkg))

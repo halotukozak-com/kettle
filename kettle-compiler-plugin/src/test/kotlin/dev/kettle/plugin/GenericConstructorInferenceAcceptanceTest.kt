@@ -101,8 +101,7 @@ class GenericConstructorInferenceAcceptanceTest {
             import kettle.sample.{Box, Circle}
 
             object ExplicitTypeArg:
-              def run: Double =
-                val b: Box[Circle] = new Box[Circle](new Circle(1.0))
+              def run: Double =     val b: Box[Circle] = new Box[Circle](new Circle(1.0))
                 b.value.radius
             """.trimIndent(),
         )
@@ -128,8 +127,7 @@ class GenericConstructorInferenceAcceptanceTest {
             import kettle.sample.{Box, Circle}
 
             object InferredWithNew:
-              def run: Double =
-                val b = new Box(new Circle(1.0))
+              def run: Double =     val b = new Box(new Circle(1.0))
                 b.value.radius
             """.trimIndent(),
         )
@@ -155,8 +153,7 @@ class GenericConstructorInferenceAcceptanceTest {
             import kettle.sample.{Box, Circle}
 
             object BareConstruction:
-              def run: Double =
-                val b = kettle.sample.Box(new Circle(1.0))
+              def run: Double =     val b = kettle.sample.Box(new Circle(1.0))
                 b.value.radius
             """.trimIndent(),
         )
@@ -187,8 +184,7 @@ class GenericConstructorInferenceAcceptanceTest {
             import kettle.sample.{Pair, Tag, Circle}
 
             object PairInference:
-              def run: String =
-                val p = kettle.sample.Pair(new Tag("k"), new Circle(2.0))
+              def run: String =     val p = kettle.sample.Pair(new Tag("k"), new Circle(2.0))
                 p.a.name + ":" + p.b.radius
             """.trimIndent(),
         )

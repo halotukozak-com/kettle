@@ -104,7 +104,7 @@ class MultiFileClassGroundTruthTest {
             ?: error(
                 "kettle.kotlinxDatetimeJvm.files is not set -- see tasks.test in kettle-testkit/build.gradle.kts",
             )
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val datetimeJar: Path =
         datetimeFiles.singleOrNull { it.fileName.toString().startsWith("kotlinx-datetime-jvm") }
@@ -134,10 +134,10 @@ class MultiFileClassGroundTruthTest {
         sb.appendLine("total .class entries=${entries.size}")
         sb.appendLine()
         sb.appendLine("## RAW PER-CLASS @Metadata")
-        for (f in facts) {
-            val decodedName = f.decoded?.let { it::class.simpleName } ?: "null"
+        for ((internalName, k, xi, xs, sourceFile, decoded) in facts) {
+            val decodedName = decoded?.let { it::class.simpleName } ?: "null"
             sb.appendLine(
-                "${f.internalName} | k=${f.k ?: "-"} | xi=${f.xi ?: "-"} | xs=${f.xs ?: "-"} | SourceFile=${f.sourceFile} | decoded=$decodedName",
+                "$internalName | k=${k ?: "-"} | xi=${xi ?: "-"} | xs=${xs ?: "-"} | SourceFile=$sourceFile | decoded=$decodedName",
             )
         }
 
@@ -146,25 +146,25 @@ class MultiFileClassGroundTruthTest {
 
         sb.appendLine()
         sb.appendLine("## k=4 FACADES")
-        for (f in facades) {
-            val d = f.decoded as KotlinClassMetadata.MultiFileClassFacade
-            sb.appendLine("${f.internalName} | parts=${d.partClassNames} | partCount=${d.partClassNames.size}")
+        for ((val internalName, val decoded) in facades) {
+            val d = decoded as KotlinClassMetadata.MultiFileClassFacade
+            sb.appendLine("$internalName | parts=${d.partClassNames} | partCount=${d.partClassNames.size}")
         }
 
         sb.appendLine()
         sb.appendLine("## k=5 PARTS")
-        for (p in parts) {
-            val d = p.decoded as KotlinClassMetadata.MultiFileClassPart
-            sb.appendLine("${p.internalName} | xs=${d.facadeClassName} | SourceFile=${p.sourceFile}")
+        for ((val internalName, val sourceFile, val decoded) in parts) {
+            val d = decoded as KotlinClassMetadata.MultiFileClassPart
+            sb.appendLine("$internalName | xs=${d.facadeClassName} | SourceFile=$sourceFile")
         }
 
         val partsByFacade = parts.groupBy { (it.decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName }
 
         sb.appendLine()
         sb.appendLine("## FACADE -> PARTS (grouped by xs)")
-        for ((facadeName, groupParts) in partsByFacade) {
+        for ([facadeName, groupParts] in partsByFacade) {
             sb.appendLine("$facadeName:")
-            for (p in groupParts) sb.appendLine("  ${p.internalName} | SourceFile=${p.sourceFile}")
+            for ((val internalName, val sourceFile) in groupParts) sb.appendLine("  $internalName | SourceFile=$sourceFile")
         }
 
         val differing = partsByFacade.filterValues { g -> g.map { it.sourceFile }.toSet().size > 1 }
@@ -173,29 +173,29 @@ class MultiFileClassGroundTruthTest {
         if (differing.isEmpty()) {
             sb.appendLine("(none)")
         } else {
-            for ((facadeName, groupParts) in differing) {
+            for ([facadeName, groupParts] in differing) {
                 sb.appendLine("$facadeName: ${groupParts.map { "${it.internalName}(${it.sourceFile})" }}")
             }
         }
 
         sb.appendLine()
         sb.appendLine("## CLASSFILE-LEVEL ANNOTATIONS")
-        for (f in facades + parts) {
-            val descs = f.node.visibleAnnotations
+        for ((val internalName, val node) in facades + parts) {
+            val descs = node.visibleAnnotations
                 ?.map { it.desc }
                 .orEmpty()
             val hasMultifile = descs.contains("Lkotlin/jvm/JvmMultifileClass;")
             val hasJvmName = descs.contains("Lkotlin/jvm/JvmName;")
-            sb.appendLine("${f.internalName}: visibleAnnotations=$descs")
+            sb.appendLine("$internalName: visibleAnnotations=$descs")
             sb.appendLine("  kotlin/jvm/JvmMultifileClass present: ${if (hasMultifile) "yes" else "no"}")
             sb.appendLine("  kotlin/jvm/JvmName present: ${if (hasJvmName) "yes" else "no"}")
         }
 
         sb.appendLine()
         sb.appendLine("## PER-PART TOP-LEVEL MEMBERS")
-        for (p in parts) {
-            val d = p.decoded as KotlinClassMetadata.MultiFileClassPart
-            sb.appendLine("${p.internalName} (xs=${d.facadeClassName}):")
+        for ((val internalName, val decoded) in parts) {
+            val d = decoded as KotlinClassMetadata.MultiFileClassPart
+            sb.appendLine("$internalName (xs=${d.facadeClassName}):")
             sb.appendLine("  functions=${d.kmPackage.functions.map { it.name }}")
             sb.appendLine("  properties=${d.kmPackage.properties.map { it.name }}")
         }
@@ -203,7 +203,7 @@ class MultiFileClassGroundTruthTest {
         sb.appendLine()
         sb.appendLine("## COLLIDING SIMPLE NAMES")
         var anyCollision = false
-        for ((facadeName, groupParts) in partsByFacade) {
+        for ([facadeName, groupParts] in partsByFacade) {
             val allNames = groupParts.flatMap { p ->
                 val d = p.decoded as KotlinClassMetadata.MultiFileClassPart
                 (d.kmPackage.functions.map { it.name } + d.kmPackage.properties.map { it.name }).map {
@@ -216,7 +216,7 @@ class MultiFileClassGroundTruthTest {
             if (colliding.isNotEmpty()) {
                 anyCollision = true
                 sb.appendLine("$facadeName:")
-                for ((name, owners) in colliding) sb.appendLine("  $name declared by: $owners")
+                for ([name, owners] in colliding) sb.appendLine("  $name declared by: $owners")
             }
         }
         if (!anyCollision) sb.appendLine("(none)")
@@ -263,13 +263,13 @@ class MultiFileClassGroundTruthTest {
 
         val sb = StringBuilder()
         sb.appendLine("# 33-01 Method 2 -- LocalDate Shape B, measured")
-        for (f in facts) {
-            val decodedName = f.decoded?.let { it::class.simpleName } ?: "null"
-            val descs = f.node.visibleAnnotations
+        for ((val internalName, val k, val xs, val sourceFile, val decoded, val node) in facts) {
+            val decodedName = decoded?.let { it::class.simpleName } ?: "null"
+            val descs = node.visibleAnnotations
                 ?.map { it.desc }
                 .orEmpty()
             sb.appendLine(
-                "${f.internalName} | k=${f.k ?: "-"} | xs=${f.xs ?: "-"} | SourceFile=${f.sourceFile} | decoded=$decodedName | visibleAnnotations=$descs",
+                "$internalName | k=${k ?: "-"} | xs=${xs ?: "-"} | SourceFile=$sourceFile | decoded=$decodedName | visibleAnnotations=$descs",
             )
         }
         val localDateKt = facts.single { it.internalName == "kotlinx/datetime/LocalDateKt" }
@@ -378,12 +378,12 @@ class MultiFileClassGroundTruthTest {
             if (splitGroups.isEmpty()) {
                 sb.appendLine("(none)")
             } else {
-                for ((facade, files) in splitGroups) sb.appendLine("$facade -> ${files.map { it.fileName }}")
+                for ([facade, files] in splitGroups) sb.appendLine("$facade -> ${files.map { it.fileName }}")
             }
             sb.appendLine()
             sb.appendLine("## $label -- MEMBER-NAME COLLISIONS ACROSS SPLIT GROUPS")
             var any = false
-            for ((facade, files) in splitGroups) {
+            for ([facade, files] in splitGroups) {
                 val allNames = files.flatMap { f ->
                     (f.topLevelFunctions.map { it.name } + f.topLevelProperties.map { it.name.toString() }).map {
                         it to
@@ -395,7 +395,7 @@ class MultiFileClassGroundTruthTest {
                 if (colliding.isNotEmpty()) {
                     any = true
                     sb.appendLine("$facade:")
-                    for ((name, owners) in colliding) sb.appendLine("  $name declared by: $owners")
+                    for ([name, owners] in colliding) sb.appendLine("  $name declared by: $owners")
                 }
             }
             if (!any) sb.appendLine("(none)")
@@ -453,7 +453,7 @@ class MultiFileClassGroundTruthTest {
         assertTrue(
             realSplitGroups.isEmpty(),
             "expected NO split groups left in the real jar's grouping, found: " +
-                realSplitGroups.mapValues { (_, files) -> files.map { it.fileName } },
+                realSplitGroups.mapValues { [_, files] -> files.map { it.fileName } },
         )
     }
 }

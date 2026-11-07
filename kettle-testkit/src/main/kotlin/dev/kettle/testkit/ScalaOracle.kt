@@ -1,10 +1,11 @@
 package dev.kettle.testkit
 
+import dev.kettle.util.urlClassLoaderOf
+import java.io.BufferedReader
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.PrintStream
 import java.io.PrintWriter
-import dev.kettle.util.urlClassLoaderOf
 import java.net.URLClassLoader
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -124,7 +125,7 @@ object ScalaOracle {
                 val writer = PrintWriter(stream, true)
                 val ourReporter = consoleReporterClass
                     .getDeclaredConstructor(
-                        java.io.BufferedReader::class.java,
+                        BufferedReader::class.java,
                         PrintWriter::class.java,
                         PrintWriter::class.java,
                     ).newInstance(defaultReader, writer, writer)
@@ -154,7 +155,8 @@ object ScalaOracle {
         objectFqn: String,
         methodName: String,
     ): Any? {
-        val runLoader = urlClassLoaderOf((classpath + classpathEntries).distinct(), ClassLoader.getPlatformClassLoader())
+        val runLoader =
+            urlClassLoaderOf((classpath + classpathEntries).distinct(), ClassLoader.getPlatformClassLoader())
         val originalContextLoader = Thread.currentThread().contextClassLoader
         return try {
             Thread.currentThread().contextClassLoader = runLoader

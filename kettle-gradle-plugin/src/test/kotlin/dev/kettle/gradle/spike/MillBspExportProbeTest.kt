@@ -73,7 +73,8 @@ class MillBspExportProbeTest {
             if (taskResult.succeeded) "mill.bsp.BSP/install" else "none-worked"
         }
         val bspConnectionFile = projectDir.resolve(".bsp/mill-bsp.json")
-        val bspConnectionText = if (Files.isRegularFile(bspConnectionFile)) Files.readString(bspConnectionFile) else "(absent)"
+        val bspConnectionText =
+            if (Files.isRegularFile(bspConnectionFile)) Files.readString(bspConnectionFile) else "(absent)"
 
         // (c) Discovery -- a resolve scan for any BSP-shaped task, cross-checked with `show` if found.
         val resolveResult = run(["resolve", "probe._"])
@@ -160,7 +161,17 @@ class MillBspExportProbeTest {
             appendLine("BSP-MILL-TARGETS: ${session.targetUris.joinToString(",")}")
             appendLine("BSP-MILL: ${millVisibility.name}")
             appendLine("BSP-MILL-OBSERVABLE: json-rpc buildTarget/scalacOptions")
-            appendLine("BSP-MILL-TASK: $bspTaskCandidate".let { if (bspTaskCandidate == null) "BSP-MILL-TASK: none-listed" else it })
+            appendLine(
+                "BSP-MILL-TASK: $bspTaskCandidate".let {
+                    if (bspTaskCandidate ==
+                        null
+                    ) {
+                        "BSP-MILL-TASK: none-listed"
+                    } else {
+                        it
+                    }
+                },
+            )
         }
         ExternalLauncher.recordErgonomicsEvidence("57-01-bsp-export-mill.txt", evidence)
     }
@@ -204,7 +215,8 @@ private fun runMillBspSession(
             "transcript:\n${session.transcript}\n--- stderr ---\n${session.stderr}"
         label to MillBspSessionResult(targetUris, scalacResponse)
     } catch (e: Exception) {
-        val label = "command: $command\nFAILED: ${e.message}\ntranscript:\n${session.transcript}\n--- stderr ---\n${session.stderr}"
+        val label =
+            "command: $command\nFAILED: ${e.message}\ntranscript:\n${session.transcript}\n--- stderr ---\n${session.stderr}"
         label to null
     } finally {
         session.close()

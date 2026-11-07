@@ -153,7 +153,8 @@ class AbstractMemberDefaultGroundTruthTest {
 
         const val TWO_DEFAULT_HOST_JVM18: String = SVC_CLASS_NAME
         const val TWO_DEFAULT_HOST_JVM21: String = SVC_CLASS_NAME
-        const val TWO_DEFAULT_DESCRIPTOR: String = "(Lkettle/sample/Svc;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;"
+        const val TWO_DEFAULT_DESCRIPTOR: String =
+            "(Lkettle/sample/Svc;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;"
 
         // MEASURED: an abstract class's own abstract member's `$default` bridge lives directly on the
         // abstract class, on every leg (no `$DefaultImpls`-shaped fallback exists for classes).
@@ -207,7 +208,12 @@ class AbstractMemberDefaultGroundTruthTest {
     fun `jvmTarget = 21 with -Xjvm-default=disable -- informational leg, the bridge moves to Svc DefaultImpls`(
         @TempDir tmp: Path,
     ) {
-        val [classesDir, facts] = measureLeg(tmp, "jvm21-disable", jvmTarget = "21", extraArgs = ["-Xjvm-default=disable"])
+        val [classesDir, facts] = measureLeg(
+            tmp,
+            "jvm21-disable",
+            jvmTarget = "21",
+            extraArgs = ["-Xjvm-default=disable"],
+        )
         assertHostAndDescriptor(facts, BAR_DEFAULT_HOST_JVM21_DISABLE, $$"bar$default $$BAR_DEFAULT_DESCRIPTOR")
         assertHostAndDescriptor(facts, TWO_DEFAULT_HOST_JVM21_DISABLE, $$"two$default $$TWO_DEFAULT_DESCRIPTOR")
         assertHostAndDescriptor(facts, BAZ_DEFAULT_HOST_JVM21_DISABLE, $$"baz$default $$BAZ_DEFAULT_DESCRIPTOR")
@@ -228,7 +234,7 @@ class AbstractMemberDefaultGroundTruthTest {
         assertTrue(facts.containsKey(host), "expected a class named '$host'; measured: ${facts.keys}")
         val staticDefaults = facts.getValue(host).staticDefaults
         assertTrue(
-            staticDefaults.contains(member),
+            member in staticDefaults,
             "expected static '$member' on $host; measured statics: $staticDefaults",
         )
     }
@@ -249,7 +255,14 @@ class AbstractMemberDefaultGroundTruthTest {
             assertEquals("impl:5", barDefault.invoke(null, svcImpl, 0, 1, null))
 
             val twoDefault = loader.loadClass(twoHost.replace('/', '.'))
-                .getMethod($$"two$default", svcClass, String::class.java, Int::class.java, Int::class.java, Any::class.java)
+                .getMethod(
+                    $$"two$default",
+                    svcClass,
+                    String::class.java,
+                    Int::class.java,
+                    Int::class.java,
+                    Any::class.java,
+                )
             assertEquals("a3", twoDefault.invoke(null, svcImpl, "a", 0, 2, null))
 
             val bazDefault = loader.loadClass(bazHost.replace('/', '.'))

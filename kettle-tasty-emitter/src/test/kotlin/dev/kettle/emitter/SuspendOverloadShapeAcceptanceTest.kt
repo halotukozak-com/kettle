@@ -12,6 +12,7 @@ import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -20,7 +21,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.nio.file.Paths
-import dev.kettle.util.NES
 
 /**
  * Byte-level proof, below the mapper, that Kettle's own pickler keeps a same-named suspend/non-suspend
@@ -189,7 +189,8 @@ class SuspendOverloadShapeAcceptanceTest {
             ),
         )
 
-        val JAVA_UTIL_LIST_OF_STRING = Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = listOf(Scala3TypeRef.STRING))
+        val JAVA_UTIL_LIST_OF_STRING =
+            Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = listOf(Scala3TypeRef.STRING))
         val JAVA_UTIL_LIST_OF_INTEGER = Scala3TypeRef(
             NES("java.util"),
             NES("List"),

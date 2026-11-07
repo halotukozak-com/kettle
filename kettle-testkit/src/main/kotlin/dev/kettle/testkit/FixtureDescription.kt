@@ -10,9 +10,8 @@ import java.util.Properties
  * duplicated the same parse-and-display logic.
  */
 object FixtureDescription {
-    fun parse(props: Properties, setupFile: Path): String =
-        props.getProperty("description")?.trim()?.ifBlank { null }
-            ?: error("$setupFile is missing required key 'description'")
+    fun parse(props: Properties, setupFile: Path): String = props.getProperty("description")?.trim()?.ifBlank { null }
+        ?: error("$setupFile is missing required key 'description'")
 
     fun displayName(dirName: String, description: String): String = "$dirName -- $description"
 }

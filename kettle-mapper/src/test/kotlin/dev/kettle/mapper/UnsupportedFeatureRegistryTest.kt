@@ -37,12 +37,11 @@ class UnsupportedFeatureRegistryTest {
     // DEFDEF-level TYPEPARAM shape.
     @Test
     fun `a function with its own type parameters now maps, not refused`() {
-        val fn =
-            KFunctionDecl(
-                NES("render"),
-                KTypeRef.typeParameter(NES("T")),
-                typeParameters = [KTypeParam(NES("T"))],
-            )
+        val fn = KFunctionDecl(
+            NES("render"),
+            KTypeRef.typeParameter(NES("T")),
+            typeParameters = [KTypeParam(NES("T"))],
+        )
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = NES("Widget"),
@@ -63,12 +62,11 @@ class UnsupportedFeatureRegistryTest {
      */
     @Test
     fun `a hand-built function with an unrepresentable skipped parameter kind is refused as CONTEXT_RECEIVER_OR_RAISE`() {
-        val fn =
-            KFunctionDecl(
-                NES("doIt"),
-                KTypeRef.INT,
-                skippedParameterKinds = ["SomeFutureUnrepresentableKind"],
-            )
+        val fn = KFunctionDecl(
+            NES("doIt"),
+            KTypeRef.INT,
+            skippedParameterKinds = ["SomeFutureUnrepresentableKind"],
+        )
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = NES("Widget"),
@@ -86,8 +84,7 @@ class UnsupportedFeatureRegistryTest {
     fun `an ordinary applied generic parameter type now maps, not refused`() {
         // Scala3TreePickler.appliedType() emits APPLIEDtpt for an ordinary applied type; only a
         // higher-kinded reference stays refused (see the next test).
-        val listOfInt =
-            KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.INT])
+        val listOfInt = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.INT])
         val fn = KFunctionDecl(NES("things"), listOfInt)
         val decl = KClassDecl(
             packageName = PKG,
@@ -103,13 +100,12 @@ class UnsupportedFeatureRegistryTest {
     @Test
     fun `a higher-kinded parameter type is refused as HIGHER_KINDED_TYPE`() {
         // An applied TYPE-PARAMETER reference such as `F<Int>` -- no representable TASTY form.
-        val higherKinded =
-            KTypeRef(
-                packageName = null,
-                simpleName = NES("F"),
-                typeArguments = [KTypeRef.INT],
-                isTypeParameterRef = true,
-            )
+        val higherKinded = KTypeRef(
+            packageName = null,
+            simpleName = NES("F"),
+            typeArguments = [KTypeRef.INT],
+            isTypeParameterRef = true,
+        )
         val fn = KFunctionDecl(NES("things"), higherKinded)
         val decl = KClassDecl(
             packageName = PKG,
@@ -145,13 +141,12 @@ class UnsupportedFeatureRegistryTest {
     // is still refused as NESTED_CLASS.
     @Test
     fun `a nested non-companion is refused as NESTED_CLASS`() {
-        val nested =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Inner"),
-                shape = KObject(),
-                superClass = KTypeRef.ANY,
-            )
+        val nested = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Inner"),
+            shape = KObject(),
+            superClass = KTypeRef.ANY,
+        )
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = NES("Outer"),

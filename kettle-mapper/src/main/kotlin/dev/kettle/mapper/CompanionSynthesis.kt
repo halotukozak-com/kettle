@@ -18,8 +18,8 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
-import dev.kettle.model.scala3.ScalaRuntimeMemberNames
 import dev.kettle.model.scala3.Scala3Variance
+import dev.kettle.model.scala3.ScalaRuntimeMemberNames
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.nn

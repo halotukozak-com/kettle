@@ -362,7 +362,7 @@ class MultiFileFacadeFixtureTest {
             appendLine(
                 "MARKER: \"Toplevel definition render\" present -> ${if (toplevelPresent) "PRESENT" else "ABSENT"}",
             )
-            appendLine("MARKER: derived \$package entries -> $packageEntries")
+            appendLine($$"MARKER: derived $package entries -> $$packageEntries")
             appendLine()
             appendLine("FULL COMPILER OUTPUT:")
             appendLine(result.output)

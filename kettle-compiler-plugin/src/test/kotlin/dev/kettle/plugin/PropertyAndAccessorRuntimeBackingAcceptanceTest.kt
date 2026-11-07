@@ -108,20 +108,19 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         assertTrue(
             out.attribution.runtimeBacking.skipped
-                .none { it.contains("origin") },
+                .none { "origin" in it },
             "runtime backing skipped the companion forwarder: " + out.attribution.runtimeBacking.skipped,
         )
 
         //language=Scala
-        val consumer = """
+        val consumer = $$"""
             package kettle.consumer.props
 
             import kettle.sample.Point
 
             object OriginConsumer:
-              def run: String =
-                val p = Point.origin()
-                s"${'$'}{p.x},${'$'}{p.y}"
+              def run: String =     val p = Point.origin()
+                s"${p.x},${p.y}"
         """.trimIndent()
 
         val compiled = ScalaOracle.compile(
@@ -159,8 +158,7 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
             import kettle.sample.Box
 
             object BoxConsumer:
-              def run: String =
-                val b = new Box[String]("hi")
+              def run: String =     val b = new Box[String]("hi")
                 b.value
         """.trimIndent()
 

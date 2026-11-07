@@ -119,7 +119,6 @@ object MillPluginFixture {
 
         fun recordRung(
             rung: String,
-            args: List<String>,
             result: LaunchResult,
         ) {
             log.appendLine("--- rung $rung ---")
@@ -134,7 +133,7 @@ object MillPluginFixture {
         // argument.
         val rung1Args = ["publishM2Local", "--m2RepoPath", repo.toString()]
         val rung1 = run(rung1Args)
-        recordRung("publishM2Local-arg", rung1Args, rung1)
+        recordRung("publishM2Local-arg", rung1)
         if (rung1.succeeded) {
             val artifactName = discoverArtifactName(devKettle)
             if (artifactName != null) {
@@ -156,7 +155,7 @@ object MillPluginFixture {
         // Rung 2: publishM2Local (bare) -> ~/.m2/repository, then copy the whole version dir over.
         val rung2Args = ["publishM2Local"]
         val rung2 = run(rung2Args)
-        recordRung("publishM2Local-bare", rung2Args, rung2)
+        recordRung("publishM2Local-bare", rung2)
         if (rung2.succeeded) {
             val m2DevKettle = Path.of(System.getProperty("user.home"), ".m2", "repository", "dev", "kettle")
             val artifactName = discoverArtifactName(m2DevKettle)
@@ -186,13 +185,13 @@ object MillPluginFixture {
         // Maven-layout directory (with matching .sha1 checksums, LocalMavenRepoFixture-style).
         val nameArgs = ["show", "artifactName"]
         val nameResult = run(nameArgs)
-        recordRung("artifact-copy (show artifactName)", nameArgs, nameResult)
+        recordRung("artifact-copy (show artifactName)", nameResult)
         val jarArgs = ["show", "jar"]
         val jarResult = run(jarArgs)
-        recordRung("artifact-copy (show jar)", jarArgs, jarResult)
+        recordRung("artifact-copy (show jar)", jarResult)
         val pomArgs = ["show", "pom"]
         val pomResult = run(pomArgs)
-        recordRung("artifact-copy (show pom)", pomArgs, pomResult)
+        recordRung("artifact-copy (show pom)", pomResult)
 
         check(nameResult.succeeded && jarResult.succeeded && pomResult.succeeded) {
             "every publish rung failed for the real kettle-mill-plugin module -- see full log below:\n$log"
@@ -244,7 +243,6 @@ object MillPluginFixture {
         projectDir: Path,
         pluginRepo: Path,
         publishedCoordinate: String,
-        scalaVersion: String,
         moduleBody: String,
         extraHeaderLines: List<String> = [],
         extraSourceFiles: Map<String, String> = emptyMap(),
@@ -263,7 +261,7 @@ object MillPluginFixture {
             appendLine(moduleBody.trimEnd())
         }
         write(projectDir.resolve("build.mill"), buildMill)
-        extraSourceFiles.forEach { (relativePath, content) ->
+        for ([relativePath, content] in extraSourceFiles) {
             write(projectDir.resolve(relativePath), content.trimEnd() + "\n")
         }
         return projectDir
@@ -281,6 +279,7 @@ object MillPluginFixture {
      * Mill's default source directory for a module named `probe` is `<projectDir>/probe/src`; if a later
      * Mill version changes it, `mill show probe.sources` is the ground truth to re-check against.
      */
+    @IgnorableReturnValue
     fun writeDataEnumConsumer(
         projectDir: Path,
         pluginRepo: Path,
@@ -296,8 +295,7 @@ object MillPluginFixture {
             import kettle.dataenum.Money
 
             object TransformConsumer:
-              def run: Int =
-                val bumped = Money(5, "USD").copy(amount = 8)
+              def run: Int =     val bumped = Money(5, "USD").copy(amount = 8)
                 bumped match
                   case Money(amount, _) => amount
 
@@ -325,7 +323,6 @@ object MillPluginFixture {
             projectDir = projectDir,
             pluginRepo = pluginRepo,
             publishedCoordinate = publishedCoordinate,
-            scalaVersion = scalaVersion,
             moduleBody = moduleBody,
             extraSourceFiles = mapOf(
                 "probe/src/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
@@ -359,8 +356,7 @@ object MillPluginFixture {
             import kettle.dataenum.Money
 
             object TransformConsumer:
-              def run: Int =
-                val bumped = Money(5, "USD").copy(amount = 8)
+              def run: Int =     val bumped = Money(5, "USD").copy(amount = 8)
                 bumped match
                   case Money(amount, _) => amount
 
@@ -427,7 +423,6 @@ object MillPluginFixture {
             projectDir = projectDir,
             pluginRepo = pluginRepo,
             publishedCoordinate = publishedCoordinate,
-            scalaVersion = scalaVersion,
             moduleBody = moduleBody,
             extraSourceFiles = mapOf(
                 "probe/src/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
@@ -463,8 +458,7 @@ object MillPluginFixture {
             package kettle.consumer.arrow
 
             object ArrowMillMain:
-              def main(args: Array[String]): Unit =
-                println("KETTLE-MILL-ARROW=" + ArrowTransformConsumer.run())
+              def main(args: Array[String]): Unit =     println("KETTLE-MILL-ARROW=" + ArrowTransformConsumer.run())
         """.trimIndent()
 
         val moduleBody = buildString {
@@ -503,7 +497,6 @@ object MillPluginFixture {
             projectDir = projectDir,
             pluginRepo = pluginRepo,
             publishedCoordinate = publishedCoordinate,
-            scalaVersion = scalaVersion,
             moduleBody = moduleBody,
             extraSourceFiles = mapOf(
                 "probe/src/kettle/consumer/arrow/ArrowTransformConsumer.scala" to
@@ -541,7 +534,7 @@ object MillPluginFixture {
     fun showJsonEntries(output: String): List<String> {
         val start = output.indexOf('[')
         val end = output.lastIndexOf(']')
-        check(start >= 0 && end > start) { "no JSON array bracket block in mill show output:\n$output" }
+        check(start in 0..<end) { "no JSON array bracket block in mill show output:\n$output" }
         val block = output.substring(start, end + 1)
         return Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(block).map { it.groupValues[1] }.toList()
     }
@@ -558,11 +551,10 @@ object MillPluginFixture {
      * filter.
      */
     fun resolveClasspathPaths(output: String): List<String> = showJsonEntries(output).map { entry ->
-        PATH_REF_ENTRY.find(entry)?.groupValues?.get(1)
-            ?: entry
+        PATH_REF_ENTRY.find(entry)?.groupValues?.get(1) ?: entry
     }
 
-    private fun write(file: Path, content: String,) {
+    private fun write(file: Path, content: String) {
         Files.createDirectories(file.parent)
         Files.writeString(file, content)
     }

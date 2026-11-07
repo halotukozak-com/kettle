@@ -11,6 +11,7 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -18,7 +19,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import dev.kettle.util.NES
 
 class TastyAttributionPassTest {
     @Test
@@ -131,7 +131,10 @@ class TastyAttributionPassTest {
         Files.createDirectories(tmp.resolve("kettle/emitted"))
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(SOLO)
-        Files.write(tmp.resolve("kettle/emitted/CompletionHandler.common\$package.tasty"), TastyFileWriter.assemble(names, asts))
+        Files.write(
+            tmp.resolve("kettle/emitted/CompletionHandler.common\$package.tasty"),
+            TastyFileWriter.assemble(names, asts),
+        )
         Files.write(tmp.resolve("kettle/emitted/Foo.tasty"), TastyFileWriter.assemble(names, asts))
 
         val report = TastyAttributionPass.run(tmp)

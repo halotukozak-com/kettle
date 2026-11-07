@@ -66,7 +66,7 @@ class MillPluginHostileNeighborTest {
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val env = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
-        fun run(args: List<String>, timeoutMinutes: Long = 25,) = ExternalLauncher.runMill(
+        fun run(args: List<String>, timeoutMinutes: Long = 25) = ExternalLauncher.runMill(
             projectDir = projectDir,
             isolation = isolation,
             args = args,
@@ -223,7 +223,7 @@ class MillPluginHostileNeighborTest {
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val env = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
-        fun run(args: List<String>, timeoutMinutes: Long = 25,) = ExternalLauncher.runMill(
+        fun run(args: List<String>, timeoutMinutes: Long = 25) = ExternalLauncher.runMill(
             projectDir = projectDir,
             isolation = isolation,
             args = args,

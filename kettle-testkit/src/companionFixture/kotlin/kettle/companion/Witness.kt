@@ -8,5 +8,6 @@ class Witness(val id: Int) {
 
 class WitnessUser {
     fun take(c: Witness.Companion): String = "took:" + (c === Witness.Companion)
+
     fun take(s: String): String = "took-string:$s"
 }

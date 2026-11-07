@@ -131,8 +131,7 @@ class CompanionFactoryRelocationAcceptanceTest {
             package kettle.consumer.relocation
 
             object CfgDefaultReferenceProbe:
-              def run: String =
-                val d: AnyRef = kettle.sample.Cfg.Default
+              def run: String =     val d: AnyRef = kettle.sample.Cfg.Default
                 d.getClass.getName + "|" + (d eq classOf[kettle.sample.Cfg].getField("Default").get(null)) + "|" + d.asInstanceOf[kettle.sample.Cfg].tag
             """.trimIndent(),
         )
@@ -141,12 +140,12 @@ class CompanionFactoryRelocationAcceptanceTest {
             outcome.compiled.success,
             "consumer compilation against Kettle TASTY failed:\n" + outcome.compiled.output,
         )
-        assertEquals("kettle.sample.Cfg\$Default|true|type", outcome.result)
+        assertEquals($$"kettle.sample.Cfg$Default|true|type", outcome.result)
     }
 
     @Test
     fun `an explicit import of the companion resolves`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val outcome = compileAndRun(
             tmp,
@@ -157,8 +156,7 @@ class CompanionFactoryRelocationAcceptanceTest {
             import kettle.sample.Cfg.Default
 
             object CfgDefaultImportProbe:
-              def run: String =
-                val d: AnyRef = Default
+              def run: String =     val d: AnyRef = Default
                 d.getClass.getName + "|" + d.asInstanceOf[kettle.sample.Cfg].tag
             """.trimIndent(),
         )
@@ -167,12 +165,12 @@ class CompanionFactoryRelocationAcceptanceTest {
             outcome.compiled.success,
             "consumer compilation against Kettle TASTY failed:\n" + outcome.compiled.output,
         )
-        assertEquals("kettle.sample.Cfg\$Default|type", outcome.result)
+        assertEquals($$"kettle.sample.Cfg$Default|type", outcome.result)
     }
 
     @Test
     fun `the reduced-arity factory still drops both the non-trailing and trailing defaults`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val outcome = compileAndRun(
             tmp,
@@ -181,8 +179,7 @@ class CompanionFactoryRelocationAcceptanceTest {
             package kettle.consumer.relocation
 
             object CfgReducedArityProbe:
-              def run: String =
-                val c = kettle.sample.Cfg(3)
+              def run: String =     val c = kettle.sample.Cfg(3)
                 c.tag + ":" + c.width
             """.trimIndent(),
         )
@@ -196,7 +193,7 @@ class CompanionFactoryRelocationAcceptanceTest {
 
     @Test
     fun `the full-arity factory still executes`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val outcome = compileAndRun(
             tmp,
@@ -205,8 +202,7 @@ class CompanionFactoryRelocationAcceptanceTest {
             package kettle.consumer.relocation
 
             object CfgFullArityProbe:
-              def run: String =
-                val base = kettle.sample.Cfg(0)
+              def run: String =     val base = kettle.sample.Cfg(0)
                 val c = kettle.sample.Cfg(base, 4, (sb: java.lang.StringBuilder) => { sb.append("!"); kotlin.Unit.INSTANCE })
                 c.tag + ":" + c.width
             """.trimIndent(),
@@ -221,7 +217,7 @@ class CompanionFactoryRelocationAcceptanceTest {
 
     @Test
     fun `the full-arity factory accepts the companion singleton itself`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val outcome = compileAndRun(
             tmp,
@@ -230,8 +226,7 @@ class CompanionFactoryRelocationAcceptanceTest {
             package kettle.consumer.relocation
 
             object CfgFullArityFromDefaultProbe:
-              def run: String =
-                val c = kettle.sample.Cfg(kettle.sample.Cfg.Default.asInstanceOf[kettle.sample.Cfg], 5, (sb: java.lang.StringBuilder) => { sb.append("?"); kotlin.Unit.INSTANCE })
+              def run: String =     val c = kettle.sample.Cfg(kettle.sample.Cfg.Default.asInstanceOf[kettle.sample.Cfg], 5, (sb: java.lang.StringBuilder) => { sb.append("?"); kotlin.Unit.INSTANCE })
                 c.tag + ":" + c.width
             """.trimIndent(),
         )
@@ -245,7 +240,7 @@ class CompanionFactoryRelocationAcceptanceTest {
 
     @Test
     fun `the companion handle's own static type exposes the companion's real supertype members`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val outcome = compileAndRun(
             tmp,
@@ -267,7 +262,7 @@ class CompanionFactoryRelocationAcceptanceTest {
 
     @Test
     fun `an enum with a same-named factory keeps today's behaviour`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val outcome = compileAndRun(
             tmp,
@@ -289,7 +284,7 @@ class CompanionFactoryRelocationAcceptanceTest {
 
     @Test
     fun `a class without a companion keeps its same-named package-level factory`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val outcome = compileAndRun(
             tmp,
@@ -298,8 +293,7 @@ class CompanionFactoryRelocationAcceptanceTest {
             package kettle.consumer.relocation
 
             object PlainControlProbe:
-              def run: String =
-                val p = kettle.sample.Plain("abc")
+              def run: String =     val p = kettle.sample.Plain("abc")
                 p.n.toString + "|" + new kettle.sample.Plain(7).n
             """.trimIndent(),
         )

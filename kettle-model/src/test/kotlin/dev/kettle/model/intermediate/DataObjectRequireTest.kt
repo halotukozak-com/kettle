@@ -3,7 +3,7 @@ package dev.kettle.model.intermediate
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -21,7 +21,7 @@ class DataObjectRequireTest {
      * OTHER guard in the `init` block (read in full for this task): a non-blank [simpleName] and no
      * duplicate parameter names.
      */
-    private fun decl(shape: KClassShape, params: List<KValueParam> = [],): KClassDecl = KClassDecl(
+    private fun decl(shape: KClassShape, params: List<KValueParam> = []): KClassDecl = KClassDecl(
         packageName = NES("kettle.dataobj"),
         simpleName = NES("Fixture"),
         shape = shape,
@@ -38,10 +38,10 @@ class DataObjectRequireTest {
 
     @Test
     fun `isData CLASS with zero primary-constructor params still throws -- a data class needs at least one param`() {
-        val exception = assertThrows(IllegalArgumentException::class.java) { decl(KPlainClass(isData = true)) }
+        val exception = assertThrows<IllegalArgumentException> { decl(KPlainClass(isData = true)) }
         assertNotNull(exception.message)
         assertTrue(
-            exception.message!!.contains("has no primary-constructor parameters"),
+            "has no primary-constructor parameters" in exception.message!!,
             "expected the :404 message, got: ${exception.message}",
         )
     }
@@ -59,7 +59,7 @@ class DataObjectRequireTest {
             decl(KObject(isData = true), params = [KValueParam(NES("x"), KTypeRef.INT)])
         }
         outcome.fold(
-            onSuccess = { d -> assertEquals(listOf(NES("x")), d.primaryConstructorParams.map { it.name }) },
+            onSuccess = { d -> assertEquals([NES("x")], d.primaryConstructorParams.map { it.name }) },
             onFailure = { e -> assertTrue(e is IllegalArgumentException, "expected IllegalArgumentException, got $e") },
         )
     }

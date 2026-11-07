@@ -43,8 +43,8 @@ class ClassifierRefNormalizationTest {
     fun `toAsmInternalName is package-visible (internal) and still a lossless dot-to-dollar replace`() {
         // Package-visible from this test's own package (dev.kettle.metadata) -- would not compile at all if
         // MetadataClassExtractor.kt's toAsmInternalName were still `private`.
-        assertEquals(NES("kettle/nested/Tree\$Leaf"), "kettle/nested/Tree.Leaf".toAsmInternalName())
-        assertEquals(NES("kettle/nested/Node\$Impl"), "kettle/nested/Node.Impl".toAsmInternalName())
+        assertEquals(NES($$"kettle/nested/Tree$Leaf"), "kettle/nested/Tree.Leaf".toAsmInternalName())
+        assertEquals(NES($$"kettle/nested/Node$Impl"), "kettle/nested/Node.Impl".toAsmInternalName())
         // A top-level name (no dot) is unaffected.
         assertEquals(NES("kettle/nested/Wrapper"), "kettle/nested/Wrapper".toAsmInternalName())
     }
@@ -56,7 +56,7 @@ class ClassifierRefNormalizationTest {
         assertTrue(
             result.diagnostics.isEmpty(),
             "expected zero diagnostics on the clean nested-classifier fixture (a non-empty list means the " +
-                "dot-vs-\$ gap is still open), got: ${result.diagnostics}",
+                $$"dot-vs-$ gap is still open), got: $${result.diagnostics}",
         )
     }
 

@@ -117,8 +117,7 @@ class CopyPartialApplicationAcceptanceTest {
             package kettle.consumer.copies
 
             object CopyTrailing:
-              def run: String =
-                val p = kettle.sample.Person("ann", 30)
+              def run: String =     val p = kettle.sample.Person("ann", 30)
                 val q = p.copy(name = "bob")
                 q.name + ":" + q.age
             """.trimIndent(),
@@ -140,8 +139,7 @@ class CopyPartialApplicationAcceptanceTest {
             package kettle.consumer.copies
 
             object CopyLeading:
-              def run: String =
-                val p = kettle.sample.Person("ann", 30)
+              def run: String =     val p = kettle.sample.Person("ann", 30)
                 val q = p.copy(age = 31)
                 q.name + ":" + q.age
             """.trimIndent(),
@@ -163,8 +161,7 @@ class CopyPartialApplicationAcceptanceTest {
             package kettle.consumer.copies
 
             object CopyZeroArg:
-              def run: String =
-                val p = kettle.sample.Person("ann", 30)
+              def run: String =     val p = kettle.sample.Person("ann", 30)
                 val q = p.copy()
                 q.name + ":" + q.age + "|" + (p == q).toString
             """.trimIndent(),
@@ -184,8 +181,7 @@ class CopyPartialApplicationAcceptanceTest {
             package kettle.consumer.copies
 
             object CopyFullArity:
-              def run: String =
-                val p = kettle.sample.Person("ann", 30)
+              def run: String =     val p = kettle.sample.Person("ann", 30)
                 val q = p.copy("cid", 9)
                 q.name + ":" + q.age
             """.trimIndent(),
@@ -211,8 +207,7 @@ class CopyPartialApplicationAcceptanceTest {
 
             object CopyTrio:
               private def show(t: kettle.sample.Trio): String = t.a + "/" + t.b + "/" + t.c.toString
-              def run: String =
-                val t = kettle.sample.Trio("a", 1, true)
+              def run: String =     val t = kettle.sample.Trio("a", 1, true)
                 show(t.copy(a = "z")) + "," +
                   show(t.copy(b = 5, c = false)) + "," +
                   show(t.copy(a = "x", c = false))
@@ -240,8 +235,7 @@ class CopyPartialApplicationAcceptanceTest {
             package kettle.consumer.copies
 
             object CopyPointTrailing:
-              def run: String =
-                val p = kettle.sample.Point(1, 2).copy(x = 10)
+              def run: String =     val p = kettle.sample.Point(1, 2).copy(x = 10)
                 p.x.toString + ":" + p.y.toString
             """.trimIndent(),
         )
@@ -261,8 +255,7 @@ class CopyPartialApplicationAcceptanceTest {
             package kettle.consumer.copies
 
             object CopyPointLeading:
-              def run: String =
-                val p = kettle.sample.Point(1, 2).copy(y = 20)
+              def run: String =     val p = kettle.sample.Point(1, 2).copy(y = 20)
                 p.x.toString + ":" + p.y.toString
             """.trimIndent(),
             out.classesDir,

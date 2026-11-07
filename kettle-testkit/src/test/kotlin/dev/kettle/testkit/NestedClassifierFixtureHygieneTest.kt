@@ -90,11 +90,11 @@ class NestedClassifierFixtureHygieneTest {
                 .toSet()
             val expected = listOf(
                 "kettle/nested/Node.class",
-                "kettle/nested/Node\$Impl.class",
+                $$"kettle/nested/Node$Impl.class",
                 "kettle/nested/Wrapper.class",
                 "kettle/nested/Tree.class",
-                "kettle/nested/Tree\$Leaf.class",
-                "kettle/nested/Tree\$Branch.class",
+                $$"kettle/nested/Tree$Leaf.class",
+                $$"kettle/nested/Tree$Branch.class",
             )
             expected.forEach { assertTrue(it in names, "missing $it: $names") }
         }

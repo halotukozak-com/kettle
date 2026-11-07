@@ -131,6 +131,7 @@ class AuxConstructorGroundTruthTest {
             package kettle.ref
 
             case class Defaulted(x: Int, y: Int = 2)
+
         """.trimIndent()
 
         /**
@@ -165,8 +166,7 @@ class AuxConstructorGroundTruthTest {
         // MEASURED: there is NO `copy$default$N` getter — nor any `$default$`-suffixed name — anywhere in
         // the tree or the name table. The previously-hypothesised DEFAULTGETTER name kind is not observable
         // on this pinned scala3; the mechanism is the bare HASDEFAULT modifier alone.
-        val defaultGetterNames =
-            descendants(c.root).mapNotNull { it.name }.filter { it.contains("\$default\$") } +
+        val defaultGetterNames = descendants(c.root).mapNotNull { it.name }.filter { it.contains("\$default\$") } +
                 c.names.filter { it.contains("\$default\$") }
         assertTrue(
             defaultGetterNames.isEmpty(),

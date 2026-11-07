@@ -53,8 +53,7 @@ class AppliedGenericMappingTest {
 
     @Test
     fun `an applied builtin keeps its arguments`() {
-        val listOfInt =
-            KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.INT])
+        val listOfInt = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.INT])
         val result = listOfInt.toScala3()
         assertTrue(result.isApplied)
         assertEquals([Scala3TypeRef.INT], result.typeArguments)
@@ -75,12 +74,11 @@ class AppliedGenericMappingTest {
     @Test
     fun `a function with an applied parameter type now maps`() {
         val boxOfString = KTypeRef(PKG, NES("Box"), typeArguments = [KTypeRef.STRING])
-        val fn =
-            KFunctionDecl(
-                NES("take"),
-                KTypeRef.STRING,
-                valueParameters = [KValueParam(NES("b"), boxOfString)],
-            )
+        val fn = KFunctionDecl(
+            NES("take"),
+            KTypeRef.STRING,
+            valueParameters = [KValueParam(NES("b"), boxOfString)],
+        )
         val module = KModule([KFileDecl(PKG, NES("Tops.kt"), topLevelFunctions = [fn])])
         val result = module.mapped()
 
@@ -96,12 +94,11 @@ class AppliedGenericMappingTest {
 
     @Test
     fun `a function with its own type parameter now maps`() {
-        val fn =
-            KFunctionDecl(
-                NES("identity"),
-                KTypeRef.typeParameter(NES("A")),
-                typeParameters = [KTypeParam(NES("A"))],
-            )
+        val fn = KFunctionDecl(
+            NES("identity"),
+            KTypeRef.typeParameter(NES("A")),
+            typeParameters = [KTypeParam(NES("A"))],
+        )
         val module = KModule([KFileDecl(PKG, NES("Tops.kt"), topLevelFunctions = [fn])])
         val result = module.mapped()
 
@@ -122,12 +119,11 @@ class AppliedGenericMappingTest {
             typeArguments = [KTypeRef.STRING],
             isTypeParameterRef = true,
         )
-        val fn =
-            KFunctionDecl(
-                NES("take"),
-                KTypeRef.STRING,
-                valueParameters = [KValueParam(NES("f"), higherKinded)],
-            )
+        val fn = KFunctionDecl(
+            NES("take"),
+            KTypeRef.STRING,
+            valueParameters = [KValueParam(NES("f"), higherKinded)],
+        )
         val module = KModule([KFileDecl(PKG, NES("Tops.kt"), topLevelFunctions = [fn])])
         val result = module.mapped()
 

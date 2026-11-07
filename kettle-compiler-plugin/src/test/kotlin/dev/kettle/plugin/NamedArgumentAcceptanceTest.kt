@@ -101,8 +101,7 @@ class NamedArgumentAcceptanceTest {
             import kettle.sample.Box
 
             object MemberNamed:
-              def run: Int =
-                val b = new Box(2, 3)
+              def run: Int =     val b = new Box(2, 3)
                 val resized = b.resize(newHeight = 10, newWidth = 5)
                 resized.area()
             """.trimIndent(),
@@ -123,8 +122,7 @@ class NamedArgumentAcceptanceTest {
             import kettle.sample.Point
 
             object CtorNamed:
-              def run: String =
-                val p = Point(y = 9, x = 4)
+              def run: String =     val p = Point(y = 9, x = 4)
                 p.x.toString + "," + p.y.toString
             """.trimIndent(),
         )

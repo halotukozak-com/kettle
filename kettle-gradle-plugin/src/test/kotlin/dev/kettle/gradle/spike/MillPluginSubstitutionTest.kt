@@ -122,9 +122,11 @@ class MillPluginSubstitutionTest {
             header +
                 "probe.compileClasspath entries:\n" + compileCp.joinToString("\n") +
                 "\n\nidentified derived (TASTY-carrying) entry: ${compileDerived.absolutePath}\n" +
-                "ORIGINAL kettle-dataenum-fixture-1.0.jar present: ${compileCp.any {
-                    File(it).name == "kettle-dataenum-fixture-1.0.jar"
-                }}\n" +
+                "ORIGINAL kettle-dataenum-fixture-1.0.jar present: ${
+                    compileCp.any {
+                        File(it).name == "kettle-dataenum-fixture-1.0.jar"
+                    }
+                }\n" +
                 "kotlin-stdlib entries: $compileStdlib\n" +
                 "kotlin-stdlib sha256: $compileStdlibSha\n" +
                 "tool-leak-denylist + tasty-core hits: ${toolLeakSummary(compileCp, kettleConsumerNotSupport)}\n" +
@@ -135,9 +137,11 @@ class MillPluginSubstitutionTest {
             header +
                 "probe.runClasspath entries:\n" + runCp.joinToString("\n") +
                 "\n\nidentified derived (TASTY-carrying) entry: ${runDerived.absolutePath}\n" +
-                "ORIGINAL kettle-dataenum-fixture-1.0.jar present: ${runCp.any {
-                    File(it).name == "kettle-dataenum-fixture-1.0.jar"
-                }}\n" +
+                "ORIGINAL kettle-dataenum-fixture-1.0.jar present: ${
+                    runCp.any {
+                        File(it).name == "kettle-dataenum-fixture-1.0.jar"
+                    }
+                }\n" +
                 "kotlin-stdlib entries: $runStdlib\n" +
                 "kotlin-stdlib sha256: $runStdlibSha\n" +
                 "tool-leak-denylist + tasty-core hits: ${toolLeakSummary(runCp, kettleConsumerNotSupport)}\n" +
@@ -225,7 +229,7 @@ private fun assertSubstitutedClasspath(
     return derivedJar
 }
 
-private fun toolLeakSummary(cp: List<String>, kettleConsumerNotSupport: Regex,): String {
+private fun toolLeakSummary(cp: List<String>, kettleConsumerNotSupport: Regex): String {
     val findings = StringBuilder()
     for (denied in TOOL_LEAK_DENYLIST) {
         val hits = if (denied == "kettle-consumer") {

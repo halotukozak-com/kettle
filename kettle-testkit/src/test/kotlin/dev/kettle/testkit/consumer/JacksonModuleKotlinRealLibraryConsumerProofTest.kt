@@ -131,8 +131,7 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
         // untouched by this skip) -- Task 2's own real `-Werror` compile + JVM execution of that exact
         // spelling is the authoritative confirmation, not this string match alone.
         val jacksonObjectMapperEntries = d.mapperUnsupported.filter {
-            it.declarationName ==
-                NES("Extensions.jacksonObjectMapper")
+            it.declarationName == NES("Extensions.jacksonObjectMapper")
         }
         println("JACKSON-MODULE-KOTLIN-FACADE-FIDELITY: ${jacksonObjectMapperEntries.size}")
         jacksonObjectMapperEntries.forEach { println("  ${it.render()}") }

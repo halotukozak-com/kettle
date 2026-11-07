@@ -89,18 +89,14 @@ class DefaultArgumentAcceptanceTest {
         const val MULTI_DROP_FIXTURE_SOURCE = """
             package kettle.sample
 
-            fun multi(a: Int, b: Boolean = true, c: String, d: Double = 2.5, e: Long): String =
-                a.toString() + "," + b.toString() + "," + c + "," + d.toString() + "," + e.toString()
+            fun multi(a: Int, b: Boolean = true, c: String, d: Double = 2.5, e: Long): String =     a.toString() + "," + b.toString() + "," + c + "," + d.toString() + "," + e.toString()
 
-            fun multiTail(a: Int, b: Boolean = true, c: String, d: Double = 2.5): String =
-                a.toString() + "," + b.toString() + "," + c + "," + d.toString()
+            fun multiTail(a: Int, b: Boolean = true, c: String, d: Double = 2.5): String =     a.toString() + "," + b.toString() + "," + c + "," + d.toString()
 
-            fun triple(a: Int, b: Boolean = true, c: String, d: Double = 2.5, e: Long, f: Char = 'z', g: Short): String =
-                a.toString() + "," + b.toString() + "," + c + "," + d.toString() + "," + e.toString() + "," + f.toString() + "," + g.toString()
+            fun triple(a: Int, b: Boolean = true, c: String, d: Double = 2.5, e: Long, f: Char = 'z', g: Short): String =     a.toString() + "," + b.toString() + "," + c + "," + d.toString() + "," + e.toString() + "," + f.toString() + "," + g.toString()
 
             class Formatter(val base: String) {
-                fun fmt(x: Int, sep: Char = '/', y: String, pad: Long = 7L, z: Double): String =
-                    base + x.toString() + sep.toString() + y + pad.toString() + z.toString()
+                fun fmt(x: Int, sep: Char = '/', y: String, pad: Long = 7L, z: Double): String =         base + x.toString() + sep.toString() + y + pad.toString() + z.toString()
             }
             """
     }
@@ -218,8 +214,7 @@ class DefaultArgumentAcceptanceTest {
             import kettle.sample.sum3
 
             object TwoDefaults:
-              def run: String =
-                val zero = sum3(1)
+              def run: String =     val zero = sum3(1)
                 val one = sum3(1, 2)
                 val two = sum3(1, 2, 3)
                 zero.toString + "," + one.toString + "," + two.toString
@@ -245,8 +240,7 @@ class DefaultArgumentAcceptanceTest {
             import kettle.sample.Box
 
             object InstanceOneDefault:
-              def run: Int =
-                val b = new Box(2, 3)
+              def run: Int =     val b = new Box(2, 3)
                 b.resize(7)
             """.trimIndent(),
         )
@@ -273,8 +267,7 @@ class DefaultArgumentAcceptanceTest {
             import kettle.sample.Box
 
             object AccessorsAndDefaultTogether:
-              def run: String =
-                val b = new Box(2, 3)
+              def run: String =     val b = new Box(2, 3)
                 val resized = b.resize(7)
                 b.width.toString + "," + b.height.toString + "," + resized.toString
             """.trimIndent(),

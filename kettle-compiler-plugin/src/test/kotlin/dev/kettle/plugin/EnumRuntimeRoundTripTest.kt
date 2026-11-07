@@ -31,8 +31,7 @@ class EnumRuntimeRoundTripTest {
             import kettle.sample.*
 
             object ColorConsumer:
-              def run: String =
-                val c: Color = Color.RED
+              def run: String =     val c: Color = Color.RED
                 val vs = Color.values.length
                 val v = Color.valueOf("GREEN")
                 val f = Color.fromOrdinal(2)

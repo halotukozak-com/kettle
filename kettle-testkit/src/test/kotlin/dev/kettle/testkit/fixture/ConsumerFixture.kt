@@ -174,7 +174,7 @@ object ConsumerFixtureRunner {
                             "neither $singleJarProperty nor $filesProperty is set -- run via Gradle: " +
                                 "./gradlew :kettle-testkit:test",
                         )
-                ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
+                    ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
                 val mainJar = spec.mainJar
                     ?: error("$filesProperty resolves to a file list; setup.properties needs 'mainJar' too")
                 val jar = resolvedFiles.singleOrNull { it.name == mainJar }
@@ -185,7 +185,7 @@ object ConsumerFixtureRunner {
             (
                 System.getProperty(propName)
                     ?: error("$propName is not set -- the test task must inject it")
-            ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
+                ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
         } + (if (spec.includeKotlinStdlib) listOf(ConsumerJarOracle.kotlinStdlibJar) else emptyList())
         val siblings = files.filterNot { it == libJar } + extraJars
 

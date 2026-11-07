@@ -78,19 +78,18 @@ class InnerClassConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val innerDiags =
-            d.frontEndDiagnostics.filter { it.subject.contains("Inner") || it.subject.contains("Outer") } +
-                d.mapperUnsupported
-                    .filter {
-                        it.declarationName.toString().contains("Inner") &&
-                            !it.declarationName.toString().contains("GInner")
-                    }.map {
-                        dev.kettle.metadata.MetadataDiagnostic(
-                            it.declarationName.toString(),
-                            it.reason.toString(),
-                            it.location,
-                        )
-                    }
+        val innerDiags = d.frontEndDiagnostics.filter { it.subject.contains("Inner") || it.subject.contains("Outer") } +
+            d.mapperUnsupported
+                .filter {
+                    it.declarationName.toString().contains("Inner") &&
+                        !it.declarationName.toString().contains("GInner")
+                }.map {
+                    dev.kettle.metadata.MetadataDiagnostic(
+                        it.declarationName.toString(),
+                        it.reason.toString(),
+                        it.location,
+                    )
+                }
         val innerSkips = d.skipped.filter { (it.contains("Inner") || it.contains("Outer")) && !it.contains("View") }
 
         if (innerDiags.isNotEmpty() || innerSkips.isNotEmpty()) {

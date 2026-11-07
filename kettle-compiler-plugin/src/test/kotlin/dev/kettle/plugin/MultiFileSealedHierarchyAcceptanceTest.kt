@@ -123,9 +123,9 @@ class MultiFileSealedHierarchyAcceptanceTest {
     ) {
         val out = threeFileFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue(out.files.contains("kettle/sample/Shape.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/sample/Circle.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/sample/Square.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/Shape.tasty" in out.files, "files were: " + out.files)
+        assertTrue("kettle/sample/Circle.tasty" in out.files, "files were: " + out.files)
+        assertTrue("kettle/sample/Square.tasty" in out.files, "files were: " + out.files)
 
         // The clean -Werror pass IS the proof that Shape's emitted @Child list is complete: if either
         // sibling file (Circle.kt or Square.kt) had been missed by discovery, this match would be reported
@@ -191,7 +191,7 @@ class MultiFileSealedHierarchyAcceptanceTest {
             "Triangle.kt" to triangleKt,
         )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue(out.files.contains("kettle/sample/Triangle.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/Triangle.tasty" in out.files, "files were: " + out.files)
 
         // A match covering only Circle and Square is now DIAGNOSED -- the new sibling Triangle really did
         // reach the root's @Child list.

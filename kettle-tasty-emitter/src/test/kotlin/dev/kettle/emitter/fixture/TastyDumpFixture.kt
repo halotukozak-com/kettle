@@ -194,7 +194,7 @@ object TastyDumpFixtureRunner {
                                     "neither $singleJarProperty nor $filesProperty is set -- run via Gradle: " +
                                         "./gradlew :kettle-tasty-emitter:test",
                                 )
-                        ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
+                            ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
                         val mainJar = spec.mainJar
                             ?: error("$filesProperty resolves to a file list; setup.properties needs 'mainJar' too")
                         files.singleOrNull { it.name == mainJar }

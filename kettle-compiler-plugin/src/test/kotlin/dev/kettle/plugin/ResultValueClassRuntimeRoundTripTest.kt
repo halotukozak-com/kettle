@@ -63,7 +63,7 @@ class ResultValueClassRuntimeRoundTripTest {
 
         fun fixture(
             tmp: Path,
-            @Language("kotlin") source: String = FIXTURE_SOURCE
+            @Language("kotlin") source: String = FIXTURE_SOURCE,
         ) = KettleEmittedClasspath.from(
             tmp,
             "OrdinaryResult.kt" to source.trimIndent(),
@@ -84,7 +84,7 @@ class ResultValueClassRuntimeRoundTripTest {
             tmp: Path,
             name: String,
             @Language("Scala") source: String,
-            classesDir: Path
+            classesDir: Path,
         ) = ScalaOracle.compile(
             mapOf("$name.scala" to source),
             Files.createDirectories(tmp.resolve(name)),
@@ -95,7 +95,7 @@ class ResultValueClassRuntimeRoundTripTest {
 
     @Test
     fun `zero diagnostics -- ordinaryResultOk-Fail-Param are never refused as VALUE_CLASS`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
@@ -104,7 +104,7 @@ class ResultValueClassRuntimeRoundTripTest {
 
     @Test
     fun `a direct-position Result return genuinely round-trips -- success body`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
         val compiled = compileConsumer(
@@ -131,7 +131,7 @@ class ResultValueClassRuntimeRoundTripTest {
 
     @Test
     fun `a direct-position Result return genuinely round-trips -- failure body`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
         val compiled = compileConsumer(
@@ -188,7 +188,7 @@ class ResultValueClassRuntimeRoundTripTest {
 
     @Test
     fun `Result receivers derive with zero skips and zero warnings`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val out = fixture(tmp, RECEIVER_FIXTURE_SOURCE)
         println("skipped: ${out.attribution.runtimeBacking.skipped}")
@@ -202,7 +202,7 @@ class ResultValueClassRuntimeRoundTripTest {
 
     @Test
     fun `Result receivers execute from a real Scala call`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val out = fixture(tmp, RECEIVER_FIXTURE_SOURCE)
         //language=Scala
@@ -211,8 +211,7 @@ class ResultValueClassRuntimeRoundTripTest {
             import kettle.sample.receiver.*
 
             object ResultReceivers:
-              def run: String =
-                val a = ok(20).flatMapR(x => ok(x + 1)).toString
+              def run: String =     val a = ok(20).flatMapR(x => ok(x + 1)).toString
                 val b = ok(5).describe()
                 val c = ((n => n * 3): kotlin.jvm.functions.Function1[Int, Int]).asResult(4).toString
                 given Tag = Tag("t")

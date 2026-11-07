@@ -30,13 +30,12 @@ class JvmStaticObjectMemberMappingTest {
             jvmGetterName = NES("getAnswer"),
             jvmGetterIsStatic = true,
         )
-        val registry =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Registry"),
-                shape = KObject(),
-                properties = listOf(answer),
-            )
+        val registry = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Registry"),
+            shape = KObject(),
+            properties = listOf(answer),
+        )
         val file = KFileDecl(PKG, NES("Registry.kt"), classes = listOf(registry))
         val result = KModule(listOf(file)).mapped()
 
@@ -57,13 +56,12 @@ class JvmStaticObjectMemberMappingTest {
             jvmOwnerInternalName = NES("kettle/jvmstatic/Registry"),
             jvmGetterName = NES("getPlain"),
         )
-        val registry =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Registry"),
-                shape = KObject(),
-                properties = [plain],
-            )
+        val registry = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Registry"),
+            shape = KObject(),
+            properties = [plain],
+        )
         val file = KFileDecl(PKG, NES("Registry.kt"), classes = [registry])
         val result = KModule([file]).mapped()
 
@@ -121,8 +119,7 @@ class JvmStaticObjectMemberMappingTest {
             jvmOwnerInternalName = NES("kettle/jvmstatic/Registry"),
             hasDispatchableTwin = false,
         )
-        val registry =
-            KClassDecl(packageName = PKG, simpleName = NES("Registry"), shape = KObject(), functions = [get])
+        val registry = KClassDecl(packageName = PKG, simpleName = NES("Registry"), shape = KObject(), functions = [get])
         val file = KFileDecl(PKG, NES("Registry.kt"), classes = [registry])
         val result = KModule([file]).mapped()
 

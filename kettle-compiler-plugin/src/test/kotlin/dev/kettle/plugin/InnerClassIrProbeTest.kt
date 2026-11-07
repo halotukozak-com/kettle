@@ -5,21 +5,21 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.ir.IrModuleExtractor
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.name
-import dev.kettle.util.NES
-import dev.kettle.util.NonEmptyString
 
 /**
  * MEASUREMENT ONLY — this file carries NO requirement ID; INNER-01 is ticked only by 13-03. It changes no
@@ -160,12 +160,12 @@ class InnerClassIrProbeTest {
             """
 
         //language=kotlin
-        const val SHADOWED_TYPE_PARAM_FIXTURE = """
+        const val SHADOWED_TYPE_PARAM_FIXTURE = $$"""
             package kettle.sample
 
             class SOuter<P>(val tag: P) {
                 inner class SInner<P>(val extra: P) {
-                    fun pair(): String = "${'$'}tag:${'$'}extra"
+                    fun pair(): String = "$tag:$extra"
                 }
             }
             """
@@ -195,7 +195,7 @@ class InnerClassIrProbeTest {
          * `Lkettle/sample/Outer;` exists on `Outer\$Inner`, and its measured name — per the Java/Kotlin JVM
          * convention, and confirmed here against real kotlinc rather than assumed — is `this$0`.
          */
-        const val OUTER_FIELD_NAME: String = "this\$0"
+        const val OUTER_FIELD_NAME: String = $$"this$0"
         const val OUTER_FIELD_DESCRIPTOR: String = "Lkettle/sample/Outer;"
 
         /**
@@ -256,12 +256,12 @@ class InnerClassIrProbeTest {
         @TempDir tmp: Path,
     ) {
         val [classes, _] = compileFixtures(tmp)
-        val inner = classes.getValue("kettle/sample/Outer\$Inner")
+        val inner = classes.getValue($$"kettle/sample/Outer$Inner")
         val ctor = inner.methods.filter { it.name == "<init>" }
         assertEquals(
             OUTER_INNER_CTOR_DESCRIPTOR,
             ctor.singleOrNull()?.descriptor,
-            "Outer\$Inner's <init> descriptor drifted; full sorted method list: " +
+            $$"Outer$Inner's <init> descriptor drifted; full sorted method list: " +
                 inner.methods.map { it.nameDescriptor }.sorted(),
         )
     }
@@ -271,18 +271,18 @@ class InnerClassIrProbeTest {
         @TempDir tmp: Path,
     ) {
         val [classes, _] = compileFixtures(tmp)
-        val inner = classes.getValue("kettle/sample/Outer\$Inner")
+        val inner = classes.getValue($$"kettle/sample/Outer$Inner")
         val outerTyped = inner.fields.filter { it.descriptor == OUTER_FIELD_DESCRIPTOR }
         assertEquals(
             1,
             outerTyped.size,
-            "expected exactly one field typed $OUTER_FIELD_DESCRIPTOR on Outer\$Inner; full sorted field list: " +
+            $$"expected exactly one field typed $$OUTER_FIELD_DESCRIPTOR on Outer$Inner; full sorted field list: " +
                 inner.fields.map { it.nameDescriptor }.sorted(),
         )
         assertEquals(
             OUTER_FIELD_NAME,
             outerTyped.single().name,
-            "the synthetic \$outer field's measured name drifted from the recorded value; full sorted field list: " +
+            $$"the synthetic $outer field's measured name drifted from the recorded value; full sorted field list: " +
                 inner.fields.map { it.nameDescriptor }.sorted(),
         )
     }
@@ -292,12 +292,12 @@ class InnerClassIrProbeTest {
         @TempDir tmp: Path,
     ) {
         val [classes, _] = compileFixtures(tmp)
-        val bare = classes.getValue("kettle/sample/Solo\$Bare")
+        val bare = classes.getValue($$"kettle/sample/Solo$Bare")
         val ctor = bare.methods.filter { it.name == "<init>" }
         assertEquals(
             SOLO_BARE_CTOR_DESCRIPTOR,
             ctor.singleOrNull()?.descriptor,
-            "Solo\$Bare's <init> descriptor drifted (expected the outer argument in complete isolation, no " +
+            $$"Solo$Bare's <init> descriptor drifted (expected the outer argument in complete isolation, no " +
                 "DefaultConstructorMarker, no int mask); full sorted method list: " +
                 bare.methods.map { it.nameDescriptor }.sorted(),
         )
@@ -308,19 +308,19 @@ class InnerClassIrProbeTest {
         @TempDir tmp: Path,
     ) {
         val [classes, _] = compileFixtures(tmp)
-        val plain = classes.getValue("kettle/sample/Holder\$Plain")
-        val innerClass = classes.getValue("kettle/sample/Outer\$Inner")
+        val plain = classes.getValue($$"kettle/sample/Holder$Plain")
+        val innerClass = classes.getValue($$"kettle/sample/Outer$Inner")
 
         assertEquals(
             HOLDER_PLAIN_CTOR_DESCRIPTOR,
             plain.methods.single { it.name == "<init>" }.descriptor,
-            "Holder\$Plain (the static-nested CONTROL)'s <init> descriptor drifted — expected no leading outer " +
+            $$"Holder$Plain (the static-nested CONTROL)'s <init> descriptor drifted — expected no leading outer " +
                 "argument; full sorted method list: " + plain.methods.map { it.nameDescriptor }.sorted(),
         )
         assertEquals(
             OUTER_INNER_CTOR_DESCRIPTOR,
             innerClass.methods.single { it.name == "<init>" }.descriptor,
-            "Outer\$Inner's <init> descriptor drifted from the recorded outer-first shape",
+            $$"Outer$Inner's <init> descriptor drifted from the recorded outer-first shape",
         )
         // The contrast IS the proof: `inner` and static-nested are genuinely different JVM shapes, so
         // `irClass.isInner` (read nowhere in this codebase today) is the only signal that can distinguish
@@ -379,11 +379,11 @@ class InnerClassIrProbeTest {
                 " -- this single fact decides HOW 13-02 detects the refused generic-outer sub-case",
         )
 
-        val gouterGinner = classes.getValue("kettle/sample/GOuter\$GInner")
+        val gouterGinner = classes.getValue($$"kettle/sample/GOuter$GInner")
         assertEquals(
             GOUTER_GINNER_CTOR_DESCRIPTOR,
             gouterGinner.methods.single { it.name == "<init>" }.descriptor,
-            "GOuter\$GInner's <init> descriptor drifted; full sorted method list: " +
+            $$"GOuter$GInner's <init> descriptor drifted; full sorted method list: " +
                 gouterGinner.methods.map { it.nameDescriptor }.sorted(),
         )
     }
@@ -407,7 +407,7 @@ class InnerClassIrProbeTest {
         // otherwise false-positive.
         for (needle in ["kettle.sample.Inner", "kettle.sample.Bare", "kettle.sample.GInner"]) {
             assertFalse(
-                result.messages.contains(needle),
+                needle in result.messages,
                 "expected no compiler diagnostic mentioning '$needle' -- it is a supported inner-class " +
                     "shape; full messages:\n" + result.messages,
             )

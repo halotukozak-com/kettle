@@ -58,8 +58,7 @@ class OverrideBoxingMetadataExtractionTest {
     }
 
     private fun appliedTypeArgument(classifierName: String): KmType = KmType().apply {
-        classifier =
-            KmClassifier.Class(classifierName)
+        classifier = KmClassifier.Class(classifierName)
     }
 
     @Test

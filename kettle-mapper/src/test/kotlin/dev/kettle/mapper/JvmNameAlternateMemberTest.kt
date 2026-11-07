@@ -23,13 +23,12 @@ private val ENVELOPE_REF = KTypeRef(PKG, NES("Envelope"))
  */
 class JvmNameAlternateMemberTest {
     private fun mapSingle(fn: KFunctionDecl): List<dev.kettle.model.scala3.Scala3DefDef> {
-        val holder =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Envelope"),
-                shape = KPlainClass(),
-                functions = [fn],
-            )
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Envelope"),
+            shape = KPlainClass(),
+            functions = [fn],
+        )
         val file = KFileDecl(PKG, NES("Envelope.kt"), classes = [holder])
         val result = KModule([file]).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
@@ -48,7 +47,8 @@ class JvmNameAlternateMemberTest {
                 KValueParam(
                     NES("label"),
                     KTypeRef.STRING,
-                ), KValueParam(NES("size"), KTypeRef.INT),
+                ),
+                KValueParam(NES("size"), KTypeRef.INT),
             ],
             isOperator = true,
             jvmMethodName = NES("create"),
@@ -87,7 +87,8 @@ class JvmNameAlternateMemberTest {
                 KValueParam(
                     NES("label"),
                     KTypeRef.STRING,
-                ), KValueParam(NES("size"), KTypeRef.INT),
+                ),
+                KValueParam(NES("size"), KTypeRef.INT),
             ],
             isOperator = true,
             jvmMethodName = null,
@@ -107,13 +108,12 @@ class JvmNameAlternateMemberTest {
     fun `NEGATIVE CONTROL C -- a NON-operator function's JvmName divergence still gets an alternate-name member`() {
         // The alternate-name mechanism is NOT gated on isOperator -- @JvmName divergence is independent of
         // the operator modifier.
-        val sourceName =
-            KFunctionDecl(
-                NES("sourceName"),
-                ENVELOPE_REF,
-                isOperator = false,
-                jvmMethodName = NES("realName"),
-            )
+        val sourceName = KFunctionDecl(
+            NES("sourceName"),
+            ENVELOPE_REF,
+            isOperator = false,
+            jvmMethodName = NES("realName"),
+        )
         val methods = mapSingle(sourceName)
         assertEquals(listOf("sourceName", "realName"), methods.map { it.name.toString() })
         assertTrue(methods.single { it.name == NES("sourceName") }.synthesis !is Scala3OperatorAlias)

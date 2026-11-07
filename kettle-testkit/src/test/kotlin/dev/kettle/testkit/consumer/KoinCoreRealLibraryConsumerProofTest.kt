@@ -104,7 +104,8 @@ class KoinCoreRealLibraryConsumerProofTest {
         // builder's own default-argument overload collision (declarationName "KoinApplication.koinApplication",
         // a real, separately-tracked FIDELITY-01 gap, not the GlobalContext/KoinApplication.modules path
         // this check cares about).
-        val requiredWorkingDeclarations = ["GlobalContext.startKoin", "GlobalContext.get", "GlobalContext.stopKoin", "KoinApplication.modules"]
+        val requiredWorkingDeclarations =
+            ["GlobalContext.startKoin", "GlobalContext.get", "GlobalContext.stopKoin", "KoinApplication.modules"]
         assertTrue(
             d.mapperUnsupported.none { u -> u.declarationName.toString() in requiredWorkingDeclarations },
             "a mapperUnsupported entry names a required-working declaration exactly: $mapperUnsupportedText",

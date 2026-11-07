@@ -7,7 +7,6 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
-import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assume
 import dev.kettle.util.holds
 import dev.kettle.util.nn
@@ -211,8 +210,8 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
      *  supertypes (`List`, `Function1`) where no interface signature can be read. */
     private fun returnsOwnBox(type: KmType, descriptor: NonEmptyString?): Boolean = holds {
         assume(descriptor != null && !type.isNullable)
-        val classifier = type.classifier
-            .asInstanceOf<KmClassifier.Class>()
+        val classifier = (type.classifier
+            as? KmClassifier.Class)
             ?.name
             .nn()
         val box = PRIMITIVE_BOX_DESCRIPTORS[classifier].nn()

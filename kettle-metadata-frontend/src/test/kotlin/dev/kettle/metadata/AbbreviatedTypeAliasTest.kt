@@ -145,8 +145,8 @@ class AbbreviatedTypeAliasTest {
         val result = extractFixture()
 
         val offenders = result.diagnostics.filter {
-            it.reason.contains("unresolved classifier") &&
-                (it.subject.contains("AtomicReference") || it.subject.contains("ReentrantLock"))
+            "unresolved classifier" in it.reason &&
+                ("AtomicReference" in it.subject || "ReentrantLock" in it.subject)
         }
         assertTrue(offenders.isEmpty(), "unexpected unresolved-classifier diagnostics: $offenders")
     }

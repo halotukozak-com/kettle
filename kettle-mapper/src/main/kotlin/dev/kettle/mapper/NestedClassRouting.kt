@@ -287,7 +287,7 @@ private fun KClassDecl.buildCompanionObjectDef(
                 sub.type.simpleName
                     .startsWith(prefix) &&
                     (bareName in nestedSimpleNames || bareName in nestedSealedChildNames)
-            )
+                )
     }
 
     val classDef = mapClassDef(pkg, childIsEmittable).nn()

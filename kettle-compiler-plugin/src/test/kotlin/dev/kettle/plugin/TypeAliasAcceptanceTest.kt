@@ -123,8 +123,7 @@ class TypeAliasAcceptanceTest {
             import kettle.sample.{Alias, Box}
 
             object AliasMirror:
-              def run: Int =
-                val m = summon[scala.deriving.Mirror.ProductOf[Alias]]
+              def run: Int =     val m = summon[scala.deriving.Mirror.ProductOf[Alias]]
                 m.fromProduct(Tuple1(5)).asInstanceOf[Box].x
             """.trimIndent(),
         )
@@ -148,8 +147,7 @@ class TypeAliasAcceptanceTest {
             import kettle.sample.{Alias, Box}
 
             object AliasMatch:
-              def run: Int =
-                val a: Alias = Box(8)
+              def run: Int =     val a: Alias = Box(8)
                 a match { case Box(v) => v }
             """.trimIndent(),
         )

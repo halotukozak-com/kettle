@@ -2,8 +2,8 @@ package dev.kettle.emitter.fixture
 
 import dev.kettle.testkit.FixtureDescription
 import org.junit.jupiter.api.DynamicTest
-import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.api.Timeout
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -19,7 +19,8 @@ class ScalaExecFixtureFactoryTest {
     @TestFactory
     @Timeout(value = 10, unit = TimeUnit.MINUTES)
     fun `scala exec fixtures`(): List<DynamicTest> {
-        val root = javaClass.classLoader.getResource("scalaExecFixtures")
+        val root = javaClass.classLoader
+            .getResource("scalaExecFixtures")
             ?.let { Path.of(it.toURI()) }
             ?: error("scalaExecFixtures resource directory not found on the test runtime classpath")
         val fixtures = ScalaExecFixtureRunner.discover(root)

@@ -70,9 +70,9 @@ class DataClassAcceptanceTest {
     ) {
         val out = pointFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue(out.files.contains("kettle/sample/Point.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/sample/Point.class"), "files were: " + out.files)
-        assertTrue(out.files.contains($$"kettle/sample/Point$.class"), "files were: " + out.files)
+        assertTrue("kettle/sample/Point.tasty" in out.files, "files were: " + out.files)
+        assertTrue("kettle/sample/Point.class" in out.files, "files were: " + out.files)
+        assertTrue("kettle/sample/Point$.class" in out.files, "files were: " + out.files)
     }
 
     @Test
@@ -191,8 +191,8 @@ class DataClassAcceptanceTest {
 
         val cls = inspector.topLevelClass("kettle.sample.Point")
         val parents = inspector.parentNames(cls)
-        assertTrue(parents.any { it.contains("Product") }, "parents were: $parents")
-        assertTrue(parents.any { it.contains("Serializable") }, "parents were: $parents")
+        assertTrue(parents.any { "Product" in it }, "parents were: $parents")
+        assertTrue(parents.any { "Serializable" in it }, "parents were: $parents")
 
         val declared = inspector.declaredNames(cls)
         listOf("copy", "canEqual", "productArity", "productElement", "productElementName", "_1", "_2").forEach {

@@ -7,12 +7,12 @@ import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.NES
 
 /**
  * Proves the TASTY shape `Scala3TreePickler.defDef()` emits for extension functions — through a REAL scalac,
@@ -221,7 +221,8 @@ class ExtensionShapeAcceptanceTest {
         val BOX_CLASS = Scala3ClassDef(packageName = PKG, simpleName = NES("Box"), classParent = Scala3TypeRef.OBJECT)
         val BOX_UNIT = Scala3SourceUnit(PKG, NES("Box"), classDef = BOX_CLASS)
 
-        val MONEY_CLASS = Scala3ClassDef(packageName = PKG, simpleName = NES("Money"), classParent = Scala3TypeRef.OBJECT)
+        val MONEY_CLASS =
+            Scala3ClassDef(packageName = PKG, simpleName = NES("Money"), classParent = Scala3TypeRef.OBJECT)
         val MONEY_UNIT = Scala3SourceUnit(PKG, NES("Money"), classDef = MONEY_CLASS)
 
         // ---- BoxExt: the extension methods this plan proves resolve via dot-syntax --------------

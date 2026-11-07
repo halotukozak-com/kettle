@@ -7,12 +7,12 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.ScalaVersions
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.NES
 
 /**
  * Proves — through a real scalac, over hand-built `Scala3SourceUnit`s only — that a `Scala3Param` marked
@@ -95,8 +95,7 @@ class RepeatedParamShapeAcceptanceTest {
             package kettle.consumer
 
             object C3 {
-              def go(a: java.util.List[String], b: java.util.List[String]): Int =
-                kettle.emitted.Echo.echoLists(a, b)
+              def go(a: java.util.List[String], b: java.util.List[String]): Int =     kettle.emitted.Echo.echoLists(a, b)
             }
         """.trimIndent()
         val ok = ScalaOracle.compile(

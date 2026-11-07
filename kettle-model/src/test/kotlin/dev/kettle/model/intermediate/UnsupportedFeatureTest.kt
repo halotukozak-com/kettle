@@ -3,9 +3,9 @@ package dev.kettle.model.intermediate
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Proves the reusable, NOT-Arrow-specific unsupported-feature registry: [KSourceLocation]'s rendering and
@@ -26,12 +26,12 @@ class UnsupportedFeatureTest {
 
     @Test
     fun `KSourceLocation rejects a negative line`() {
-        assertThrows(IllegalArgumentException::class.java) { KSourceLocation(NES("x"), -1) }
+        assertThrows<IllegalArgumentException> { KSourceLocation(NES("x"), -1) }
     }
 
     @Test
     fun `KSourceLocation rejects a blank file name`() {
-        assertThrows(IllegalArgumentException::class.java) { KSourceLocation(NES(""), 1) }
+        assertThrows<IllegalArgumentException> { KSourceLocation(NES(""), 1) }
     }
 
     @Test
@@ -62,7 +62,7 @@ class UnsupportedFeatureTest {
             reason = NES("some reason"),
             location = KSourceLocation(NES("Either.kt"), 488),
         )
-        assertTrue(feature.render().contains("[at Either.kt:488]"))
+        assertTrue("[at Either.kt:488]" in feature.render())
     }
 
     @Test
@@ -73,26 +73,26 @@ class UnsupportedFeatureTest {
             declarationName = NES("kettle.sample.foo"),
             reason = NES("some reason"),
         )
-        assertFalse(feature.render().contains("[at "))
+        assertFalse("[at " in feature.render())
     }
 
     @Test
     fun `constructing with a blank declarationKind throws`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             UnsupportedFeature(UnsupportedConstruct.OTHER, NES(""), NES("kettle.sample.foo"), NES("reason"))
         }
     }
 
     @Test
     fun `constructing with a blank declarationName throws`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             UnsupportedFeature(UnsupportedConstruct.OTHER, NES("function"), NES(""), NES("reason"))
         }
     }
 
     @Test
     fun `constructing with a blank reason throws`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             UnsupportedFeature(UnsupportedConstruct.OTHER, NES("function"), NES("kettle.sample.foo"), NES(""))
         }
     }

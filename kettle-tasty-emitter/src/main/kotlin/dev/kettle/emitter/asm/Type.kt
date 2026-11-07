@@ -93,7 +93,9 @@ value class Type private constructor(val underlying: ASMType) {
         )
 
         fun getArgumentTypes(methodDescriptor: NonEmptyString): List<Type> =
-            ASMType.getArgumentTypes(methodDescriptor.toString()).map { Type(it) }
+            ASMType.getArgumentTypes(methodDescriptor.toString()).map {
+                Type(it)
+            }
 
         fun getArgumentTypes(method: Method): List<Type> = ASMType.getArgumentTypes(method).map { Type(it) }
 

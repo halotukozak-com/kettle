@@ -43,7 +43,8 @@ class DataClassMappingTest {
             KValueParam(
                 NES("x"),
                 KTypeRef.INT,
-            ), KValueParam(NES("y"), KTypeRef.INT),
+            ),
+            KValueParam(NES("y"), KTypeRef.INT),
         ],
     )
 
@@ -258,13 +259,12 @@ class DataClassMappingTest {
 
     @Test
     fun `plain non-data class has isCase false and empty caseAccessors, methods unaffected`() {
-        val decl =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Widget"),
-                shape = KPlainClass(),
-                superClass = KTypeRef.ANY,
-            )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Widget"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+        )
         val unit = mapOne(decl)
         val classDef = unit.classDef!!
         assertFalse(classDef.isCase)

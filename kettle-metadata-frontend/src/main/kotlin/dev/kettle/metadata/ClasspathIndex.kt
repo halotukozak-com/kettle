@@ -4,7 +4,6 @@ package dev.kettle.metadata
 
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
-import dev.kettle.util.asInstanceOf
 import dev.kettle.util.assumeNotNull
 import dev.kettle.util.nullable
 import dev.kettle.util.removeSuffix
@@ -80,7 +79,7 @@ class ClasspathIndex private constructor(
 
     /** Convenience over [resolve] for the common "I just need the `KmClass`" case. */
     fun kmClassOf(internalName: NonEmptyString): KmClass? =
-        resolve(internalName).asInstanceOf<ResolvedClassifier.KotlinAuthored>()?.kmClass
+        (resolve(internalName) as? ResolvedClassifier.KotlinAuthored)?.kmClass
 
     private fun resolveUncached(internalName: NonEmptyString): ResolvedClassifier? = nullable {
         val bytes = bytesOf(internalName) ?: bootstrapBytesOf(internalName)

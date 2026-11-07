@@ -105,7 +105,7 @@ class ConsumerTransformCachingTest {
      * (`META-INF/kettle-bump-marker.txt`) is appended in place via the jar `FileSystem`. Gradle's
      * transform identity folds in the `@InputArtifact` content hash, so this copy is a cache MISS.
      */
-    private fun bumpedCopyOf(original: Path, dest: Path,): Path {
+    private fun bumpedCopyOf(original: Path, dest: Path): Path {
         Files.copy(original, dest)
         FileSystems.newFileSystem(URI.create("jar:" + dest.toUri()), emptyMap<String, Any>()).use { fs ->
             val marker = fs.getPath("/META-INF/kettle-bump-marker.txt")

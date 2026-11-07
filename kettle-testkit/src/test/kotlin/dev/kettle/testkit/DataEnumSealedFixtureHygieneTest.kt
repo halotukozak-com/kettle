@@ -21,21 +21,18 @@ import java.util.zip.ZipFile
  */
 class DataEnumSealedFixtureHygieneTest {
     private val dataEnumSealedFixtureJarPath: Path by lazy {
-        val raw = System.getProperty("kettle.dataEnumSealedFixture.jar")
-            ?: error(
-                "kettle.dataEnumSealedFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
-            )
+        val raw = System.getProperty("kettle.dataEnumSealedFixture.jar") ?: error(
+            "kettle.dataEnumSealedFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
+        )
         Path.of(raw)
     }
 
-    private fun classNode(entryName: String): ClassNode {
-        ZipFile(dataEnumSealedFixtureJarPath.toFile()).use { zip ->
-            val entry = zip.getEntry(entryName) ?: error("$entryName not found in jar")
-            val bytes = zip.getInputStream(entry).use { it.readBytes() }
-            val node = ClassNode()
-            ClassReader(bytes).accept(node, ClassReader.SKIP_CODE)
-            return node
-        }
+    private fun classNode(entryName: String): ClassNode = ZipFile(dataEnumSealedFixtureJarPath.toFile()).use { zip ->
+        val entry = zip.getEntry(entryName) ?: error("$entryName not found in jar")
+        val bytes = zip.getInputStream(entry).use { it.readBytes() }
+        val node = ClassNode()
+        ClassReader(bytes).accept(node, ClassReader.SKIP_CODE)
+        node
     }
 
     @Test

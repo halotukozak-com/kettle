@@ -3,7 +3,7 @@ package dev.kettle.runtime.support
 import kotlin.coroutines.{Continuation, CoroutineContext, EmptyCoroutineContext}
 
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.logging.{Handler, LogRecord, Logger}
+import java.util.logging.{Handler, Logger, LogRecord}
 import scala.annotation.targetName
 import scala.jdk.CollectionConverters.*
 

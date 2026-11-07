@@ -41,27 +41,21 @@ internal object CompanionFieldRuntimeBacking {
         }
         val declared = readFields(fieldOwnerClassBytes)
         when (val field = declared[forwarder.fieldName]) {
-            null -> {
-                abort {
-                    "kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} " +
-                        "${forwarder.fieldDescriptor}, but that host declares no field named '${forwarder.fieldName}' " +
-                        "(it declares: ${declared.keys}); skipped"
-                }
+            null -> abort {
+                "kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} " +
+                    "${forwarder.fieldDescriptor}, but that host declares no field named '${forwarder.fieldName}' " +
+                    "(it declares: ${declared.keys}); skipped"
             }
 
-            else if field.descriptor != forwarder.fieldDescriptor -> {
-                abort {
-                    "kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} to have " +
-                        "descriptor ${forwarder.fieldDescriptor}, but it is declared as ${field.descriptor}; skipped"
-                }
+            else if field.descriptor != forwarder.fieldDescriptor -> abort {
+                "kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} to have " +
+                    "descriptor ${forwarder.fieldDescriptor}, but it is declared as ${field.descriptor}; skipped"
             }
 
-            else if !field.isStatic -> {
-                abort {
-                    "{kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} to be " +
-                        "ACC_STATIC (a real @JvmField-hoisted companion constant is always static), but it is an " +
-                        "instance field; skipped"
-                }
+            else if !field.isStatic -> abort {
+                "{kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} to be " +
+                    "ACC_STATIC (a real @JvmField-hoisted companion constant is always static), but it is an " +
+                    "instance field; skipped"
             }
         }
     }

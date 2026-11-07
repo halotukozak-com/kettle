@@ -32,7 +32,13 @@ class TastyEmitterTest {
     }
 
     private fun stubClassBytes(tmp: Path): ByteArray =
-        Files.readAllBytes(JavaClassStub.compile(BAR.packageName.toString(), BAR.simpleName.toString(), tmp.resolve("stub")))
+        Files.readAllBytes(
+            JavaClassStub.compile(
+                BAR.packageName.toString(),
+                BAR.simpleName.toString(),
+                tmp.resolve("stub"),
+            ),
+        )
 
     @Test
     fun `emitted bytes are a well-formed 28_3-0 file with an ASTs section plus the zero-length KettlePadding section`() {

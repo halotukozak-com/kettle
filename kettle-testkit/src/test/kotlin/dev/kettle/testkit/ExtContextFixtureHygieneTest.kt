@@ -16,10 +16,9 @@ import java.util.zip.ZipFile
  */
 class ExtContextFixtureHygieneTest {
     private val extContextFixtureJarPath: Path by lazy {
-        val raw = System.getProperty("kettle.extContextFixture.jar")
-            ?: error(
-                "kettle.extContextFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
-            )
+        val raw = System.getProperty("kettle.extContextFixture.jar") ?: error(
+            "kettle.extContextFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
+        )
         Path.of(raw)
     }
 

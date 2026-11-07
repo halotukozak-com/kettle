@@ -28,9 +28,8 @@ private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations
  * the same recipe `kettle-metadata-frontend`'s own test-scope `MetadataFixtures.kt` uses (not directly
  * reusable here: that file is test-scope in a different module). Returns `null` if the class carries none.
  */
-private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
-    val ann = metadataAnnotation() ?: return null
-    return Metadata(
+private fun ClassNode.reconstructMetadataAnnotation(): Metadata? = metadataAnnotation()?.let { ann ->
+    Metadata(
         kind = ann.value<Int>("k"),
         metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
         data1 = ann.value<List<String>>("d1")?.toTypedArray(),
@@ -86,9 +85,8 @@ class ContextReceiverTypesMeasurementTest {
      */
     @Test
     fun `the -Xcontext-receivers CLI rejection is pinned as a dated, quoted citation of a prior measurement`() {
-        val citedRejection =
-            "error: experimental context receivers are superseded by context parameters.\n" +
-                "Remove the '-Xcontext-receivers' compiler argument and migrate to the new syntax."
+        val citedRejection = "error: experimental context receivers are superseded by context parameters.\n" +
+            "Remove the '-Xcontext-receivers' compiler argument and migrate to the new syntax."
         assertTrue(
             citedRejection.contains("-Xcontext-receivers"),
             "the pinned citation must contain the literal substring '-Xcontext-receivers'",

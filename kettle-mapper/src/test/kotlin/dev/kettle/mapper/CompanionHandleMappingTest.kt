@@ -72,13 +72,12 @@ class CompanionHandleMappingTest {
     fun `an interface with a companion gets the same handle on its objectDef`() {
         val companion =
             KClassDecl(packageName = PKG, simpleName = NES("Companion"), shape = KObject(isCompanion = true))
-        val body =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Body"),
-                shape = KInterface(),
-                nested = [companion],
-            )
+        val body = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Body"),
+            shape = KInterface(),
+            nested = [companion],
+        )
 
         val result = fileWith(body).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -116,13 +115,12 @@ class CompanionHandleMappingTest {
 
     @Test
     fun `a nested class plus a companion both land in nestedClasses without dropping either`() {
-        val inner =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Inner"),
-                shape = KPlainClass(),
-                superClass = KTypeRef.ANY,
-            )
+        val inner = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Inner"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+        )
         val companion =
             KClassDecl(packageName = PKG, simpleName = NES("Companion"), shape = KObject(isCompanion = true))
         val widget = KClassDecl(
@@ -147,8 +145,7 @@ class CompanionHandleMappingTest {
 
     @Test
     fun `a custom-named companion gets a handle named after itself`() {
-        val companion =
-            KClassDecl(packageName = PKG, simpleName = NES("Factory"), shape = KObject(isCompanion = true))
+        val companion = KClassDecl(packageName = PKG, simpleName = NES("Factory"), shape = KObject(isCompanion = true))
         val widget = KClassDecl(
             packageName = PKG,
             simpleName = NES("Widget"),
@@ -221,13 +218,12 @@ class CompanionHandleMappingTest {
 
     @Test
     fun `a class with nested classes but no companion leaves nestedClasses unaffected`() {
-        val inner =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Inner"),
-                shape = KPlainClass(),
-                superClass = KTypeRef.ANY,
-            )
+        val inner = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Inner"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+        )
         val widget = KClassDecl(
             packageName = PKG,
             simpleName = NES("Widget"),

@@ -56,7 +56,7 @@ private fun artifactKey(fileName: String): String {
 private fun dedupeByHighestVersion(paths: List<Path>): List<Path> = paths
     .distinct()
     .groupBy { artifactKey(it.fileName.toString()) }
-    .map { (_, group) -> group.maxByOrNull { it.fileName.toString() }!! }
+    .map { [_, group] -> group.maxByOrNull { it.fileName.toString() }!! }
 
 /**
  * Checks this wave's four headline jars together, something no single-library proof test can show on its
@@ -70,7 +70,7 @@ class CollectionsLoggingHtmlKoinCollisionTest {
     private fun filesFor(systemProperty: String): List<Path> = (
         System.getProperty(systemProperty)
             ?: error("$systemProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private fun selectHeadline(files: List<Path>, exactFileName: String): Path =
         files.singleOrNull { it.fileName.toString() == exactFileName }
@@ -179,26 +179,22 @@ class CollectionsLoggingHtmlKoinCollisionTest {
             package kettle.consumer.wave2
 
             object CollectionsCombinedProbe:
-              def run: String =
-                val base = kotlinx.collections.immutable.persistentListOf(1, 2, 3)
+              def run: String =     val base = kotlinx.collections.immutable.persistentListOf(1, 2, 3)
                 val grown = base.add(4)
                 base.toString() + "|" + grown.toString()
 
             object LoggingCombinedProbe:
-              def run: String =
-                System.setProperty("kotlin-logging-to-direct", "true")
+              def run: String =     System.setProperty("kotlin-logging-to-direct", "true")
                 val log = io.github.oshai.kotlinlogging.KotlinLogging.logger("kettle.wave2.named")
                 log.name + "|" + (!log.name.isBlank).toString + "|" + log.isInfoEnabled(null).toString
 
             object HtmlCombinedProbe:
-              def run: String =
-                val defaults: String = kotlinx.html.stream.createHTML().finalize()
+              def run: String =     val defaults: String = kotlinx.html.stream.createHTML().finalize()
                 val explicit: String = kotlinx.html.stream.createHTML(true, false).finalize()
                 (defaults == explicit).toString
 
             object KoinCombinedProbe:
-              def run: String =
-                org.koin.core.context.GlobalContext.startKoin((a: org.koin.core.KoinApplication) => {
+              def run: String =     org.koin.core.context.GlobalContext.startKoin((a: org.koin.core.KoinApplication) => {
                   a.modules(kettle.koinglue.KoinGlueKt.buildGreeterModule())
                   ()
                 })
@@ -211,8 +207,7 @@ class CollectionsLoggingHtmlKoinCollisionTest {
                   org.koin.core.context.GlobalContext.stopKoin()
 
             object Combined:
-              def run: String =
-                CollectionsCombinedProbe.run + "|" + LoggingCombinedProbe.run + "|" +
+              def run: String =     CollectionsCombinedProbe.run + "|" + LoggingCombinedProbe.run + "|" +
                   HtmlCombinedProbe.run + "|" + KoinCombinedProbe.run
         """.trimIndent()
 

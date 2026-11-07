@@ -182,8 +182,7 @@ class InternalVisibilityAcceptanceTest {
                     import kettle.sample.Widget
 
                     object WidgetCaller:
-                      def run: String =
-                        val w = new Widget("lbl")
+                      def run: String =             val w = new Widget("lbl")
                         w.publicMethod()
                     """.trimIndent(),
             ),

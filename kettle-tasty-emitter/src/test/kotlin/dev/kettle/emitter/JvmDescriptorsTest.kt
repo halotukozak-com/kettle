@@ -14,7 +14,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -51,7 +51,10 @@ class JvmDescriptorsTest {
 
     @Test
     fun `a plain reference type erases to its slash-qualified descriptor`() {
-        assertEquals(NES("Lkettle/sample/Point;"), JvmDescriptors.descriptorOf(Scala3TypeRef(NES("kettle.sample"), NES("Point"))))
+        assertEquals(
+            NES("Lkettle/sample/Point;"),
+            JvmDescriptors.descriptorOf(Scala3TypeRef(NES("kettle.sample"), NES("Point"))),
+        )
     }
 
     @Test
@@ -115,7 +118,8 @@ class JvmDescriptorsTest {
     @Test
     fun `an applied type argument that is a type parameter erases to Object, not a crash`() {
         // The exact shape a generic method's own applied return type takes, e.g. fun <A> A.boxed(): Box<A>.
-        val boxOfA = Scala3TypeRef(NES("kettle.sample"), NES("Box"), typeArguments = [Scala3TypeRef.typeParam(NES("A"))])
+        val boxOfA =
+            Scala3TypeRef(NES("kettle.sample"), NES("Box"), typeArguments = [Scala3TypeRef.typeParam(NES("A"))])
         assertEquals(NES("Lkettle/sample/Box;"), JvmDescriptors.descriptorOf(boxOfA))
     }
 
@@ -154,7 +158,7 @@ class JvmDescriptorsTest {
     @Test
     fun `scala repeated is a signature-only type -- descriptorOf refuses to erase it`() {
         val repeated = Scala3TypeRef.repeated(Scala3TypeRef.STRING)
-        val ex = assertThrows(IllegalArgumentException::class.java) {
+        val ex = assertThrows<IllegalArgumentException> {
             JvmDescriptors.descriptorOf(repeated)
         }
         assertTrue(
@@ -165,8 +169,9 @@ class JvmDescriptorsTest {
 
     @Test
     fun `an array with other-than-one type argument throws`() {
-        val badArray = Scala3TypeRef(NES("scala"), NES("Array"), typeArguments = listOf(Scala3TypeRef.INT, Scala3TypeRef.INT))
-        assertThrows(IllegalArgumentException::class.java) {
+        val badArray =
+            Scala3TypeRef(NES("scala"), NES("Array"), typeArguments = listOf(Scala3TypeRef.INT, Scala3TypeRef.INT))
+        assertThrows<IllegalArgumentException> {
             JvmDescriptors.descriptorOf(badArray)
         }
     }
@@ -190,7 +195,10 @@ class JvmDescriptorsTest {
 
     @Test
     fun `internalNameOf returns the slash-qualified internal name`() {
-        assertEquals(NES("kettle/sample/Point"), JvmDescriptors.internalNameOf(Scala3TypeRef(NES("kettle.sample"), NES("Point"))))
+        assertEquals(
+            NES("kettle/sample/Point"),
+            JvmDescriptors.internalNameOf(Scala3TypeRef(NES("kettle.sample"), NES("Point"))),
+        )
     }
 
     @Test
@@ -231,7 +239,10 @@ class JvmDescriptorsTest {
         val tRef = Scala3TypeRef.typeParam(NES("T"))
         val comparableOfT = Scala3TypeRef(NES("java.lang"), NES("Comparable"), typeArguments = listOf(tRef))
         val typeParamBounds = mapOf(NES("T") to comparableOfT)
-        assertEquals(NES("Ljava/lang/Comparable;"), JvmDescriptors.descriptorOf(tRef, typeParamBounds = typeParamBounds))
+        assertEquals(
+            NES("Ljava/lang/Comparable;"),
+            JvmDescriptors.descriptorOf(tRef, typeParamBounds = typeParamBounds),
+        )
     }
 
     @Test
@@ -518,11 +529,19 @@ class JvmDescriptorsTest {
         fun boundTable(): List<Array<Any?>> = listOf(
             arrayOf("MethodAB", Scala3TypeRef(NES("bounds"), NES("A")), "(Lbounds/A;)Lbounds/A;"),
             arrayOf("MethodBA", Scala3TypeRef(NES("bounds"), NES("B")), "(Lbounds/B;)Lbounds/B;"),
-            arrayOf("MethodMixedInterfaceFirst", Scala3TypeRef(NES("bounds"), NES("Base")), "(Lbounds/Base;)Lbounds/Base;"),
+            arrayOf(
+                "MethodMixedInterfaceFirst",
+                Scala3TypeRef(NES("bounds"), NES("Base")),
+                "(Lbounds/Base;)Lbounds/Base;",
+            ),
             arrayOf("MethodMixedClassFirst", Scala3TypeRef(NES("bounds"), NES("Base")), "(Lbounds/Base;)Lbounds/Base;"),
             arrayOf(
                 "MethodFBoundPlusInterface",
-                Scala3TypeRef(NES("java.lang"), NES("Comparable"), typeArguments = listOf(Scala3TypeRef.typeParam(NES("T")))),
+                Scala3TypeRef(
+                    NES("java.lang"),
+                    NES("Comparable"),
+                    typeArguments = listOf(Scala3TypeRef.typeParam(NES("T"))),
+                ),
                 "(Ljava/lang/Comparable;)Ljava/lang/Comparable;",
             ),
             arrayOf("ControlUnbounded", null, "(Ljava/lang/Object;)Ljava/lang/Object;"),

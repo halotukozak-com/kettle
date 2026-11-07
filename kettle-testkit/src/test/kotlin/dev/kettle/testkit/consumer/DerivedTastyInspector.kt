@@ -15,32 +15,12 @@ import java.util.zip.ZipFile
  * need arises for both readers to share more, consolidate deliberately by porting THIS inspector's callers
  * onto `TastyDump` (or vice versa) rather than letting the two drift apart by accident.
  */
-internal data class TastySectionFrame(
+internal class TastySectionFrame(
     val nameRef: Int,
     val name: String,
     val byteLength: Int,
     val bytes: ByteArray,
-) {
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is TastySectionFrame) return false
-
-        if (nameRef != other.nameRef) return false
-        if (byteLength != other.byteLength) return false
-        if (name != other.name) return false
-        if (!bytes.contentEquals(other.bytes)) return false
-
-        return true
-    }
-
-    override fun hashCode(): Int {
-        var result = nameRef
-        result = 31 * result + byteLength
-        result = 31 * result + name.hashCode()
-        result = 31 * result + bytes.contentHashCode()
-        return result
-    }
-}
+)
 
 internal object DerivedTastyInspector {
     private const val UTF8_TAG = 1

@@ -1,6 +1,5 @@
 package dev.kettle.plugin
 
-import dev.kettle.plugin.DataClassRuntimeRoundTripTest.CONSUMER_SOURCE
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.RuntimeContract
 import dev.kettle.testkit.ScalaOracle
@@ -32,8 +31,7 @@ class DataClassRuntimeRoundTripTest {
             import kettle.sample.*
 
             object Consumer:
-              def run: String =
-                val p = Point(1, 2)
+              def run: String =     val p = Point(1, 2)
                 val r = p.copy(3, 4)
                 val eq = p == Point(1, 2)
                 val a = p.x + p.y
@@ -103,16 +101,16 @@ class DataClassRuntimeRoundTripTest {
 
         assertEquals(output1, output2, "the executed result string must be identical across independent runs")
 
-        val consumerClass1 = tmp1.resolve("consumer").resolve("kettle/consumer/roundtrip/Consumer\$.class")
-        val consumerClass2 = tmp2.resolve("consumer").resolve("kettle/consumer/roundtrip/Consumer\$.class")
+        val consumerClass1 = tmp1.resolve("consumer").resolve("kettle/consumer/roundtrip/Consumer$.class")
+        val consumerClass2 = tmp2.resolve("consumer").resolve("kettle/consumer/roundtrip/Consumer$.class")
         assertArrayEquals(
             Files.readAllBytes(consumerClass1),
             Files.readAllBytes(consumerClass2),
             "the compiled consumer's .class bytes must be byte-identical across independent runs",
         )
         // Sanity: both runs really did compile against a real, non-empty Kettle-emitted classesDir.
-        assertTrue(Files.exists(classesDir1.resolve("kettle/sample/Point\$.class")))
-        assertTrue(Files.exists(classesDir2.resolve("kettle/sample/Point\$.class")))
+        assertTrue(Files.exists(classesDir1.resolve("kettle/sample/Point$.class")))
+        assertTrue(Files.exists(classesDir2.resolve("kettle/sample/Point$.class")))
     }
 
     @Test

@@ -22,7 +22,7 @@ private val PKG = NES("kettle.sample")
  * different -> refuse to seal, never pick a side.
  */
 class PermittedSubclassesPrecedenceTest {
-    private fun shapeWith(sealedSubclasses: List<KSealedSubclass>, permittedSubclasses: List<String>,) = KClassDecl(
+    private fun shapeWith(sealedSubclasses: List<KSealedSubclass>, permittedSubclasses: List<String>) = KClassDecl(
         packageName = PKG,
         simpleName = NES("Shape"),
         shape = KPlainClass(

@@ -1,10 +1,10 @@
 package dev.kettle.testkit
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -59,7 +59,7 @@ class TastyQueryReadBackTest {
 
     @Test
     fun `fails loudly for a class that was never emitted`() {
-        assertThrows(Exception::class.java) {
+        assertThrows<Exception> {
             inspector.topLevelClass("kettle.fixture.DoesNotExist")
         }
     }

@@ -161,8 +161,8 @@ class MetadataSurfaceProbeTest {
         val colorNode = classNodeOf(classBytesFromJar(PINNED_TOY_JAR, "kettle/sample/Color.class"))
         val innerClassNames = colorNode.innerClasses.map { it.name }
         assertTrue(
-            innerClassNames.contains("kettle/sample/Color\$GREEN"),
-            "OBSERVED: expected the ASM InnerClasses attribute of Color.class to list kettle/sample/Color\$GREEN " +
+            $$"kettle/sample/Color$GREEN" in innerClassNames,
+            $$"OBSERVED: expected the ASM InnerClasses attribute of Color.class to list kettle/sample/Color$GREEN " +
                 "(the bodied entry's anonymous subclass), got $innerClassNames — this is the needs-fallback mechanism",
         )
     }

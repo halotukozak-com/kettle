@@ -21,7 +21,7 @@ fun assume(pred: Boolean) {
 
 @OptIn(ExperimentalContracts::class)
 context(_: BreakContext)
-fun <T> T?.nn(): T {
+fun <T : Any> T?.nn(): T {
     contract { returns() implies (this@nn != null) }
     assume(this != null)
     return this
@@ -31,7 +31,7 @@ fun <T> T?.nn(): T {
 @IgnorableReturnValue
 @OptIn(ExperimentalContracts::class)
 context(_: BreakContext)
-fun <T> assumeNotNull(e: T?): T {
+fun <T : Any> assumeNotNull(e: T?): T {
     contract { returns() implies (e != null) }
     return e.nn()
 }

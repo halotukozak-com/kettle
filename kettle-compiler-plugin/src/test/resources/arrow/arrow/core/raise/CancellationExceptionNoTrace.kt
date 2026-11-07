@@ -6,13 +6,13 @@ package arrow.core.raise
  */
 @OptIn(DelicateRaiseApi::class)
 private class NoTraceImpl(raised: Any?, raise: Raise<Any?>) : RaiseCancellationException(raised, raise) {
-  override fun fillInStackTrace(): Throwable {
-    // Prevent Android <= 6.0 bug.
-    stackTrace = emptyArray()
-    // We don't need stacktrace on shift, it hurts performance.
-    return this
-  }
+    override fun fillInStackTrace(): Throwable {
+        // Prevent Android <= 6.0 bug.
+        stackTrace = emptyArray()
+        // We don't need stacktrace on shift, it hurts performance.
+        return this
+    }
 }
 
 @OptIn(DelicateRaiseApi::class)
-internal actual fun NoTrace(raised: Any?, raise: Raise<Any?>): RaiseCancellationException =  NoTraceImpl(raised, raise)
+internal actual fun NoTrace(raised: Any?, raise: Raise<Any?>): RaiseCancellationException = NoTraceImpl(raised, raise)

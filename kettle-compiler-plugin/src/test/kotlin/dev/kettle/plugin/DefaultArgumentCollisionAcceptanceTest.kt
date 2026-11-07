@@ -79,11 +79,11 @@ class DefaultArgumentCollisionAcceptanceTest {
         val out = fixture(tmp)
         assertEquals(1, out.kettleWarnings.size, "warnings were: ${out.kettleWarnings}")
         val warning = out.kettleWarnings.single()
-        assertTrue(warning.contains("clash"), "warning was: $warning")
-        assertTrue(warning.contains("Clash.kt"), "warning was: $warning")
+        assertTrue("clash" in warning, "warning was: $warning")
+        assertTrue("Clash.kt" in warning, "warning was: $warning")
         assertTrue(Regex("Clash\\.kt:\\d+").containsMatchIn(warning), "warning was: $warning")
         assertTrue(
-            warning.contains("[default argument; tracked as FIDELITY-01]"),
+            "[default argument; tracked as FIDELITY-01]" in warning,
             "warning was: $warning",
         )
         // A refused overload must never be emitted-then-skipped at runtime-backing time; it must never be

@@ -69,8 +69,7 @@ class WhenOverSealedAcceptanceTest {
                     data class Square(val side: Double) : Shape
 
                     class Describer {
-                        fun describe(s: Shape): String =
-                          when (s) {
+                        fun describe(s: Shape): String =               when (s) {
                                 is Circle -> "circle:" + s.radius
                                 is Square -> "square:" + s.side
                             }
@@ -84,8 +83,7 @@ class WhenOverSealedAcceptanceTest {
             import kettle.sample.*
 
             object DescriberConsumer:
-              def run: String =
-                val d = new kettle.sample.Describer
+              def run: String =     val d = new kettle.sample.Describer
                 d.describe(Circle(1.5)) + "|" + d.describe(Square(2.0))
         """.trimIndent()
 
@@ -119,10 +117,10 @@ class WhenOverSealedAcceptanceTest {
     ) {
         val out = shapeFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue(out.files.contains("kettle/sample/Shape.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/sample/Circle.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/sample/Square.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/sample/Describer.tasty"), "files were: " + out.files)
+        assertTrue("kettle/sample/Shape.tasty" in out.files, "files were: " + out.files)
+        assertTrue("kettle/sample/Circle.tasty" in out.files, "files were: " + out.files)
+        assertTrue("kettle/sample/Square.tasty" in out.files, "files were: " + out.files)
+        assertTrue("kettle/sample/Describer.tasty" in out.files, "files were: " + out.files)
     }
 
     @Test
@@ -179,7 +177,7 @@ class WhenOverSealedAcceptanceTest {
         )
         assertTrue(compiled.success, "exhaustive match rejected under -Werror:\n" + compiled.output)
         assertFalse(
-            compiled.output.contains("E029"),
+            "E029" in compiled.output,
             "expected zero exhaustivity diagnostics on an exhaustive match, got:\n" + compiled.output,
         )
     }
@@ -201,7 +199,7 @@ class WhenOverSealedAcceptanceTest {
         // does the assertion hold identically on both matrix legs.
         assertFalse(compiled.success, "expected a match missing the Square case to be diagnosed:\n" + compiled.output)
         assertTrue(
-            compiled.output.contains("E029"),
+            "E029" in compiled.output,
             "expected the E029 exhaustivity diagnostic code:\n" + compiled.output,
         )
     }

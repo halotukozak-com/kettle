@@ -82,9 +82,9 @@ class RuntimeContractGroundTruthTest {
 
         assertTrue(missing.isEmpty(), "expected an empty gap after 04-11+04-12, still missing: $missing")
         [
-            "kettle/sample/Color\$.MODULE\$",
-            "kettle/sample/Color\$.values",
-            "kettle/sample/Point\$.apply",
+            "kettle/sample/Color$.MODULE$",
+            "kettle/sample/Color$.values",
+            "kettle/sample/Point$.apply",
             "kettle/sample/Point.canEqual",
         ].forEach { label ->
             val (owner, name) = label.split(".", limit = 2)
@@ -120,11 +120,11 @@ class RuntimeContractGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val out = kettleOutput(tmp)
-        val colorCompanion = ClassFileFacts.read(out.classesDir.resolve($$"kettle/sample/Color$.class"))
-        assertTrue(colorCompanion.methods.isNotEmpty(), "expected Color\$ to carry real methods after 04-12")
-        assertTrue(colorCompanion.fields.isNotEmpty(), "expected Color\$ to carry real fields after 04-12")
+        val colorCompanion = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Color$.class"))
+        assertTrue(colorCompanion.methods.isNotEmpty(), "expected Color$ to carry real methods after 04-12")
+        assertTrue(colorCompanion.fields.isNotEmpty(), "expected Color$ to carry real fields after 04-12")
 
-        val pointCompanion = ClassFileFacts.read(out.classesDir.resolve($$"kettle/sample/Point$.class"))
-        assertTrue(pointCompanion.methods.isNotEmpty(), "expected Point\$ to carry real methods after 04-11")
+        val pointCompanion = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Point$.class"))
+        assertTrue(pointCompanion.methods.isNotEmpty(), "expected Point$ to carry real methods after 04-11")
     }
 }

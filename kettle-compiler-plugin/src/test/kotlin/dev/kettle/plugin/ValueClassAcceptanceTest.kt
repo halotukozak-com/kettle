@@ -377,11 +377,11 @@ class ValueClassAcceptanceTest {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to REFUSED_FIXTURE.trimIndent())
         val warningsText = out.kettleWarnings.joinToString("\n")
         assertFalse(
-            out.kettleWarnings.any { it.contains("inList") },
+            out.kettleWarnings.any { "inList" in it },
             "inList must not be refused; got:\n$warningsText",
         )
         assertFalse(
-            out.kettleWarnings.any { it.contains("unrelated") },
+            out.kettleWarnings.any { "unrelated" in it },
             "unrelated must not be refused; got:\n$warningsText",
         )
 
@@ -549,7 +549,7 @@ class ValueClassAcceptanceTest {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NULLABLE_VC_FIXTURE.trimIndent())
         val warningsText = out.kettleWarnings.joinToString("\n")
         assertFalse(
-            out.kettleWarnings.any { it.contains("boxNullable") },
+            out.kettleWarnings.any { "boxNullable" in it },
             "boxNullable must not be refused; got:\n$warningsText",
         )
 
@@ -627,7 +627,7 @@ class ValueClassAcceptanceTest {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NONPRIM_VC_FIXTURE.trimIndent())
         val warningsText = out.kettleWarnings.joinToString("\n")
         assertFalse(
-            out.kettleWarnings.any { it.contains("namesFirst") },
+            out.kettleWarnings.any { "namesFirst" in it },
             "namesFirst must not be refused; got:\n$warningsText",
         )
 
@@ -668,7 +668,7 @@ class ValueClassAcceptanceTest {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to IFACE_VC_FIXTURE.trimIndent())
         val warningsText = out.kettleWarnings.joinToString("\n")
         assertFalse(
-            out.kettleWarnings.any { it.contains("bumpOrdinal") },
+            out.kettleWarnings.any { "bumpOrdinal" in it },
             "bumpOrdinal must not be refused; got:\n$warningsText",
         )
 
@@ -749,7 +749,7 @@ class ValueClassAcceptanceTest {
     private fun assertNestedBoxedRoundTrip(
         tmp: Path,
         fixture: String,
-        consumerPackage: String
+        consumerPackage: String,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to fixture.trimIndent())
         assertTrue(
@@ -771,8 +771,7 @@ class ValueClassAcceptanceTest {
                     import kettle.sample.{Outer, countOuters, describe, outerOrNull}
 
                     object Consumer:
-                      def run: String =
-                        describe(outerOrNull(5)) + "|" + describe(Outer(6)) + "|" + countOuters(java.util.Arrays.asList(Outer(1), Outer(2)))
+                      def run: String =             describe(outerOrNull(5)) + "|" + describe(Outer(6)) + "|" + countOuters(java.util.Arrays.asList(Outer(1), Outer(2)))
                     """.trimIndent(),
             ),
             consumerOut,
@@ -822,7 +821,7 @@ class ValueClassAcceptanceTest {
         val text = requireNotNull(javaClass.getResourceAsStream("/arrow/ARROW-COVERAGE-BASELINE.md")) {
             "ARROW-COVERAGE-BASELINE.md was not found on the test classpath"
         }.bufferedReader().readText()
-        val row = Regex("""^\|\s*@JvmInline value class\s*\|\s*(\d+)\s*\|${'$'}""", RegexOption.MULTILINE).find(text)
+        val row = Regex("""^\|\s*@JvmInline value class\s*\|\s*(\d+)\s*\|$""", RegexOption.MULTILINE).find(text)
         assertEquals(
             "106",
             row?.groupValues?.get(1),

@@ -3,7 +3,7 @@ package dev.kettle.model.intermediate
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -27,7 +27,7 @@ class InnerClassDeclTest {
 
     @Test
     fun `isOuterGeneric without isInner throws from init`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows<IllegalArgumentException> {
             KPlainClass(isInner = false, isOuterGeneric = true)
         }
     }
@@ -38,9 +38,11 @@ class InnerClassDeclTest {
             UnsupportedConstruct.INNER_CLASS,
             NES("inner class"),
             NES("kettle.sample.Outer.Inner"),
-            NES("an inner class of a generic outer captures the outer's type parameters, which Kettle does not represent"),
+            NES(
+                "an inner class of a generic outer captures the outer's type parameters, which Kettle does not represent",
+            ),
         )
-        assertTrue(feature.render().contains("[inner class; tracked as INNER-01]"), feature.render())
+        assertTrue("[inner class; tracked as INNER-01]" in feature.render(), feature.render())
         assertEquals("inner class", UnsupportedConstruct.INNER_CLASS.label)
     }
 }

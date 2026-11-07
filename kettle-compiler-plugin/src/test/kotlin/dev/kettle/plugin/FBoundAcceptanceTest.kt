@@ -74,19 +74,19 @@ class FBoundAcceptanceTest {
         val warningsText = out.kettleWarnings.joinToString("\n")
 
         assertTrue(
-            out.kettleWarnings.any { it.contains("Ranked") && it.contains("[at FBound.kt:") },
+            out.kettleWarnings.any { "Ranked" in it && "[at FBound.kt:" in it },
             "expected a located diagnostic naming Ranked + a source line; got:\n$warningsText",
         )
-        println("[FBoundAcceptanceTest] Ranked diagnostic: " + out.kettleWarnings.first { it.contains("Ranked") })
+        println("[FBoundAcceptanceTest] Ranked diagnostic: " + out.kettleWarnings.first { "Ranked" in it })
 
         // The module still compiled -- KettleEmittedClasspath.from itself asserts attribution.total > 0 --
         // and the sibling, non-type-parameterized declaration still emitted real TASTY.
         assertTrue(
-            out.files.contains("kettle/sample/Plain.tasty"),
+            "kettle/sample/Plain.tasty" in out.files,
             "the sibling Plain declaration must still emit TASTY despite Ranked's refusal; files were: ${out.files}",
         )
         assertFalse(
-            out.kettleWarnings.any { it.contains("Plain.") || it.contains(".Plain:") },
+            out.kettleWarnings.any { "Plain." in it || ".Plain:" in it },
             "the unrelated sibling Plain must not itself be refused; got:\n$warningsText",
         )
     }
@@ -99,12 +99,12 @@ class FBoundAcceptanceTest {
         val warningsText = out.kettleWarnings.joinToString("\n")
 
         assertFalse(
-            out.kettleWarnings.any { it.contains("PlainMultiBound") },
+            out.kettleWarnings.any { "PlainMultiBound" in it },
             "a class-level bound consisting ONLY of plain (non-applied) traits must NOT be refused by the " +
                 "applied-bound guard; got:\n$warningsText",
         )
         assertTrue(
-            out.files.contains("kettle/sample/PlainMultiBound.tasty"),
+            "kettle/sample/PlainMultiBound.tasty" in out.files,
             "PlainMultiBound must still emit real TASTY; files were: ${out.files}",
         )
 
@@ -122,20 +122,20 @@ class FBoundAcceptanceTest {
         val warningsText = out.kettleWarnings.joinToString("\n")
 
         assertTrue(
-            out.kettleWarnings.none { it.contains("Builder") || it.contains("Counter") },
+            out.kettleWarnings.none { "Builder" in it || "Counter" in it },
             "expected zero Kettle warnings naming Builder or Counter; got:\n$warningsText",
         )
         assertTrue(
-            out.files.contains("kettle/sample/Builder.tasty"),
+            "kettle/sample/Builder.tasty" in out.files,
             "Builder must emit real TASTY; files were: ${out.files}",
         )
         assertTrue(
-            out.files.contains("kettle/sample/Counter.tasty"),
+            "kettle/sample/Counter.tasty" in out.files,
             "Counter must emit real TASTY; files were: ${out.files}",
         )
         val skipped = out.attribution.runtimeBacking.skipped
         assertTrue(
-            skipped.none { it.contains("Builder") || it.contains("Counter") },
+            skipped.none { "Builder" in it || "Counter" in it },
             "expected no runtime-backing skip naming Builder or Counter; got: $skipped",
         )
 
@@ -160,7 +160,7 @@ class FBoundAcceptanceTest {
             "expected the Builder consumer to compile against Kettle-derived Builder/Counter:\n" + compiled.output,
         )
         assertFalse(
-            compiled.output.contains("Cyclic reference"),
+            "Cyclic reference" in compiled.output,
             "expected no Cyclic reference while compiling the Builder consumer:\n" + compiled.output,
         )
 
@@ -185,11 +185,11 @@ class FBoundAcceptanceTest {
         val warningsText = out.kettleWarnings.joinToString("\n")
 
         assertTrue(
-            out.kettleWarnings.none { it.contains("Sorter") },
+            out.kettleWarnings.none { "Sorter" in it },
             "expected zero Kettle warnings naming Sorter; got:\n$warningsText",
         )
         assertTrue(
-            out.files.contains("kettle/sample/Sorter.tasty"),
+            "kettle/sample/Sorter.tasty" in out.files,
             "Sorter must emit real TASTY; files were: ${out.files}",
         )
 
@@ -230,11 +230,11 @@ class FBoundAcceptanceTest {
         val warningsText = out.kettleWarnings.joinToString("\n")
 
         assertTrue(
-            out.kettleWarnings.none { it.contains("Labeled") },
+            out.kettleWarnings.none { "Labeled" in it },
             "expected zero Kettle warnings naming Labeled; got:\n$warningsText",
         )
         assertTrue(
-            out.files.contains("kettle/sample/Labeled.tasty"),
+            "kettle/sample/Labeled.tasty" in out.files,
             "Labeled must emit real TASTY; files were: ${out.files}",
         )
 
@@ -283,13 +283,13 @@ class FBoundAcceptanceTest {
         // (a) no MaxOf-naming diagnostic at all -- the declaration is no longer refused.
         assertEquals(
             0,
-            out.kettleWarnings.count { it.contains("MaxOf") },
+            out.kettleWarnings.count { "MaxOf" in it },
             "expected zero Kettle warnings naming MaxOf (the single-bound case is supported); got:\n$warningsText",
         )
 
         // (b) anti-vacuity: the declaration really emitted real TASTY.
         assertTrue(
-            out.files.contains("kettle/sample/MaxOf.tasty"),
+            "kettle/sample/MaxOf.tasty" in out.files,
             "MaxOf must emit real TASTY; files were: ${out.files}",
         )
 
@@ -297,7 +297,7 @@ class FBoundAcceptanceTest {
         // matches kotlinc's real, bound-erased method.
         val skipped = out.attribution.runtimeBacking.skipped
         assertTrue(
-            skipped.none { it.contains("MaxOf.maxOf") },
+            skipped.none { "MaxOf.maxOf" in it },
             "expected no runtime-backing skip naming MaxOf.maxOf; got: $skipped",
         )
 

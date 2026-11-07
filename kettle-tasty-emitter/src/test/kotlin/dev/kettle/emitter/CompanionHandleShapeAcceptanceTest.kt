@@ -151,7 +151,7 @@ class CompanionHandleShapeAcceptanceTest {
     private fun writeWitnessUnit(
         tmp: Path,
         objectDef: Scala3ObjectDef,
-        dirName: String
+        dirName: String,
     ): Path {
         val outDir = tmp.resolve(dirName)
         Scala3TastyEmitter().writeTo(

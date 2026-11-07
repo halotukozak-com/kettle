@@ -21,20 +21,7 @@ import kotlin.io.path.outputStream
  * `Scala3TastyEmitter` and `TastyAttributionPass`.
  */
 object DerivedJarAssembler {
-    /**
-     * Assembles a derived jar from [plainJar] (a plain-kotlinc jar, never touched) by exploding it into a
-     * work directory under [workRoot], emitting [module]'s TASTY into that SAME directory, attributing it
-     * with [TastyAttributionPass], and re-jarring the result to [outJar].
-     */
-    fun assemble(
-        plainJar: Path,
-        module: KModule,
-        workRoot: Path,
-        outJar: Path,
-    ): DerivedJarResult {
-        val (result, _) = assembleReporting(plainJar, module, workRoot, outJar)
-        return result
-    }
+    data class Assembled(val result: DerivedJarResult, val report: TastyAttributionPass.Report)
 
     /** [assemble], but also returns the full [TastyAttributionPass.Report] so structural tests can assert
      *  on [TastyAttributionPass.Report.patched] / [TastyAttributionPass.Report.created]. */
@@ -43,7 +30,7 @@ object DerivedJarAssembler {
         module: KModule,
         workRoot: Path,
         outJar: Path,
-    ): Pair<DerivedJarResult, TastyAttributionPass.Report> {
+    ): Assembled {
         // 1. A fresh work dir under workRoot.
         val work = Files.createDirectories(workRoot.resolve("derived-work"))
 
@@ -65,12 +52,12 @@ object DerivedJarAssembler {
 
         // 4. Emit each unit's .tasty (+ carrier class files, + .kettle-backing sidecars) into the SAME
         // work dir the exploded jar lives in.
-        for (unit in mapped.units) {
+        for ((unit, kettleMustCreateRootClassFile) in mapped.units) {
             Scala3TastyEmitter().writeTo(
-                unit.unit,
+                unit,
                 work,
                 createRootClassFile =
-                    unit.kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.unit.classPath)),
+                    kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.classPath)),
             )
         }
 
@@ -87,7 +74,7 @@ object DerivedJarAssembler {
         // 7. Re-jar work into outJar deterministically.
         writeJarDeterministically(work, outJar)
 
-        return DerivedJarResult(outJar, report.runtimeBacking.skipped) to report
+        return Assembled(DerivedJarResult(outJar, report.runtimeBacking.skipped), report)
     }
 
     private fun writeJarDeterministically(work: Path, outJar: Path) {

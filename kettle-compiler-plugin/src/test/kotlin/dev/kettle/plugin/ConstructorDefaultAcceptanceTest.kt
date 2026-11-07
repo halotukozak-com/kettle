@@ -244,8 +244,7 @@ class ConstructorDefaultAcceptanceTest {
             package kettle.consumer.ctors
 
             object CtorPointNew:
-              def run: Int =
-                val p = new kettle.sample.Point(1)
+              def run: Int =     val p = new kettle.sample.Point(1)
                 p.x + p.y
             """.trimIndent(),
             out.classesDir,
@@ -276,8 +275,7 @@ class ConstructorDefaultAcceptanceTest {
             package kettle.consumer.ctors
 
             object CtorPointApply:
-              def run: Int =
-                val p = kettle.sample.Point(1)
+              def run: Int =     val p = kettle.sample.Point(1)
                 p.x + p.y
             """.trimIndent(),
             out.classesDir,
@@ -289,7 +287,7 @@ class ConstructorDefaultAcceptanceTest {
                 applyFailure.output,
         )
         assertTrue(
-            applyFailure.output.contains("missing argument for parameter y"),
+            "missing argument for parameter y" in applyFailure.output,
             "expected scalac's real 'missing argument for parameter y' error; got:\n" + applyFailure.output,
         )
     }
@@ -318,7 +316,7 @@ class ConstructorDefaultAcceptanceTest {
                 val signature = ctor.signature(inspector.context)
                 val rendered = signature.toDebugString()
                 assertFalse(
-                    rendered.contains("DefaultConstructorMarker"),
+                    "DefaultConstructorMarker" in rendered,
                     "$fqn's <init> must not carry a DefaultConstructorMarker parameter -- that would mean " +
                         "Kettle's OWN emitted TASTY leaked kotlinc's marker+mask ABI; decoded signature: $rendered",
                 )
@@ -343,10 +341,10 @@ class ConstructorDefaultAcceptanceTest {
 
         assertEquals(1, out.kettleWarnings.size, "expected exactly one Kettle warning; got: ${out.kettleWarnings}")
         val warning = out.kettleWarnings.single()
-        assertTrue(warning.contains("Labeled"), "warning must name Labeled; got: $warning")
-        assertTrue(warning.contains("Labeled.kt"), "warning must be located in Labeled.kt; got: $warning")
+        assertTrue("Labeled" in warning, "warning must name Labeled; got: $warning")
+        assertTrue("Labeled.kt" in warning, "warning must be located in Labeled.kt; got: $warning")
         assertTrue(
-            warning.contains("[default argument; tracked as FIDELITY-01]"),
+            "[default argument; tracked as FIDELITY-01]" in warning,
             "warning must carry the FIDELITY-01 tracking suffix; got: $warning",
         )
         assertTrue(

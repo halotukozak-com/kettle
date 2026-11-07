@@ -157,8 +157,7 @@ class ArrowOptionAcceptanceTest {
                 case Some(v) => "some:" + v
                 case None => "none"
 
-              def run: String =
-                val s: Option[Int] = Some[Int](7)
+              def run: String =     val s: Option[Int] = Some[Int](7)
                 val n: Option[Int] = None
                 describe(s) + "|" + describe(n)
             """.trimIndent(),
@@ -184,7 +183,7 @@ class ArrowOptionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val warnings = ArrowEmittedClasspath.warningsMentioning("Option")
-        val refusedToSeal = warnings.any { it.contains("exhaustiveness") || it.contains("open type") }
+        val refusedToSeal = warnings.any { "exhaustiveness" in it || "open type" in it }
         if (refusedToSeal) {
             // The registry refused to seal Option -- a passing, visible record of the limitation,
             // never a silently dropped test.

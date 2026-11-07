@@ -66,21 +66,20 @@ class SuspendAbiGroundTruthTest {
     }
 
     //language=kotlin
-    private val fixture = """
+    private val fixture = $$"""
         package kettle.sample
 
         // Fixture A: a real suspension point.
-        suspend fun genuinelySuspends(x: Int): String =
-            kotlin.coroutines.suspendCoroutine { it.resumeWith(Result.success("v=${'$'}x")) }
+        suspend fun genuinelySuspends(x: Int): String = kotlin.coroutines.suspendCoroutine { it.resumeWith(Result.success("v=$x")) }
 
         // Fixture B: the synchronous fast path -- kotlinc's own tail-call-optimizable case.
-        suspend fun neverSuspends(x: Int): String = "v=${'$'}x"
+        suspend fun neverSuspends(x: Int): String = "v=$x"
 
         // Fixture C: primitive return -- this project's own highest-risk erasure class.
         suspend fun primitiveReturn(x: Int): Int = x + 1
 
         // Fixture D: non-suspend control with the same parameter list.
-        fun plainString(x: Int): String = "v=${'$'}x"
+        fun plainString(x: Int): String = "v=$x"
 
         // Fixture E: a suspend function TYPE as an ordinary parameter (SC4's construct, ABI half).
         fun higherOrder(cb: suspend (Int) -> String): String = "unused"
@@ -104,7 +103,7 @@ class SuspendAbiGroundTruthTest {
 
     @Test
     fun `SC1 -- a primitive-returning suspend fun still erases its return to Object`(
-        @TempDir tmp: Path
+        @TempDir tmp: Path,
     ) {
         val descriptors = descriptorsOf(tmp, "SuspendAbi.kt" to fixture)
         assertEquals(

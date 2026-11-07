@@ -1298,12 +1298,14 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                     }
                 }
             }
+
             is Scala3TypeRef.TopLevel -> buffer {
                 writeByte(TastyFormat.TYPEREF())
                 writeNat(names.utf8(ref.simpleName.toString()))
                 writeByte(TastyFormat.TERMREFpkg())
                 writeNat(names.qualified(ref.packageName))
             }
+
             is Scala3TypeRef.TypeParam -> {
                 val enclosing = requireNotNull(owner) {
                     "type-parameter reference '${ref.simpleName}' has no enclosing class to qualify it"
@@ -1398,6 +1400,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             writeByte(TastyFormat.TERMREFpkg())
             writeNat(names.qualified(ref.packageName))
         }
+
         is Scala3TypeRef.TypeParam -> error("a type-parameter ref '${ref.simpleName}' has no package or owner qualifier")
     }
 

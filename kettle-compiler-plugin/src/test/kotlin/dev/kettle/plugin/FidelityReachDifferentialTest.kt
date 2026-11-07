@@ -98,7 +98,7 @@ class FidelityReachDifferentialTest {
         // `IrModuleExtractor`'s own value-class early-return (which emits nothing at all); the value-class
         // TYPE positions still map + ship.
         val unexpected = metadata.diagnostics.filterNot {
-            it.reason.contains("out of scope") && it.reason.contains("value class")
+            "out of scope" in it.reason && "value class" in it.reason
         }
         assertTrue(unexpected.isEmpty(), "unexpected metadata-path diagnostics on the clean fixture: $unexpected")
     }
@@ -116,7 +116,7 @@ class FidelityReachDifferentialTest {
         val diff = KModuleNormalizer.describe(oracle, perturbed)
         assertTrue(diff.isNotEmpty(), "expected at least one divergence line after perturbing Vec.plus, got none")
         assertTrue(
-            diff.any { it.contains("Vec.plus") },
+            diff.any { "Vec.plus" in it },
             "expected a divergence line naming Vec.plus, got: $diff",
         )
     }

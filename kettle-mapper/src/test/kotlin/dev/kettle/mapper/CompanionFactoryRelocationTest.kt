@@ -233,8 +233,7 @@ class CompanionFactoryRelocationTest {
                 ),
             ],
         )
-        val factory =
-            KFunctionDecl(NES("Plain"), PLAIN_REF, valueParameters = [KValueParam(NES("s"), KTypeRef.STRING)])
+        val factory = KFunctionDecl(NES("Plain"), PLAIN_REF, valueParameters = [KValueParam(NES("s"), KTypeRef.STRING)])
         val factoryFile = KFileDecl(
             PKG,
             NES("PlainFactory.kt"),
@@ -332,8 +331,7 @@ class CompanionFactoryRelocationTest {
                 ),
             ],
         )
-        val factory =
-            KFunctionDecl(NES("Point"), POINT_REF, valueParameters = [KValueParam(NES("x"), KTypeRef.INT)])
+        val factory = KFunctionDecl(NES("Point"), POINT_REF, valueParameters = [KValueParam(NES("x"), KTypeRef.INT)])
         val factoryFile = KFileDecl(
             PKG,
             NES("PointFactory.kt"),
@@ -400,7 +398,7 @@ class CompanionFactoryRelocationTest {
 
         val feature = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
         assertEquals(NES("function"), feature.declarationKind)
-        assertEquals(NES("$PKG.CfgFactory\$package.Cfg"), feature.declarationName)
+        assertEquals(NES($$"$$PKG.CfgFactory$package.Cfg"), feature.declarationName)
     }
 
     @Test
@@ -425,7 +423,7 @@ class CompanionFactoryRelocationTest {
 
         val feature = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
         assertEquals(NES("function"), feature.declarationKind)
-        assertEquals(NES("$PKG.B\$package.Cfg"), feature.declarationName)
+        assertEquals(NES($$"$$PKG.B$package.Cfg"), feature.declarationName)
     }
 
     @Test
@@ -443,6 +441,6 @@ class CompanionFactoryRelocationTest {
 
         val feature = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
         assertEquals(NES("property"), feature.declarationKind)
-        assertEquals(NES("$PKG.CfgHolder\$package.Cfg"), feature.declarationName)
+        assertEquals(NES($$"$$PKG.CfgHolder$package.Cfg"), feature.declarationName)
     }
 }

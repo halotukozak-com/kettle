@@ -79,13 +79,13 @@ class TooNewMetadataVersionDiagnosticTest {
             "expected EXACTLY ONE '<module>' diagnostic regardless of how many classes trip it, got: ${result.diagnostics}",
         )
         val reason = moduleDiagnostics.single().reason
-        assertTrue(reason.contains("99.0.0"), "reason must name the too-new version: $reason")
+        assertTrue("99.0.0" in reason, "reason must name the too-new version: $reason")
         assertTrue(
-            reason.contains(JvmMetadataVersion.LATEST_STABLE_SUPPORTED.toString()),
+            JvmMetadataVersion.LATEST_STABLE_SUPPORTED.toString() in reason,
             "reason must name the pinned reader ceiling: $reason",
         )
         assertTrue(
-            result.diagnostics.none { it.subject.startsWith("kettle/core/") && it.reason.contains("metadata version") },
+            result.diagnostics.none { it.subject.startsWith("kettle/core/") && "metadata version" in it.reason },
             "the too-new-mv diagnostic must never be emitted per-class, got: ${result.diagnostics}",
         )
     }
@@ -143,7 +143,7 @@ class TooNewMetadataVersionDiagnosticTest {
             "expected the shipped per-class stripped-@Metadata refusal (MetadataModuleExtractor.kt:132), got: ${result.diagnostics}",
         )
         assertTrue(
-            strippedDiagnostics.single().reason.contains("no @kotlin.Metadata"),
+            "no @kotlin.Metadata" in strippedDiagnostics.single().reason,
             "the stripped-class reason text must be unchanged by this plan: ${strippedDiagnostics.single().reason}",
         )
         assertTrue(

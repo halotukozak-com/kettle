@@ -48,15 +48,14 @@ class DataObjectFixtureTest {
         outJar = tmp.resolve("data-object-fixture-derived.jar"),
     )
 
-    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar =
-        deriveWithEvidence(
-            baseName = baseName,
-            record = DataObjectEvidence::record,
-            header = {
-                appendLine("fixture jar: $dataObjectFixtureJar")
-                appendLine()
-            },
-        ) { derive(tmp) }
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar = deriveWithEvidence(
+        baseName = baseName,
+        record = DataObjectEvidence::record,
+        header = {
+            appendLine("fixture jar: $dataObjectFixtureJar")
+            appendLine()
+        },
+    ) { derive(tmp) }
 
     private fun classBytesFromFixtureJar(entry: String): ByteArray = ZipFile(dataObjectFixtureJar.toFile()).use { zip ->
         val e = zip.getEntry(entry) ?: error("no $entry entry in $dataObjectFixtureJar")
@@ -67,7 +66,7 @@ class DataObjectFixtureTest {
     fun `the dataObjectFixture jar really carries data object bytecode`(
         @TempDir tmp: Path,
     ) {
-        val bytes = classBytesFromFixtureJar("kettle/dataobj/Body2\$Mem.class")
+        val bytes = classBytesFromFixtureJar($$"kettle/dataobj/Body2$Mem.class")
         val node = ClassNode()
         ClassReader(bytes).accept(node, ClassReader.SKIP_CODE)
 
@@ -78,7 +77,7 @@ class DataObjectFixtureTest {
             buildString {
                 appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
                 appendLine("fixture jar: $dataObjectFixtureJar")
-                appendLine("class: kettle/dataobj/Body2\$Mem  (access=0x%04x)".format(node.access))
+                appendLine($$"class: kettle/dataobj/Body2$Mem  (access=0x%04x)".format(node.access))
                 appendLine("super: ${node.superName}")
                 appendLine("fields:")
                 fieldSummary.forEach { appendLine("  $it") }
@@ -89,7 +88,7 @@ class DataObjectFixtureTest {
 
         val instance = node.fields.singleOrNull { it.name == "INSTANCE" }
             ?: throw AssertionError(
-                "kettle/dataobj/Body2\$Mem.class must declare a single INSTANCE field; fields=$fieldSummary",
+                $$"kettle/dataobj/Body2$Mem.class must declare a single INSTANCE field; fields=$$fieldSummary",
             )
         assertTrue(
             (instance.access and Opcodes.ACC_STATIC) != 0 && (instance.access and Opcodes.ACC_FINAL) != 0,
@@ -120,7 +119,9 @@ class DataObjectFixtureTest {
 
         // Assert the mapper did not degrade the hierarchy -- otherwise "the jar derives" could pass
         // vacuously even though it derives badly (silently dropping the sealed hierarchy).
-        val kettleDataobjRefusals = d.mapperUnsupported.filter { it.declarationName.toString().startsWith("kettle.dataobj.") }
+        val kettleDataobjRefusals = d.mapperUnsupported.filter {
+            it.declarationName.toString().startsWith("kettle.dataobj.")
+        }
         assertTrue(
             kettleDataobjRefusals.none {
                 it.construct == UnsupportedConstruct.NESTED_CLASS ||

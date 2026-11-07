@@ -135,7 +135,7 @@ class VarargOverloadDisambiguationTest {
             params = listOf(Scala3Param(NES("msg"), Scala3TypeRef.STRING)),
         ).withStaticOwner()
         val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(boom))
-        assertEquals(NES("(Ljava/lang/String;)Lscala/runtime/Nothing\$;"), d.facade)
+        assertEquals(NES("(Ljava/lang/String;)Lscala/runtime/Nothing$;"), d.facade)
         assertEquals(NES("(Ljava/lang/String;)Ljava/lang/Void;"), d.host)
         assertEquals(null, d.varargElementInternalName)
     }
@@ -162,7 +162,7 @@ class VarargOverloadDisambiguationTest {
         ).withStaticOwner()
         val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(raise))
         assertEquals(NES("(Larrow/core/raise/Raise;Ljava/lang/Object;)Ljava/lang/Void;"), d.host)
-        assertEquals(NES("(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing\$;"), d.facade)
+        assertEquals(NES("(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;"), d.facade)
     }
 
     @Test
@@ -176,7 +176,7 @@ class VarargOverloadDisambiguationTest {
             ),
         ).withStaticOwner()
         val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(pick))
-        assertEquals(NES("(Ljava/lang/Object;Lscala/runtime/Nothing\$;)Ljava/lang/Object;"), d.facade)
+        assertEquals(NES("(Ljava/lang/Object;Lscala/runtime/Nothing$;)Ljava/lang/Object;"), d.facade)
         assertEquals(NES("(Ljava/lang/Object;Ljava/lang/Void;)Ljava/lang/Object;"), d.host)
     }
 
@@ -222,11 +222,11 @@ class VarargOverloadDisambiguationTest {
         assertEquals(2, targets.size, "targets was: $targets")
         assertEquals(2, targets.values.toSet().size, "target names must be distinct: $targets")
         assertEquals(
-            "routes\$vararg\$RoutingHttpHandler",
+            $$"routes$vararg$RoutingHttpHandler",
             targets[VarargOverloadDisambiguation.keyOf(byHandler)],
         )
         assertEquals(
-            "routes\$vararg\$Pair",
+            $$"routes$vararg$Pair",
             targets[VarargOverloadDisambiguation.keyOf(byPair)],
         )
     }
@@ -293,7 +293,7 @@ class VarargOverloadDisambiguationTest {
         ).withStaticOwner()
         // A sibling declaration already named exactly what "merge" would be disambiguated to.
         val collidingSibling = Scala3DefDef(
-            name = NES("merge\$vararg\$String"),
+            name = NES($$"merge$vararg$String"),
             returnType = Scala3TypeRef.INT,
         ).withStaticOwner()
         val targets = VarargOverloadDisambiguation.targetNames(listOf(byString, byInteger, collidingSibling))

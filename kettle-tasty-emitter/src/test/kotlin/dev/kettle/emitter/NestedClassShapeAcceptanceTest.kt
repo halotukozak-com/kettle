@@ -12,12 +12,12 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.NES
 
 /**
  * Hand-built-model-through-real-scalac proof of the companion-object-member nested-class model: the
@@ -183,7 +183,11 @@ class NestedClassShapeAcceptanceTest {
             Scala3DefDef(NES("equals"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(NES("that"), Scala3TypeRef.ANY)]),
             Scala3DefDef(NES("hashCode"), Scala3TypeRef.INT, hasParamClause = false),
             Scala3DefDef(NES("toString"), Scala3TypeRef.STRING, hasParamClause = false),
-            Scala3DefDef(NES("canEqual"), Scala3TypeRef.BOOLEAN, params = [Scala3Param(NES("that"), Scala3TypeRef.ANY)]),
+            Scala3DefDef(
+                NES("canEqual"),
+                Scala3TypeRef.BOOLEAN,
+                params = [Scala3Param(NES("that"), Scala3TypeRef.ANY)],
+            ),
             Scala3DefDef(NES("productArity"), Scala3TypeRef.INT, hasParamClause = false),
             Scala3DefDef(NES("productPrefix"), Scala3TypeRef.STRING, hasParamClause = false),
             Scala3DefDef(NES("productElement"), Scala3TypeRef.ANY, params = [Scala3Param(NES("n"), Scala3TypeRef.INT)]),

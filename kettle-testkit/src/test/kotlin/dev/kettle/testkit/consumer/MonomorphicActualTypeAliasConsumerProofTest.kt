@@ -42,13 +42,19 @@ class MonomorphicActualTypeAliasConsumerProofTest {
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
         println(
             buildString {
-                appendLine("[MonomorphicActualTypeAliasConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine(
+                    "[MonomorphicActualTypeAliasConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}",
+                )
                 appendLine("[MonomorphicActualTypeAliasConsumerProofTest] fixture jar: $fixtureJar")
                 appendLine("[MonomorphicActualTypeAliasConsumerProofTest] derived jar: ${d.jar}")
-                appendLine("[MonomorphicActualTypeAliasConsumerProofTest] frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
+                appendLine(
+                    "[MonomorphicActualTypeAliasConsumerProofTest] frontEndDiagnostics (${d.frontEndDiagnostics.size}):",
+                )
                 d.frontEndDiagnostics.forEach { appendLine("  $it") }
                 appendLine("[MonomorphicActualTypeAliasConsumerProofTest] skipped (${d.skipped.size}): ${d.skipped}")
-                appendLine("[MonomorphicActualTypeAliasConsumerProofTest] mapperUnsupported (${d.mapperUnsupported.size}):")
+                appendLine(
+                    "[MonomorphicActualTypeAliasConsumerProofTest] mapperUnsupported (${d.mapperUnsupported.size}):",
+                )
                 d.mapperUnsupported.forEach { appendLine("  ${it.render()}") }
                 appendLine("[MonomorphicActualTypeAliasConsumerProofTest] derived .tasty entries: $tastyKeys")
             },
@@ -79,11 +85,11 @@ class MonomorphicActualTypeAliasConsumerProofTest {
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
         assertTrue(
             $$"kettle/monoalias/Clock$package.tasty" in tastyKeys,
-            "expected a Clock\$package.tasty entry; actual: $tastyKeys",
+            $$"expected a Clock$package.tasty entry; actual: $$tastyKeys",
         )
         assertTrue(
             $$"kettle/monoalias/ClockJvm$package.tasty" in tastyKeys,
-            "expected a ClockJvm\$package.tasty entry; actual: $tastyKeys",
+            $$"expected a ClockJvm$package.tasty entry; actual: $$tastyKeys",
         )
     }
 
@@ -98,8 +104,7 @@ class MonomorphicActualTypeAliasConsumerProofTest {
         val src = """
             package kettle.consumer.monoalias
             object MonoAliasProbe:
-              def run: String =
-                val c: kettle.monoalias.Clock = kettle.monoalias.newClock()
+              def run: String =     val c: kettle.monoalias.Clock = kettle.monoalias.newClock()
                 val l: kettle.monoalias.Lock = kettle.monoalias.newLock()
                 l.lock()
                 val held = l.isLocked()
@@ -134,7 +139,9 @@ class MonomorphicActualTypeAliasConsumerProofTest {
 
         fun declaredTypeOf(moduleFqn: String, memberName: String): String {
             val module = inspector.moduleClass(moduleFqn)
-            val member = module.declarations(inspector.context).toKotlinList()
+            val member = module
+                .declarations(inspector.context)
+                .toKotlinList()
                 .filterIsInstance<Symbols.TermSymbol>()
                 .first { it.name().toString() == memberName }
             return member.declaredType().toString()

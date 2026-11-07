@@ -134,13 +134,13 @@ class DerivedJarAssemblerTest {
 
         val inputBytes = requireNotNull(entryBytes(dataEnumSealedFixtureJar, "kettle/dataenum/Money.class"))
         assertFalse(
-            String(inputBytes, Charsets.ISO_8859_1).contains("TASTY"),
+            "TASTY" in String(inputBytes, Charsets.ISO_8859_1),
             "the INPUT jar's Money.class must not already carry a TASTY attribute",
         )
 
         val outputBytes = requireNotNull(entryBytes(result.jar, "kettle/dataenum/Money.class"))
         assertTrue(
-            String(outputBytes, Charsets.ISO_8859_1).contains("TASTY"),
+            "TASTY" in String(outputBytes, Charsets.ISO_8859_1),
             "expected the OUTPUT jar's Money.class to carry a TASTY attribute",
         )
     }

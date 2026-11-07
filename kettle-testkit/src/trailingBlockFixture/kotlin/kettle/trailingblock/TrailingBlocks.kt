@@ -10,7 +10,11 @@ class Builder {
     fun render(): String = parts.joinToString(",")
 }
 
-fun build(prefix: String? = null, count: Int = 1, block: Builder.() -> Unit = {}): String {
+fun build(
+    prefix: String? = null,
+    count: Int = 1,
+    block: Builder.() -> Unit = {}
+): String {
     val builder = Builder()
     builder.block()
     return "${prefix ?: "-"}:$count:${builder.render()}"

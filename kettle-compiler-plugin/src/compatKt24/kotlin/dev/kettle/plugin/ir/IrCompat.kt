@@ -11,23 +11,19 @@ import org.jetbrains.kotlin.ir.util.isNullable as irIsNullable
 
 // 2.2+: the unified IrFunction.parameters list, discriminated by IrParameterKind.
 internal fun IrFunction.regularParameters(): List<IrValueParameter> = parameters.filter {
-    it.kind ==
-        IrParameterKind.Regular
+    it.kind == IrParameterKind.Regular
 }
 
 internal fun IrFunction.contextParameters(): List<IrValueParameter> = parameters.filter {
-    it.kind ==
-        IrParameterKind.Context
+    it.kind == IrParameterKind.Context
 }
 
 internal fun IrFunction.extensionReceiver(): IrValueParameter? = parameters.singleOrNull {
-    it.kind ==
-        IrParameterKind.ExtensionReceiver
+    it.kind == IrParameterKind.ExtensionReceiver
 }
 
 internal fun IrFunction.dispatchReceiver(): IrValueParameter? = parameters.singleOrNull {
-    it.kind ==
-        IrParameterKind.DispatchReceiver
+    it.kind == IrParameterKind.DispatchReceiver
 }
 
 internal fun IrType.isNullable(): Boolean = this.irIsNullable()

@@ -291,276 +291,276 @@ import kotlin.jvm.JvmStatic
  */
 public sealed class Option<out A> {
 
-  public companion object {
+    public companion object {
 
-    @JvmStatic
-    public fun <A> fromNullable(a: A?): Option<A> = if (a != null) Some(a) else None
+        @JvmStatic
+        public fun <A> fromNullable(a: A?): Option<A> = if (a != null) Some(a) else None
 
-    @JvmStatic
-    public operator fun <A> invoke(a: A): Option<A> = Some(a)
+        @JvmStatic
+        public operator fun <A> invoke(a: A): Option<A> = Some(a)
 
-    @JvmStatic
-    @JvmName("tryCatchOrNone")
+        @JvmStatic
+        @JvmName("tryCatchOrNone")
+        /**
+         * Ignores exceptions and returns None if one is thrown
+         */
+        public inline fun <A> catch(f: SingletonRaise<None>.() -> A): Option<A> {
+            contract { callsInPlace(f, InvocationKind.AT_MOST_ONCE) }
+            return catch({ None }, f)
+        }
+
+        @JvmStatic
+        @JvmName("tryCatch")
+        public inline fun <A> catch(recover: (Throwable) -> Option<A>, f: SingletonRaise<None>.() -> A): Option<A> {
+            contract {
+                callsInPlace(f, InvocationKind.AT_MOST_ONCE)
+                callsInPlace(recover, InvocationKind.AT_MOST_ONCE)
+            }
+            return recover({ f(SingletonRaise(this)).some() }, { None }, recover)
+        }
+    }
+
     /**
-     * Ignores exceptions and returns None if one is thrown
+     * The given function is applied as a fire and forget effect
+     * if this is a `None`.
+     * When applied the result is ignored and the original
+     * None value is returned
+     *
+     * Example:
+     * ```kotlin
+     * import arrow.core.Some
+     * import arrow.core.none
+     *
+     * fun main() {
+     *   Some(12).onNone { println("flower") } // Result: Some(12)
+     *   none<Int>().onNone { println("flower") }  // Result: prints "flower" and returns: None
+     * }
+     * ```
+     * <!--- KNIT example-option-16.kt -->
      */
-    public inline fun <A> catch(f: SingletonRaise<None>.() -> A): Option<A> {
-      contract { callsInPlace(f, InvocationKind.AT_MOST_ONCE) }
-      return catch({ None }, f)
+    @IgnorableReturnValue
+    public inline fun onNone(action: () -> Unit): Option<A> {
+        contract {
+            callsInPlace(action, InvocationKind.AT_MOST_ONCE)
+            (this@Option is None) holdsIn action
+        }
+        return also { if (it.isNone()) action() }
     }
 
-    @JvmStatic
-    @JvmName("tryCatch")
-    public inline fun <A> catch(recover: (Throwable) -> Option<A>, f: SingletonRaise<None>.() -> A): Option<A> {
-      contract {
-        callsInPlace(f, InvocationKind.AT_MOST_ONCE)
-        callsInPlace(recover, InvocationKind.AT_MOST_ONCE)
-      }
-      return recover({ f(SingletonRaise(this)).some() }, { None }, recover)
+    /**
+     * The given function is applied as a fire and forget effect
+     * if this is a `some`.
+     * When applied the result is ignored and the original
+     * Some value is returned
+     *
+     * Example:
+     * ```kotlin
+     * import arrow.core.Some
+     * import arrow.core.none
+     *
+     * fun main() {
+     *   Some(12).onSome { println("flower") } // Result: prints "flower" and returns: Some(12)
+     *   none<Int>().onSome { println("flower") }  // Result: None
+     * }
+     * ```
+     * <!--- KNIT example-option-17.kt -->
+     */
+    @IgnorableReturnValue
+    public inline fun onSome(action: (A) -> Unit): Option<A> {
+        contract {
+            callsInPlace(action, InvocationKind.AT_MOST_ONCE)
+            (this@Option is Some) holdsIn action
+        }
+        return also { if (it.isSome()) action(it.value) }
     }
-  }
 
-  /**
-   * The given function is applied as a fire and forget effect
-   * if this is a `None`.
-   * When applied the result is ignored and the original
-   * None value is returned
-   *
-   * Example:
-   * ```kotlin
-   * import arrow.core.Some
-   * import arrow.core.none
-   *
-   * fun main() {
-   *   Some(12).onNone { println("flower") } // Result: Some(12)
-   *   none<Int>().onNone { println("flower") }  // Result: prints "flower" and returns: None
-   * }
-   * ```
-   * <!--- KNIT example-option-16.kt -->
-   */
-  @IgnorableReturnValue
-  public inline fun onNone(action: () -> Unit): Option<A>  {
-    contract {
-      callsInPlace(action, InvocationKind.AT_MOST_ONCE)
-      (this@Option is None) holdsIn action
+    /**
+     * Returns true if the option is [None], false otherwise.
+     * @note Used only for performance instead of fold.
+     */
+    public fun isNone(): Boolean {
+        contract {
+            returns(false) implies (this@Option is Some)
+            returns(true) implies (this@Option is None)
+        }
+        return this@Option is None
     }
-    return also { if (it.isNone()) action() }
-  }
 
-  /**
-   * The given function is applied as a fire and forget effect
-   * if this is a `some`.
-   * When applied the result is ignored and the original
-   * Some value is returned
-   *
-   * Example:
-   * ```kotlin
-   * import arrow.core.Some
-   * import arrow.core.none
-   *
-   * fun main() {
-   *   Some(12).onSome { println("flower") } // Result: prints "flower" and returns: Some(12)
-   *   none<Int>().onSome { println("flower") }  // Result: None
-   * }
-   * ```
-   * <!--- KNIT example-option-17.kt -->
-   */
-  @IgnorableReturnValue
-  public inline fun onSome(action: (A) -> Unit): Option<A>  {
-    contract {
-      callsInPlace(action, InvocationKind.AT_MOST_ONCE)
-      (this@Option is Some) holdsIn action
+    /**
+     * Returns true if the option is [Some], false otherwise.
+     * @note Used only for performance instead of fold.
+     */
+    public fun isSome(): Boolean {
+        contract {
+            returns(true) implies (this@Option is Some)
+            returns(false) implies (this@Option is None)
+        }
+        return this@Option is Some<A>
     }
-    return also { if (it.isSome()) action(it.value) }
-  }
 
-  /**
-   * Returns true if the option is [None], false otherwise.
-   * @note Used only for performance instead of fold.
-   */
-  public fun isNone(): Boolean {
-    contract {
-      returns(false) implies (this@Option is Some)
-      returns(true) implies (this@Option is None)
+    /**
+     * Returns true if this option is nonempty '''and''' the predicate
+     * $p returns true when applied to this $option's value.
+     * Otherwise, returns false.
+     *
+     * Example:
+     * ```kotlin
+     * import arrow.core.Some
+     * import arrow.core.None
+     * import arrow.core.Option
+     *
+     * fun main() {
+     *   Some(12).isSome { it > 10 } // Result: true
+     *   Some(7).isSome { it > 10 }  // Result: false
+     *
+     *   val none: Option<Int> = None
+     *   none.isSome { it > 10 }      // Result: false
+     * }
+     * ```
+     * <!--- KNIT example-option-18.kt -->
+     *
+     * @param predicate the predicate to test
+     */
+    public inline fun isSome(predicate: (A) -> Boolean): Boolean {
+        contract {
+            callsInPlace(predicate, InvocationKind.AT_MOST_ONCE)
+            returns(true) implies (this@Option is Some)
+            (this@Option is Some) holdsIn predicate
+        }
+        return this@Option is Some<A> && predicate(value)
     }
-    return this@Option is None
-  }
 
-  /**
-   * Returns true if the option is [Some], false otherwise.
-   * @note Used only for performance instead of fold.
-   */
-  public fun isSome(): Boolean {
-    contract {
-      returns(true) implies (this@Option is Some)
-      returns(false) implies (this@Option is None)
+    /**
+     * Returns the encapsulated value [A] if this instance represents [Some] or `null` if it is [None].
+     *
+     * ```kotlin
+     * import arrow.core.None
+     * import arrow.core.Some
+     * import io.kotest.matchers.shouldBe
+     *
+     * fun test() {
+     *   Some(12).getOrNull() shouldBe 12
+     *   None.getOrNull() shouldBe null
+     * }
+     * ```
+     * <!--- KNIT example-option-19.kt -->
+     */
+    public fun getOrNull(): A? {
+        contract {
+            returnsNotNull() implies (this@Option is Some)
+        }
+        return getOrElse { null }
     }
-    return this@Option is Some<A>
-  }
 
-  /**
-   * Returns true if this option is nonempty '''and''' the predicate
-   * $p returns true when applied to this $option's value.
-   * Otherwise, returns false.
-   *
-   * Example:
-   * ```kotlin
-   * import arrow.core.Some
-   * import arrow.core.None
-   * import arrow.core.Option
-   *
-   * fun main() {
-   *   Some(12).isSome { it > 10 } // Result: true
-   *   Some(7).isSome { it > 10 }  // Result: false
-   *
-   *   val none: Option<Int> = None
-   *   none.isSome { it > 10 }      // Result: false
-   * }
-   * ```
-   * <!--- KNIT example-option-18.kt -->
-   *
-   * @param predicate the predicate to test
-   */
-  public inline fun isSome(predicate: (A) -> Boolean): Boolean {
-    contract {
-      callsInPlace(predicate, InvocationKind.AT_MOST_ONCE)
-      returns(true) implies (this@Option is Some)
-      (this@Option is Some) holdsIn predicate
+    public fun validate(validation: SingletonRaise<None>.(A) -> Unit): Option<A> = when (this) {
+        is None -> this
+        is Some -> arrow.core.raise.fold({ validation(SingletonRaise(this), value) }, { None }, { this })
     }
-    return this@Option is Some<A> && predicate(value)
-  }
 
-  /**
-   * Returns the encapsulated value [A] if this instance represents [Some] or `null` if it is [None].
-   *
-   * ```kotlin
-   * import arrow.core.None
-   * import arrow.core.Some
-   * import io.kotest.matchers.shouldBe
-   *
-   * fun test() {
-   *   Some(12).getOrNull() shouldBe 12
-   *   None.getOrNull() shouldBe null
-   * }
-   * ```
-   * <!--- KNIT example-option-19.kt -->
-   */
-  public fun getOrNull(): A? {
-    contract {
-      returnsNotNull() implies (this@Option is Some)
+    /**
+     * Returns a [Some<$B>] containing the result of applying $f to this $option's
+     * value if this $option is nonempty. Otherwise return $none.
+     *
+     * @note This is similar to `flatMap` except here,
+     * $f does not need to wrap its result in an $option.
+     *
+     * @param f the function to apply
+     * @see flatMap
+     */
+    public inline fun <B> map(f: (A) -> B): Option<B> {
+        contract {
+            callsInPlace(f, InvocationKind.AT_MOST_ONCE)
+            (this@Option is Some) holdsIn f
+        }
+        return flatMap { a -> Some(f(a)) }
     }
-    return getOrElse { null }
-  }
 
-  public fun validate(validation: SingletonRaise<None>.(A) -> Unit): Option<A> = when (this) {
-    is None -> this
-    is Some -> arrow.core.raise.fold({ validation(SingletonRaise(this), value) }, { None }, { this })
-  }
-
-  /**
-   * Returns a [Some<$B>] containing the result of applying $f to this $option's
-   * value if this $option is nonempty. Otherwise return $none.
-   *
-   * @note This is similar to `flatMap` except here,
-   * $f does not need to wrap its result in an $option.
-   *
-   * @param f the function to apply
-   * @see flatMap
-   */
-  public inline fun <B> map(f: (A) -> B): Option<B> {
-    contract {
-      callsInPlace(f, InvocationKind.AT_MOST_ONCE)
-      (this@Option is Some) holdsIn f
+    public inline fun <R> fold(ifEmpty: () -> R, ifSome: (A) -> R): R {
+        contract {
+            callsInPlace(ifEmpty, InvocationKind.AT_MOST_ONCE)
+            callsInPlace(ifSome, InvocationKind.AT_MOST_ONCE)
+            (this@Option is None) holdsIn ifEmpty
+            (this@Option is Some) holdsIn ifSome
+        }
+        return when (this) {
+            is None -> ifEmpty()
+            is Some<A> -> ifSome(value)
+        }
     }
-    return flatMap { a -> Some(f(a)) }
-  }
 
-  public inline fun <R> fold(ifEmpty: () -> R, ifSome: (A) -> R): R {
-    contract {
-      callsInPlace(ifEmpty, InvocationKind.AT_MOST_ONCE)
-      callsInPlace(ifSome, InvocationKind.AT_MOST_ONCE)
-      (this@Option is None) holdsIn ifEmpty
-      (this@Option is Some) holdsIn ifSome
+    /**
+     * Returns the result of applying $f to this $option's value if
+     * this $option is nonempty.
+     * Returns $none if this $option is empty.
+     * Slightly different from `map` in that $f is expected to
+     * return an $option (which could be $none).
+     *
+     * @param f the function to apply
+     * @see map
+     */
+    public inline fun <B> flatMap(f: (A) -> Option<B>): Option<B> {
+        contract {
+            callsInPlace(f, InvocationKind.AT_MOST_ONCE)
+            (this@Option is Some) holdsIn f
+        }
+        return when (this) {
+            is None -> this
+            is Some -> f(value)
+        }
     }
-    return when (this) {
-      is None -> ifEmpty()
-      is Some<A> -> ifSome(value)
-    }
-  }
 
-  /**
-   * Returns the result of applying $f to this $option's value if
-   * this $option is nonempty.
-   * Returns $none if this $option is empty.
-   * Slightly different from `map` in that $f is expected to
-   * return an $option (which could be $none).
-   *
-   * @param f the function to apply
-   * @see map
-   */
-  public inline fun <B> flatMap(f: (A) -> Option<B>): Option<B> {
-    contract {
-      callsInPlace(f, InvocationKind.AT_MOST_ONCE)
-      (this@Option is Some) holdsIn f
+    /**
+     * Returns this $option if it is nonempty '''and''' applying the predicate $p to
+     * this $option's value returns true. Otherwise, return $none.
+     *
+     *  @param predicate the predicate used for testing.
+     */
+    public inline fun filter(predicate: (A) -> Boolean): Option<A> {
+        contract {
+            callsInPlace(predicate, InvocationKind.AT_MOST_ONCE)
+            (this@Option is Some) holdsIn predicate
+        }
+        return flatMap { a -> if (predicate(a)) Some(a) else None }
     }
-    return when (this) {
-      is None -> this
-      is Some -> f(value)
+
+    /**
+     * Returns this $option if it is nonempty '''and''' applying the predicate $p to
+     * this $option's value returns false. Otherwise, return $none.
+     *
+     * @param predicate the predicate used for testing.
+     */
+    public inline fun filterNot(predicate: (A) -> Boolean): Option<A> {
+        contract {
+            callsInPlace(predicate, InvocationKind.AT_MOST_ONCE)
+            (this@Option is Some) holdsIn predicate
+        }
+        return flatMap { a -> if (!predicate(a)) Some(a) else None }
     }
-  }
 
-  /**
-   * Returns this $option if it is nonempty '''and''' applying the predicate $p to
-   * this $option's value returns true. Otherwise, return $none.
-   *
-   *  @param predicate the predicate used for testing.
-   */
-  public inline fun filter(predicate: (A) -> Boolean): Option<A> {
-    contract {
-      callsInPlace(predicate, InvocationKind.AT_MOST_ONCE)
-      (this@Option is Some) holdsIn predicate
+    public inline fun <L> toEither(ifEmpty: () -> L): Either<L, A> {
+        contract {
+            callsInPlace(ifEmpty, InvocationKind.AT_MOST_ONCE)
+            (this@Option is None) holdsIn ifEmpty
+        }
+        return fold({ ifEmpty().left() }, { it.right() })
     }
-    return flatMap { a -> if (predicate(a)) Some(a) else None }
-  }
 
-  /**
-   * Returns this $option if it is nonempty '''and''' applying the predicate $p to
-   * this $option's value returns false. Otherwise, return $none.
-   *
-   * @param predicate the predicate used for testing.
-   */
-  public inline fun filterNot(predicate: (A) -> Boolean): Option<A> {
-    contract {
-      callsInPlace(predicate, InvocationKind.AT_MOST_ONCE)
-      (this@Option is Some) holdsIn predicate
-    }
-    return flatMap { a -> if (!predicate(a)) Some(a) else None }
-  }
+    public fun toList(): List<A> = fold(::emptyList) { listOf(it) }
 
-  public inline fun <L> toEither(ifEmpty: () -> L): Either<L, A> {
-    contract {
-      callsInPlace(ifEmpty, InvocationKind.AT_MOST_ONCE)
-      (this@Option is None) holdsIn ifEmpty
-    }
-    return fold({ ifEmpty().left() }, { it.right() })
-  }
-
-  public fun toList(): List<A> = fold(::emptyList) { listOf(it) }
-
-  override fun toString(): String = fold(
-    { "Option.None" },
-    { "Option.Some($it)" }
-  )
+    override fun toString(): String = fold(
+        { "Option.None" },
+        { "Option.Some($it)" },
+    )
 }
 
 public object None : Option<Nothing>() {
-  override fun toString(): String = "Option.None"
+    override fun toString(): String = "Option.None"
 }
 
 public data class Some<out T>(val value: T) : Option<T>() {
-  override fun toString(): String = "Option.Some($value)"
+    override fun toString(): String = "Option.Some($value)"
 
-  public companion object
+    public companion object
 }
 
 /**
@@ -570,14 +570,14 @@ public data class Some<out T>(val value: T) : Option<T>() {
  * @param default the default expression.
  */
 public inline fun <T> Option<T>.getOrElse(default: () -> T): T {
-  contract {
-    callsInPlace(default, InvocationKind.AT_MOST_ONCE)
-    (this@getOrElse is None) holdsIn default
-  }
-  return when (this) {
-    is Some -> value
-    else -> default()
-  }
+    contract {
+        callsInPlace(default, InvocationKind.AT_MOST_ONCE)
+        (this@getOrElse is None) holdsIn default
+    }
+    return when (this) {
+        is Some -> value
+        else -> default()
+    }
 }
 
 public fun <T> T?.toOption(): Option<T> = this?.let { Some(it) } ?: None
@@ -595,37 +595,37 @@ public fun <A> none(): Option<A> = None
 /**
  * Returns an Option containing all elements that are instances of specified type parameter [B].
  */
-public inline fun <reified B> Option<*>.filterIsInstance(): Option<B> =  flatMap {
+public inline fun <reified B> Option<*>.filterIsInstance(): Option<B> = flatMap {
     when (it) {
-      is B -> Some(it)
-      else -> None
+        is B -> Some(it)
+        else -> None
     }
-  }
+}
 
-public fun <A> Option<Option<A>>.flatten(): Option<A> =  flatMap(::identity)
+public fun <A> Option<Option<A>>.flatten(): Option<A> = flatMap(::identity)
 
 public fun <K, V> Option<Pair<K, V>>.toMap(): Map<K, V> = this.toList().toMap()
 
 public inline fun <A> Option<A>.combine(other: Option<A>, combine: (A, A) -> A): Option<A> {
-  contract {
-    callsInPlace(combine, InvocationKind.AT_MOST_ONCE)
-    (this@combine is Some && other is Some) holdsIn combine
-  }
-  return when (this) {
-    is Some -> when (other) {
-      is Some -> Some(combine(value, other.value))
-      None -> this
+    contract {
+        callsInPlace(combine, InvocationKind.AT_MOST_ONCE)
+        (this@combine is Some && other is Some) holdsIn combine
     }
+    return when (this) {
+        is Some -> when (other) {
+            is Some -> Some(combine(value, other.value))
+            None -> this
+        }
 
-    None -> other
-  }
+        None -> other
+    }
 }
 
 public operator fun <A : Comparable<A>> Option<A>.compareTo(other: Option<A>): Int = fold(
-  { other.fold({ 0 }, { -1 }) },
-  { a1 ->
-    other.fold({ 1 }, { a2 -> a1.compareTo(a2) })
-  }
+    { other.fold({ 0 }, { -1 }) },
+    { a1 ->
+        other.fold({ 1 }, { a2 -> a1.compareTo(a2) })
+    },
 )
 
 /**
@@ -673,12 +673,12 @@ public operator fun <A : Comparable<A>> Option<A>.compareTo(other: Option<A>): I
  * <!--- TEST lines.isEmpty() -->
  */
 public inline fun <A> Option<A>.recover(recover: SingletonRaise<None>.() -> A): Option<A> {
-  contract {
-    callsInPlace(recover, InvocationKind.AT_MOST_ONCE)
-    (this@recover is None) holdsIn recover
-  }
-  return when (this@recover) {
-    is None -> option { recover() }
-    is Some -> this@recover
-  }
+    contract {
+        callsInPlace(recover, InvocationKind.AT_MOST_ONCE)
+        (this@recover is None) holdsIn recover
+    }
+    return when (this@recover) {
+        is None -> option { recover() }
+        is Some -> this@recover
+    }
 }

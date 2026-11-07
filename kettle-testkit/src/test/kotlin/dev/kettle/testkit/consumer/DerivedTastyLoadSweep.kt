@@ -84,7 +84,7 @@ internal class DerivedTastyLoadSweep : AutoCloseable {
         }
         val sweepRoot = tmp.resolve("sweep")
         val failures = mutableListOf<TastyLoadFailure>()
-        for ((entry, bytes) in entries) {
+        for ([entry, bytes] in entries) {
             val file = sweepRoot.resolve(entry)
             Files.createDirectories(file.parent)
             Files.write(file, bytes)
@@ -99,8 +99,7 @@ internal class DerivedTastyLoadSweep : AutoCloseable {
             }
             val marker = brokenMarkers.firstOrNull { output.contains(it) }
             if (marker != null) {
-                val offendingLine =
-                    output.lineSequence().firstOrNull { it.contains(marker) }?.trim() ?: marker
+                val offendingLine = output.lineSequence().firstOrNull { it.contains(marker) }?.trim() ?: marker
                 failures += TastyLoadFailure(entry, bytes.size, "reader output flagged \"$marker\": $offendingLine")
             }
         }
@@ -127,10 +126,10 @@ internal class DerivedTastyLoadSweep : AutoCloseable {
             val module = moduleClass.getField("MODULE$").get(null)
             val main = moduleClass.getMethod("main", Array<String>::class.java)
             return Reader(
-                "dotty.tools.dotc.core.tasty.TastyPrinter\$.main(String[]) [module object] " +
+                $$"dotty.tools.dotc.core.tasty.TastyPrinter$.main(String[]) [module object] " +
                     "on scala ${ScalaOracle.scalaVersion}",
             ) { file -> invokeCapturing(main, module, file) }
-        }.onFailure { attempts += "TastyPrinter\$.main(String[]) module: $it" }
+        }.onFailure { attempts += $$"TastyPrinter$.main(String[]) module: $$it" }
 
         throw IllegalStateException(
             "DerivedTastyLoadSweep could not resolve ANY real dotc TASTY reader on Scala " +

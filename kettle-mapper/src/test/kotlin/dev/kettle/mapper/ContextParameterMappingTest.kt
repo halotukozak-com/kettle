@@ -28,12 +28,11 @@ private val BOX_REF = KTypeRef(PKG, NES("Box"))
 class ContextParameterMappingTest {
     @Test
     fun `a function with one representable context parameter maps into contextParams`() {
-        val fn =
-            KFunctionDecl(
-                NES("greet"),
-                KTypeRef.STRING,
-                contextParameters = [KValueParam(NES("logger"), LOGGER_REF)],
-            )
+        val fn = KFunctionDecl(
+            NES("greet"),
+            KTypeRef.STRING,
+            contextParameters = [KValueParam(NES("logger"), LOGGER_REF)],
+        )
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
@@ -57,7 +56,8 @@ class ContextParameterMappingTest {
                 KValueParam(
                     NES("logger"),
                     LOGGER_REF,
-                ), KValueParam(NES("extra"), KTypeRef.STRING),
+                ),
+                KValueParam(NES("extra"), KTypeRef.STRING),
             ],
         )
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])
@@ -77,12 +77,11 @@ class ContextParameterMappingTest {
         // Same "nested reference with a non-identifier path segment" idiom ExtensionMappingTest's own
         // unrepresentable-receiver test uses -- still genuinely unrepresentable in v1.
         val nestedType = KTypeRef(PKG, NES("Outer.9Inner"))
-        val broken =
-            KFunctionDecl(
-                NES("greet"),
-                KTypeRef.STRING,
-                contextParameters = [KValueParam(NES("logger"), nestedType)],
-            )
+        val broken = KFunctionDecl(
+            NES("greet"),
+            KTypeRef.STRING,
+            contextParameters = [KValueParam(NES("logger"), nestedType)],
+        )
         val fine = KFunctionDecl(NES("plain"), KTypeRef.INT)
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [broken, fine])
         val result = KModule([file]).mapped()
@@ -99,12 +98,11 @@ class ContextParameterMappingTest {
 
     @Test
     fun `a context parameter whose name is not a plain identifier is refused as NON_IDENTIFIER_NAME`() {
-        val broken =
-            KFunctionDecl(
-                NES("greet"),
-                KTypeRef.STRING,
-                contextParameters = [KValueParam(NES("9logger"), LOGGER_REF)],
-            )
+        val broken = KFunctionDecl(
+            NES("greet"),
+            KTypeRef.STRING,
+            contextParameters = [KValueParam(NES("9logger"), LOGGER_REF)],
+        )
         val fine = KFunctionDecl(NES("plain"), KTypeRef.INT)
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [broken, fine])
         val result = KModule([file]).mapped()
@@ -171,19 +169,17 @@ class ContextParameterMappingTest {
      */
     @Test
     fun `a class-member function with a context parameter maps identically to the top-level case`() {
-        val fn =
-            KFunctionDecl(
-                NES("greet"),
-                KTypeRef.STRING,
-                contextParameters = [KValueParam(NES("logger"), LOGGER_REF)],
-            )
-        val holder =
-            KClassDecl(
-                packageName = PKG,
-                simpleName = NES("Holder"),
-                shape = KPlainClass(),
-                functions = [fn],
-            )
+        val fn = KFunctionDecl(
+            NES("greet"),
+            KTypeRef.STRING,
+            contextParameters = [KValueParam(NES("logger"), LOGGER_REF)],
+        )
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            functions = [fn],
+        )
         val file = KFileDecl(PKG, NES("Ctx.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 

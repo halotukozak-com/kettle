@@ -55,8 +55,7 @@ class OverrideBoxingIrExtractionTest {
                 )
             }.functions
             .single {
-                it.name ==
-                    NES("of")
+                it.name == NES("of")
             }
         assertTrue(
             intRepoOf.returnType.overridesPrimitiveGenericSupertypeMember,
@@ -70,8 +69,7 @@ class OverrideBoxingIrExtractionTest {
                 )
             }.functions
             .single {
-                it.name ==
-                    NES("of")
+                it.name == NES("of")
             }
         assertFalse(
             stringRepoOf.returnType.overridesPrimitiveGenericSupertypeMember,
@@ -79,8 +77,7 @@ class OverrideBoxingIrExtractionTest {
         )
 
         val plainBare = classes.first { it.fullName == NES("kettle.sample.PlainInt") }.functions.single {
-            it.name ==
-                NES("bare")
+            it.name == NES("bare")
         }
         assertFalse(
             plainBare.returnType.overridesPrimitiveGenericSupertypeMember,

@@ -11,6 +11,7 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -18,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import dev.kettle.util.NES
 
 /**
  * Kettle-emitted class-level F-bounded type parameters, read back by real scalac. The self-referencing
@@ -56,7 +56,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
     private fun symbolRefTargets(
         node: AstNode,
         asts: ByteArray,
-        names: List<String>
+        names: List<String>,
     ): List<String> = descendants(node)
         .filter { it.tag == TastyFormat.TYPEREFsymbol() }
         .map { AstAddress.definitionAt(asts, names, it.nameRef!!) }
@@ -205,7 +205,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
     private fun writeUnit(
         tmp: Path,
         unit: Scala3SourceUnit,
-        dirName: String
+        dirName: String,
     ): Path {
         val outDir = tmp.resolve(dirName)
         Scala3TastyEmitter().writeTo(unit, outDir, createRootClassFile = true)

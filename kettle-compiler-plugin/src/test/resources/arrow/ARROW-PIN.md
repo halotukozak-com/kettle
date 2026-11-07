@@ -22,36 +22,36 @@ halves are BOTH needed (Kettle's test harness compiles both together with `-Xmul
 filename (or, where the upstream filename itself already differs across source sets, under its own real
 name) so the two can coexist on disk.
 
-| vendored path | upstream path | source set |
-|---|---|---|
-| `arrow/core/Either.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/Either.kt` | commonMain |
-| `arrow/core/Option.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/Option.kt` | commonMain |
-| `arrow/core/Ior.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/Ior.kt` | commonMain |
-| `arrow/core/NonEmptyList.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/NonEmptyList.kt` | commonMain |
-| `arrow/core/NonEmptySet.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/NonEmptySet.kt` | commonMain |
-| `arrow/core/NonEmptyCollection.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/NonEmptyCollection.kt` | commonMain |
-| `arrow/core/Iterable.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/Iterable.kt` | commonMain |
-| `arrow/core/map.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/map.kt` | commonMain |
-| `arrow/core/predef.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/predef.kt` | commonMain |
-| `arrow/core/raise/Raise.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/Raise.kt` | commonMain |
-| `arrow/core/raise/Builders.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/Builders.kt` | commonMain |
-| `arrow/core/raise/Fold.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/Fold.kt` | commonMain |
-| `arrow/core/raise/Effect.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/Effect.kt` | commonMain |
-| `arrow/core/raise/ErrorHandlers.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/ErrorHandlers.kt` | commonMain |
-| `arrow/core/raise/Mappers.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/Mappers.kt` | commonMain |
-| `arrow/core/raise/RaiseAccumulate.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/RaiseAccumulate.kt` | commonMain |
-| `arrow/core/raise/Trace.kt` | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/Trace.kt` | commonMain |
-| `arrow/core/raise/RaiseCancellationException.kt` | `arrow-libs/core/arrow-core/src/androidAndJvmMain/kotlin/arrow/core/raise/RaiseCancellationException.kt` | androidAndJvmMain (`actual` for `Fold.kt`'s embedded `expect sealed class RaiseCancellationException`) |
-| `arrow/core/raise/CancellationExceptionNoTrace.kt` | `arrow-libs/core/arrow-core/src/androidAndJvmMain/kotlin/arrow/core/raise/CancellationExceptionNoTrace.kt` | androidAndJvmMain (`actual` for `Fold.kt`'s embedded `expect fun NoTrace`) |
-| `arrow/core/NonFatal.kt` | `arrow-libs/core/arrow-exception-utils/src/commonMain/kotlin/arrow/core/NonFatal.kt` | commonMain (`expect fun NonFatal`) |
-| `arrow/core/NonFatalActual.kt` | `arrow-libs/core/arrow-exception-utils/src/androidAndJvmMain/kotlin/arrow/core/NonFatal.kt` | androidAndJvmMain (`actual fun NonFatal`; renamed on disk only — upstream filename is also `NonFatal.kt` — to coexist with the commonMain copy above) |
-| `arrow/core/nonFatalOrThrow.kt` | `arrow-libs/core/arrow-exception-utils/src/commonMain/kotlin/arrow/core/nonFatalOrThrow.kt` | commonMain |
-| `arrow/core/ThrowableUtils.kt` | `arrow-libs/core/arrow-exception-utils/src/commonMain/kotlin/arrow/core/ThrowableUtils.kt` | commonMain |
-| `arrow/atomic/Atomic.kt` | `arrow-libs/core/arrow-atomic/src/commonMain/kotlin/arrow/atomic/Atomic.kt` | commonMain (`expect class Atomic<V>` plus `update`/`loop`/etc.) |
-| `arrow/atomic/AtomicActual.kt` | `arrow-libs/core/arrow-atomic/src/androidAndJvmMain/kotlin/arrow/atomic/Atomic.kt` | androidAndJvmMain (`actual typealias Atomic<V> = java.util.concurrent.atomic.AtomicReference<V>`; renamed on disk to coexist with the commonMain copy above) |
-| `arrow/atomic/AtomicInt.kt` | `arrow-libs/core/arrow-atomic/src/commonMain/kotlin/arrow/atomic/AtomicInt.kt` | commonMain (`expect class AtomicInt`) |
-| `arrow/atomic/AtomicIntActual.kt` | `arrow-libs/core/arrow-atomic/src/androidAndJvmMain/kotlin/arrow/atomic/AtomicInt.kt` | androidAndJvmMain (`actual typealias AtomicInt = java.util.concurrent.atomic.AtomicInteger`; renamed on disk to coexist with the commonMain copy above) |
-| `arrow/atomic/AtomicBoolean.kt` | `arrow-libs/core/arrow-atomic/src/commonMain/kotlin/arrow/atomic/AtomicBoolean.kt` | commonMain (no `androidAndJvmMain` override — self-contained, built on `AtomicInt`) |
+| vendored path                                      | upstream path                                                                                              | source set                                                                                                                                                   |
+|----------------------------------------------------|------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `arrow/core/Either.kt`                             | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/Either.kt`                                    | commonMain                                                                                                                                                   |
+| `arrow/core/Option.kt`                             | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/Option.kt`                                    | commonMain                                                                                                                                                   |
+| `arrow/core/Ior.kt`                                | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/Ior.kt`                                       | commonMain                                                                                                                                                   |
+| `arrow/core/NonEmptyList.kt`                       | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/NonEmptyList.kt`                              | commonMain                                                                                                                                                   |
+| `arrow/core/NonEmptySet.kt`                        | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/NonEmptySet.kt`                               | commonMain                                                                                                                                                   |
+| `arrow/core/NonEmptyCollection.kt`                 | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/NonEmptyCollection.kt`                        | commonMain                                                                                                                                                   |
+| `arrow/core/Iterable.kt`                           | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/Iterable.kt`                                  | commonMain                                                                                                                                                   |
+| `arrow/core/map.kt`                                | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/map.kt`                                       | commonMain                                                                                                                                                   |
+| `arrow/core/predef.kt`                             | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/predef.kt`                                    | commonMain                                                                                                                                                   |
+| `arrow/core/raise/Raise.kt`                        | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/Raise.kt`                               | commonMain                                                                                                                                                   |
+| `arrow/core/raise/Builders.kt`                     | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/Builders.kt`                            | commonMain                                                                                                                                                   |
+| `arrow/core/raise/Fold.kt`                         | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/Fold.kt`                                | commonMain                                                                                                                                                   |
+| `arrow/core/raise/Effect.kt`                       | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/Effect.kt`                              | commonMain                                                                                                                                                   |
+| `arrow/core/raise/ErrorHandlers.kt`                | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/ErrorHandlers.kt`                       | commonMain                                                                                                                                                   |
+| `arrow/core/raise/Mappers.kt`                      | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/Mappers.kt`                             | commonMain                                                                                                                                                   |
+| `arrow/core/raise/RaiseAccumulate.kt`              | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/RaiseAccumulate.kt`                     | commonMain                                                                                                                                                   |
+| `arrow/core/raise/Trace.kt`                        | `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/raise/Trace.kt`                               | commonMain                                                                                                                                                   |
+| `arrow/core/raise/RaiseCancellationException.kt`   | `arrow-libs/core/arrow-core/src/androidAndJvmMain/kotlin/arrow/core/raise/RaiseCancellationException.kt`   | androidAndJvmMain (`actual` for `Fold.kt`'s embedded `expect sealed class RaiseCancellationException`)                                                       |
+| `arrow/core/raise/CancellationExceptionNoTrace.kt` | `arrow-libs/core/arrow-core/src/androidAndJvmMain/kotlin/arrow/core/raise/CancellationExceptionNoTrace.kt` | androidAndJvmMain (`actual` for `Fold.kt`'s embedded `expect fun NoTrace`)                                                                                   |
+| `arrow/core/NonFatal.kt`                           | `arrow-libs/core/arrow-exception-utils/src/commonMain/kotlin/arrow/core/NonFatal.kt`                       | commonMain (`expect fun NonFatal`)                                                                                                                           |
+| `arrow/core/NonFatalActual.kt`                     | `arrow-libs/core/arrow-exception-utils/src/androidAndJvmMain/kotlin/arrow/core/NonFatal.kt`                | androidAndJvmMain (`actual fun NonFatal`; renamed on disk only — upstream filename is also `NonFatal.kt` — to coexist with the commonMain copy above)        |
+| `arrow/core/nonFatalOrThrow.kt`                    | `arrow-libs/core/arrow-exception-utils/src/commonMain/kotlin/arrow/core/nonFatalOrThrow.kt`                | commonMain                                                                                                                                                   |
+| `arrow/core/ThrowableUtils.kt`                     | `arrow-libs/core/arrow-exception-utils/src/commonMain/kotlin/arrow/core/ThrowableUtils.kt`                 | commonMain                                                                                                                                                   |
+| `arrow/atomic/Atomic.kt`                           | `arrow-libs/core/arrow-atomic/src/commonMain/kotlin/arrow/atomic/Atomic.kt`                                | commonMain (`expect class Atomic<V>` plus `update`/`loop`/etc.)                                                                                              |
+| `arrow/atomic/AtomicActual.kt`                     | `arrow-libs/core/arrow-atomic/src/androidAndJvmMain/kotlin/arrow/atomic/Atomic.kt`                         | androidAndJvmMain (`actual typealias Atomic<V> = java.util.concurrent.atomic.AtomicReference<V>`; renamed on disk to coexist with the commonMain copy above) |
+| `arrow/atomic/AtomicInt.kt`                        | `arrow-libs/core/arrow-atomic/src/commonMain/kotlin/arrow/atomic/AtomicInt.kt`                             | commonMain (`expect class AtomicInt`)                                                                                                                        |
+| `arrow/atomic/AtomicIntActual.kt`                  | `arrow-libs/core/arrow-atomic/src/androidAndJvmMain/kotlin/arrow/atomic/AtomicInt.kt`                      | androidAndJvmMain (`actual typealias AtomicInt = java.util.concurrent.atomic.AtomicInteger`; renamed on disk to coexist with the commonMain copy above)      |
+| `arrow/atomic/AtomicBoolean.kt`                    | `arrow-libs/core/arrow-atomic/src/commonMain/kotlin/arrow/atomic/AtomicBoolean.kt`                         | commonMain (no `androidAndJvmMain` override — self-contained, built on `AtomicInt`)                                                                          |
 
 `ArrowCoreInternalException.kt` and `MemoizedDeepRecursiveFunction.kt` (the `commonMain`/`androidAndJvmMain`
 overlap pair the original planning measurement flagged) are NOT vendored — the closure loop below never
@@ -110,17 +110,17 @@ individual unsupported declaration:
 
 1. `ClassKind.ANNOTATION_CLASS`/`ENUM_ENTRY` and Kotlin `value class` (`@JvmInline value class`) declarations
    — `NonEmptyCollection.kt`'s `PotentiallyUnsafeNonEmptyOperation` annotation class, and `NonEmptyList`/
-   `NonEmptySet`/`raise.Trace`'s own `value class` nature — used to hard-throw
-   (`UnsupportedOperationException`/an unhandled `ClassKind` branch), aborting extraction of every OTHER
+   `NonEmptySet`/`raise.Trace`'s own `value class` nature — used to hard-throw (`UnsupportedOperationException`/an
+   unhandled `ClassKind` branch), aborting extraction of every OTHER
    declaration in the same file. `IrModuleExtractor.extractClass` now returns `null` (skips) for these three
    cases instead, consistent with ARCHITECTURE.md's own "skip with warning, not abort the module" design.
    A general, diagnosable unsupported-feature registry remains 08-04's job.
 2. A top-level Kotlin extension PROPERTY with its own type parameter (`arrow.atomic.Atomic.kt`'s
    `public var <T> Atomic<T>.value: T`) crashed TASTY emission with
    `IllegalArgumentException: type-parameter reference 'T' has no enclosing class to qualify it` —
-   `IrModuleExtractor` already documented extension properties as an unmeasured, out-of-scope construct
-   (06-RESEARCH.md Pitfall 4) but did not previously skip them; it now does
-   (`IrProperty.hasExtensionReceiver()`), so a generic extension property is silently absent from the module
+   `IrModuleExtractor` already documented extension properties as an unmeasured, out-of-scope construct (06-RESEARCH.md
+   Pitfall 4) but did not previously skip them; it now does (`IrProperty.hasExtensionReceiver()`), so a generic
+   extension property is silently absent from the module
    rather than crashing it.
 
 Both fixes are extraction-time SKIPS only — no new mapping/emission behavior was added, and no existing

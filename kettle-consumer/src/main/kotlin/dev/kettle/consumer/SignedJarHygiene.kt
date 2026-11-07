@@ -57,7 +57,7 @@ object SignedJarHygiene {
             regenerated.mainAttributes.putValue("Multi-Release", it)
         }
 
-        for ((entryName, attrs) in original.entries) {
+        for ([entryName, attrs] in original.entries) {
             val kept = Attributes()
             copyKeeping(attrs, kept)
             if (kept.isNotEmpty()) {

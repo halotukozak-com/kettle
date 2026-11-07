@@ -31,8 +31,8 @@ private fun declarationNameOf(message: String): String {
         return lastToken.substringAfterLast('.', lastToken)
     }
     val afterPrefix = message.removePrefix("kettle: ")
-    val member = Regex($$"""\.([A-Za-z_][\w]*)\$default\(""").find(afterPrefix)
-        ?: Regex("""\.([A-Za-z_][\w]*)\(""").find(afterPrefix)
+    val member = Regex($$"""\.([A-Za-z_]\w*)\$default\(""").find(afterPrefix)
+        ?: Regex("""\.([A-Za-z_]\w*)\(""").find(afterPrefix)
     if (member != null) return member.groupValues[1]
     val firstToken = afterPrefix.substringBefore(' ', afterPrefix)
     return firstToken.substringAfterLast('.', firstToken)
@@ -152,10 +152,10 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
                 "expected '$term' to carry no mapperUnsupported entry, but one is named '$term': $mapperUnsupportedText",
             )
         }
-        val defaultSkips = d.skipped.filter { "kotlinx/html/" in it && "\$default(" in it }
+        val defaultSkips = d.skipped.filter { "kotlinx/html/" in it && $$"$default(" in it }
         assertTrue(
             defaultSkips.isEmpty(),
-            "expected no kotlinx/html \$default skip at all, found: $defaultSkips",
+            $$"expected no kotlinx/html $default skip at all, found: $$defaultSkips",
         )
     }
 
@@ -179,11 +179,11 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
                 "found: ${kotlinxHtmlTastyKeys.filter { '-' in it }}",
         )
         assertTrue(
-            "kotlinx/html/Gen_consumer_tags\$package.tasty" in tastyKeys,
+            $$"kotlinx/html/Gen_consumer_tags$package.tasty" in tastyKeys,
             "expected the hyphenated gen-consumer-tags.kt source to back a sanitized package unit, found: $tastyKeys",
         )
 
-        val hostEntry = "kotlinx/html/Gen_consumer_tags\$package\$.class"
+        val hostEntry = $$"kotlinx/html/Gen_consumer_tags$package$.class"
         ZipFile(d.jar.toFile()).use { zip ->
             assertTrue(zip.getEntry(hostEntry) != null, "expected jar entry '$hostEntry' to exist in ${d.jar}")
         }

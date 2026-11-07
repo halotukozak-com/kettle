@@ -31,12 +31,13 @@ import kotlin.io.path.outputStream
  * prepending).
  */
 class ConsumerJarProofTest {
-    private fun derivedJar(tmp: Path) = DerivedJarAssembler.assemble(
-        plainJar = ConsumerJarOracle.toyFixtureJar,
-        module = ToyKModule.TOY_MODULE,
-        workRoot = tmp,
-        outJar = tmp.resolve("toy-derived.jar"),
-    )
+    private fun derivedJar(tmp: Path) = DerivedJarAssembler
+        .assembleReporting(
+            plainJar = ConsumerJarOracle.toyFixtureJar,
+            module = ToyKModule.TOY_MODULE,
+            workRoot = tmp,
+            outJar = tmp.resolve("toy-derived.jar"),
+        ).result
 
     private fun readEntry(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
         val entry = zip.getEntry(name) ?: return null

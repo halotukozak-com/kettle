@@ -61,17 +61,17 @@ class ReifiedTypeParameterAcceptanceTest {
         val out = fixture(tmp)
         val warningsText = out.kettleWarnings.joinToString("\n")
         assertTrue(
-            out.kettleWarnings.any { it.contains("isInstanceOfT") && it.contains("FUTURE-01") },
+            out.kettleWarnings.any { "isInstanceOfT" in it && "FUTURE-01" in it },
             "expected a FUTURE-01 warning naming isInstanceOfT; got:\n$warningsText",
         )
         assertTrue(
-            out.kettleWarnings.any { it.contains("classNameOfT") && it.contains("FUTURE-01") },
+            out.kettleWarnings.any { "classNameOfT" in it && "FUTURE-01" in it },
             "expected a FUTURE-01 warning naming classNameOfT; got:\n$warningsText",
         )
         // The ORDINARY declaration alongside them must NOT be refused -- one unrepresentable declaration
         // doesn't sacrifice the rest of the module.
         assertFalse(
-            out.kettleWarnings.any { it.contains("greet") },
+            out.kettleWarnings.any { "greet" in it },
             "the ordinary, unrelated `greet` function should not be refused; got:\n$warningsText",
         )
     }

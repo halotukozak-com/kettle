@@ -2,7 +2,6 @@ package dev.kettle.model.intermediate
 
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
-import dev.kettle.util.asInstanceOf
 import dev.kettle.util.qualifiedName
 import dev.kettle.util.replace
 import dev.kettle.util.replaceFirstChar
@@ -550,7 +549,7 @@ data class KClassDecl(
             is KInterface -> s.permittedSubclasses
             else -> []
         }
-    val enumEntries: List<KEnumEntry> get() = shape.asInstanceOf<KEnumClass>()?.entries.orEmpty()
+    val enumEntries: List<KEnumEntry> get() = (shape as? KEnumClass)?.entries.orEmpty()
 
     val fullName: NonEmptyString get() = qualifiedName(packageName, simpleName)
 

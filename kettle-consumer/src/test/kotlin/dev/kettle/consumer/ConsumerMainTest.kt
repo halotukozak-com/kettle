@@ -1,9 +1,9 @@
 package dev.kettle.consumer
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
@@ -27,6 +27,7 @@ class ConsumerMainTest {
             .toURI(),
     )
 
+    @IgnorableReturnValue
     private fun captureStdout(block: () -> Unit): String {
         val original = System.out
         val buffer = ByteArrayOutputStream()
@@ -65,9 +66,9 @@ class ConsumerMainTest {
 
     @Test
     fun `main with no arguments throws IllegalArgumentException naming the usage string`() {
-        val ex = assertThrows(IllegalArgumentException::class.java) { ConsumerMain.main(emptyArray()) }
+        val ex = assertThrows<IllegalArgumentException> { ConsumerMain.main(emptyArray()) }
         assertTrue(
-            ex.message.orEmpty().contains("usage: ConsumerMain"),
+            "usage: ConsumerMain" in ex.message.orEmpty(),
             "expected the usage string in the exception message, got: ${ex.message}",
         )
     }
@@ -80,11 +81,11 @@ class ConsumerMainTest {
         val output = captureStdout {
             ConsumerMain.main(arrayOf(dataEnumSealedFixtureJar.toString(), outJar.toString()))
         }
-        val reportLine = output.lines().first { it.contains("Kettle: derived") }
-        assertTrue(reportLine.contains("patched="), "expected a patched= count, got: $reportLine")
-        assertTrue(reportLine.contains("created="), "expected a created= count, got: $reportLine")
-        assertTrue(reportLine.contains("backed="), "expected a backed= count, got: $reportLine")
-        assertTrue(reportLine.contains("skipped="), "expected a skipped= count, got: $reportLine")
+        val reportLine = output.lines().first { "Kettle: derived" in it }
+        assertTrue("patched=" in reportLine, "expected a patched= count, got: $reportLine")
+        assertTrue("created=" in reportLine, "expected a created= count, got: $reportLine")
+        assertTrue("backed=" in reportLine, "expected a backed= count, got: $reportLine")
+        assertTrue("skipped=" in reportLine, "expected a skipped= count, got: $reportLine")
     }
 
     @Test
@@ -101,7 +102,7 @@ class ConsumerMainTest {
             outJar = tmp.resolve("cross-check.jar"),
         )
         for (skip in result.skipped) {
-            assertTrue(output.contains(skip), "expected the skipped entry '$skip' to be printed, got:\n$output")
+            assertTrue(skip in output, "expected the skipped entry '$skip' to be printed, got:\n$output")
         }
         assertEquals(
             result.skipped.size,

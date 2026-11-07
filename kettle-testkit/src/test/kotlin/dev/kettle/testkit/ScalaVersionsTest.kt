@@ -2,9 +2,9 @@ package dev.kettle.testkit
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class ScalaVersionsTest {
     @Test
@@ -75,12 +75,12 @@ class ScalaVersionsTest {
 
     @Test
     fun `parse returns the major minor pair for a well-formed version`() {
-        assertEquals(3 to 3, ScalaVersions.parse("3.3.8"), "parse(\"3.3.8\") must return 3 to 3")
+        assertEquals(ScalaVersions.Version(3, 3), ScalaVersions.parse("3.3.8"), "parse(\"3.3.8\") must return 3 to 3")
     }
 
     @Test
     fun `parse throws IllegalArgumentException naming the offending string for a malformed version`() {
-        val exception = assertThrows(IllegalArgumentException::class.java) { ScalaVersions.parse("garbage") }
+        val exception = assertThrows<IllegalArgumentException> { ScalaVersions.parse("garbage") }
         assertTrue(
             exception.message?.contains("garbage") == true,
             "exception message must name the offending string 'garbage', was: ${exception.message}",

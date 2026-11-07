@@ -31,10 +31,10 @@ import java.nio.file.Paths
 class ExtensionRuntimeRoundTripTest {
     companion {
         //language=kotlin
-        private val FACADE_SOURCE = """
+        private val FACADE_SOURCE = $$"""
             package kettle.sample
 
-            fun greet(name: String): String = "hi ${'$'}name"
+            fun greet(name: String): String = "hi $name"
 
             fun Int.doubled(): Int = this * 2
 
@@ -201,8 +201,8 @@ class ExtensionRuntimeRoundTripTest {
             "expected greet(42) -- a String param called with Int -- to be rejected:\n" + compiled.output,
         )
         assertTrue(
-            compiled.output.contains("greet") || compiled.output.lowercase().contains("found") ||
-                compiled.output.contains("Int"),
+            "greet" in compiled.output || "found" in compiled.output.lowercase() ||
+                "Int" in compiled.output,
             "expected the diagnostic to mention a type mismatch:\n" + compiled.output,
         )
     }

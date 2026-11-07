@@ -109,11 +109,11 @@ dependencies {
 }
 
 val mutableObjectFixtureJar = tasks.register<Jar>("mutableObjectFixtureJar") {
-        group = "build"
-        description = "Packages the plain-kotlinc mutable-object fixture (kettle.mutableobj.*)."
-        archiveClassifier.set("mutable-object-fixture")
-        from(mutableObjectFixture.output)
-    }
+    group = "build"
+    description = "Packages the plain-kotlinc mutable-object fixture (kettle.mutableobj.*)."
+    archiveClassifier.set("mutable-object-fixture")
+    from(mutableObjectFixture.output)
+}
 
 tasks.test {
     inputs.files(mutableObjectFixtureJar).withPropertyName("mutableObjectFixtureJar")

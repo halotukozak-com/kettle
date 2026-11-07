@@ -152,19 +152,27 @@ class KettleDoctorCrossToolTest {
             )
             assertTrue(
                 cacheOf(fixtureRows.getValue("sbt (before compile)")) == "MISS",
-                "[sbt/$scope] fixture row before compile is not cache=MISS: ${fixtureRows.getValue("sbt (before compile)")}",
+                "[sbt/$scope] fixture row before compile is not cache=MISS: ${fixtureRows.getValue(
+                    "sbt (before compile)",
+                )}",
             )
             assertTrue(
                 cacheOf(fixtureRows.getValue("sbt (after compile)")) == "HIT",
-                "[sbt/$scope] fixture row after compile is not cache=HIT: ${fixtureRows.getValue("sbt (after compile)")}",
+                "[sbt/$scope] fixture row after compile is not cache=HIT: ${fixtureRows.getValue(
+                    "sbt (after compile)",
+                )}",
             )
             assertTrue(
                 cacheOf(fixtureRows.getValue("mill (before compile)")) == "MISS",
-                "[mill/$scope] fixture row before compile is not cache=MISS: ${fixtureRows.getValue("mill (before compile)")}",
+                "[mill/$scope] fixture row before compile is not cache=MISS: ${fixtureRows.getValue(
+                    "mill (before compile)",
+                )}",
             )
             assertTrue(
                 cacheOf(fixtureRows.getValue("mill (after compile)")) == "HIT",
-                "[mill/$scope] fixture row after compile is not cache=HIT: ${fixtureRows.getValue("mill (after compile)")}",
+                "[mill/$scope] fixture row after compile is not cache=HIT: ${fixtureRows.getValue(
+                    "mill (after compile)",
+                )}",
             )
 
             val stdlibRows = mapOf(
@@ -172,7 +180,7 @@ class KettleDoctorCrossToolTest {
                 "sbt" to sbtRun1.rowFor(scope, "kotlin-stdlib-"),
                 "mill" to millRun1.rowFor(scope, "kotlin-stdlib-"),
             )
-            stdlibRows.forEach { (label, row) ->
+            for ([label, row] in stdlibRows) {
                 assertTrue(
                     decisionOf(row) == "WOULD_SKIP_KOTLIN_RUNTIME",
                     "[$label/$scope] stdlib row is not WOULD_SKIP_KOTLIN_RUNTIME: $row",
@@ -193,8 +201,14 @@ class KettleDoctorCrossToolTest {
             millCacheJarsAfterDoctor1.isEmpty(),
             "mill cache dir is non-empty right after the first kettleDoctor -- it derived something: $millCacheJarsAfterDoctor1",
         )
-        assertFalse(sbtDoctor1.output.contains("Kettle: deriving"), "sbt's first kettleDoctor derived: ${sbtDoctor1.output}")
-        assertFalse(sbtDoctor1.output.contains("Kettle: derived "), "sbt's first kettleDoctor derived: ${sbtDoctor1.output}")
+        assertFalse(
+            sbtDoctor1.output.contains("Kettle: deriving"),
+            "sbt's first kettleDoctor derived: ${sbtDoctor1.output}",
+        )
+        assertFalse(
+            sbtDoctor1.output.contains("Kettle: derived "),
+            "sbt's first kettleDoctor derived: ${sbtDoctor1.output}",
+        )
         assertFalse(
             millDoctor1.output.contains("Kettle: deriving"),
             "mill's first kettleDoctor derived: ${millDoctor1.output}",
@@ -285,11 +299,39 @@ class KettleDoctorCrossToolTest {
         for (scope in ["compile", "runtime"]) {
             appendLine(comparisonRow("gradle", scope, "fixture", gradleRun.rowFor(scope, "kettle-dataenum-fixture")))
             appendLine(comparisonRow("gradle", scope, "stdlib", gradleRun.rowFor(scope, "kotlin-stdlib-")))
-            appendLine(comparisonRow("sbt", scope, "fixture(pre-compile)", sbtRun1.rowFor(scope, "kettle-dataenum-fixture")))
-            appendLine(comparisonRow("sbt", scope, "fixture(post-compile)", sbtRun2.rowFor(scope, "kettle-dataenum-fixture")))
+            appendLine(
+                comparisonRow(
+                    "sbt",
+                    scope,
+                    "fixture(pre-compile)",
+                    sbtRun1.rowFor(scope, "kettle-dataenum-fixture"),
+                ),
+            )
+            appendLine(
+                comparisonRow(
+                    "sbt",
+                    scope,
+                    "fixture(post-compile)",
+                    sbtRun2.rowFor(scope, "kettle-dataenum-fixture"),
+                ),
+            )
             appendLine(comparisonRow("sbt", scope, "stdlib", sbtRun1.rowFor(scope, "kotlin-stdlib-")))
-            appendLine(comparisonRow("mill", scope, "fixture(pre-compile)", millRun1.rowFor(scope, "kettle-dataenum-fixture")))
-            appendLine(comparisonRow("mill", scope, "fixture(post-compile)", millRun2.rowFor(scope, "kettle-dataenum-fixture")))
+            appendLine(
+                comparisonRow(
+                    "mill",
+                    scope,
+                    "fixture(pre-compile)",
+                    millRun1.rowFor(scope, "kettle-dataenum-fixture"),
+                ),
+            )
+            appendLine(
+                comparisonRow(
+                    "mill",
+                    scope,
+                    "fixture(post-compile)",
+                    millRun2.rowFor(scope, "kettle-dataenum-fixture"),
+                ),
+            )
             appendLine(comparisonRow("mill", scope, "stdlib", millRun1.rowFor(scope, "kotlin-stdlib-")))
         }
     }
@@ -313,7 +355,11 @@ class KettleDoctorCrossToolTest {
  * [KettleDoctorReport.LINE_PREFIX] within each line (dropping any tool-specific prefix -- sbt's
  * `[info] `, Mill's `[<taskId>] `) and keeping everything from there on, verbatim.
  */
-private class DoctorRun(val tool: String, val label: String, val output: String) {
+private class DoctorRun(
+    val tool: String,
+    val label: String,
+    val output: String
+) {
     private val prefixedLines: List<String> = output.lines().mapNotNull { line ->
         val idx = line.indexOf(KettleDoctorReport.LINE_PREFIX)
         if (idx < 0) null else line.substring(idx)

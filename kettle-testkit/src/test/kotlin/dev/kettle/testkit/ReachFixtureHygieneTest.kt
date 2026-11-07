@@ -81,14 +81,16 @@ class ReachFixtureHygieneTest {
                 .asSequence()
                 .map { it.name }
                 .toSet()
-            val expected = [
+
+            for (name in [
                 "kettle/reach/NullableHolder.class",
                 "kettle/reach/Tree.class",
-                "kettle/reach/Tree\$Leaf.class",
+                $$"kettle/reach/Tree$Leaf.class",
                 "kettle/reach/Repo.class",
                 "kettle/reach/CachingRepo.class",
-            ]
-            expected.forEach { assertTrue(it in names, "missing $it: $names") }
+            ]) {
+                assertTrue(name in names, "missing $name: $names")
+            }
         }
     }
 }

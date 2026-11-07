@@ -318,8 +318,7 @@ class Http4kConsumerProofTest {
             object LensRung3Probe {
               // Rung B -- BiDiLens<IN,FINAL>'s own `fun <R : IN> inject(FINAL, R): R`, a method type
               // parameter bounded by the enclosing class's own type parameter.
-              def injectRoundTrip(l: org.http4k.lens.BiDiLens[org.http4k.core.Request, String], value: String, target: org.http4k.core.Request): org.http4k.core.Request =
-                l.inject(value, target)
+              def injectRoundTrip(l: org.http4k.lens.BiDiLens[org.http4k.core.Request, String], value: String, target: org.http4k.core.Request): org.http4k.core.Request =     l.inject(value, target)
 
               // Rung C -- construction via the typed Lens DSL. `Query.string()`'s real derived Scala
               // spelling is `LensSpecKt.string(Query)` (a Kotlin top-level extension function, mapped to a
@@ -330,8 +329,7 @@ class Http4kConsumerProofTest {
                 val spec = org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)
                 spec.required("name", "", java.util.Collections.emptyMap())
               }
-              def buildPathLens(): org.http4k.lens.BiDiPathLens[String] =
-                org.http4k.lens.Path.of("id", "", java.util.Collections.emptyMap())
+              def buildPathLens(): org.http4k.lens.BiDiPathLens[String] =     org.http4k.lens.Path.of("id", "", java.util.Collections.emptyMap())
             }
         """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(

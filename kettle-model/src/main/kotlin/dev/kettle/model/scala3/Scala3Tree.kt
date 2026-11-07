@@ -3,7 +3,6 @@ package dev.kettle.model.scala3
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyList
 import dev.kettle.util.NonEmptyString
-import dev.kettle.util.asInstanceOf
 import dev.kettle.util.qualifiedName
 
 /**
@@ -220,8 +219,7 @@ sealed class Scala3TypeRef {
         fun continuation(result: Scala3TypeRef): Scala3TypeRef =
             TopLevel(NES("kotlin.coroutines"), NES("Continuation"), typeArguments = [result])
 
-        fun array(element: Scala3TypeRef): Scala3TypeRef =
-            TopLevel(scalaPkg, NES("Array"), typeArguments = [element])
+        fun array(element: Scala3TypeRef): Scala3TypeRef = TopLevel(scalaPkg, NES("Array"), typeArguments = [element])
 
         /** Scala 3's repeated-parameter type, `scala.<repeated>[T]` — the ONE type `T*` call syntax is
          *  gated on. Signature-only: it must never reach a JVM descriptor. */
@@ -759,7 +757,7 @@ data class Scala3ClassDef(
     val isValueClass: Boolean get() = kind is Scala3ValueClassRoot
 
     /** This case class's accessors, matching [ctorParams] one-to-one; empty when [kind] is not [Scala3CaseClass]. */
-    val caseAccessors: List<Scala3ValDef> get() = kind.asInstanceOf<Scala3CaseClass>()?.caseAccessors.orEmpty()
+    val caseAccessors: List<Scala3ValDef> get() = (kind as? Scala3CaseClass)?.caseAccessors.orEmpty()
 
     val fullName: NonEmptyString get() = qualifiedName(packageName, simpleName)
 

@@ -366,8 +366,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             line.startsWith("copyoverload ") -> {
                 // `-` is the empty-list sentinel (the zero-argument `p.copy()` overload).
                 val value = line.removePrefix("copyoverload ")
-                copyOverloads +=
-                    CopyOverload(if (value == "-") [] else value.split(",").map { it.toInt() })
+                copyOverloads += CopyOverload(if (value == "-") [] else value.split(",").map { it.toInt() })
             }
 
             line.startsWith("operatoralias ") -> {
@@ -481,8 +480,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             line.startsWith("ctordefaultforward ") -> {
                 val parts = line.removePrefix("ctordefaultforward ").split(" ")
                 require(parts.size == 4) { "malformed ctordefaultforward line '$line'" }
-                val droppedParamDescriptors =
-                    if (parts[3] == "-") [] else parts[3].split(",").map { NES(it) }
+                val droppedParamDescriptors = if (parts[3] == "-") [] else parts[3].split(",").map { NES(it) }
                 ctorDefaultForwarders += CtorDefaultForwarder(
                     descriptor = NES(parts[0]),
                     defaultCtorDescriptor = NES(parts[1]),

@@ -76,12 +76,12 @@ open class ClassReader(val underlying: ASMClassReader) {
         onField: context(BreakContext) (
             access: AccessFlag,
             name: NonEmptyString,
-            descriptor: NonEmptyString
+            descriptor: NonEmptyString,
         ) -> Unit = { _, _, _ -> },
         onMethod: context(BreakContext) (
             access: AccessFlag,
             name: NonEmptyString,
-            descriptor: NonEmptyString
+            descriptor: NonEmptyString,
         ) -> Unit = { _, _, _ -> },
         onPermittedSubclass: context(BreakContext) (permittedSubclassName: NonEmptyString) -> Unit = { _ -> },
         parsingOptions: ParsingOptions = SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,

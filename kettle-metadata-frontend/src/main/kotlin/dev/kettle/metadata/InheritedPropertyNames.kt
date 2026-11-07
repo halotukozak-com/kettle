@@ -1,7 +1,6 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.NES
-import dev.kettle.util.asInstanceOf
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClass
 import kotlin.metadata.KmClassifier
@@ -98,7 +97,7 @@ internal class InheritedPropertyNames private constructor(
 
             fun enqueueKotlinSupertypes(of: KmClass) {
                 for (supertype in of.supertypes) {
-                    when (val name = supertype.classifier.asInstanceOf<KmClassifier.Class>()?.name) {
+                    when (val name = (supertype.classifier as? KmClassifier.Class)?.name) {
                         null -> incomplete = true
                         KOTLIN_ANY -> Unit
                         else -> pending += BUILTIN_JVM_CLASSES[name] ?: name.toAsmInternalName().toString()

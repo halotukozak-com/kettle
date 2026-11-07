@@ -67,7 +67,7 @@ internal object PlainAccessorRuntimeBacking {
      *  `getSize()`) already dispatch virtually to the subclass's getter, so no accessor is needed there. */
     private fun inheritedFinalMethods(
         rootClassBytes: ByteArray,
-        hostClassBytes: (NonEmptyString) -> ByteArray?
+        hostClassBytes: (NonEmptyString) -> ByteArray?,
     ): Set<NonEmptyString> {
         val firstHostBytes = ClassReader(rootClassBytes)
             .superName
