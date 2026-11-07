@@ -961,7 +961,7 @@ class ValueClassAcceptanceTest {
     }
 
     /**
-     * The literal ROADMAP-named VALCLASS-04 scenario: the REAL `kotlin.time.Duration` (from the project's
+     * The REAL `kotlin.time.Duration` (from the project's
      * own pinned `kotlin-stdlib`) dispatches `compareTo` correctly on a real JVM. `Duration` is an EXTERNAL
      * stdlib class -- Scala resolves it via ordinary Java interop off the classpath, and the already-real,
      * already-kotlinc-emitted bridge `compareTo(Object)` does the dispatch; Kettle's only job is to pickle

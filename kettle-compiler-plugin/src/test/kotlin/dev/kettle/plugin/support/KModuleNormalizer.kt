@@ -244,7 +244,7 @@ object KModuleNormalizer {
 
 /**
  * Self-test for [KModuleNormalizer] -- kept in this file (not `DifferentialEquivalenceTest`) so that class's
- * own test count stays exactly 4 (its own acceptance criterion, EXTRACT-05).
+ * own test count stays exactly 4 (its own acceptance criterion).
  */
 class KModuleNormalizerTest {
     private fun point(line: Int = 1) = KClassDecl(

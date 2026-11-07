@@ -32,7 +32,7 @@ class UnsupportedFeatureSkipAcceptanceTest {
          * is now emitted as a Scala 3 intersection bound) have both since been lifted. Since this fixture
          * needs a construct that is still genuinely out of v1 scope (not simply deleted as a negative
          * case), the refused member is now a REIFIED type parameter —
-         * `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, tracked as `FUTURE-01`, the same construct
+         * `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, the same construct
          * `ReifiedTypeParameterAcceptanceTest` exercises.
          */
         private fun mixedFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
