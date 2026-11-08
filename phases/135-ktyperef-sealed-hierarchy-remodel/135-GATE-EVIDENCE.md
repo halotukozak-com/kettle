@@ -10,6 +10,10 @@ PHASE_BASE: 025f811ea47da900fb9b08034cf1ea7ecfc6655a
 GATE_BASE: 2bac46b2d508b98d5ae1892d4627732f357b70cd
 ```
 
+```
+PHASE_HEAD: 3095dee6cce50affc9849f5b066b7e86679b5119
+```
+
 ## Foreign-dirty census
 
 Fresh preflight (`git status --short -- kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt
@@ -504,3 +508,186 @@ worktrees with independent `build/`/`.gradle` state, so no build-directory conte
 kettle-metadata-frontend/.../MetadataClassExtractor.kt kettle-metadata-frontend/.../MetadataTypeMapperImpl.kt`
 after the worktree was removed printed nothing, confirming Plan 03 left no dirty hunks on the four guarded
 producer files (it committed cleanly).
+
+## Commit attribution (PHASE_BASE..PHASE_HEAD)
+
+Ancestry confirmed: `git merge-base --is-ancestor PHASE_BASE GATE_BASE` and `... GATE_BASE PHASE_HEAD` both
+true; a detached worktree checked out at `PHASE_HEAD` resolved to the identical SHA.
+
+21 commits sit in `PHASE_BASE..PHASE_HEAD` (`git log --format='%h' PHASE_BASE..PHASE_HEAD | wc -l` = 21),
+classified individually via `git show --stat` (never subtracted by filename set):
+
+**Phase-135-owned (10):** `ec918c66`, `2bac46b2`, `c2aa481c`, `989750cb` (Plan 01); `e0501261`, `f4ca64ab`,
+`70f945c6`, `8cb5a69f` (Plan 03); `4deecfcd`, `3095dee6` (Plan 02).
+
+**Foreign, all docs-only, zero `*/src/*` footprint (11):** `87fcec5b` (137-01 freeze snapshot — 3 files
+under `.planning/phases/137-.../`), `50ecfdbe` (137-01 classifier), `385b5913` (137-01 summary), `98bc750b`
+(137-02 compiler-plugin triage), `33b45617` (137-02 remaining triage), `e788e3a4` (137-02 triage doc),
+`22768246` (137-02 summary), `c52bfffd` (137-03 close — the only foreign commit touching a bookkeeping
+file, `.planning/REQUIREMENTS.md`/`ROADMAP.md`/`STATE.md`, never `*/src/*`), `56df6207` (137-03 summary),
+`c945981a` (137 verify), `e7289e45` (a retroactive Phase 131 `VERIFICATION.md`) — the first 10 are all
+Phase 137 (FIXTURE-01 triage, evidence, and closing bookkeeping), `e7289e45` is Phase 131's own doc.
+
+That is 10 + 11 = 21 commits total, matching the range's full `git log` count exactly. Every one of the 11
+foreign commits was individually confirmed via `git show --stat` to touch only paths under
+`.planning/phases/137-.../`, `.planning/phases/131-.../`, or the 3 named bookkeeping files — never a
+`*/src/*` path. The scope guard below independently confirms this: the entire 21-commit range changes
+exactly 3 `*/src/*` files, all three of them Phase-135-owned.
+
+## Scope guard
+
+```
+$ git diff --name-status PHASE_BASE PHASE_HEAD -- '*/src/*' '*.gradle.kts' buildSrc gradle.properties
+M	kettle-mapper/src/main/kotlin/dev/kettle/mapper/SealedHierarchySynthesis.kt
+M	kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt
+M	kettle-model/src/test/kotlin/dev/kettle/model/intermediate/KTypeRefTest.kt
+```
+
+Exactly the 3 declared files. Comment-hygiene grep on added lines (`[A-Z][A-Z0-9]+-[0-9]{2}|[Pp]hase
+[0-9]+|[0-9]{3}-0[0-9]|no behavior change|extracted from`) = **0**.
+
+## Head run
+
+CACHE_SERIAL (`yes`) honored: `~/.kettle/consumer-cache` cleared immediately before launch; GATE_BASE's own
+run (Plan 02) and this HEAD run never overlapped in time. One background job, one
+`./gradlew :$m:test --rerun --continue --no-build-cache --console=plain` per module in `GATE_MODULES` order,
+inside a fresh detached worktree (`git worktree add --detach ... PHASE_HEAD`, confirmed
+`rev-parse HEAD` == PHASE_HEAD). Launch `2026-11-07T22:49:26Z`; finished (the `head.done` marker, plus the
+post-hoc warnings runs) `2026-11-08T00:10Z`-ish, spanning the 5-hour session-reset gap disclosed by the
+orchestrator (no other session landed on master in the gap: `git rev-parse HEAD` unchanged at
+`3095dee6` before and after). Every module produced a fresh `^BUILD` line; no rerun was needed for any
+module (no `EOFException`/`NoSuchFileException`/cut-off log on any of the 10 logs).
+
+| Module | base BUILD | head BUILD | base tests/fail/err/skip | head tests/fail/err/skip | `.cases` diff |
+|---|---|---|---|---|---|
+| kettle-model | SUCCESSFUL 1m 7s | SUCCESSFUL 14s | 177/0/0/0 | 180/0/0/0 | **3 `>` lines, the 3 allowed Shape tests, all PASS** |
+| kettle-mapper | SUCCESSFUL 29s | SUCCESSFUL 11s | 445/0/0/0 | 445/0/0/0 | empty |
+| kettle-metadata-frontend (producer) | SUCCESSFUL 27s | SUCCESSFUL 13s | 152/0/0/0 | 152/0/0/0 | empty |
+| kettle-tasty-emitter | FAILED 2m 26s | FAILED 2m 3s | 746/4/0/0 | 746/4/0/0 | empty |
+| kettle-consumer | FAILED 24s | FAILED 19s | 45/3/0/0 | 45/3/0/0 | empty |
+| kettle-runtime | FAILED 30s | FAILED 30s | 35/4/0/0 | 35/4/0/0 | empty |
+| kettle-testkit | FAILED 6m 29s | FAILED 5m 21s | 371/10/0/1 | 371/10/0/1 | empty |
+| kettle-compiler-plugin (producer) | FAILED 11m 24s | FAILED 11m 16s | 666/149/0/0 | 666/149/0/0 | empty |
+| kettle-coroutines-runtime | SUCCESSFUL 26s | SUCCESSFUL 26s | 15/0/0/0 | 15/0/0/0 | empty |
+| kettle-gradle-plugin | FAILED 5s, no XML | FAILED 3s, no XML | 0 (compile-blocked) | 0 (compile-blocked) | empty (both 0-line) |
+
+Both real producers — `kettle-compiler-plugin` (IR path, `IrModuleExtractor`) and `kettle-metadata-frontend`
+(`.kotlin_metadata` path, `MetadataClassExtractor`/`MetadataTypeMapperImpl`) — are called out explicitly:
+identical base/head counts, identical BUILD verdict, empty `.cases` diff. `kettle-gradle-plugin` reproduces
+the same pre-existing, already-disclosed upstream compile block (`:kettle-consumer-support:compileKotlin
+FAILED`, `UNRESOLVED_IMPORT` on `dev.kettle.util.ZipFile`) on both trees — confirmed by name in the head
+log's task list, same as the baseline section above; not a regression, not fixed, per the plan's own
+exception path.
+
+## Per-testcase verdict
+
+**Allowed additions (kettle-model, all PASS):**
+- `dev.kettle.model.intermediate.KTypeRefTest#a Named shape builds the same ref as the flat bridge()`
+- `dev.kettle.model.intermediate.KTypeRefTest#the TypeParam shape builds the same ref as typeParameter()`
+- `dev.kettle.model.intermediate.KTypeRefTest#the flat bridge picks the Named shape for a packaged ref()`
+
+**Pre-existing failures/skips (byte-identical name set, both sides, confirmed via per-module `diff`):**
+`kettle-runtime` 4 `DoubleResumeWithTest`; `kettle-testkit` 10 FAIL + 1 SKIP (`ContextReuseCanaryTest`);
+`kettle-tasty-emitter` 4 (`GenericTypeAliasGroundTruthTest`, `IntersectionBoundGroundTruthTest`,
+`MutableObjectRuntimeBackingTest` x2); `kettle-consumer` 3 (`DerivedJarAssemblerTest`,
+`DeterministicAssemblyTest`, `SignedJarHygieneTest`); `kettle-compiler-plugin` 149 (shared Scala-fixture
+`[E018]` syntax-error cluster, unrelated to KTypeRef). No flake rerun was needed: every per-module `diff`
+was either empty or exactly the 3 allowed `>` lines — no testcase differed in a way the flake rule would
+need to adjudicate.
+
+## Derived jars
+
+- `kotlin-stdlib-derived.jar`: `head-std.names` 1584 entries, **`diff base-std.names head-std.names` =
+  empty** (hard bar met). `diff base-std.crc head-std.crc` = **empty** — CRCs identical too, no
+  nondeterminism finding needed.
+- `kotlinx-coroutines-core-jvm-derived.jar`: `head-co.names` 1088 entries, **`diff base-co.names
+  head-co.names` = empty**. `diff base-co.crc head-co.crc` = **empty**.
+
+## Warnings
+
+Measured fresh in the head worktree (not cited from 135-03's own earlier measurement), after jar/case
+capture, same `:M:clean :M:compileKotlin :M:compileTestKotlin --no-build-cache --console=plain` recipe as
+the baseline:
+
+```
+kettle-model	50   (base: 50)
+kettle-mapper	6    (base: 6)
+```
+
+Both `BUILD SUCCESSFUL`. Head is not higher than base for either module (equal, in fact).
+
+## Criteria
+
+**Criterion 1** (census measured fresh at kickoff, every drift recorded): see `## Planning-vs-fresh drift`
+above (Plan 01); no correction needed from this plan.
+
+**Criterion 2** (KTypeRef's exact shape at PHASE_HEAD), all checked against `git show PHASE_HEAD:<path>`
+(never the working tree), `F = kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt`:
+
+| Check | Result |
+|---|---|
+| `grep -c "^data class KTypeRef("` | 1 |
+| `grep -c "^sealed class KTypeRef"` | 0 |
+| `grep -cF "sealed interface Shape"` | 1 |
+| `grep -cF "data class Named(val packageName: NonEmptyString) : Shape"` | 1 |
+| `grep -cF "data object TypeParam : Shape"` | 1 |
+| `grep -cF "    val shape: Shape,"` | 1 |
+| `grep -cF "val packageName: NonEmptyString? get() = (shape as? Named)?.packageName"` | 1 |
+| `grep -cF "val isTypeParameterRef: Boolean get() = shape is TypeParam"` | 1 |
+| `grep -cF "fun typeParameter(name: NonEmptyString): KTypeRef = KTypeRef(TypeParam, name)"` | 1 |
+| `init {` inside the `KTypeRef` class body (`awk '/^data class KTypeRef\(/,/^}/'`) | 0 |
+| invariant message prefix, whole file | 1 |
+| invariant message prefix, inside `operator fun invoke` only | 1 |
+| PHASE_BASE vs PHASE_HEAD verbatim message diff | only indentation changed (the string content is identical) |
+
+All match the plan's exact spec.
+
+**Criterion 3** (old packageName null-check migrated; `.copy()` sites untouched), all at PHASE_HEAD:
+
+- **C3a** (main-source null-check grep, census item e). Note: the plan's literal `\s*` pattern does not
+  match under `git grep -E` in this environment (confirmed: `git grep -E 'packageName\s*==\s*null' PHASE_HEAD`
+  returns 0 hits on a file independently confirmed to contain that exact text via `git show | grep -E` with
+  explicit spaces instead of `\s` — a `git grep`/`\s` compatibility gap, not a code defect, recorded per the
+  `kettle-gsd-phase-workflow` grep-miswrapper precedent). Re-run via `git show PHASE_HEAD:<file> | grep -nE
+  <pattern-with-explicit-spaces>` per main-source file touching `packageName`: 10 hits total (same count as
+  PHASE_BASE's census item e). Outside `KotlinDecls.kt`: `ModuleMapping.kt:419` (`KFileDecl` receiver,
+  unchanged), `MetadataTypeMapperImpl.kt:296` (local parameter, unchanged), `Scala3Tree.kt:152,166,724,916`
+  (4 hits, `Scala3TypeRef`/`Scala3ClassDef` receivers, unchanged), `KettleClassFileWriter.kt:65` (`String`
+  parameter, unchanged), `QualifiedName.kt:5` (`String` parameter, unchanged) — all identically classified
+  to the PHASE_BASE census, confirmed unchanged by the scope guard (none of these files appear in the
+  3-file diff). **`SealedHierarchySynthesis.kt` = 0 hits** (was 1 at PHASE_BASE) — the one real migration
+  this phase made. `KotlinDecls.kt` itself carries 2 hits, both inside the companion `operator fun invoke`
+  bridge (`require(isTypeParameterRef == (packageName == null))` and `val shape = if (packageName == null)
+  ...`) — these are checks on the bridge's own flat `packageName` PARAMETER, not a property read on a
+  `KTypeRef` instance, and are the intended surviving flat-bridge shape, not a residual of the old design.
+- **C3b** (19 non-invariant `.copy()` sites byte-identical PHASE_BASE vs PHASE_HEAD). Stronger-than-required
+  proof: since the scope guard (above) shows the *entire* `PHASE_BASE..PHASE_HEAD` range touches only 3
+  `*/src/*` files, and none of the 19 `.copy()` sites live in any of those 3 files, every one of the 10
+  files holding the 19 sites is file-level byte-identical between the two SHAs (`git diff PHASE_BASE
+  PHASE_HEAD -- <file>` empty for each of: `Scala3TypeMappingTest.kt`, `ValueClassMappingTest.kt`,
+  `FBoundedMethodTypeParamNarrowingTest.kt`, `JvmStaticObjectMemberMappingTest.kt`,
+  `ValueClassMemberBridgeRuntimeBackingTest.kt`, `IrModuleExtractor.kt`, `MetadataClassExtractor.kt`,
+  `MetadataMemberExtractor.kt`, `MetadataTypeMapperImpl.kt`, `NestedClassRouting.kt` — confirmed, 0 diff
+  lines each). This subsumes the plan's per-site text-match check: a file with zero diff lines cannot have
+  changed any single line inside it.
+- **C3c**: `git grep -nE 'copy\([^)]*(packageName|isTypeParameterRef)\s*=' PHASE_HEAD -- '*.kt'` — 0 hits
+  (same `\s` caveat as C3a noted; re-run with an explicit-space pattern also returns 0 hits). No
+  KTypeRef-receiver `.copy(packageName=...)`/`.copy(isTypeParameterRef=...)` exists anywhere.
+
+**Criterion 4** (before/after re-run, both producers + every consumer): see `## Head run` table above — all
+10 `GATE_MODULES` modules identical apart from kettle-model's 3 allowed additions; both producers called out
+explicitly with identical base/head counts.
+
+## Worktree and foreign-dirty cleanup
+
+`git worktree remove --force` run on `wt-135-head` after extraction; `git worktree list` shows only the main
+tree. `git status --short | wc -l` = 40 at this plan's start of Task 2 (39 tracked foreign-dirty entries,
+same composition as Plans 01-03's census, plus this plan's own new untracked `head/` directory before its
+commit) — unchanged composition, no new foreign drift of concern, none overlapping this plan's own
+`files_modified`.
+
+## Gate verdict: PASS
+
+Criteria 2, 3, and 4 all measured and passed on PHASE_HEAD with zero regression; derived-jar parity is
+exact (names and CRCs); warning counts are not higher than base. INVARIANT-06 is ticked `[x]` in
+REQUIREMENTS.md on the strength of this evidence.
