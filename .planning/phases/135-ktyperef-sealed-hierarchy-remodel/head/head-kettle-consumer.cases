@@ -1,0 +1,45 @@
+dev.kettle.consumer.ConsumerMainTest#every skip and every front-end diagnostic is printed on its own line, never silent(Path) PASS
+dev.kettle.consumer.ConsumerMainTest#main with an extra classpath root argument still succeeds(Path) PASS
+dev.kettle.consumer.ConsumerMainTest#main with no arguments throws IllegalArgumentException naming the usage string() PASS
+dev.kettle.consumer.ConsumerMainTest#main with plainJar and outJar produces a derived jar and exits normally(Path) PASS
+dev.kettle.consumer.ConsumerMainTest#the printed report line names patched, created, backed and skipped counts(Path) PASS
+dev.kettle.consumer.DerivedJarAssemblerTest#Money class carries a TASTY attribute in the output but not in the input(Path) PASS
+dev.kettle.consumer.DerivedJarAssemblerTest#a genuinely all-plain jar derives with zero exception and zero runtime-backing skips(Path) PASS
+dev.kettle.consumer.DerivedJarAssemblerTest#assemble takes only a plain jar path and a classpath -- no caller-supplied KModule(Path) PASS
+dev.kettle.consumer.DerivedJarAssemblerTest#front-end diagnostics are surfaced verbatim, never swallowed(Path) PASS
+dev.kettle.consumer.DerivedJarAssemblerTest#no kettle-backing sidecar leaks into the derived jar(Path) PASS
+dev.kettle.consumer.DerivedJarAssemblerTest#runtime backing reported no skips on the clean fixture(Path) PASS
+dev.kettle.consumer.DerivedJarAssemblerTest#the clean fixture with the stdlib classpath yields zero front-end diagnostics(Path) PASS
+dev.kettle.consumer.DerivedJarAssemblerTest#the derived jar for a genuinely all-plain jar still carries at least one tasty entry(Path) PASS
+dev.kettle.consumer.DerivedJarAssemblerTest#the derived jar is a strict superset of the input jar and carries at least one tasty entry(Path) FAIL
+dev.kettle.consumer.DeterministicAssemblyTest#assembling the same fixture jar twice into two fresh work dirs yields byte-identical derived jars(Path) PASS
+dev.kettle.consumer.DeterministicAssemblyTest#every entry in the input jar survives into the derived jar(Path) PASS
+dev.kettle.consumer.DeterministicAssemblyTest#every tasty entry has a sibling class carrying the matching TASTY attribute -- zero orphans(Path) FAIL
+dev.kettle.consumer.DeterministicAssemblyTest#the input fixture jar is byte-unchanged and its mtime is unchanged after assembly(Path) PASS
+dev.kettle.consumer.MultiReleaseJarSupportTest#a versioned copy is patched with the base tasty UUID(Path) PASS
+dev.kettle.consumer.MultiReleaseJarSupportTest#a versioned copy with no base tasty is left byte-for-byte alone(Path) PASS
+dev.kettle.consumer.MultiReleaseJarSupportTest#a work dir with no versioned entries is a pure no-op(Path) PASS
+dev.kettle.consumer.MultiReleaseJarSupportTest#an already-attributed versioned copy is left byte-for-byte alone(Path) PASS
+dev.kettle.consumer.MultiReleaseJarSupportTest#assembling the toy MRJAR fixture leaves base and versioned Coupon carrying the SAME TASTY UUID(Path) PASS
+dev.kettle.consumer.MultiReleaseJarSupportTest#the re-jarred MRJAR output keeps Multi-Release true and both class entries(Path) PASS
+dev.kettle.consumer.PerUnitEmissionRobustnessTest#a throwing unit is recorded as a located skip instead of aborting the whole jar(Path) PASS
+dev.kettle.consumer.PerUnitEmissionRobustnessTest#the emission-failure skip message names the unit and the causing exception(Path) PASS
+dev.kettle.consumer.PerUnitEmissionRobustnessTest#the in-process fixture jar compiles and carries all four units(Path) PASS
+dev.kettle.consumer.PerUnitEmissionRobustnessTest#the other units still derive into the completed jar despite the throwing unit(Path) PASS
+dev.kettle.consumer.PermittedSubclassesDisagreementTest#a PermittedSubclasses list missing a real child refuses to seal Shape(Path) PASS
+dev.kettle.consumer.PermittedSubclassesDisagreementTest#a PermittedSubclasses list with an unknown extra entry refuses to seal Shape(Path) PASS
+dev.kettle.consumer.PermittedSubclassesDisagreementTest#real fixture -- Shape and Polygon keep sealing with PermittedSubclasses consumed() PASS
+dev.kettle.consumer.SealedRefusalTest#a missing sealed subclass jar entry is skipped with a located diagnostic, module still extracts fully(Path) PASS
+dev.kettle.consumer.SealedRefusalTest#no dangling Child -- Polygon is emitted unsealed and no mapped unit references Square(Path) PASS
+dev.kettle.consumer.SealedRefusalTest#the mapper refuses to seal Polygon with a located SEALED_HIERARCHY_NOT_EMITTABLE diagnostic(Path) PASS
+dev.kettle.consumer.SealedRefusalTest#the real assembler surfaces the refusal via mapperUnsupported without aborting the whole assembly(Path) PASS
+dev.kettle.consumer.SealedRefusalTest#the refusal does not cascade -- Shape stays sealed even though its child Polygon does not(Path) PASS
+dev.kettle.consumer.SignedJarHygieneTest#isSignatureFile matches every META-INF signature file, any alias, case-sensitive extension() PASS
+dev.kettle.consumer.SignedJarHygieneTest#isSignatureFile rejects the manifest, non-META-INF entries, nested paths, and lowercase extensions() PASS
+dev.kettle.consumer.SignedJarHygieneTest#stripSignature drops per-entry digests and Sealed, keeps Multi-Release and Manifest-Version() PASS
+dev.kettle.consumer.SignedJarHygieneTest#stripSignature is idempotent on an already-clean manifest() PASS
+dev.kettle.consumer.SignedJarHygieneTest#stripSignature keeps a per-entry section that still has a real attribute after stripping() FAIL
+dev.kettle.consumer.SignedJarHygieneTest#stripSignature synthesizes Manifest-Version when the input somehow lacks it() PASS
+dev.kettle.consumer.UtilTestFixturesConsumptionTest#kettle-util test fixtures assertThrows is callable from this module() PASS
+dev.kettle.consumer.WholeJarSidecarGuardTest#does not throw when zero sidecars were expected, even with none on disk(Path) PASS
+dev.kettle.consumer.WholeJarSidecarGuardTest#throws when a sidecar was expected but none exists on disk(Path) PASS
