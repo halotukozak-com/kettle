@@ -3,7 +3,17 @@ gsd_state_version: 1.0
 milestone: v2.12
 milestone_name: v2.12 Community Build Round 2 & v2.11 Residual Cleanup -- two threads in one milestone per
   explicit user direction 2026-11-06 (AskUserQuestion: "Połączyć oba"). Phase: 131 complete.
-status: "Phase 141 (COMMENT-02 -- Comment-Citation Re-sweep) FULLY CLOSED 2026-11-07, 3/3 plans, COMMENT-02
+status: "Phase 135 (KTypeRef Sealed-Hierarchy Remodel) FULLY CLOSED 2026-11-08, 4/4 plans, INVARIANT-06
+  Complete. PHASE_HEAD `3095dee6` before/after gate across all 10 GATE_MODULES (both real producers
+  included) is byte-identical per testcase apart from the 3 allowed new KTypeRefTest Shape tests; derived
+  kotlin-stdlib/kotlinx-coroutines jars identical in names and CRC32s; w: counts unchanged for
+  kettle-model (50)/kettle-mapper (6). See 135-GATE-EVIDENCE.md, 135-01/02/03/04-SUMMARY.md,
+  deferred-items.md.
+  NEXT STEP: gsd-verifier for Phase 135 is now due (retroactive, per standing convention); Phase 131's own
+  gsd-verifier remains separately due; otherwise /gsd:plan-phase 132 and 133 (Thread A, COMMUNITY2 sweep
+  waves) or re-plan Phase 138 (Thread C, FIXTURE-02a) are the open next work.
+
+  Previously: Phase 141 (COMMENT-02 -- Comment-Citation Re-sweep) FULLY CLOSED 2026-11-07, 3/3 plans, COMMENT-02
   Complete. 141-01 (35 kettle-compiler-plugin files) + 141-02 (34 files across 7 other modules, 1 deferred)
   stripped 69 files/167 real comment-citation sites total. 141-03's closing re-grep found 211 raw
   repo-wide hits, all classified (46 backtick test names, 136 string literals, 17 external identifiers
@@ -3764,6 +3774,24 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
   **v1.5 MILESTONE COMPLETE 2026-09-17. NEXT STEP: `/gsd:new-milestone`.**
 
 ## Current Position
+
+**Phase 135 (KTypeRef Sealed-Hierarchy Remodel) FULLY CLOSED 2026-11-08, 4/4 plans, INVARIANT-06
+Complete. `KTypeRef` stays one `data class`; its one real invariant moved into a nested `sealed interface
+Shape` (`Named(packageName)`/`TypeParam`), `packageName`/`isTypeParameterRef` now computed properties, the
+flat 11-arg construction shape surviving as a companion `operator fun invoke` bridge for all 317 existing
+construction sites; `SealedHierarchySynthesis.jvmInternalName` migrated to an exhaustive `when (shape)`.
+Gate: PHASE_BASE `025f811e` vs GATE_BASE `2bac46b2` vs PHASE_HEAD `3095dee6`, all 10 `GATE_MODULES`
+(including both real producers, `IrModuleExtractor.kt` and `MetadataClassExtractor.kt`/
+`MetadataTypeMapperImpl.kt`) byte-identical per testcase apart from the 3 allowed new `KTypeRefTest` Shape
+tests, all PASS; derived kotlin-stdlib (1584 entries)/kotlinx-coroutines-core-jvm (1088 entries) jars
+identical in names and CRC32s; `w:` counts unchanged (`kettle-model` 50, `kettle-mapper` 6); the 19
+non-invariant `.copy()` sites proven byte-identical PHASE_BASE vs PHASE_HEAD. Deferred: the flat bridge and
+its ~300+ remaining callers (both producers, kept on the flat shape by design), 2 foreign-dirty test-side
+null-checks, structural siblings (none observed) -- see deferred-items.md. See 135-GATE-EVIDENCE.md,
+135-01/02/03/04-SUMMARY.md.
+NEXT STEP: gsd-verifier for Phase 135 is now due (retroactive); Phase 131's own gsd-verifier remains
+separately due; otherwise /gsd:plan-phase 132 and 133 (Thread A) or re-plan Phase 138 (Thread C) are the
+open next work.**
 
 **Phase 137 (FIXTURE-01 -- ScalaOracle.compile Call-Site Triage) FULLY CLOSED 2026-11-07, 3/3 plans,
 FIXTURE-01 Complete. Independent closing-gate re-run confirmed `137-check.sh` prints TRIAGE COMPLETE (127
