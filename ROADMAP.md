@@ -684,7 +684,13 @@ deriving/smoke-testing any of this wave's four libraries is disclosed as a Known
      `2.2.3` already validated at v2.5 — classpath-only coverage, not a new library on its own.)
   5. A cross-library integration/collision check across this wave's four derived jars confirms zero
      package-namespace collision, or finds and discloses one.
-**Plans**: TBD
+**Plans**: 5 plans
+Plans:
+- [ ] 133-01-PLAN.md — sweep kotest-assertions-core-jvm's non-reified matcher DSL, confirm the reified no-arg boundary
+- [ ] 133-02-PLAN.md — sweep okio-jvm's buffer/byte-string construction DSL and generic use extension
+- [ ] 133-03-PLAN.md — sweep sqldelight runtime-jvm's EnumColumnAdapter/QueryResult.Value floor and the SqlDriver/SqlCursor/Query interface-stub direction
+- [ ] 133-04-PLAN.md — sweep kotlinx-io-core-jvm's Buffer/operator-overload/Utf8Kt surface
+- [ ] 133-05-PLAN.md — closing: cross-library collision check, gate evidence, FEATURE_PARITY disclosures, REQUIREMENTS/ROADMAP/STATE bookkeeping
 
 ### Phase 133: Sweep Wave 2 — I/O & Structural-DSL Cluster
 
