@@ -903,7 +903,13 @@ migration wave (Phase 139) commits to the design.
   4. A real before/after test re-run for every touched module (at minimum `kettle-compiler-plugin`,
      `kettle-testkit`) produces identical pass/fail/skip counts to the pre-change baseline, aside from the
      intentionally-migrated tests' new location.
-**Plans**: TBD
+**Plans**: 5 plans
+Plans:
+- [ ] 138-01-PLAN.md — Build PluginDeriveFixture.kt/PluginDeriveFixtureFactoryTest.kt/README.md (both derive modes, all 4 Expect outcomes), capture the BEFORE baseline, migrate ActualDeclarationKindAcceptanceTest.kt (6 sites).
+- [ ] 138-02-PLAN.md — Migrate DataClassUnapplyAcceptanceTest.kt (6 sites, proves expect=compile-error) and JvmStaticObjectMemberAcceptanceTest.kt (2 sites, proves mode=new-plugin-derive(derived-jar-mode)).
+- [ ] 138-03-PLAN.md — Migrate ConstructorDefaultAcceptanceTest.kt (8 sites, shared-helper convention) and ArrowEitherAcceptanceTest.kt (5 sites, arrowCore=true cached-classpath escape hatch).
+- [ ] 138-04-PLAN.md — Migrate ValueClassAcceptanceTest.kt (largest pilot file, ~18-20 sites, split across 2 tasks) — the pilot's scale proof.
+- [ ] 138-05-PLAN.md — Closing: real AFTER baseline + before/after diff gate (ROADMAP SC4), tick FIXTURE-02a, update ROADMAP/STATE.
 
 ### Phase 139: FIXTURE-02b — Bulk Migration Wave
 
