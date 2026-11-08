@@ -64,7 +64,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
 
 ### v2.11 Residual Cleanup (genuinely actionable items only)
 
-- [ ] **INVARIANT-06**: `KTypeRef` (`kettle-model/src/main/kotlin/dev/kettle/model/intermediate/
+- [x] **INVARIANT-06**: `KTypeRef` (`kettle-model/src/main/kotlin/dev/kettle/model/intermediate/
   KotlinDecls.kt`) — which carries the same nullable-field tagged-union shape `Scala3TypeRef` had before
   INVARIANT-01 — gets the same sealed-hierarchy remodel, now that the pattern is validated on the larger
   type. Re-measure the exact field shape and call-site count fresh at kickoff; do not trust v2.11's
@@ -73,8 +73,12 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   several "orthogonal" fields (`isNullable`, `typeArguments`) are genuinely shared across both shapes, not
   variant-owned. The recommended design is NOT a literal Phase-125 mirror: keep `KTypeRef` a single
   `data class`, move only the real invariant into a nested `sealed interface Shape` (`Named`/`TypeParam`),
-  with `packageName`/`isTypeParameterRef` as computed properties over `shape`. This keeps the 11 non-invariant
-  `.copy()` sites (17 sites, 3 modules) compiling unchanged.
+  with `packageName`/`isTypeParameterRef` as computed properties over `shape`. This keeps the 19 non-invariant
+  `.copy()` sites (19 sites, 3 modules; the fresh census count — 17 was the planning-time estimate) compiling
+  unchanged. **Complete 2026-11-08** (Phase 135, 4/4 plans): shipped exactly as described; a PHASE_HEAD
+  (`3095dee6`) before/after gate across all 10 `GATE_MODULES` (both real producers included) is
+  byte-identical apart from the 3 allowed new Shape tests; derived kotlin-stdlib/kotlinx-coroutines jars
+  identical in names and CRC32s; `w:` counts unchanged. See 135-GATE-EVIDENCE.md.
 - [ ] **DEDUP-09** [PARTIAL]: The 6 remaining `URLClassLoader(` construction sites across 3 test files
   (`ModuleFacadeRuntimeBackingTest.kt`, `RuntimeBackingPassTest.kt`, `ClassFileEditorTest.kt`) — deferred
   from v2.11 Phase 123 because they sat in a then-concurrent `classfile`/`asm` migration zone — routed
@@ -245,7 +249,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMMUNITY2-08 | 132 | Pending |
 | COMMUNITY2-09 | 133 | Pending |
 | COMMUNITY2-10 | 134 | Pending |
-| INVARIANT-06 | 135 | Pending |
+| INVARIANT-06 | 135 | Complete |
 | DEDUP-09 | 136 | Partial |
 | DEDUP-10 | 136 | Partial |
 | TESTUTIL-01 | 136 | Complete |

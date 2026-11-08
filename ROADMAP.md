@@ -554,10 +554,12 @@ milestone's scoping.
 - [ ] **Phase 134: Closing — Disclosure, Full Collision Check & Blanket Gate** - Every Wave 1/2 finding
   lands in `docs/FEATURE_PARITY.md`, a full 8-library collision check runs, one blanket gate confirms zero
   regression.
-- [ ] **Phase 135: KTypeRef Sealed-Hierarchy Remodel** - Remodel `KTypeRef`. **Research complete
+- [x] **Phase 135: KTypeRef Sealed-Hierarchy Remodel** - Remodel `KTypeRef`. **Research complete
   2026-11-07**: diverges from a literal Phase-125 mirror — `KTypeRef` stays one `data class`, with only its
-  one real invariant moved into a nested `sealed interface Shape`, keeping 17 non-invariant `.copy()` sites
-  across 3 modules compiling unchanged.
+  one real invariant moved into a nested `sealed interface Shape`, keeping 19 non-invariant `.copy()` sites
+  across 3 modules compiling unchanged. **Closed 2026-11-08**: INVARIANT-06 Complete, PHASE_HEAD `3095dee6`
+  gate byte-identical across all 10 `GATE_MODULES` (both real producers included) apart from the 3 allowed
+  new Shape tests; see 135-GATE-EVIDENCE.md.
 - [ ] **Phase 136: v2.11 Residual Mechanical Cleanup & assertThrows Test Util** - Route the 6 remaining
   `URLClassLoader(` sites through `urlClassLoaderOf`, consolidate duplicated `classNodeOf`/
   `metadataAnnotation()` helpers (plus the newly-found `reconstructMetadataAnnotation()` duplicate), and add
@@ -747,21 +749,40 @@ behavior change.
      real invariant moved into a nested `sealed interface Shape` (`Named(packageName)` / `data object
      TypeParam`), `packageName`/`isTypeParameterRef` becoming computed properties over `shape`. This is a
      deliberate divergence from literally mirroring Phase 125's full sealed-outer-class shape — Phase 125's
-     own `.copy()` blast radius was 1 field/5 sites/2 modules, while `KTypeRef`'s is 6 fields/17 sites/3
-     modules (6 in MAIN source, in `kettle-metadata-frontend`/`kettle-compiler-plugin`, neither touched by
-     Phase 125) — a literal mirror would force 6 new `withX` helpers instead of 1. The flat 11-arg
-     construction shape survives as a companion `operator fun invoke` bridge for existing call sites.
+     own `.copy()` blast radius was 1 field/5 sites/2 modules, while `KTypeRef`'s is 6 fields/19 sites/3
+     modules (8 in MAIN source, in `kettle-compiler-plugin`/`kettle-metadata-frontend`/`kettle-mapper`,
+     neither touched by Phase 125) — a literal mirror would force 6 new `withX` helpers instead of 1. The
+     flat 11-arg construction shape survives as a companion `operator fun invoke` bridge for existing call
+     sites. *(Corrected 2026-11-07: the fresh count from census item b is 19 non-invariant `.copy()` sites
+     across 6 fields, 8 of them in MAIN source across 3 modules — including `MetadataMemberExtractor.kt`,
+     which the research did not list — not the "17 sites/6 in MAIN source" this criterion originally named.
+     Confirmed Done 2026-11-08: shipped exactly as described, companion `operator fun invoke` verbatim.)*
   3. Every call site that pattern-matched or null-checked the old flat shape is migrated to exhaustive
      variant matching or smart-cast access over `shape`; a grep for the old nullable-field access pattern
-     outside the type's own definition returns zero matches. The 17 non-invariant `.copy()` sites across 3
-     modules are NOT touched — they keep compiling unchanged against the flat shape.
+     outside the type's own definition returns zero matches. The 19 non-invariant `.copy()` sites across 3
+     modules are NOT touched — they keep compiling unchanged against the flat shape. *(Corrected 2026-11-07:
+     the old-nullable-field-access grep is scoped to `src/main` only; 2 test-side KTypeRef
+     `packageName` null-checks live in foreign-dirty files (`KotlinDeclsTest.kt`,
+     `PermittedSubclassesExtractionTest.kt`) and are deferred, not migrated — see deferred-items.md (b).
+     Confirmed Done 2026-11-08: `SealedHierarchySynthesis.kt`'s one main-source null-check migrated to an
+     exhaustive `when (shape)`; zero other KTypeRef-receiver main-source null-checks exist; all 19
+     `.copy()` sites proven byte-identical PHASE_BASE vs PHASE_HEAD.)*
   4. A real before/after test re-run for `kettle-model` AND both of `KTypeRef`'s two independent real
      producers — `IrModuleExtractor.kt` (kettle-compiler-plugin, Kotlin IR path) and
      `MetadataClassExtractor.kt`/`MetadataTypeMapperImpl.kt` (kettle-metadata-frontend, `.kotlin_metadata`
      path) — produces identical pass/fail/skip counts to the pre-change baseline. (Unlike `Scala3TypeRef`'s
      single producer in kettle-mapper, `KTypeRef` has two, each needing its own full re-run, not
-     compile-only.)
-**Plans**: TBD
+     compile-only.) *(Corrected 2026-11-07: the gate covers the full 10-module `GATE_MODULES` closure
+     derived from the real `build.gradle.kts` dependency graph, not only the 3 modules this criterion
+     names. Confirmed Done 2026-11-08: PHASE_BASE `025f811e` vs PHASE_HEAD `3095dee6`, all 10 modules
+     byte-identical per testcase apart from the 3 allowed new Shape tests in `kettle-model`, both producers
+     explicitly called out; derived kotlin-stdlib/kotlinx-coroutines jars identical in names and CRC32s;
+     `w:` counts unchanged for `kettle-model`/`kettle-mapper`. See 135-GATE-EVIDENCE.md.)*
+**Plans**: 4 plans
+- [x] 135-01-PLAN.md — census, gate closure, flat-shape pins
+- [x] 135-02-PLAN.md — pre-remodel per-testcase baseline
+- [x] 135-03-PLAN.md — nested Shape remodel + jvmInternalName migration
+- [x] 135-04-PLAN.md — before/after gate, close INVARIANT-06
 
 ### Phase 136: v2.11 Residual Mechanical Cleanup & assertThrows Test Util
 
@@ -958,7 +979,7 @@ dedicated phase rather than a quick third item alongside DEDUP-09/10.
 | 132. Sweep Wave 1 -- Reflection & Suspend-Heavy Cluster | 0/? | Not started | - |
 | 133. Sweep Wave 2 -- I/O & Structural-DSL Cluster | 0/? | Not started | - |
 | 134. Closing -- Disclosure, Full Collision Check & Blanket Gate | 0/? | Not started | - |
-| 135. KTypeRef Sealed-Hierarchy Remodel | 0/? | Not started (research done) | - |
+| 135. KTypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-08 |
 | 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 2/2 | Partial | 2026-11-07 |
 | 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 3/3 | Complete | 2026-11-07 |
 | 138. FIXTURE-02a -- Build & Prove New Compiler-Plugin-Derive Fixture Infra | 0/? | Not started | - |
