@@ -35,8 +35,8 @@ arithmetic checker.
 - **After every task commit:** Run that task's own `<verify><automated>` command (every task below has one
   — see the Per-Task Verification Map).
 - **After every plan (wave):** Run the quick command (`--tests "dev.kettle.plugin.fixture.*"`) and confirm
-  the running dynamic-test count matches that plan's own cumulative tally (6 after Plan 01, 14 after Plan
-  02, 27 after Plan 03, 27+N after Plan 04 where N is Plan 04's own measured count).
+  the running dynamic-test count matches that plan's own cumulative tally (6 after Plan 01, 10 after Plan
+  02, 23 after Plan 03, 23+N after Plan 04 where N is Plan 04's own measured count).
 - **Before `/gsd:verify-work`:** The full suite command must be green, and Plan 05's before/after diff gate
   (`138-GATE-EVIDENCE.md`) must show zero unexplained lines.
 - **Max feedback latency:** under 2 minutes per task (the quick command), under 10 minutes for the full
