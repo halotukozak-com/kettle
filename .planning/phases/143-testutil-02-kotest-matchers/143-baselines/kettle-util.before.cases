@@ -1,0 +1,30 @@
+dev.kettle.util.AssertContainsTest#fails with a readable message when the element is absent() PASS
+dev.kettle.util.AssertContainsTest#passes when the element is present() PASS
+dev.kettle.util.AssertContainsTest#works on a plain Iterable, not just a List() PASS
+dev.kettle.util.AssertIsTest#accepts a subtype of the expected type() PASS
+dev.kettle.util.AssertIsTest#fails with a readable message when the value is a different type() PASS
+dev.kettle.util.AssertIsTest#fails with a readable message when the value is null() PASS
+dev.kettle.util.AssertIsTest#returns the value narrowed to the reified type() PASS
+dev.kettle.util.AssertSameElementsAsTest#distinguishes duplicate counts() PASS
+dev.kettle.util.AssertSameElementsAsTest#fails with a readable message on a missing element() PASS
+dev.kettle.util.AssertSameElementsAsTest#passes on two empty collections() PASS
+dev.kettle.util.AssertSameElementsAsTest#passes when both collections hold the same elements in a different order() PASS
+dev.kettle.util.AssertThrowsTest#accepts a lambda ending in a non-Unit expression() PASS
+dev.kettle.util.AssertThrowsTest#accepts a subtype of the expected type() PASS
+dev.kettle.util.AssertThrowsTest#fails when a different type is thrown() PASS
+dev.kettle.util.AssertThrowsTest#fails when nothing is thrown() PASS
+dev.kettle.util.AssertThrowsTest#returns the thrown exception instance() PASS
+dev.kettle.util.ClassLoadingTest#a null parent means the bootstrap loader(Path) PASS
+dev.kettle.util.ClassLoadingTest#a resource in a listed directory is visible(Path) PASS
+dev.kettle.util.ClassLoadingTest#the given parent is used as is(Path) PASS
+dev.kettle.util.ClassLoadingTest#urls follow the given path order(Path) PASS
+dev.kettle.util.FreshNamesTest#OUTER_BASE_NAME is the literal outer() PASS
+dev.kettle.util.FreshNamesTest#one underscore is appended when the base alone is taken() PASS
+dev.kettle.util.FreshNamesTest#only the exact base being taken forces a suffix() PASS
+dev.kettle.util.FreshNamesTest#the base itself is returned when nothing collides() PASS
+dev.kettle.util.FreshNamesTest#two underscores are appended when the base and its single suffix are both taken() PASS
+dev.kettle.util.PowerAssertWiringTest#a plain assert failure reports the actual sub-expression values() PASS
+dev.kettle.util.QualifiedNameTest#a dollar-suffixed facade-object simple name joins the same way() PASS
+dev.kettle.util.QualifiedNameTest#a non-nullable package value passes in directly() PASS
+dev.kettle.util.QualifiedNameTest#a null package leaves the simple name unchanged() PASS
+dev.kettle.util.QualifiedNameTest#a present package is dot-joined before the simple name() PASS

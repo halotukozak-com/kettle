@@ -1,7 +1,9 @@
 package dev.kettle.util
 
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.opentest4j.AssertionFailedError
 
@@ -15,8 +17,8 @@ class AssertThrowsTest {
     @Test
     fun `accepts a subtype of the expected type`() {
         val thrown = assertThrows<RuntimeException> { throw IllegalArgumentException("sub") }
-        assertTrue(thrown is IllegalArgumentException)
-        assertTrue("sub" == thrown.message)
+        thrown.shouldBeInstanceOf<IllegalArgumentException>()
+        thrown.message shouldBe "sub"
     }
 
     @Test
@@ -24,7 +26,7 @@ class AssertThrowsTest {
         val failure = assertThrows<AssertionFailedError> {
             assertThrows<IllegalStateException> { 42 }
         }
-        assertTrue("nothing was thrown" in failure.message.orEmpty(), failure.message)
+        failure.message.orEmpty() shouldContain "nothing was thrown"
     }
 
     @Test
@@ -39,7 +41,7 @@ class AssertThrowsTest {
     @Test
     fun `accepts a lambda ending in a non-Unit expression`() {
         val thrown = assertThrows<NumberFormatException> { "kettle".toInt() }
-        assertTrue("kettle" in thrown.message.orEmpty())
+        thrown.message.orEmpty() shouldContain "kettle"
         assertThrows<NumberFormatException> { "kettle".toInt() }
     }
 }
