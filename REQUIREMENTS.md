@@ -42,21 +42,21 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   → real-JVM smoke test via `ktor-server-test-host-jvm`'s in-process routing, both Scala 3 matrix legs),
   landing a FULL PASS or an honestly disclosed PARTIAL/BLOCKED per the 4-way failure taxonomy v2.6
   established.
-- [ ] **COMMUNITY2-03**: Kotest (`kotest-assertions-core-jvm`, matcher DSL only — scope narrowed off
+- [x] **COMMUNITY2-03**: Kotest (`kotest-assertions-core-jvm`, matcher DSL only — scope narrowed off
   `Spec`-class JUnit5-`TestEngine`-discovered hierarchies, which don't fit Kettle's `ConsumerJarOracle`
-  call pattern) measured end-to-end, same bar.
+  call pattern) measured end-to-end, same bar. -- **Complete (measured FULL PASS)**, Phase 133; 6/6 value assertions plus the confirmed reified no-arg boundary.
 - [ ] **COMMUNITY2-04**: MockK (`mockk-jvm`, smoke-tested via `MockKDsl`'s non-reified fallback entry points
   — `internalMockk`/`internalEvery`/`internalVerify` — mirroring the `koin-core` reified-boundary
   precedent) measured end-to-end, same bar.
-- [ ] **COMMUNITY2-05**: Okio (`okio-jvm`) measured end-to-end, same bar.
+- [x] **COMMUNITY2-05**: Okio (`okio-jvm`) measured end-to-end, same bar. -- **Complete (measured PARTIAL)**, Phase 133; 6/8 assertions pass, primitive-vararg `ByteString.of` refused at derivation and disclosed.
 - [ ] **COMMUNITY2-06**: `clikt-jvm` (the swap-in replacing the duplicate `jackson-module-kotlin`
   candidate — a delegated-property CLI DSL, a genuinely new construct category) measured end-to-end, same
   bar.
-- [ ] **COMMUNITY2-07**: SQLDelight (`sqldelight:runtime-jvm`, DSL-construction-only scope — a hand-written
-  `SqlDriver` stub, no live DB, no generated-code Gradle plugin invocation) measured end-to-end, same bar.
+- [x] **COMMUNITY2-07**: SQLDelight (`sqldelight:runtime-jvm`, DSL-construction-only scope — a hand-written
+  `SqlDriver` stub, no live DB, no generated-code Gradle plugin invocation) measured end-to-end, same bar. -- **Complete (measured PARTIAL)**, Phase 133; `EnumColumnAdapter` passes, generic `QueryResult.Value` refused, and a Scala implementation of `QueryResult`/`SqlDriver` fails at runtime (`$init$` and interface-vararg `NoSuchMethodError`); disclosed.
 - [ ] **COMMUNITY2-08**: `arrow-fx-coroutines-jvm` (pulls `arrow-core-jvm:2.3.0`, newer than the `2.2.3`
   already validated at v2.5 — classpath-only, not new coverage on its own) measured end-to-end, same bar.
-- [ ] **COMMUNITY2-09**: `kotlinx-io-core-jvm` measured end-to-end, same bar.
+- [x] **COMMUNITY2-09**: `kotlinx-io-core-jvm` measured end-to-end, same bar. -- **Complete (measured FULL PASS)**, Phase 133; 5/5 value assertions.
 - [ ] **COMMUNITY2-10**: Every finding from COMMUNITY2-02..09 disclosed in `docs/FEATURE_PARITY.md`'s Known
   Gaps, a cross-library integration/collision check across all this round's derived jars confirms zero
   cross-library interference, and the milestone's own before/after blanket gate shows zero engine `src/main`
@@ -267,13 +267,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | COMMUNITY2-01 | 131 | Complete |
 | COMMUNITY2-02 | 132 | Pending |
-| COMMUNITY2-03 | 133 | Pending |
+| COMMUNITY2-03 | 133 | Complete (FULL PASS) |
 | COMMUNITY2-04 | 132 | Pending |
-| COMMUNITY2-05 | 133 | Pending |
+| COMMUNITY2-05 | 133 | Complete (PARTIAL) |
 | COMMUNITY2-06 | 132 | Pending |
-| COMMUNITY2-07 | 133 | Pending |
+| COMMUNITY2-07 | 133 | Complete (PARTIAL) |
 | COMMUNITY2-08 | 132 | Pending |
-| COMMUNITY2-09 | 133 | Pending |
+| COMMUNITY2-09 | 133 | Complete (FULL PASS) |
 | COMMUNITY2-10 | 134 | Pending |
 | INVARIANT-06 | 135 | Complete |
 | DEDUP-09 | 136 | Partial |

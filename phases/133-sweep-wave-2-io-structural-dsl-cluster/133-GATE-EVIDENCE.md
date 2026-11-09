@@ -66,7 +66,7 @@ Base reproduction: detached worktree at `ddadee8d`, same classes with `--rerun`;
 
 ## Zero engine fix
 
-`git log $BASE..HEAD --grep='(133-0'` lists 16 commits (including the two from this plan); `git show --stat --format= <sha> -- '*/src/main/*'` is empty for every one. `git log $BASE..HEAD --grep='(133-0' -- '*.gradle.kts'` lists no commits.
+`git log $BASE..HEAD --grep='(133-0'` lists 15 commits (including this plan's collision-test and Known-gap commits); `git show --stat --format= <sha> -- '*/src/main/*'` is empty for every one. `git log $BASE..HEAD --grep='(133-0' -- '*.gradle.kts'` lists no commits.
 
 ## Carry-forward
 

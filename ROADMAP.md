@@ -549,7 +549,7 @@ milestone's scoping.
   and Kotest's v2.6 "Tier-2/3 stretch candidate" status disclosed, not a contradiction.
 - [ ] **Phase 132: Sweep Wave 1 — Reflection & Suspend-Heavy Cluster** - Ktor, MockK, `clikt`, and
   `arrow-fx-coroutines` each derive and get a real smoke test, or an honest disclosure.
-- [ ] **Phase 133: Sweep Wave 2 — I/O & Structural-DSL Cluster** - Kotest, Okio, SQLDelight, and kotlinx-io
+- [x] **Phase 133: Sweep Wave 2 — I/O & Structural-DSL Cluster** - Kotest, Okio, SQLDelight, and kotlinx-io
   each derive and get a real smoke test, or an honest disclosure.
 - [ ] **Phase 134: Closing — Disclosure, Full Collision Check & Blanket Gate** - Every Wave 1/2 finding
   lands in `docs/FEATURE_PARITY.md`, a full 8-library collision check runs, one blanket gate confirms zero
@@ -723,11 +723,11 @@ deriving/smoke-testing any of this wave's four libraries is disclosed as a Known
      package-namespace collision, or finds and discloses one.
 **Plans**: 5 plans
 Plans:
-- [ ] 133-01-PLAN.md — sweep kotest-assertions-core-jvm's non-reified matcher DSL, confirm the reified no-arg boundary
-- [ ] 133-02-PLAN.md — sweep okio-jvm's buffer/byte-string construction DSL and generic use extension
-- [ ] 133-03-PLAN.md — sweep sqldelight runtime-jvm's EnumColumnAdapter/QueryResult.Value floor and the SqlDriver/SqlCursor/Query interface-stub direction
-- [ ] 133-04-PLAN.md — sweep kotlinx-io-core-jvm's Buffer/operator-overload/Utf8Kt surface
-- [ ] 133-05-PLAN.md — closing: cross-library collision check, gate evidence, FEATURE_PARITY disclosures, REQUIREMENTS/ROADMAP/STATE bookkeeping
+- [x] 133-01-PLAN.md — sweep kotest-assertions-core-jvm's non-reified matcher DSL, confirm the reified no-arg boundary
+- [x] 133-02-PLAN.md — sweep okio-jvm's buffer/byte-string construction DSL and generic use extension
+- [x] 133-03-PLAN.md — sweep sqldelight runtime-jvm's EnumColumnAdapter/QueryResult.Value floor and the SqlDriver/SqlCursor/Query interface-stub direction
+- [x] 133-04-PLAN.md — sweep kotlinx-io-core-jvm's Buffer/operator-overload/Utf8Kt surface
+- [x] 133-05-PLAN.md — closing: cross-library collision check, gate evidence, FEATURE_PARITY disclosures, REQUIREMENTS/ROADMAP/STATE bookkeeping
 
 ### Phase 134: Closing — Disclosure, Full Collision Check & Blanket Gate
 
@@ -1049,7 +1049,7 @@ module accordingly.
 |-------|----------------|--------|-----------|
 | 131. Foundation, Candidate Lock & Harness | 2/2 | Complete | 2026-11-07 |
 | 132. Sweep Wave 1 -- Reflection & Suspend-Heavy Cluster | 0/? | Not started | - |
-| 133. Sweep Wave 2 -- I/O & Structural-DSL Cluster | 0/? | Not started | - |
+| 133. Sweep Wave 2 -- I/O & Structural-DSL Cluster | 5/5 | Complete | 2026-11-09 |
 | 134. Closing -- Disclosure, Full Collision Check & Blanket Gate | 0/? | Not started | - |
 | 135. KTypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-08 |
 | 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 2/2 | Partial | 2026-11-07 |

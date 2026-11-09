@@ -1,9 +1,9 @@
 ---
 phase: 133
 slug: sweep-wave-2-io-structural-dsl-cluster
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-11-08
 ---
 
@@ -45,11 +45,11 @@ closing plan for the cross-library collision check and bookkeeping.
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 133-01 | 01 | 1 | COMMUNITY2-03 (Kotest) | smoke (real derive+compile+JVM execute) | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.KotestAssertionsCoreRealLibraryConsumerProofTest'` | ❌ new file | ⬜ pending |
-| 133-02 | 02 | 1 | COMMUNITY2-05 (Okio) | smoke | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest'` | ❌ new file | ⬜ pending |
-| 133-03 | 03 | 1 | COMMUNITY2-07 (SQLDelight) | smoke | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest'` | ❌ new file | ⬜ pending |
-| 133-04 | 04 | 1 | COMMUNITY2-09 (kotlinx-io) | smoke | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.KotlinxIoCoreRealLibraryConsumerProofTest'` | ❌ new file | ⬜ pending |
-| 133-05 | 05 | 2 | COMMUNITY2-03/05/07/09 (closing: collision check + docs + bookkeeping) | integration + gate | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.*CollisionTest'` + full `:kettle-testkit:test` | ❌ new file | ⬜ pending |
+| 133-01 | 01 | 1 | COMMUNITY2-03 (Kotest) | smoke (real derive+compile+JVM execute) | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.KotestAssertionsCoreRealLibraryConsumerProofTest'` | ✅ exists | ✅ green |
+| 133-02 | 02 | 1 | COMMUNITY2-05 (Okio) | smoke | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest'` | ✅ exists | ✅ green |
+| 133-03 | 03 | 1 | COMMUNITY2-07 (SQLDelight) | smoke | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest'` | ✅ exists | ✅ green |
+| 133-04 | 04 | 1 | COMMUNITY2-09 (kotlinx-io) | smoke | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.KotlinxIoCoreRealLibraryConsumerProofTest'` | ✅ exists | ✅ green |
+| 133-05 | 05 | 2 | COMMUNITY2-03/05/07/09 (closing: collision check + docs + bookkeeping) | integration + gate | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.*CollisionTest'` + full `:kettle-testkit:test` | ✅ exists | ✅ green (own tests; the module gate shows 10 failures in other classes, all reproduced on the phase base) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -70,13 +70,21 @@ All 4 library smoke-test files are brand new (confirmed by Glob against `kettle-
 
 ---
 
+## Scope Decision
+
+- The collision check is scoped to this wave's own four libraries (Kotest, Okio, SQLDelight, kotlinx-io). The eight-library cross-wave check combining the neighbouring wave's libraries belongs to the closing phase.
+- Kotest: only the matcher DSL is derived and probed; `Spec`-class hierarchies (JUnit5 `TestEngine` discovery) are excluded because they do not fit the oracle's call pattern.
+- SQLDelight: DSL construction only; no live database, JDBC or native driver, and no Gradle codegen plugin.
+- SQLDelight's measured PARTIAL (generic `QueryResult.Value` refused; a Scala `QueryResult` fails with `$init$` `NoSuchMethodError`; interface vararg `notifyListeners` fails with `NoSuchMethodError`; `addListener`/`removeListener` refused for a non-last vararg) is the correct, honest outcome of this phase, disclosed in the feature-parity doc, not a defect to chase. No engine fix was made.
+- Okio's PARTIAL (primitive-vararg `ByteString.of` refused) is likewise disclosed, not fixed.
+
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending — not yet reviewed by the plan checker or the closing plan.
+**Approval:** approved 2026-11-09

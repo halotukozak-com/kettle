@@ -3,7 +3,10 @@ gsd_state_version: 1.0
 milestone: v2.12
 milestone_name: v2.12 Community Build Round 2 & v2.11 Residual Cleanup -- two threads in one milestone per
   explicit user direction 2026-11-06 (AskUserQuestion: "Połączyć oba"). Phase: 131 complete.
-status: "Phase 135 (KTypeRef Sealed-Hierarchy Remodel) FULLY CLOSED 2026-11-08, 4/4 plans, INVARIANT-06
+status: "PHASE 133 COMPLETE 2026-11-09 (Sweep Wave 2: I/O & structural-DSL cluster), 5/5 plans, COMMUNITY2-03/05/07/09 ticked with measured verdicts: Kotest FULL PASS (6/6 + confirmed reified no-arg boundary), Okio PARTIAL (6/8; primitive-vararg ByteString.of refused), SQLDelight PARTIAL (EnumColumnAdapter passes; generic QueryResult.Value refused; interface-stub direction compiles but a Scala QueryResult fails with $init$ NoSuchMethodError and the interface vararg notifyListeners fails with NoSuchMethodError; vararg-not-last addListener/removeListener refused), kotlinx-io FULL PASS (5/5). Cross-library collision check across the four derived jars: ZERO COLLISION. PHASE133-GATE: PASS (disclosed: 10 pre-existing kettle-testkit failures reproduced on the phase base). Zero engine fix in any phase commit. Four Known-gap bullets added to docs/FEATURE_PARITY.md. COMMUNITY2-10 stays with Phase 134. See 133-GATE-EVIDENCE.md and 133-0N-SUMMARY.md.
+  NEXT STEP: gsd-verifier for Phase 133; Phase 134 once Phase 132 also closes.
+
+  Previously: Phase 135 (KTypeRef Sealed-Hierarchy Remodel) FULLY CLOSED 2026-11-08, 4/4 plans, INVARIANT-06
   Complete. PHASE_HEAD `3095dee6` before/after gate across all 10 GATE_MODULES (both real producers
   included) is byte-identical per testcase apart from the 3 allowed new KTypeRefTest Shape tests; derived
   kotlin-stdlib/kotlinx-coroutines jars identical in names and CRC32s; w: counts unchanged for
