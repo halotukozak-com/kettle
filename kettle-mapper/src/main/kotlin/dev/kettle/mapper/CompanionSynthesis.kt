@@ -214,23 +214,23 @@ internal fun mapDataClassCompanion(
         )
         val surface = caseClassCompanionSurface(selfType, classDef.ctorParams, classDef.typeParams)
         if (companion == null) {
-            return Scala3ObjectDef(
+            Scala3ObjectDef(
                 pkg,
                 decl.simpleName,
                 traitParents = surface.mirrorTraitParents,
                 methods = surface.synthesized,
                 typeAliases = surface.mirrorTypeAliases,
             )
+        } else {
+            mergeSynthesizedIntoCompanion(
+                mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false).nn(),
+                surface.synthesized,
+                "data class",
+                decl.fullName,
+                surface.mirrorTraitParents,
+                surface.mirrorTypeAliases,
+            ) { name -> "case-class $name" }
         }
-        val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false).nn()
-        return mergeSynthesizedIntoCompanion(
-            mapped,
-            surface.synthesized,
-            "data class",
-            decl.fullName,
-            surface.mirrorTraitParents,
-            surface.mirrorTypeAliases,
-        ) { name -> "case-class $name" }
     }
 }
 
@@ -292,13 +292,14 @@ internal fun mapValueClassCompanion(
             []
         }
         if (companion == null) {
-            return ifOrNull(synthesized.isNotEmpty()) {
+            ifOrNull(synthesized.isNotEmpty()) {
                 Scala3ObjectDef(pkg, decl.simpleName, methods = synthesized)
             }
-        }
-        val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false).nn()
-        return mergeSynthesizedIntoCompanion(mapped, synthesized, "value class", decl.fullName) {
-            "value-class construction entry point"
+        } else {
+            val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false).nn()
+            mergeSynthesizedIntoCompanion(mapped, synthesized, "value class", decl.fullName) {
+                "value-class construction entry point"
+            }
         }
     }
 }
@@ -373,7 +374,7 @@ private fun mergeSynthesizedIntoCompanion(
     val existingNames = mapped.methods.map { it.name }.toSet()
     val toAppend = synthesized.filterNot { member ->
         val collision = member.name in existingNames
-        if (collision) {
+        collision.onTrue {
             mapper.refuse(
                 UnsupportedConstruct.MEMBER_NAME_COLLISION,
                 constructLabel,
@@ -382,7 +383,6 @@ private fun mergeSynthesizedIntoCompanion(
                     "${describeSkipped(member.name)} was not emitted",
             )
         }
-        collision
     }
     return mapped.copy(
         traitParents = mapped.traitParents + mirrorTraitParents,

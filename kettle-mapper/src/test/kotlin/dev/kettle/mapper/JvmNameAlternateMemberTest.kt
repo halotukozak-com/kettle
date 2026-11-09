@@ -32,10 +32,7 @@ class JvmNameAlternateMemberTest {
         val file = KFileDecl(PKG, NES("Envelope.kt"), classes = [holder])
         val result = KModule([file]).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        return result.units
-            .single()
-            .unit.classDef!!
-            .methods
+        return result.units.single().unit.classDef!!.methods
     }
 
     @Test

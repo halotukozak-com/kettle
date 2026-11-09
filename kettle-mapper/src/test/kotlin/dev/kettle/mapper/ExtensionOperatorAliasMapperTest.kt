@@ -108,10 +108,7 @@ class ExtensionOperatorAliasMapperTest {
         val result = KModule(listOf(file)).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units
-            .single()
-            .unit.objectDef!!
-            .methods
+        val methods = result.units.single().unit.objectDef!!.methods
         assertEquals(listOf("doubled", "plus", "+"), methods.map { it.name.toString() })
         val doubledMapped = methods.single { it.name == NES("doubled") }
         assertTrue(
@@ -134,15 +131,10 @@ class ExtensionOperatorAliasMapperTest {
         val result = KModule(listOf(file)).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units
-            .single()
-            .unit.objectDef!!
-            .methods
+        val methods = result.units.single().unit.objectDef!!.methods
         assertEquals(
             listOf("plus"),
-            methods.map {
-                it.name.toString()
-            },
+            methods.map { it.name.toString() },
             "no alias -- the early-return still fires whenever a context parameter is present",
         )
         assertTrue(methods.single().synthesis !is Scala3OperatorAlias)
@@ -166,10 +158,7 @@ class ExtensionOperatorAliasMapperTest {
         val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units
-            .single()
-            .unit.objectDef!!
-            .methods
+        val methods = result.units.single().unit.objectDef!!.methods
         assertEquals(listOf("plus"), methods.map { it.name.toString() })
     }
 }

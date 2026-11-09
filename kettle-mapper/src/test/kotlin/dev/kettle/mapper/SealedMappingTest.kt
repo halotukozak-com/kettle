@@ -189,7 +189,7 @@ class SealedMappingTest {
         val unit = result.units.single().unit
         assertFalse(unit.classDef!!.isSealed)
         assertTrue(unit.classDef!!.annotations.isEmpty())
-        assertTrue(result.diagnostics.any { it.contains("no subclasses") }, "diagnostics: ${result.diagnostics}")
+        assertTrue(result.diagnostics.any { "no subclasses" in it }, "diagnostics: ${result.diagnostics}")
     }
 
     @Test
@@ -206,7 +206,7 @@ class SealedMappingTest {
         val unit = result.units.single().unit
         assertFalse(unit.classDef!!.isSealed)
         assertTrue(unit.classDef!!.annotations.isEmpty())
-        assertTrue(result.diagnostics.any { it.contains("exhaustiveness") }, "diagnostics: ${result.diagnostics}")
+        assertTrue(result.diagnostics.any { "exhaustiveness" in it }, "diagnostics: ${result.diagnostics}")
     }
 
     @Test
@@ -261,7 +261,7 @@ class SealedMappingTest {
         assertFalse(shapeUnit.classDef!!.isSealed)
         assertTrue(shapeUnit.classDef!!.annotations.isEmpty())
         assertTrue(
-            result.diagnostics.any { it.contains("cannot itself be mapped") },
+            result.diagnostics.any { "cannot itself be mapped" in it },
             "diagnostics: ${result.diagnostics}",
         )
     }
@@ -280,7 +280,7 @@ class SealedMappingTest {
         val unit = result.units.single().unit
         assertFalse(unit.classDef!!.isSealed)
         assertTrue(
-            result.diagnostics.any { it.contains("cannot itself be mapped") },
+            result.diagnostics.any { "cannot itself be mapped" in it },
             "diagnostics: ${result.diagnostics}",
         )
     }
@@ -359,7 +359,7 @@ class SealedMappingTest {
         val result = fileWith(badObj).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(
-            result.diagnostics.any { it.contains("nested-class reference") },
+            result.diagnostics.any { "nested-class reference" in it },
             "diagnostics: ${result.diagnostics}",
         )
     }

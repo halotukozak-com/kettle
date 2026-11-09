@@ -139,7 +139,7 @@ class ValueClassMappingTest {
             ),
         )
         assertTrue(
-            result.diagnostics.none { it.contains("inList") },
+            result.diagnostics.none { "inList" in it },
             "inList must not be refused: ${result.diagnostics}",
         )
         assertTrue(
@@ -161,7 +161,7 @@ class ValueClassMappingTest {
             ),
         )
         assertTrue(
-            result.diagnostics.none { it.contains("boxNullable") },
+            result.diagnostics.none { "boxNullable" in it },
             "boxNullable must not be refused: ${result.diagnostics}",
         )
     }
@@ -270,7 +270,7 @@ class ValueClassMappingTest {
             ),
         )
         assertTrue(
-            result.diagnostics.any { it.contains("scaled") && it.contains("FUTURE-05") },
+            result.diagnostics.any { "scaled" in it && "FUTURE-05" in it },
             "a value-class fun with a default param must be refused with a FUTURE-05 diagnostic: ${result.diagnostics}",
         )
     }
@@ -303,7 +303,7 @@ class ValueClassMappingTest {
             ),
         )
         assertTrue(
-            result.diagnostics.any { it.contains("asT") && it.contains("FUTURE-05") },
+            result.diagnostics.any { "asT" in it && "FUTURE-05" in it },
             "asT must stay refused: ${result.diagnostics}",
         )
     }
@@ -495,12 +495,12 @@ class ValueClassMappingTest {
         val result = mapModuleWithClass(meters)
         assertTrue(
             result.diagnostics.none {
-                it.contains("plus") || it.contains("compareTo") || it.contains("VALCLASS-07")
+                "plus" in it || "compareTo" in it || "VALCLASS-07" in it
             },
             "neither plus nor compareTo should be refused: ${result.diagnostics}",
         )
         assertTrue(
-            result.diagnostics.none { it.contains("Meters") && it.contains("FUTURE-05") },
+            result.diagnostics.none { "Meters" in it && "FUTURE-05" in it },
             "Meters itself must NOT be class-level refused: ${result.diagnostics}",
         )
         val classDef = result.units
@@ -727,16 +727,16 @@ class ValueClassMappingTest {
         val result = mapModuleWithClass(meters)
 
         fun reasonFor(memberName: String) = result.diagnostics.single {
-            it.contains(memberName) &&
-                it.contains("VALCLASS-07")
+            memberName in it &&
+                "VALCLASS-07" in it
         }
 
-        assertTrue(reasonFor("scaled").contains("default-valued parameter"))
-        assertTrue(reasonFor("sum").contains("vararg parameter"))
-        assertTrue(reasonFor("ping").contains("suspend"))
-        assertTrue(reasonFor("scaleBy").contains("extension receiver"))
-        assertTrue(reasonFor("withContext").contains("context parameter"))
-        assertTrue(reasonFor("attempt").contains("kotlin.Result"))
+        assertTrue("default-valued parameter" in reasonFor("scaled"))
+        assertTrue("vararg parameter" in reasonFor("sum"))
+        assertTrue("suspend" in reasonFor("ping"))
+        assertTrue("extension receiver" in reasonFor("scaleBy"))
+        assertTrue("context parameter" in reasonFor("withContext"))
+        assertTrue("kotlin.Result" in reasonFor("attempt"))
 
         val classDef = result.units
             .single()
@@ -786,13 +786,13 @@ class ValueClassMappingTest {
         )
         val result = mapModuleWithClass(meters)
 
-        val combineDiag = result.diagnostics.single { it.contains("combine") && it.contains("VALCLASS-07") }
-        assertTrue(combineDiag.contains("name-mangled"))
-        assertTrue(combineDiag.contains("vararg parameter"))
+        val combineDiag = result.diagnostics.single { "combine" in it && "VALCLASS-07" in it }
+        assertTrue("name-mangled" in combineDiag)
+        assertTrue("vararg parameter" in combineDiag)
 
-        val rankDiag = result.diagnostics.single { it.contains("rank") && it.contains("VALCLASS-07") }
-        assertTrue(rankDiag.contains("name-mangled"))
-        assertTrue(rankDiag.contains("context parameter"))
+        val rankDiag = result.diagnostics.single { "rank" in it && "VALCLASS-07" in it }
+        assertTrue("name-mangled" in rankDiag)
+        assertTrue("context parameter" in rankDiag)
 
         val classDef = result.units
             .single()
@@ -894,7 +894,7 @@ class ValueClassMappingTest {
         )
         val result = mapModuleWithClass(box)
         assertTrue(
-            result.diagnostics.any { it.contains("Box") && it.contains("FUTURE-05") },
+            result.diagnostics.any { "Box" in it && "FUTURE-05" in it },
             "a generic value class must be refused at the class level: ${result.diagnostics}",
         )
         assertTrue(result.units.isEmpty(), "Box must not be emitted at all")
@@ -917,7 +917,7 @@ class ValueClassMappingTest {
         )
         val mapped = mapModuleWithClass(result)
         assertTrue(
-            mapped.diagnostics.none { it.contains("kotlin.Result") && it.contains("VALUE_CLASS") },
+            mapped.diagnostics.none { "kotlin.Result" in it && "VALUE_CLASS" in it },
             "kotlin.Result must not be class-level refused: ${mapped.diagnostics}",
         )
         val classDef = mapped.units
@@ -927,7 +927,7 @@ class ValueClassMappingTest {
         // Construction still correctly declines via the pre-existing not-public-constructor path -- Result's
         // real primary constructor is private, unrelated to this plan's class-level relaxation.
         assertTrue(
-            mapped.diagnostics.any { it.contains("kotlin.Result") && it.contains("not public") },
+            mapped.diagnostics.any { "kotlin.Result" in it && "not public" in it },
             "construction must still decline via the not-public-constructor diagnostic: ${mapped.diagnostics}",
         )
         val objectDef = mapped.units
@@ -952,7 +952,7 @@ class ValueClassMappingTest {
         )
         val result = mapModuleWithClass(box)
         assertTrue(
-            result.diagnostics.any { it.contains("Box") && it.contains("FUTURE-05") },
+            result.diagnostics.any { "Box" in it && "FUTURE-05" in it },
             "a non-Result generic value class must still be refused at the class level: ${result.diagnostics}",
         )
         assertTrue(result.units.isEmpty(), "Box must not be emitted at all")
@@ -996,7 +996,7 @@ class ValueClassMappingTest {
         )
         val result = mapModuleWithClass(userId)
         assertTrue(
-            result.diagnostics.any { it.contains("UserId") && it.contains("not public") },
+            result.diagnostics.any { "UserId" in it && "not public" in it },
             "a non-public-constructor value class must be refused for construction: ${result.diagnostics}",
         )
         val objectDef = result.units
@@ -1033,7 +1033,7 @@ class ValueClassMappingTest {
         )
         val result = mapModuleWithClass(userId)
         assertTrue(
-            result.diagnostics.any { it.contains("UserId") && it.contains("not public") },
+            result.diagnostics.any { "UserId" in it && "not public" in it },
             "a non-public-constructor value class must be refused for construction: ${result.diagnostics}",
         )
         val objectDef = result.units
@@ -1068,8 +1068,8 @@ class ValueClassMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val objectDef = result.units.single().unit.objectDef!!
         val names = objectDef.methods.map { it.name }
-        assertTrue(names.contains(NES("describe")))
-        assertTrue(names.contains(NES("apply")))
+        assertTrue(NES("describe") in names)
+        assertTrue(NES("apply") in names)
         assertTrue(objectDef.traitParents.isEmpty())
         assertTrue(objectDef.typeAliases.isEmpty())
     }

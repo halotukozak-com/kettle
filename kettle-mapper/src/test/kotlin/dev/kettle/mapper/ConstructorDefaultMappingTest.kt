@@ -212,8 +212,8 @@ class ConstructorDefaultMappingTest {
 
         val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         val rendered = refusal.render()
-        assertTrue(rendered.contains("kettle.sample.Clash"), "render was: $rendered")
-        assertTrue(rendered.contains("[default argument; tracked as FIDELITY-01]"), "render was: $rendered")
+        assertTrue("kettle.sample.Clash" in rendered, "render was: $rendered")
+        assertTrue("[default argument; tracked as FIDELITY-01]" in rendered, "render was: $rendered")
 
         val overloads = result.ctorOverloads()
         assertEquals(
@@ -248,9 +248,9 @@ class ConstructorDefaultMappingTest {
         val labeledResult = mapModule(withDefault)
         val refusal = labeledResult.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         val rendered = refusal.render()
-        assertTrue(rendered.contains("kettle.sample.Labeled"), "render was: $rendered")
-        assertTrue(rendered.contains("Labeled.kt:5"), "render was: $rendered")
-        assertTrue(rendered.contains("[default argument; tracked as FIDELITY-01]"), "render was: $rendered")
+        assertTrue("kettle.sample.Labeled" in rendered, "render was: $rendered")
+        assertTrue("Labeled.kt:5" in rendered, "render was: $rendered")
+        assertTrue("[default argument; tracked as FIDELITY-01]" in rendered, "render was: $rendered")
         // The refusal is scoped to the secondary constructor only -- the module still compiles, and the
         // primary constructor's own overload set is untouched (Labeled's primary has no default at all).
         assertTrue(labeledResult.ctorOverloads().isEmpty())

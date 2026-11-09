@@ -65,9 +65,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             fboundRefusals(result).isEmpty(),
             "a single-bound self-referencing type parameter must not be refused: ${result.unsupported}",
         )
-        val classDef = result.units
-            .single()
-            .unit.classDef
+        val classDef = result.units.single().unit.classDef
         requireNotNull(classDef)
         val method = classDef.methods.single { it.name == NES("maxOf") }
         val typeParam = method.typeParams.single()

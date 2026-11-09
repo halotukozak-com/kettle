@@ -40,12 +40,7 @@ class ExtensionMappingTest {
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val unit = result.units.single().unit
-        assertTrue(
-            unit.objectDef!!
-                .simpleName
-                .toString()
-                .endsWith("\$package"),
-        )
+        assertTrue(unit.objectDef!!.simpleName.toString().endsWith($$"$package"))
         val method = unit.objectDef!!.methods.single()
         assertEquals("self", method.receiverParam?.name?.toString())
         assertEquals(Scala3TypeRef(PKG, NES("Box")), method.receiverParam?.type)
@@ -86,9 +81,7 @@ class ExtensionMappingTest {
         val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val objectDef = result.units
-            .single()
-            .unit.objectDef!!
+        val objectDef = result.units.single().unit.objectDef!!
         assertEquals(
             NES("kettle.sample.Box"),
             objectDef.methods
@@ -116,9 +109,7 @@ class ExtensionMappingTest {
         val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val classDef = result.units
-            .single()
-            .unit.classDef!!
+        val classDef = result.units.single().unit.classDef!!
         val method = classDef.methods.single()
         assertTrue(method.receiverParam != null)
         assertEquals("self", method.receiverParam?.name?.toString())

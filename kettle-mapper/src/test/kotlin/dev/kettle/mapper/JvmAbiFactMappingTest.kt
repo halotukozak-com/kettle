@@ -119,10 +119,7 @@ class JvmAbiFactMappingTest {
         val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units
-            .single()
-            .unit.classDef!!
-            .methods
+        val methods = result.units.single().unit.classDef!!.methods
         assertNull(methods.single { it.name == NES("plainFactory") }.jvmMethodName)
     }
 }
