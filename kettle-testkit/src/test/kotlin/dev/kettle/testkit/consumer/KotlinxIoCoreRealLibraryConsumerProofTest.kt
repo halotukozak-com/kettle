@@ -1,7 +1,10 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -79,7 +82,7 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
     ) {
         val d = derive(tmp)
 
-        // Every member Task 2's smoke probes call. If any of these shows up in d.skipped,
+        // Every member the Scala probes below call. If any of these shows up in d.skipped,
         // d.frontEndDiagnostics, or a rendered d.mapperUnsupported entry, that call site is a gap pinned
         // as a tripwire assertion in its own test, not fixed here.
         val forbiddenDeclarations = [
@@ -107,5 +110,130 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
                 "an unsupported entry's own declaration is '$fqn': $mapperUnsupportedText",
             )
         }
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `a plain-constructed Buffer writes and reads back a single real byte, then reports itself exhausted`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.kotlinxio
+            import kotlinx.io.Buffer
+
+            object ByteProbe:
+              def run: String =
+                val buf = Buffer()
+                buf.writeByte(65)
+                val b = buf.readByte()
+                val empty = buf.exhausted()
+                b.toInt.toString + "|" + empty.toString
+        """.trimIndent()
+        val outDir = tmp.resolve("out-byte")
+        val result = ConsumerJarOracle.compileAgainst(mapOf("ByteProbe.scala" to src), outDir, listOf(d.jar) + siblings)
+        println("[KotlinxIoCoreRealLibraryConsumerProofTest] ByteProbe compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kotlinxio.ByteProbe",
+            "run",
+        )
+        println("KOTLINX-IO-E2E-1: $value")
+        assertEquals(
+            "65|true",
+            value,
+            "a single written byte must read back as the same value, and the buffer must report itself " +
+                "exhausted once that one byte is consumed",
+        )
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `Buffer's real operator fun get(long) peeks a byte by index without consuming it, leaving size unchanged`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.kotlinxio
+            import kotlinx.io.Buffer
+
+            // Kotlin's `operator fun get(index: Long): Byte` compiles to a plain `get` method; Kettle's
+            // operator alias forwarder exposes it under Scala 3's own fixed indexed-access name, so the
+            // real call site is apply-sugar over that forwarder, not a literal `.get(...)` call.
+            object IndexProbe:
+              def run: String =
+                val buf2 = Buffer()
+                buf2.writeByte(10)
+                buf2.writeByte(20)
+                val first = buf2(0)
+                val sizeAfter = buf2.size
+                first.toString + "|" + sizeAfter.toString
+        """.trimIndent()
+        val outDir = tmp.resolve("out-index")
+        val result = ConsumerJarOracle.compileAgainst(mapOf("IndexProbe.scala" to src), outDir, listOf(d.jar) + siblings)
+        println("[KotlinxIoCoreRealLibraryConsumerProofTest] IndexProbe compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kotlinxio.IndexProbe",
+            "run",
+        )
+        println("KOTLINX-IO-E2E-2: $value")
+        assertEquals(
+            "10|2",
+            value,
+            "peeking the first byte by index must return the first written value without consuming it, " +
+                "leaving the buffer's own size unchanged at 2",
+        )
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `Utf8Kt's writeString readString round-trips real text through a Buffer`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.kotlinxio
+            import kotlinx.io.Buffer
+            import kotlinx.io.writeString
+            import kotlinx.io.readString
+
+            // Both are real Kotlin extension functions (receiver Sink/Buffer), so the real call site is
+            // Scala 3 dot-syntax over the imported extension method, not a static facade call.
+            object Utf8Probe:
+              def run: String =
+                val buf3 = Buffer()
+                buf3.writeString("hi", 0, 2)
+                buf3.readString()
+        """.trimIndent()
+        val outDir = tmp.resolve("out-utf8")
+        val result = ConsumerJarOracle.compileAgainst(mapOf("Utf8Probe.scala" to src), outDir, listOf(d.jar) + siblings)
+        println("[KotlinxIoCoreRealLibraryConsumerProofTest] Utf8Probe compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kotlinxio.Utf8Probe",
+            "run",
+        )
+        println("KOTLINX-IO-E2E-3: $value")
+        assertEquals(
+            "hi",
+            value,
+            "the written text must read back exactly, round-tripping through the real Utf8Kt facade",
+        )
     }
 }
