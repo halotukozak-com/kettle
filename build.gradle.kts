@@ -156,8 +156,8 @@ val resolveKettleModelKotlinStdlibVersion =
         group = "help"
         description =
             "Resolves the kotlin-stdlib version on :kettle-model's own compileClasspath " +
-            "(the observable proof that the applied Kotlin Gradle Plugin's version override took effect) " +
-            "and writes it to a file printResolvedVersions reads."
+                "(the observable proof that the applied Kotlin Gradle Plugin's version override took effect) " +
+                "and writes it to a file printResolvedVersions reads."
         // Wired at CONFIGURATION time into a Provider, so the action neither reaches for Task.project (which
         // Gradle reports as an execution-time configuration-cache failure) nor captures a live Configuration
         // (which the configuration cache cannot serialize at all). Both forms were measured and rejected.
@@ -176,17 +176,18 @@ val resolveKettleModelKotlinStdlibVersion =
                     var found: String? = null
                     while (found == null && queue.isNotEmpty()) {
                         val component = queue.removeFirst()
-                        if (!seen.add(component.id)) continue
-                        val moduleVersion = component.moduleVersion
-                        if (moduleVersion != null &&
-                            moduleVersion.group == "org.jetbrains.kotlin" &&
-                            moduleVersion.name == "kotlin-stdlib"
-                        ) {
-                            found = moduleVersion.version
+                        if (seen.add(component.id)) {
+                            val moduleVersion = component.moduleVersion
+                            if (moduleVersion != null &&
+                                moduleVersion.group == "org.jetbrains.kotlin" &&
+                                moduleVersion.name == "kotlin-stdlib"
+                            ) {
+                                found = moduleVersion.version
+                            }
+                            for (result in component.dependencies) {
+                                if (result is ResolvedDependencyResult) queue.addLast(result.selected)
+                            }
                         }
-                        component.dependencies
-                            .filterIsInstance<ResolvedDependencyResult>()
-                            .forEach { queue.addLast(it.selected) }
                     }
                     found ?: "NOT-FOUND"
                 }
