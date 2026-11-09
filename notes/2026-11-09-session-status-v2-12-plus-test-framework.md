@@ -1,0 +1,53 @@
+---
+date: "2026-11-09 11:45"
+promoted: false
+---
+
+Zapisz pełny status bieżącej sesji (żeby nic nie zginęło), dwa równoległe wątki:
+
+WĄTEK A — GSD milestone v2.12 (community-library sweep, Thread B/C):
+- Faza 131 (candidate lock): Complete, zweryfikowana retroaktywnie (gsd-verifier PASS 6/6, commit 9cab8f6a... nie, to było 135; 131-VERIFICATION.md commit e7289e45, PASS 7/7).
+- Faza 135 (KTypeRef sealed-hierarchy remodel): Complete 4/4 plany, INVARIANT-06 tyknięte, zweryfikowana (135-VERIFICATION.md, commit 9cab8f6a, PASS 7/7).
+- Faza 137 (FIXTURE-01 triage): Complete 3/3 plany, FIXTURE-01 tyknięte, zweryfikowana (137-VERIFICATION.md, commit c945981a, PASS 7/7). Kluczowe odkrycie: Cluster 1 = 79 plików/156 file-primary/154 site-level sites (nie ~164/81), nowa fixture-rodzina (Faza 138) potrzebuje DWÓCH trybów (new-plugin-derive + derived-jar-mode) od pierwszego pilota.
+- Faza 132 (sweep wave 1: Ktor/MockK/clikt/arrow-fx-coroutines): zaplanowana i plan-checker PASS (5 planów: 132-01..05). W trakcie egzekucji: 132-01 (Ktor) w toku (agent a4cd9271064152d74, czeka na własny background test run, checkpoint: Task 1 committed, Task 2 w trakcie).
+- Faza 133 (sweep wave 2: Kotest/Okio/SQLDelight/kotlinx-io): zaplanowana i plan-checker PASS (5 planów: 133-01..05). W trakcie egzekucji równoległej: 133-01 (Kotest, agent aebcd33bc20f187d9), 133-02 (Okio, agent a49fff1524ac5726e), 133-03 (SQLDelight, agent ad02a53926d235d68), 133-04 (kotlinx-io, agent af04c3c43d0fad838) — wszystkie 4 w toku, każdy we własnym detached worktree, czekają na własne background gradle testy.
+- Faza 138 (FIXTURE-02a, nowa infrastruktura fixture'ów): zaplanowana i plan-checker PASS (5 planów: 138-01..05). W trakcie egzekucji: 138-01 w toku (agent a64bea4e14b721581, czeka na własny background test).
+- NAPRAWIONY BUG bookkeeping: commit 6ee36b6d (133-05 planner) trafił w złe miejsce w ROADMAP.md — podmienił listę planów Fazy 132 listą Fazy 133 (dopasował pierwszy napotkany placeholder "Plans: TBD"). Naprawione w commit 57ad9676 (przywrócone obu fazom właściwe listy + poprawiony nieaktualny opis 138-02).
+- Po zakończeniu wave 1 trzeba: dla 132 dispatch 132-02→05 sekwencyjnie; dla 133 dispatch 133-05 (closing, zależny od 01-04); dla 138 dispatch 138-02→05 sekwencyjnie. Każda faza po zamknięciu potrzebuje retroaktywnego gsd-verifiera (wzorem 131/135/137).
+- Osobny FORK (agent af626682a55a1f85d) dostał zadanie: zdiagnozować i dokończyć resztę ~65 "foreign-dirty" plików w repo (stary, prawdopodobnie osierocony sweep: ZipFile.getBytes, Pair-do-data-class, import-reordering, IO.kt abstrakcja + staged deletion AssertThrows.kt) — z wykluczeniem plików należących do 6 powyższych agentów i do wątku B poniżej. Jeszcze nie zgłosił wyniku.
+
+WĄTEK B — nowe zadanie użytkownika: mini-framework testowy (NIE część v2.12 roadmapu, osobny, równoległy wątek):
+Użytkownik chce: assertThrows<T> (już istnieje z Fazy 136, ale JEST staged do usunięcia przez wątek A's fork — potencjalny konflikt do sprawdzenia po zgłoszeniu forka), assertContains, assertSameElementsAs, assertIs<T>, jakieś reflect-utile, usunięcie requireNotNull/check/require/assume z testów na rzecz assert-stylu lub !!, oraz rozważenie Kotest (lub skopiowania jego featurów) i Power Assert (żeby nie pisać ręcznie komunikatów błędów).
+Decyzja użytkownika (AskUserQuestion): podejście "Oba: Power Assert + wybrane matchery Kotest". Potwierdzone: AssertThrows.kt staged-deletion/IO.kt NIE są related do tego zadania — bezpiecznie kontynuować niezależnie.
+
+Zrobione do teraz (wątek B):
+- kettle-util/src/testFixtures/kotlin/dev/kettle/util/: AssertIs.kt, AssertContains.kt, AssertSameElementsAs.kt — zaimplementowane, TDD (testy napisane przed implementacją), zweryfikowane w izolowanym worktree: BUILD SUCCESSFUL, 11/11 testów PASS (AssertIsTest 4, AssertContainsTest 3, AssertSameElementsAsTest 4) — JESZCZE NIEZACOMMITOWANE na głównym drzewie (tylko working tree + worktree kopia).
+- kettle-testkit: ClassFactsAssertions.kt (assertHasMethod/assertHasField na ClassFacts, auto-generuje "declared methods/fields were: ..." zamiast ręcznego message) + ClassFactsAssertionsTest.kt — napisane, JESZCZE NIE ZWERYFIKOWANE testem (nie uruchomione).
+- settings.gradle.kts: dodano `id("org.jetbrains.kotlin.plugin.power-assert") version kotlinVersion` do pluginManagement.
+- kettle-util/build.gradle.kts: dodano plugin `org.jetbrains.kotlin.plugin.power-assert` + blok `powerAssert { functions = setOf("kotlin.assert","kotlin.require","kotlin.check"); includedSourceSets = setOf("test","testFixtures") }` — PILOT tylko w kettle-util, nie repo-wide.
+- kettle-util/src/test/kotlin/dev/kettle/util/PowerAssertWiringTest.kt — napisany, test w toku weryfikacji w izolowanym worktree (background proces, jeszcze nie zakończony w momencie zapisu tej notatki — sprawdzić wynik po powrocie).
+- ŻADNEGO z powyższych NIE skomitowano jeszcze na głównym drzewie — wszystko czeka na finalną weryfikację Power Assert testu.
+
+Zmierzone, NIE zrobione (duży zakres, wymaga rozważenia jak go pociąć):
+- 474 miejsca `assertTrue(X.isEmpty())` w 144 plikach + 44 miejsca `assertTrue(X.isNotEmpty())` w 31 plikach w całym repo (poza /build/) — user chce dedykowany `assertEmpty()`/`assertNotEmpty()` helper (analogiczny do assertContains) zamiast tego. 90 z tych 474 już ma ręczny komunikat błędu (2. argument), 384 nie ma żadnego.
+- Jeszcze NIE zmierzone: pełny zakres requireNotNull/check/require/assume W TESTACH do usunięcia na rzecz assert-stylu (user chce to jako osobny krok).
+- Plan: najpierw dokończyć + skomitować helper (assertEmpty/assertNotEmpty), potem dispatch repo-wide sweep (prawdopodobnie przez subagentów, per repo-wide-pattern-sweep skill, ze względu na skalę 518 sites/175 plików).
+
+NASTĘPNE KROKI PO POWROCIE DO TEJ SESJI:
+1. Sprawdzić wynik PowerAssertWiringTest (proces w tle, task id bz1jmxrgq, log /tmp/power-assert-run.log).
+2. Jeśli PASS: skomitować całość wątku B (AssertIs/Contains/SameElementsAs + testy, ClassFactsAssertions + test, Power Assert wiring + test) w kilku małych, spójnych commitach (explicit pathspec, trailer Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>).
+3. Dodać assertEmpty()/assertNotEmpty() do kettle-util/testFixtures (TDD), zweryfikować, skomitować.
+4. Zaplanować (rozmiar + podział na subagentów) sweep 518 sites/175 plików zamiany assertTrue(X.isEmpty())/assertTrue(X.isNotEmpty()) na assertEmpty()/assertNotEmpty().
+5. Zmierzyć zakres require/check/assume-w-testach do usunięcia.
+6. Zebrać zgłoszenia 6 agentów wątku A (132-01, 133-01..04, 138-01) — zweryfikować, dispatch kolejne wave'y, zebrać zgłoszenie forka (af626682a55a1f85d) dot. foreign-dirty cleanup.
+7. Po zamknięciu każdej fazy (132/133/138) dispatch retroaktywny gsd-verifier.
+
+AKTUALIZACJA 2026-11-09 (po resecie limitu):
+- Wątek B: commit ddadee8d — AssertIs/AssertContains/AssertSameElementsAs + testy + Power Assert (kettle-util) + PowerAssertWiringTest (1/1 PASS). ClassFactsAssertions (kettle-testkit) nadal niezweryfikowane/niezacommitowane. Do poprawy: `includedSourceSets` jest deprecated → `compilationFilter`.
+- Agenci 132-01, 133-01..04 i fork af626682 wznowieni przez SendMessage po limicie 5h. 138-01 zgłosił "completed" — do weryfikacji.
+- Pełny przegląd assertTrue/assertFalse: 3609 wywołań (3093 assertTrue + 516 assertFalse) w 370 plikach; 1397 ma warunek w kolejnej linii. Kształty (single-line + multi-line, przybliżone):
+  isEmpty ~630, isNotEmpty ~80, none{} ~186, any{} ~200, all{} ~30,
+  `a in b`/`!in` ~750 (mieszanka: podciąg w stringu i element w kolekcji), .contains( ~100,
+  `is T` ~52, startsWith/endsWith ~78, hasMethod/hasField ~83, `a == b` ~227,
+  `!= null` ~78, `== null` ~11, isBlank ~36, regex ~22.
+- Decyzja do podjęcia przez usera: matchery Kotest (shouldBeEmpty/shouldContain/...) vs własne helpery assert*, potem sweep per kształt.
