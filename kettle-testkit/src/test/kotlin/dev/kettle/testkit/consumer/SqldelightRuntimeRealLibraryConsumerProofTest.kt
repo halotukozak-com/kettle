@@ -2,8 +2,12 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.testkit.DerivedJarResult
+import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -134,5 +138,73 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             [UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE],
             queryResultEntries.map { it.construct },
         )
+    }
+
+    /** Compiles one Scala source `-Werror` against the derived jar plus the underived siblings, printing the
+     *  full compiler output before the caller asserts anything. */
+    private fun compile(d: DerivedJarAssembler.DerivedJar, tmp: Path, fileName: String, src: String): ScalaCompileResult {
+        val result = ConsumerJarOracle.compileAgainst(mapOf(fileName to src), tmp.resolve("out"), [d.jar] + siblings)
+        println("[SqldelightRuntimeRealLibraryConsumerProofTest] $fileName compile success=${result.success}:\n${result.output}")
+        return result
+    }
+
+    private fun run(d: DerivedJarAssembler.DerivedJar, tmp: Path, objectFqn: String): Any? =
+        ConsumerJarOracle.run(DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings), tmp.resolve("out"), objectFqn, "run")
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `EnumColumnAdapter of T round-trips encode and decode against a real enum constant array`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val src = """
+            package kettle.consumer.sqldelight
+            import app.cash.sqldelight.EnumColumnAdapter
+
+            enum Suit extends java.lang.Enum[Suit]:
+              case Hearts, Spades
+
+            object EnumColumnAdapterConsumer:
+              def run(): String =
+                val adapter = new EnumColumnAdapter[Suit](Array(Suit.Hearts, Suit.Spades))
+                val encoded = adapter.encode(Suit.Hearts)
+                val decoded = adapter.decode("Spades")
+                encoded + "|" + decoded.name()
+        """.trimIndent()
+        val result = compile(d, tmp, "EnumColumnAdapterConsumer.scala", src)
+        assertTrue(result.success, result.output)
+        val value = run(d, tmp, "kettle.consumer.sqldelight.EnumColumnAdapterConsumer") as String
+        println("SQLDELIGHT-RUNTIME-E2E-1: $value")
+        val (encoded, decoded) = value.split("|")
+        assertEquals("Hearts", encoded)
+        assertEquals("Spades", decoded)
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `QueryResult Value of T is not constructible from Scala -- the generic value class is refused`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val src = """
+            package kettle.consumer.sqldelight
+            import app.cash.sqldelight.db.QueryResult
+
+            object QueryResultValueConsumer:
+              def run(): String =
+                val v1 = QueryResult.Value[Int](42)
+                val v2 = QueryResult.Value[String]("ok")
+                v1.getValue().toString + "|" + v2.getValue()
+        """.trimIndent()
+        val result = compile(d, tmp, "QueryResultValueConsumer.scala", src)
+        // A generic @JvmInline value class has no representable box/unbox ABI, so the mapper refuses it and
+        // no Scala-visible QueryResult.Value exists to construct.
+        assertTrue(d.mapperUnsupported.any { it.declarationName.toString() == "app.cash.sqldelight.db.Value" })
+        assertFalse(result.success)
+        assertTrue(
+            result.output.contains("value Value is not a member of object app.cash.sqldelight.db.QueryResult"),
+            result.output,
+        )
+        println("SQLDELIGHT-RUNTIME-E2E-2: PINNED-GAP QueryResult.Value is not constructible from Scala")
     }
 }
