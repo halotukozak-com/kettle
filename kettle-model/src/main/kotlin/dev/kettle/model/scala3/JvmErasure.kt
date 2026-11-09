@@ -2,6 +2,7 @@ package dev.kettle.model.scala3
 
 import dev.kettle.model.scala3.JvmErasure.PRIMITIVES
 import dev.kettle.model.scala3.JvmErasure.REFERENCE_ALIASES
+import dev.kettle.util.DeepRecursiveFunction3
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.callRecursive
@@ -79,8 +80,8 @@ object JvmErasure {
      * kettle-tasty-emitter's kotlinc-host erasure passes its own `scala.Nothing -> java.lang.Void` override
      * through it instead of carrying a second, separate copy of this whole table.
      */
-    private val descriptorOf = DeepRecursiveFunction<
-        Triple<Scala3TypeRef, Map<NonEmptyString, Scala3TypeRef>, Map<NonEmptyString, NonEmptyString>>,
+    private val descriptorOf = DeepRecursiveFunction3<
+        Scala3TypeRef, Map<NonEmptyString, Scala3TypeRef>, Map<NonEmptyString, NonEmptyString>,
         NonEmptyString,
         > { [ref, typeParamBounds, hostAliases] ->
         when (ref) {
@@ -105,7 +106,7 @@ object JvmErasure {
                             "JvmErasure.descriptorOf: scala.Array must carry exactly one type " +
                                 "argument, got ${ref.typeArguments.size} for ${ref.dottedName}"
                         }
-                        NES("[" + callRecursive(ref.typeArguments[0], typeParamBounds, hostAliases))
+                        NES("[${callRecursive(ref.typeArguments[0], typeParamBounds, hostAliases)}")
                     }
 
                     ref.isApplied -> {
