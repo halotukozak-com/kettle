@@ -40,11 +40,7 @@ class ClassMemberSuspendRuntimeBackingTest {
 
     private fun writeSidecar(tmp: Path, spec: RuntimeBackingSpec): Path {
         val file = tmp.resolve(
-            "${spec.rootInternalName}.${
-                RuntimeBackingSpec.sidecarKindTag(
-                    spec,
-                )
-            }.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
+            "${spec.rootInternalName}.${RuntimeBackingSpec.sidecarKindTag(spec)}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
         )
         Files.createDirectories(file.parent)
         Files.write(file, RuntimeBackingSpec.render(spec).toByteArray())
