@@ -22,6 +22,7 @@ import dev.kettle.util.NonEmptyString
 import dev.kettle.util.abort
 import dev.kettle.util.assume
 import dev.kettle.util.breakable
+import dev.kettle.util.dot
 import dev.kettle.util.nullable
 
 context(mapper: KotlinToScala3Mapper)
@@ -180,7 +181,7 @@ internal fun mergeCrossFileToplevelCollisions(
                         mapper.refuse(
                             UnsupportedConstruct.MEMBER_NAME_COLLISION,
                             "function",
-                            NES("${originFacade.fullName}.${def.name}"),
+                            originFacade.fullName dot def.name,
                             "is declared in another file of package $pkg with the same erased " +
                                 "JVM signature $key; Scala 3 cannot hold both in one package, so " +
                                 "this copy is skipped",
@@ -309,9 +310,9 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
         nullable {
             val unit = mappedUnit.unit
             val facade = unit.objectDef
+
             val isFacade = unit.classDef == null && facade != null && facade.isSynthetic &&
                 facade.simpleName.endsWith($$"$package")
-
             assume(isFacade)
 
             context(KSourceLocation(file.fileName, 0)) {
@@ -341,7 +342,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                             mapper.refuse(
                                 UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                 "function",
-                                NES("${facade.fullName}.${m.name}"),
+                                facade.fullName dot m.name,
                                 "shares its name with companion object ${m.name} but cannot be re-homed there as " +
                                     "apply ($reason); it stays a package-level member, so selections through " +
                                     "${m.name} may not resolve from Scala",
@@ -364,7 +365,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                                 mapper.refuse(
                                     UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                     "function",
-                                    NES("${facade.fullName}.${m.name}"),
+                                    facade.fullName dot m.name,
                                     "re-homing it onto companion object ${m.name} as apply would produce the JVM " +
                                         "signature $key, which an existing apply already occupies; this overload is " +
                                         "skipped",
@@ -388,7 +389,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                         mapper.refuse(
                             UnsupportedConstruct.MEMBER_NAME_COLLISION,
                             "property",
-                            NES("${facade.fullName}.$name"),
+                            facade.fullName dot name,
                             "a top-level property shares its name with companion object $name; it stays a " +
                                 "package-level member, so selections through $name may not resolve from Scala",
                         )
