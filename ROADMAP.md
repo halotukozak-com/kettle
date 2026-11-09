@@ -547,7 +547,7 @@ milestone's scoping.
   **Research complete 2026-11-07**: 8 coordinates verified (Ktor, Kotest, MockK, Okio, SQLDelight,
   arrow-fx-coroutines, kotlinx-io, and `clikt` swapped in for the duplicate `jackson-module-kotlin`); MockK
   and Kotest's v2.6 "Tier-2/3 stretch candidate" status disclosed, not a contradiction.
-- [ ] **Phase 132: Sweep Wave 1 — Reflection & Suspend-Heavy Cluster** - Ktor, MockK, `clikt`, and
+- [x] **Phase 132: Sweep Wave 1 — Reflection & Suspend-Heavy Cluster** - Ktor, MockK, `clikt`, and
   `arrow-fx-coroutines` each derive and get a real smoke test, or an honest disclosure.
 - [x] **Phase 133: Sweep Wave 2 — I/O & Structural-DSL Cluster** - Kotest, Okio, SQLDelight, and kotlinx-io
   each derive and get a real smoke test, or an honest disclosure.
@@ -692,11 +692,11 @@ deriving/smoke-testing any of this wave's four libraries is disclosed as a Known
      package-namespace collision, or finds and discloses one.
 **Plans**: 5 plans
 Plans:
-- [ ] 132-01-PLAN.md — sweep Ktor's routing DSL via a new `ktorGlueFixture` source set + in-process smoke test
-- [ ] 132-02-PLAN.md — sweep MockK's non-reified `MockKDsl.internal*` construct/stub/verify DSL
-- [ ] 132-03-PLAN.md — sweep clikt's `CliktCommand`/`argument()`/`option()` delegated-property CLI DSL
-- [ ] 132-04-PLAN.md — sweep arrow-fx-coroutines' `ExitCase`/`parZip`/`CountDownLatch` suspend surface
-- [ ] 132-05-PLAN.md — closing: cross-library collision check, gate evidence, FEATURE_PARITY disclosures, REQUIREMENTS/ROADMAP/STATE bookkeeping
+- [x] 132-01-PLAN.md — sweep Ktor's routing DSL via a new `ktorGlueFixture` source set + in-process smoke test
+- [x] 132-02-PLAN.md — sweep MockK's non-reified `MockKDsl.internal*` construct/stub/verify DSL
+- [x] 132-03-PLAN.md — sweep clikt's `CliktCommand`/`argument()`/`option()` delegated-property CLI DSL
+- [x] 132-04-PLAN.md — sweep arrow-fx-coroutines' `ExitCase`/`parZip`/`CountDownLatch` suspend surface
+- [x] 132-05-PLAN.md — closing: cross-library collision check, gate evidence, FEATURE_PARITY disclosures, REQUIREMENTS/ROADMAP/STATE bookkeeping
 
 ### Phase 133: Sweep Wave 2 — I/O & Structural-DSL Cluster
 
@@ -1074,7 +1074,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 131. Foundation, Candidate Lock & Harness | 2/2 | Complete | 2026-11-07 |
-| 132. Sweep Wave 1 -- Reflection & Suspend-Heavy Cluster | 0/? | Not started | - |
+| 132. Sweep Wave 1 -- Reflection & Suspend-Heavy Cluster | 5/5 | Complete | 2026-11-09 |
 | 133. Sweep Wave 2 -- I/O & Structural-DSL Cluster | 5/5 | Complete | 2026-11-09 |
 | 134. Closing -- Disclosure, Full Collision Check & Blanket Gate | 0/? | Not started | - |
 | 135. KTypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-08 |
