@@ -591,6 +591,13 @@ milestone's scoping.
 - [ ] **Phase 143: TESTUTIL-02 — Kotest Matchers Instead of assertTrue/assertFalse (NEW, added
   2026-11-09)** - Replace the 3609 measured `assertTrue`/`assertFalse` calls across 370 files with named
   Kotest matchers, with Power Assert covering residual boolean conditions.
+- [ ] **Phase 144: TESTUTIL-03 — Uniform Null Unwrapping & Preconditions in Tests (NEW, added 2026-11-09)** -
+  One convention instead of the mix of `!!`/`requireNotNull`/`check`/`require`/`error`/`?: error` in test code
+  (measured 649/198/228/27/310/289 calls); `shouldNotBeNull()`/`shouldBeInstanceOf<T>()` where it fits.
+- [ ] **Phase 145: SCALA-NIGHTLY-01 — Latest Matrix Leg on the lts-3.9 Nightly (NEW, added 2026-11-09)** - Run
+  the "latest" Scala leg on the `scala3-lts` `lts-3.9` nightly while the LTS leg stays 3.9.0.
+- [ ] **Phase 146: TESTFMT-01 — Braces Syntax for Scala Embedded in Test Strings (NEW, LAST by user decision,
+  added 2026-11-09)** - Fix IntelliJ-collapsed Scala fixtures and move embedded Scala to `{}` syntax.
 
 **Grouping rationale:** Thread A (Phases 131-134) mirrors v2.6's own Foundation → sweep-waves → Closing
 shape verbatim — Phase 131 locks the candidate list and reuses the harness before any wave starts, the 8
@@ -746,7 +753,12 @@ reserved for this thread confirms zero regression.
      whole diff.
   4. Zero Kettle engine fix exists anywhere in Thread A's diff for any gap found during Phases 132-133 —
      every finding is disclosure-only, confirmed by inspection of this thread's own commit range.
-**Plans**: TBD
+**Plans**: 4 plans
+Plans:
+- [ ] 134-01-PLAN.md — complete the FEATURE_PARITY.md Known-gaps disclosure (coverage-matrix gaps, dangling cross-references, clikt count) with grep re-confirmation
+- [ ] 134-02-PLAN.md — add the 8-library Community2AllEightCollisionTest and make the kotlinx-io mapperUnsupported gate non-vacuous
+- [ ] 134-03-PLAN.md — freeze the 10-failure baseline, run the one blanket gate at final HEAD, attribute every failure
+- [ ] 134-04-PLAN.md — closing: path-keyed zero-engine-fix proof, GATE-EVIDENCE + ranked gap pool, VALIDATION, hand-closed bookkeeping
 
 ### Phase 135: KTypeRef Sealed-Hierarchy Remodel
 
@@ -1069,6 +1081,50 @@ Plans:
 - [ ] 143-24-PLAN.md — kettle-gradle-plugin batch 2 of 2 + module parity gate
 - [ ] 143-25-PLAN.md — closing: repo-wide re-grep and kept-sites ledger, parity table, coroutines pin check, bookkeeping
 
+### Phase 144: TESTUTIL-03 — Uniform Null Unwrapping & Preconditions in Tests
+
+**Goal**: Test code states "this is non-null / this holds" one way, not five.
+**Added 2026-11-09** on user request ("czasami jest requireNotNull/check/require/assume a czasami !!").
+**Depends on**: Phase 143 (same files, same Kotest dependency; run per module after that module's 143 batch)
+**Requirements**: TESTUTIL-03
+**Success Criteria** (what must be TRUE):
+  1. Research confirms the target convention from a fresh measurement (initial: `!!` 649, `requireNotNull` 198,
+     `check` 228, `require` 27, `error` 310, `?: error` 289, `assume*` 20 across 468 files) and rules out sites
+     where the construct is not an assertion (production helpers in testkit main, `error()` as unreachable).
+  2. Each construct maps to a documented replacement; `assume*` stays JUnit `Assumptions` (skips, not fails).
+  3. A closing re-grep per construct shows zero unexplained matches in test sources.
+  4. Every touched module's test pass/fail/skip counts are unchanged before and after.
+**Plans**: TBD
+
+### Phase 145: SCALA-NIGHTLY-01 — Latest Matrix Leg on the lts-3.9 Nightly
+
+**Goal**: The "latest" Scala leg runs on the `scala3-lts` `lts-3.9` nightly; the LTS leg stays 3.9.0.
+**Added 2026-11-09** on user request; expects static-related fixes to matter for Kettle.
+**Depends on**: Nothing hard; run after Phases 138-140 so the test-source churn there is not measured twice
+**Requirements**: SCALA-NIGHTLY-01
+**Success Criteria** (what must be TRUE):
+  1. Research lists what changed between 3.9.0 and the pinned nightly that touches statics, companions, value
+     classes or TASTY, and checks `tasty-query` against the nightly's TASTY version.
+  2. `gradle.properties` pins the nightly (date + commit recorded) for the latest leg only, with the nightlies
+     repository added for that leg only.
+  3. kettle-testkit and kettle-compiler-plugin results on both legs are compared with the current state; any
+     known gap that disappears (or new failure) is recorded.
+  4. README states the LTS floor 3.9.0 as the supported version; the nightly is not claimed as supported.
+**Plans**: TBD
+
+### Phase 146: TESTFMT-01 — Braces Syntax for Scala Embedded in Test Strings
+
+**Goal**: Embedded Scala in Kotlin test strings survives IntelliJ formatting.
+**Added 2026-11-09**; the user put this LAST in the order of work.
+**Depends on**: Phases 138-140 (they move inline Scala out of strings) and Phase 143/144 (same test files)
+**Requirements**: TESTFMT-01
+**Success Criteria** (what must be TRUE):
+  1. All collapsed one-line fixtures (initial lower bound: 176 lines in ~67 files) are rewritten with braces.
+  2. The remaining indentation-block openers in test strings are converted file by file (manual edits).
+  3. The 9 currently failing `:kettle-testkit:test` classes with `[E018]` pass or have a recorded other cause.
+  4. Per-module test counts are otherwise unchanged.
+**Plans**: TBD
+
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
@@ -1086,3 +1142,6 @@ Plans:
 | 141. COMMENT-02 -- Comment-Citation Re-sweep | 3/3 | Complete | 2026-11-07 |
 | 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 0/? | Not started | - |
 | 143. TESTUTIL-02 -- Kotest Matchers Instead of assertTrue/assertFalse | 0/25 | Planned | - |
+| 144. TESTUTIL-03 -- Uniform Null Unwrapping & Preconditions in Tests | 0/? | Not started | - |
+| 145. SCALA-NIGHTLY-01 -- Latest Matrix Leg on the lts-3.9 Nightly | 0/? | Not started | - |
+| 146. TESTFMT-01 -- Braces Syntax for Scala Embedded in Test Strings | 0/? | Not started | - |
