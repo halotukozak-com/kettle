@@ -17,9 +17,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
@@ -222,7 +222,7 @@ class OperatorAliasRuntimeBackingTest {
         )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue(result.reason.contains("invoke"), "reason was: ${result.reason}")
+        assertTrue("invoke" in result.reason, "reason was: ${result.reason}")
     }
 
     @Test
@@ -245,16 +245,14 @@ class OperatorAliasRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.value.skipped.size, "skips were: ${result.value.skipped}")
         assertTrue(
-            result.value.skipped
-                .single()
-                .contains("doesNotExist"),
+            "doesNotExist" in result.value.skipped.single(),
         )
 
         val loader = classLoader("kettle/sample/Box" to result.value.rootBytes)
         val boxClass = loader.loadClass("kettle.sample.Box")
         val instance = boxClass.getDeclaredConstructor().newInstance()
         assertEquals(10, boxClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(instance, 5))
-        assertThrows(NoSuchMethodException::class.java) {
+        assertThrows<NoSuchMethodException> {
             boxClass.getMethod("unary_-", Int::class.javaPrimitiveType)
         }
     }
@@ -284,7 +282,7 @@ class OperatorAliasRuntimeBackingTest {
         )
         val reason = OperatorAliasRuntimeBacking.verify(alias, null)
         assertNotNull(reason)
-        assertTrue(reason!!.contains("no compiled class file"), "reason was: $reason")
+        assertTrue("no compiled class file" in reason!!, "reason was: $reason")
     }
 
     @Test
@@ -298,7 +296,7 @@ class OperatorAliasRuntimeBackingTest {
         )
         val reason = OperatorAliasRuntimeBacking.verify(alias, stubBoxStaticGetBytes())
         assertNotNull(reason)
-        assertTrue(reason!!.contains("instance method"), "reason was: $reason")
+        assertTrue("instance method" in reason!!, "reason was: $reason")
     }
 
     // ---- Facade case: a plain Kotlin object's own operator member (GETSTATIC_INSTANCE) ----

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -52,8 +53,8 @@ class TastyEmitterTest {
         // section after ASTs (see TastyFileWriter).
         assertEquals(listOf("ASTs", "KettlePadding"), layout.sectionNames)
         assertEquals(0, layout.section("KettlePadding")!!.byteLength)
-        assertTrue(layout.names.contains("kettle.emitted"), "names were: " + layout.names)
-        assertTrue(layout.names.contains("Bar"), "names were: " + layout.names)
+        assertTrue("kettle.emitted" in layout.names, "names were: " + layout.names)
+        assertTrue("Bar" in layout.names, "names were: " + layout.names)
     }
 
     @Test
@@ -97,11 +98,11 @@ class TastyEmitterTest {
         val cls = inspector.topLevelClass(BAR.fullName.toString())
         assertEquals("Bar", cls.name().toString())
         assertTrue(
-            inspector.parentNames(cls).any { it.contains("Object") },
+            inspector.parentNames(cls).any { "Object" in it },
             "parents were: " + inspector.parentNames(cls),
         )
         assertTrue(
-            inspector.declaredNames(cls).any { it.contains("<init>") },
+            inspector.declaredNames(cls).any { "<init>" in it },
             "declared names were: " + inspector.declaredNames(cls),
         )
     }
@@ -109,7 +110,7 @@ class TastyEmitterTest {
     @Test
     fun `an emitter whose resolver cannot see the stdlib fails loudly`() {
         val blind = TastyEmitter(StdlibSymbols.open([]))
-        assertThrows(StdlibResolutionException::class.java) {
+        assertThrows<StdlibResolutionException> {
             blind.emit(BAR.copy(parents = [QualifiedRef.PRODUCT]))
         }
     }

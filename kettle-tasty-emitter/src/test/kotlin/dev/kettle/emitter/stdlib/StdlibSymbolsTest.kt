@@ -6,10 +6,10 @@ import dev.kettle.util.NES
 import dev.kettle.util.catchToNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class StdlibSymbolsTest {
     companion {
@@ -72,7 +72,7 @@ class StdlibSymbolsTest {
 
     @Test
     fun `an unknown reference fails loudly instead of producing a plausible wrong one`() {
-        val error = assertThrows(StdlibResolutionException::class.java) {
+        val error = assertThrows<StdlibResolutionException> {
             stdlib.resolve(QualifiedRef(NES("scala.NotAThing")))
         }
         assertTrue(error.message!!.contains("scala.NotAThing"), "message was: " + error.message)
@@ -83,7 +83,7 @@ class StdlibSymbolsTest {
         val truncated = StdlibSymbols.open([ScalaOracle.scala3LibraryJar])
         // Any keeps working, which is exactly what makes the mistake hard to notice.
         assertEquals(NES("scala.Any"), catchToNull { truncated.resolve(QualifiedRef.ANY).dottedName })
-        assertThrows(StdlibResolutionException::class.java) {
+        assertThrows<StdlibResolutionException> {
             truncated.resolve(QualifiedRef.PRODUCT)
         }
     }

@@ -14,9 +14,9 @@ import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.lang.reflect.InvocationTargetException
 
 /**
@@ -201,8 +201,8 @@ class EnumRuntimeBackingTest {
         val facts = ClassFileFacts.read(bytes)
 
         assertEquals("kettle/sample/Color$", facts.internalName)
-        assertTrue(facts.interfaces.contains($$"scala/deriving/Mirror$Sum"))
-        assertTrue(facts.interfaces.contains("java/io/Serializable"))
+        assertTrue($$"scala/deriving/Mirror$Sum" in facts.interfaces)
+        assertTrue("java/io/Serializable" in facts.interfaces)
         assertTrue(facts.hasField("MODULE$", "Lkettle/sample/Color$;"))
         assertTrue(facts.hasField("RED", colorRootDescriptor))
         assertTrue(facts.hasField("GREEN", colorRootDescriptor))
@@ -261,7 +261,7 @@ class EnumRuntimeBackingTest {
         val green = moduleClass.getMethod("valueOf", String::class.java).invoke(module, "GREEN")
         assertSame(moduleClass.getField("GREEN").get(module), green)
 
-        val ex = assertThrows(InvocationTargetException::class.java) {
+        val ex = assertThrows<InvocationTargetException> {
             moduleClass.getMethod("valueOf", String::class.java).invoke(module, "nope")
         }
         assertTrue(ex.cause is IllegalArgumentException, "cause was ${ex.cause}")
@@ -280,7 +280,7 @@ class EnumRuntimeBackingTest {
         val green = moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType).invoke(module, 1)
         assertSame(moduleClass.getField("GREEN").get(module), green)
 
-        val ex = assertThrows(InvocationTargetException::class.java) {
+        val ex = assertThrows<InvocationTargetException> {
             moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType).invoke(module, 9)
         }
         assertTrue(ex.cause is IndexOutOfBoundsException, "cause was ${ex.cause}")
@@ -304,7 +304,11 @@ class EnumRuntimeBackingTest {
 
     // ---- Task 2: augmenting kotlinc's root class ----
 
-    private fun backedFixture(): Triple<ClassLoader, Class<*>, Class<*>> {
+    data class BackedFixture(
+        val loader: ClassLoader, val colorClass: Class<*>, val moduleClass: Class<*>,
+    )
+
+    private fun backedFixture(): BackedFixture {
         val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         val loader = classLoader(
@@ -313,15 +317,15 @@ class EnumRuntimeBackingTest {
         )
         val colorClass = loader.loadClass("kettle.sample.Color")
         val moduleClass = loader.loadClass("kettle.sample.Color$")
-        return Triple(loader, colorClass, moduleClass)
+        return BackedFixture(loader, colorClass, moduleClass)
     }
 
     @Test
     fun `apply augments the root class with the enum protocol and the module class`() {
-        val (_, colorClass, _) = backedFixture()
+        val colorClass = backedFixture().colorClass
         val interfaceNames = colorClass.interfaces.map { it.name }
-        assertTrue(interfaceNames.contains("scala.Product"))
-        assertTrue(interfaceNames.contains("scala.reflect.Enum"))
+        assertTrue("scala.Product" in interfaceNames)
+        assertTrue("scala.reflect.Enum" in interfaceNames)
 
         assertTrue(colorClass.getMethod("canEqual", Any::class.java) != null)
         assertTrue(colorClass.getMethod("productArity") != null)
@@ -334,7 +338,7 @@ class EnumRuntimeBackingTest {
 
     @Test
     fun `augmented Color executes canEqual, productArity, productElement, productPrefix, ordinal`() {
-        val (_, colorClass, _) = backedFixture()
+        val colorClass = backedFixture().colorClass
         val red = colorClass.getField("RED").get(null)
 
         assertEquals(true, colorClass.getMethod("canEqual", Any::class.java).invoke(red, red))
@@ -343,7 +347,7 @@ class EnumRuntimeBackingTest {
         assertEquals("RED", colorClass.getMethod("productPrefix").invoke(red))
         assertEquals(0, colorClass.getMethod("ordinal").invoke(red))
 
-        val ex = assertThrows(InvocationTargetException::class.java) {
+        val ex = assertThrows<InvocationTargetException> {
             colorClass.getMethod("productElement", Int::class.javaPrimitiveType).invoke(red, 0)
         }
         assertTrue(ex.cause is IndexOutOfBoundsException, "cause was ${ex.cause}")
@@ -369,7 +373,7 @@ class EnumRuntimeBackingTest {
         val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes(entryNames = ["RED", "GREEN"]))
 
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue(result.reason.contains("has no enum constant 'BLUE'"), "reason was: ${result.reason}")
+        assertTrue("has no enum constant 'BLUE'" in result.reason, "reason was: ${result.reason}")
         assertFalse(result.reason.isBlank())
     }
 }

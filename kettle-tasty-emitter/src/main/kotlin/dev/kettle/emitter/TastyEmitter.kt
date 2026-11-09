@@ -25,6 +25,7 @@ class EmittedClass(
  */
 class TastyEmitter(private val stdlib: StdlibSymbols) {
     /** Pickles [classDef] into complete `.tasty` bytes. */
+    @IgnorableReturnValue
     fun emit(classDef: MinimalClassDef): EmittedClass {
         val names = NameTableWriter()
         val parents = classDef.parents.map { stdlib.resolve(it) }

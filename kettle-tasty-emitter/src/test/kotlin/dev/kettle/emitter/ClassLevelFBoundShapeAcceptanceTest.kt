@@ -144,11 +144,11 @@ class ClassLevelFBoundShapeAcceptanceTest {
             "real scalac rejected a consumer of Kettle's class-level f-bounded Sorter:\n" + result.output,
         )
         assertFalse(
-            result.output.contains("Cyclic reference"),
+            "Cyclic reference" in result.output,
             "expected no cyclic-reference diagnostic:\n" + result.output,
         )
         assertFalse(
-            result.output.contains("scala.MatchError: 162"),
+            "scala.MatchError: 162" in result.output,
             "expected no MatchError: 162 diagnostic:\n" + result.output,
         )
     }
@@ -180,11 +180,11 @@ class ClassLevelFBoundShapeAcceptanceTest {
             "real scalac rejected a subclass/consumer of Kettle's CRTP Builder:\n" + result.output,
         )
         assertFalse(
-            result.output.contains("Cyclic reference"),
+            "Cyclic reference" in result.output,
             "expected no cyclic-reference diagnostic:\n" + result.output,
         )
         assertFalse(
-            result.output.contains("scala.MatchError: 162"),
+            "scala.MatchError: 162" in result.output,
             "expected no MatchError: 162 diagnostic:\n" + result.output,
         )
     }
@@ -197,7 +197,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
         val root = AstDecoder.decode(asts, layout.names).single()
 
         assertFalse(
-            flatTags(root).contains(TastyFormat.TYPEREFsymbol()),
+            TastyFormat.TYPEREFsymbol() in flatTags(root),
             "a non-self-referential class-level applied bound must not write any TYPEREFsymbol:\n" + render(root),
         )
     }

@@ -1,5 +1,8 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.util.IO
+import dev.kettle.util.NonEmptyList
+import dev.kettle.util.toNonEmpty
 import java.nio.file.Path
 
 /**
@@ -12,18 +15,27 @@ import java.nio.file.Path
  */
 object TastyAttributionMain {
     @JvmStatic
-    fun main(args: Array<String>) {
+    fun main(args: Array<String>) = context(IO.System) {
         require(args.isNotEmpty()) { "usage: TastyAttributionMain <classesDir> [<classesDir> ...]" }
-        for (arg in args) {
-            val report = TastyAttributionPass.run(Path.of(arg))
-            println(
+        main(args.map { Path.of(it) }.toNonEmpty())
+    }
+
+    context(io: IO)
+    fun main(classesDirs: NonEmptyList<Path>) {
+        for (arg in classesDirs) {
+            val report = TastyAttributionPass.run(arg)
+            io.println(
                 "Kettle: attributed $arg — backed=${report.runtimeBacking.backed.size} " +
                     "skipped=${report.skipped.size + report.runtimeBacking.skipped.size} " +
                     "patched=${report.patched.size} " +
                     "created=${report.created.size} unchanged=${report.alreadyAttributed.size}",
             )
-            report.skipped.forEach { println("Kettle: $it") }
-            report.runtimeBacking.skipped.forEach { println("Kettle: $it") }
+            for (it in report.skipped) {
+                io.println("Kettle: $it")
+            }
+            for (it in report.runtimeBacking.skipped) {
+                io.println("Kettle: $it")
+            }
         }
     }
 }

@@ -22,7 +22,7 @@ class NameTableWriterTest {
             val end = reader.currentAddr() + len
             names += when (tag) {
                 1 -> {
-                    String(reader.readBytes(len), StandardCharsets.UTF_8)
+                    reader.readBytes(len).toString(StandardCharsets.UTF_8)
                 }
 
                 2 -> {

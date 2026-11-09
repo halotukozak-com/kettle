@@ -68,7 +68,7 @@ class Scala3ShapeGroundTruthTest {
     @Test
     fun `real scalac attributes TASTY onto the root class file, and the measurement is recorded`() {
         fun carriesTasty(path: Path): Boolean =
-            Files.exists(path) && String(Files.readAllBytes(path), Charsets.ISO_8859_1).contains("TASTY")
+            Files.exists(path) && "TASTY" in Files.readAllBytes(path).toString(Charsets.ISO_8859_1)
 
         val solo = compile("Solo.scala", "package kettle.ref\n\nobject Solo\n", "kettle/ref/Solo.tasty")
         val pair = compile("Pair.scala", "package kettle.ref\n\nclass Pair\nobject Pair\n", "kettle/ref/Pair.tasty")
@@ -86,8 +86,8 @@ class Scala3ShapeGroundTruthTest {
         // Record, do not assume, whether the module class file carries it too. Whatever this prints is
         // what Kettle's emitter must mirror; paste the three booleans into the plan summary.
         println(
-            $$"TASTY-attribute placement: Solo$=" + carriesTasty(solo.outDir.resolve($$"kettle/ref/Solo$.class")) +
-                $$" Pair$=" + carriesTasty(pair.outDir.resolve($$"kettle/ref/Pair$.class")) +
+            "TASTY-attribute placement: Solo$=" + carriesTasty(solo.outDir.resolve("kettle/ref/Solo$.class")) +
+                " Pair$=" + carriesTasty(pair.outDir.resolve("kettle/ref/Pair$.class")) +
                 $$" Tops$package$=" + carriesTasty(tops.outDir.resolve($$"kettle/ref/Tops$package$.class")),
         )
     }

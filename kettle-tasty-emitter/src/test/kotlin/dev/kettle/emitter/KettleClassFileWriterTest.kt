@@ -4,9 +4,9 @@ import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.nio.ByteBuffer
 
 /**
@@ -24,7 +24,7 @@ class KettleClassFileWriterTest {
                 val length = buffer.short.toInt() and 0xFFFF
                 val bytes = ByteArray(length)
                 buffer.get(bytes)
-                if (index == constantIndex) return String(bytes, Charsets.UTF_8)
+                if (index == constantIndex) return bytes.toString(Charsets.UTF_8)
             } else if (tag == 7) {
                 buffer.short // name index
             } else {
@@ -36,7 +36,7 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `emptyClass returns bytes with the correct magic, major version, this_class and super_class`() {
-        val bytes = KettleClassFileWriter.emptyClass(NES($$"kettle/emitted/Solo$"))
+        val bytes = KettleClassFileWriter.emptyClass(NES("kettle/emitted/Solo$"))
         val buffer = ByteBuffer.wrap(bytes)
         assertEquals(-0x35014542, buffer.int) // 0xCAFEBABE
         buffer.short // minor
@@ -62,7 +62,7 @@ class KettleClassFileWriterTest {
         assertEquals(2, thisClass)
         assertEquals(4, superClass)
 
-        assertEquals($$"kettle/emitted/Solo$", utf8At(ByteBuffer.wrap(bytes), 1))
+        assertEquals("kettle/emitted/Solo$", utf8At(ByteBuffer.wrap(bytes), 1))
         assertEquals("java/lang/Object", utf8At(ByteBuffer.wrap(bytes), 3))
     }
 
@@ -81,19 +81,19 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `CompanionClassWriter can attribute an emptyClass output with TASTY and Scala`() {
-        val bytes = KettleClassFileWriter.emptyClass(NES($$"kettle/emitted/Solo$"))
+        val bytes = KettleClassFileWriter.emptyClass(NES("kettle/emitted/Solo$"))
         val uuid = ByteArray(16) { it.toByte() }
         val result = CompanionClassWriter.addTastyAttributes(bytes, uuid)
-        val text = String(result, Charsets.ISO_8859_1)
-        assertTrue(text.contains("TASTY"))
-        assertTrue(text.contains("Scala"))
+        val text = result.toString(Charsets.ISO_8859_1)
+        assertTrue("TASTY" in text)
+        assertTrue("Scala" in text)
     }
 
     @Test
     fun `internalName joins package and simple name with slashes, or returns the bare name`() {
         assertEquals(
-            NES($$"kettle/emitted/Solo$"),
-            KettleClassFileWriter.internalName(NES("kettle.emitted"), NES($$"Solo$")),
+            NES("kettle/emitted/Solo$"),
+            KettleClassFileWriter.internalName(NES("kettle.emitted"), NES("Solo$")),
         )
         assertEquals(NES("Solo"), KettleClassFileWriter.internalName(null, NES("Solo")))
     }

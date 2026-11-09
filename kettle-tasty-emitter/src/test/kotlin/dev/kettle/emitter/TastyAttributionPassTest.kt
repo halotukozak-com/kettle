@@ -49,9 +49,9 @@ class TastyAttributionPassTest {
         val report = TastyAttributionPass.run(tmp)
 
         assertEquals(listOf(classPath), report.patched)
-        val patchedBytes = String(Files.readAllBytes(classPath), Charsets.ISO_8859_1)
-        assertTrue(patchedBytes.contains("TASTY"))
-        assertTrue(patchedBytes.contains("Scala"))
+        val patchedBytes = Files.readAllBytes(classPath).toString(Charsets.ISO_8859_1)
+        assertTrue("TASTY" in patchedBytes)
+        assertTrue("Scala" in patchedBytes)
         assertArrayEquals(uuid, TastyAttributionPass.uuidOf(tastyBytes))
     }
 
@@ -70,7 +70,7 @@ class TastyAttributionPassTest {
         val classPath = tmp.resolve("kettle/emitted/Foo.class")
         assertEquals(listOf(classPath), report.created)
         assertTrue(Files.exists(classPath))
-        assertTrue(String(Files.readAllBytes(classPath), Charsets.ISO_8859_1).contains("TASTY"))
+        assertTrue("TASTY" in Files.readAllBytes(classPath).toString(Charsets.ISO_8859_1))
     }
 
     @Test
@@ -140,7 +140,7 @@ class TastyAttributionPassTest {
         val report = TastyAttributionPass.run(tmp)
 
         assertEquals(1, report.skipped.size, "report was: $report")
-        assertTrue(report.skipped.single().contains("CompletionHandler.common\$package"))
+        assertTrue("CompletionHandler.common\$package" in report.skipped.single())
         assertEquals(listOf(tmp.resolve("kettle/emitted/Foo.class")), report.created)
     }
 

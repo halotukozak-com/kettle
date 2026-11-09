@@ -131,11 +131,11 @@ class RuntimeBackingPassTest {
         }
         assertTrue(sidecars.isEmpty(), "sidecar(s) remained: $sidecars")
 
-        val moduleFacts = ClassFileFacts.read(tmp.resolve("kettle/sample/Point\$.class"))
-        assertTrue(moduleFacts.methods.isNotEmpty(), "Point\$ has no methods")
+        val moduleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Point$.class"))
+        assertTrue(moduleFacts.methods.isNotEmpty(), $$"Point$ has no methods")
 
         val classBytes = Files.readAllBytes(tmp.resolve("kettle/sample/Point.class"))
-        assertTrue(String(classBytes, Charsets.ISO_8859_1).contains("TASTY"), "attribution did not survive backing")
+        assertTrue("TASTY" in classBytes.toString(Charsets.ISO_8859_1), "attribution did not survive backing")
     }
 
     @Test
@@ -146,18 +146,18 @@ class RuntimeBackingPassTest {
 
         TastyAttributionPass.run(tmp)
         val rootAfterFirst = Files.readAllBytes(tmp.resolve("kettle/sample/Point.class"))
-        val moduleAfterFirst = Files.readAllBytes(tmp.resolve("kettle/sample/Point\$.class"))
+        val moduleAfterFirst = Files.readAllBytes(tmp.resolve($$"kettle/sample/Point$.class"))
 
         val second = TastyAttributionPass.run(tmp)
 
         assertEquals(0, second.runtimeBacking.backed.size, "second run should back nothing new: $second")
         assertArrayEquals(rootAfterFirst, Files.readAllBytes(tmp.resolve("kettle/sample/Point.class")))
-        assertArrayEquals(moduleAfterFirst, Files.readAllBytes(tmp.resolve("kettle/sample/Point\$.class")))
+        assertArrayEquals(moduleAfterFirst, Files.readAllBytes(tmp.resolve($$"kettle/sample/Point$.class")))
     }
 
     private val colorSpec = RuntimeBackingSpec.EnumClass(
         rootInternalName = NES("kettle/sample/Color"),
-        moduleInternalName = NES("kettle/sample/Color\$"),
+        moduleInternalName = NES($$"kettle/sample/Color$"),
         simpleName = NES("Color"),
         entryNames = [NES("RED"), NES("GREEN"), NES("BLUE")],
     )
@@ -185,7 +185,7 @@ class RuntimeBackingPassTest {
             }
             visitField(
                 AccessFlag.PRIVATE or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.SYNTHETIC,
-                NES("\$VALUES"),
+                NES($$"$VALUES"),
                 arrayDescriptor,
             )
 
@@ -230,7 +230,7 @@ class RuntimeBackingPassTest {
                     visitFieldInsn(Opcode.GETSTATIC, internalName, name, descriptor)
                     visitInsn(Opcode.AASTORE)
                 }
-                visitFieldInsn(Opcode.PUTSTATIC, internalName, NES("\$VALUES"), arrayDescriptor)
+                visitFieldInsn(Opcode.PUTSTATIC, internalName, NES($$"$VALUES"), arrayDescriptor)
                 visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
@@ -244,7 +244,7 @@ class RuntimeBackingPassTest {
                 )!!,
             ) {
                 visitCode()
-                visitFieldInsn(Opcode.GETSTATIC, internalName, NES("\$VALUES"), arrayDescriptor)
+                visitFieldInsn(Opcode.GETSTATIC, internalName, NES($$"$VALUES"), arrayDescriptor)
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
                     arrayDescriptor,
@@ -303,8 +303,8 @@ class RuntimeBackingPassTest {
         assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
         assertFalse(Files.exists(tmp.resolve("kettle/sample/Color.kettle-backing")))
 
-        val moduleFacts = ClassFileFacts.read(tmp.resolve("kettle/sample/Color\$.class"))
-        assertTrue(moduleFacts.methods.isNotEmpty(), "Color\$ has no methods")
+        val moduleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Color$.class"))
+        assertTrue(moduleFacts.methods.isNotEmpty(), $$"Color$ has no methods")
     }
 
     @Test
@@ -392,7 +392,7 @@ class RuntimeBackingPassTest {
         assertFalse(Files.exists(sidecarPath))
 
         val moduleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Tops$package$.class"))
-        assertTrue(moduleFacts.fields.any { it.name == "MODULE\$" }, "no MODULE\$ field: $moduleFacts")
+        assertTrue(moduleFacts.fields.any { it.name == $$"MODULE$" }, $$"no MODULE$ field: $$moduleFacts")
         assertTrue(
             moduleFacts.hasMethod("greet", "(Ljava/lang/String;)Ljava/lang/String;"),
             "no greet forwarder: $moduleFacts",
@@ -410,7 +410,9 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertEquals(1, report.backed.size, "the module class itself (with a bare MODULE\$) is still written: $report")
+        assertEquals(1, report.backed.size,
+            $$"the module class itself (with a bare MODULE$) is still written: $$report"
+        )
         assertEquals(1, report.skipped.size)
         assertTrue(report.skipped.single().contains("TopsKt"), "reason was: ${report.skipped.single()}")
         assertFalse(Files.exists(sidecarPath))
@@ -1039,7 +1041,7 @@ class RuntimeBackingPassTest {
         assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
         val leafClassFile = tmp.resolve("kettle/sample/Leaf.class")
         assertTrue(
-            declaresMethod(leafClassFile, "size_\$eq", "(I)V"),
+            declaresMethod(leafClassFile, $$"size_$eq", "(I)V"),
             $$"the mutable setter size_$eq(I)V must still be backed",
         )
         assertFalse(declaresMethod(leafClassFile, "size", "()I"), "size()I must still be dropped")

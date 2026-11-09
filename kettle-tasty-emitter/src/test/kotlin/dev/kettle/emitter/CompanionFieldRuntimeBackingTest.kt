@@ -126,8 +126,8 @@ class CompanionFieldRuntimeBackingTest {
     fun `verify reports a field that genuinely does not exist on the host`() {
         val reason = CompanionFieldRuntimeBacking.verify(forwarder, signalHostBytes(fieldName = "DONE"))
         assertNotNull(reason)
-        assertTrue(reason!!.contains("READY"), "reason was: $reason")
-        assertTrue(reason.contains(signalInternalName), "reason was: $reason")
+        assertTrue("READY" in reason!!, "reason was: $reason")
+        assertTrue(signalInternalName in reason, "reason was: $reason")
     }
 
     @Test
@@ -137,21 +137,21 @@ class CompanionFieldRuntimeBackingTest {
             signalHostBytes(fieldDescriptor = "Ljava/lang/String;"),
         )
         assertNotNull(reason)
-        assertTrue(reason!!.contains("READY"), "reason was: $reason")
+        assertTrue("READY" in reason!!, "reason was: $reason")
     }
 
     @Test
     fun `verify reports a field that exists with the right name and descriptor but is not ACC_STATIC`() {
         val reason = CompanionFieldRuntimeBacking.verify(forwarder, signalHostBytes(isStatic = false))
         assertNotNull(reason)
-        assertTrue(reason!!.contains("READY"), "reason was: $reason")
+        assertTrue("READY" in reason!!, "reason was: $reason")
     }
 
     @Test
     fun `verify reports a null host class file`() {
         val reason = CompanionFieldRuntimeBacking.verify(forwarder, null)
         assertNotNull(reason)
-        assertTrue(reason!!.contains("no compiled class file"), "reason was: $reason")
+        assertTrue("no compiled class file" in reason!!, "reason was: $reason")
     }
 
     // ---- emitBody(): the exact opcode sequence ----
