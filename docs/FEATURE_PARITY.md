@@ -483,3 +483,63 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   working alternative — constructing via `Instant.Companion`/`Clock.System.INSTANCE.now()` rather than
   calling the mangled arithmetic members directly — is unaffected and confirmed working end to end. Measured,
   not yet fixed. (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt`)
+- **Okio's primitive-`vararg` `ByteString.of(vararg data: Byte)` is refused at derivation, so it is not callable
+  from Scala** (`com.squareup.okio:okio-jvm:3.18.2`). The mapper reports `function okio.Companion.of: its vararg
+  parameter 'data' has a JVM-primitive element type; only reference element types are supported`
+  (a derivation skip at the call site, not a whole-jar abort). A Scala caller that writes
+  `ByteString.of(72, 73)` gets `[E134] None of the overloaded alternatives of method of in object ByteString ...
+  match arguments ((72 : Int), (73 : Int))`, because the surviving `of` overloads are only the array/`ByteBuffer`
+  forms. Mechanism: a Kotlin `vararg` becomes a Scala repeated parameter, which needs a forwarder that unpacks
+  the sequence into the real JVM array; for a primitive element type that means building a `byte[]`, which the
+  mapper does not do yet, so it drops the overload rather than emit a broken one. The rest of the surface
+  probed (`Buffer` construction/`writeUtf8`/`readUtf8`/`writeByte`/`readByte`, `ByteString.encodeUtf8`,
+  `ByteString.utf8`/`size`, the generic `use` extension) works end to end. Also seen, not a failing call: the
+  runtime-backing pass logs `okio/ByteString has none of its expected fields or getter methods ([size]); runtime
+  backing skipped` because the real accessor is `size()`/`getSize$okio()`; `ByteString.size` still reads the
+  correct value from Scala. Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkioRealLibraryConsumerProofTest.kt`)
+- **SQLDelight's generic `@JvmInline value class QueryResult.Value<T>` is refused, so it cannot be constructed
+  from Scala** (`app.cash.sqldelight:runtime-jvm:2.4.1`). The mapper reports `class app.cash.sqldelight.db.Value:
+  declares its own type parameter(s); a generic @JvmInline value class's box/unbox ABI is not yet
+  representable` (a derivation skip at the call site); no `.tasty` unit is emitted for it, so
+  `QueryResult.Value[Int](42)` fails with `value Value is not a member of object app.cash.sqldelight.db.QueryResult`.
+  Mechanism: value-class support covers non-generic value classes, including ones used at generic positions, but
+  not a value class that declares its own type parameter. The same refusal also removes `QueryResult.AsyncValue`
+  and the `QueryResult.Unit` companion property. `EnumColumnAdapter<T : Enum<T>>` (constructed from a Scala
+  `enum` and round-tripped through `encode`/`decode`) works end to end. Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt`)
+- **A Scala class cannot yet usefully implement SQLDelight's `SqlDriver` / `QueryResult` interfaces** (the
+  consumer-implements-a-derived-interface direction, `app.cash.sqldelight:runtime-jvm:2.4.1`). A hand-written
+  `SqlCursor`, `SqlDriver`, `Query<String>` and `QueryResult<T>` stub set compiles under `-Werror`, and
+  cross-boundary dispatch works in both directions for non-vararg members, including the generic
+  `executeQuery[R]`/`Query.execute[R]` overrides (Kotlin's `executeAsOne` reaches the Scala `execute`, which
+  reaches the Scala driver through the interface type). It then breaks in three named places:
+  1. *Compiles but fails at runtime* — `QueryResult` implemented from Scala (abstract property `value`):
+     `java.lang.NoSuchMethodError: 'void app.cash.sqldelight.db.QueryResult.$init$(app.cash.sqldelight.db.QueryResult)'`
+     at construction. The Kotlin interface's abstract `val value: T` is pickled as a concrete Scala trait
+     `val`, so Scala treats `QueryResult` as an initialising trait; a Kotlin interface has no `$init$`, and
+     Kotlin's `getValue()` would have no implementation. No Scala class can implement `QueryResult`, and with
+     `QueryResult.Value` also refused, a Scala `SqlCursor.next()` cannot return a result.
+  2. *Compiles but fails at runtime* — the real Kotlin vararg `SqlDriver.notifyListeners(vararg queryKeys: String)`
+     on an interface: `java.lang.NoSuchMethodError: 'void app.cash.sqldelight.db.SqlDriver.notifyListeners(scala.collection.immutable.Seq)'`.
+     The derived trait declares a plain Scala repeated parameter and the Scala override erases to the `Seq`
+     signature, so the real `notifyListeners(String[])` is never implemented; an interface has no runtime-backing
+     forwarder to bridge `Seq` to `String[]`. A vararg on a concrete derived class (the Okio case above) is a
+     different path.
+  3. *Derivation skip at the call site* — `SqlDriver.addListener` / `SqlDriver.removeListener` are refused
+     (`its vararg parameter 'queryKeys' is not the last parameter; Scala 3 requires a repeated parameter to be
+     last in its clause`), so `driver.addListener(...)` fails with `value addListener is not a member of
+     app.cash.sqldelight.db.SqlDriver`; an implementor can still satisfy the JVM interface with plain
+     `(Array[String], Query.Listener)` methods.
+  `EnumColumnAdapter` remains the proven, working, lower-risk construct from this library. Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt`)
+- **kotest-assertions-core's reified matcher overloads are refused, leaving only the `KClass`-taking forms**
+  (`io.kotest:kotest-assertions-core-jvm:6.2.6`). `shouldBeInstanceOf<T>()` and `shouldBeTypeOf<T>()` (no-arg and
+  block-only forms) are `inline fun <reified T>` and are refused against Kettle's permanent
+  `REIFIED_TYPE_PARAMETER` boundary (`Matchers.shouldBeInstanceOf` / `Matchers.shouldBeTypeOf`, each refused
+  twice); a Scala `any.shouldBeInstanceOf[String]()` fails to compile with `value shouldBeInstanceOf is not a
+  member of AnyRef`. The `KClass`-taking `shouldBeInstanceOf(kClass)` works end to end, as do `shouldBe`,
+  `shouldContain`, `shouldBeEmpty`, `shouldBeBlank` and `shouldHaveSize` against real fixtures. The `Spec`-class
+  family (`kotest-runner-junit5`, `kotest-framework-engine`) is outside what was probed. Confirmed boundary, same
+  family as the other reified-generics entries above; `shouldBeTypeOf(KClass)` was not exercised.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestAssertionsCoreRealLibraryConsumerProofTest.kt`)
