@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+
 plugins {
     id("org.jetbrains.kotlin.jvm")
     id("org.jetbrains.kotlin.plugin.power-assert")
@@ -7,6 +9,7 @@ plugins {
 
 // Rewrites plain assert()/require()/check() calls in test code to report the actual sub-expression
 // values on failure, so call sites stop hand-writing "expected X but got Y" messages.
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
 powerAssert {
     functions = setOf("kotlin.assert", "kotlin.require", "kotlin.check")
     includedSourceSets = setOf("test", "testFixtures")
