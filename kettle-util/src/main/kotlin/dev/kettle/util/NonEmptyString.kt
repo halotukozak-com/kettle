@@ -16,7 +16,7 @@ value class NonEmptyString @PublishedApi internal constructor(private val value:
     Comparable<NonEmptyString> {
 
     companion {
-        operator fun invoke(value: String): NonEmptyString = mkSafe(value)
+        inline operator fun invoke(value: String): NonEmptyString = mkSafe(value)
     }
 
     override fun toString(): String = value
@@ -31,20 +31,20 @@ value class NonEmptyString @PublishedApi internal constructor(private val value:
 
 
     @Deprecated("Name is never empty", ReplaceWith("false"))
-    inline fun isEmpty(): Boolean = false
+    fun isEmpty(): Boolean = false
 
     @Deprecated("Name is never empty", ReplaceWith("true"))
-    inline fun isNotEmpty(): Boolean = true
+    fun isNotEmpty(): Boolean = true
 
     @Deprecated("Name is never blank", ReplaceWith("false"))
-    inline fun isBlank(): Boolean = false
+    fun isBlank(): Boolean = false
 
     @Deprecated("Name is never blank", ReplaceWith("true"))
-    inline fun isNotBlank(): Boolean = true
+    fun isNotBlank(): Boolean = true
 }
 
 
-fun String.toNonEmpty(): NonEmptyString = mkSafe(this)
+inline fun String.toNonEmpty(): NonEmptyString = mkSafe(this)
 
 @PublishedApi
 internal inline fun mkUnsafe(value: String): NonEmptyString = NonEmptyString(value)

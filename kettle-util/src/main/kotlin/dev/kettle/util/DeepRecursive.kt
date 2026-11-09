@@ -1,6 +1,14 @@
 package dev.kettle.util
 
-suspend fun <A, B, R> DeepRecursiveScope<Pair<A, B>, R>.callRecursive(a: A, b: B): R = callRecursive(Pair(a, b))
+typealias DeepRecursiveFunction2<A, B, R> = DeepRecursiveFunction<Pair<A, B>, R>
+typealias DeepRecursiveFunction3<A, B, C, R> = DeepRecursiveFunction<Triple<A, B, C>, R>
+
+
+typealias DeepRecursiveScope2<A, B, R> = DeepRecursiveScope<Pair<A, B>, R>
+typealias DeepRecursiveScope3<A, B, C, R> = DeepRecursiveScope<Triple<A, B, C>, R>
+
+
+suspend fun <A, B, R> DeepRecursiveScope2<A, B, R>.callRecursive(a: A, b: B): R = callRecursive(Pair(a, b))
 
 suspend fun <A, B, C, R> DeepRecursiveScope<Triple<A, B, C>, R>.callRecursive(
     a: A,
@@ -15,7 +23,7 @@ suspend fun <A, B, C, R> DeepRecursiveScope<Triple<A, B, C>, R>.callRecursive(
         "Use 'callRecursive' to do recursion in the heap instead of the call stack.",
     replaceWith = ReplaceWith("this.callRecursive(value)"),
 )
-fun <A, B, R> DeepRecursiveScope<Pair<A, B>, R>.invoke(a: A, b: B): R =
+fun <A, B, R> DeepRecursiveScope2<A, B, R>.invoke(a: A, b: B): R =
     throw UnsupportedOperationException("Should not be called from DeepRecursiveScope")
 
 @Suppress("UnusedReceiverParameter", "unused")
@@ -25,15 +33,15 @@ fun <A, B, R> DeepRecursiveScope<Pair<A, B>, R>.invoke(a: A, b: B): R =
         "Use 'callRecursive' to do recursion in the heap instead of the call stack.",
     replaceWith = ReplaceWith("this.callRecursive(value)"),
 )
-fun <A, B, C, R> DeepRecursiveScope<Triple<A, B, C>, R>.invoke(
+fun <A, B, C, R> DeepRecursiveScope3<A, B, C, R>.invoke(
     a: A,
     b: B,
     c: C,
 ): R = throw UnsupportedOperationException("Should not be called from DeepRecursiveScope")
 
-operator fun <A, B, R> DeepRecursiveFunction<Pair<A, B>, R>.invoke(a: A, b: B): R = invoke(Pair(a, b))
+operator fun <A, B, R> DeepRecursiveFunction2<A, B, R>.invoke(a: A, b: B): R = invoke(Pair(a, b))
 
-operator fun <A, B, C, R> DeepRecursiveFunction<Triple<A, B, C>, R>.invoke(
+operator fun <A, B, C, R> DeepRecursiveFunction3<A, B, C, R>.invoke(
     a: A,
     b: B,
     c: C,

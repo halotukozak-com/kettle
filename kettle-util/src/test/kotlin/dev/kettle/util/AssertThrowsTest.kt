@@ -1,6 +1,5 @@
 package dev.kettle.util
 
-import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -22,20 +21,18 @@ class AssertThrowsTest {
 
     @Test
     fun `fails when nothing is thrown`() {
-        val failure = assertInstanceOf(
-            AssertionFailedError::class.java,
-            runCatching { assertThrows<IllegalStateException> { 42 } }.exceptionOrNull(),
-        )
+        val failure = assertThrows<AssertionFailedError> {
+            assertThrows<IllegalStateException> { 42 }
+        }
         assertTrue("nothing was thrown" in failure.message.orEmpty(), failure.message)
     }
 
     @Test
     fun `fails when a different type is thrown`() {
         val boom = IllegalArgumentException("wrong")
-        val failure = assertInstanceOf(
-            AssertionFailedError::class.java,
-            runCatching { assertThrows<IllegalStateException> { throw boom } }.exceptionOrNull(),
-        )
+        val failure = assertThrows<AssertionFailedError> {
+            assertThrows<IllegalStateException> { throw boom }
+        }
         assertSame(boom, failure.cause)
     }
 
