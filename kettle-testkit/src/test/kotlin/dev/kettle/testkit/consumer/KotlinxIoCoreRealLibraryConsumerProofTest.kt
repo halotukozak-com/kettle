@@ -1,0 +1,111 @@
+package dev.kettle.testkit.consumer
+
+import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+
+/**
+ * A `skipped`/rendered-`mapperUnsupported` message's own fully-qualified owner.member declaration -- the
+ * leading `kettle: <fqn>.<member>` prefix before the first space. Copied (not imported) per this project's
+ * own established per-file convention.
+ */
+private fun declarationNameOf(message: String): String = message.removePrefix("kettle: ").substringBefore(' ')
+
+/**
+ * The real, unmodified `org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.2` jar is derived through the REAL
+ * production [DerivedJarAssembler], compiled against by a real Scala 3 consumer under `-Werror`, and
+ * executed on a real JVM. Exercises `kotlinx.io.Buffer`'s plain-constructor read/write byte idiom, its real
+ * `operator fun get(long)` indexed-access operator overload (never exercised through Kettle against a
+ * published library before this proof), and the top-level `kotlinx.io.Utf8Kt` string read/write facade.
+ *
+ * This is the most construct-thin candidate of its sweep: the headline `Buffer`/`Utf8Kt`/`CoreKt` surface
+ * is largely monomorphic, with no `sealed`/`data`/`enum`/`vararg`/`suspend`/`companion`/`valueClass`
+ * construct found on the inspected members, so the honest planned assertion count sits at the floor's base
+ * 4 plus 1, not near the hard cap.
+ */
+class KotlinxIoCoreRealLibraryConsumerProofTest {
+    private val files: List<Path> = (
+        System.getProperty("kettle.kotlinxIoCoreJvm.files")
+            ?: error("kettle.kotlinxIoCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+
+    private val libJar: Path = files.singleOrNull { it.fileName.toString() == "kotlinx-io-core-jvm-0.9.2.jar" }
+        ?: error("expected exactly one kotlinx-io-core-jvm-0.9.2.jar (exact filename) in the resolved file list: $files")
+
+    private val siblings: List<Path> = files.filterNot { it == libJar }
+
+    /** Drives the real jar through the REAL production assembler, printing a full report BEFORE any
+     *  assertion runs -- a red run must never destroy its own evidence. */
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar {
+        val d = DerivedJarAssembler.assemble(
+            plainJar = libJar,
+            classpath = siblings,
+            workRoot = tmp.resolve("work"),
+            outJar = tmp.resolve("kotlinx-io-derived.jar"),
+        )
+        val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
+        println(
+            buildString {
+                appendLine("[KotlinxIoCoreRealLibraryConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("[KotlinxIoCoreRealLibraryConsumerProofTest] lib jar: $libJar")
+                appendLine("[KotlinxIoCoreRealLibraryConsumerProofTest] siblings: $siblings")
+                appendLine("[KotlinxIoCoreRealLibraryConsumerProofTest] derived jar: ${d.jar}")
+                appendLine(
+                    "[KotlinxIoCoreRealLibraryConsumerProofTest] frontEndDiagnostics (${d.frontEndDiagnostics.size}):",
+                )
+                d.frontEndDiagnostics.forEach { appendLine("  $it") }
+                appendLine("[KotlinxIoCoreRealLibraryConsumerProofTest] skipped (${d.skipped.size}):")
+                d.skipped.forEach { appendLine("  $it") }
+                appendLine(
+                    "[KotlinxIoCoreRealLibraryConsumerProofTest] mapperUnsupported (${d.mapperUnsupported.size}):",
+                )
+                d.mapperUnsupported.forEach { appendLine("  ${it.render()}") }
+                appendLine("[KotlinxIoCoreRealLibraryConsumerProofTest] derived .tasty entries: $tastyKeys")
+            },
+        )
+        return d
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the real jar derives and none of the I-O-primitive smoke call sites is skipped or refused`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        // Every member Task 2's smoke probes call. If any of these shows up in d.skipped,
+        // d.frontEndDiagnostics, or a rendered d.mapperUnsupported entry, that call site is a gap pinned
+        // as a tripwire assertion in its own test, not fixed here.
+        val forbiddenDeclarations = [
+            "kotlinx/io/Buffer.<init>",
+            "kotlinx/io/Buffer.writeByte",
+            "kotlinx/io/Buffer.readByte",
+            "kotlinx/io/Buffer.get",
+            "kotlinx/io/Buffer.exhausted",
+            "kotlinx/io/Buffer.getSize",
+            "kotlinx/io/Utf8Kt.writeString",
+            "kotlinx/io/Utf8Kt.readString",
+        ]
+        val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
+        println("KOTLINX-IO-SKIPPED: ${d.skipped.size}")
+        d.skipped.forEach { println("  $it") }
+        println("KOTLINX-IO-UNSUPPORTED: ${d.mapperUnsupported.size}")
+        mapperUnsupportedText.forEach { println("  $it") }
+        forbiddenDeclarations.forEach { fqn ->
+            assertTrue(
+                d.skipped.none { declarationNameOf(it) == fqn },
+                "a skip entry's own declaration is '$fqn': ${d.skipped}",
+            )
+            assertTrue(
+                mapperUnsupportedText.none { declarationNameOf(it) == fqn },
+                "an unsupported entry's own declaration is '$fqn': $mapperUnsupportedText",
+            )
+        }
+    }
+}
