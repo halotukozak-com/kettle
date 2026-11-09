@@ -51,3 +51,14 @@ AKTUALIZACJA 2026-11-09 (po resecie limitu):
   `is T` ~52, startsWith/endsWith ~78, hasMethod/hasField ~83, `a == b` ~227,
   `!= null` ~78, `== null` ~11, isBlank ~36, regex ~22.
 - Decyzja do podjęcia przez usera: matchery Kotest (shouldBeEmpty/shouldContain/...) vs własne helpery assert*, potem sweep per kształt.
+
+WZNOWIENIE PO RESTARCIE (stan 2026-11-09 wieczór, wszystko zatrzymane limitem 5h; reset 21:00):
+- Zweryfikowane i zakończone: 132-01 Ktor (FULL PASS), 133-01 Kotest (FULL PASS), 133-02 Okio (PARTIAL 6/8), 133-03 SQLDelight (PARTIAL 4/8), 133-04 kotlinx-io (FULL PASS 5/5).
+- Do wznowienia (SendMessage do starych ID nie przeżyje restartu — po restarcie dispatch świeżego gsd-executor z instrukcją "kontynuuj od stanu w worktree"):
+  * 132-02 MockK — worktree scratchpad/wt-132-02 (1 plik nieśledzony = jego test w toku; ostatni krok: przepisanie testu na plain mockk-dsl-jvm na consumer classpath, derywacja DSL tylko jako pomiar w Test 1). Brak commitów na master.
+  * 138-01 fixture-infra pilot — worktree scratchpad/wt-138-01 czysty, brak commitów: zacząć od nowa.
+  * Fork foreign-WIP — zacommitował 6 refaktorów (a7f06399, 6dcf930d, b62e5bf5, 67f59886, 49157393, 093605c4) — NIEZWERYFIKOWANE; worktree scratchpad/wt-fork-foreign ma 189 zmienionych plików; w main tree nadal ~110 zmienionych śledzonych plików. Najpierw zweryfikować commity (kompilacja + testy modułów), potem zdecydować co z resztą.
+- Gotowe do startu: 133-05 (closing Fazy 133: FEATURE_PARITY wiersze dla Okio ByteString.of primitive vararg + 4 luki SQLDelight; gate; tick COMMUNITY2-03/05/07/09). Uwaga dla 133-05: szablon gate `declarationNameOf(render())` jest pusty (zawsze zwraca rodzaj deklaracji) — 133-02 i 133-03 to poprawiły, sprawdzić siblingi.
+- Potem: 132-03 clikt, 132-04 arrow-fx, 132-05 closing; 138-02..05.
+- Fazy 142/143: planowanie przerwane (zależą od Fazy 140); worktree scratchpad/wt-143-probe ma 3 zmienione pliki z próby kompilacji Kotest — do sprawdzenia/usunięcia. Commit 1c506b22 (142 CONTEXT) od przerwanego planera.
+- Budżet: max 2–3 agentów naraz, agenci GSD przypięci do sonnet (GSD 1.42.3), główna sesja powinna być na Sonnecie.
