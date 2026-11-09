@@ -473,15 +473,20 @@ val unionSiblings = dedupeByHighestVersion(allSiblings)
 | A5 | `kotlinx-io-core-jvm-0.9.1` really is in the union (Ktor sibling) | Collision Test | If absent, the headline-key filter is harmless but the finding is moot; print before filtering |
 | A6 | MockK's 56 front-end diagnostics include extension properties | Gap Pool | Ext-prop count of libraries could be 4 not 5 in v2.12 terms; classify from the printed list |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Fix the kotlinx-io vacuous gate now or record only?**
    - Known: harmless to the verdict (hand-checked), 7 older tests share the pattern, main-tree copy is foreign-dirty, Phase 143 will rewrite assertions.
    - Recommendation: fix (small, test-only, positive control); fall back to record-only if the user wants no test edits in a closing phase.
+   - RESOLVED: fix the vacuous gate in 134-02 Task 2 (D-06); the 8 older tests are recorded, not swept.
 2. **PARTIAL tick convention (d).** Keep shipped convention; surface to user once in the SUMMARY.
+   - RESOLVED: keep `[x]` "Complete (measured PARTIAL)"; surfaced as an open user decision in 134-03/134-04 (D-07).
 3. **Where does the user want the ranked pool kept?** Recommendation: `134-GATE-EVIDENCE.md` + PROJECT.md Active note; orchestrator adds a memory entry.
+   - RESOLVED: pool in 134-GATE-EVIDENCE.md + PROJECT.md note, not FEATURE_PARITY.md (D-04).
 4. **Blanket-gate scope.** Recommended: whole-repo `./gradlew build --continue` once (as reserved, as 93). If the user wants a cheaper gate, the Thread A footprint only needs `:kettle-testkit:test`, but the roadmap's "blanket" wording and the phase title say whole repo.
+   - RESOLVED: whole-repo `./gradlew build --continue` once, in 134-03 (D-02).
 5. **When does the foreign cleanup sweep land?** Determines whether FEATURE_PARITY.md/KotlinxIo edits need the index-only commit technique.
+   - RESOLVED: use the `git apply --cached` index-only technique regardless (D-09).
 
 ## Environment Availability
 
