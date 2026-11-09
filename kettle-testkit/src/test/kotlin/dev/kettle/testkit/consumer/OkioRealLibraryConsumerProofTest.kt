@@ -1,7 +1,11 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -20,8 +24,10 @@ private fun declarationNameOf(message: String): String = message.removePrefix("k
 /**
  * The real, unmodified `com.squareup.okio:okio-jvm:3.18.2` jar is derived through the REAL production
  * [DerivedJarAssembler], compiled against by a real Scala 3 consumer under `-Werror`, and executed on a
- * real JVM. `ByteString.Companion.of(vararg data: Byte)` is pinned as a known gap: Kettle refuses a vararg
- * whose element type is a JVM primitive. Zero `inline fun
+ * real JVM. Construct surface: a plain-constructed `Buffer` (write/read UTF-8, a single-byte round trip),
+ * the `ByteString.Companion.encodeUtf8` factory, and the generic, non-reified `use<T, R>` extension against
+ * a real `Closeable` `Buffer` receiver. `ByteString.Companion.of(vararg data: Byte)` is pinned as a known
+ * gap: Kettle refuses a vararg whose element type is a JVM primitive. Zero `inline fun
  * <reified T>` anywhere in the inspected surface (`Buffer`, `ByteString`, `ByteString.Companion`,
  * `Okio__OkioKt`), re-measured directly against the real jar's own bytecode via `javap -p`, not cited from
  * research alone.
@@ -132,5 +138,196 @@ class OkioRealLibraryConsumerProofTest {
                 "a frontEndDiagnostics entry's own subject is named '$name': ${d.frontEndDiagnostics}",
             )
         }
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `a plain-constructed Buffer writes and reads back UTF-8 text, with size reflecting the real write`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.okio
+            import okio.Buffer
+
+            object BufferProbe:
+              def run: String =
+                val b = new Buffer()
+                b.writeUtf8("hello")
+                val size = b.size
+                val text = b.readUtf8()
+                size.toString + "|" + text
+        """.trimIndent()
+        val outDir = tmp.resolve("out-buffer")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("BufferProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("[OkioRealLibraryConsumerProofTest] BufferProbe compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.okio.BufferProbe",
+            "run",
+        )
+        println("OKIO-E2E-1: $value")
+        val parts = (value as String).split("|")
+        assertEquals("5", parts[0], "Buffer.size after writeUtf8(\"hello\")")
+        assertEquals("hello", parts[1], "Buffer.readUtf8() after writeUtf8(\"hello\")")
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `Buffer writeByte and readByte round-trips a single real byte value`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.okio
+            import okio.Buffer
+
+            object ByteProbe:
+              def run: String =
+                val b2 = new Buffer()
+                b2.writeByte(65)
+                val v = b2.readByte()
+                v.toInt.toString
+        """.trimIndent()
+        val outDir = tmp.resolve("out-byte")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("ByteProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("[OkioRealLibraryConsumerProofTest] ByteProbe compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.okio.ByteProbe",
+            "run",
+        )
+        println("OKIO-E2E-2: $value")
+        assertEquals("65", value, "Buffer.readByte() after writeByte(65)")
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `ByteString Companion of with primitive vararg bytes does not resolve from Scala, a pinned known gap`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.okio
+            import okio.ByteString
+
+            object VarargProbe:
+              def run: String =
+                val bs = ByteString.of(72, 73)
+                bs.utf8() + "|" + bs.size.toString
+        """.trimIndent()
+        val outDir = tmp.resolve("out-vararg")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("VarargProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("[OkioRealLibraryConsumerProofTest] VarargProbe compiler output:\n${result.output}")
+        println("OKIO-E2E-3: compile.success=${result.success}")
+
+        // Known gap: the primitive-element vararg `of(vararg data: Byte)` is refused by the mapper and never
+        // emitted, so only the non-vararg `of` overloads exist on the derived object and this call cannot
+        // resolve. Pinned in place of the planned "HI" / 2 value assertions until the refusal is lifted.
+        assertFalse(result.success, "the vararg call compiled; replace this tripwire with the value assertions")
+        assertTrue(
+            result.output.contains("None of the overloaded alternatives of method of in object ByteString"),
+            "expected the missing-vararg-overload error\n\n${result.output}",
+        )
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `ByteString Companion encodeUtf8 round-trips through utf8 with the real text`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.okio
+            import okio.ByteString
+
+            object EncodeProbe:
+              def run: String =
+                val bs2 = ByteString.encodeUtf8("test")
+                bs2.utf8() + "|" + bs2.size.toString
+        """.trimIndent()
+        val outDir = tmp.resolve("out-encode")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("EncodeProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("[OkioRealLibraryConsumerProofTest] EncodeProbe compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.okio.EncodeProbe",
+            "run",
+        )
+        println("OKIO-E2E-4: $value")
+        val parts = (value as String).split("|")
+        assertEquals("test", parts[0], "ByteString.encodeUtf8(\"test\").utf8()")
+        assertEquals("4", parts[1], "ByteString.encodeUtf8(\"test\").size")
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the generic use extension runs its block against a real Closeable Buffer and returns the block's own value`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.okio
+            import okio.Buffer
+            import okio.use
+
+            object UseProbe:
+              def run: String =
+                val b3 = new Buffer()
+                val result = b3.use(b => { b.writeUtf8("x"); "done" })
+                result
+        """.trimIndent()
+        val outDir = tmp.resolve("out-use")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("UseProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("[OkioRealLibraryConsumerProofTest] UseProbe compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.okio.UseProbe",
+            "run",
+        )
+        println("OKIO-E2E-5: $value")
+        assertEquals("done", value, "use(buffer) { ... } must return the block's own value")
     }
 }
