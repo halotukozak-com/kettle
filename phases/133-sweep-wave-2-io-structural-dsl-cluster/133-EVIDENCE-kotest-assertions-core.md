@@ -267,3 +267,47 @@ unrelated companion construct.
 
 Construct categories: Kotest's targeted surface exercises only `generics` from the 9-item set. That gives
 the floor's base 4 plus 1, so 5 minimum; 6 assertions are planned.
+
+## Smoke results
+
+Each probe compiles under `-Werror` against `[derived jar] + siblings` and runs on a real JVM via
+`ConsumerJarOracle.run(DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings), ...)`. Every row
+is one `assertEquals` on a value the matcher itself returned. Measured printed values:
+`KOTEST-ASSERTIONS-CORE-E2E-1: alpha|alpha||   `, `KOTEST-ASSERTIONS-CORE-E2E-2: 1,2,3`,
+`KOTEST-ASSERTIONS-CORE-E2E-3: alpha`.
+
+| Probe | Expected | Actual | Result |
+|---|---|---|---|
+| `StringProbe`: `base.shouldBe("alpha")` | `alpha` | `alpha` | PASS |
+| `StringProbe`: `base.shouldContain("lph")` | `alpha` | `alpha` | PASS |
+| `StringProbe`: `"".shouldBeEmpty()` | `` (empty) | `` (empty) | PASS |
+| `StringProbe`: `"   ".shouldBeBlank()` | `   ` (3 spaces) | `   ` (3 spaces) | PASS |
+| `SizeProbe`: `xs.shouldHaveSize(3)` on `java.util.List[Integer]` `[1, 2, 3]` (generic `Collection` overload) | `1,2,3` | `1,2,3` | PASS |
+| `InstanceOfProbe`: `any.shouldBeInstanceOf(kClass)` with `any: AnyRef = "alpha"` and `kClass = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[String])` | `alpha` | `alpha` | PASS |
+| `BoundaryProbe`: `any.shouldBeInstanceOf[String]()` (reified no-arg spelling) | `-Werror` compile failure | compile failure: `value shouldBeInstanceOf is not a member of AnyRef. ... <overloaded io.kotest.matchers.types.shouldBeInstanceOf> does not take parameters` | CONFIRMED-BOUNDARY |
+
+Confirmed boundary, not a defect: the no-arg `shouldBeInstanceOf<T>()`/`shouldBeTypeOf<T>()` forms are
+`inline fun <reified T>` per the official Kotest source. This is the expected, permanent refusal. Kettle's
+mapper refuses them before TASTY (`REIFIED_TYPE_PARAMETER`, asserted present in the gate), so scalac sees
+only the `KClass`-taking alternatives, `[T](self: Object)(expected: KClass[T]): T` and
+`[T](self: Object)(expected: KClass[T], block: Function1[T, Unit]): T`. The pinned tripwire is
+`assertFalse(result.success)` plus both quoted fragments.
+
+Not exercised: `shouldBeTypeOf(KClass)`. It is outside the 6 planned assertions. During spelling
+measurement it was only attempted with a Scala `Any` receiver, which failed the same way `shouldBeInstanceOf`
+did. It was never attempted with an `AnyRef` receiver, so no claim is made about it either way.
+
+JUnit XML (final run, `--rerun`): `tests="5" skipped="0" failures="0" errors="0"`.
+
+## Evidence row
+
+| Library | Verdict | Assertions planned/passed | Categories exercised | Library-wide skip count | Call-site skips | Taxonomy category per failure | Underived siblings |
+|---|---|---|---|---|---|---|---|
+| `kotest-assertions-core-jvm:6.2.6` | FULL PASS | 6/6 (+1 confirmed reified boundary, not counted) | generics | 2 `skipped` + 127 `mapperUnsupported` + 5 `frontEndDiagnostics` (library-wide; none at a call site) | 0 | none | `kotest-assertions-shared-jvm-6.2.6.jar`, `kotest-common-jvm-6.2.6.jar`, `kotlinx-coroutines-core-jvm-1.10.2.jar`, `kotlinx-coroutines-test-jvm-1.10.2.jar` (all 4 carry `.kotlin_module`; `kotlinx-coroutines-jdk8-1.10.2.jar` carries none, `kotlin-stdlib`/`kotlin-reflect` are stdlib-family, `java-diff-utils`/`annotations`/`opentest4j` are plain Java) |
+
+Verdict justification: all 6 planned value assertions derive, compile under `-Werror`, and execute
+correctly. The reified no-arg boundary is an intended non-goal confirmed exactly as predicted. It is not a
+planned-but-failed assertion, so it does not lower the verdict. No `## Gaps found` section: no call-site
+gap was found.
+
+KOTEST-ASSERTIONS-CORE-VERDICT: FULL PASS
