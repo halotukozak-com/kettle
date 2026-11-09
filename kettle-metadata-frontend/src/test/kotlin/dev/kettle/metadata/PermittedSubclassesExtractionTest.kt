@@ -2,11 +2,13 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KPlainClass
+import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.util.NES
+import dev.kettle.util.replace
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Proves the consumer-path extractor carries the real JVM `PermittedSubclasses` attribute on
@@ -85,7 +87,6 @@ class PermittedSubclassesExtractionTest {
 
     /** `packageName.replace('.', '/') + "/" + simpleName.replace('.', '$')`, matching the JVM internal name
      * a dot-nested `KTypeRef.simpleName` (e.g. `"Tree.Leaf"`) refers to. */
-    private fun dev.kettle.model.intermediate.KTypeRef.internalName(): String =
-        (packageName?.toString()?.let { "${it.replace('.', '/')}/" } ?: "") +
-            simpleName.toString().replace('.', '$')
+    private fun KTypeRef.internalName(): String = (packageName?.let { "${it.replace('.', '/')}/" } ?: "") +
+        simpleName.replace('.', '$')
 }

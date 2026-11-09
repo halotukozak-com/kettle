@@ -20,6 +20,8 @@ import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.OUTER_BASE_NAME
 import dev.kettle.util.freshName
+import dev.kettle.util.replace
+import dev.kettle.util.substring
 import dev.kettle.util.substringAfterLast
 import org.objectweb.asm.tree.ClassNode
 import kotlin.metadata.ClassKind
@@ -100,7 +102,7 @@ class MetadataClassExtractor(
     fun extractClass(
         classFile: KotlinClassFile,
         kmClass: KmClass,
-        ownerInternalName: String? = null,
+        ownerInternalName: NonEmptyString? = null,
         outerScope: TypeParameterScope = TypeParameterScope.EMPTY,
     ): KClassDecl? = context(locationOf(classFile.node)) {
         // Out-of-scope guard first, same semantics as IrModuleExtractor.extractClass: a single unsupported
@@ -111,7 +113,7 @@ class MetadataClassExtractor(
             diagnostics.skip(kmClass.name, "out of scope: ANNOTATION_CLASS/ENUM_ENTRY")
         }
         // A declaration carries its bare simple name; type references keep the dot-qualified one.
-        val (packageName, qualifiedSimpleName) = splitClassName(kmClass.name)
+        val [packageName, qualifiedSimpleName] = splitClassName(kmClass.name)
         val simpleName = qualifiedSimpleName.substringAfterLast('.')
         context(outerScope.push(kmClass.typeParameters)) {
             val kind = when (kmClass.kind) {
@@ -127,7 +129,6 @@ class MetadataClassExtractor(
                 // this branch could otherwise reach (ANNOTATION_CLASS/ENUM_ENTRY).
                 else -> return diagnostics.skip(kmClass.name, "unhandled ClassKind ${kmClass.kind}")
             }
-            val isCompanion = kmClass.kind == ClassKind.COMPANION_OBJECT
 
             val candidates = kmClass.supertypes.mapNotNull { supertype ->
                 when (val name = (supertype.classifier as? KmClassifier.Class)?.name) {
@@ -161,14 +162,14 @@ class MetadataClassExtractor(
                     }
 
                     else -> {
-                        val resolved = index.resolve(name.toAsmInternalName())
-                        if (resolved == null) {
-                            diagnostics.skip(
-                                name,
-                                "unresolved supertype classifier on the classpath",
-                            )
-                        } else {
-                            SupertypeCandidate(supertype, isInterface = resolved.isInterface, isAny = false)
+                        when (val resolved = index.resolve(name.toAsmInternalName())) {
+                            null -> {
+                                diagnostics.skip(name, "unresolved supertype classifier on the classpath")
+                            }
+
+                            else -> {
+                                SupertypeCandidate(supertype, isInterface = resolved.isInterface, isAny = false)
+                            }
                         }
                     }
                 }
@@ -201,9 +202,7 @@ class MetadataClassExtractor(
             val classCandidates = candidates.filter { !it.isAny && !it.isInterface }
             require(classCandidates.size <= 1) {
                 "${kmClass.name}: a Kotlin class has at most one superclass, got ${
-                    classCandidates.map {
-                        it.type.classifier
-                    }
+                    classCandidates.map { it.type.classifier }
                 }"
             }
             val anyCandidate = candidates.firstOrNull { it.isAny }
@@ -222,13 +221,13 @@ class MetadataClassExtractor(
             val isInner = kmClass.isInner
             val ctorParams = extractPrimaryConstructorParams(primaryCtor, isInner, ownerInternalName)
             val isOuterGeneric = isInner && ownerInternalName != null &&
-                index.kmClassOf(NES(ownerInternalName))?.typeParameters?.isNotEmpty() == true
+                index.kmClassOf(ownerInternalName)?.typeParameters?.isNotEmpty() == true
             val secondaryConstructors = extractSecondaryConstructors(kmClass)
 
             // This class's own JVM internal name -- always read directly off classFile (its own self-reported
             // ASM name), never re-derived from ownerInternalName/pkg/simpleName by hand (unlike IrModuleExtractor,
             // which must build it because IR has no ASM node at all yet).
-            val classInternalName = classFile.internalName
+            val classInternalName = NES(classFile.internalName)
 
             // The owning-class facts MetadataMemberExtractor's synthesized-member filter needs -- carried
             // directly off this class's own already-computed isData/kind, never re-derived.
@@ -299,7 +298,10 @@ class MetadataClassExtractor(
                     permittedSubclasses = permittedSubclasses,
                 )
 
-                KDeclKind.OBJECT -> KObject(isCompanion = isCompanion, isData = kmClass.isData)
+                KDeclKind.OBJECT -> KObject(
+                    isCompanion = kmClass.kind == ClassKind.COMPANION_OBJECT,
+                    isData = kmClass.isData,
+                )
 
                 KDeclKind.ENUM_CLASS -> KEnumClass(entries = enumEntries)
             }
@@ -312,9 +314,8 @@ class MetadataClassExtractor(
                 superInterfaces = superInterfaces,
                 functions = kmClass.functions
                     .asSequence()
-                    .mapNotNull { fn ->
-                        members.extractFunction(fn, classInternalName, owner = ownerFacts)
-                    }.map { decl ->
+                    .mapNotNull { fn -> members.extractFunction(fn, classInternalName, owner = ownerFacts) }
+                    .map { decl ->
                         if ((decl.name.toString() to decl.valueParameters.size) in primitiveBoundOverridePositions) {
                             decl.copy(
                                 returnType = decl.returnType.copy(overridesPrimitiveGenericSupertypeMember = true),
@@ -354,9 +355,8 @@ class MetadataClassExtractor(
                     }.toList(),
                 properties = kmClass.properties
                     .asSequence()
-                    .mapNotNull { property ->
-                        members.extractProperty(property, classInternalName, owner = ownerFacts)
-                    }.map { decl ->
+                    .mapNotNull { property -> members.extractProperty(property, classInternalName, owner = ownerFacts) }
+                    .map { decl ->
                         // Only a value class's own property can compile its getter static-only -- every
                         // other property keeps the default `true` unconditionally, mirroring the sibling
                         // `functions` block immediately above. The real compiled method to check is the
@@ -377,9 +377,7 @@ class MetadataClassExtractor(
                         // a companion's own class file always carries an INSTANCE getter, so the ASM check
                         // below returns false for it by construction.
                         val getterName = decl.jvmGetterName
-                        if (kind == KDeclKind.OBJECT && getterName != null && classFile.hasStaticOnlyGetter(
-                                getterName.toString(),
-                            )
+                        if (kind == KDeclKind.OBJECT && getterName != null && classFile.hasStaticOnlyGetter(getterName)
                         ) {
                             decl.copy(jvmGetterIsStatic = true)
                         } else {
@@ -393,11 +391,7 @@ class MetadataClassExtractor(
                         // of each jar-derived one (e.g. IntRange.start, UIntArray.size), unverified here.
                         if (decl.isAbstract) {
                             decl.copy(
-                                isOverride = inheritedProperties.overrides(
-                                    decl.name.toString(),
-                                    decl.jvmGetterName?.toString(),
-                                )
-                                    ?: true,
+                                isOverride = inheritedProperties.overrides(decl.name, decl.jvmGetterName) ?: true,
                             )
                         } else {
                             decl
@@ -419,7 +413,7 @@ class MetadataClassExtractor(
     private fun extractPrimaryConstructorParams(
         primaryCtor: KmConstructor?,
         isInner: Boolean,
-        ownerInternalName: String?,
+        ownerInternalName: NonEmptyString?,
     ): List<KValueParam> {
         val declaredCtorParams = primaryCtor?.valueParameters.orEmpty().map { it.toKotlin() }
         // Only the single-level, non-generic-outer case is supported; isOuterGeneric is a located skip.
@@ -492,20 +486,20 @@ class MetadataClassExtractor(
      * owning-chain `$` to `.` to match [KTypeRef]'s own dot-nested simpleName convention. The only caller is
      * the synthesized inner-class outer-instance parameter's type -- metadata carries no `KmType` at all for
      * that captured instance. */
-    private fun outerTypeRefOf(ownerInternalName: String): KTypeRef {
+    private fun outerTypeRefOf(ownerInternalName: NonEmptyString): KTypeRef {
         val slash = ownerInternalName.lastIndexOf('/')
-        val packageName = ifOrNull(slash >= 0) { NES(ownerInternalName.substring(0, slash).replace('/', '.')) }
+        val packageName = ifOrNull(slash >= 0) { ownerInternalName.substring(0, slash).replace('/', '.') }
         val simpleName =
             (if (slash < 0) ownerInternalName else ownerInternalName.substring(slash + 1)).replace('$', '.')
-        return KTypeRef(packageName = packageName, simpleName = NES(simpleName))
+        return KTypeRef(packageName = packageName, simpleName = simpleName)
     }
 
     /** [KSourceLocation.UNKNOWN] when a class carries no `SourceFile` attribute at all, otherwise the real
      * (line-0, the one pre-blessed degrading field) location -- never constructs an invalid blank-fileName
      * [KSourceLocation] directly. */
     private fun locationOf(node: ClassNode): KSourceLocation {
-        val sourceFile = AsmClassFacts.sourceFileOf(node)
-        return if (sourceFile.isEmpty()) KSourceLocation.UNKNOWN else KSourceLocation(NES(sourceFile), 0)
+        val sourceFile = node.sourceFile
+        return if (sourceFile.isNullOrBlank()) KSourceLocation.UNKNOWN else KSourceLocation(NES(sourceFile), 0)
     }
 
     /**
@@ -515,8 +509,7 @@ class MetadataClassExtractor(
      */
     private fun KotlinClassFile.hasRealDispatchableTwin(declaredName: String): Boolean =
         node.methods.orEmpty().any { method ->
-            (method.name == declaredName || method.name.startsWith("$declaredName-")) &&
-                !method.isStatic
+            (method.name == declaredName || method.name.startsWith("$declaredName-")) && !method.isStatic
         }
 
     /**
@@ -524,8 +517,8 @@ class MetadataClassExtractor(
      * named exactly [getterName] and NO no-arg, non-static method with that same name -- a `@JvmStatic`
      * property getter on a plain `object`, compiled to a bare static getter with no instance twin.
      */
-    private fun KotlinClassFile.hasStaticOnlyGetter(getterName: String): Boolean {
-        val noArgCandidates = node.methods.orEmpty().filter { it.name == getterName && it.desc.startsWith("()") }
+    private fun KotlinClassFile.hasStaticOnlyGetter(getterName: NonEmptyString): Boolean {
+        val noArgCandidates = node.methods.orEmpty().filter { NES(it.name) == getterName && it.desc.startsWith("()") }
         val hasStatic = noArgCandidates.any { it.isStatic }
         val hasInstance = noArgCandidates.any { !it.isStatic }
         return hasStatic && !hasInstance

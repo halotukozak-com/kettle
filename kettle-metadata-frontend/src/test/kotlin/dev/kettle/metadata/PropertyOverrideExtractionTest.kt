@@ -51,18 +51,15 @@ class PropertyOverrideExtractionTest {
     fun `a concrete override is detected but only an abstract property's flag is set from it`() {
         val classpath = listOf(overrideFixtureJar, kotlinStdlibJar)
         val index = ClasspathIndex.of(classpath)
-        val km = (
-            index.resolve(
-                NES("kettle/overridefixture/StillAbstract"),
-            ) as ResolvedClassifier.KotlinAuthored
-        ).kmClass
-        assertEquals(true, InheritedPropertyNames.of(km, index).overrides("note", "getNote"))
+        val km =
+            (index.resolve(NES("kettle/overridefixture/StillAbstract")) as ResolvedClassifier.KotlinAuthored).kmClass
+        assertEquals(true, InheritedPropertyNames.of(km, index).overrides(NES("note"), NES("getNote")))
         assertEquals(
             false,
-            extract("kettle/overridefixture/StillAbstract", classpath)
-                .properties
-                .single { it.name.toString() == "note" }
-                .isOverride,
+            extract(
+                "kettle/overridefixture/StillAbstract",
+                classpath,
+            ).properties.single { it.name == NES("note") }.isOverride,
         )
     }
 
@@ -79,7 +76,7 @@ class PropertyOverrideExtractionTest {
     @Test
     fun `the real stdlib AbstractList size is an override`() {
         val size = extract("kotlin/collections/AbstractList", listOf(kotlinStdlibJar)).properties.single {
-            it.name.toString() == "size"
+            it.name == NES("size")
         }
         assertEquals(true to true, size.isAbstract to size.isOverride)
     }
@@ -93,15 +90,11 @@ class PropertyOverrideExtractionTest {
     @Test
     fun `an unreadable supertype leaves the answer unknown and an abstract property counts as an override`() {
         val withoutStdlib = [overrideFixtureJar]
-        val km = (
-            ClasspathIndex
-                .of(withoutStdlib)
-                .resolve(NES("kettle/overridefixture/SizedList"))
-                as? ResolvedClassifier.KotlinAuthored
-        )?.kmClass
-        val inherited = InheritedPropertyNames.of(requireNotNull(km), ClasspathIndex.of(withoutStdlib))
-        assertNull(inherited.overrides("size", "getSize"))
-        assertNull(inherited.overrides("own", "getOwn"))
+        val classifier = ClasspathIndex.of(withoutStdlib).resolve(NES("kettle/overridefixture/SizedList"))
+        check(classifier is ResolvedClassifier.KotlinAuthored)
+        val inherited = InheritedPropertyNames.of(classifier.kmClass, ClasspathIndex.of(withoutStdlib))
+        assertNull(inherited.overrides(NES("size"), NES("getSize")))
+        assertNull(inherited.overrides(NES("own"), NES("getOwn")))
 
         assertEquals(
             mapOf("size" to true, "own" to false),

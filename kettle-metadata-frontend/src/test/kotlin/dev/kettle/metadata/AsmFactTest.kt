@@ -11,13 +11,13 @@ class AsmFactTest {
     @Test
     fun `sourceFileOf reads the SourceFile attribute, including per multifile-facade part`() {
         val point = MetadataReader.classNodeOf(coreEntry("kettle/core/Point.class"))
-        assertEquals("Shapes.kt", AsmClassFacts.sourceFileOf(point))
+        assertEquals("Shapes.kt", point.sourceFile)
 
         val partA = MetadataReader.classNodeOf(coreEntry("kettle/core/Utils__UtilsAKt.class"))
-        assertEquals("UtilsA.kt", AsmClassFacts.sourceFileOf(partA))
+        assertEquals("UtilsA.kt", partA.sourceFile)
 
         val partB = MetadataReader.classNodeOf(coreEntry("kettle/core/Utils__UtilsBKt.class"))
-        assertEquals("UtilsB.kt", AsmClassFacts.sourceFileOf(partB))
+        assertEquals("UtilsB.kt", partB.sourceFile)
     }
 
     @Test
@@ -39,12 +39,12 @@ class AsmFactTest {
         val kmClass = (point.metadata as KotlinClassMetadata.Class).kmClass
 
         val sum = kmClass.functions.first { it.name == "sum" }
-        assertEquals(NES("sum"), sum.jvmName())
-        assertEquals(NES("()I"), sum.erasedDescriptor())
+        assertEquals(NES("sum"), sum.jvmName)
+        assertEquals(NES("()I"), sum.erasedDescriptor)
 
         val x = kmClass.properties.first { it.name == "x" }
-        assertEquals(NES("getX"), x.getterName())
-        assertEquals(NES("I"), x.fieldDescriptor())
+        assertEquals(NES("getX"), x.getterName)
+        assertEquals(NES("I"), x.fieldDescriptor)
     }
 
     @Test
