@@ -61,7 +61,7 @@ class InternalNestedInterfaceAcceptanceTest {
 
         val opUnit = result.units.single { it.unit.rootName == NES("Op") }.unit
         assertTrue(
-            opUnit.objectDef?.nestedClasses?.any { it.simpleName == NES("OpBoolean") } == true,
+            opUnit.objectDef?.nestedClasses.orEmpty().any { it.simpleName == NES("OpBoolean") },
             "OpBoolean never became a companion nestedClasses entry on Op: " +
                 "${opUnit.objectDef?.nestedClasses?.map { it.simpleName }}",
         )
@@ -83,8 +83,9 @@ class InternalNestedInterfaceAcceptanceTest {
 
         val opUnit = result.units.single { it.unit.rootName == NES("Op") }.unit
         assertTrue(
-            opUnit.objectDef?.nestedClasses?.none { it.simpleName == NES("NullMarker") } != false &&
-                opUnit.objectDef?.nestedObjects?.none { it.simpleName == NES("NullMarker") } != false,
+            opUnit.objectDef?.nestedClasses.orEmpty()
+                .none { it.simpleName == NES("NullMarker") } && opUnit.objectDef?.nestedObjects.orEmpty()
+                .none { it.simpleName == NES("NullMarker") },
             "an internal-visibility nested OBJECT must stay excluded: ${opUnit.objectDef}",
         )
     }

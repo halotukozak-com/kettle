@@ -111,8 +111,8 @@ class EnumMappingTest {
     fun `enum companion has Mirror Sum traitParent and MirroredMonoType alias`() {
         val unit = mapOne(colorDecl())
         val objectDef = unit.objectDef!!
-        assertTrue(objectDef.traitParents.contains(Scala3TypeRef.MIRROR_SUM))
-        assertTrue(objectDef.typeAliases.contains(Scala3TypeAlias(NES("MirroredMonoType"), colorRef)))
+        assertTrue(Scala3TypeRef.MIRROR_SUM in objectDef.traitParents)
+        assertTrue(Scala3TypeAlias(NES("MirroredMonoType"), colorRef) in objectDef.typeAliases)
     }
 
     @Test
@@ -143,7 +143,7 @@ class EnumMappingTest {
         val unit = result.units.single().unit
         assertEquals(2, unit.objectDef!!.enumCases.size)
         assertTrue(
-            result.diagnostics.any { it.contains("anonymous-class body is dropped") },
+            result.diagnostics.any { "anonymous-class body is dropped" in it },
             "diagnostics: ${result.diagnostics}",
         )
     }
@@ -154,7 +154,7 @@ class EnumMappingTest {
         val result = fileWith(decl).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(
-            result.diagnostics.any { it.contains("has no entries") },
+            result.diagnostics.any { "has no entries" in it },
             "diagnostics: ${result.diagnostics}",
         )
     }

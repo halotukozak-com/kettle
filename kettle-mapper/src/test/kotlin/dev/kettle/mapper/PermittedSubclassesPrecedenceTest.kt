@@ -64,7 +64,7 @@ class PermittedSubclassesPrecedenceTest {
                 sealedSubclasses = [
                     KSealedSubclass(KTypeRef(PKG, NES("Tree.Leaf")), isTopLevel = false),
                 ],
-                permittedSubclasses = ["kettle/sample/Tree\$Leaf"],
+                permittedSubclasses = [$$"kettle/sample/Tree$Leaf"],
             ),
             isAbstract = true,
         )
@@ -131,9 +131,7 @@ class PermittedSubclassesPrecedenceTest {
         assertEquals(1, refusals.size, "expected exactly one refusal, got: ${result.unsupported}")
         assertEquals(NES("kettle.sample.Shape"), refusals.single().declarationName)
 
-        val shapeClassDef = result.units
-            .first { it.unit.rootName == NES("Shape") }
-            .unit.classDef!!
+        val shapeClassDef = result.units.first { it.unit.rootName == NES("Shape") }.unit.classDef!!
         assertFalse(shapeClassDef.isSealed)
     }
 }

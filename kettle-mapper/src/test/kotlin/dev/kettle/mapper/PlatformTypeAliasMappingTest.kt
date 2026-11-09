@@ -60,7 +60,7 @@ class PlatformTypeAliasMappingTest {
                 NES("AtomicReference"),
                 typeArguments = [Scala3TypeRef.typeParam(NES("T"))],
             ),
-            aliasModule = "AtomicsJvm\$package",
+            aliasModule = $$"AtomicsJvm$package",
         )
         assertEquals(expected, mapped)
     }
@@ -100,9 +100,7 @@ class PlatformTypeAliasMappingTest {
             ),
         )
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
-        val objectDef = result.units
-            .single()
-            .unit.objectDef!!
+        val objectDef = result.units.single().unit.objectDef!!
         assertEquals(NES($$"Tops$package"), objectDef.simpleName)
         val alias = objectDef.typeAliases.single()
         assertEquals(NES("AtomicRef"), alias.name)

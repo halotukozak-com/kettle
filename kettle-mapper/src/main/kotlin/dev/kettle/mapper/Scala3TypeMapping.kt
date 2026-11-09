@@ -270,8 +270,7 @@ object Scala3TypeMapping {
             else -> ref.typeArguments.firstNotNullOfOrNull { callRecursive(it) }
                 ?: ref.abbreviation
                     ?.typeArguments
-                    .orEmpty()
-                    .firstNotNullOfOrNull { callRecursive(it) }
+                    ?.firstNotNullOfOrNull { callRecursive(it) }
         }
     }
 

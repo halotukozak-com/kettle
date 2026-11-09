@@ -57,10 +57,7 @@ class DefaultArgumentMappingTest {
         return KModule([file]).mapped()
     }
 
-    private fun MappedModule.methods(): List<Scala3DefDef> = units
-        .single()
-        .unit.classDef!!
-        .methods
+    private fun MappedModule.methods(): List<Scala3DefDef> = units.single().unit.classDef!!.methods
 
     // The top-level/file-facade sibling of mapHolder/methods above -- mirrors ExtensionMappingTest's own
     // topLevelFunctions helper shape.
@@ -317,7 +314,7 @@ class DefaultArgumentMappingTest {
 
         val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         val rendered = refusal.render()
-        assertTrue(rendered.contains("kettle.sample.Holder.pick"), "render was: $rendered")
+        assertTrue("kettle.sample.Holder.pick" in rendered, "render was: $rendered")
 
         val overloads = result.methods().filter { it.name == NES("pick") }
         assertEquals(
@@ -420,9 +417,9 @@ class DefaultArgumentMappingTest {
 
         val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         val rendered = refusal.render()
-        assertTrue(rendered.contains("kettle.sample.Clash.clash"), "render was: $rendered")
-        assertTrue(rendered.contains("[default argument; tracked as FIDELITY-01]"), "render was: $rendered")
-        assertTrue(rendered.contains("Clash.kt:3"), "render was: $rendered")
+        assertTrue("kettle.sample.Clash.clash" in rendered, "render was: $rendered")
+        assertTrue("[default argument; tracked as FIDELITY-01]" in rendered, "render was: $rendered")
+        assertTrue("Clash.kt:3" in rendered, "render was: $rendered")
 
         val overloads = result.methods().filter { it.name == NES("clash") }
         assertEquals(
@@ -782,7 +779,7 @@ class DefaultArgumentMappingTest {
             "the synthesized run(label) overload must be refused, not kept beside the declared one",
         )
         assertTrue(
-            refusals.single().render().contains("kettle.sample.Holder.run"),
+            "kettle.sample.Holder.run" in refusals.single().render(),
             "render was: ${refusals.single().render()}",
         )
 

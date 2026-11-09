@@ -330,8 +330,8 @@ class CrossFileToplevelMergeTest {
 
         val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
         val rendered = collision.render()
-        assertTrue(rendered.contains("dup"), "render was: $rendered")
-        assertTrue(rendered.contains("Specific"), "render was: $rendered")
+        assertTrue("dup" in rendered, "render was: $rendered")
+        assertTrue("Specific" in rendered, "render was: $rendered")
     }
 
     @Test
@@ -403,26 +403,22 @@ class CrossFileToplevelMergeTest {
             ).mapped()
             assertTrue(
                 result.units.none {
-                    it.unit.objectDef?.methods?.any { m ->
-                        m.name == NES("tag")
-                    } == true
+                    it.unit.objectDef?.methods.orEmpty().any { m -> m.name == NES("tag") }
                 },
                 "$functionBase: ${result.units}",
             )
             assertEquals(
                 1,
                 result.units.count {
-                    it.unit.objectDef
-                        ?.values
-                        ?.any { v -> v.name == NES("tag") } == true
+                    it.unit.objectDef?.values.orEmpty().any { v -> v.name == NES("tag") }
                 },
             )
             val rendered = result.unsupported
                 .single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
                 .render()
-            assertTrue(rendered.contains($$"$$functionBase$package.tag"), "render was: $rendered")
-            assertTrue(rendered.contains("tag()"), "render was: $rendered")
-            assertFalse(rendered.contains("val and a def"), "render was: $rendered")
+            assertTrue($$"$$functionBase$package.tag" in rendered, "render was: $rendered")
+            assertTrue("tag()" in rendered, "render was: $rendered")
+            assertFalse("val and a def" in rendered, "render was: $rendered")
         }
     }
 
@@ -507,7 +503,7 @@ class CrossFileToplevelMergeTest {
         assertEquals(NES($$"$$PKG.Beta$package.tag"), collision.declarationName)
         assertEquals(NES("Beta.kt"), collision.location.fileName)
         assertTrue(
-            collision.reason.contains("is declared as a top-level property in more than one file of package $PKG"),
+            "is declared as a top-level property in more than one file of package $PKG" in collision.reason,
             "reason was: ${collision.reason}",
         )
 
@@ -542,10 +538,7 @@ class CrossFileToplevelMergeTest {
         )
         assertEquals(
             setOf(NES("Beta.kt"), NES("Gamma.kt")),
-            collisions
-                .map {
-                    it.location.fileName
-                }.toSet(),
+            collisions.map { it.location.fileName }.toSet(),
         )
 
         fun facade(base: String) = result.units

@@ -72,7 +72,7 @@ class NestedObjectSealedChildTest {
         requireNotNull(objectDef)
         val mem = objectDef.nestedObjects.single { it.simpleName == NES("Mem") }
         val str = objectDef.nestedObjects.single { it.simpleName == NES("Str") }
-        assertFalse(mem.simpleName.toString().contains('.'), "simpleName must be bare, got ${mem.simpleName}")
+        assertFalse('.' in mem.simpleName.toString(), "simpleName must be bare, got ${mem.simpleName}")
         assertEquals(NES("Body2"), mem.classParent.simpleName)
         assertEquals(NES("kettle/dataobj/Body2\$Mem"), mem.jvmFacadeInternalName)
         assertEquals(NES("kettle/dataobj/Body2\$Str"), str.jvmFacadeInternalName)
@@ -106,7 +106,7 @@ class NestedObjectSealedChildTest {
             val argument = annotation.argument
             require(argument is TermOwnerArg) { "expected an owner-qualified TERM argument, got $annotation" }
             assertTrue(argument.name == NES("Mem") || argument.name == NES("Str"))
-            assertFalse(argument.name.toString().contains('.'))
+            assertFalse('.' in argument.name)
         }
     }
 
@@ -120,9 +120,7 @@ class NestedObjectSealedChildTest {
             },
             "unexpected unsupported entries: ${result.unsupported}",
         )
-        val classDef = result.units
-            .single()
-            .unit.classDef!!
+        val classDef = result.units.single().unit.classDef!!
         assertTrue(classDef.isSealed)
     }
 
@@ -141,7 +139,7 @@ class NestedObjectSealedChildTest {
 
         val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
         assertTrue(
-            entry.reason.contains("not representable"),
+            "not representable" in entry.reason,
             "expected the pre-existing NESTED_CLASS message, got: ${entry.reason}",
         )
         val objectDef = result.units
@@ -232,8 +230,7 @@ class NestedObjectSealedChildTest {
         val names = mem.methods.map { it.name }
         assertTrue(
             names.none {
-                it == NES("apply") || it == NES("unapply") || it == NES("copy") ||
-                    it.startsWith("_")
+                it == NES("apply") || it == NES("unapply") || it == NES("copy") || it.startsWith("_")
             },
             "unexpected synthesized members: $names",
         )

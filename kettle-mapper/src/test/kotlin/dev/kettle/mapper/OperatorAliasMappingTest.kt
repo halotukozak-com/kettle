@@ -36,10 +36,7 @@ class OperatorAliasMappingTest {
         val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units
-            .single()
-            .unit.classDef!!
-            .methods
+        val methods = result.units.single().unit.classDef!!.methods
         assertEquals(listOf("plus", "+"), methods.map { it.name.toString() })
         val alias = methods.single { it.name == NES("+") }
         assertEquals(NES("plus"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
@@ -64,10 +61,7 @@ class OperatorAliasMappingTest {
         val result = KModule([file]).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units
-            .single()
-            .unit.classDef!!
-            .methods
+        val methods = result.units.single().unit.classDef!!.methods
         assertEquals(listOf("unaryMinus", "unary_-"), methods.map { it.name.toString() })
         val alias = methods.single { it.name == NES("unary_-") }
         assertTrue(!alias.hasParamClause, "a prefix-unary alias must carry NO parameter clause at all")
@@ -174,10 +168,7 @@ class OperatorAliasMappingTest {
         // methods (get/invoke themselves are unaffected) and the unrelated `plain` method; only the LATER
         // (invoke's) alias is dropped. mapFunction emits [primary, alias?] per Kotlin function in
         // declaration order, so "apply" (get's own alias) lands right after "get", ahead of "invoke".
-        val methods = result.units
-            .single()
-            .unit.classDef!!
-            .methods
+        val methods = result.units.single().unit.classDef!!.methods
         assertEquals(listOf("get", "apply", "invoke", "plain"), methods.map { it.name.toString() })
         val alias = methods.single { it.name == NES("apply") }
         assertEquals(

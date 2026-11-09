@@ -135,31 +135,24 @@ internal fun defaultOverloadDroppedIndexSets(
 }
 
 internal fun KFunctionDecl.valueClassMemberBridgeGap(prefix: String): String? = when {
-    extensionReceiver != null -> {
+    extensionReceiver != null ->
         "$prefix with an extension receiver; the real form's receiver ordering is not bridged"
-    }
 
-    contextParameters.isNotEmpty() -> {
+    contextParameters.isNotEmpty() ->
         "$prefix with a context parameter; the real form's context-argument ordering is not bridged"
-    }
 
-    isSuspend -> {
+    isSuspend ->
         "$prefix that is a suspend function; its Continuation-carrying real form is not bridged"
-    }
 
-    valueParameters.any { it.hasDefault } -> {
+    valueParameters.any { it.hasDefault } ->
         $$"$$prefix with a default-valued parameter; kotlinc's <name>-<suffix>$default overload is not bridged"
-    }
 
-    valueParameters.any { it.isVararg } -> {
+    valueParameters.any { it.isVararg } ->
         "$prefix with a vararg parameter; the repeated-parameter bridge shape is not bridged"
-    }
 
-    returnType.isDirectResult() || valueParameters.any { it.type.isDirectResult() } -> {
+    returnType.isDirectResult() || valueParameters.any { it.type.isDirectResult() } ->
         "$prefix taking or returning kotlin.Result directly; combining it with the Result box bridge is not bridged"
-    }
 
-    else -> {
+    else ->
         null
-    }
 }

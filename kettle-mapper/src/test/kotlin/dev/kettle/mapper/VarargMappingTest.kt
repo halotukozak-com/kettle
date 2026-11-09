@@ -134,8 +134,8 @@ class VarargMappingTest {
         )
         assertEquals(1, result.unsupported.size)
         val diagnostic = result.diagnostics.single()
-        assertTrue(diagnostic.contains("leadingVararg"), "diagnostic: $diagnostic")
-        assertTrue(diagnostic.contains("not the last parameter"), "diagnostic: $diagnostic")
+        assertTrue("leadingVararg" in diagnostic, "diagnostic: $diagnostic")
+        assertTrue("not the last parameter" in diagnostic, "diagnostic: $diagnostic")
     }
 
     @Test
@@ -149,7 +149,7 @@ class VarargMappingTest {
         assertTrue(result.methods().none { it.name == NES("sum") }, "sum must not be mapped")
         assertEquals(1, result.unsupported.size)
         val diagnostic = result.diagnostics.single()
-        assertTrue(diagnostic.contains("sum"), "diagnostic: $diagnostic")
-        assertTrue(diagnostic.contains("JVM-primitive element type"), "diagnostic: $diagnostic")
+        assertTrue("sum" in diagnostic, "diagnostic: $diagnostic")
+        assertTrue("JVM-primitive element type" in diagnostic, "diagnostic: $diagnostic")
     }
 }

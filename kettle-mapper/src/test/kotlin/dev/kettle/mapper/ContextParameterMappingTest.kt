@@ -88,7 +88,7 @@ class ContextParameterMappingTest {
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, unsupported.construct)
-        assertTrue(unsupported.render().contains("greet"))
+        assertTrue("greet" in unsupported.render())
         val methods = result.units
             .single()
             .unit.objectDef!!
@@ -234,8 +234,8 @@ class ContextParameterMappingTest {
             .map { it.name.toString() }
         // Proves the previous test's negative assertion is not vacuous: the SAME shape, minus the
         // context parameter, really does produce all three suppressed members.
-        assertTrue(names.contains("+"), "expected an operator alias in $names")
-        assertTrue(names.contains("add"), "expected a JvmName alias in $names")
+        assertTrue("+" in names, "expected an operator alias in $names")
+        assertTrue("add" in names, "expected a JvmName alias in $names")
         assertTrue(
             names.count { it == "plus" } >= 2,
             "expected plus to occur at least twice (primary + a default overload): $names",

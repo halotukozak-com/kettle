@@ -245,7 +245,7 @@ class KotlinToScala3MapperTest {
         val result = fileWith(decl).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(
-            result.diagnostics.any { it.contains("A") && it.contains("nested-class reference") },
+            result.diagnostics.any { "A" in it && "nested-class reference" in it },
             "diagnostics: ${result.diagnostics}",
         )
     }
@@ -489,7 +489,7 @@ class KotlinToScala3MapperTest {
         )
         val result = fileWith(decl).mapped()
         assertTrue(
-            result.diagnostics.any { it.contains("ext") && it.contains("ExtensionReceiver") },
+            result.diagnostics.any { "ext" in it && "ExtensionReceiver" in it },
             "diagnostics: ${result.diagnostics}",
         )
     }
@@ -532,7 +532,7 @@ class KotlinToScala3MapperTest {
         )
         val result = fileWith(decl).mapped()
         assertTrue(
-            result.diagnostics.any { it.contains("things") && it.contains("nested-class reference") },
+            result.diagnostics.any { "things" in it && "nested-class reference" in it },
             "diagnostics: ${result.diagnostics}",
         )
     }
@@ -550,7 +550,7 @@ class KotlinToScala3MapperTest {
         )
         val result = fileWith(decl).mapped()
         assertTrue(
-            result.diagnostics.any { it.contains("thing") && it.contains("nested-class reference") },
+            result.diagnostics.any { "thing" in it && "nested-class reference" in it },
             "diagnostics: ${result.diagnostics}",
         )
     }
@@ -567,7 +567,7 @@ class KotlinToScala3MapperTest {
         )
         val result = fileWith(decl).mapped()
         assertTrue(
-            result.diagnostics.any { it.contains("not a plain identifier") },
+            result.diagnostics.any { "not a plain identifier" in it },
             "diagnostics: ${result.diagnostics}",
         )
     }
@@ -587,7 +587,7 @@ class KotlinToScala3MapperTest {
         val result = fileWith(decl).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(
-            result.diagnostics.any { it.contains("Widget") },
+            result.diagnostics.any { "Widget" in it },
             "diagnostics: ${result.diagnostics}",
         )
     }

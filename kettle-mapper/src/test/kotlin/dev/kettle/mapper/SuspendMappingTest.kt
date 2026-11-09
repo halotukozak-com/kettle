@@ -186,7 +186,7 @@ class SuspendMappingTest {
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING, unsupported.construct)
-        assertTrue(unsupported.render().contains("greet"))
+        assertTrue("greet" in unsupported.render())
         val methods = result.units
             .single()
             .unit.objectDef!!
@@ -300,7 +300,7 @@ class SuspendMappingTest {
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
-        assertTrue(unsupported.render().contains("lengthSuspend"))
+        assertTrue("lengthSuspend" in unsupported.render())
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Track") }
             .unit.classDef!!
@@ -323,7 +323,7 @@ class SuspendMappingTest {
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
-        assertTrue(unsupported.render().contains("lengthSuspend"))
+        assertTrue("lengthSuspend" in unsupported.render())
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Track") }
             .unit.classDef!!

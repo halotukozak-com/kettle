@@ -56,10 +56,7 @@ class AbstractPropertyTargetNameTest {
         val unit = mapOne(abstractClass("AbstractBody", abstractProp("kindLike")))
         assertEquals(
             null,
-            unit.classDef!!
-                .values
-                .single()
-                .targetName,
+            unit.classDef!!.values.single().targetName,
         )
     }
 
@@ -68,10 +65,7 @@ class AbstractPropertyTargetNameTest {
         val unit = mapOne(abstractClass("AbstractList", abstractProp("size", isOverride = true)))
         assertEquals(
             NES("getSize"),
-            unit.classDef!!
-                .values
-                .single()
-                .targetName,
+            unit.classDef!!.values.single().targetName,
         )
     }
 
@@ -86,11 +80,7 @@ class AbstractPropertyTargetNameTest {
         )
         assertEquals(
             NES("getContext"),
-            mapOne(decl)
-                .classDef!!
-                .values
-                .single()
-                .targetName,
+            mapOne(decl).classDef!!.values.single().targetName,
         )
     }
 
@@ -106,10 +96,7 @@ class AbstractPropertyTargetNameTest {
                 nested = [inner],
             ),
         )
-        val nestedValues = unit.objectDef!!
-            .nestedClasses
-            .single { it.simpleName == NES("Inner") }
-            .values
+        val nestedValues = unit.objectDef!!.nestedClasses.single { it.simpleName == NES("Inner") }.values
         assertEquals(NES("getLabel"), nestedValues.single().targetName)
     }
 }

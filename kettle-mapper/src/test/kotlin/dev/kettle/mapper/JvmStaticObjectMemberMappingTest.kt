@@ -79,7 +79,7 @@ class JvmStaticObjectMemberMappingTest {
         val shared = KPropertyDecl(
             name = NES("shared"),
             type = KTypeRef.INT,
-            jvmOwnerInternalName = NES("kettle/jvmstatic/Holder\$Companion"),
+            jvmOwnerInternalName = NES($$"kettle/jvmstatic/Holder$Companion"),
             jvmGetterName = NES("getShared"),
         )
         val companion = KClassDecl(

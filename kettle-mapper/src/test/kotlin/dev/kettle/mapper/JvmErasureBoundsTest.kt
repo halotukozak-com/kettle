@@ -133,11 +133,11 @@ class JvmErasureBoundsTest {
     @Test
     fun `scala Nothing and scala Null keep scalac's own erasure for the facade overload key`() {
         assertEquals(
-            NES("Lscala/runtime/Nothing\$;"),
+            NES("Lscala/runtime/Nothing$;"),
             Scala3TypeRef.NOTHING.descriptor(),
         )
         assertEquals(
-            NES("Lscala/runtime/Null\$;"),
+            NES("Lscala/runtime/Null$;"),
             Scala3TypeRef.NULL.descriptor(),
         )
     }

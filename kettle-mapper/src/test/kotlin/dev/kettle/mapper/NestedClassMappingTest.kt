@@ -220,9 +220,7 @@ class NestedClassMappingTest {
         val result = fileWith(either).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val classDef = result.units
-            .single()
-            .unit.classDef!!
+        val classDef = result.units.single().unit.classDef!!
         assertTrue(classDef.isSealed)
         assertEquals(2, classDef.annotations.size)
         classDef.annotations.forEach { annotation ->
@@ -289,9 +287,7 @@ class NestedClassMappingTest {
         )
 
         val result = fileWith(either).mapped()
-        val classDef = result.units
-            .single()
-            .unit.classDef!!
+        val classDef = result.units.single().unit.classDef!!
         assertFalse(classDef.isSealed)
         assertTrue(classDef.annotations.isEmpty())
         assertTrue(

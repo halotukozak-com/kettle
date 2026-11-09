@@ -83,7 +83,7 @@ class Scala3TypeMappingTest {
             // "kotlin.collections" is the only multi-segment builtin package in this table, so peeling it
             // off first (when present) reconstructs the real packageName/simpleName split every front end
             // actually produces, instead of naively splitting on the LAST dot.
-            val (pkg, simple) = if (kotlinName.startsWith("kotlin.collections.")) {
+            val [pkg, simple] = if (kotlinName.startsWith("kotlin.collections.")) {
                 "kotlin.collections" to kotlinName.removePrefix("kotlin.collections.")
             } else {
                 kotlinName.substringBeforeLast('.') to kotlinName.substringAfterLast('.')
@@ -547,8 +547,8 @@ class Scala3TypeMappingTest {
             "UByte" to ("kotlin.Byte" to Scala3TypeRef.BYTE),
             "UShort" to ("kotlin.Short" to Scala3TypeRef.SHORT),
         )
-        for ((name, expectation) in cases) {
-            val (underlyingName, expected) = expectation
+        for ([name, expectation] in cases) {
+            val [underlyingName, expected] = expectation
             val ref = KTypeRef(
                 NES("kotlin"),
                 NES(name),
