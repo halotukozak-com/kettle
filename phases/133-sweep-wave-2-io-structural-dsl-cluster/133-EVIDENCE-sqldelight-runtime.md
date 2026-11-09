@@ -133,3 +133,32 @@ refusals bear on whether a Scala class can implement the full `SqlDriver` interf
 
 `EnumColumnAdapter.EnumColumnAdapter` (the reified top-level factory in `EnumColumnAdapterKt`) is refused,
 but no probe calls it -- the probes use the class constructor directly.
+
+## Smoke results (lower-risk floor)
+
+Run: `--rerun`, JUnit XML `tests="3" failures="0" errors="0"` (timestamp `2026-11-09T15:15:37.237Z`).
+Classpath: derived jar + `kotlin-stdlib-2.5.0-Beta2.jar` + `annotations-13.0.jar`; `-Werror`.
+
+| Probe | Expected | Actual | Result (PASS / PINNED-GAP) |
+|---|---|---|---|
+| `new EnumColumnAdapter[Suit](Array(Hearts, Spades)).encode(Suit.Hearts)` | `Hearts` | `Hearts` | PASS |
+| `adapter.decode("Spades").name()` | `Spades` | `Spades` | PASS |
+| `QueryResult.Value[Int](42).getValue()` | `42` | does not compile: `value Value is not a member of object app.cash.sqldelight.db.QueryResult` | PINNED-GAP |
+| `QueryResult.Value[String]("ok").getValue()` | `ok` | does not compile: same error | PINNED-GAP |
+
+`Suit` is a Scala 3 `enum Suit extends java.lang.Enum[Suit]`, satisfying `T extends Enum<T>`; it is pure
+Scala and never derived. The EnumColumnAdapter probe exercises `generics` (`EnumColumnAdapter<T : Enum<T>>`)
+and `enum` (the bound + a real enum constant array).
+
+## Gaps found (lower-risk floor)
+
+- **Taxonomy 2 -- `app.cash.sqldelight.db.QueryResult.Value` (reported as `app.cash.sqldelight.db.Value`)**:
+  derivation refuses it (`class app.cash.sqldelight.db.Value: declares its own type parameter(s); a generic
+  @JvmInline value class's box/unbox ABI is not yet representable [at QueryResult.kt] [@JvmInline value class;
+  tracked as FUTURE-05]`); no `.tasty` unit is emitted for it, so the consumer compile fails with
+  `value Value is not a member of object app.cash.sqldelight.db.QueryResult`. Mechanism: the existing
+  value-class support covers non-generic value classes (including ones used at generic positions), not a
+  value class that declares its own type parameter. Unexpected relative to the plan's "already proven"
+  framing -- the prior proof (`ValueClassConsumerProofTest`) only covers non-generic value classes. Not fixed
+  (scope override). The same refusal also takes out `QueryResult.AsyncValue` and the `QueryResult.Unit`
+  companion property.
