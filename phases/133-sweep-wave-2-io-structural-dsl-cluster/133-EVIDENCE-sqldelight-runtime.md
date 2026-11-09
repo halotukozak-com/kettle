@@ -162,3 +162,95 @@ and `enum` (the bound + a real enum constant array).
   framing -- the prior proof (`ValueClassConsumerProofTest`) only covers non-generic value classes. Not fixed
   (scope override). The same refusal also takes out `QueryResult.AsyncValue` and the `QueryResult.Unit`
   companion property.
+
+## Smoke results (interface-stub direction)
+
+Run: `--rerun`, JUnit XML for the whole file `tests="7" failures="0" errors="0"` (timestamp
+`2026-11-09T15:20:48.662Z`). Compile and run classpaths add kettle-runtime's own jar, because the derived
+`QueryResult.await` signature returns `T | dev.kettle.runtime.CoroutineSuspended` (same wiring as
+`ArrowConsumerProofTest`).
+
+**Compile outcome: the full stub set compiles under `-Werror`.** That set is a `SqlCursor` (all 6 members), a
+`SqlDriver` (every member the derived trait declares: `executeQuery[R]`, `execute`, `newTransaction`,
+`currentTransaction`, `notifyListeners(String*)`, inherited `close`), a `Query[String]` (`execute[R]`,
+`addListener`, `removeListener`), and a minimal `QueryResult[T]` (`value`, suspend `await`). The derived
+shapes it had to match, measured through the compiler's own errors (authoring fixes, not engine changes):
+- Kotlin function types appear as the invariant `kotlin.jvm.functions.Function1[SqlCursor, QueryResult[R]]`,
+  not Scala function types and not wildcarded. A Scala lambda SAM-converts into them; a Scala `Function1`
+  value does not.
+- `Unit`/`Long`/`Boolean` type arguments are Scala's (`Function1[SqlPreparedStatement, Unit]`,
+  `QueryResult[Long]`, `QueryResult[Boolean]`), while nullable boxed returns stay `java.lang.Long`/
+  `java.lang.Double`/`java.lang.Boolean`.
+- `QueryResult`'s Kotlin `val value: T` is a Scala `val value` (`override def getValue()` "overrides nothing";
+  `override def value` "needs to be a stable, immutable value").
+- `QueryResult.await` is `def await()(using kotlin.coroutines.Continuation[T]): T | dev.kettle.runtime.CoroutineSuspended`.
+- `SqlDriver.addListener`/`removeListener` are absent from the derived trait (refused), so the stub declares
+  them as plain methods. Their JVM descriptors `(String[], Query$Listener)` do match the real interface.
+
+| Probe | Expected | Actual | Result (PASS / PINNED-GAP) |
+|---|---|---|---|
+| `(driver: SqlDriver).currentTransaction()` on the stub | `null` | `null` | PASS |
+| `(driver: SqlDriver).close()` (inherited `Closeable`), stub flag read back | `true` | `true` | PASS |
+| `(driver: SqlDriver).notifyListeners("a", "b")`, stub buffer read back | `a,b` | `java.lang.NoSuchMethodError: 'void app.cash.sqldelight.db.SqlDriver.notifyListeners(scala.collection.immutable.Seq)'`; the stub's override compiled to `notifyListeners(scala.collection.immutable.Seq)` only (measured by reflection) | PINNED-GAP |
+| `new HelloQuery(driver).executeAsOne()` mapped value | `hello` | `java.lang.NoSuchMethodError: 'void app.cash.sqldelight.db.QueryResult.$init$(app.cash.sqldelight.db.QueryResult)'` at `Canned.<init>` | PINNED-GAP |
+| precision sub-probe: `driver.addListener(Array("k"), null)` through `SqlDriver` | (not a value assertion) | does not compile: `value addListener is not a member of app.cash.sqldelight.db.SqlDriver` | PINNED (tripwire) |
+
+What the `executeAsOne` stack proves before the failure: real cross-boundary dispatch works in both
+directions for non-vararg members, including the generic ones. Kotlin's `ExecutableQuery.executeAsOne`
+calls Kotlin's `executeAsOneOrNull`, which calls our Scala `HelloQuery.execute[R]` override. That calls our
+`StubDriver.executeQuery[R]` through the `SqlDriver` interface type, which calls Kotlin's own mapper lambda
+(`executeAsOneOrNull$lambda$0`), which calls our `CannedCursor.next()`. The run dies at `new Canned` (the
+consumer's own `QueryResult` implementation):
+
+```
+java.lang.NoSuchMethodError: 'void app.cash.sqldelight.db.QueryResult.$init$(app.cash.sqldelight.db.QueryResult)'
+    at kettle.consumer.sqldelight.Canned.<init>(InterfaceStubs.scala:6)
+    at kettle.consumer.sqldelight.CannedCursor.next(InterfaceStubs.scala:15)
+    at app.cash.sqldelight.ExecutableQuery.executeAsOneOrNull$lambda$0(Unknown Source)
+    at kettle.consumer.sqldelight.StubDriver.executeQuery(InterfaceStubs.scala:31)
+    at kettle.consumer.sqldelight.HelloQuery.execute(InterfaceStubs.scala:47)
+    at app.cash.sqldelight.ExecutableQuery.executeAsOneOrNull(Unknown Source)
+    at app.cash.sqldelight.ExecutableQuery.executeAsOne(Unknown Source)
+    at kettle.consumer.sqldelight.QueryStubProbe$.run(QueryStubProbe.scala:4)
+```
+
+## Gaps found (interface-stub direction)
+
+- **Taxonomy 3 -- `app.cash.sqldelight.db.QueryResult` implemented from Scala (abstract property `value`)**:
+  compiles under `-Werror`, then throws
+  `java.lang.NoSuchMethodError: 'void app.cash.sqldelight.db.QueryResult.$init$(app.cash.sqldelight.db.QueryResult)'`
+  at construction. `javap -p -c` on the consumer's compiled `Canned` shows an `invokestatic QueryResult.$init$`,
+  a trait setter `app$cash$sqldelight$db$QueryResult$_setter_$value_$eq`, and a `value()` accessor with no
+  `getValue()`. Mechanism hypothesis: the Kotlin interface's abstract `val value: T` is pickled as a concrete
+  Scala trait `val` (not a deferred, getter-named member), so dotc treats `QueryResult` as a trait needing
+  initialization. A real Kotlin interface has no `$init$`, and even past that, Kotlin's `getValue()` call
+  would find no implementation. Consequence: no Scala class can implement `QueryResult`, so with
+  `QueryResult.Value` also refused, a Scala `SqlCursor.next()` can never return a result and the `Query`
+  mapper idiom cannot complete. No fix attempted.
+- **Taxonomy 3 -- `app.cash.sqldelight.db.SqlDriver.notifyListeners` (real Kotlin vararg, `ACC_VARARGS`) on an
+  interface**: compiles, then the call through the interface throws
+  `java.lang.NoSuchMethodError: 'void app.cash.sqldelight.db.SqlDriver.notifyListeners(scala.collection.immutable.Seq)'`,
+  and the Scala override itself erases to `notifyListeners(scala.collection.immutable.Seq)` (reflection on
+  the compiled stub), so the real `notifyListeners(String[])` stays unimplemented. Mechanism hypothesis: the
+  derived trait declares the parameter as a plain Scala repeated parameter, not a Java-varargs (array)
+  repeated parameter, and an interface has no runtime-backing forwarder to bridge `Seq` to `String[]`.
+  Calling a vararg on a concrete derived class (the Okio case) is a different path; this gap is specific to
+  overriding/calling an abstract interface vararg. No fix attempted.
+- **Taxonomy 2 -- `app.cash.sqldelight.db.SqlDriver.addListener` / `.removeListener`**: refused at derivation
+  (`its vararg parameter 'queryKeys' is not the last parameter; Scala 3 requires a repeated parameter to be
+  last in its clause`), so they are absent from the derived trait: not callable through `SqlDriver` from
+  Scala (`value addListener is not a member of app.cash.sqldelight.db.SqlDriver`). An implementor can still
+  satisfy the JVM interface with plain `(Array[String], Query.Listener)` methods. Not a planned value
+  assertion; pinned as a precision tripwire.
+
+Scope note: the stub's suspend `QueryResult.await` override compiles, but is never invoked (calling it needs
+coroutine machinery, out of scope per the plan). It is recorded as compile-only, not as an exercised
+`suspend` category.
+
+## Evidence row
+
+| Library | Verdict | Assertions planned/passed | Categories exercised | Library-wide skip count | Call-site skips | Taxonomy category per failure | Underived siblings |
+|---|---|---|---|---|---|---|---|
+| `sqldelight runtime-jvm` (`app.cash.sqldelight:runtime-jvm:2.4.1`) | PARTIAL | 8/4 (floor 4: 2 pass + 2 pinned; interface-stub 4: 2 pass + 2 pinned) | `generics` (PASS: `EnumColumnAdapter<T : Enum<T>>`; generic `executeQuery[R]`/`Query[String].execute[R]` overrides dispatched end-to-end up to the `QueryResult` gap), `enum` (PASS), `vararg` (PINNED: interface `notifyListeners`), `valueClass` (PINNED: generic `QueryResult.Value`) | 0 skipped; 11 mapperUnsupported; 1 frontEndDiagnostic (`kotlin/Throwable` unresolved supertype, `Transacter.kt`) | 3: `app.cash.sqldelight.db.Value` (QueryResult.Value), `SqlDriver.addListener`, `SqlDriver.removeListener` | `QueryResult.Value` construction: 2; `QueryResult` implemented from Scala (`$init$`): 3; interface vararg `notifyListeners`: 3; `SqlDriver.addListener`/`removeListener`: 2 | none with Kotlin `@Metadata` (`kotlin-stdlib-2.5.0-Beta2.jar` denylisted, `annotations-13.0.jar` plain Java) |
+
+SQLDELIGHT-RUNTIME-VERDICT: PARTIAL
