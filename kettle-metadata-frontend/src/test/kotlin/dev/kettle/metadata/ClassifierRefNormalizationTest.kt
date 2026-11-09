@@ -1,5 +1,6 @@
 package dev.kettle.metadata
 
+import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -23,21 +24,18 @@ class ClassifierRefNormalizationTest {
     private fun extract(): MetadataExtractionResult =
         MetadataModuleExtractor.extractFrom(nestedClassifierFixtureJar, [kotlinStdlibJar])
 
-    private fun classNamed(result: MetadataExtractionResult, simpleName: String) = result.module.files
-        .flatMap {
-            it.classes
-        }.let { top ->
-            fun search(
-                classes: List<dev.kettle.model.intermediate.KClassDecl>,
-            ): dev.kettle.model.intermediate.KClassDecl? {
-                for (c in classes) {
-                    if (c.simpleName == NES(simpleName)) return c
-                    search(c.nested)?.let { return it }
-                }
-                return null
+    private fun classNamed(result: MetadataExtractionResult, simpleName: String): KClassDecl {
+        val top = result.module.files.flatMap { it.classes }
+
+        fun search(classes: List<KClassDecl>, ): KClassDecl? {
+            for (c in classes) {
+                if (c.simpleName == NES(simpleName)) return c
+                search(c.nested)?.let { return it }
             }
-            search(top) ?: error("class $simpleName not found (top-level: ${top.map { it.simpleName }})")
+            return null
         }
+        return search(top) ?: error("class $simpleName not found (top-level: ${top.map { it.simpleName }})")
+    }
 
     @Test
     fun `toAsmInternalName is package-visible (internal) and still a lossless dot-to-dollar replace`() {

@@ -56,8 +56,8 @@ class MetadataMemberExtractionTest {
         val sum = point.functions.single { it.name == "sum" }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(sum, "kettle/core/Point")
-        }!!
+            extractor.extractFunction(sum, NES("kettle/core/Point"))!!
+        }
 
         assertEquals(NES("sum"), decl.name)
         assertEquals(
@@ -78,11 +78,11 @@ class MetadataMemberExtractionTest {
         val englishGreet = englishGreeter.functions.single { it.name == "greet" }
 
         val greeterDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(greeterGreet, "kettle/core/Greeter")
-        }!!
+            extractor.extractFunction(greeterGreet, NES("kettle/core/Greeter"))!!
+        }
         val englishDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(englishGreet, "kettle/core/EnglishGreeter")
-        }!!
+            extractor.extractFunction(englishGreet, NES("kettle/core/EnglishGreeter"))!!
+        }
 
         assertTrue(greeterDecl.isAbstract)
         assertFalse(englishDecl.isAbstract)
@@ -95,8 +95,8 @@ class MetadataMemberExtractionTest {
         val accept = sink.functions.single { it.name == "accept" }
 
         val decl = context(KSourceLocation.UNKNOWN, classScope) {
-            extractor.extractFunction(accept, "kettle/core/Sink")
-        }!!
+            extractor.extractFunction(accept, NES("kettle/core/Sink"))!!
+        }
 
         assertEquals(1, decl.valueParameters.size)
         assertEquals(NES("value"), decl.valueParameters.single().name)
@@ -109,8 +109,8 @@ class MetadataMemberExtractionTest {
         val x = point.properties.single { it.name == "x" }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(x, "kettle/core/Point")
-        }!!
+            extractor.extractProperty(x, NES("kettle/core/Point"))!!
+        }
 
         assertEquals(NES("x"), decl.name)
         assertEquals(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int")), decl.type)
@@ -122,8 +122,8 @@ class MetadataMemberExtractionTest {
         val registry = index.kmClassOf(NES("kettle/core/Registry"))!!
         val size = registry.properties.single { it.name == "size" }
         val sizeDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(size, "kettle/core/Registry")
-        }!!
+            extractor.extractProperty(size, NES("kettle/core/Registry"))!!
+        }
         assertFalse(sizeDecl.isMutable)
     }
 
@@ -144,8 +144,8 @@ class MetadataMemberExtractionTest {
         }
 
         context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            assertNull(localExtractor.extractProperty(extensionProperty, "owner"))
-            assertNull(localExtractor.extractProperty(contextualProperty, "owner"))
+            assertNull(localExtractor.extractProperty(extensionProperty, NES("owner")))
+            assertNull(localExtractor.extractProperty(contextualProperty, NES("owner")))
         }
         assertEquals(2, localDiagnostics.all.size)
     }
@@ -153,13 +153,13 @@ class MetadataMemberExtractionTest {
     @Test
     fun `location is the caller-supplied SourceFile-backed value, line 0`() {
         val node = MetadataReader.classNodeOf(coreEntry("kettle/core/Point.class"))
-        val fileName = AsmClassFacts.sourceFileOf(node)
+        val fileName = node.sourceFile
         val location = KSourceLocation(NES(fileName), 0)
         val point = index.kmClassOf(NES("kettle/core/Point"))!!
         val sum = point.functions.single { it.name == "sum" }
 
         val decl = context(location, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(sum, "kettle/core/Point")
+            extractor.extractFunction(sum, NES("kettle/core/Point"))
         }!!
 
         assertEquals(NES("Shapes.kt"), decl.location.fileName)
@@ -210,7 +210,7 @@ class MetadataMemberExtractionTest {
         )
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractFunction(get, "kettle/reach/CachingRepo")
+            h.extractor.extractFunction(get, NES("kettle/reach/CachingRepo"))
         }
 
         assertEquals(NES("get"), decl?.name)
@@ -237,7 +237,7 @@ class MetadataMemberExtractionTest {
         )
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractFunction(of, "kettle/reach/IntRepo")
+            h.extractor.extractFunction(of, NES("kettle/reach/IntRepo"))
         }
 
         assertTrue(
@@ -259,7 +259,7 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractProperty(uses, "kettle/deleg/LoudGreeter")
+            h.extractor.extractProperty(uses, NES("kettle/deleg/LoudGreeter"))
         }
 
         assertEquals(NES("uses"), decl?.name)
@@ -286,7 +286,7 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractProperty(v, "kettle/deleg/IntBox")
+            h.extractor.extractProperty(v, NES("kettle/deleg/IntBox"))
         }
 
         assertEquals(NES("v"), decl?.name)
@@ -307,7 +307,7 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractFunction(f, "kettle/deleg/Whatever")
+            h.extractor.extractFunction(f, NES("kettle/deleg/Whatever"))
         }
 
         assertEquals(NES("f"), decl?.name)
@@ -329,7 +329,7 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractProperty(w, "kettle/deleg/Whatever")
+            h.extractor.extractProperty(w, NES("kettle/deleg/Whatever"))
         }
 
         assertFalse(
@@ -348,15 +348,11 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractFunction(g, "kettle/deleg/Whatever")
+            h.extractor.extractFunction(g, NES("kettle/deleg/Whatever"))
         }
 
         assertNull(decl)
         assertEquals(1, h.diagnostics.all.size)
-        assertTrue(
-            "FAKE_OVERRIDE" in h.diagnostics.all
-                .single()
-                .reason,
-        )
+        assertTrue("FAKE_OVERRIDE" in h.diagnostics.all.single().reason)
     }
 }

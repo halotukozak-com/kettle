@@ -38,12 +38,7 @@ class DataEnumSealedExtractionTest {
         val money = classNamed(extract(), "Money")
 
         assertTrue(money.functions.isEmpty(), "expected Money.functions empty, got ${money.functions.map { it.name }}")
-        assertEquals(
-            listOf(NES("amount"), NES("currency")),
-            money.primaryConstructorParams.map {
-                it.name
-            },
-        )
+        assertEquals([NES("amount"), NES("currency")], money.primaryConstructorParams.map { it.name },)
         assertEquals(setOf("amount", "currency"), money.properties.map { it.name.toString() }.toSet())
     }
 
@@ -51,7 +46,7 @@ class DataEnumSealedExtractionTest {
     fun `Ratio's user-overridden toString SURVIVES -- FILTER DECISION is kind-based (21-01-SUMMARY), DECLARATION is never filtered`() {
         val ratio = classNamed(extract(), "Ratio")
 
-        assertEquals(listOf(NES("toString")), ratio.functions.map { it.name })
+        assertEquals([NES("toString")], ratio.functions.map { it.name })
         assertEquals(setOf("numerator", "denominator"), ratio.properties.map { it.name.toString() }.toSet())
     }
 
@@ -61,7 +56,7 @@ class DataEnumSealedExtractionTest {
         val palette = classNamed(result, "Palette")
         val suit = classNamed(result, "Suit")
 
-        assertEquals(listOf(NES("label")), palette.functions.map { it.name })
+        assertEquals([NES("label")], palette.functions.map { it.name })
         assertTrue(suit.functions.isEmpty())
     }
 
@@ -100,18 +95,10 @@ class DataEnumSealedExtractionTest {
         val nonDataOwner = OwnerFacts(isData = false, kind = KDeclKind.CLASS)
 
         val copyDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(
-                copy,
-                "kettle/dataenum/NotAData",
-                owner = nonDataOwner,
-            )
+            extractor.extractFunction(copy, NES("kettle/dataenum/NotAData"), owner = nonDataOwner)
         }
         val valuesDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(
-                values,
-                "kettle/dataenum/NotAData",
-                owner = nonDataOwner,
-            )
+            extractor.extractFunction(values, NES("kettle/dataenum/NotAData"), owner = nonDataOwner)
         }
 
         assertNotNull(copyDecl, "a non-data owner's own 'copy' member must survive the filter")
@@ -132,7 +119,7 @@ class DataEnumSealedExtractionTest {
         val palette = classNamed(extract(), "Palette")
 
         assertEquals(
-            listOf(NES("RED") to false, NES("GREEN") to true, NES("BLUE") to false),
+            [NES("RED") to false, NES("GREEN") to true, NES("BLUE") to false],
             palette.enumEntries.map { it.name to it.hasBodyOverride },
         )
     }
@@ -142,11 +129,7 @@ class DataEnumSealedExtractionTest {
         val suit = classNamed(extract(), "Suit")
 
         assertEquals(
-            listOf(
-                NES("HEARTS") to false,
-                NES("SPADES") to false,
-                NES("CLUBS") to false,
-            ),
+            [NES("HEARTS") to false, NES("SPADES") to false, NES("CLUBS") to false],
             suit.enumEntries.map { it.name to it.hasBodyOverride },
         )
     }

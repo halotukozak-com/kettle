@@ -56,7 +56,7 @@ object MetadataReader {
 }
 
 /** This class's `@kotlin.Metadata` annotation node, or `null` if it carries none. */
-fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
+fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstOrNull {
     it.desc == METADATA_DESC
 }
 

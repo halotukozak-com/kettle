@@ -24,14 +24,11 @@ class JvmAbiFactThreadingTest {
     fun `Signal Companion READY is JvmField-hoisted -- no getter, a real field named READY`() {
         val ready = signalCompanion.properties.single { it.name == "READY" }
 
-        assertNull(ready.getterName(), "library fact: no compiled getter for an @JvmField property")
-        assertEquals(NES("READY"), ready.fieldName(), "library fact: the real backing-field name")
+        assertNull(ready.getterName, "library fact: no compiled getter for an @JvmField property")
+        assertEquals(NES("READY"), ready.fieldName, "library fact: the real backing-field name")
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(
-                ready,
-                $$"kettle/companion/Signal$Companion",
-            )!!
+            extractor.extractProperty(ready, NES($$"kettle/companion/Signal$Companion"))!!
         }
         assertNull(decl.jvmGetterName)
         assertEquals(NES("READY"), decl.jvmFieldName)
@@ -41,14 +38,11 @@ class JvmAbiFactThreadingTest {
     fun `Signal Companion DONE is JvmField-hoisted -- no getter, a real field named DONE`() {
         val done = signalCompanion.properties.single { it.name == "DONE" }
 
-        assertNull(done.getterName())
-        assertEquals(NES("DONE"), done.fieldName())
+        assertNull(done.getterName)
+        assertEquals(NES("DONE"), done.fieldName)
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(
-                done,
-                $$"kettle/companion/Signal$Companion",
-            )!!
+            extractor.extractProperty(done, NES($$"kettle/companion/Signal$Companion"))!!
         }
         assertNull(decl.jvmGetterName)
         assertEquals(NES("DONE"), decl.jvmFieldName)
@@ -58,14 +52,11 @@ class JvmAbiFactThreadingTest {
     fun `NEGATIVE CONTROL -- Signal Companion PLAIN is an ordinary property, carrying BOTH a getter and a field`() {
         val plain = signalCompanion.properties.single { it.name == "PLAIN" }
 
-        assertEquals(NES("getPLAIN"), plain.getterName())
-        assertEquals(NES("PLAIN"), plain.fieldName())
+        assertEquals(NES("getPLAIN"), plain.getterName)
+        assertEquals(NES("PLAIN"), plain.fieldName)
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(
-                plain,
-                $$"kettle/companion/Signal$Companion",
-            )!!
+            extractor.extractProperty(plain, NES($$"kettle/companion/Signal$Companion"))!!
         }
         assertEquals(NES("getPLAIN"), decl.jvmGetterName)
         assertEquals(NES("PLAIN"), decl.jvmFieldName)
@@ -77,15 +68,12 @@ class JvmAbiFactThreadingTest {
 
         assertEquals(
             NES("create"),
-            invoke.jvmName(),
+            invoke.jvmName,
             "library fact: the real @JvmName-compiled method name",
         )
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(
-                invoke,
-                $$"kettle/companion/Envelope$Companion",
-            )!!
+            extractor.extractFunction(invoke, NES($$"kettle/companion/Envelope$Companion"))!!
         }
         assertEquals(NES("invoke"), decl.name, "the Kotlin source name is unchanged")
         assertEquals(NES("create"), decl.jvmMethodName)
@@ -95,13 +83,10 @@ class JvmAbiFactThreadingTest {
     fun `NEGATIVE CONTROL -- Envelope Companion plainFactory has no real-name divergence, jvmMethodName stays null`() {
         val plainFactory = envelopeCompanion.functions.single { it.name == "plainFactory" }
 
-        assertEquals(NES("plainFactory"), plainFactory.jvmName())
+        assertEquals(NES("plainFactory"), plainFactory.jvmName)
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(
-                plainFactory,
-                $$"kettle/companion/Envelope$Companion",
-            )!!
+            extractor.extractFunction(plainFactory, NES($$"kettle/companion/Envelope$Companion"))!!
         }
         assertEquals(NES("plainFactory"), decl.name)
         assertNull(decl.jvmMethodName)

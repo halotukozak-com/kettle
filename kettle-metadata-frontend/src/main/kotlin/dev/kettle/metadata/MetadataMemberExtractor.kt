@@ -73,7 +73,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
     context(location: KSourceLocation, scope: TypeParameterScope)
     fun extractFunction(
         fn: KmFunction,
-        ownerInternalName: String,
+        ownerInternalName: NonEmptyString,
         owner: OwnerFacts = OwnerFacts.NONE,
     ): KFunctionDecl? = when (fn.kind) {
         MemberKind.FAKE_OVERRIDE -> {
@@ -97,7 +97,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                 // needed, so `skippedParameterKinds` stays empty (trivial, as today).
                 val takenNames = fn.valueParameters.map { it.name } + fn.contextParameters.map { it.name }
                 val returnType = fn.returnType.toKotlin().let { rt ->
-                    if (fn.kind == MemberKind.DELEGATION && returnsOwnBox(fn.returnType, fn.erasedDescriptor())) {
+                    if (fn.kind == MemberKind.DELEGATION && returnsOwnBox(fn.returnType, fn.erasedDescriptor)) {
                         rt.copy(overridesPrimitiveGenericSupertypeMember = true)
                     } else {
                         rt
@@ -124,10 +124,10 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                     visibility = fn.visibility.toKotlin(),
                     skippedParameterKinds = [],
                     location = location,
-                    jvmOwnerInternalName = ownerInternalName.toNonEmpty(),
+                    jvmOwnerInternalName = ownerInternalName,
                     isOperator = fn.isOperator,
                     isSuspend = fn.isSuspend,
-                    jvmMethodName = fn.jvmName()?.takeIf { it.toString() != fn.name },
+                    jvmMethodName = fn.jvmName?.takeIf { it.toString() != fn.name },
                 )
             }
         }
@@ -144,7 +144,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
     context(location: KSourceLocation, scope: TypeParameterScope)
     fun extractProperty(
         property: KmProperty,
-        ownerInternalName: String,
+        ownerInternalName: NonEmptyString,
         owner: OwnerFacts = OwnerFacts.NONE,
     ): KPropertyDecl? = when {
         property.receiverParameterType != null -> {
@@ -187,9 +187,9 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                 isAbstract = property.modality == Modality.ABSTRACT,
                 visibility = property.visibility.toKotlin(),
                 location = location,
-                jvmOwnerInternalName = ownerInternalName.toNonEmpty(),
-                jvmGetterName = property.getterName(),
-                jvmFieldName = property.fieldName(),
+                jvmOwnerInternalName = ownerInternalName,
+                jvmGetterName = property.getterName,
+                jvmFieldName = property.fieldName,
                 isOverride = property.kind == MemberKind.DELEGATION,
             )
         }
@@ -210,10 +210,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
      *  supertypes (`List`, `Function1`) where no interface signature can be read. */
     private fun returnsOwnBox(type: KmType, descriptor: NonEmptyString?): Boolean = holds {
         assume(descriptor != null && !type.isNullable)
-        val classifier = (type.classifier
-            as? KmClassifier.Class)
-            ?.name
-            .nn()
+        val classifier = (type.classifier as? KmClassifier.Class)?.name.nn()
         val box = PRIMITIVE_BOX_DESCRIPTORS[classifier].nn()
         descriptor.substringAfterLast(')') == box
     }

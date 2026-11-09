@@ -20,10 +20,6 @@ object AsmClassFacts {
         val isStatic: Boolean,
     )
 
-    /** The `.kt` source file this class was compiled from, or `""` if it carries no `SourceFile` attribute
-     * at all. Never throws. */
-    fun sourceFileOf(node: ClassNode): String = node.sourceFile ?: ""
-
     /** The `InnerClasses` entry whose `.name` is this class's own internal name — `null` for a top-level
      * class (no matching entry) or a local/anonymous class (a matching entry with a `null` `.outerName`,
      * which this front-end does not model as nesting). */

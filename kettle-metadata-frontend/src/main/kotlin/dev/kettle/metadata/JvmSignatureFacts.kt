@@ -15,14 +15,20 @@ import kotlin.metadata.jvm.signature
  * `KmProperty.getterSignature`/`setterSignature`/`fieldSignature` -- do not ASM-scan for these; zero ASM
  * involvement in this file.
  */
-fun KmFunction.jvmName(): NonEmptyString? = signature?.name?.toNonEmpty()
+val KmFunction.jvmName: NonEmptyString?
+    get() = signature?.name?.toNonEmpty()
 
-fun KmFunction.erasedDescriptor(): NonEmptyString? = signature?.descriptor?.toNonEmpty()
+val KmFunction.erasedDescriptor: NonEmptyString?
+    get() = signature?.descriptor?.toNonEmpty()
 
-fun KmProperty.getterName(): NonEmptyString? = getterSignature?.name?.toNonEmpty()
+val KmProperty.getterName: NonEmptyString?
+    get() = getterSignature?.name?.toNonEmpty()
 
-fun KmProperty.setterName(): NonEmptyString? = setterSignature?.name?.toNonEmpty()
+val KmProperty.setterName: NonEmptyString?
+    get() = setterSignature?.name?.toNonEmpty()
 
-fun KmProperty.fieldName(): NonEmptyString? = fieldSignature?.name?.toNonEmpty()
+val KmProperty.fieldName: NonEmptyString?
+    get() = fieldSignature?.name?.toNonEmpty()
 
-fun KmProperty.fieldDescriptor(): NonEmptyString? = fieldSignature?.descriptor?.toNonEmpty()
+val KmProperty.fieldDescriptor: NonEmptyString?
+    get() = fieldSignature?.descriptor?.toNonEmpty()

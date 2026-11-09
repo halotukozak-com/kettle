@@ -1,6 +1,8 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
+import dev.kettle.util.toNonEmpty
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClass
 import kotlin.metadata.KmClassifier
@@ -24,33 +26,31 @@ import kotlin.metadata.visibility
  * unknown rather than "no", see [overrides].
  */
 internal class InheritedPropertyNames private constructor(
-    private val kotlinPropertyNames: Set<String>,
-    private val jvmNoArgMethodNames: Set<String>,
+    private val kotlinPropertyNames: Set<NonEmptyString>,
+    private val jvmNoArgMethodNames: Set<NonEmptyString>,
     private val incomplete: Boolean,
 ) {
     /** `true`/`false` when the supertypes decide it, `null` when some supertype was unreadable and no
      *  readable one matched. */
-    fun overrides(name: String, jvmGetterName: String?): Boolean? {
-        val jvmCandidates = listOfNotNull(name, jvmGetterName, BUILTIN_PROPERTY_JVM_RENAMES[name])
-        return when {
-            name in kotlinPropertyNames || jvmCandidates.any { it in jvmNoArgMethodNames } -> true
-            incomplete -> null
-            else -> false
-        }
+    fun overrides(name: NonEmptyString, jvmGetterName: NonEmptyString?): Boolean? = when {
+        name in kotlinPropertyNames || [name, jvmGetterName, BUILTIN_PROPERTY_JVM_RENAMES[name]].any { it in jvmNoArgMethodNames } -> true
+        incomplete -> null
+        else -> false
     }
+
 
     companion {
         private const val KOTLIN_ANY: ClassName = "kotlin/Any"
-        private const val JAVA_OBJECT = "java/lang/Object"
+        private val JAVA_OBJECT = NES("java/lang/Object")
 
-        private val BUILTIN_PROPERTY_JVM_RENAMES: Map<String, String> = mapOf(
-            "keys" to "keySet",
-            "entries" to "entrySet",
+        private val BUILTIN_PROPERTY_JVM_RENAMES: Map<NonEmptyString, NonEmptyString> = mapOf(
+            NES("keys") to NES("keySet"),
+            NES("entries") to NES("entrySet"),
         )
 
         /** Kotlin built-ins with no physical `.class`, keyed by their metadata spelling (both the short and
          *  the `kotlin/collections/` form appear in real metadata), to the JVM class kotlinc maps them to. */
-        private val BUILTIN_JVM_CLASSES: Map<ClassName, String> = buildMap {
+        private val BUILTIN_JVM_CLASSES: Map<ClassName, NonEmptyString> = buildMap {
             put("kotlin/CharSequence", "java/lang/CharSequence")
             put("kotlin/Comparable", "java/lang/Comparable")
             put("kotlin/Number", "java/lang/Number")
@@ -75,32 +75,32 @@ internal class InheritedPropertyNames private constructor(
                 "ListIterator" to "java/util/ListIterator",
                 "MutableListIterator" to "java/util/ListIterator",
             )
-            for ((simple, jvm) in collections) {
+            for ([simple, jvm] in collections) {
                 put("kotlin/collections/$simple", jvm)
                 put("kotlin/$simple", jvm)
             }
             put("kotlin/collections/Map.Entry", $$"java/util/Map$Entry")
             put("kotlin/collections/MutableMap.MutableEntry", $$"java/util/Map$Entry")
-        }
+        }.mapValues { it.value.toNonEmpty() }
 
         private val INVISIBLE: Set<Visibility> = [Visibility.PRIVATE, Visibility.PRIVATE_TO_THIS, Visibility.LOCAL]
 
         @OptIn(ExperimentalContextParameters::class)
         fun of(kmClass: KmClass, index: ClasspathIndex): InheritedPropertyNames {
-            val kotlinPropertyNames = mutableSetOf<String>()
-            val jvmNoArgMethodNames = mutableSetOf<String>()
+            val kotlinPropertyNames = mutableSetOf<NonEmptyString>()
+            val jvmNoArgMethodNames = mutableSetOf<NonEmptyString>()
             var incomplete = false
-            val visited = mutableSetOf<String>()
+            val visited = mutableSetOf<NonEmptyString>()
             // java.util, not kotlin.collections: this also runs with a Kettle-derived kotlin-stdlib ahead
             // of the plain one on the classpath, whose ArrayDeque fails to link.
-            val pending = java.util.ArrayDeque<String>()
+            val pending = java.util.ArrayDeque<NonEmptyString>()
 
             fun enqueueKotlinSupertypes(of: KmClass) {
                 for (supertype in of.supertypes) {
                     when (val name = (supertype.classifier as? KmClassifier.Class)?.name) {
                         null -> incomplete = true
                         KOTLIN_ANY -> Unit
-                        else -> pending += BUILTIN_JVM_CLASSES[name] ?: name.toAsmInternalName().toString()
+                        else -> pending += BUILTIN_JVM_CLASSES[name] ?: name.toAsmInternalName()
                     }
                 }
             }
@@ -110,7 +110,7 @@ internal class InheritedPropertyNames private constructor(
                 val internalName = pending.removeFirst()
                 // Kotlin sees java.lang.Object as kotlin.Any, which declares no properties.
                 if (internalName != JAVA_OBJECT && visited.add(internalName)) {
-                    when (val resolved = index.resolve(NES(internalName))) {
+                    when (val resolved = index.resolve(internalName)) {
                         null -> {
                             incomplete = true
                         }
@@ -118,23 +118,21 @@ internal class InheritedPropertyNames private constructor(
                         is ResolvedClassifier.KotlinAuthored -> {
                             resolved.kmClass.properties
                                 .asSequence()
-                                .filter {
-                                    it.visibility !in INVISIBLE && it.receiverParameterType == null &&
-                                        it.contextParameters.isEmpty()
-                                }.mapTo(kotlinPropertyNames) { it.name }
+                                .filter { it.visibility !in INVISIBLE && it.receiverParameterType == null && it.contextParameters.isEmpty() }
+                                .mapTo(kotlinPropertyNames) { it.name.toNonEmpty() }
+
                             enqueueKotlinSupertypes(resolved.kmClass)
                         }
 
                         is ResolvedClassifier.JavaOrMetadataless -> {
                             val node = resolved.classFile.node
                             node.methods
-                                .orEmpty()
-                                .asSequence()
-                                .filter {
-                                    it.desc.startsWith("()") &&
-                                        it.isInstanceVisible
-                                }.mapTo(jvmNoArgMethodNames) { it.name }
-                            listOfNotNull(node.superName).plus(node.interfaces.orEmpty()).forEach { pending += it }
+                                ?.asSequence()
+                                ?.filter { it.desc.startsWith("()") && it.isInstanceVisible }
+                                ?.mapTo(jvmNoArgMethodNames) { it.name.toNonEmpty() }
+
+                            node.superName?.let { pending += NES(it) }
+                            node.interfaces?.forEach { pending += NES(it) }
                         }
                     }
                 }
