@@ -12,6 +12,7 @@ pluginManagement {
 
     plugins {
         id("org.jetbrains.kotlin.jvm") version kotlinVersion
+        id("org.jetbrains.kotlin.plugin.power-assert") version kotlinVersion
     }
 
     repositories {

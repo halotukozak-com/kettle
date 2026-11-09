@@ -1,7 +1,15 @@
 plugins {
     id("org.jetbrains.kotlin.jvm")
+    id("org.jetbrains.kotlin.plugin.power-assert")
     `java-library`
     `java-test-fixtures`
+}
+
+// Rewrites plain assert()/require()/check() calls in test code to report the actual sub-expression
+// values on failure, so call sites stop hand-writing "expected X but got Y" messages.
+powerAssert {
+    functions = setOf("kotlin.assert", "kotlin.require", "kotlin.check")
+    includedSourceSets = setOf("test", "testFixtures")
 }
 
 kotlin {
