@@ -98,3 +98,35 @@ of this probe's own smoke call sites (`Buffer.<init>`, `Buffer.writeByte`, `Buff
 (`the real jar derives and none of the I-O-primitive smoke call sites is skipped or refused`) asserts this
 explicitly and PASSED. Not a defect in this probe's own scope — `Source`/`Sink`/`FileSystem` are never
 targeted as sealed constructs by this plan, only as plain interface types `Buffer` implements.
+
+## Smoke results
+
+Measured on a `--rerun` of all 4 test methods (isolated detached worktree, Scala 3.9.0 single leg). JUnit XML
+`TEST-dev.kettle.testkit.consumer.KotlinxIoCoreRealLibraryConsumerProofTest.xml`: `tests="4"`, `failures="0"`,
+`errors="0"`, timestamp `2026-11-09T10:47:20.167Z`. Every probe compiled under `-Werror` with empty compiler
+output. Printed values: `KOTLINX-IO-E2E-1: 65|true`, `KOTLINX-IO-E2E-2: 10|2`, `KOTLINX-IO-E2E-3: hi`.
+
+| Probe | Expected | Actual | Result (PASS / PINNED-GAP) |
+|---|---|---|---|
+| A.1 `ByteProbe`: `buf.readByte()` after `buf.writeByte(65)` | `65` | `65` | PASS |
+| A.2 `ByteProbe`: `buf.exhausted()` after consuming that byte | `true` | `true` | PASS |
+| B.1 `IndexProbe`: `buf2(0)` (real `operator fun get`, Scala apply-sugar over the `apply` alias) | `10` | `10` | PASS |
+| B.2 `IndexProbe`: `buf2.size` after the peek (not consumed) | `2` | `2` | PASS |
+| C.1 `Utf8Probe`: `buf3.readString()` after `buf3.writeString("hi", 0, 2)` (imported extension methods) | `hi` | `hi` | PASS |
+
+The measured spellings were apply-sugar `buf2(0)` for the indexed-access operator, plus Scala 3 dot-syntax
+over the imported `kotlinx.io.writeString`/`kotlinx.io.readString` extension methods. `writeString` is
+called with all explicit arguments, so it does not rely on the `writeString$default` bridge.
+
+Assertion count: there are 5 assertions, which is above the floor's base of 4. The fifth assertion (B.2,
+the peek-does-not-consume size check) is not backed by any confirmed scaling-rule category. kotlinx-io's
+headline API exposes none of the locked 9 categories at these call sites. The indexed-access operator it
+exercises is a real construct but falls outside that set.
+
+## Evidence row
+
+| Library | Verdict | Assertions planned/passed | Categories exercised | Library-wide skip count | Call-site skips | Taxonomy category per failure | Underived siblings |
+|---|---|---|---|---|---|---|---|
+| `kotlinx-io-core-jvm:0.9.2` | FULL PASS | 5/5 | none of the locked 9-item set; additionally exercised: real indexed-access `operator fun get` (`Buffer`), top-level extension-function facade (`Utf8Kt`) | 0 (`skipped`); 3 `mapperUnsupported` (SEALED-01 on `Sink`/`Source`/`FileSystem`, not at any call site) | 0 | n/a | `kotlinx-io-bytestring-jvm-0.9.2.jar` (plus denylisted `kotlin-stdlib-2.5.0-Beta2.jar` and plain, non-metadata `annotations-13.0.jar`) |
+
+KOTLINX-IO-VERDICT: FULL PASS
