@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertInstanceOf
 import org.objectweb.asm.Label
 import org.objectweb.asm.util.CheckClassAdapter
 import java.io.PrintWriter
@@ -120,7 +121,7 @@ class SuspendRuntimeBackingTest {
         )
 
         val specs = RuntimeBackingSpec.allFor(unit)
-        val spec = assertInstanceOf(RuntimeBackingSpec.ModuleFacade::class.java, specs.single())
+        val spec = assertInstanceOf<RuntimeBackingSpec.ModuleFacade>(specs.single())
 
         // Assertion 1: VarargOverloadDisambiguation.descriptorsOf, routed through the (originally
         // unmodified) methodForwarders block, already computed the real suspend descriptor for BOTH the
@@ -335,7 +336,7 @@ class SuspendRuntimeBackingTest {
         val rendered = RuntimeBackingSpec.render(spec)
         assertTrue(rendered.contains("kind suspend_forward"), "rendered was: $rendered")
         val parsed = RuntimeBackingSpec.parse(rendered)
-        assertInstanceOf(RuntimeBackingSpec.SuspendForward::class.java, parsed)
+        assertInstanceOf<RuntimeBackingSpec.SuspendForward>(parsed)
     }
 
     @Test

@@ -653,8 +653,8 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, fields = ["v"])
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue(result.reason.contains("value-class member bridge"), "reason was: ${result.reason}")
-        assertTrue(result.reason.contains("found 0"), "reason was: ${result.reason}")
+        assertTrue("value-class member bridge" in result.reason, "reason was: ${result.reason}")
+        assertTrue("found 0" in result.reason, "reason was: ${result.reason}")
     }
 
     @Test
@@ -669,7 +669,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue(result.reason.contains("found 2"), "reason was: ${result.reason}")
+        assertTrue("found 2" in result.reason, "reason was: ${result.reason}")
     }
 
     @Test
@@ -684,8 +684,8 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("compareTo", "(D)I")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue(result.reason.contains("non-static"), "reason was: ${result.reason}")
-        assertTrue(result.reason.contains("found 2"), "reason was: ${result.reason}")
+        assertTrue("non-static" in result.reason, "reason was: ${result.reason}")
+        assertTrue("found 2" in result.reason, "reason was: ${result.reason}")
     }
 
     @Test
@@ -697,7 +697,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue(result.reason.contains("found 0"), "reason was: ${result.reason}")
+        assertTrue("found 0" in result.reason, "reason was: ${result.reason}")
     }
 
     @Test
@@ -705,7 +705,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, fields = ["w"], methods = [StubMethod("plus-A", "(DD)D", isStatic = true)])
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue(result.reason.contains("no instance field 'v'"), "reason was: ${result.reason}")
+        assertTrue("no instance field 'v'" in result.reason, "reason was: ${result.reason}")
     }
 
     @Test
@@ -818,7 +818,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        assertTrue(report.backed.contains(classFile), "expected $classFile in ${report.backed}")
+        assertTrue(classFile in report.backed, "expected $classFile in ${report.backed}")
         assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
         assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
 

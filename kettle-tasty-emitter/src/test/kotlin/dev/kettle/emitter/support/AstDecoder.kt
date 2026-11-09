@@ -1,6 +1,9 @@
 package dev.kettle.emitter.support
 
 import dev.kettle.emitter.support.AstDecoder.PARAM_PAIR_TAGS
+import dev.kettle.util.DeepRecursiveFunction2
+import dev.kettle.util.callRecursive
+import dev.kettle.util.invoke
 import dotty.tools.tasty.TastyFormat
 import dotty.tools.tasty.TastyReader
 
@@ -116,14 +119,16 @@ object AstDecoder {
     }
 
     /** Flat pre-order list of tag values — the cheapest structural assertion. */
-    fun tags(asts: ByteArray): List<Int> = mutableListOf<Int>().also { collect(decode(asts), it) }
+    fun tags(asts: ByteArray): List<Int> = collect(decode(asts), [])
 
-    private fun collect(nodes: List<AstNode>, into: MutableList<Int>) {
-        nodes.forEach {
-            into += it.tag
-            collect(it.children, into)
+    private val collect: DeepRecursiveFunction2<List<AstNode>, MutableList<Int>, MutableList<Int>> =
+        DeepRecursiveFunction { [nodes, into] ->
+            for ((val tag, val children) in nodes) {
+                into += tag
+                val _ = callRecursive(children, into)
+            }
+            into
         }
-    }
 
     /** Indented rendering, one line per node — paste into a summary or a failure message. */
     fun render(asts: ByteArray, names: List<String> = []): String =

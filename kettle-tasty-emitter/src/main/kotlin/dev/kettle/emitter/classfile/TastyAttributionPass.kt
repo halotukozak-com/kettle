@@ -65,6 +65,7 @@ object TastyAttributionPass {
     }
 
     /** Walks [rootDir] and ensures every `.tasty` has an attributed sibling `.class`. */
+    @IgnorableReturnValue
     fun run(rootDir: Path): Report {
         if (!Files.isDirectory(rootDir)) return Report()
         val backing = RuntimeBackingPass.run(rootDir)
@@ -129,5 +130,5 @@ object TastyAttributionPass {
      * rather than as silently wrong TASTY.
      */
     private fun hasTastyAttribute(classBytes: ByteArray): Boolean =
-        String(classBytes, Charsets.ISO_8859_1).contains(TASTY_ATTRIBUTE_NAME)
+        TASTY_ATTRIBUTE_NAME in classBytes.toString(Charsets.ISO_8859_1)
 }

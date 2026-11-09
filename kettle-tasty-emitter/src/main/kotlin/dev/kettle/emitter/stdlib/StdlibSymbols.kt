@@ -2,6 +2,8 @@ package dev.kettle.emitter.stdlib
 
 import dev.kettle.emitter.model.QualifiedRef
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.substringAfterLast
+import dev.kettle.util.substringBeforeLast
 import dev.kettle.util.toNonEmpty
 import tastyquery.Contexts
 import tastyquery.Symbols
@@ -31,11 +33,11 @@ class StdlibSymbols private constructor(private val context: Contexts.Context, p
         require(owner is Symbols.PackageSymbol) {
             "only package-owned stdlib references are supported; '${ref.dottedName}' is owned by $owner"
         }
-        val dotted = symbol.displayFullName()
+        val dotted = symbol.displayFullName().toNonEmpty()
         return ResolvedStdlibRef(
-            dottedName = dotted.toNonEmpty(),
-            packageName = dotted.substringBeforeLast('.').toNonEmpty(),
-            simpleName = dotted.substringAfterLast('.').toNonEmpty(),
+            dottedName = dotted,
+            packageName = dotted.substringBeforeLast('.'),
+            simpleName = dotted.substringAfterLast('.'),
             typeParamCount = symbol.typeParams().size(),
             isTrait = symbol.isTrait(),
             requestedName = ref.dottedName,

@@ -382,9 +382,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("f", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue(result.reason.contains("f-aaa"), "reason was: ${result.reason}")
-        assertTrue(result.reason.contains("f-bbb"), "reason was: ${result.reason}")
-        assertTrue(result.reason.contains("found 2"), "reason was: ${result.reason}")
+        assertTrue("f-aaa" in result.reason, "reason was: ${result.reason}")
+        assertTrue("f-bbb" in result.reason, "reason was: ${result.reason}")
+        assertTrue("found 2" in result.reason, "reason was: ${result.reason}")
     }
 
     @Test
@@ -392,7 +392,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT)
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("f", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue(result.reason.contains("found 0"), "reason was: ${result.reason}")
+        assertTrue("found 0" in result.reason, "reason was: ${result.reason}")
     }
 
     @Test
@@ -654,8 +654,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, methods = [StubMethod("<init>", "(D)V", access = AccessFlag.PRIVATE)])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue(result.reason.contains("<init>(D)V"), "reason was: ${result.reason}")
-        assertTrue(result.reason.contains("DefaultConstructorMarker"), "reason was: ${result.reason}")
+        assertTrue("<init>(D)V" in result.reason, "reason was: ${result.reason}")
+        assertTrue("DefaultConstructorMarker" in result.reason, "reason was: ${result.reason}")
         val ctorAccess = accessFlagsOf(root, "<init>", "(D)V")!!
         assertTrue(ctorAccess.isPrivate, "the ctor's own flags must stay unchanged")
     }
@@ -666,7 +666,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
         check(result is BackingResult.Skipped) { "expected Skipped (nothing to back at all), got $result" }
         assertTrue(
-            result.reason.contains("has no representable value-class erasure forwarders"),
+            "has no representable value-class erasure forwarders" in result.reason,
             "the already-public ctor must not contribute its own skip reason: ${result.reason}",
         )
     }

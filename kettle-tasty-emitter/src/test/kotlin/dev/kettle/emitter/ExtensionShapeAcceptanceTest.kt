@@ -101,7 +101,7 @@ class ExtensionShapeAcceptanceTest {
             }
         """.trimIndent()
         assertFalse(
-            consumer.contains("BoxExt.double"),
+            "BoxExt.double" in consumer,
             "the consumer must call double() via dot-syntax on the receiver, not a qualified static call " +
                 "that would pass even without the EXTENSION tag",
         )
@@ -133,7 +133,7 @@ class ExtensionShapeAcceptanceTest {
                 "but it compiled:\n" + ok.output,
         )
         assertTrue(
-            ok.output.contains("doubled"),
+            "doubled" in ok.output,
             "expected the diagnostic to mention the missing member 'doubled':\n" + ok.output,
         )
     }
@@ -178,7 +178,7 @@ class ExtensionShapeAcceptanceTest {
                 "scalac rejected importing two same-named extension methods on different receiver types:\n" + ok.output,
             )
             assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
-            assertFalse(ok.output.contains("Ambiguous"), "expected no ambiguity, got:\n" + ok.output)
+            assertFalse("Ambiguous" in ok.output, "expected no ambiguity, got:\n" + ok.output)
         } else {
             assertFalse(
                 ok.success,
@@ -187,7 +187,7 @@ class ExtensionShapeAcceptanceTest {
                     ok.output,
             )
             assertTrue(
-                ok.output.contains("Reference to describe is ambiguous"),
+                "Reference to describe is ambiguous" in ok.output,
                 "expected dotc's pre-SIP-54 plain import-ambiguity diagnostic, got:\n" + ok.output,
             )
         }

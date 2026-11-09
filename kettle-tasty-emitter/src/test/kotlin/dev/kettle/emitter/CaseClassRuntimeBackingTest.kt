@@ -12,9 +12,9 @@ import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import java.lang.reflect.InvocationHandler
@@ -192,8 +192,8 @@ class CaseClassRuntimeBackingTest {
         val facts = ClassFileFacts.read(bytes)
 
         assertEquals("kettle/sample/Point$", facts.internalName)
-        assertTrue(facts.interfaces.contains($$"scala/deriving/Mirror$Product"))
-        assertTrue(facts.interfaces.contains("java/io/Serializable"))
+        assertTrue($$"scala/deriving/Mirror$Product" in facts.interfaces)
+        assertTrue("java/io/Serializable" in facts.interfaces)
         assertTrue(facts.hasField("MODULE$", "Lkettle/sample/Point$;"))
         assertTrue(facts.hasMethod("apply", "(II)Lkettle/sample/Point;"))
         assertTrue(facts.hasMethod("unapply", "(Lkettle/sample/Point;)Lkettle/sample/Point;"))
@@ -346,8 +346,8 @@ class CaseClassRuntimeBackingTest {
     fun `apply augments the root class with the full case-class protocol`() {
         (val pointClass) = backedFixture()
         val interfaceNames = pointClass.interfaces.map { it.name }
-        assertTrue(interfaceNames.contains("scala.Product"))
-        assertTrue(interfaceNames.contains("java.io.Serializable"))
+        assertTrue("scala.Product" in interfaceNames)
+        assertTrue("java.io.Serializable" in interfaceNames)
 
         assertNotNull(pointClass.getMethod("x"))
         assertNotNull(pointClass.getMethod("y"))
@@ -441,7 +441,7 @@ class CaseClassRuntimeBackingTest {
             ).newInstance(1, 2)
         val method = pointClass.getMethod("productElement", Int::class.javaPrimitiveType)
 
-        val ex = assertThrows(InvocationTargetException::class.java) { method.invoke(instance, 5) }
+        val ex = assertThrows<InvocationTargetException> { method.invoke(instance, 5) }
         assertTrue(ex.cause is IndexOutOfBoundsException, "cause was ${ex.cause}")
     }
 
@@ -455,7 +455,7 @@ class CaseClassRuntimeBackingTest {
             ).newInstance(1, 2)
         val method = pointClass.getMethod("productElementName", Int::class.javaPrimitiveType)
 
-        val ex = assertThrows(InvocationTargetException::class.java) { method.invoke(instance, -1) }
+        val ex = assertThrows<InvocationTargetException> { method.invoke(instance, -1) }
         assertTrue(ex.cause is IndexOutOfBoundsException, "cause was ${ex.cause}")
     }
 
@@ -525,7 +525,7 @@ class CaseClassRuntimeBackingTest {
         val result = CaseClassRuntimeBacking.apply(pointSpec, cw.toByteArray())
 
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue(result.reason.contains("has no field 'y'"), "reason was: ${result.reason}")
+        assertTrue("has no field 'y'" in result.reason, "reason was: ${result.reason}")
     }
 
     @Test
@@ -557,6 +557,6 @@ class CaseClassRuntimeBackingTest {
         val result = CaseClassRuntimeBacking.apply(pointSpec, cw.toByteArray())
 
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue(result.reason.contains("no constructor"), "reason was: ${result.reason}")
+        assertTrue("no constructor" in result.reason, "reason was: ${result.reason}")
     }
 }

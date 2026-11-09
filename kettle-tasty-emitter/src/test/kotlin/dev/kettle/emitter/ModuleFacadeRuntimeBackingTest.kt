@@ -779,12 +779,10 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
         assertTrue(
-            result.value.skippedMembers
-                .single()
-                .contains("name-mangled") &&
-                result.value.skippedMembers
-                    .single()
-                    .contains("found 0"),
+            "name-mangled" in result.value.skippedMembers
+                .single() &&
+                "found 0" in result.value.skippedMembers
+                .single(),
         )
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
@@ -829,9 +827,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
         assertTrue(
-            result.value.skippedMembers
-                .single()
-                .contains("found 2"),
+            "found 2" in result.value.skippedMembers.single(),
         )
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
@@ -1035,11 +1031,11 @@ class ModuleFacadeRuntimeBackingTest {
             ifOrNull(host == NES("kettle/sample/VarargKt")) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        val reason = result.value.skippedMembers.singleOrNull { it.contains("echo") }
+        val reason = result.value.skippedMembers.singleOrNull { "echo" in it }
         assertNotNull(reason, "skips were: ${result.value.skippedMembers}")
-        assertTrue(reason!!.contains("[Ljava/lang/String;"), "reason was: $reason")
+        assertTrue("[Ljava/lang/String;" in reason!!, "reason was: $reason")
         assertFalse(
-            reason.contains("Lscala/collection/immutable/Seq;"),
+            "Lscala/collection/immutable/Seq;" in reason,
             "the skip reason must name the HOST descriptor, not the facade's Seq-shaped one -- reason was: $reason",
         )
     }

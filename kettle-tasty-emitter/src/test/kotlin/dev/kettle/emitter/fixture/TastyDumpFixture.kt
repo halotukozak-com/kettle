@@ -71,6 +71,7 @@ data class TastyDumpFixtureSpec(
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
 
+            @IgnorableReturnValue
             fun require(key: String): String = props.getProperty(key)?.trim()?.ifBlank { null }
                 ?: error("$setupFile is missing required key '$key'")
 

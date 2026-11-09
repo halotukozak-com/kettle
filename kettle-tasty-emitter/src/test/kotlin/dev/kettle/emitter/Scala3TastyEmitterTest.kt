@@ -83,7 +83,7 @@ class Scala3TastyEmitterTest {
         val moduleClassPath = tmp.resolve($$"kettle/emitted/Solo$.class")
         assertTrue(Files.exists(moduleClassPath))
         assertFalse(
-            String(Files.readAllBytes(moduleClassPath), Charsets.ISO_8859_1).contains("TASTY"),
+            "TASTY" in Files.readAllBytes(moduleClassPath).toString(Charsets.ISO_8859_1),
             "the module class file must not carry the TASTY attribute (03-05 measurement)",
         )
         // 08-05: RuntimeBackingSpec.of() now returns a MODULE_FACADE spec for a plain object too, so the
@@ -109,9 +109,9 @@ class Scala3TastyEmitterTest {
         assertTrue(Files.exists(classPath))
         assertTrue(Files.exists(moduleClassPath))
 
-        val classBytes = String(Files.readAllBytes(classPath), Charsets.ISO_8859_1)
-        assertTrue(classBytes.contains("TASTY"), "the root class file must carry TASTY")
-        assertTrue(classBytes.contains("Scala"), "the root class file must carry Scala")
+        val classBytes = Files.readAllBytes(classPath).toString(Charsets.ISO_8859_1)
+        assertTrue("TASTY" in classBytes, "the root class file must carry TASTY")
+        assertTrue("Scala" in classBytes, "the root class file must carry Scala")
 
         // 08-05: the $package facade now also gets a MODULE_FACADE sidecar (of() no longer returns null
         // for it), which RuntimeBackingPass consumes post-compile to build a real MODULE$ + forwarders.

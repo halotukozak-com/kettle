@@ -106,13 +106,12 @@ object ScalaExecFixtureRunner {
 
     /** Lists every fixture subdirectory directly under [root] (one level, each containing its own
      *  `setup.properties`), sorted by name for stable test-report ordering. */
-    fun discover(root: Path): List<Path> {
-        if (!Files.isDirectory(root)) return []
-        return Files.list(root).use { stream ->
+    fun discover(root: Path): List<Path> =
+        if (!Files.isDirectory(root)) []
+        else Files.list(root).use { stream ->
             stream
                 .filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
                 .sorted(compareBy { it.name })
                 .toList()
         }
-    }
 }

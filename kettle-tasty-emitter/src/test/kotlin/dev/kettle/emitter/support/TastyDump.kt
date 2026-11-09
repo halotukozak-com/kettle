@@ -58,7 +58,7 @@ object TastyDump {
         val minorVersion = probe.readNat()
         val experimentalVersion = probe.readNat()
         val toolingLen = probe.readNat()
-        val toolingVersion = String(probe.readBytes(toolingLen), StandardCharsets.UTF_8)
+        val toolingVersion = probe.readBytes(toolingLen).toString(StandardCharsets.UTF_8)
         val uuid = java.util.UUID(probe.readUncompressedLong(), probe.readUncompressedLong())
         val headerEnd = probe.currentAddr()
 
@@ -137,7 +137,7 @@ object TastyDump {
             val end = reader.currentAddr() + len
             val name = when (tag) {
                 UTF8 -> {
-                    String(reader.readBytes(len), StandardCharsets.UTF_8)
+                    reader.readBytes(len).toString(StandardCharsets.UTF_8)
                 }
 
                 QUALIFIED -> {
