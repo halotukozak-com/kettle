@@ -1,6 +1,6 @@
 package dev.kettle.util
 
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
 /**
@@ -18,8 +18,8 @@ class PowerAssertWiringTest {
             assert(x == y)
         }
         val message = failure.message.orEmpty()
-        assertTrue("x == y" in message, message)
-        assertTrue("1" in message, message)
-        assertTrue("2" in message, message)
+        message shouldContain "x == y"
+        message shouldContain "1"
+        message shouldContain "2"
     }
 }

@@ -1,4 +1,6 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
+import org.jetbrains.kotlin.powerassert.gradle.PowerAssertCompilationFilter
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
@@ -12,7 +14,10 @@ plugins {
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
 powerAssert {
     functions = setOf("kotlin.assert", "kotlin.require", "kotlin.check")
-    includedSourceSets = setOf("test", "testFixtures")
+    compilationFilter = object : PowerAssertCompilationFilter {
+        override fun check(compilation: KotlinCompilation<*>): Boolean =
+            compilation.name == "test" || compilation.name == "testFixtures"
+    }
 }
 
 kotlin {
@@ -32,6 +37,7 @@ dependencies {
     // The helper is inline, so its JUnit calls compile into each consumer's own bytecode.
     testFixturesApi(libs.junit.jupiter)
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotest.assertions.core)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
