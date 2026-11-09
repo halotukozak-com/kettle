@@ -165,3 +165,64 @@ Siblings (classpath only, never derived): `kotlin-stdlib-2.5.0-Beta2.jar` (denyl
   `mapperUnsupported` entry. `render()` starts with the declaration kind (`function ...`), so it always yields
   `"function"`. This gate compares `UnsupportedFeature.declarationName` directly instead. Without that change,
   the `okio.Companion.of` refusal would have passed the gate silently, as it did on the first measured run.
+
+## Smoke results
+
+Each probe is its own `@Test`. Each one derives into its own `@TempDir`, compiles a Scala 3 source with
+`-Werror` against `[derived jar] + siblings`, and runs `run` on a real JVM via `ConsumerJarOracle.run`.
+Measured values come from the `OKIO-E2E-<n>` lines of the final `--rerun`.
+
+| # | Probe | Call | Expected | Actual | Result |
+|---|---|---|---|---|---|
+| 1 | A `BufferProbe` | `new Buffer(); writeUtf8("hello"); b.size` | `5` | `5` | PASS |
+| 2 | A `BufferProbe` | `b.readUtf8()` | `hello` | `hello` | PASS |
+| 3 | B `ByteProbe` | `writeByte(65); readByte().toInt` | `65` | `65` | PASS |
+| 4 | C `VarargProbe` | `ByteString.of(72, 73).utf8()` | `HI` | does not compile: `[E134] None of the overloaded alternatives of method of in object ByteString ... match arguments ((72 : Int), (73 : Int))` | PINNED-GAP |
+| 5 | C `VarargProbe` | `ByteString.of(72, 73).size` | `2` | same compile failure | PINNED-GAP |
+| 6 | D `EncodeProbe` | `ByteString.encodeUtf8("test").utf8()` | `test` | `test` | PASS |
+| 7 | D `EncodeProbe` | `ByteString.encodeUtf8("test").size` | `4` | `4` | PASS |
+| 8 | E `UseProbe` | `import okio.use; b3.use(b => { b.writeUtf8("x"); "done" })` | `done` | `done` | PASS |
+
+The plan budgeted 7 assertions, but its own probe list A-E adds up to 8 (A 2 + B 1 + C 2 + D 2 + E 1). The table
+lists all 8, so nothing is dropped. Planned/passed is reported as **6/8**. The 2 pinned rows are one tripwire
+pair in the test: `assertFalse(result.success)` plus `result.output.contains("None of the overloaded
+alternatives of method of in object ByteString")`.
+
+Measured call spellings:
+- `Buffer` needs `new Buffer()`.
+- Companion members are called directly on the class (`ByteString.encodeUtf8`).
+- `Buffer.size`/`ByteString.size` are read without parens.
+- The top-level generic extension resolves through `import okio.use` with extension-call syntax. The real
+  facade name `Okio__OkioKt` never appears in consumer source.
+
+The derived `ByteString` object's `of` overload set, as scalac printed it, is `(Array[Byte], Int, Int)`, the
+extension forms `(self: Array[Byte])(Int, Int)` and `(self: ByteBuffer)()`, and `(ByteBuffer)`. The
+`of(vararg data: Byte)` overload is absent entirely.
+
+## Gaps found
+
+- **Taxonomy 2 (derivation skip/refuse at a smoke-test call site).** Call site: `ByteString.Companion.of(vararg data: Byte)`.
+  Declaration as Kettle names it: `okio.Companion.of`.
+  - Verbatim mapper entry: `function okio.Companion.of: its vararg parameter 'data' has a JVM-primitive element type; only reference element types are supported [at ByteString.kt] [unsupported construct; tracked as v1 representability limit]`.
+  - Consumer-side result: `[E134] Type Error ... None of the overloaded alternatives of method of in object ByteString ... match arguments ((72 : Int), (73 : Int))`.
+  - Mechanism hypothesis: Kettle derives Kotlin `vararg` as a Scala repeated parameter, which erases to
+    `scala.collection.immutable.Seq`. A forwarder then has to unpack that into the real JVM array. For a
+    primitive element type, that means unboxing into `byte[]`, which the mapper does not support yet, so it
+    drops the overload instead of emitting a broken one.
+  - No fix was attempted (Thread A scope override). The refusal already exists in Kettle as a tracked
+    representability limit; Okio is its first measured hit on a real published library.
+- Non-failing observation, not a gap against any assertion:
+  - `kettle: okio/ByteString has none of its expected fields or getter methods ([size]); runtime backing skipped`.
+  - The real accessors are `size()` and `getSize$okio()`.
+  - Assertions 5 and 7 read `ByteString.size` and row 7 returns the correct `4`, so the call works despite
+    the skip.
+  - Hand-off note for the closing plan: decide whether this belongs in the Known-gaps list or only in this
+    evidence.
+
+## Evidence row
+
+| Library | Verdict | Assertions planned/passed | Categories exercised | Library-wide skip count | Call-site skips | Taxonomy category per failure | Underived siblings |
+|---|---|---|---|---|---|---|---|
+| `okio-jvm:3.18.2` | PARTIAL | 8/6 (plan text said 7; its own A-E list sums to 8) | companion/object factory (`ByteString.Companion.encodeUtf8`, PASS); generics (`use<T : Closeable, R>`, PASS); vararg (`ByteString.Companion.of(vararg Byte)`, PINNED-GAP) | 3 `skipped` + 22 `mapperUnsupported` (+14 `frontEndDiagnostics`) | 1 refuse: `okio.Companion.of` (mapperUnsupported); 1 non-blocking skip touching `okio/ByteString` (`[size]` runtime backing) | `okio.Companion.of`: 2 | none with Kotlin `@Metadata` (`kotlin-stdlib-2.5.0-Beta2.jar` denylisted; `annotations-13.0.jar` plain Java) |
+
+OKIO-VERDICT: PARTIAL
