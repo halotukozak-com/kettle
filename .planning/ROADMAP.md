@@ -686,11 +686,11 @@ deriving/smoke-testing any of this wave's four libraries is disclosed as a Known
      package-namespace collision, or finds and discloses one.
 **Plans**: 5 plans
 Plans:
-- [ ] 133-01-PLAN.md — sweep kotest-assertions-core-jvm's non-reified matcher DSL, confirm the reified no-arg boundary
-- [ ] 133-02-PLAN.md — sweep okio-jvm's buffer/byte-string construction DSL and generic use extension
-- [ ] 133-03-PLAN.md — sweep sqldelight runtime-jvm's EnumColumnAdapter/QueryResult.Value floor and the SqlDriver/SqlCursor/Query interface-stub direction
-- [ ] 133-04-PLAN.md — sweep kotlinx-io-core-jvm's Buffer/operator-overload/Utf8Kt surface
-- [ ] 133-05-PLAN.md — closing: cross-library collision check, gate evidence, FEATURE_PARITY disclosures, REQUIREMENTS/ROADMAP/STATE bookkeeping
+- [ ] 132-01-PLAN.md — sweep Ktor's routing DSL via a new `ktorGlueFixture` source set + in-process smoke test
+- [ ] 132-02-PLAN.md — sweep MockK's non-reified `MockKDsl.internal*` construct/stub/verify DSL
+- [ ] 132-03-PLAN.md — sweep clikt's `CliktCommand`/`argument()`/`option()` delegated-property CLI DSL
+- [ ] 132-04-PLAN.md — sweep arrow-fx-coroutines' `ExitCase`/`parZip`/`CountDownLatch` suspend surface
+- [ ] 132-05-PLAN.md — closing: cross-library collision check, gate evidence, FEATURE_PARITY disclosures, REQUIREMENTS/ROADMAP/STATE bookkeeping
 
 ### Phase 133: Sweep Wave 2 — I/O & Structural-DSL Cluster
 
@@ -715,7 +715,13 @@ deriving/smoke-testing any of this wave's four libraries is disclosed as a Known
      disclosed the same way.
   5. A cross-library integration/collision check across this wave's four derived jars confirms zero
      package-namespace collision, or finds and discloses one.
-**Plans**: TBD
+**Plans**: 5 plans
+Plans:
+- [ ] 133-01-PLAN.md — sweep kotest-assertions-core-jvm's non-reified matcher DSL, confirm the reified no-arg boundary
+- [ ] 133-02-PLAN.md — sweep okio-jvm's buffer/byte-string construction DSL and generic use extension
+- [ ] 133-03-PLAN.md — sweep sqldelight runtime-jvm's EnumColumnAdapter/QueryResult.Value floor and the SqlDriver/SqlCursor/Query interface-stub direction
+- [ ] 133-04-PLAN.md — sweep kotlinx-io-core-jvm's Buffer/operator-overload/Utf8Kt surface
+- [ ] 133-05-PLAN.md — closing: cross-library collision check, gate evidence, FEATURE_PARITY disclosures, REQUIREMENTS/ROADMAP/STATE bookkeeping
 
 ### Phase 134: Closing — Disclosure, Full Collision Check & Blanket Gate
 
@@ -906,7 +912,7 @@ migration wave (Phase 139) commits to the design.
 **Plans**: 5 plans
 Plans:
 - [ ] 138-01-PLAN.md — Build PluginDeriveFixture.kt/PluginDeriveFixtureFactoryTest.kt/README.md (both derive modes, all 4 Expect outcomes), capture the BEFORE baseline, migrate ActualDeclarationKindAcceptanceTest.kt (6 sites).
-- [ ] 138-02-PLAN.md — Migrate DataClassUnapplyAcceptanceTest.kt (6 sites, proves expect=compile-error) and JvmStaticObjectMemberAcceptanceTest.kt (2 sites, proves mode=new-plugin-derive(derived-jar-mode)).
+- [ ] 138-02-PLAN.md — Migrate DataClassUnapplyAcceptanceTest.kt (2 genuine compile-error sites; its other 4 compile-success-only methods excluded, no runtime backing to invoke) and JvmStaticObjectMemberAcceptanceTest.kt (2 sites, proves mode=new-plugin-derive(derived-jar-mode)).
 - [ ] 138-03-PLAN.md — Migrate ConstructorDefaultAcceptanceTest.kt (8 sites, shared-helper convention) and ArrowEitherAcceptanceTest.kt (5 sites, arrowCore=true cached-classpath escape hatch).
 - [ ] 138-04-PLAN.md — Migrate ValueClassAcceptanceTest.kt (largest pilot file, ~18-20 sites, split across 2 tasks) — the pilot's scale proof.
 - [ ] 138-05-PLAN.md — Closing: real AFTER baseline + before/after diff gate (ROADMAP SC4), tick FIXTURE-02a, update ROADMAP/STATE.
