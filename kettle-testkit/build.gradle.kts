@@ -350,6 +350,26 @@ val koinModuleFixtureElements = configurations.create("koinModuleFixtureElements
 }
 artifacts.add(koinModuleFixtureElements.name, koinModuleFixtureJar)
 
+// The ktorGlueFixture source set. A plain-kotlinc library (package kettle.ktorglue) building a real,
+// in-process Ktor routing application over the real published ktor-server-core-jvm + ktor-server-test-host-jvm
+// jars -- never derived, never Kettle. testApplication/the route handler body are both suspend, nested two
+// levels deep, a shape Kettle's single-suspend-call bridge has never been exercised at -- this glue proves
+// the full real routing/response pipeline executes without needing that nesting on the Scala side.
+val ktorGlueFixture: SourceSet = sourceSets.create("ktorGlueFixture")
+
+val ktorGlueFixtureJar = tasks.register<Jar>("ktorGlueFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc Ktor glue fixture (kettle.ktorglue.*)."
+    archiveClassifier.set("ktor-glue-fixture")
+    from(ktorGlueFixture.output)
+}
+
+val ktorGlueFixtureElements = configurations.create("ktorGlueFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
+artifacts.add(ktorGlueFixtureElements.name, ktorGlueFixtureJar)
+
 // The ZINC-BUMP fixture. Two PARALLEL plain-kotlinc source sets, same
 // package (kettle.zincbump), built into two SEPARATE jars -- V1 and V2 differ in exactly one class
 // (Greeting), letting the Zinc recompile-set probe publish them as com.example:kettle-zincbump-fixture:1.0
@@ -1078,6 +1098,12 @@ dependencies {
     "arrowGlueFixtureImplementation"(kotlin("stdlib"))
     "koinModuleFixtureImplementation"("io.insert-koin:koin-core-jvm:4.2.2")
     "koinModuleFixtureImplementation"(kotlin("stdlib"))
+    // The Ktor glue fixture is a plain Kotlin library over real Ktor: stdlib + the real server/test-host
+    // jars + coroutines-core, NO dev.kettle here.
+    "ktorGlueFixtureImplementation"("io.ktor:ktor-server-core-jvm:3.6.1")
+    "ktorGlueFixtureImplementation"("io.ktor:ktor-server-test-host-jvm:3.6.1")
+    "ktorGlueFixtureImplementation"("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0")
+    "ktorGlueFixtureImplementation"(kotlin("stdlib"))
     "zincBumpFixtureV1Implementation"(kotlin("stdlib"))
     "zincBumpFixtureV2Implementation"(kotlin("stdlib"))
 }
@@ -1107,6 +1133,7 @@ tasks.test {
     inputs.files(arrowCoreProbe).withPropertyName("arrowCoreProbeFiles")
     inputs.files(arrowGlueFixtureJar).withPropertyName("arrowGlueFixtureJar")
     inputs.files(koinModuleFixtureJar).withPropertyName("koinModuleFixtureJar")
+    inputs.files(ktorGlueFixtureJar).withPropertyName("ktorGlueFixtureJar")
     inputs.files(skewFixtureKt24Jar).withPropertyName("skewFixtureKt24Jar")
     inputs.files(skewFixtureKt21Jar).withPropertyName("skewFixtureKt21Jar")
     inputs.files(skewFixtureKt20Jar).withPropertyName("skewFixtureKt20Jar")
@@ -1171,6 +1198,7 @@ tasks.test {
     val arrowCoreProbeFiles = files(arrowCoreProbe)
     val arrowGlueFixtureJarFile = arrowGlueFixtureJar.flatMap { it.archiveFile }
     val koinModuleFixtureJarFile = koinModuleFixtureJar.flatMap { it.archiveFile }
+    val ktorGlueFixtureJarFile = ktorGlueFixtureJar.flatMap { it.archiveFile }
     val skewFixtureKt24JarFile = skewFixtureKt24Jar.flatMap { it.archiveFile }
     val skewFixtureKt21JarFile = skewFixtureKt21Jar.flatMap { it.archiveFile }
     val skewFixtureKt20JarFile = skewFixtureKt20Jar.flatMap { it.archiveFile }
@@ -1331,6 +1359,8 @@ tasks.test {
                 "-Dkettle.arrowFxCoroutinesJvm.files=${arrowFxCoroutinesProbeFiles.asPath}",
                 "-Dkettle.kotlinxIoCoreJvm.files=${kotlinxIoCoreProbeFiles.asPath}",
                 "-Dkettle.cliktJvm.files=${cliktProbeFiles.asPath}",
+                "-Dkettle.ktorGlueFixture.jar=" +
+                    ktorGlueFixtureJarFile.get().asFile.absolutePath,
             )
         },
     )
