@@ -2,7 +2,11 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -127,5 +131,173 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
                 "expected a REIFIED_TYPE_PARAMETER refusal named '$name': $mapperUnsupportedText",
             )
         }
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `shouldBe, shouldContain, shouldBeEmpty and shouldBeBlank return the real matched value against a real String fixture`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.kotest
+            import io.kotest.matchers.*
+            import io.kotest.matchers.string.*
+
+            object StringProbe:
+              def run: String =
+                val base = "alpha"
+                val r1 = base.shouldBe("alpha")
+                val r2 = base.shouldContain("lph")
+                val r3 = "".shouldBeEmpty()
+                val r4 = "   ".shouldBeBlank()
+                r1 + "|" + r2 + "|" + r3 + "|" + r4
+        """.trimIndent()
+        val outDir = tmp.resolve("out-string")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("StringProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("[KotestAssertionsCoreRealLibraryConsumerProofTest] StringProbe compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kotest.StringProbe",
+            "run",
+        )
+        println("KOTEST-ASSERTIONS-CORE-E2E-1: $value")
+        val parts = (value as String).split("|")
+        assertEquals("alpha", parts[0], "shouldBe(\"alpha\") returns the real matched receiver value")
+        assertEquals("alpha", parts[1], "shouldContain(\"lph\") returns the real receiver String")
+        assertEquals("", parts[2], "shouldBeEmpty() returns the real (empty) receiver String")
+        assertEquals("   ", parts[3], "shouldBeBlank() returns the real (blank) receiver String")
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `shouldHaveSize returns the real receiver collection against a real List fixture`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.kotest
+            import io.kotest.matchers.collections.*
+
+            object SizeProbe:
+              def run: String =
+                val xs: java.util.List[Integer] = java.util.Arrays.asList(1, 2, 3)
+                val sized = xs.shouldHaveSize(3)
+                val buf = new StringBuilder()
+                val it = sized.iterator()
+                while it.hasNext do
+                  buf.append(it.next())
+                  if it.hasNext then buf.append(",")
+                buf.toString
+        """.trimIndent()
+        val outDir = tmp.resolve("out-size")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("SizeProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("[KotestAssertionsCoreRealLibraryConsumerProofTest] SizeProbe compiler output:\n${result.output}")
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kotest.SizeProbe",
+            "run",
+        )
+        println("KOTEST-ASSERTIONS-CORE-E2E-2: $value")
+        assertEquals("1,2,3", value, "shouldHaveSize(3) returns the real receiver List[1,2,3]")
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the KClass-taking shouldBeInstanceOf is the real, callable, non-reified entry point`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.kotest
+            import io.kotest.matchers.types.*
+
+            object InstanceOfProbe:
+              def run: String =
+                val any: AnyRef = "alpha"
+                val kClass = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[String])
+                val typed = any.shouldBeInstanceOf(kClass)
+                typed
+        """.trimIndent()
+        val outDir = tmp.resolve("out-instanceof")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("InstanceOfProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println(
+            "[KotestAssertionsCoreRealLibraryConsumerProofTest] InstanceOfProbe compiler output:\n${result.output}",
+        )
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kotest.InstanceOfProbe",
+            "run",
+        )
+        println("KOTEST-ASSERTIONS-CORE-E2E-3: $value")
+        assertEquals("alpha", value, "the KClass-taking shouldBeInstanceOf returns the real matched value")
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the reified no-arg shouldBeInstanceOf spelling confirms the expected permanent reified boundary, not a defect`(
+        @TempDir tmp: Path,
+    ) {
+        // Confirming an expected boundary, never a "make it pass" call site: the no-arg spelling is
+        // `inline fun <reified T : Any> Any?.shouldBeInstanceOf(...)` per the official Kotest source at the
+        // pinned v6.2.6 tag, so Kettle's own mapper refuses it before it ever reaches TASTY -- the derived
+        // surface exposes only the KClass-taking overloads, confirmed working in the method above.
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.kotest
+            import io.kotest.matchers.types.*
+
+            object BoundaryProbe:
+              def run: String =
+                val any: AnyRef = "alpha"
+                any.shouldBeInstanceOf[String]()
+        """.trimIndent()
+        val outDir = tmp.resolve("out-boundary")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("BoundaryProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println(
+            "[KotestAssertionsCoreRealLibraryConsumerProofTest] BoundaryProbe compiler output:\n${result.output}",
+        )
+        // Refused before TASTY, so the only visible overloads all take a KClass argument.
+        assertFalse(result.success, "expected the reified no-arg spelling to fail -Werror compile\n\n${result.output}")
+        assertTrue(
+            result.output.contains("value shouldBeInstanceOf is not a member of AnyRef") &&
+                result.output.contains(
+                    "<overloaded io.kotest.matchers.types.shouldBeInstanceOf> does not take parameters",
+                ),
+            "expected the measured not-a-member / overloaded-alternatives error\n\n${result.output}",
+        )
     }
 }
