@@ -57,7 +57,7 @@ class ConversionsTest:
   @Test
   def `a kotlin Unit value is implicitly adapted at a bare Scala Unit-typed call site`(): Unit =
     val kotlinUnitValue: kotlin.Unit.type = kotlin.Unit
-    assertEquals((), requiresScalaUnit(kotlinUnitValue: Unit))
+    assertEquals((), requiresScalaUnit(kotlinUnitValue))
 
   @Test
   def `a Scala unit value is implicitly adapted at a bare kotlin Unit-typed call site`(): Unit =
