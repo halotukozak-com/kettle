@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.intermediate.UnsupportedFeature
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.util.BreakContext
+import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.abort
 import dev.kettle.util.toNonEmpty
@@ -90,7 +91,7 @@ class KotlinToScala3Mapper {
             "get" to "apply",
             "invoke" to "apply",
             "set" to "update",
-        ).associate { [key, value] -> key.toNonEmpty() to value.toNonEmpty() }
+        ).associate { [key, value] -> NES(key) to NES(value) }
 
         /**
          * A repeated parameter's forwarder adapter rebuilds a real JVM array from a `Seq` via `ANEWARRAY`,
@@ -99,9 +100,9 @@ class KotlinToScala3Mapper {
          * `NEWARRAY` plus unmeasured primitive-aware `copyToArray` behaviour, out of scope for the concrete
          * REFERENCE-element case this handles.
          */
-        val SCALA_PRIMITIVE_NAMES: Set<NonEmptyString> =
-            ["Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit"].map { it.toNonEmpty() }
-                .toSet()
+        val SCALA_PRIMITIVE_NAMES: Set<NonEmptyString> = [
+            "Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit",
+        ].map { NES(it) }.toSet()
 
         /**
          * Caps the omittable-subset overloads synthesized per function or constructor at either
