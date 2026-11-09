@@ -543,3 +543,59 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   family (`kotest-runner-junit5`, `kotest-framework-engine`) is outside what was probed. Confirmed boundary, same
   family as the other reified-generics entries above; `shouldBeTypeOf(KClass)` was not exercised.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestAssertionsCoreRealLibraryConsumerProofTest.kt`)
+- **Ktor's server routing DSL derives, but its reified and vararg-not-last overloads are refused, so only the plain
+  `route`/`routing` surface is callable from Scala** (`io.ktor:ktor-server-core-jvm:3.6.1`). The headline jar derives
+  with 0 `skipped`, 34 `frontEndDiagnostics` (31 of them extension properties, for example `ApplicationCallPipeline.call`
+  and `RoutingNode.path`, refused by the metadata front-end) and 69 `mapperUnsupported`: 25 reified type parameters,
+  24 suspend functions with a default-valued parameter, 7 default arguments, 6 other unsupported constructs (vararg
+  not last: `RoutingBuilder.accept`/`contentType`, `HostsRoutingBuilder.port`, `EmbeddedServer.embeddedServer`),
+  3 type aliases, 2 nested classes, 1 nested-class type reference and 1 class-level type-parameter bound. In `RoutingBuilder` that removes `accept`, `contentType` and the
+  reified-body `post`/`put`/`patch`/`query` overloads from the Scala surface; `route` and `routing` are not refused
+  and work end to end. A real root `RoutingNode` built by hand and the derived `root.route("/admin", ...)` extension
+  method returns the child selector `admin`, and a full in-process `testApplication` routing round trip returns
+  `hello, kettle` when the suspend driver is written in plain Kotlin outside the derived jar (a never-derived glue
+  fixture), so the Scala call site stays a plain static method. None of the refusals touches a call site this probe
+  exercised. Same family as the entries above (reified generics, suspend-with-default, vararg-not-last). Measured,
+  not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KtorServerCoreRealLibraryConsumerProofTest.kt`)
+- **MockK's headline `mockk<T>()` and `mockkClass(...)` are not callable from Scala, so a mock is built through
+  `MockKDsl.internalMockkClass`** (`io.mockk:mockk-jvm:1.14.11`). `mockk<T>()` is reified and `mockkClass` has a
+  vararg parameter that is not last; both are refused, as are the headline `verify` overloads that omit defaulted
+  parameters (the full-arity `verify` is emitted), `slot`, `spyk`, `mockkObject`, `mockkStatic`, `mockkConstructor`,
+  `coVerify`, `confirmVerified` and the `clear*` family. The headline derives with 0 `skipped`, 56
+  `frontEndDiagnostics` and 89 `mapperUnsupported`. `MockK.every` is not refused. The `MockKDsl` entry points live
+  in the `mockk-dsl-jvm` sibling; derived on its own (a measurement only), `internalMockk` is refused as a reified
+  type parameter and `internalVerify` as a default-argument collision, while `internalMockkClass` and `internalEvery`
+  are not refused. With the sibling left as the plain jar, a Scala consumer builds a mock of
+  `java.util.function.Supplier`, stubs it with `internalEvery(...).returns(...)`, reads the stubbed value back and
+  verifies calls (a wrong expected count fails as it should), all inside the derived `MockK.useImpl`. Inline mock
+  maker self-attach works on JDK 21 without an extra JVM flag (it only prints the dynamic-agent-load warning).
+  Confirmed boundary, same family as the reified-generics and default-argument entries above. Measured, not yet
+  fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MockkRealLibraryConsumerProofTest.kt`)
+- **clikt's `by argument()` / `by option()` delegated-property DSL has no Scala spelling; a consumer calls
+  `provideDelegate` and `getValue` itself** (`com.github.ajalt.clikt:clikt-jvm:5.1.0`). Not an engine defect: Scala
+  has no `by` delegation, and the `argument()`, `option()` and `parse()` functions live in the `clikt-core-jvm`
+  sibling (`clikt-jvm.jar`), not in the headline `clikt-mordant-jvm.jar`, so they stay plain Java-classfile statics
+  (`ArgumentKt.argument`, `OptionWithValuesKt.option`, `CoreCliktCommandKt.parse`). The headline derives with 0
+  `skipped`, 7 `frontEndDiagnostics` (all the extension properties `terminal`/`theme` in the Mordant context files)
+  and 3 `mapperUnsupported` (`CliktTesting.test`, `PromptOptions.prompt`, `SuspendingCliktCommand.test`), none on the
+  call path. A Scala subclass of the derived `CliktCommand` registers an argument and an option, parses
+  `Array("kettle", "--greeting", "hi")` and reads back `kettle|hi|smoke`. The `provideDelegate`/`getValue` calls need
+  a real `KProperty` (built with `Reflection.property1`); Clikt null-checks it and `null` throws. The extension
+  properties are the same refusal as the `ktor-client-core` entry above. Measured, not an engine fix.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CliktRealLibraryConsumerProofTest.kt`)
+- **arrow-fx-coroutines' `parZip` (every overload) is refused as a suspend function with a default-valued parameter,
+  so it is reached through the plain Java `ParZipKt`** (`io.arrow-kt:arrow-fx-coroutines-jvm:2.3.0`). The headline
+  derives with 0 `skipped`, 9 `frontEndDiagnostics` (the `errorOrNull` extension property and four annotation
+  classes) and 44 `mapperUnsupported`: `ParZip.parZip` (8 overloads), `ParMap.parMap`/`parMapNotNull`/
+  `parMapOrAccumulate`, `ParZipOrAccumulate.parZipOrAccumulate`, `Race2.raceN`, `Race3.raceN`,
+  `Resource.autoCloseable`, `ResourceExtensions.closeable`/`executor`, `FlowExtensions.fixedRate` and the class
+  `ScopedRaiseAccumulate`. Most are the suspend-with-default refusal; the accumulate variants, `fixedRate` and
+  `executor` mention the `@JvmInline value class` `NonEmptyList`, and the generic type aliases `RaiseHandler` and
+  `Resource` need a type lambda. The `ExitCase` hierarchy (`Completed`, `Cancelled`, `Failure` and the companion
+  factory) and `CountDownLatch` (including its suspend `await`, through `Future.fromSuspend`) derive cleanly and
+  run; `ParZipKt.parZip` called as a Java static with `suspend`/`suspend3` bridges returns `3` for two branches.
+  `Future.fromSuspend` needs `kotlin-stdlib-derived.jar` at run time besides `kettle-runtime`. Same family as the
+  suspend and value-class entries above. Measured, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowFxCoroutinesRealLibraryConsumerProofTest.kt`)
