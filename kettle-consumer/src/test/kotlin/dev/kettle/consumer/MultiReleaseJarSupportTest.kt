@@ -45,7 +45,7 @@ class MultiReleaseJarSupportTest {
         return header + uuid
     }
 
-    private fun hasTasty(bytes: ByteArray): Boolean = String(bytes, Charsets.ISO_8859_1).contains("TASTY")
+    private fun ByteArray.hasTasty(): Boolean = "TASTY" in toString(Charsets.ISO_8859_1)
 
     private fun write(path: Path, bytes: ByteArray) {
         Files.createDirectories(path.parent)
@@ -80,7 +80,7 @@ class MultiReleaseJarSupportTest {
 
         assertEquals(listOf(versioned), report.patched, "expected exactly the versioned copy patched")
         val patchedBytes = Files.readAllBytes(versioned)
-        assertTrue(hasTasty(patchedBytes), "versioned copy must carry a TASTY attribute after patching")
+        assertTrue(patchedBytes.hasTasty(), "versioned copy must carry a TASTY attribute after patching")
 
         // The 16 UUID bytes must appear verbatim in the patched class.
         val uuidList = uuidA.toList()
@@ -145,7 +145,7 @@ class MultiReleaseJarSupportTest {
             Files.readAllBytes(versioned),
             "a versioned copy with no base .tasty must be untouched",
         )
-        assertFalse(hasTasty(Files.readAllBytes(versioned)), "must not have added a TASTY attribute")
+        assertFalse(Files.readAllBytes(versioned).hasTasty(), "must not have added a TASTY attribute")
     }
 
     // ---- behaviour 4: no META-INF/versions -> pure no-op -----------------------------------------
@@ -192,8 +192,8 @@ class MultiReleaseJarSupportTest {
         val baseTasty = work.resolve("kettle/mrjar/Coupon.tasty")
 
         assertTrue(Files.exists(baseTasty), "expected an emitted base Coupon.tasty in the work dir")
-        assertTrue(hasTasty(Files.readAllBytes(baseClass)), "base Coupon.class must carry a TASTY attribute")
-        assertTrue(hasTasty(Files.readAllBytes(versionedClass)), "versioned Coupon.class must carry a TASTY attribute")
+        assertTrue(Files.readAllBytes(baseClass).hasTasty(), "base Coupon.class must carry a TASTY attribute")
+        assertTrue(Files.readAllBytes(versionedClass).hasTasty(), "versioned Coupon.class must carry a TASTY attribute")
 
         val wantUuid = TastyAttributionPass.uuidOf(Files.readAllBytes(baseTasty)).toList()
         for ([label, bytes] in [
@@ -229,7 +229,7 @@ class MultiReleaseJarSupportTest {
                 "META-INF/versions/9/kettle/mrjar/Coupon.class" in names,
                 "missing versioned class entry: $names",
             )
-            val manifest = String(zip.getBytes("META-INF/MANIFEST.MF")!!, Charsets.UTF_8)
+            val manifest = zip.getBytes("META-INF/MANIFEST.MF")!!.toString(Charsets.UTF_8)
             assertTrue(
                 Regex("""(?im)^Multi-Release:\s*true\s*$""").containsMatchIn(manifest),
                 "expected Multi-Release: true to survive assembly:\n$manifest",

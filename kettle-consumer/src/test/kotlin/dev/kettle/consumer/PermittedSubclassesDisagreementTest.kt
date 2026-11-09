@@ -52,7 +52,7 @@ class PermittedSubclassesDisagreementTest {
     private fun patchedJar(out: Path, mutate: (MutableList<String>) -> Unit): Path {
         val entries = ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
             zip.files().associate { entry ->
-                val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                val bytes = zip.getBytes(entry)!!
                 entry.name to if (entry.name == shapeEntry) patchedShapeBytes(bytes, mutate) else bytes
             }
         }

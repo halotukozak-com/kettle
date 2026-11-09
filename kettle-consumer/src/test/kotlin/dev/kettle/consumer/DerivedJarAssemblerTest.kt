@@ -34,11 +34,6 @@ class DerivedJarAssemblerTest {
             .toURI(),
     )
 
-    private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
-        val entry = zip.getEntry(name) ?: return null
-        zip.getInputStream(entry).use { it.readBytes() }
-    }
-
     @Test
     fun `assemble takes only a plain jar path and a classpath -- no caller-supplied KModule`(
         @TempDir tmp: Path,
@@ -110,15 +105,17 @@ class DerivedJarAssemblerTest {
             outJar = tmp.resolve("derived.jar"),
         )
 
-        val inputBytes = requireNotNull(entryBytes(dataEnumSealedFixtureJar, "kettle/dataenum/Money.class"))
+        val inputBytes = ZipFile(dataEnumSealedFixtureJar.toFile()).getBytes("kettle/dataenum/Money.class")!!
+            .toString(Charsets.ISO_8859_1)
         assertFalse(
-            "TASTY" in String(inputBytes, Charsets.ISO_8859_1),
+            "TASTY" in inputBytes,
             "the INPUT jar's Money.class must not already carry a TASTY attribute",
         )
 
-        val outputBytes = requireNotNull(entryBytes(result.jar, "kettle/dataenum/Money.class"))
+        val outputBytes =
+            ZipFile(result.jar.toFile()).getBytes("kettle/dataenum/Money.class")!!.toString(Charsets.ISO_8859_1)
         assertTrue(
-            "TASTY" in String(outputBytes, Charsets.ISO_8859_1),
+            "TASTY" in outputBytes,
             "expected the OUTPUT jar's Money.class to carry a TASTY attribute",
         )
     }

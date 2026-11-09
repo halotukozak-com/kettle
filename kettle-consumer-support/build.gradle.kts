@@ -16,10 +16,12 @@ kotlin {
 }
 
 // The tool-agnostic support library shared by every consumer-side delivery
-// layer (Gradle, sbt, Mill). Pure java.util.zip + java.nio.file + java.security
-// code -- ZERO project-internal dependencies and, critically, ZERO build-tool API dependencies, so it
-// stays usable from a non-Gradle build. checkConsumerSupportPurity below is the tripwire.
+// layer (Gradle, sbt, Mill). java.util.zip + java.nio.file + java.security code whose only
+// project-internal dependency is the published, build-tool-free :kettle-util -- and, critically, ZERO
+// build-tool API dependencies, so it stays usable from a non-Gradle build. checkConsumerSupportPurity
+// below is the tripwire.
 dependencies {
+    implementation(project(":kettle-util"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }

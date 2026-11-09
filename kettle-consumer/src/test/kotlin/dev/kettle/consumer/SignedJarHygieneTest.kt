@@ -57,9 +57,9 @@ class SignedJarHygieneTest {
         assertEquals("true", parsed.mainAttributes.getValue("Multi-Release"))
         assertFalse(parsed.mainAttributes.keys.any { it.toString().equals("Sealed", ignoreCase = true) })
 
-        val text = String(out, Charsets.UTF_8)
-        assertFalse(text.contains("Digest"), "regenerated manifest still carries a digest attribute:\n$text")
-        assertFalse(text.contains("Sealed"), "regenerated manifest still carries a Sealed attribute:\n$text")
+        val text = out.toString(Charsets.UTF_8)
+        assertFalse("Digest" in text, "regenerated manifest still carries a digest attribute:\n$text")
+        assertFalse("Sealed" in text, "regenerated manifest still carries a Sealed attribute:\n$text")
 
         // Both per-entry sections held ONLY strippable attributes -> both dropped entirely.
         assertTrue(
