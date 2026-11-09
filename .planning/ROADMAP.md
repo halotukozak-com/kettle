@@ -1041,7 +1041,33 @@ module accordingly.
   3. A closing repo-wide re-grep for `assertTrue(`/`assertFalse(` returns zero unexplained matches (each
      kept site carries a recorded reason).
   4. Every touched module's test pass/fail/skip counts are unchanged before and after.
-**Plans**: TBD
+**Plans**: 25 plans
+Plans:
+- [ ] 143-01-PLAN.md — pilot on kettle-util: catalog entries, Power Assert compilationFilter, migrate, delete assertIs/assertContains/assertSameElementsAs
+- [ ] 143-02-PLAN.md — kettle-model migration (own baseline + parity gate)
+- [ ] 143-03-PLAN.md — kettle-metadata-frontend migration (own baseline + parity gate)
+- [ ] 143-04-PLAN.md — kettle-consumer-support migration (own baseline + parity gate)
+- [ ] 143-05-PLAN.md — kettle-testkit Kotest ClassFacts matchers, testkit-consumer wiring, pre-change baselines and leak guard
+- [ ] 143-06-PLAN.md — kettle-consumer migration (own baseline + parity gate; gated on Phase 142)
+- [ ] 143-07-PLAN.md — kettle-mapper batch 1 of 3 (+ baseline, kotest line)
+- [ ] 143-08-PLAN.md — kettle-mapper batch 2 of 3
+- [ ] 143-09-PLAN.md — kettle-mapper batch 3 of 3 + module parity gate
+- [ ] 143-10-PLAN.md — kettle-tasty-emitter batch 1 of 3
+- [ ] 143-11-PLAN.md — kettle-tasty-emitter batch 2 of 3
+- [ ] 143-12-PLAN.md — kettle-tasty-emitter batch 3 of 3 + module parity gate
+- [ ] 143-13-PLAN.md — kettle-testkit tests batch 1 of 4
+- [ ] 143-14-PLAN.md — kettle-testkit tests batch 2 of 4
+- [ ] 143-15-PLAN.md — kettle-testkit tests batch 3 of 4
+- [ ] 143-16-PLAN.md — kettle-testkit tests batch 4 of 4 + module parity gate
+- [ ] 143-17-PLAN.md — kettle-compiler-plugin batch 1 of 6
+- [ ] 143-18-PLAN.md — kettle-compiler-plugin batch 2 of 6
+- [ ] 143-19-PLAN.md — kettle-compiler-plugin batch 3 of 6
+- [ ] 143-20-PLAN.md — kettle-compiler-plugin batch 4 of 6
+- [ ] 143-21-PLAN.md — kettle-compiler-plugin batch 5 of 6
+- [ ] 143-22-PLAN.md — kettle-compiler-plugin batch 6 of 6 + module parity gate
+- [ ] 143-23-PLAN.md — kettle-gradle-plugin batch 1 of 2
+- [ ] 143-24-PLAN.md — kettle-gradle-plugin batch 2 of 2 + module parity gate
+- [ ] 143-25-PLAN.md — closing: repo-wide re-grep and kept-sites ledger, parity table, coroutines pin check, bookkeeping
 
 ## Progress
 
@@ -1059,4 +1085,4 @@ module accordingly.
 | 140. FIXTURE-02b Closing & Final Re-grep | 0/? | Not started | - |
 | 141. COMMENT-02 -- Comment-Citation Re-sweep | 3/3 | Complete | 2026-11-07 |
 | 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 0/? | Not started | - |
-| 143. TESTUTIL-02 -- Kotest Matchers Instead of assertTrue/assertFalse | 0/? | Not started | - |
+| 143. TESTUTIL-02 -- Kotest Matchers Instead of assertTrue/assertFalse | 0/25 | Planned | - |
