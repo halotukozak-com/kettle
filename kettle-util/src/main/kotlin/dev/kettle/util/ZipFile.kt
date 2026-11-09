@@ -20,6 +20,8 @@ value class ZipFile(private val underlying: java.util.zip.ZipFile) :
     fun getBytes(name: String): ByteArray? =
         underlying.getEntry(name)?.let { entry -> underlying.getInputStream(entry).use { it.readBytes() } }
 
+    fun getBytes(entry: ZipEntry): ByteArray? = getBytes(entry.name)
+
     operator fun get(name: String): ZipEntry? = getEntry(name)
 
     fun classFiles(): ZipEntries = ZipEntries(files().filter { it.name.endsWith(".class") })
