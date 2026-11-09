@@ -20,7 +20,7 @@ class WholeJarSidecarGuardTest {
             checkRuntimeBackingSidecarExpectation(work, expectedSidecarCount = 1)
         }
         assertTrue(
-            thrown.message?.contains("RuntimeBackingPass would silently no-op") == true,
+            "RuntimeBackingPass would silently no-op" in thrown.message.orEmpty(),
             "expected the exact guard failure message; actual: ${thrown.message}",
         )
     }

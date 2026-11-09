@@ -53,7 +53,7 @@ class SealedRefusalTest {
             zip
                 .files()
                 .filterNot { it.name == omit }
-                .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
+                .associate { entry -> entry.name to zip.getBytes(entry.name)!! }
         }
         Files.createDirectories(out.parent)
         ZipOutputStream(BufferedOutputStream(out.outputStream())).use { zos ->
@@ -82,7 +82,7 @@ class SealedRefusalTest {
         // missing classifier and reports its own generic "unresolved classifier on the classpath". Both
         // diagnostics name Square, both are non-fatal, and this is recorded verbatim here rather than
         // papered over with a front-end change (not a dangling-@Child bug -- see the tests below).
-        val squareDiagnostics = result.diagnostics.filter { it.subject.contains("Square") }
+        val squareDiagnostics = result.diagnostics.filter { "Square" in it.subject }
         assertEquals(
             2,
             squareDiagnostics.size,
@@ -90,11 +90,11 @@ class SealedRefusalTest {
         )
         val reasons = squareDiagnostics.map { it.reason }.toSet()
         assertTrue(
-            reasons.any { it.contains("unresolved sealed subclass") },
+            reasons.any { "unresolved sealed subclass" in it },
             "expected one diagnostic with the 'unresolved sealed subclass' reason, got: $reasons",
         )
         assertTrue(
-            reasons.any { it.contains("unresolved classifier") },
+            reasons.any { "unresolved classifier" in it },
             "expected one diagnostic with the 'unresolved classifier' reason (measured double-report), got: $reasons",
         )
 
@@ -134,7 +134,7 @@ class SealedRefusalTest {
         )
         val refusal = sealedRefusals.single()
         assertTrue(
-            refusal.declarationName.toString().contains("Polygon"),
+            "Polygon" in refusal.declarationName.toString(),
             "expected the refusal to name Polygon (the hierarchy level that lost a child), got: ${refusal.declarationName}",
         )
 
@@ -160,7 +160,7 @@ class SealedRefusalTest {
                 }
             }",
         )
-        val polygonClassDef = requireNotNull(polygonUnit!!.unit.classDef)
+        val polygonClassDef = polygonUnit!!.unit.classDef!!
         assertFalse(
             polygonClassDef.isSealed,
             "expected Polygon to be emitted UNSEALED (emitSealed = decl.isSealed && sealedReason == null) rather than carry a dangling @Child",
@@ -205,9 +205,9 @@ class SealedRefusalTest {
                 }
             }",
         )
-        val shapeClassDef = requireNotNull(shapeUnit!!.unit.classDef)
+        val shapeClassDef = shapeUnit!!.unit.classDef!!
 
-        val shapeRefusal = mapped.unsupported.any { it.declarationName.toString().contains("Shape") }
+        val shapeRefusal = mapped.unsupported.any { "Shape" in it.declarationName.toString() }
         assertFalse(shapeRefusal, "measured: Shape itself is not named in any refusal")
         assertTrue(
             shapeClassDef.isSealed,
@@ -251,11 +251,10 @@ class SealedRefusalTest {
                 "mapperUnsupported, got: ${result.mapperUnsupported}",
         )
         assertTrue(
-            sealedRefusals
+            "Polygon" in sealedRefusals
                 .single()
                 .declarationName
-                .toString()
-                .contains("Polygon"),
+                .toString(),
             "expected the surfaced refusal to name Polygon, got: ${sealedRefusals.single().declarationName}",
         )
         assertTrue(

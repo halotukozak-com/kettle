@@ -1,12 +1,11 @@
 package dev.kettle.consumer
 
+import dev.kettle.util.IO
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
-import java.io.ByteArrayOutputStream
-import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -27,40 +26,21 @@ class ConsumerMainTest {
             .toURI(),
     )
 
-    @IgnorableReturnValue
-    private fun captureStdout(block: () -> Unit): String {
-        val original = System.out
-        val buffer = ByteArrayOutputStream()
-        System.setOut(PrintStream(buffer))
-        try {
-            block()
-        } finally {
-            System.setOut(original)
-        }
-        return buffer.toString()
-    }
-
     @Test
     fun `main with plainJar and outJar produces a derived jar and exits normally`(
         @TempDir tmp: Path,
-    ) {
+    ) = context(IO.Discard) {
         val outJar = tmp.resolve("derived.jar")
-        captureStdout {
-            ConsumerMain.main(arrayOf(dataEnumSealedFixtureJar.toString(), outJar.toString()))
-        }
+        ConsumerMain.main(dataEnumSealedFixtureJar, outJar)
         assertTrue(Files.exists(outJar), "expected a derived jar at $outJar")
     }
 
     @Test
     fun `main with an extra classpath root argument still succeeds`(
         @TempDir tmp: Path,
-    ) {
+    ) = context(IO.Discard) {
         val outJar = tmp.resolve("derived-with-classpath.jar")
-        captureStdout {
-            ConsumerMain.main(
-                arrayOf(dataEnumSealedFixtureJar.toString(), outJar.toString(), kotlinStdlibJar.toString()),
-            )
-        }
+        ConsumerMain.main(dataEnumSealedFixtureJar, outJar, kotlinStdlibJar)
         assertTrue(Files.exists(outJar), "expected a derived jar at $outJar")
     }
 
@@ -78,10 +58,10 @@ class ConsumerMainTest {
         @TempDir tmp: Path,
     ) {
         val outJar = tmp.resolve("derived.jar")
-        val output = captureStdout {
-            ConsumerMain.main(arrayOf(dataEnumSealedFixtureJar.toString(), outJar.toString()))
+        val output = IO.capture {
+            ConsumerMain.main(dataEnumSealedFixtureJar, outJar)
         }
-        val reportLine = output.lines().first { "Kettle: derived" in it }
+        val reportLine = output.first { "Kettle: derived" in it }
         assertTrue("patched=" in reportLine, "expected a patched= count, got: $reportLine")
         assertTrue("created=" in reportLine, "expected a created= count, got: $reportLine")
         assertTrue("backed=" in reportLine, "expected a backed= count, got: $reportLine")
@@ -93,8 +73,8 @@ class ConsumerMainTest {
         @TempDir tmp: Path,
     ) {
         val outJar = tmp.resolve("derived.jar")
-        val output = captureStdout {
-            ConsumerMain.main(arrayOf(dataEnumSealedFixtureJar.toString(), outJar.toString()))
+        val output = IO.capture {
+            ConsumerMain.main(dataEnumSealedFixtureJar, outJar)
         }
         val result = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
@@ -106,7 +86,7 @@ class ConsumerMainTest {
         }
         assertEquals(
             result.skipped.size,
-            output.lines().count { it.startsWith("Kettle: skipped ") },
+            output.count { it.startsWith("Kettle: skipped ") },
             "expected exactly one 'Kettle: skipped' line per skipped entry",
         )
     }

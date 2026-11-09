@@ -30,11 +30,6 @@ class DeterministicAssemblyTest {
         "%02x".format(it)
     }
 
-    private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
-        val entry = zip.getEntry(name) ?: return null
-        zip.getInputStream(entry).use { it.readBytes() }
-    }
-
     @Test
     fun `assembling the same fixture jar twice into two fresh work dirs yields byte-identical derived jars`(
         @TempDir tmp: Path,
@@ -114,11 +109,11 @@ class DeterministicAssemblyTest {
             val className = tastyName.removeSuffix(".tasty") + ".class"
             assertTrue(className in names, "orphan .tasty found: $tastyName has no sibling $className")
 
-            val tastyBytes = requireNotNull(entryBytes(result.jar, tastyName))
-            val classBytes = requireNotNull(entryBytes(result.jar, className))
-            val classAscii = String(classBytes, Charsets.ISO_8859_1)
+            val tastyBytes = ZipFile(result.jar.toFile()).getBytes(tastyName)!!
+            val classBytes = ZipFile(result.jar.toFile()).getBytes(className)!!
+            val classAscii = classBytes.toString(Charsets.ISO_8859_1)
             assertTrue(
-                classAscii.contains("TASTY"),
+                "TASTY" in classAscii,
                 "$className has no TASTY attribute -- would arm the 3.8.4-only bare-.tasty trap",
             )
 
