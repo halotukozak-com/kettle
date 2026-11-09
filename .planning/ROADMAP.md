@@ -585,6 +585,12 @@ milestone's scoping.
   "small" scope), excluding the 2 assertion-message string literals the hygiene skill's own rule protects.
   Executed 2026-11-07: 69 files across 141-01/141-02, 1 deferred (live foreign writer); zero unexplained
   residual on 141-03's closing re-grep; phase-wide gate byte-identical on all 6 Gradle-buildable modules.
+- [ ] **Phase 142: DEDUP-11 — Repo-Wide Helper Deduplication (NEW, added 2026-11-09)** - Consolidate the
+  124 measured groups of byte-identical helper functions (254 redundant copies, mostly test sources) into
+  shared helpers, or keep each with a recorded reason.
+- [ ] **Phase 143: TESTUTIL-02 — Kotest Matchers Instead of assertTrue/assertFalse (NEW, added
+  2026-11-09)** - Replace the 3609 measured `assertTrue`/`assertFalse` calls across 370 files with named
+  Kotest matchers, with Power Assert covering residual boolean conditions.
 
 **Grouping rationale:** Thread A (Phases 131-134) mirrors v2.6's own Foundation → sweep-waves → Closing
 shape verbatim — Phase 131 locks the candidate list and reuses the harness before any wave starts, the 8
@@ -989,6 +995,54 @@ dedicated phase rather than a quick third item alongside DEDUP-09/10.
   pre-existing, unrelated environment/tooling gap (named in `141-GATE-EVIDENCE.md`, not a regression from
   this phase)
 
+### Phase 142: DEDUP-11 — Repo-Wide Helper Deduplication
+
+**Goal**: Copy-pasted helper functions across the repo (mostly test sources) are consolidated into one
+shared definition each, or kept with a recorded reason.
+**Added 2026-11-09** on user request ("w testach jest mnóstwo powtórzeń ... zaplanujmy porządną
+deduplikację w całym repo"). Initial body-hash measurement: 124 byte-identical groups across 2+ files, 254
+redundant copies (largest: `compiledMembers` 1475 chars ×2, `compareStructure` ×2, `instructionsOf` ×2,
+`fileWith` ×13 in `kettle-mapper`, `assertClassesEqual` ×5, `standard`/`format` ×8, `declarationNameOf`
+×8+×3, `artifactKey`/`dedupeByHighestVersion` ×4, `writeJarDeterministically` across `kettle-consumer` and
+`kettle-testkit`). Near-duplicates are not yet measured.
+**Depends on**: Phase 136 (owns DEDUP-10's `classNodeOf`/`metadataAnnotation()` sites) and Phase 140 (the
+FIXTURE migration deletes the `consumerResult`/`compileConsumer` wrappers in `kettle-compiler-plugin` and
+rewrites the same test files; running both at once would edit the same files concurrently)
+**Requirements**: DEDUP-11
+**Success Criteria** (what must be TRUE):
+  1. Research re-measures exact and near duplicates fresh (not trusting the 124/254 snapshot), and assigns
+     each group a verdict: consolidate (with its target location) or keep (with a reason, such as two
+     copies that only look alike but must diverge).
+  2. Every shared helper lives where each caller can reach it without a forbidden module dependency
+     (`kettle-consumer` cannot depend on `kettle-testkit`); test-only helpers use a test-fixtures or
+     testkit location, never a module's production API.
+  3. A closing re-scan with the same body-hash tool shows zero unexplained duplicate groups.
+  4. Every touched module's test pass/fail/skip counts are unchanged before and after.
+**Plans**: TBD
+
+### Phase 143: TESTUTIL-02 — Kotest Matchers Instead of assertTrue/assertFalse
+
+**Goal**: Test assertions use named Kotest matchers with readable failure messages instead of bare
+`assertTrue`/`assertFalse` plus hand-written messages.
+**Added 2026-11-09** on user request; user decision (2026-11-09): Kotest matchers over hand-rolled
+helpers or Power-Assert-only. Already in place: Power Assert wired into `kettle-util` tests (`ddadee8d`).
+**Depends on**: Phase 142 for files Phase 142 touches, and Phase 140 for `kettle-compiler-plugin`/
+`kettle-testkit` test files the FIXTURE migration rewrites. Modules no other open phase touches (for
+example `kettle-util`, `kettle-model`, `kettle-mapper`) can migrate earlier; the planner splits waves by
+module accordingly.
+**Requirements**: TESTUTIL-02
+**Success Criteria** (what must be TRUE):
+  1. `io.kotest:kotest-assertions-core` is in `gradle/libs.versions.toml` and on every migrated module's
+     test classpath, and compiles under `kettleKotlinVersion` (2.5.0-Beta2) with
+     `-Xreturn-value-checker=full`.
+  2. The hand-rolled `assertIs`/`assertContains`/`assertSameElementsAs` fixtures in `kettle-util` are
+     deleted, their callers moved to Kotest; `kettle-testkit`'s `ClassFacts` reflect checks either become a
+     Kotest `Matcher` or stay a thin helper with a recorded reason.
+  3. A closing repo-wide re-grep for `assertTrue(`/`assertFalse(` returns zero unexplained matches (each
+     kept site carries a recorded reason).
+  4. Every touched module's test pass/fail/skip counts are unchanged before and after.
+**Plans**: TBD
+
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
@@ -1004,3 +1058,5 @@ dedicated phase rather than a quick third item alongside DEDUP-09/10.
 | 139. FIXTURE-02b -- Bulk Migration Wave | 0/? | Not started | - |
 | 140. FIXTURE-02b Closing & Final Re-grep | 0/? | Not started | - |
 | 141. COMMENT-02 -- Comment-Citation Re-sweep | 3/3 | Complete | 2026-11-07 |
+| 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 0/? | Not started | - |
+| 143. TESTUTIL-02 -- Kotest Matchers Instead of assertTrue/assertFalse | 0/? | Not started | - |

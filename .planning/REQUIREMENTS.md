@@ -115,6 +115,32 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   plain `src/test` output isn't visible to other modules (specifically `kettle-consumer`, which cannot
   depend on `kettle-testkit` per its own build-file comment).
 
+- [ ] **DEDUP-11** (added 2026-11-09, user-initiated): Repo-wide deduplication of copy-pasted helper
+  functions, mostly in test sources (for example 5 identical `private fun ClassNode.metadataAnnotation():
+  AnnotationNode?` copies). **Initial measurement (2026-11-09, body-hash scan, whitespace/comment
+  normalized):** 124 groups of functions with byte-identical bodies across 2+ files, 254 redundant copies;
+  near-duplicates (same shape, small variations) are not yet counted and must be measured at research time.
+  Each surviving group is either consolidated into one shared helper (in the owning module's `src/main`
+  when production code already has it, otherwise in a test-fixtures/testkit location reachable by every
+  caller without adding a forbidden module dependency) or explicitly kept with a recorded reason. Excludes
+  what other phases already own: DEDUP-10's `classNodeOf`/`metadataAnnotation()`/
+  `reconstructMetadataAnnotation()` sites (Phase 136) and the `consumerResult`/`consumerResultWithoutWerror`/
+  `compileConsumer` `ScalaOracle.compile` wrappers that FIXTURE-02b/03 migrate away (Phases 138-140).
+- [ ] **TESTUTIL-02** (added 2026-11-09, user-initiated): Test assertions move off bare JUnit
+  `assertTrue`/`assertFalse` onto named Kotest matchers (`io.kotest:kotest-assertions-core`, used as a plain
+  assertion library under the existing JUnit 5 runner) — for example `xs.shouldBeEmpty()`,
+  `xs shouldContain x`, `s shouldContain sub`, `s.shouldStartWith(p)`, `x.shouldBeInstanceOf<T>()`,
+  `x.shouldNotBeNull()`, `xs.forNone { }`/`forAll { }`, `a shouldBe b` — with the Kotlin Power Assert
+  plugin (piloted in `kettle-util`, commit `ddadee8d`) covering any residual arbitrary boolean condition via
+  plain `assert(...)`. The hand-rolled `assertIs`/`assertContains`/`assertSameElementsAs` fixtures added in
+  `ddadee8d` are replaced by their Kotest equivalents and deleted. **Initial measurement (2026-11-09):** 3609
+  calls (3093 `assertTrue` + 516 `assertFalse`) in 370 files; 1397 put the condition on the next line.
+  Approximate shapes: `isEmpty()` ~630, `isNotEmpty()` ~80, `a in b`/`!in` ~750 (string-substring and
+  collection-membership mixed), `.contains(` ~100, `any{}` ~200, `none{}` ~186, `all{}` ~30, `a == b` ~227,
+  `!= null` ~78, `== null` ~11, `is T` ~52, `startsWith`/`endsWith` ~78, `hasMethod`/`hasField` ~83,
+  `isBlank` ~36, regex ~22. Acceptance: a closing repo-wide re-grep for `assertTrue(`/`assertFalse(` returns
+  zero unexplained matches, and every touched module's test pass/fail/skip counts are unchanged.
+
 ### Comment-Citation Re-sweep (COMMENT)
 
 - [x] **COMMENT-02**: Comment-citation residuals outside v2.11 COMMENT-01's 15 cited sites — requirement
@@ -258,10 +284,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FIXTURE-02b | 139 | Pending |
 | FIXTURE-03 | 140 | Pending |
 | COMMENT-02 | 141 | Complete |
+| DEDUP-11 | 142 | Pending |
+| TESTUTIL-02 | 143 | Pending |
 
 **Coverage:**
-- v1 requirements: 19 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b)
-- Mapped to phases: 19 (Phases 131-141)
+- v1 requirements: 21 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b + DEDUP-11 +
+  TESTUTIL-02, the last two added 2026-11-09)
+- Mapped to phases: 21 (Phases 131-143)
 - Unmapped: 0 ✅
 
 ---
