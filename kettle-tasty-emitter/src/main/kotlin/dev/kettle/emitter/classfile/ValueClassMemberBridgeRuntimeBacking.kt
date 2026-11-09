@@ -5,6 +5,7 @@ import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.asm.Type
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.dot
 import dev.kettle.util.plus
 
 /**
@@ -40,7 +41,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      * a crash, never emitted bytecode.
      */
     fun resolve(bridge: RuntimeBackingSpec.ValueClassMemberBridge, table: ClassMemberTable): BackingResult<Target> {
-        val loc = "${bridge.hostInternalName}.${bridge.name}${bridge.descriptor}"
+        val loc = bridge.hostInternalName dot bridge.name dot bridge.descriptor
 
         // table.mangledCandidates returns bare names (its own descriptor suffix already stripped); map
         // back with "+ descriptor" wherever a full "<name><descriptor>" key is printed, so this skip

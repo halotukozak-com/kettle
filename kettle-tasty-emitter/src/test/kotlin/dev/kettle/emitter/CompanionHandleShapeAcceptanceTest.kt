@@ -60,27 +60,25 @@ class CompanionHandleShapeAcceptanceTest {
         )
         assertTrue(ok.success, "scalac rejected the cross-unit companion-handle consumer:\n" + ok.output)
 
-        val insns = methodInsns(outDir.resolve("kettle/consumer/P\$.class"))
+        val insns = methodInsns(outDir.resolve("kettle/consumer/P$.class"))
         println("CompanionHandleShapeAcceptanceTest collected method-insn set: $insns")
 
         assertTrue(
-            insns.contains(
-                "kettle/emitted/companionref/WitnessUser.take" +
-                    "(Lkettle/emitted/companionref/Witness\$Companion;)Ljava/lang/String;",
-            ),
+            "kettle/emitted/companionref/WitnessUser.take" +
+                $$"(Lkettle/emitted/companionref/Witness$Companion;)Ljava/lang/String;" in insns,
             "expected the companion-typed take overload, got: $insns",
         )
         assertTrue(
-            insns.contains("kettle/emitted/companionref/WitnessUser.take(Ljava/lang/String;)Ljava/lang/String;"),
+            "kettle/emitted/companionref/WitnessUser.take(Ljava/lang/String;)Ljava/lang/String;" in insns,
             "expected the String-typed take overload, got: $insns",
         )
         assertTrue(
             insns.any {
-                it.endsWith(".Companion()Lkettle/emitted/companionref/Witness\$Companion;") &&
-                    it.startsWith("kettle/emitted/companionref/Witness\$.")
+                it.endsWith($$".Companion()Lkettle/emitted/companionref/Witness$Companion;") &&
+                    it.startsWith("kettle/emitted/companionref/Witness$.")
             },
-            "expected a Companion()Lkettle/emitted/companionref/Witness\$Companion; call owned by " +
-                "kettle/emitted/companionref/Witness\$, got: $insns",
+            $$"expected a Companion()Lkettle/emitted/companionref/Witness$Companion; call owned by " +
+                $$"kettle/emitted/companionref/Witness$, got: $$insns",
         )
     }
 
@@ -99,7 +97,7 @@ class CompanionHandleShapeAcceptanceTest {
         println("CompanionHandleShapeAcceptanceTest today's-shape compiler output:\n" + ok.output)
         assertFalse(ok.success, "expected today's shape (no handle) to fail on the Companion reference")
         assertTrue(
-            ok.output.contains("Companion"),
+            "Companion" in ok.output,
             "expected the diagnostic to mention Companion, got:\n" + ok.output,
         )
     }
@@ -117,6 +115,7 @@ class CompanionHandleShapeAcceptanceTest {
             class B {
               def take(c: W.type): String = "b"
             }
+
         """.trimIndent()
         val outDir = tmp.resolve("out4")
         val ok = ScalaOracle.compile(mapOf("B.scala" to source), outDir, options = ["-Werror"])
@@ -127,25 +126,23 @@ class CompanionHandleShapeAcceptanceTest {
         val take = node.methods.first { it.name == "take" }
         println("CompanionHandleShapeAcceptanceTest candidate-B erasure: ${take.desc}")
         assertTrue(
-            take.desc == "(Lkettle/consumer/W\$;)Ljava/lang/String;",
+            take.desc == "(Lkettle/consumer/W$;)Ljava/lang/String;",
             "expected a module-typed parameter to erase to the module class, got: ${take.desc}",
         )
     }
 
-    private fun methodInsns(classFile: Path): Set<String> {
+    private fun methodInsns(classFile: Path): Set<String> = buildSet {
         val node = ClassNode()
         ClassReader(Files.readAllBytes(classFile)).accept(node, 0)
-        val insns = mutableSetOf<String>()
         for (method in node.methods) {
             var insn = method.instructions.first
             while (insn != null) {
                 if (insn is MethodInsnNode) {
-                    insns += "${insn.owner}.${insn.name}${insn.desc}"
+                    this += "${insn.owner}.${insn.name}${insn.desc}"
                 }
                 insn = insn.next
             }
         }
-        return insns
     }
 
     private fun writeWitnessUnit(
@@ -231,6 +228,7 @@ class CompanionHandleShapeAcceptanceTest {
               def viaSibling(u: kettle.emitted.companionref.WitnessUser): String = u.take("s")
               def member(): String = kettle.emitted.companionref.Witness.tag()
             }
+
         """.trimIndent()
     }
 }

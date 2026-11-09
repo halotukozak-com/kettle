@@ -32,16 +32,19 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
         table: ClassMemberTable,
     ): BackingResult<NonEmptyString> {
-        val loc = "${forwarder.hostInternalName}.${forwarder.name}${forwarder.descriptor}"
         val candidates = table.mangledCandidates(forwarder.hostName, forwarder.descriptor, static = false)
         return when (candidates.size) {
             1 -> BackingResult.Backed(candidates.single())
 
-            else -> BackingResult.Skipped(
-                "kettle: value-class erasure forwarder $loc: expected exactly one non-static method matching " +
-                    "'${forwarder.hostName}-*${forwarder.descriptor}', found ${candidates.size}: " +
-                    "${candidates.map { it + forwarder.descriptor }}; skipped",
-            )
+            else -> {
+                val loc = "${forwarder.hostInternalName}.${forwarder.name}${forwarder.descriptor}"
+
+                BackingResult.Skipped(
+                    "kettle: value-class erasure forwarder $loc: expected exactly one non-static method matching " +
+                        "'${forwarder.hostName}-*${forwarder.descriptor}', found ${candidates.size}: " +
+                        "${candidates.map { it + forwarder.descriptor }}; skipped",
+                )
+            }
         }
     }
 
