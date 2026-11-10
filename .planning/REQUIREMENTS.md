@@ -174,6 +174,13 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   known pre-existing `:kettle-testkit:test` failures have such fixtures. Acceptance: those tests pass, no
   collapsed lines remain, per-module test counts unchanged otherwise. Excludes sites Phases 138-140 move out of
   inline strings.
+- [ ] **CI-PAR-01** (added 2026-11-10, user-initiated): The single GitHub Actions job is split into parallel jobs:
+  `lint` (version/doc assertions; no ktlint Gradle task exists, see 147-RESEARCH.md), `build` (assemble + compile
+  of every test source set), `test-default` (`test` of all modules, no testKt*), `test-kt` (matrix over
+  testKt19..testKt24, one job each) and `showcase` (publish to KettleTestRepo + scala-cli feature/arrow showcases).
+  No check is dropped, `GRADLE_OPTS`, the concurrency group, `--continue`, the `gradle.properties`-generated Scala
+  matrix and the single-LTS-leg design stay, and the artifact `test-reports-scala-<ver>` keeps its content and
+  layout via a `collect-reports` job so the Phase 139/140 gate scripts need no change.
 
 ### Comment-Citation Re-sweep (COMMENT)
 
@@ -323,11 +330,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TESTUTIL-03 | 144 | Pending |
 | SCALA-NIGHTLY-01 | 145 | Pending |
 | TESTFMT-01 | 146 | Pending |
+| CI-PAR-01 | 147 | Pending |
 
 **Coverage:**
-- v1 requirements: 24 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b + DEDUP-11 +
-  TESTUTIL-02 + TESTUTIL-03 + SCALA-NIGHTLY-01 + TESTFMT-01, the last five added 2026-11-09)
-- Mapped to phases: 24 (Phases 131-146)
+- v1 requirements: 25 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b + DEDUP-11 +
+  TESTUTIL-02 + TESTUTIL-03 + SCALA-NIGHTLY-01 + TESTFMT-01, the last five added 2026-11-09, + CI-PAR-01 added 2026-11-10)
+- Mapped to phases: 25 (Phases 131-147)
 - Unmapped: 0 ✅
 
 ---
