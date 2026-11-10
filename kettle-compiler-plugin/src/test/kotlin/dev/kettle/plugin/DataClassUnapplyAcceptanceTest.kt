@@ -4,7 +4,6 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -13,9 +12,9 @@ import java.nio.file.Path
 
 /**
  * Proves Kettle's identity-`unapply` shape for data classes: real Kotlin data-class source, through the
- * real Kettle plugin, destructured by a real Scala 3 compiler both by `val` and by pattern match --
- * including negative legs (wrong arity, wrong types) that prove the arity scalac reads really comes from
- * the emitted TASTY, not merely that some `unapply` compiles.
+ * real Kettle plugin, destructured by a real Scala 3 compiler both by `val` and by pattern match. The
+ * negative legs (wrong arity, wrong field type), which prove the shape scalac reads really comes from the
+ * emitted TASTY, live in the `unapply-wrong-arity` and `unapply-wrong-type` plugin-derive fixture folders.
  *
  * The direct discriminator that Kettle emits Scala 3's identity `unapply` shape (`def unapply(x$1: T): T`)
  * and NOT Scala 2's `Option[T]`-wrapping one: `Point.unapply(p): Point` typechecks ONLY for the identity
@@ -38,17 +37,6 @@ class DataClassUnapplyAcceptanceTest {
         Files.createTempDirectory(tmp, "scala-out"),
         extraClasspath = [out.classesDir],
         options = ["-Werror"],
-    )
-
-    /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
-    private fun consumerResultWithoutWerror(
-        out: KettleEmittedOutput,
-        tmp: Path,
-        source: String,
-    ): ScalaCompileResult = ScalaOracle.compile(
-        mapOf("D.scala" to source),
-        Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = [out.classesDir],
     )
 
     private fun pointFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
@@ -109,58 +97,6 @@ class DataClassUnapplyAcceptanceTest {
         """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected pattern-matching the emitted data class:\n" + ok.output)
-    }
-
-    @Test
-    fun `a match with the wrong arity does not compile`(
-        @TempDir tmp: Path,
-    ) {
-        val out = pointFixture(tmp)
-        val bad = consumerResultWithoutWerror(
-            out,
-            tmp,
-            //language=Scala
-            """
-            package kettle.consumer.bad
-            object D {
-              val p = kettle.sample.Point(1, 2)
-              val a: Int = p match {
-                case kettle.sample.Point(x) => x
-              }
-            }
-            """.trimIndent(),
-        )
-        assertFalse(bad.success, "a wrong-arity pattern must be rejected:\n" + bad.output)
-        assertTrue(bad.errorCount >= 1)
-    }
-
-    // `case Point(a: String, b) =>` -- a typed sub-pattern naming an unrelated type -- only TYPECHECKS with
-    // an "unreachable"-style warning, never a hard error: Scala's pattern-typing leniency for
-    // `isInstanceOf`-style type tests applies uniformly to every case class, so it can't discriminate
-    // whether TASTY's real field types are being read (a stub `unapply` would pass too). The honest
-    // discriminator is a plain assignment of the destructured field to an incompatible type -- ordinary
-    // assignment has no such leniency, so `val bad: String = a` only compiles if `a`'s inferred type
-    // genuinely came from TASTY as `Int`.
-    @Test
-    fun `a destructured field keeps its real TASTY type, not Any`(
-        @TempDir tmp: Path,
-    ) {
-        val out = pointFixture(tmp)
-        val bad = consumerResultWithoutWerror(
-            out,
-            tmp,
-            //language=Scala
-            """
-            package kettle.consumer.bad
-            object D {
-              val p = kettle.sample.Point(1, 2)
-              val kettle.sample.Point(a, b) = p: @unchecked
-              val bad: String = a
-            }
-            """.trimIndent(),
-        )
-        assertFalse(bad.success, "a destructured Int field must not be assignable to String:\n" + bad.output)
-        assertTrue(bad.errorCount >= 1)
     }
 
     @Test
