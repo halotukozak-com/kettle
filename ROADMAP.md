@@ -1233,11 +1233,20 @@ before Phase 145 plan 01, which also edits `.github/workflows/ci.yml` (see 147-R
      the matrix-driven job structure are unchanged (Phase 145 later widens the matrix to three legs; lint/build/test-kt keep running on the LTS leg only).
   4. Per-job timings of the new layout are recorded from a real GitHub run, with a decision on the optional
      test-fork lever (`maxParallelForks`).
-**Plans**: 3 plans
+  5. (test-default speedup, added 2026-11-10) The `test-default` job's wall time is measured against a same-window
+     baseline for module split, gradle-plugin halves, heap/worker tuning, larger runner (if available) and fixture
+     sharding, each over >= 3 runs, and a variant is adopted only if the median whole-run wall drops >= 20 percent,
+     billable minutes rise < 30 percent (or the user accepts more), the rendered `test` case list is identical and
+     the `test-reports-scala-<ver>` contract holds; otherwise the negative result is recorded in 147-EXPERIMENTS.md
+     and ci.yml is unchanged. The job count per Scala leg (Phase 145) is stated for any adopted layout.
+**Plans**: 6 plans (147-05 and 147-06 conditional on measured evidence)
 Plans:
 - [ ] 147-01-PLAN.md -- wave 1: lint + build + test-kt matrix + collect-reports (old job shrinks to test-default)
 - [ ] 147-02-PLAN.md -- wave 2: split showcase out of test-default
-- [ ] 147-03-PLAN.md -- measure from CI, decide the optional fork lever, document the layout
+- [ ] 147-03-PLAN.md -- measure from CI, document the layout (its fork-lever trial is superseded by 147-04..06)
+- [ ] 147-04-PLAN.md -- wave 4: dispatch-only experiment harness (ci-experiments.yml, scripts/ci_timing.py, runbook)
+- [ ] 147-05-PLAN.md -- wave 5: 147-EXPERIMENTS.md, rule-based decision, conditional ci.yml split, confirmation runs
+- [ ] 147-06-PLAN.md -- wave 6 (conditional): kettle.fixtureShard flag, E5 measurement, conditional sharding
 
 ### Phase 148: LINT-01 — Real ktlint in CI
 
@@ -1276,5 +1285,5 @@ there is not reformatted twice.
 | 144. TESTUTIL-03 -- Uniform Null Unwrapping & Preconditions in Tests | 0/? | Not started | - |
 | 145. SCALA-NIGHTLY-01 -- Scala Test Legs (3.3 floor, 3.9 LTS, 3-next, manual nightlies) | 0/5 | Planned | - |
 | 146. TESTFMT-01 -- Braces Syntax for Scala Embedded in Test Strings | 0/? | Not started | - |
-| 147. CI-PAR-01 -- Split the Single CI Job into Parallel Jobs | 1/3 | In progress | - |
+| 147. CI-PAR-01 -- Split the Single CI Job into Parallel Jobs | 1/6 | In progress | - |
 | 148. LINT-01 -- Real ktlint in CI | 0/? | Not started | - |
