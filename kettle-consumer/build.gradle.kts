@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":kettle-tasty-emitter"))
 
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotest.assertions.core)
     testImplementation(testFixtures(project(":kettle-util")))
     testImplementation(libs.kctfork.core)
     // PerUnitEmissionRobustnessTest forges one compiled unit's

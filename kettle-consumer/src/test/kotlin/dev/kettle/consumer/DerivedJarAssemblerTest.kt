@@ -2,12 +2,16 @@ package dev.kettle.consumer
 
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -45,7 +49,7 @@ class DerivedJarAssemblerTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        assertTrue(Files.exists(result.jar), "expected a derived jar at ${result.jar}")
+        result.jar.shouldExist()
     }
 
     @Test
@@ -58,7 +62,7 @@ class DerivedJarAssemblerTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        assertTrue(result.skipped.isEmpty(), "expected no runtime-backing skips, got: ${result.skipped}")
+        result.skipped.shouldBeEmpty()
     }
 
     @Test
@@ -73,11 +77,8 @@ class DerivedJarAssemblerTest {
         )
         val inputNames = ZipFile(dataEnumSealedFixtureJar.toFile()).files().names
         val outputNames = ZipFile(result.jar.toFile()).files().names
-        assertTrue(
-            outputNames.containsAll(inputNames),
-            "derived jar dropped input entries: ${inputNames - outputNames}",
-        )
-        assertTrue(outputNames.any { it.endsWith(".tasty") }, "expected at least one .tasty entry in the derived jar")
+        outputNames shouldContainAll inputNames
+        outputNames.shouldExist { it.endsWith(".tasty") }
     }
 
     @Test
@@ -91,7 +92,7 @@ class DerivedJarAssemblerTest {
             outJar = tmp.resolve("derived.jar"),
         )
         val leaked = ZipFile(result.jar.toFile()).names.filter { it.endsWith(".kettle-backing") }
-        assertTrue(leaked.isEmpty(), "expected no leaked .kettle-backing sidecars, got: $leaked")
+        leaked.shouldBeEmpty()
     }
 
     @Test
@@ -105,19 +106,18 @@ class DerivedJarAssemblerTest {
             outJar = tmp.resolve("derived.jar"),
         )
 
-        val inputBytes = ZipFile(dataEnumSealedFixtureJar.toFile()).getBytes("kettle/dataenum/Money.class")!!
+        val inputBytes = ZipFile(dataEnumSealedFixtureJar.toFile())
+            .getBytes("kettle/dataenum/Money.class")!!
             .toString(Charsets.ISO_8859_1)
-        assertFalse(
-            "TASTY" in inputBytes,
-            "the INPUT jar's Money.class must not already carry a TASTY attribute",
-        )
+        withClue("the INPUT jar's Money.class must not already carry a TASTY attribute") {
+            inputBytes shouldNotContain "TASTY"
+        }
 
         val outputBytes =
             ZipFile(result.jar.toFile()).getBytes("kettle/dataenum/Money.class")!!.toString(Charsets.ISO_8859_1)
-        assertTrue(
-            "TASTY" in outputBytes,
-            "expected the OUTPUT jar's Money.class to carry a TASTY attribute",
-        )
+        withClue("expected the OUTPUT jar's Money.class to carry a TASTY attribute") {
+            outputBytes shouldContain "TASTY"
+        }
     }
 
     @Test
@@ -152,10 +152,7 @@ class DerivedJarAssemblerTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        assertTrue(
-            result.frontEndDiagnostics.isEmpty(),
-            "expected zero front-end diagnostics on the clean fixture (21-02 measured), got: ${result.frontEndDiagnostics}",
-        )
+        result.frontEndDiagnostics.shouldBeEmpty()
     }
 
     @Test
@@ -168,7 +165,7 @@ class DerivedJarAssemblerTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        assertTrue(result.skipped.isEmpty(), "expected no skips on an all-plain jar, got: ${result.skipped}")
+        result.skipped.shouldBeEmpty()
     }
 
     @Test
@@ -182,6 +179,6 @@ class DerivedJarAssemblerTest {
             outJar = tmp.resolve("derived.jar"),
         )
         val outputNames = ZipFile(result.jar.toFile()).files().names
-        assertTrue(outputNames.any { it.endsWith(".tasty") }, "expected at least one .tasty entry in the derived jar")
+        outputNames.shouldExist { it.endsWith(".tasty") }
     }
 }

@@ -5,9 +5,13 @@ import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -87,24 +91,22 @@ class PermittedSubclassesDisagreementTest {
         val shapeDecl = result.module.files
             .flatMap { it.classes }
             .single { it.simpleName == NES("Shape") }
-        assertTrue(
-            shapeDecl.permittedSubclasses.isNotEmpty(),
-            "expected the real fixture's Shape to carry a non-empty PermittedSubclasses",
-        )
+        withClue("expected the real fixture's Shape to carry a non-empty PermittedSubclasses") {
+            shapeDecl.permittedSubclasses.shouldNotBeEmpty()
+        }
 
         val mapped = result.module.mapped()
-        assertFalse(
-            mapped.unsupported.any { "PermittedSubclasses" in it.reason },
-            "expected no PermittedSubclasses-related refusal on the clean fixture, got: ${mapped.unsupported}",
-        )
+        withClue("expected no PermittedSubclasses-related refusal on the clean fixture") {
+            mapped.unsupported.filter { "PermittedSubclasses" in it.reason }.shouldBeEmpty()
+        }
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }
             .unit.classDef!!
         val polygonClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Polygon") }
             .unit.classDef!!
-        assertTrue(shapeClassDef.isSealed, "expected Shape to stay sealed")
-        assertTrue(polygonClassDef.isSealed, "expected Polygon to stay sealed")
+        withClue("expected Shape to stay sealed") { shapeClassDef.isSealed.shouldBeTrue() }
+        withClue("expected Polygon to stay sealed") { polygonClassDef.isSealed.shouldBeTrue() }
 
         assertEquals(
             originalHashBefore,
@@ -129,14 +131,14 @@ class PermittedSubclassesDisagreementTest {
             it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE && "Shape" in it.declarationName
         }
         assertEquals(1, refusals.size, "expected exactly one Shape refusal, got: ${mapped.unsupported}")
-        val reason = refusals.single().reason
-        assertTrue("PermittedSubclasses" in reason, "got: $reason")
-        assertTrue(removed in reason, "expected reason to name the removed entry '$removed', got: $reason")
+        val reason = refusals.single().reason.toString()
+        reason shouldContain "PermittedSubclasses"
+        withClue("expected reason to name the removed entry") { reason shouldContain removed }
 
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }
             .unit.classDef!!
-        assertFalse(shapeClassDef.isSealed, "expected Shape to be emitted unsealed")
+        withClue("expected Shape to be emitted unsealed") { shapeClassDef.isSealed.shouldBeFalse() }
 
         assertEquals(
             originalHashBefore,
@@ -160,13 +162,13 @@ class PermittedSubclassesDisagreementTest {
             it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE && "Shape" in it.declarationName
         }
         assertEquals(1, refusals.size, "expected exactly one Shape refusal, got: ${mapped.unsupported}")
-        val reason = refusals.single().reason
-        assertTrue("kettle/dataenum/Phantom" in reason, "got: $reason")
+        val reason = refusals.single().reason.toString()
+        reason shouldContain "kettle/dataenum/Phantom"
 
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }
             .unit.classDef!!
-        assertFalse(shapeClassDef.isSealed, "expected Shape to be emitted unsealed")
+        withClue("expected Shape to be emitted unsealed") { shapeClassDef.isSealed.shouldBeFalse() }
 
         assertEquals(
             originalHashBefore,

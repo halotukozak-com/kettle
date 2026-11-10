@@ -3,8 +3,14 @@ package dev.kettle.consumer
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.util.ZipFile
 import dev.kettle.util.sha256
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -48,10 +54,7 @@ class DeterministicAssemblyTest {
 
         val bytesA = Files.readAllBytes(resultA.jar)
         val bytesB = Files.readAllBytes(resultB.jar)
-        assertTrue(
-            bytesA.contentEquals(bytesB),
-            "expected byte-identical derived jars across two independent assemblies",
-        )
+        bytesA shouldBe bytesB
 
         val digestA = sha256(bytesA)
         val digestB = sha256(bytesB)
@@ -79,7 +82,7 @@ class DeterministicAssemblyTest {
         val afterDigest = sha256(afterBytes)
         val afterMtime = Files.getLastModifiedTime(dataEnumSealedFixtureJar)
 
-        assertTrue(beforeBytes.contentEquals(afterBytes), "the input jar's bytes must never change")
+        withClue("the input jar's bytes must never change") { beforeBytes shouldBe afterBytes }
         assertEquals(beforeDigest, afterDigest, "the input jar's SHA-256 must be identical before and after assembly")
         assertEquals(beforeMtime, afterMtime, "the input jar's last-modified time must be unchanged")
 
@@ -99,19 +102,18 @@ class DeterministicAssemblyTest {
 
         val names = ZipFile(result.jar.toFile()).names
         val tastyEntries = names.filter { it.endsWith(".tasty") }
-        assertTrue(tastyEntries.isNotEmpty(), "expected at least one .tasty entry to check")
+        tastyEntries.shouldNotBeEmpty()
 
         for (tastyName in tastyEntries) {
             val className = tastyName.removeSuffix(".tasty") + ".class"
-            assertTrue(className in names, "orphan .tasty found: $tastyName has no sibling $className")
+            withClue("orphan .tasty found: $tastyName has no sibling $className") { names shouldContain className }
 
             val tastyBytes = ZipFile(result.jar.toFile()).getBytes(tastyName)!!
             val classBytes = ZipFile(result.jar.toFile()).getBytes(className)!!
             val classAscii = classBytes.toString(Charsets.ISO_8859_1)
-            assertTrue(
-                "TASTY" in classAscii,
-                "$className has no TASTY attribute -- would arm the 3.8.4-only bare-.tasty trap",
-            )
+            withClue("$className has no TASTY attribute -- would arm the 3.8.4-only bare-.tasty trap") {
+                classAscii shouldContain "TASTY"
+            }
 
             val expectedUuid = TastyAttributionPass.uuidOf(tastyBytes)
             assertEquals(16, expectedUuid.size, "uuidOf must return exactly 16 bytes")
@@ -120,7 +122,7 @@ class DeterministicAssemblyTest {
             val found = (0..classBytesList.size - uuidList.size).any { start ->
                 classBytesList.subList(start, start + uuidList.size) == uuidList
             }
-            assertTrue(found, "expected $tastyName's 16 UUID bytes to appear verbatim in $className")
+            withClue("expected $tastyName's 16 UUID bytes to appear verbatim in $className") { found.shouldBeTrue() }
         }
     }
 
@@ -136,9 +138,6 @@ class DeterministicAssemblyTest {
         )
         val inputNames = ZipFile(dataEnumSealedFixtureJar.toFile()).files().names
         val outputNames = ZipFile(result.jar.toFile()).files().names
-        assertTrue(
-            outputNames.containsAll(inputNames),
-            "derived jar dropped input entries: ${inputNames - outputNames}",
-        )
+        outputNames shouldContainAll inputNames
     }
 }

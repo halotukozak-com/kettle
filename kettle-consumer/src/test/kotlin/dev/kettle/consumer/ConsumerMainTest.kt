@@ -1,8 +1,10 @@
 package dev.kettle.consumer
 
 import dev.kettle.util.IO
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -32,7 +34,7 @@ class ConsumerMainTest {
     ) = context(IO.Discard) {
         val outJar = tmp.resolve("derived.jar")
         ConsumerMain.main(dataEnumSealedFixtureJar, outJar)
-        assertTrue(Files.exists(outJar), "expected a derived jar at $outJar")
+        outJar.shouldExist()
     }
 
     @Test
@@ -41,16 +43,13 @@ class ConsumerMainTest {
     ) = context(IO.Discard) {
         val outJar = tmp.resolve("derived-with-classpath.jar")
         ConsumerMain.main(dataEnumSealedFixtureJar, outJar, kotlinStdlibJar)
-        assertTrue(Files.exists(outJar), "expected a derived jar at $outJar")
+        outJar.shouldExist()
     }
 
     @Test
     fun `main with no arguments throws IllegalArgumentException naming the usage string`() {
         val ex = assertThrows<IllegalArgumentException> { ConsumerMain.main(emptyArray()) }
-        assertTrue(
-            "usage: ConsumerMain" in ex.message.orEmpty(),
-            "expected the usage string in the exception message, got: ${ex.message}",
-        )
+        ex.message.orEmpty() shouldContain "usage: ConsumerMain"
     }
 
     @Test
@@ -62,10 +61,10 @@ class ConsumerMainTest {
             ConsumerMain.main(dataEnumSealedFixtureJar, outJar)
         }
         val reportLine = output.first { "Kettle: derived" in it }
-        assertTrue("patched=" in reportLine, "expected a patched= count, got: $reportLine")
-        assertTrue("created=" in reportLine, "expected a created= count, got: $reportLine")
-        assertTrue("backed=" in reportLine, "expected a backed= count, got: $reportLine")
-        assertTrue("skipped=" in reportLine, "expected a skipped= count, got: $reportLine")
+        reportLine shouldContain "patched="
+        reportLine shouldContain "created="
+        reportLine shouldContain "backed="
+        reportLine shouldContain "skipped="
     }
 
     @Test
@@ -82,7 +81,7 @@ class ConsumerMainTest {
             outJar = tmp.resolve("cross-check.jar"),
         )
         for (skip in result.skipped) {
-            assertTrue(skip in output, "expected the skipped entry '$skip' to be printed, got:\n$output")
+            output shouldContain skip
         }
         assertEquals(
             result.skipped.size,

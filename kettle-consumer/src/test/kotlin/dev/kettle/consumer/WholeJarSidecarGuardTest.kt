@@ -1,6 +1,6 @@
 package dev.kettle.consumer
 
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -19,10 +19,7 @@ class WholeJarSidecarGuardTest {
         val thrown = assertThrows<IllegalStateException> {
             checkRuntimeBackingSidecarExpectation(work, expectedSidecarCount = 1)
         }
-        assertTrue(
-            "RuntimeBackingPass would silently no-op" in thrown.message.orEmpty(),
-            "expected the exact guard failure message; actual: ${thrown.message}",
-        )
+        thrown.message.orEmpty() shouldContain "RuntimeBackingPass would silently no-op"
     }
 
     @Test

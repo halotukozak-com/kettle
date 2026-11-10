@@ -5,9 +5,18 @@ import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotBeBlank
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.BufferedOutputStream
@@ -89,14 +98,8 @@ class SealedRefusalTest {
             "expected exactly two diagnostics naming Square (measured double-report, see comment), got: ${result.diagnostics}",
         )
         val reasons = squareDiagnostics.map { it.reason }.toSet()
-        assertTrue(
-            reasons.any { "unresolved sealed subclass" in it },
-            "expected one diagnostic with the 'unresolved sealed subclass' reason, got: $reasons",
-        )
-        assertTrue(
-            reasons.any { "unresolved classifier" in it },
-            "expected one diagnostic with the 'unresolved classifier' reason (measured double-report), got: $reasons",
-        )
+        reasons.shouldExist { "unresolved sealed subclass" in it }
+        withClue("measured double-report") { reasons.shouldExist { "unresolved classifier" in it } }
 
         // Skip-with-warning, never abort: every OTHER class in the fixture still extracts.
         val extractedSimpleNames = result.module.files
@@ -106,14 +109,10 @@ class SealedRefusalTest {
         val expectedSurvivors = ["Money", "Palette", "Suit", "Shape", "Circle", "Polygon", "Triangle"].map {
             NES(it)
         }
-        assertTrue(
-            extractedSimpleNames.containsAll(expectedSurvivors),
-            "expected every other class to still extract, got: $extractedSimpleNames",
-        )
-        assertFalse(
-            NES("Square") in extractedSimpleNames,
-            "Square's own top-level declaration must be absent -- its .class entry was never in the jar at all",
-        )
+        extractedSimpleNames shouldContainAll expectedSurvivors
+        withClue("Square's own top-level declaration must be absent -- its .class entry was never in the jar at all") {
+            extractedSimpleNames shouldNotContain NES("Square")
+        }
     }
 
     @Test
@@ -133,13 +132,12 @@ class SealedRefusalTest {
             "expected exactly one SEALED_HIERARCHY_NOT_EMITTABLE refusal, got: ${mapped.unsupported}",
         )
         val refusal = sealedRefusals.single()
-        assertTrue(
-            "Polygon" in refusal.declarationName.toString(),
-            "expected the refusal to name Polygon (the hierarchy level that lost a child), got: ${refusal.declarationName}",
-        )
+        withClue("expected the refusal to name Polygon (the hierarchy level that lost a child)") {
+            refusal.declarationName.toString() shouldContain "Polygon"
+        }
 
         val rendered = refusal.render()
-        assertTrue(rendered.isNotBlank(), "expected a non-empty rendered diagnostic")
+        rendered.shouldNotBeBlank()
         println("[SealedRefusalTest] UnsupportedFeature.render() for the missing-Square control: $rendered")
     }
 
@@ -151,32 +149,30 @@ class SealedRefusalTest {
         val module = MetadataModuleExtractor.extractFrom(mutilated, [kotlinStdlibJar]).module
         val mapped = module.mapped()
 
-        val polygonUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == NES("Polygon") }
-        assertTrue(
-            polygonUnit != null,
-            "expected a mapped unit for Polygon, got units: ${
-                mapped.units.map {
-                    it.unit.rootName
-                }
-            }",
-        )
-        val polygonClassDef = polygonUnit!!.unit.classDef!!
-        assertFalse(
-            polygonClassDef.isSealed,
-            "expected Polygon to be emitted UNSEALED (emitSealed = decl.isSealed && sealedReason == null) rather than carry a dangling @Child",
-        )
-        assertTrue(
-            polygonClassDef.annotations.isEmpty(),
+        val polygonUnit =
+            withClue("expected a mapped unit for Polygon, got units: ${mapped.units.map { it.unit.rootName }}") {
+                mapped.units.singleOrNull { it.unit.classDef?.simpleName == NES("Polygon") }.shouldNotBeNull()
+            }
+        val polygonClassDef = polygonUnit.unit.classDef!!
+        withClue(
+            "expected Polygon to be emitted UNSEALED (emitSealed = decl.isSealed && sealedReason == null) " +
+                "rather than carry a dangling @Child",
+        ) {
+            polygonClassDef.isSealed.shouldBeFalse()
+        }
+        withClue(
             "expected zero annotations on an unsealed Polygon -- no dangling @Child pointing at the missing Square",
-        )
+        ) {
+            polygonClassDef.annotations.shouldBeEmpty()
+        }
 
-        assertFalse(
-            mapped.units.any {
-                it.unit.rootName == NES("Square") ||
-                    it.unit.classDef?.simpleName == NES("Square")
-            },
-            "no mapped unit may reference the missing Square -- it was never extracted into the module at all",
-        )
+        withClue("no mapped unit may reference the missing Square -- it was never extracted into the module at all") {
+            mapped.units
+                .filter {
+                    it.unit.rootName == NES("Square") ||
+                        it.unit.classDef?.simpleName == NES("Square")
+                }.shouldBeEmpty()
+        }
     }
 
     /**
@@ -196,24 +192,20 @@ class SealedRefusalTest {
         val module = MetadataModuleExtractor.extractFrom(mutilated, [kotlinStdlibJar]).module
         val mapped = module.mapped()
 
-        val shapeUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == NES("Shape") }
-        assertTrue(
-            shapeUnit != null,
-            "expected a mapped unit for Shape, got units: ${
-                mapped.units.map {
-                    it.unit.rootName
-                }
-            }",
-        )
-        val shapeClassDef = shapeUnit!!.unit.classDef!!
+        val shapeUnit =
+            withClue("expected a mapped unit for Shape, got units: ${mapped.units.map { it.unit.rootName }}") {
+                mapped.units.singleOrNull { it.unit.classDef?.simpleName == NES("Shape") }.shouldNotBeNull()
+            }
+        val shapeClassDef = shapeUnit.unit.classDef!!
 
         val shapeRefusal = mapped.unsupported.any { "Shape" in it.declarationName.toString() }
-        assertFalse(shapeRefusal, "measured: Shape itself is not named in any refusal")
-        assertTrue(
-            shapeClassDef.isSealed,
+        withClue("measured: Shape itself is not named in any refusal") { shapeRefusal.shouldBeFalse() }
+        withClue(
             "measured: the refusal does NOT cascade up a two-level hierarchy -- Shape (level 1) stays sealed " +
                 "even though Polygon (level 2, its direct child) is demoted to unsealed",
-        )
+        ) {
+            shapeClassDef.isSealed.shouldBeTrue()
+        }
         println(
             "[SealedRefusalTest] measured cascade behavior: Shape.isSealed=${shapeClassDef.isSealed} " +
                 "(refusal does NOT cascade from Polygon up to Shape)",
@@ -250,17 +242,11 @@ class SealedRefusalTest {
             "expected the assembler to surface exactly one SEALED_HIERARCHY_NOT_EMITTABLE refusal via " +
                 "mapperUnsupported, got: ${result.mapperUnsupported}",
         )
-        assertTrue(
-            "Polygon" in sealedRefusals
-                .single()
-                .declarationName
-                .toString(),
-            "expected the surfaced refusal to name Polygon, got: ${sealedRefusals.single().declarationName}",
-        )
-        assertTrue(
-            Files.exists(result.jar),
-            "expected assembly to succeed (never abort) and produce a derived jar at ${result.jar}",
-        )
+        sealedRefusals
+            .single()
+            .declarationName
+            .toString() shouldContain "Polygon"
+        withClue("expected assembly to succeed (never abort) and produce a derived jar") { result.jar.shouldExist() }
         println(
             "[SealedRefusalTest] measured: DerivedJarAssembler.assemble() does NOT throw on this input -- " +
                 "it surfaces the refusal via mapperUnsupported=${result.mapperUnsupported} and still produces a jar",
