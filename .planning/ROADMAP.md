@@ -1239,14 +1239,15 @@ before Phase 145 plan 01, which also edits `.github/workflows/ci.yml` (see 147-R
      billable minutes rise < 30 percent (or the user accepts more), the rendered `test` case list is identical and
      the `test-reports-scala-<ver>` contract holds; otherwise the negative result is recorded in 147-EXPERIMENTS.md
      and ci.yml is unchanged. The job count per Scala leg (Phase 145) is stated for any adopted layout.
-**Plans**: 6 plans (147-05 and 147-06 conditional on measured evidence)
+**Plans**: 7 plans (147-04 optional; 147-05 superseded and 147-06 deferred by 147-07)
 Plans:
 - [x] 147-01-PLAN.md -- wave 1: lint + build + test-kt matrix + collect-reports (old job shrinks to test-default)
 - [x] 147-02-PLAN.md -- wave 2: split showcase out of test-default
 - [x] 147-03-PLAN.md -- measure from CI, document the layout (its fork-lever trial is superseded by 147-04..06)
-- [ ] 147-04-PLAN.md -- wave 4: dispatch-only experiment harness (ci-experiments.yml, scripts/ci_timing.py, runbook)
-- [ ] 147-05-PLAN.md -- wave 5: 147-EXPERIMENTS.md, rule-based decision, conditional ci.yml split, confirmation runs
-- [ ] 147-06-PLAN.md -- wave 6 (conditional): kettle.fixtureShard flag, E5 measurement, conditional sharding
+- [ ] 147-04-PLAN.md -- wave 4 (optional/deferred): dispatch-only experiment harness (ci-experiments.yml, scripts/ci_timing.py, runbook)
+- [ ] 147-05-PLAN.md -- wave 5 (superseded by 147-07 for the module split): 147-EXPERIMENTS.md, rule-based decision, conditional ci.yml split, confirmation runs
+- [ ] 147-06-PLAN.md -- wave 6 (deferred): kettle.fixtureShard flag, E5 measurement, conditional sharding
+- [ ] 147-07-PLAN.md -- wave 4: split test-default into test-plugin (`:kettle-compiler-plugin:test`) and test-rest (rest of `build`), artifact contract + case-list parity vs run 42853684303 + per-job timing gate
 
 ### Phase 148: LINT-01 — Real ktlint in CI
 
