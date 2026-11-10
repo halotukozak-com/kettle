@@ -2,14 +2,12 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
-import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -36,31 +34,9 @@ import java.nio.file.Path
  *    (bodies come later), so a Kettle-emitted extension method must never be invoked reflectively here; this
  *    mirrors `TopLevelAndObjectAcceptanceTest`'s own acceptance rung
  *  - dot-calling a CLASS-MEMBER extension specifically, which needs a live instance of the enclosing class in
- *    scope — no constructor backing exists yet to produce one (see test 8's own KDoc below)
+ *    scope — no constructor backing exists yet to produce one (see the class-body test's own KDoc below)
  */
 class ExtensionAcceptanceTest {
-    private fun consumerResult(
-        out: KettleEmittedOutput,
-        tmp: Path,
-        source: String,
-    ): ScalaCompileResult = ScalaOracle.compile(
-        mapOf("C.scala" to source),
-        Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = [out.classesDir],
-        options = ["-Werror"],
-    )
-
-    /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
-    private fun consumerResultWithoutWerror(
-        out: KettleEmittedOutput,
-        tmp: Path,
-        source: String,
-    ): ScalaCompileResult = ScalaOracle.compile(
-        mapOf("D.scala" to source),
-        Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = [out.classesDir],
-    )
-
     private fun topLevelFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
         tmp,
         "Ext.kt" to
@@ -73,21 +49,6 @@ class ExtensionAcceptanceTest {
                 fun Box.double(): Int = value * 2
                 fun Box.plus(n: Int): Int = value + n
                 fun plainDouble(b: Box): Int = b.value * 2
-            """.trimIndent(),
-    )
-
-    private fun objectMemberFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
-        tmp,
-        "Helpers.kt" to
-            //language=kotlin
-            """
-                package kettle.sample
-
-                class Money(val cents: Int)
-
-                object Helpers {
-                    fun Money.doubled(): Int = cents * 2
-                }
             """.trimIndent(),
     )
 
@@ -120,47 +81,6 @@ class ExtensionAcceptanceTest {
     }
 
     @Test
-    fun `a Scala 3 consumer calls the Kotlin extension function with dot-syntax on the receiver`(
-        @TempDir tmp: Path,
-    ) {
-        val out = topLevelFixture(tmp)
-        val consumer = //language=Scala
-            """
-            package kettle.consumer
-
-            import kettle.sample.*
-
-            object C {
-              def use(b: Box): Int = b.double()
-            }
-            """.trimIndent()
-        val ok = consumerResult(out, tmp, consumer)
-        assertTrue(ok.success, "scalac rejected dot-syntax resolution of the Kotlin extension function:\n" + ok.output)
-    }
-
-    @Test
-    fun `a Scala 3 consumer calls an extension function that has its own parameter`(
-        @TempDir tmp: Path,
-    ) {
-        val out = topLevelFixture(tmp)
-        //language=Scala
-        val consumer = """
-            package kettle.consumer
-
-            import kettle.sample.*
-
-            object C {
-              def use(b: Box): Int = b.plus(3)
-            }
-        """.trimIndent()
-        val ok = consumerResult(out, tmp, consumer)
-        assertTrue(
-            ok.success,
-            "scalac rejected dot-syntax resolution of the extension function with its own parameter:\n" + ok.output,
-        )
-    }
-
-    @Test
     fun `the consumer never names Kotlin's ExtKt facade or Scala's package facade`(
         @TempDir tmp: Path,
     ) {
@@ -178,82 +98,13 @@ class ExtensionAcceptanceTest {
         assertFalse($$"Ext$package" in consumer, "the consumer must not name Scala's package facade")
     }
 
-    @Test
-    fun `a plain non-extension Kotlin top-level function is NOT dot-callable`(
-        @TempDir tmp: Path,
-    ) {
-        val out = topLevelFixture(tmp)
-        //language=Scala
-        val consumer = """
-            package kettle.consumer
-
-            import kettle.sample.*
-
-            object D {
-              def use(b: Box): Int = b.plainDouble()
-            }
-        """.trimIndent()
-        val ok = consumerResultWithoutWerror(out, tmp, consumer)
-        assertFalse(
-            ok.success,
-            "expected the plain, non-extension top-level function to be rejected as NOT dot-callable, " +
-                "but it compiled:\n" + ok.output,
-        )
-        assertTrue(
-            "plainDouble" in ok.output,
-            "expected the diagnostic to mention the missing member 'plainDouble':\n" + ok.output,
-        )
-    }
-
-    @Test
-    fun `a plain non-extension Kotlin top-level function is still callable the ordinary way`(
-        @TempDir tmp: Path,
-    ) {
-        val out = topLevelFixture(tmp)
-        //language=Scala
-        val consumer = """
-            package kettle.consumer
-
-            import kettle.sample.*
-
-            object C {
-              def use(b: Box): Int = plainDouble(b)
-            }
-        """.trimIndent()
-        val ok = consumerResult(out, tmp, consumer)
-        assertTrue(
-            ok.success,
-            "expected plainDouble to still be callable the ordinary (non-dot-syntax) way:\n" + ok.output,
-        )
-    }
-
-    @Test
-    fun `an extension function declared inside a Kotlin object is dot-callable after importing that object`(
-        @TempDir tmp: Path,
-    ) {
-        val out = objectMemberFixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        //language=Scala
-        val consumer = """
-            package kettle.consumer
-
-            import kettle.sample.Helpers.*
-
-            object E {
-              def use(m: kettle.sample.Money): Int = m.doubled()
-            }
-        """.trimIndent()
-        val ok = consumerResult(out, tmp, consumer)
-        assertTrue(ok.success, "scalac rejected dot-syntax resolution of an object-member extension:\n" + ok.output)
-    }
-
     /**
      * Dot-calling a class-member extension needs a `Holder` INSTANCE in scope, and no bodies or constructor
      * backing exist yet to produce one, so instantiation is out of scope. The pickled shape for the
-     * class-member position is measured to be IDENTICAL to the top-level position, and tests 2/3 above prove
-     * that shape resolves live; full dot-call proof for this position is deferred until bodies and
+     * class-member position is measured to be IDENTICAL to the top-level position, and the top-level fixture
+     * folders prove that shape resolves live; full dot-call proof for this position is deferred until bodies and
      * instantiation become available. This test instead proves the round trip into loadable TASTY, that the
-     * type itself is a valid consumer-referenceable type under `-Werror`, and that the `combined` member is
+     * type itself is a valid consumer-referenceable type under `-Werror` (the `ext-an-extension-function-declared-inside-a-kotlin-2` fixture), and that the `combined` member is
      * genuinely present via `TastyInspector` — never by attempting to instantiate `Holder`.
      */
     @Test
@@ -261,20 +112,6 @@ class ExtensionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = classMemberFixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue("kettle/sample/Holder.tasty" in out.files, "files were: " + out.files)
-
-        //language=Scala
-        val consumer = """
-            package kettle.consumer
-
-            object C {
-              def use(h: kettle.sample.Holder): kettle.sample.Holder = h
-            }
-        """.trimIndent()
-        val ok = consumerResult(out, tmp, consumer)
-        assertTrue(ok.success, "scalac rejected referencing the Holder type:\n" + ok.output)
-
         val inspector = TastyInspector.open(listOf(out.classesDir) + ScalaOracle.classpathEntries)
         val holder = inspector.topLevelClass("kettle.sample.Holder")
         assertTrue(
