@@ -1,11 +1,12 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.pickle.Scala3TreePickler
-import dev.kettle.emitter.pickle.TastyFileWriter
 import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
-import dev.kettle.emitter.support.TastyDump
+import dev.kettle.emitter.support.child
+import dev.kettle.emitter.support.childrenWith
+import dev.kettle.emitter.support.hasFlag
+import dev.kettle.emitter.support.pickled
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
@@ -44,20 +45,6 @@ private val PKG = NES("kettle.ref")
  * over THAT already-proven shape, not a second independent measurement of it.
  */
 class AbstractFlagGroundTruthTest {
-    /** Mirrors `Scala3TreePicklerTest.pickled` exactly -- pickle, then recover names via a real TASTY round trip. */
-    private fun pickled(unit: Scala3SourceUnit): Pair<ByteArray, List<String>> {
-        val names = NameTableWriter()
-        val asts = Scala3TreePickler(names).pickle(unit)
-        val layout = TastyDump.parse(TastyFileWriter.assemble(names, asts))
-        return asts to layout.names
-    }
-
-    private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
-
-    private fun AstNode.childrenWith(tag: Int): List<AstNode> = children.filter { it.tag == tag }
-
-    private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
-
     private fun templateOf(asts: ByteArray, names: List<String>): AstNode {
         val root = AstDecoder.decode(asts, names).single()
         val typedef = root.children.first { it.tag == TastyFormat.TYPEDEF() }
