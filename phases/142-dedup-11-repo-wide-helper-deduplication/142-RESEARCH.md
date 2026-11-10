@@ -241,6 +241,28 @@ R-DIVERGE unless the executor of plan 04/06 shows they differ only in literals.
 - **`sha256` x3 and `classBytesFromJar` (metadata-frontend + testkit): CONSOLIDATE (plan 12).** New `kettle-util/src/testFixtures/kotlin/dev/kettle/util/Digests.kt` (`sha256`) and `JarEntries.kt` (`classBytesFromJar`, built on `dev.kettle.util.ZipFile` from util main); `testImplementation(testFixtures(project(":kettle-util")))` added to `kettle-tasty-emitter`, `kettle-testkit`, `kettle-metadata-frontend` (kettle-consumer already has it). The two files keep testFixtures non-empty if the WIP deletion of `AssertThrows.kt` ever lands. testFixtures variants are skipped from publication in `kettle-util/build.gradle.kts`, so no published API grows.
 - **`writeJarDeterministically` x2: no clean legal merge; the single remaining KEEP-R-EDGE.** Facts: `kettle-consumer/M:consumer/DerivedJarAssembler.kt:172` is `private` inside a production `object`; the other is `private` inside the testkit throwaway `kettle-testkit/T:testkit/consumer/DerivedJarAssembler.kt:79`, whose KDoc says it only composes mapper + emitter + `TastyAttributionPass` over a hand-built `KModule`. Options checked: (1) make the production function `internal`: invisible across Gradle modules; (2) make it public in `kettle-consumer`: widens a published module's API for a test (forbidden by success criterion 2); (3) deterministic-zip writer in `kettle-util` main: `kettle-util` is a published dependency of the plugin artifacts, so new production API; (4) `kettle-util` testFixtures: unreachable from `kettle-consumer` main; (5) testkit assembler delegating to production: `assembleFromModule(KModule, ...)` is private and the public `assemble` extracts the model itself from a jar, so delegation needs a new cross-module seam; (6) JDK/stdlib: no deterministic zip writer. Conclusion: KEEP, reason R-EDGE, one row in `142-KEEP.tsv`; revisit only if production exposes an assembly seam for other reasons. (Note: the copies are also byte-identical in the `explode` step, 152-170 vs testkit step 2, but that is a loop inside larger functions, not a function group.)
 
+## 4.12 IDE duplicate-fragment cross-check
+
+**Why:** `142-group-check.py` hashes whole function bodies, so it cannot see repeated fragments INSIDE functions (identical ASM instruction sequences, repeated `when` blocks, repeated filter/skip loops). IntelliJ's inspection "Duplicated code fragment" (weak warning, reported with the fragment length) finds them and is reachable through the MCP tool `mcp__idea__lint_files`.
+
+**Method (static, IDE-based; not CI):**
+1. Call `mcp__idea__lint_files` on a list of Kotlin files, batches of at most 6-10 files, large files singly.
+2. Read ONLY the "Duplicated code fragment" problems (file, line range, length, partner). Ignore everything else: unresolved Scala/tasty/tastyquery ERRORs are IDE false positives.
+3. `timedOut: true` with empty problems means NOT measured, never clean: retry that file alone; if it still times out, record UNMEASURED.
+4. Per plan: lint the plan's touched files before and after; the count per file must not grow and the targeted fragments must disappear. Closing plan 13 Task 4 sweeps src/main (all modules) and src/test (touched modules) into `142-IDE-DUPLICATES.tsv`; the phase fails that task only for a remaining fragment without a verdict.
+
+**Seeds already found by hand (kettle-tasty-emitter/src/main), with verdicts:**
+
+| Fragment | Where | Verdict | Plan |
+|---|---|---|---|
+| IndexOutOfBoundsException throw block (18 lines) | `classfile/CaseClassRuntimeBacking.kt:139`, `classfile/EnumRuntimeBacking.kt:51` | CONSOLIDATE: it IS the `MethodVisitor.throwIndexOutOfBounds` group of 4.3 | 03 Task 1 |
+| `val ready = spec.valueClassErasureForwarders / valueClassMemberBridges ... filterNot ... mapNotNull { when (resolve) { Backed / Skipped -> skipped += reason } }` (15 lines) | `classfile/ValueClassErasureBridgeRuntimeBacking.kt:152`, `classfile/ValueClassMemberBridgeRuntimeBacking.kt:150` | CONSOLIDATE: one internal generic resolve-and-partition helper in the classfile package (order of filterNot, resolve and skipped appends preserved) | 03 Task 3 |
+| `val skipped = mutableListOf<String>()` + `filter { verify(...) ; skipped += reason }` (8 lines) | `classfile/DirectBoxBridgeRuntimeBacking.kt:355`, `classfile/OperatorAliasRuntimeBacking.kt:139` | CONSOLIDATE: internal `filterVerified(items, skipped, verify)` helper | 03 Task 3 |
+| `val receiverText = when (receiverSource) {...}` (12-14 lines, twice) | `classfile/RuntimeBackingSpecCodec.kt:125` and `:168` | CONSOLIDATE: one private function mapping `DefaultReceiverSource` to its `RECEIVER_*` token in the same file | 03 Task 3 |
+| `val out = ByteArray(entries.sumOf ...)` | `pickle/NameTableWriter.kt:108` | partner unknown until linted: consolidate if identical modulo names, else KEEP R-DIVERGE with first differing line | 03 Task 3 |
+
+Not covered by plans 01-12 beyond these seeds: any fragment the sweep reports in other modules; those get a verdict in the closing table (consolidate in the closing task only if small and same-module, otherwise KEEP with reason). Refactors follow the extract-helper-with-zero-behavior-change discipline: no change to emitted bytes, side-effect order, exception types/messages, or visibility beyond `internal`.
+
 ## 5. Tooling for execution and the closing gate
 
 - Scan: `python3 -I -B .planning/phases/142-dedup-11-repo-wide-helper-deduplication/142-near-duplicate-scan.py <repo-root> <out.json>`
