@@ -84,9 +84,8 @@ class ResultValueClassRuntimeRoundTripTest {
         val out = fixture(tmp, RECEIVER_FIXTURE_SOURCE)
         println("skipped: ${out.attribution.runtimeBacking.skipped}")
         println("kettleWarnings: ${out.kettleWarnings}")
-        // Empty kettleWarnings also proves the IR front end raises no CONTEXT_RECEIVER_OR_RAISE refusal for
-        // a context-parameter function sharing a receiver -- that gate is checked ahead of emission, so a
-        // warning would have appeared here if it had fired.
+        // Empty kettleWarnings also proves no refusal fires for a context-parameter function sharing a
+        // receiver -- the refusal gates run ahead of emission, so a warning would have appeared here.
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertNoSkips(out.attribution.runtimeBacking.skipped)
     }

@@ -217,7 +217,7 @@ class Http4kConsumerProofTest {
         assertEquals(
             emptySet<NonEmptyString>(),
             actualEnclosingBoundRefusals,
-            "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal may remain; " +
+            "no enclosing-class type-parameter-bound refusal may remain; " +
                 "enclosing-bound lens types: $enclosingBoundLensTypes. Full mapperUnsupported: " +
                 "${d.mapperUnsupported.map { it.render() }}",
         )

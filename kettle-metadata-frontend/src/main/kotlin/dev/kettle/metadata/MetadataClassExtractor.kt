@@ -416,7 +416,7 @@ class MetadataClassExtractor(
         ownerInternalName: NonEmptyString?,
     ): List<KValueParam> {
         val declaredCtorParams = primaryCtor?.valueParameters.orEmpty().map { it.toKotlin() }
-        // Only the single-level, non-generic-outer case is supported; isOuterGeneric is a located skip.
+        // Only the single-level case is supported; a generic outer's type parameters are promoted by the mapper.
         val outerParam = ifOrNull(isInner && ownerInternalName != null) {
             KValueParam(
                 name = freshName(OUTER_BASE_NAME, declaredCtorParams.map { it.name }),

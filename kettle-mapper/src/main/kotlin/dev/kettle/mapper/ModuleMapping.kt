@@ -481,19 +481,19 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
  * `TypeAliasGroundTruthTest.PACKAGE_LEVEL_ALIAS_LIVES_IN_PACKAGE_MODULE`.
  *
  * Returns null (after refusing, with a located diagnostic) for the cases not supported here:
- * a GENERIC alias, which needs a Scala 3 type lambda (`LAMBDAtpt`, unmeasured TASTY shape), and an
+ * a GENERIC alias whose target does not expand to a platform class (see below), and an
  * alias whose TARGET is itself unrepresentable — in which case the underlying
  * [Scala3TypeMapping.unrepresentableReason] (a value-class target, a non-identifier nested reference,
- * a higher-kinded target, ...) is propagated verbatim rather than replaced by a generic "type alias"
+ * ...) is propagated verbatim rather than replaced by a generic "type alias"
  * message, so the diagnostic still names the real cause.
  *
  * Alias CYCLES need no path here: kotlinc's own frontend rejects them before IR
  * (`TypeAliasExtractionTest`).
  *
- * A GENERIC alias is refused unless [KTypeAliasDecl.expandsToPlatformClass] -- Kettle has measured the
- * generic-alias TASTY shape (`LAMBDAtpt`) only for a target that expands to a Java/metadataless
+ * A GENERIC alias is refused unless [KTypeAliasDecl.expandsToPlatformClass]: the emitter writes
+ * `LAMBDAtpt` generic aliases, but the mapper gate only admits a target that expands to a Java/metadataless
  * platform class (the jar-local alias-name-preservation case; see `KTypeAbbreviation`); an ordinary
- * generic alias to a Kotlin-compiled target stays refused exactly as before.
+ * generic alias to a Kotlin-compiled target stays refused.
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun KTypeAliasDecl.toScala3(pkg: NonEmptyString?): Scala3TypeAlias? = nullable {

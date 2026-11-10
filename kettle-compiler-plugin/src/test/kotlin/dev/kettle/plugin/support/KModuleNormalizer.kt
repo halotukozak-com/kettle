@@ -222,7 +222,6 @@ object KModuleNormalizer {
         "hasParameterClause" to fn.hasParameterClause,
         "isAbstract" to fn.isAbstract,
         "visibility" to fn.visibility,
-        "skippedParameterKinds" to fn.skippedParameterKinds,
         "jvmOwnerInternalName" to fn.jvmOwnerInternalName,
         "isOperator" to fn.isOperator,
         "isSuspend" to fn.isSuspend,

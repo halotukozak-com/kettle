@@ -10,7 +10,6 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -60,18 +59,6 @@ class AppliedGenericMappingTest {
     }
 
     @Test
-    fun `a higher-kinded reference is refused with a category`() {
-        val higherKinded = KTypeRef(
-            packageName = null,
-            simpleName = NES("F"),
-            typeArguments = [KTypeRef.INT],
-            isTypeParameterRef = true,
-        )
-        assertNotNull(Scala3TypeMapping.unrepresentableReason(higherKinded))
-        assertNotNull(Scala3TypeMapping.unrepresentableConstruct(higherKinded))
-    }
-
-    @Test
     fun `a function with an applied parameter type now maps`() {
         val boxOfString = KTypeRef(PKG, NES("Box"), typeArguments = [KTypeRef.STRING])
         val fn = KFunctionDecl(
@@ -109,24 +96,5 @@ class AppliedGenericMappingTest {
             .methods
             .single { it.name == NES("identity") }
         assertEquals([NES("A")], method.typeParams.map { it.name })
-    }
-
-    @Test
-    fun `a function with a higher-kinded parameter is still refused`() {
-        val higherKinded = KTypeRef(
-            packageName = null,
-            simpleName = NES("F"),
-            typeArguments = [KTypeRef.STRING],
-            isTypeParameterRef = true,
-        )
-        val fn = KFunctionDecl(
-            NES("take"),
-            KTypeRef.STRING,
-            valueParameters = [KValueParam(NES("f"), higherKinded)],
-        )
-        val module = KModule([KFileDecl(PKG, NES("Tops.kt"), topLevelFunctions = [fn])])
-        val result = module.mapped()
-
-        assertEquals(1, result.unsupported.size, "unsupported: ${result.unsupported}")
     }
 }

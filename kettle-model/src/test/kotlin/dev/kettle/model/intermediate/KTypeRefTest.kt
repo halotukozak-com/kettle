@@ -181,10 +181,18 @@ class KTypeRefTest {
     }
 
     @Test
-    fun `a type-parameter ref can carry type arguments`() {
-        val ref = KTypeRef.typeParameter(NES("F")).copy(typeArguments = [KTypeRef.INT])
-        assertEquals("F<kotlin.Int>", ref.toString())
-        ref.isTypeParameterRef.shouldBeTrue()
+    fun `a type-parameter ref with type arguments is rejected as higher-kinded`() {
+        val error = assertThrows<IllegalArgumentException> {
+            KTypeRef(null, NES("F"), typeArguments = [KTypeRef.INT], isTypeParameterRef = true)
+        }
+        assertEquals(
+            "a type-parameter reference cannot carry type arguments (Kotlin has no higher-kinded types); got " +
+                "F with 1 type argument(s)",
+            error.message,
+        )
+        assertThrows<IllegalArgumentException> {
+            KTypeRef.typeParameter(NES("F")).copy(typeArguments = [KTypeRef.INT])
+        }
     }
 
     @Test

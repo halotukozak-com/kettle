@@ -24,59 +24,62 @@ data class KSourceLocation(val fileName: NonEmptyString, val line: Int) {
 /**
  * The categories of Kotlin construct Kettle deliberately does not represent.
  *
- * This is the registry: adding a row here is how a gap gets declared, and every category maps to a
- * requirements-tracking entry so a diagnostic always tells a user where the gap is tracked. Categories are
- * about the CONSTRUCT, never about a particular library.
+ * This is the registry: adding a row here is how a gap gets declared. Categories are about the CONSTRUCT,
+ * never about a particular library. [trackedAs] is the label printed at the end of every diagnostic
+ * (`[<label>; tracked as <trackedAs>]`); several values are historical identifiers that existing
+ * acceptance tests pin verbatim, so treat them as stable text, not as a live pointer to an open item.
+ * `docs/UNSUPPORTED_CONSTRUCTS.md` explains, per category, what is refused today, why, and what would
+ * allow supporting it.
  */
 enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
+    /**
+     * Raised only for `kotlin.Array` with a type-argument count other than one (a star-projected
+     * `Array<*>` has none), which cannot map to `scala.Array[T]`. Every other applied type is representable.
+     */
     APPLIED_GENERIC_TYPE("applied generic type", "v1 representability limit"),
-    HIGHER_KINDED_TYPE("higher-kinded type", "v1 representability limit"),
     NESTED_CLASS("nested class", "v1 representability limit"),
     NESTED_TYPE_REFERENCE("nested-class type reference", "v1 representability limit"),
 
     /**
      * A Kotlin `inner class` sub-case Kettle does not represent. Distinct from [NESTED_CLASS], which is
      * about a STATIC nested declaration Kettle cannot host on the outer's companion: this category is
-     * specifically about the OUTER-INSTANCE relationship. The single-level case is supported; anything
-     * that captures outer type parameters, nests more than one level, or lives inside a companion/`object`
-     * is refused here — loudly, with a location, rather than silently producing a wrong-arity constructor
-     * and a `NoSuchMethodError` at the consumer's runtime.
+     * specifically about the OUTER-INSTANCE relationship. The single-level case is supported, including
+     * one nested in a generic outer class (the outer's type parameters are promoted onto the inner
+     * class). Refused, loudly and with a location rather than as a wrong-arity constructor and a
+     * `NoSuchMethodError` at the consumer's runtime: an inner `data class`, an inner class inside a
+     * companion or `object`, and a chain of more than one inner level.
      */
     INNER_CLASS("inner class", "INNER-01"),
 
     /**
-     * Kotlin CONTEXT PARAMETERS (`context(name: Type)`) are represented — this constant no longer covers
-     * them. It remains the refusal category for the residual constructs Kettle still cannot represent
-     * contextually (the `Raise` DSL surface, and any context shape whose TASTY encoding is unmeasured).
-     * The enum NAME is retained for source compatibility with existing tests.
-     */
-    CONTEXT_RECEIVER_OR_RAISE("unrepresentable context/Raise construct", "FUTURE-02"),
-
-    /**
      * A `suspend fun` that ALSO carries a Kotlin default-valued parameter. The trailing synthetic
-     * `Continuation` parameter this milestone's suspend-mapping machinery appends and kotlinc's own
-     * `<name>$default` mask-based overload synthesis have never been measured together, so this is a
-     * named, located refusal for this exact compounding scenario rather than risking an unverified
-     * emitted shape.
+     * `Continuation` parameter the suspend mapping appends and kotlinc's own `<name>$default`
+     * mask-based overload synthesis have never been measured together, so this is a named, located
+     * refusal for this exact compounding scenario rather than risking an unverified emitted shape.
      */
     SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING("suspend function with a default-valued parameter", "SUSPEND-02"),
 
     /**
      * A `suspend fun` whose own erased shape is ALSO a value-class-mangled host (a `@JvmInline value class`
-     * parameter or return in a direct, non-nullable position). Real end-to-end measurement found
-     * `SuspendRuntimeBacking.verify` performs an EXACT host-name/descriptor lookup only -- unlike the
-     * ordinary-forwarder path, it never consults `Forwarder.hostNameResolution`/`KOTLIN_VALUE_CLASS_MANGLED` --
-     * so a value-class-erased suspend function's real compiled host method (kotlinc's own `<name>-<hash>`
-     * mangled name) is never found, and the suspend forwarder is silently SKIPPED (a real, located
-     * `"kettle: suspend forwarder ..."` diagnostic) even though the function's own TASTY signature is still
-     * emitted -- leaving a callable-looking Scala member with no working forwarder behind it. Refused here
-     * instead, before emission, mirroring [SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING]'s own precedent exactly.
+     * parameter or return in a direct, non-nullable position). The suspend forwarder lookup is an EXACT
+     * host-name/descriptor match only -- unlike the ordinary-forwarder path it never consults
+     * `Forwarder.hostNameResolution`/`KOTLIN_VALUE_CLASS_MANGLED` -- so kotlinc's real `<name>-<hash>`
+     * mangled method is never found and the forwarder would be silently SKIPPED while the function's TASTY
+     * signature is still emitted, leaving a callable-looking Scala member with nothing behind it. Refused
+     * before emission instead, mirroring [SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING].
      */
     SUSPEND_VALUE_CLASS_COMPOUNDING(
         "suspend function with a @JvmInline value class parameter or return",
         "SUSPEND-02",
     ),
     REIFIED_TYPE_PARAMETER("reified type parameter", "FUTURE-01"),
+
+    /**
+     * A `@JvmInline value class` shape the table-stakes erase path cannot represent: a generic value
+     * class, one with a default-valued parameter, a bare type-parameter return, a value-class `vararg`, or a
+     * non-public constructor. Plain single-field value classes over a primitive or `String` are
+     * supported.
+     */
     VALUE_CLASS("@JvmInline value class", "FUTURE-05"),
 
     /**
@@ -94,57 +97,53 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * single-drop overload's JVM-erased signature collides with an existing overload of the same name,
      * that specific overload is refused with a located diagnostic (the omitted parameter must then be
      * supplied explicitly) and the module still compiles. Also used for a Kotlin SECONDARY constructor
-     * that carries a defaulted parameter, which Kettle does not represent. Cases that still degrade
-     * SILENTLY rather than refuse (an abstract member's defaults, an extension/contextual function's
-     * defaults) are unchanged.
+     * that carries a defaulted parameter, which Kettle does not represent. Interface and abstract members
+     * and top-level extension functions DO get default-argument overloads; a class-member extension
+     * function and a signature over the overload budget get none, silently.
      */
     DEFAULT_ARGUMENT("default argument", "FIDELITY-01"),
+
+    /**
+     * A type alias Kettle does not emit as an alias: it is expanded at the use site, and the alias
+     * declaration itself is refused when it cannot be expanded to a platform class (the
+     * `expandsToPlatformClass` gate in the mapper). Generic aliases are emitted as `LAMBDAtpt` aliases.
+     */
     TYPE_ALIAS("type alias", "v1 representability limit"),
     UNNAMED_PACKAGE("declaration in the default (unnamed) package", "v1 representability limit"),
     NON_IDENTIFIER_NAME("name that is not a plain identifier", "v1 representability limit"),
+
+    /**
+     * A sealed hierarchy with a child Kettle cannot emit (for example a `Nothing`-typed or otherwise
+     * unemittable subclass). The class itself still ships, as an open type without the sealed
+     * `PermittedSubclasses` closure, and the located diagnostic names the child.
+     */
     SEALED_HIERARCHY_NOT_EMITTABLE("sealed hierarchy with an unemittable child", "SEALED-01"),
+
+    /**
+     * A member whose Scala name would clash with another declaration in the same emitted unit. Raised at
+     * more than one site with different meanings: a cross-file facade merge, a companion `apply`
+     * re-homing, an operator alias, a synthesized companion member, and receiver and context
+     * parameter name clashes. The `reason` text says which.
+     */
     MEMBER_NAME_COLLISION("member name collision with a synthesized member", "v1 representability limit"),
 
     /**
-     * A class-level (or trait/enum-class-level) type parameter whose upper bound is an APPLIED type — e.g.
-     * `class Sorter<T : Comparable<T>>` — cannot currently be emitted for a real Scala consumer. The
-     * class-level bound-writing path writes the tree-position `APPLIEDtpt` (162) tag where real scalac's
-     * class-level `TYPEBOUNDS` hi-slot expects the semantic `APPLIEDtype` (161) tag, causing
-     * `scala.MatchError: 162` while a real Scala consumer unpickles the class. General to ANY applied
-     * class-level upper bound, self-referential or not. A class-level bound consisting ONLY of plain
-     * (non-applied) traits is UNAFFECTED and still ships.
+     * A class-level (or trait/enum-class-level) type parameter whose upper bound shape the class-level
+     * bound-writing path cannot emit: several bounds at once, or a bound that names another type
+     * parameter. A single bound, including a self-referencing one such as `class Sorter<T : Comparable<T>>`,
+     * ships (`ClassLevelFBoundNarrowingTest`); the earlier `scala.MatchError: 162` from writing the
+     * tree-position `APPLIEDtpt` tag in the `TYPEBOUNDS` hi-slot is fixed. A class-level bound consisting
+     * only of plain (non-applied) traits is unaffected.
      */
     CLASS_LEVEL_APPLIED_FBOUND("class-level applied type-parameter bound", "BOUNDS-02 residual (v2)"),
 
     /**
-     * A METHOD (or top-level function) type parameter whose own upper bound transitively references
-     * itself — e.g. `fun <T : Comparable<T>> maxOf(...)` — cannot currently be called from a real Scala
-     * consumer. `JvmErasure.descriptorOf` erases the bounded method type-param to `Object` in the
-     * module-facade forwarder's descriptor, which no longer matches kotlinc's real, bound-erased method —
-     * `RuntimeBackingSpec` skips the forwarder and a real Scala consumer's call fails. A SIBLING-typed
-     * bound (e.g. Arrow's `Atomic.update <V, U: V, R>`, where `U`'s bound is `V`, not `U`) is NOT
-     * self-referential and is unaffected. The class-level applied-bound case ([CLASS_LEVEL_APPLIED_FBOUND])
-     * is a DIFFERENT root cause and unaffected by this category.
+     * A METHOD (or top-level function) type parameter with MULTIPLE upper bounds one of which references
+     * the parameter itself. A single self-referencing bound -- `fun <T : Comparable<T>> maxOf(...)` --
+     * ships. A SIBLING-typed bound (Arrow's `Atomic.update <V, U : V, R>`) is not self-referential and is
+     * unaffected. Distinct from [CLASS_LEVEL_APPLIED_FBOUND], which is the class-level shape.
      */
     FBOUNDED_METHOD_TYPE_PARAMETER("f-bounded method type parameter", "BOUNDS-02 residual (v2)"),
-
-    /**
-     * A METHOD or CONSTRUCTOR type parameter whose upper bound references a type parameter declared by an
-     * ENCLOSING CLASS — e.g. `class LensInjector<IN, OUT> { fun <R : OUT> invoke(v: R, t: IN): IN }`.
-     * `Scala3TreePickler.defDef` calls `selfAwareConstructorLevelTypeParam` with `owner = null`, so the
-     * bound's `TYPEREF` for the class type parameter has no enclosing class to qualify against and
-     * `typeRef` throws `IllegalArgumentException`. Since `DerivedJarAssembler`'s emit loop has no per-unit
-     * `try/catch`, one such member would abort the whole jar (seen in real `org.http4k:http4k-core`'s
-     * `LensExtractor`/`LensInjector`/`BiDiLens`), so it is refused instead and the containing jar derives
-     * with a small, named skip set. Distinct from [FBOUNDED_METHOD_TYPE_PARAMETER] (a SELF-referential
-     * method bound; a JVM erasure residual) and [CLASS_LEVEL_APPLIED_FBOUND] (a class-level APPLIED bound;
-     * a TASTY tag-selection bug). A method bound referencing another METHOD type parameter of the same
-     * method (Arrow's `Atomic.update <V, U : V, R>`) is unaffected and still ships.
-     */
-    ENCLOSING_CLASS_TYPE_PARAM_BOUND(
-        "method type-parameter bound referencing an enclosing class type parameter",
-        "v1.5 candidate",
-    ),
     OTHER("unsupported construct", "v1 representability limit"),
 }
 

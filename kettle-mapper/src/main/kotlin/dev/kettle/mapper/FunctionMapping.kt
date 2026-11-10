@@ -152,14 +152,6 @@ private fun KFunctionDecl.refuseUnsupportedShapes(
     val mappedTypeParams = typeParameters.map { param ->
         param.toScala3(fullName, ownerIsMethod = true).nn()
     }
-    if (isOutOfScope) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE,
-            "function",
-            fullName,
-            "uses parameter kinds $skippedParameterKinds, which Kettle cannot represent",
-        )
-    }
     if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(name)) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.NON_IDENTIFIER_NAME,
@@ -753,8 +745,6 @@ internal fun KTypeParam.toScala3(
     // A method type parameter bounded by an enclosing class type parameter needs no refusal:
     // Scala3TreePickler.defDef threads its real enclosing Scala3ClassDef through
     // selfAwareConstructorLevelTypeParam, emitting a TYPEREF -> THIS -> TYPEREF <owner> chain.
-    // UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND is retained but unused, per
-    // UnsupportedFeature.kt's retained-but-unused convention.
 
     return Scala3TypeParam(
         name = name,

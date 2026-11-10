@@ -94,7 +94,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
             context(scope.push(fn.typeParameters)) {
                 // metadata's `valueParameters` already excludes the receiver/context parameters (they are separate,
                 // first-class fields) -- unlike IR's flat `parameters` list, no `IrParameterKind` partition is
-                // needed, so `skippedParameterKinds` stays empty (trivial, as today).
+                // needed.
                 val takenNames = fn.valueParameters.map { it.name } + fn.contextParameters.map { it.name }
                 val returnType = fn.returnType.toKotlin().let { rt ->
                     if (fn.kind == MemberKind.DELEGATION && returnsOwnBox(fn.returnType, fn.erasedDescriptor)) {
@@ -122,7 +122,6 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                     hasParameterClause = true,
                     isAbstract = fn.modality == Modality.ABSTRACT,
                     visibility = fn.visibility.toKotlin(),
-                    skippedParameterKinds = [],
                     location = location,
                     jvmOwnerInternalName = ownerInternalName,
                     isOperator = fn.isOperator,

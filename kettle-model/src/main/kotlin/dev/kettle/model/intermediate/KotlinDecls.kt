@@ -85,6 +85,13 @@ data class KTypeRef(
      * (e.g. `java.util.concurrent.atomic.AtomicReference<T>`). Null for every ordinary reference. */
     val abbreviation: KTypeAbbreviation? = null,
 ) {
+    init {
+        require(shape !is TypeParam || typeArguments.isEmpty()) {
+            "a type-parameter reference cannot carry type arguments (Kotlin has no higher-kinded types); got " +
+                "$simpleName with ${typeArguments.size} type argument(s)"
+        }
+    }
+
     /** Exactly one of: a package-rooted named type, or a package-less type-parameter reference. */
     sealed interface Shape
 
@@ -228,9 +235,7 @@ data class KValueParam(
  *
  * [valueParameters] holds only `IrParameterKind.Regular` parameters. [extensionReceiver] reuses
  * [KValueParam] verbatim — a receiver is structurally identical to a regular value parameter and differs
- * only positionally and flag-wise. [skippedParameterKinds] is the general escape hatch for any parameter
- * kind Kettle cannot yet represent; the extractor currently populates it for no kind, so [isOutOfScope] is
- * reachable only from a hand-built declaration.
+ * only positionally and flag-wise.
  */
 data class KFunctionDecl(
     val name: NonEmptyString,
@@ -251,7 +256,6 @@ data class KFunctionDecl(
     val hasParameterClause: Boolean = true,
     val isAbstract: Boolean = false,
     val visibility: KVisibility = KVisibility.PUBLIC,
-    val skippedParameterKinds: List<String> = [],
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
     /**
      * The JVM internal name of the class that really declares this member's implementation — a file
@@ -305,9 +309,6 @@ data class KFunctionDecl(
                 "extension receiver"
         }
     }
-
-    /** True when this declaration uses a Kotlin feature Kettle cannot represent faithfully. */
-    val isOutOfScope: Boolean get() = skippedParameterKinds.isNotEmpty()
 
     /** True when this is a Kotlin extension function — it declares an extension receiver. */
     val isExtension: Boolean get() = extensionReceiver != null
@@ -436,14 +437,14 @@ data class KPlainClass(
     val isInner: Boolean = false,
     /**
      * True when an [isInner] class's OUTER class declares its own type parameters, so the inner class
-     * captures them. Deliberately NOT represented — the flag exists solely so `KotlinToScala3Mapper` can
-     * refuse the case with a located [UnsupportedConstruct.INNER_CLASS] diagnostic. It is carried on the
-     * declaration rather than filtered out in the extractor because the extractor has no diagnostic
-     * channel — the `UnsupportedFeature` registry is populated exclusively by `KotlinToScala3Mapper.refuse`.
+     * captures them. The mapper promotes the outer's type parameters onto the inner class for the
+     * single-level case; deeper nesting is refused with a located [UnsupportedConstruct.INNER_CLASS]
+     * diagnostic. The flag is carried on the declaration because the extractor has no diagnostic channel —
+     * the `UnsupportedFeature` registry is populated exclusively by `KotlinToScala3Mapper.refuse`.
      */
     val isOuterGeneric: Boolean = false,
-    /** True for a Kotlin `@JvmInline value class` — see [KTypeRef.isValueClass]'s own KDoc for why this
-     *  refuses the WHOLE class declaration rather than attempting to represent it. */
+    /** True for a Kotlin `@JvmInline value class` — see [KTypeRef.isValueClass]'s own KDoc for why a
+     *  reference to one is refused. */
     val isValueClass: Boolean = false,
     val isSealed: Boolean = false,
     val sealedSubclasses: List<KSealedSubclass> = [],
@@ -555,8 +556,8 @@ data class KClassDecl(
             else -> false
         }
 
-    /** True for a Kotlin `@JvmInline value class` — see [KTypeRef.isValueClass]'s own KDoc for why this
-     *  refuses the WHOLE class declaration rather than attempting to represent it. */
+    /** True for a Kotlin `@JvmInline value class` — see [KTypeRef.isValueClass]'s own KDoc for why a
+     *  reference to one is refused. */
     val isValueClass: Boolean get() = (shape as? KPlainClass)?.isValueClass ?: false
     val isInner: Boolean get() = (shape as? KPlainClass)?.isInner ?: false
     val isOuterGeneric: Boolean get() = (shape as? KPlainClass)?.isOuterGeneric ?: false

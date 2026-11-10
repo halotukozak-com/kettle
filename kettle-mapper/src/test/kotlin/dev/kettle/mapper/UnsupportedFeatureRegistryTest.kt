@@ -51,37 +51,9 @@ class UnsupportedFeatureRegistryTest {
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
     }
 
-    /**
-     * The extractor no longer produces this shape for `Context` parameters -- they are represented via
-     * [dev.kettle.model.intermediate.KFunctionDecl.contextParameters] and mapped by `mapFunction`'s
-     * dedicated context-parameter block (see `ContextParameterMappingTest`). This test now covers the
-     * retained general escape hatch only -- a hand-built [KFunctionDecl] whose `skippedParameterKinds`
-     * names a kind the extractor never actually produces.
-     */
-    @Test
-    fun `a hand-built function with an unrepresentable skipped parameter kind is refused as CONTEXT_RECEIVER_OR_RAISE`() {
-        val fn = KFunctionDecl(
-            NES("doIt"),
-            KTypeRef.INT,
-            skippedParameterKinds = ["SomeFutureUnrepresentableKind"],
-        )
-        val decl = KClassDecl(
-            packageName = PKG,
-            simpleName = NES("Widget"),
-            shape = KPlainClass(),
-            superClass = KTypeRef.ANY,
-            functions = [fn],
-        )
-        val result = fileWith(PKG, decl).mapped()
-        val unsupported = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE, unsupported.construct)
-        assertTrue(unsupported.render().contains("which Kettle cannot represent"), "reason: ${unsupported.render()}")
-    }
-
     @Test
     fun `an ordinary applied generic parameter type now maps, not refused`() {
-        // Scala3TreePickler.appliedType() emits APPLIEDtpt for an ordinary applied type; only a
-        // higher-kinded reference stays refused (see the next test).
+        // Scala3TreePickler.appliedType() emits APPLIEDtpt for an ordinary applied type.
         val listOfInt = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.INT])
         val fn = KFunctionDecl(NES("things"), listOfInt)
         val decl = KClassDecl(
@@ -93,27 +65,6 @@ class UnsupportedFeatureRegistryTest {
         )
         val result = fileWith(PKG, decl).mapped()
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
-    }
-
-    @Test
-    fun `a higher-kinded parameter type is refused as HIGHER_KINDED_TYPE`() {
-        // An applied TYPE-PARAMETER reference such as `F<Int>` -- no representable TASTY form.
-        val higherKinded = KTypeRef(
-            packageName = null,
-            simpleName = NES("F"),
-            typeArguments = [KTypeRef.INT],
-            isTypeParameterRef = true,
-        )
-        val fn = KFunctionDecl(NES("things"), higherKinded)
-        val decl = KClassDecl(
-            packageName = PKG,
-            simpleName = NES("Widget"),
-            shape = KPlainClass(),
-            superClass = KTypeRef.ANY,
-            functions = [fn],
-        )
-        val result = fileWith(PKG, decl).mapped()
-        assertEquals(UnsupportedConstruct.HIGHER_KINDED_TYPE, result.unsupported.single().construct)
     }
 
     // An ordinary dotted nested-class reference (Either.Left) is representable -- it maps to an

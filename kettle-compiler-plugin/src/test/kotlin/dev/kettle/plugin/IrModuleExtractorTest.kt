@@ -277,9 +277,8 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a member function only sees Regular parameters, and an extension receiver is now populated instead of skipped`() {
-        // IrParameterKind.ExtensionReceiver is now represented via KFunctionDecl.extensionReceiver instead
-        // of being routed into skippedParameterKinds -- see the dedicated `extension functions` section
-        // below for the full behavior matrix.
+        // IrParameterKind.ExtensionReceiver is represented via KFunctionDecl.extensionReceiver -- see the
+        // dedicated `extension functions` section below for the full behavior matrix.
         val file = extract(
             "Ext.kt",
             //language=kotlin
@@ -295,12 +294,8 @@ class IrModuleExtractorTest {
             .functions
             .single { it.name == NES("member") }
         assertEquals(listOf(NES("a"), NES("b")), member.valueParameters.map { it.name })
-        assertTrue(member.skippedParameterKinds.isEmpty())
-        assertTrue(!member.isOutOfScope)
 
         val ext = file.topLevelFunctions.single { it.name == NES("ext") }
-        assertTrue(ext.skippedParameterKinds.isEmpty())
-        assertTrue(!ext.isOutOfScope)
         assertTrue(ext.valueParameters.isEmpty())
         assertTrue(ext.isExtension)
         assertEquals(NES("kotlin.Int"), ext.extensionReceiver?.type?.dottedName)
@@ -685,9 +680,7 @@ class IrModuleExtractorTest {
         assertTrue(double.extensionReceiver != null)
         assertEquals(NES("kettle.sample.Box"), double.extensionReceiver?.type?.dottedName)
         assertTrue(double.valueParameters.isEmpty())
-        assertTrue(double.skippedParameterKinds.isEmpty())
         assertTrue(double.isExtension)
-        assertFalse(double.isOutOfScope)
     }
 
     @Test
@@ -734,8 +727,6 @@ class IrModuleExtractorTest {
             .single { it.name == NES("tripled") }
         assertTrue(tripled.extensionReceiver != null)
         assertEquals(NES("kettle.sample.Box"), tripled.extensionReceiver?.type?.dottedName)
-        assertTrue(tripled.skippedParameterKinds.isEmpty())
-        assertFalse(tripled.isOutOfScope)
     }
 
     @Test
@@ -747,26 +738,6 @@ class IrModuleExtractorTest {
             .single { it.name == NES("described") }
         assertTrue(described.extensionReceiver != null)
         assertEquals(NES("kettle.sample.Box"), described.extensionReceiver?.type?.dottedName)
-        assertTrue(described.skippedParameterKinds.isEmpty())
-        assertFalse(described.isOutOfScope)
-    }
-
-    /**
-     * The extractor no longer produces this shape for `Context` parameters — they are represented via
-     * [dev.kettle.model.intermediate.KFunctionDecl.contextParameters] (see the `--- Context parameters ---`
-     * tests below). `skippedParameterKinds` is retained on the model as a general escape hatch for a future
-     * unrepresentable parameter kind; this test now covers only that retained, hand-built-only shape.
-     */
-    @Test
-    fun `a hand-built declaration with a skipped parameter kind still forces isOutOfScope`() {
-        val fn = dev.kettle.model.intermediate.KFunctionDecl(
-            name = NES("withCtx"),
-            returnType = dev.kettle.model.intermediate
-                .KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int")),
-            skippedParameterKinds = ["SomeFutureUnrepresentableKind"],
-        )
-        assertTrue(fn.isOutOfScope)
-        assertTrue(fn.extensionReceiver == null)
     }
 
     // --- Context parameters ---
@@ -812,8 +783,6 @@ class IrModuleExtractorTest {
         )
         assertEquals(listOf(NES("name")), greet.valueParameters.map { it.name })
         assertTrue(greet.extensionReceiver == null)
-        assertTrue(greet.skippedParameterKinds.isEmpty())
-        assertFalse(greet.isOutOfScope)
     }
 
     @Test
@@ -864,7 +833,7 @@ class IrModuleExtractorTest {
 
     /**
      * Pins the extraction-layer half of the extension-receiver wiring so a future silent revert
-     * (ExtensionReceiver routed back into skippedParameterKinds) fails loudly and locally rather than
+     * (ExtensionReceiver dropped from the extracted declaration again) fails loudly and locally rather than
      * surfacing three modules downstream. The MAPPER still drops this function with a diagnostic at this
      * point, so `KettleEmittedOutput.kettleWarnings` is deliberately NOT asserted here -- a clean,
      * warning-free real-pipeline run is asserted elsewhere.
@@ -992,8 +961,6 @@ class IrModuleExtractorTest {
         )
         val fn = file.topLevelFunctions.single()
         assertTrue(fn.isExtension)
-        assertEquals(emptyList<String>(), fn.skippedParameterKinds)
-        assertFalse(fn.isOutOfScope)
         assertEquals(NES("kettle.sample.Box"), fn.extensionReceiver?.type?.dottedName)
         assertTrue(legalIdentifier.matches(fn.extensionReceiver!!.name.toString()))
     }

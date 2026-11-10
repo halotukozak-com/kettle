@@ -22,12 +22,10 @@ import org.junit.jupiter.api.Test
  * **Terminology correction, stated explicitly:** Kotlin 2.4.0 ships **context PARAMETERS**
  * (`context(name: Type)` — named, stable, no compiler flag required), NOT the older, unnamed
  * `context(Foo)` **context RECEIVERS** form (`-Xcontext-receivers`, deprecated and being removed
- * upstream) that `UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE`'s label
- * still names. Targeting the unnamed form would mean building support for a feature the project's own
+ * upstream). Targeting the unnamed form would mean building support for a feature the project's own
  * pinned compiler is actively phasing out. This test measures the NAMED, stable form only.
  *
- * Zero production code is touched here — [dev.kettle.plugin.ir.IrModuleExtractor] still routes
- * `IrParameterKind.Context` into `skippedParameterKinds` today (10-04's job to change).
+ * Zero production code is touched here.
  *
  * Measured 2026-08-28 against `kotlin-compiler:2.4.0`.
  */

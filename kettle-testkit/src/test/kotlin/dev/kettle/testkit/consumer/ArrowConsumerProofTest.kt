@@ -2,7 +2,6 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.metadata.MetadataDiagnostic
-import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
@@ -212,10 +211,7 @@ class ArrowConsumerProofTest {
      * Raise-DSL delegation forwarders, and the distinct runtime-backing skips named in this file's
      * top-level KDoc. What this test asserts precisely: zero diagnostics touch
      * `Either.kt`/`Option.kt`/`Ior.kt`, and zero runtime-backing skips touch the specific declarations
-     * these tests exercise. It also pins that `CONTEXT_RECEIVER_OR_RAISE` never fires against this real
-     * derivation: no front end routes any parameter kind into `skippedParameterKinds` today, so this
-     * file's own `either`/`ensure`/`recover`/`raise` acceptance tests below reach a real JVM without ever
-     * touching that refusal. This guards against a future front-end change silently starting to refuse it.
+     * these tests exercise.
      */
     @Test
     fun `the real arrow-core-jvm jar derives with zero front-end diagnostics or runtime-backing skips touching its required surface`(
@@ -253,28 +249,6 @@ class ArrowConsumerProofTest {
         println("  runtimeBacking.backed=${d.report.runtimeBacking.backed.map { it.fileName }}")
         println("  runtimeBacking.skipped=${d.report.runtimeBacking.skipped}")
         println("  mapperUnsupported=${d.mapperUnsupported}")
-
-        // Pins that the Raise DSL's "unrepresentable context/Raise construct" refusal is dead code against
-        // a real derivation: no front end populates skippedParameterKinds for any Raise-DSL-shaped
-        // function, so this construct never reaches mapperUnsupported or a front-end diagnostic. A future
-        // front-end change that starts refusing it would fail this assertion, not silently regress.
-        val contextReceiverOrRaiseUnsupported = d.mapperUnsupported.filter {
-            it.construct == UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE
-        }
-        assertTrue(
-            contextReceiverOrRaiseUnsupported.isEmpty(),
-            "expected ZERO mapperUnsupported entries for CONTEXT_RECEIVER_OR_RAISE, found: " +
-                "$contextReceiverOrRaiseUnsupported",
-        )
-        val contextReceiverOrRaiseDiagnostics = d.frontEndDiagnostics.filter {
-            UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE.label in it.reason ||
-                "CONTEXT_RECEIVER_OR_RAISE" in it.reason
-        }
-        assertTrue(
-            contextReceiverOrRaiseDiagnostics.isEmpty(),
-            "expected ZERO front-end diagnostics naming CONTEXT_RECEIVER_OR_RAISE, found: " +
-                "$contextReceiverOrRaiseDiagnostics",
-        )
     }
 
     /**

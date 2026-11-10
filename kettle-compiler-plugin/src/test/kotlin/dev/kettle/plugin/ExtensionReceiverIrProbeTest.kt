@@ -19,8 +19,7 @@ import org.junit.jupiter.api.Test
  * `kotlin-compiler:2.4.0`, rather than assuming it from training data. Mirrors `DataClassIrOriginTest`'s
  * "probe real IR facts through `onIrModule`, freeze them as constants" template.
  *
- * Zero production code is touched -- [dev.kettle.plugin.ir.IrModuleExtractor] still routes
- * `IrParameterKind.ExtensionReceiver` into `skippedParameterKinds`.
+ * Zero production code is touched.
  *
  * Measured 2026-08-26 against `kotlin-compiler:2.4.0`.
  */

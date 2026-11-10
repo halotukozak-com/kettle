@@ -25,8 +25,8 @@ import java.nio.file.Path
  *
  * The single-level inner class of a non-generic outer (`Outer.Inner`, folded outer param) is expected to
  * SHIP -- the exact Option-B shape `InnerClassAcceptanceTest` (the IR path) already proved. The inner
- * class of a GENERIC outer (`GenericOuter.View`, `isOuterGeneric`) is the expected LOCATED SKIP, matching
- * the IR path's own refusal.
+ * class of a GENERIC outer (`GenericOuter.View`, `isOuterGeneric`) is expected to SHIP too, the outer's type
+ * parameters promoted onto the inner class by the mapper.
  */
 class InnerClassConsumerProofTest {
     private val reachFixtureJar: Path = Path.of(

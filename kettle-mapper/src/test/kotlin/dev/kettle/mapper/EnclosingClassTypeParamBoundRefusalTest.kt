@@ -23,29 +23,15 @@ private val PKG = NES("kettle.enclosingbound")
 private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(NES(name))
 
 /**
- * `UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND`'s guard used to fire for EXACTLY one shape -- a
- * METHOD (or constructor) type parameter whose upper bound references a type parameter declared by an
- * ENCLOSING CLASS (http4k's real `class LensInjector<IN, OUT> { fun <R : OUT> invoke(v: R, t: IN): IN }`) --
- * and for NOTHING else.
- *
- * That guard was a STOPGAP for a real pickler crash: `Scala3TreePickler.defDef` hardcoded `owner = null`
- * when pickling a method type parameter's upper bound, so a bound referencing the enclosing class's own
- * type parameter crashed `Scala3TreePickler.typeRef`'s `requireNotNull(owner)` guard, aborting the whole
- * jar (no per-unit catch existed at the time). The pickler was later fixed: `defDef` now threads its REAL
- * enclosing `Scala3ClassDef` through
+ * A METHOD (or constructor) type parameter whose upper bound references a type parameter declared by an
+ * ENCLOSING CLASS (http4k's real `class LensInjector<IN, OUT> { fun <R : OUT> invoke(v: R, t: IN): IN }`)
+ * ships: `Scala3TreePickler.defDef` threads its real enclosing `Scala3ClassDef` through
  * `selfAwareConstructorLevelTypeParam`/`upperBoundTreePicked`/`andTypePicked`, reusing `typeRef`'s
- * pre-existing `TYPEREF -> THIS -> TYPEREF <owner>` writer -- so this exact shape now emits a real,
- * scalac-accepted TASTY chain. The now-obsolete mapper-side refuse was removed; these tests now pin
- * SUPPORT, not refusal, for the four previously-POSITIVE shapes, following this project's convention of
- * flipping a pinned-refusal test to a pinned-support test rather than deleting it outright. The
- * `UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND` enum entry is RETAINED, unused, per
- * `UnsupportedFeature.kt`'s own retained-but-unused convention.
- *
- * The six NEGATIVE tests below are UNCHANGED -- they already proved the guard never misfired for an
- * ordinary bound, a SIBLING method type parameter's bound (Arrow's real `Atomic.update <V, U : V, R>`
- * shape), an unbounded type parameter, a class-level bound, a top-level function (no enclosing class at
- * all), or a method type parameter that merely SHADOWS an enclosing class type parameter's name -- and stay
- * true now that the guard is gone entirely.
+ * `TYPEREF -> THIS -> TYPEREF <owner>` writer. These tests pin that the shape produces no refusal, and
+ * that neighbouring shapes -- an ordinary bound, a SIBLING method type parameter's bound (Arrow's real
+ * `Atomic.update <V, U : V, R>` shape), an unbounded type parameter, a class-level bound, a top-level
+ * function (no enclosing class at all), or a method type parameter that merely SHADOWS an enclosing class
+ * type parameter's name -- are not refused either.
  *
  * Mirrors `NestedObjectSealedChildTest`'s `KModule`/`KClassDecl` construction style directly -- no kotlinc,
  * no real derivation; this is the mapper's own narrow-shape proof. `Http4kConsumerProofTest` proves the
@@ -62,10 +48,6 @@ class EnclosingClassTypeParamBoundRefusalTest {
             ),
         ],
     )
-
-    private fun encRefusals(result: MappedModule) = result.unsupported.filter {
-        it.construct == UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND
-    }
 
     // ---------------------------------------------------------------------------------------------------
     // SUPPORTED: the exact shape that used to be refused is now representable end-to-end
@@ -91,8 +73,8 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
-            encRefusals(result).isEmpty(),
-            "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal expected: ${result.unsupported}",
+            result.unsupported.isEmpty(),
+            "no refusal expected: ${result.unsupported}",
         )
         val classDef = result.units.single().unit.classDef!!
         val method = classDef.methods.single { it.name == NES("f") }
@@ -124,8 +106,8 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
-            encRefusals(result).isEmpty(),
-            "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal expected: ${result.unsupported}",
+            result.unsupported.isEmpty(),
+            "no refusal expected: ${result.unsupported}",
         )
         val classDef = result.units.single().unit.classDef!!
         assertTrue(classDef.isTrait)
@@ -159,7 +141,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
-            encRefusals(result).isEmpty(),
+            result.unsupported.isEmpty(),
             "a bound referencing OUT nested inside List<OUT> must not be refused: ${result.unsupported}",
         )
         val classDef = result.units.single().unit.classDef!!
@@ -194,7 +176,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(encRefusals(result).isEmpty(), "unexpected refusal: ${result.unsupported}")
+        assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
         val classDef = result.units.single().unit.classDef!!
         assertTrue(classDef.methods.any { it.name == NES("f") }, "the ordinary-bounded method must survive")
     }
@@ -224,7 +206,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
-            encRefusals(result).isEmpty(),
+            result.unsupported.isEmpty(),
             "Arrow's sibling-bound shape must not be refused: ${result.unsupported}",
         )
         assertTrue(
@@ -254,7 +236,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(encRefusals(result).isEmpty(), "unexpected refusal: ${result.unsupported}")
+        assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
         val classDef = result.units.single().unit.classDef!!
         assertTrue(classDef.methods.any { it.name == NES("f") })
     }
@@ -262,7 +244,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
     @Test
     fun `a class-level type parameter's own bound is unaffected by this guard`() {
         // class C<T : CharSequence> -- no method at all; this is CLASS_LEVEL_APPLIED_FBOUND's territory,
-        // untouched by ENCLOSING_CLASS_TYPE_PARAM_BOUND, which only ever fires for ownerIsMethod = true.
+        // untouched by the method-level enclosing-bound handling, which only applies to ownerIsMethod = true.
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = NES("C"),
@@ -272,7 +254,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(encRefusals(result).isEmpty(), "unexpected refusal: ${result.unsupported}")
+        assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
         assertNotNull(
             result.units.single().unit.classDef,
             "the class itself must still map",
@@ -296,7 +278,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = topLevelFileWith(fn).mapped()
 
         assertTrue(
-            encRefusals(result).isEmpty(),
+            result.unsupported.isEmpty(),
             "a top-level function must never be refused by this guard: ${result.unsupported}",
         )
     }
@@ -324,7 +306,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
-            encRefusals(result).isEmpty(),
+            result.unsupported.isEmpty(),
             "a shadowing method type parameter must not misfire the guard: ${result.unsupported}",
         )
         val classDef = result.units.single().unit.classDef!!
@@ -353,7 +335,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
-            encRefusals(result).isEmpty(),
+            result.unsupported.isEmpty(),
             "the reference to the enclosing class's un-shadowed 'IN' must not be refused: ${result.unsupported}",
         )
         val classDef = result.units.single().unit.classDef!!

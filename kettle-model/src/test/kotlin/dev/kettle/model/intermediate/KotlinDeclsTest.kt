@@ -208,22 +208,6 @@ class KotlinDeclsTest {
         }
     }
 
-    @Test
-    fun `KFunctionDecl marks out-of-scope parameter kinds`() {
-        val fn = KFunctionDecl(
-            name = NES("extFn"),
-            returnType = KTypeRef.UNIT,
-            skippedParameterKinds = ["ExtensionReceiver"],
-        )
-        fn.isOutOfScope.shouldBeTrue()
-    }
-
-    @Test
-    fun `KFunctionDecl with only regular params is in scope`() {
-        val fn = KFunctionDecl(name = NES("greet"), returnType = KTypeRef.UNIT)
-        fn.isOutOfScope.shouldBeFalse()
-    }
-
     // --- data classes ---
 
     @Test
@@ -382,7 +366,7 @@ class KotlinDeclsTest {
     }
 
     @Test
-    fun `an extension function with a represented receiver and no skipped kinds is not out of scope`() {
+    fun `an extension function with a represented receiver is an extension`() {
         val fn = KFunctionDecl(
             name = NES("double"),
             returnType = KTypeRef.INT,
@@ -392,22 +376,6 @@ class KotlinDeclsTest {
             ),
         )
         fn.isExtension.shouldBeTrue()
-        fn.isOutOfScope.shouldBeFalse()
-    }
-
-    @Test
-    fun `an extension function that also carries a Context parameter is both extension and out of scope`() {
-        val fn = KFunctionDecl(
-            name = NES("double"),
-            returnType = KTypeRef.INT,
-            extensionReceiver = KValueParam(
-                NES("self"),
-                KTypeRef(NES("kettle.sample"), NES("Box")),
-            ),
-            skippedParameterKinds = ["Context"],
-        )
-        fn.isExtension.shouldBeTrue()
-        fn.isOutOfScope.shouldBeTrue()
     }
 
     // --- KFunctionDecl.contextParameters ---
