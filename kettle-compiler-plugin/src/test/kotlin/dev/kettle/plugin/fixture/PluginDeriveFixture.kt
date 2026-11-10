@@ -9,6 +9,8 @@ import dev.kettle.plugin.support.contextParametersFlagArgs
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.SetupProperties
+import dev.kettle.testkit.discoverFixtureDirs
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -99,23 +101,20 @@ data class PluginDeriveFixtureSpec(
          *  `kettle-runtime-derived-stdlib`), `invokeClasspath` (`kotlin-reflect`) and `expectConsumerOutputBlank`.
          *  Also required: `description` (free text, one line). Optional emit-time checks: see [EmitChecks]. */
         fun parse(setupFile: Path): PluginDeriveFixtureSpec {
-            val props = Properties()
-            Files.newBufferedReader(setupFile).use(props::load)
-
-            fun require(key: String): String = props.getProperty(key)?.trim()?.ifBlank { null }
-                ?: error("$setupFile is missing required key '$key'")
+            val setup = SetupProperties(setupFile)
+            val props = setup.properties
 
             val unknownKeys = props.stringPropertyNames() - KNOWN_KEYS.toSet()
             check(unknownKeys.isEmpty()) { "$setupFile has unknown key(s) $unknownKeys; known keys: $KNOWN_KEYS" }
 
-            val mode = when (require("mode")) {
+            val mode = when (setup.require("mode")) {
                 "new-plugin-derive" -> PluginDeriveMode.IR_PLUGIN
                 "new-plugin-derive(derived-jar-mode)" -> PluginDeriveMode.DERIVED_JAR
                 else -> error(
                     "$setupFile's mode must be 'new-plugin-derive' or 'new-plugin-derive(derived-jar-mode)'",
                 )
             }
-            val expect = when (require("expect").lowercase()) {
+            val expect = when (setup.require("expect").lowercase()) {
                 "success" -> PluginDeriveExpect.SUCCESS
                 "compile-error" -> PluginDeriveExpect.COMPILE_ERROR
                 "crash" -> PluginDeriveExpect.CRASH
@@ -621,14 +620,5 @@ object PluginDeriveFixtureRunner {
         }
     }
 
-    /** Lists every fixture subdirectory directly under [root] (one level, each containing its own
-     *  `setup.properties`), sorted by name for stable test-report ordering. */
-    fun discover(root: Path): List<Path> =
-        if (!Files.isDirectory(root)) []
-        else Files.list(root).use { stream ->
-            stream
-                .filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
-                .sorted(compareBy { it.name })
-                .toList()
-        }
+    fun discover(root: Path): List<Path> = discoverFixtureDirs(root)
 }

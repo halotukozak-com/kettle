@@ -5,11 +5,12 @@ import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.SetupProperties
+import dev.kettle.testkit.discoverFixtureDirs
 import dev.kettle.util.ZipFile
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.Properties
 import kotlin.io.path.extension
 import kotlin.io.path.name
 import kotlin.io.path.readText
@@ -68,23 +69,19 @@ data class TastyDumpFixtureSpec(
          *  not a single `.jar`). [SourceKind.SCALA] additionally requires `sources` (comma-separated
          *  compile order) when the folder has more than one `.scala` file. */
         fun parse(setupFile: Path): TastyDumpFixtureSpec {
-            val props = Properties()
-            Files.newBufferedReader(setupFile).use(props::load)
+            val setup = SetupProperties(setupFile)
+            val props = setup.properties
 
-            @IgnorableReturnValue
-            fun require(key: String): String = props.getProperty(key)?.trim()?.ifBlank { null }
-                ?: error("$setupFile is missing required key '$key'")
-
-            val kind = when (require("sourceKind").lowercase()) {
+            val kind = when (setup.require("sourceKind").lowercase()) {
                 "scala" -> SourceKind.SCALA
                 "kotlin-derived" -> SourceKind.KOTLIN_DERIVED
                 else -> error("$setupFile's sourceKind must be scala|kotlin-derived")
             }
-            if (kind == SourceKind.KOTLIN_DERIVED) require("library")
+            if (kind == SourceKind.KOTLIN_DERIVED) setup.require("library")
 
             return TastyDumpFixtureSpec(
                 sourceKind = kind,
-                tastyEntry = require("tastyEntry"),
+                tastyEntry = setup.require("tastyEntry"),
                 sources = props
                     .getProperty("sources")
                     ?.trim()
@@ -237,15 +234,5 @@ object TastyDumpFixtureRunner {
         }
     }
 
-    /** Lists every fixture subdirectory directly under [root] (one level, each containing its own
-     *  `setup.properties`), sorted by name for stable test-report ordering. */
-    fun discover(root: Path): List<Path> {
-        if (!Files.isDirectory(root)) return []
-        return Files.list(root).use { stream ->
-            stream
-                .filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
-                .sorted(compareBy { it.name })
-                .toList()
-        }
-    }
+    fun discover(root: Path): List<Path> = discoverFixtureDirs(root)
 }

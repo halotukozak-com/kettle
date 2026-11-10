@@ -2,9 +2,10 @@ package dev.kettle.emitter.fixture
 
 import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.SetupProperties
+import dev.kettle.testkit.discoverFixtureDirs
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.Properties
 import kotlin.io.path.extension
 import kotlin.io.path.name
 import kotlin.io.path.readText
@@ -32,13 +33,10 @@ data class ScalaExecFixtureSpec(
          *  (`fully.qualified.Object.method` -- split at the LAST `.`), `description` (free text). Optional:
          *  `scalaOptions` (space-separated, defaults to `-Werror`). */
         fun parse(setupFile: Path): ScalaExecFixtureSpec {
-            val props = Properties()
-            Files.newBufferedReader(setupFile).use(props::load)
+            val setup = SetupProperties(setupFile)
+            val props = setup.properties
 
-            fun require(key: String): String = props.getProperty(key)?.trim()?.ifBlank { null }
-                ?: error("$setupFile is missing required key '$key'")
-
-            val entryPoint = require("entryPoint")
+            val entryPoint = setup.require("entryPoint")
             val lastDot = entryPoint.lastIndexOf('.')
             check(lastDot > 0) { "$setupFile's entryPoint '$entryPoint' must be 'fully.qualified.Object.method'" }
 
@@ -104,14 +102,5 @@ object ScalaExecFixtureRunner {
         }
     }
 
-    /** Lists every fixture subdirectory directly under [root] (one level, each containing its own
-     *  `setup.properties`), sorted by name for stable test-report ordering. */
-    fun discover(root: Path): List<Path> =
-        if (!Files.isDirectory(root)) []
-        else Files.list(root).use { stream ->
-            stream
-                .filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
-                .sorted(compareBy { it.name })
-                .toList()
-        }
+    fun discover(root: Path): List<Path> = discoverFixtureDirs(root)
 }
