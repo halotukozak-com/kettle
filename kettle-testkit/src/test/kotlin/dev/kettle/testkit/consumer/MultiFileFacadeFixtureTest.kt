@@ -1,9 +1,10 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
-import dev.kettle.metadata.METADATA_DESC
 import dev.kettle.metadata.MetadataModuleExtractor
-import dev.kettle.metadata.value
+import dev.kettle.metadata.MetadataReader
+import dev.kettle.metadata.metadataAnnotation
+import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
@@ -14,37 +15,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.tree.AnnotationNode
-import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import dev.kettle.util.ZipFile
 import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.jvm.Metadata
 
-private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
-    ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
-}
-
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstOrNull {
-    it.desc == METADATA_DESC
-}
-
-private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
-    val ann = metadataAnnotation() ?: return null
-    return Metadata(
-        kind = ann.value<Int>("k"),
-        metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
-        data1 = ann.value<List<String>>("d1")?.toTypedArray(),
-        data2 = ann.value<List<String>>("d2")?.toTypedArray(),
-        extraString = ann.value<String>("xs"),
-        packageName = ann.value<String>("pn"),
-        extraInt = ann.value<Int>("xi"),
-    )
-}
-
-/** Every classfile entry under `kettle/multifile/` in [jar], keyed by its ZIP entry name, raw bytes. */
 private fun multifileClassEntries(jar: Path): List<Pair<String, ByteArray>> = ZipFile(jar.toFile()).use { zip ->
     zip
         .classFiles()
@@ -115,8 +90,8 @@ class MultiFileFacadeFixtureTest {
     fun `the fixture jar really is one k=4 facade plus two k=5 parts declaring the same member name`() {
         val entries = multifileClassEntries(fixtureJar)
         val facts = entries.map { [name, bytes] ->
-            val node = classNodeOf(bytes)
-            val metadataAnn = node.reconstructMetadataAnnotation()
+            val node = MetadataReader.classNodeOf(bytes)
+            val metadataAnn = node.metadataAnnotation()?.toKotlinMetadata()
             val decoded = metadataAnn?.let { catchToNull { KotlinClassMetadata.readLenient(it) } }
             Triple(name, node.sourceFile ?: "-", decoded)
         }
