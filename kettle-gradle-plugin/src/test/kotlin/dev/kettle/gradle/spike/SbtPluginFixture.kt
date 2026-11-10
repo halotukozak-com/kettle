@@ -176,7 +176,8 @@ object SbtPluginFixture {
             import kettle.dataenum.Money
 
             object TransformConsumer:
-              def run: Int =     val bumped = Money(5, "USD").copy(amount = 8)
+              def run: Int =
+                val bumped = Money(5, "USD").copy(amount = 8)
                 bumped match
                   case Money(amount, _) => amount
 
@@ -253,7 +254,8 @@ object SbtPluginFixture {
             package kettle.consumer.arrow
 
             object ArrowSbtMain:
-              def main(args: Array[String]): Unit =     println("KETTLE-SBT-ARROW=" + ArrowTransformConsumer.run())
+              def main(args: Array[String]): Unit =
+                println("KETTLE-SBT-ARROW=" + ArrowTransformConsumer.run())
         """.trimIndent()
 
         return writeConsumer(

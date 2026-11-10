@@ -252,7 +252,8 @@ class SbtPluginHostileNeighborTest {
 
             lazy val kettleForkProof = taskKey[Unit]("report which kettle tool classes sbt's own classloader can see")
             kettleForkProof := {
-              def probe(fqn: String): String =     try { Class.forName(fqn, false, getClass.getClassLoader); "present" } catch { case _: Throwable => "absent" }
+              def probe(fqn: String): String =
+                try { Class.forName(fqn, false, getClass.getClassLoader); "present" } catch { case _: Throwable => "absent" }
               println("KETTLE-FORK-PROOF: consumerMain=" + probe("dev.kettle.consumer.ConsumerMain") +
                       " kotlinMetadata=" + probe("kotlin.metadata.jvm.KotlinClassMetadata") +
                       " asm=" + probe("org.objectweb.asm.ClassWriter") +

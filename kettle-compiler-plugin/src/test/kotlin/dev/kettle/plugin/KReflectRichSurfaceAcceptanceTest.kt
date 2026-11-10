@@ -56,10 +56,12 @@ class KReflectRichSurfaceAcceptanceTest {
             object RichConsumer:
               private def boxClass: kotlin.reflect.KClass[Box] = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[Box])
 
-              def light: String =     val k = boxClass
+              def light: String =
+                val k = boxClass
                 k.getSimpleName + "|" + k.isInstance(new Box(2))
 
-              def rich: String =     val k = boxClass
+              def rich: String =
+                val k = boxClass
                 val members = k.getMembers.asScala.toList
                 val names = members.map(_.getName).sorted.mkString(",")
                 val triple = members.find(_.getName == "triple").get

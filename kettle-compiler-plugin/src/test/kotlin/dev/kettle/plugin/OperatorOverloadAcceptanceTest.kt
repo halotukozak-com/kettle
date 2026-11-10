@@ -135,7 +135,8 @@ class OperatorOverloadAcceptanceTest {
             import kettle.sample.Vec
 
             object PlusOperator:
-              def run: String =     val v = new Vec(1, 2) + new Vec(10, 20)
+              def run: String =
+                val v = new Vec(1, 2) + new Vec(10, 20)
                 v.show()
             """.trimIndent(),
         )
@@ -232,7 +233,8 @@ class OperatorOverloadAcceptanceTest {
             import kettle.sample.Slots
 
             object SetOperator:
-              def run: Int =     val m = new Slots()
+              def run: Int =
+                val m = new Slots()
                 m(2) = 7
                 m(2)
             """.trimIndent(),
@@ -253,7 +255,8 @@ class OperatorOverloadAcceptanceTest {
             import kettle.sample.Grid
 
             object GetOperator:
-              def run: Int =     val g = new Grid(100)
+              def run: Int =
+                val g = new Grid(100)
                 g(3)
             """.trimIndent(),
         )
@@ -273,7 +276,8 @@ class OperatorOverloadAcceptanceTest {
             import kettle.sample.Adder
 
             object InvokeOperator:
-              def run: Int =     val add10 = new Adder(10)
+              def run: Int =
+                val add10 = new Adder(10)
                 add10(5)
             """.trimIndent(),
         )
@@ -293,7 +297,8 @@ class OperatorOverloadAcceptanceTest {
             import kettle.sample.Vec
 
             object UnaryMinusOperator:
-              def run: String =     val v0 = new Vec(3, -4)
+              def run: String =
+                val v0 = new Vec(3, -4)
                 val v = -v0
                 v.show()
             """.trimIndent(),
@@ -314,7 +319,8 @@ class OperatorOverloadAcceptanceTest {
             import kettle.sample.Vec
 
             object PlainNamedStillWorks:
-              def run: String =     val v = new Vec(1, 2).plus(new Vec(10, 20))
+              def run: String =
+                val v = new Vec(1, 2).plus(new Vec(10, 20))
                 v.show()
             """.trimIndent(),
         )
@@ -343,7 +349,8 @@ class OperatorOverloadAcceptanceTest {
             import kettle.sample.PlainGetter
 
             object PlainGetterIndexing:
-              def run: Int =     val g = new PlainGetter(100)
+              def run: Int =
+                val g = new PlainGetter(100)
                 g(3)
             """.trimIndent(),
             out.classesDir,
@@ -364,7 +371,8 @@ class OperatorOverloadAcceptanceTest {
             import kettle.sample.PlainGetter
 
             object PlainGetterPlainCall:
-              def run: Int =     val g = new PlainGetter(100)
+              def run: Int =
+                val g = new PlainGetter(100)
                 g.get(3)
             """.trimIndent(),
             out.classesDir,

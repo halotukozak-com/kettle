@@ -249,7 +249,8 @@ class SuspendExtensionRuntimeRoundTripTest {
             import scala.concurrent.duration.Duration
 
             object DoubledSuspend:
-              def run: String =     val f = Future.fromSuspend(21.doubledSuspend())
+              def run: String =
+                val f = Future.fromSuspend(21.doubledSuspend())
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, Duration.Inf)}"
             """.trimIndent(),
@@ -274,7 +275,8 @@ class SuspendExtensionRuntimeRoundTripTest {
             import scala.concurrent.duration.Duration
 
             object GreetSuspend:
-              def run: String =     val f = Future.fromSuspend("bob".greetSuspend("hello"))
+              def run: String =
+                val f = Future.fromSuspend("bob".greetSuspend("hello"))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, Duration.Inf)}"
             """.trimIndent(),
@@ -299,7 +301,8 @@ class SuspendExtensionRuntimeRoundTripTest {
             import scala.concurrent.duration.Duration
 
             object ShoutSuspend:
-              def run: String =     given Logger = new Logger { def log(msg: String): Unit = () }
+              def run: String =
+                given Logger = new Logger { def log(msg: String): Unit = () }
                 val f = Future.fromSuspend("bob".shoutSuspend())
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, Duration.Inf)}"
@@ -325,7 +328,8 @@ class SuspendExtensionRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object DoubledLater:
-              def run: String =     val gate = new Gate()
+              def run: String =
+                val gate = new Gate()
                 val f = Future.fromSuspend(21.doubledLater(gate))
                 val completedOnReturn = f.isCompleted
                 gate.open()
@@ -352,7 +356,8 @@ class SuspendExtensionRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object EchoLater:
-              def run: String =     val gate = new Gate()
+              def run: String =
+                val gate = new Gate()
                 val f = Future.fromSuspend("hi".echoLater(gate, "!"))
                 val completedOnReturn = f.isCompleted
                 gate.open()

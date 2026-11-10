@@ -105,7 +105,8 @@ class ArrowIorAcceptanceTest {
             import arrow.core.Ior
 
             object IorBothConsumer:
-              def run: String =     val b = Ior.Both[String, Int]("boom", 7)
+              def run: String =
+                val b = Ior.Both[String, Int]("boom", 7)
                 b.leftValue + "/" + b.rightValue.toString
             """.trimIndent(),
         )
@@ -132,7 +133,8 @@ class ArrowIorAcceptanceTest {
             import arrow.core.Ior
 
             object IorLeftRightConsumer:
-              def run: String =     val l = Ior.Left[String]("boom")
+              def run: String =
+                val l = Ior.Left[String]("boom")
                 val r = Ior.Right[Int](7)
                 l.value + "/" + r.value.toString
             """.trimIndent(),
@@ -164,7 +166,8 @@ class ArrowIorAcceptanceTest {
                 case Ior.Right(v) => "right:" + v
                 case Ior.Both(l, r) => "both:" + l + "/" + r
 
-              def run: String =     val l: Ior[String, Int] = Ior.Left[String]("boom")
+              def run: String =
+                val l: Ior[String, Int] = Ior.Left[String]("boom")
                 val r: Ior[String, Int] = Ior.Right[Int](7)
                 val b: Ior[String, Int] = Ior.Both[String, Int]("boom", 7)
                 List(describe(l), describe(r), describe(b)).mkString("|")
@@ -235,7 +238,8 @@ class ArrowIorAcceptanceTest {
             import arrow.core.Ior
 
             object IorVarianceWiden:
-              def run: String =     val n: Ior[Nothing, Int] = Ior.Right[Int](7)
+              def run: String =
+                val n: Ior[Nothing, Int] = Ior.Right[Int](7)
                 val w: Ior[String, Int] = n
                 w.toString
             """.trimIndent(),

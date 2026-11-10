@@ -41,7 +41,8 @@ class IntersectionBoundGroundTruthTest {
               def sum: Int = value.a + value.b
 
             object BoundsProbe:
-              def run: Int =     val ab = AB(3, 4)
+              def run: Int =
+                val ab = AB(3, 4)
                 Bounds.pick(ab) + Holder(ab).sum
         """.trimIndent()
 

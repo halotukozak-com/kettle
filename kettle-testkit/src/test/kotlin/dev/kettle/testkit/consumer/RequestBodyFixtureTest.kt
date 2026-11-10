@@ -210,7 +210,8 @@ class RequestBodyFixtureTest {
             package kettle.consumer.requestbody
 
             object ByteBodyConsumer {
-              def run(): String =     kettle.requestbody.ByteBody.create("hello").describe() + "|" +
+              def run(): String =
+                kettle.requestbody.ByteBody.create("hello").describe() + "|" +
                 kettle.requestbody.ByteBody.create(Array[Byte](1, 2, 3)).describe() + "|" +
                 kettle.requestbody.ByteBody.create(Array[Int](1, 2, 3, 4)).describe()
             }

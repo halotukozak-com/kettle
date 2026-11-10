@@ -75,7 +75,8 @@ class SignedJarHygieneTest {
             Manifest-Version: 1.0
 
             Name: kettle/signed/Ticket.class
-            SHA-256-Digest: bm90LWEtcmVhbC1kaWdlc3Q= Content-Type: application/x-kettle
+            SHA-256-Digest: bm90LWEtcmVhbC1kaWdlc3Q=
+            Content-Type: application/x-kettle
 
             """,
         )

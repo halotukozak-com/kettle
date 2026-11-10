@@ -26,7 +26,8 @@ object KettleConsumerSampleProject {
         import kettle.dataenum.Money
 
         object TransformConsumer:
-          def run: Int = val bumped = Money(5, "USD").copy(amount = 8)
+          def run: Int =
+            val bumped = Money(5, "USD").copy(amount = 8)
             bumped match
               case Money(amount, _) => amount
     """.trimIndent() + "\n"
@@ -178,7 +179,8 @@ object KettleConsumerSampleProject {
             case Ior.Right(total)       => "Right(" + total + ")"
             case Ior.Both(note, total)  => "Both(" + note + "," + total + ")"
 
-          def run(): String = val eitherResult = describeEither(parsePositive("42")) + "," + describeEither(parsePositive("-7"))
+          def run(): String =
+            val eitherResult = describeEither(parsePositive("42")) + "," + describeEither(parsePositive("-7"))
             val optionResult = describeOption(lookupGreeting("kettle")) + "," + describeOption(lookupGreeting("nope"))
             val iorResult =   describeIor(noScores()) + "," + describeIor(oneScore(5)) + "," + describeIor(bothScores(3, 4))
             val narrow: Either[Nothing, Int] = Either.Right[Int](1)

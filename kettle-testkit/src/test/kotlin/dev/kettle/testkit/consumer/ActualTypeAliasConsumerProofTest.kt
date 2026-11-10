@@ -97,7 +97,8 @@ class ActualTypeAliasConsumerProofTest {
         val src = """
             package kettle.consumer.aliasfix
             object AliasProbe:
-              def run: String =     val r: kettle.aliasfix.AtomicRef[String] = kettle.aliasfix.newRef("a")
+              def run: String =
+                val r: kettle.aliasfix.AtomicRef[String] = kettle.aliasfix.newRef("a")
                 r.set("b")
                 val j: kettle.aliasfix.AtomicRef[String] = kettle.aliasfix.jvmRef("c")
                 val l: kettle.aliasfix.Lock = kettle.aliasfix.newLock()

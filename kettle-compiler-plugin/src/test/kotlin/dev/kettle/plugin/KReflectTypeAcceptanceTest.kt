@@ -85,7 +85,8 @@ class KReflectTypeAcceptanceTest {
             import kettle.kreflect.fn.FunctionHandles
 
             object FunctionConsumer:
-              def run: String =     val f0: kotlin.reflect.KFunction[Int] = FunctionHandles.fortyTwoRef
+              def run: String =
+                val f0: kotlin.reflect.KFunction[Int] = FunctionHandles.fortyTwoRef
                 val f1: kotlin.reflect.KFunction[Int] = FunctionHandles.squareRef
                 val f2: kotlin.reflect.KFunction[Int] = FunctionHandles.addRef
                 val r0 = f0.asInstanceOf[kotlin.jvm.functions.Function0[Int]].invoke()
@@ -100,7 +101,8 @@ class KReflectTypeAcceptanceTest {
             import kettle.kreflect.prop.{Box, PropertyHandles}
 
             object PropertyConsumer:
-              def run: String =     val p0: kotlin.reflect.KProperty0[Int] = PropertyHandles.answerRef
+              def run: String =
+                val p0: kotlin.reflect.KProperty0[Int] = PropertyHandles.answerRef
                 val m0: kotlin.reflect.KMutableProperty0[Int] = PropertyHandles.counterRef
                 val p1: kotlin.reflect.KProperty1[Box, Int] = PropertyHandles.doubledRef
                 val m1: kotlin.reflect.KMutableProperty1[Box, Int] = PropertyHandles.valueRef

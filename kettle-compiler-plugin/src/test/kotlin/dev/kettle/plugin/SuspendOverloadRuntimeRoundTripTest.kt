@@ -531,7 +531,8 @@ class SuspendOverloadRuntimeRoundTripTest {
               def resumeWith(result: Any): Unit = ()
 
             object EdgePair:
-              def run: String =     val plain = edge(DiscardContinuation)
+              def run: String =
+                val plain = edge(DiscardContinuation)
                 val f = Future.fromSuspend(edge())
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
         """.trimIndent()
@@ -580,7 +581,8 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object Load:
-              def run: String =     val plain = load(7)
+              def run: String =
+                val plain = load(7)
                 val f = Future.fromSuspend(load(7, "x"))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -605,7 +607,8 @@ class SuspendOverloadRuntimeRoundTripTest {
             import java.util.{List as JList}
 
             object Tally:
-              def run: String =     val plain = tally(JList.of("a", "b", "c"))
+              def run: String =
+                val plain = tally(JList.of("a", "b", "c"))
                 val f = Future.fromSuspend(tally(JList.of(1, 2, 3)))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -629,7 +632,8 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object Fetch:
-              def run: String =     val plain = fetch(5)
+              def run: String =
+                val plain = fetch(5)
                 val gate = new Gate()
                 val f = Future.fromSuspend(fetch(5, gate))
                 val completedOnReturn = f.isCompleted
@@ -656,7 +660,8 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object SvcGet:
-              def run: String =     val s = new Svc(40)
+              def run: String =
+                val s = new Svc(40)
                 val plain = s.get()
                 val f = Future.fromSuspend(s.get(2))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
@@ -681,7 +686,8 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object SvcDescribe:
-              def run: String =     val s = new Svc(40)
+              def run: String =
+                val s = new Svc(40)
                 val plain = s.describe()
                 val gate = new Gate()
                 val f = Future.fromSuspend(s.describe(gate))
@@ -709,7 +715,8 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object ApiPing:
-              def run: String =     val api: Api = new ApiImpl()
+              def run: String =
+                val api: Api = new ApiImpl()
                 val plain = api.ping()
                 val f = Future.fromSuspend(api.ping(3))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
@@ -734,7 +741,8 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object Load:
-              def run: String =     val plain = load(7)
+              def run: String =
+                val plain = load(7)
                 val f = Future.fromSuspend(load(7, "x"))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
         """.trimIndent()
@@ -764,7 +772,8 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object SvcGet:
-              def run: String =     val s = new Svc(40)
+              def run: String =
+                val s = new Svc(40)
                 val plain = s.get()
                 val f = Future.fromSuspend(s.get(2))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"

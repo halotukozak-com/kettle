@@ -31,7 +31,8 @@ class NativeScalaRuntimeShapeTest {
             import kettle.gt.*
 
             object Consumer:
-              def run: String =     val p = Point(1, 2)
+              def run: String =
+                val p = Point(1, 2)
                 val q = p.copy(y = 9)
                 val r = p.copy(3, 4)
                 val eq = p == Point(1, 2)

@@ -40,7 +40,8 @@ object RuntimeContract {
         import kettle.sample.*
 
         object Consumer:
-          def run: String = val p = Point(1, 2)
+          def run: String =
+            val p = Point(1, 2)
             val r = p.copy(3, 4)
             val eq = p == Point(1, 2)
             val h = p.hashCode()

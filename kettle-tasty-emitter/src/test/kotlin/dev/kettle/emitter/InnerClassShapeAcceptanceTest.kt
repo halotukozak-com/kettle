@@ -39,7 +39,8 @@ class InnerClassShapeAcceptanceTest {
             package kettle.consumer
 
             object C:
-              def make(o: kettle.emitted.Outer): kettle.emitted.Outer.Inner =     new kettle.emitted.Outer.Inner(o, 5)
+              def make(o: kettle.emitted.Outer): kettle.emitted.Outer.Inner =
+                new kettle.emitted.Outer.Inner(o, 5)
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),

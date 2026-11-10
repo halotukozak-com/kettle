@@ -295,7 +295,8 @@ object MillPluginFixture {
             import kettle.dataenum.Money
 
             object TransformConsumer:
-              def run: Int =     val bumped = Money(5, "USD").copy(amount = 8)
+              def run: Int =
+                val bumped = Money(5, "USD").copy(amount = 8)
                 bumped match
                   case Money(amount, _) => amount
 
@@ -356,7 +357,8 @@ object MillPluginFixture {
             import kettle.dataenum.Money
 
             object TransformConsumer:
-              def run: Int =     val bumped = Money(5, "USD").copy(amount = 8)
+              def run: Int =
+                val bumped = Money(5, "USD").copy(amount = 8)
                 bumped match
                   case Money(amount, _) => amount
 
@@ -458,7 +460,8 @@ object MillPluginFixture {
             package kettle.consumer.arrow
 
             object ArrowMillMain:
-              def main(args: Array[String]): Unit =     println("KETTLE-MILL-ARROW=" + ArrowTransformConsumer.run())
+              def main(args: Array[String]): Unit =
+                println("KETTLE-MILL-ARROW=" + ArrowTransformConsumer.run())
         """.trimIndent()
 
         val moduleBody = buildString {

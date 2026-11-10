@@ -119,7 +119,8 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
             import kettle.sample.Point
 
             object OriginConsumer:
-              def run: String =     val p = Point.origin()
+              def run: String =
+                val p = Point.origin()
                 s"${p.x},${p.y}"
         """.trimIndent()
 
@@ -158,7 +159,8 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
             import kettle.sample.Box
 
             object BoxConsumer:
-              def run: String =     val b = new Box[String]("hi")
+              def run: String =
+                val b = new Box[String]("hi")
                 b.value
         """.trimIndent()
 

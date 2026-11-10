@@ -101,7 +101,7 @@ class DeterministicAssemblyTest {
             outJar = tmp.resolve("derived.jar"),
         )
 
-        val names = ZipFile(result.jar.toFile()).tastyFiles().names
+        val names = ZipFile(result.jar.toFile()).names
         val tastyEntries = names.filter { it.endsWith(".tasty") }
         assertTrue(tastyEntries.isNotEmpty(), "expected at least one .tasty entry to check")
 

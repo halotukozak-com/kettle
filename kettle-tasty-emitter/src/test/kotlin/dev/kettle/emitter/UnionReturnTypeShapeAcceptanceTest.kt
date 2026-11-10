@@ -73,7 +73,8 @@ class UnionReturnTypeShapeAcceptanceTest {
             object UseArityN:
               given ct: Continuation[String] = null.asInstanceOf[Continuation[String]]
 
-              def go(): String | CoroutineSuspended =     kettle.emitted.SuspendFacade.arityN(1, "y")
+              def go(): String | CoroutineSuspended =
+                kettle.emitted.SuspendFacade.arityN(1, "y")
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("UseArityN.scala" to consumer),

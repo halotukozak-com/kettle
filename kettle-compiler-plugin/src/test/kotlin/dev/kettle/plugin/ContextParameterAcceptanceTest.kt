@@ -165,7 +165,8 @@ class ContextParameterAcceptanceTest {
             import kettle.sample.{Logger, greet}
 
             object GivenConsumer:
-              def run: String =     val l = new Logger()
+              def run: String =
+                val l = new Logger()
                 given Logger = l
                 val r = greet("bob")
                 "LOG:" + l.seen.toString + "|" + r
@@ -185,7 +186,8 @@ class ContextParameterAcceptanceTest {
             import kettle.sample.{Logger, greet}
 
             object ExplicitUsingConsumer:
-              def run: String =     val l = new Logger()
+              def run: String =
+                val l = new Logger()
                 val r = greet(using l)("bob")
                 "LOG:" + l.seen.toString + "|" + r
         """.trimIndent()
@@ -204,7 +206,8 @@ class ContextParameterAcceptanceTest {
             import kettle.sample.{Logger, greetTwo}
 
             object TwoContextConsumer:
-              def run: String =     val l = new Logger()
+              def run: String =
+                val l = new Logger()
                 given Logger = l
                 given String = "X"
                 val r = greetTwo("bob")
@@ -254,7 +257,8 @@ class ContextParameterAcceptanceTest {
             import kettle.sample.{Logger2, Service}
 
             object MemberConsumer:
-              def run: String =     val l = new Logger2()
+              def run: String =
+                val l = new Logger2()
                 given Logger2 = l
                 val s = new Service("id-")
                 val r = s.handle(7)
@@ -275,7 +279,8 @@ class ContextParameterAcceptanceTest {
             import kettle.sample.{Logger, noOwnParams}
 
             object BareConsumer:
-              def run: String =     val l = new Logger()
+              def run: String =
+                val l = new Logger()
                 given Logger = l
                 val r = noOwnParams()
                 "LOG:" + l.seen.toString + "|" + r
@@ -301,7 +306,8 @@ class ContextParameterAcceptanceTest {
             import kettle.sample.{Box, Logger2, described}
 
             object DescribedConsumer:
-              def run: String =     val l = new Logger2()
+              def run: String =
+                val l = new Logger2()
                 given Logger2 = l
                 val box = new Box(5)
                 val r = box.described()
