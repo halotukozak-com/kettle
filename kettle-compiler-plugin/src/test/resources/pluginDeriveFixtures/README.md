@@ -1,0 +1,68 @@
+# Plugin-derive fixture folders
+
+This is the preferred way to write a new test that derives literal, inline Kotlin source through the real
+Kettle compiler-plugin pipeline (or through the production `DerivedJarAssembler` metadata path), compiles a
+Scala consumer against the result, and asserts the outcome -- not only a migration target for existing
+tests. Write new coverage of this shape as a fixture folder here rather than a new hand-written `@Test`
+method with its Kotlin/Scala source embedded as triple-quoted strings.
+
+Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFactoryTest` via
+`PluginDeriveFixtureRunner`. A folder contains:
+
+- `setup.properties` -- required keys:
+    - `mode`: one of
+        - `new-plugin-derive` -- the folder's `.kt` source(s) are compiled through the real Kettle
+          IR-plugin pipeline (`KettleEmittedClasspath.from`/`.fromFiles`), emitting `.tasty` directly.
+        - `new-plugin-derive(derived-jar-mode)` -- the folder's single `.kt` source is first compiled with
+          a PLAIN kotlinc (no Kettle registrar attached, `compilePlainFixtureJar`), then derived through the
+          production `DerivedJarAssembler.assemble` metadata path, exactly as a real published-jar consumer
+          would be. Every real corpus example of this mode is single-file; a folder with 2+ `.kt` files under
+          this mode fails fast.
+    - `entryPoint`: `fully.qualified.Object.method` -- split at the LAST `.`. Required unless `expect` is
+      `compile-error`/`crash` (no JVM invocation happens on either of those two outcomes).
+    - `expect`: one of
+        - `success` -- compiles clean, `entryPoint` is invoked, and its return value's `toString()` must equal
+          `expected.check`'s content exactly (trimmed).
+        - `compile-error` -- compilation must fail on a plain diagnostic (not a crash); `expected.check`'s
+          content must appear as a substring of the compiler's output.
+        - `crash` -- compilation itself must throw (a real scalac internal-compiler-assertion escaping as
+          `InvocationTargetException` wrapping an `AssertionError`); `expected.check`'s content must appear as a
+          substring of `"<cause class>: <cause message>"`.
+        - `runtime-error` -- compiles clean, but invoking `entryPoint` on a real JVM must throw;
+          `expected.check`'s content must appear as a substring of the thrown exception's own cause chain,
+          rendered as `"<class>: <message>"` entries joined by `" <- "`. Distinct from `crash`, which is
+          scalac itself throwing during compilation.
+
+      As of this phase, `crash`/`runtime-error` are implemented and design-complete but not yet exercised by
+      any folder in this repo -- no pilot fixture needs either outcome yet.
+    - `scalaOptions` (optional, space-separated, defaults to `-Werror`) -- a present-but-blank value
+      (`scalaOptions=`) parses to an empty list, distinct from an absent key (which defaults to `-Werror`).
+      A negative-compile fixture whose expected diagnostic only appears without `-Werror` needs this.
+    - `arrowCore` (optional, `true`/`false`, defaults `false`) -- when `true`, the folder's `.kt`-source glob
+      is skipped entirely and the classpath comes from `ArrowEmittedClasspath.output.classesDir` (the
+      JVM-lifetime-cached real vendored-arrow derivation) instead of deriving fresh. Compiling real
+      arrow-core source is, by far, the slowest operation in this repository's test suite -- every
+      arrow-tagged fixture folder must share the one cached derivation, never trigger its own.
+    - `description` (required, free text, one line) -- what this fixture proves, replacing the KDoc a
+      hand-written `@Test` method used to carry. Shown in the test's own display name and printed in
+      diagnostics.
+- One or more `*.kt` files (omit entirely when `arrowCore=true`) -- the literal Kotlin fixture source(s).
+  Every `*.kt` file physically present in the folder IS the input; no property names it. Exactly one file
+  compiles via `KettleEmittedClasspath.from`/`compilePlainFixtureJar` (single-file path); two or more files
+  under `mode=new-plugin-derive` compile via `KettleEmittedClasspath.fromFiles` (no explicit multiplatform
+  property is needed -- the underlying compilation helper auto-detects a top-level `actual` declaration and
+  adds `-Xmulti-platform`/`-Xcommon-sources` itself).
+- One or more `*.scala` files -- the real Scala 3 consumer source(s), compiled together against the
+  derived classpath. Real, syntax-highlighted source files, never a Kotlin string literal.
+- `expected.check` -- the expected text, per `expect` above.
+
+Add a new fixture by adding a new folder; no Kotlin test code or Gradle wiring is needed.
+
+**Never hand-write `expected.check`.** Put a `PLACEHOLDER` line first, run the fixture once, copy the real
+`actual: ...` (or diagnostic/cause) text from the test's own diagnostics, and paste it verbatim.
+
+**Scope note:** this covers the "derive literal Kotlin source through the real compiler-plugin pipeline (or
+the derived-jar metadata path), compile a Scala consumer against it, run/assert" shape only. A test whose
+input is a pre-built, already-published library jar belongs in `kettle-testkit`'s `consumerFixtures/`
+instead. Tests that inspect compiler-internal structure directly, or whose input is a typed Kotlin model
+object rather than foreign source text, are a different shape and are not covered here.
