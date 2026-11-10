@@ -5,10 +5,10 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
 /**
- * The vendored real Arrow source (08-01), compiled ONCE per JVM through the real Kettle pipeline.
+ * The vendored real Arrow source, compiled ONCE per JVM through the real Kettle pipeline.
  *
  * Compiling real arrow-core source is by far the slowest operation in this repository's test suite, and
- * three Arrow acceptance test classes plus the whole-module smoke test (08-09) all need the same output.
+ * three Arrow acceptance test classes plus the whole-module smoke test all need the same output.
  * The result is cached in a JVM-lifetime temp directory, which is safe because the pipeline is
  * deterministic and every consumer treats the output as read-only.
  *
@@ -38,7 +38,7 @@ object ArrowEmittedClasspath {
     /**
      * True when a `.tasty` file whose name is exactly `<name>.tasty` (at any package path) is present in the
      * emitted output — e.g. `emittedTasty("Either")` matches `arrow/core/Either.tasty`. A nested case class
-     * (08-07's companion-object-member model) does NOT get its own `.tasty` file — it lives inside its
+     * (the companion-object-member model) does NOT get its own `.tasty` file — it lives inside its
      * outer's, so `emittedTasty("Left")` for `Either.Left` is deliberately expected to be `false`; see
      * `ArrowEitherAcceptanceTest`'s discovery test for the assertion this implies.
      */

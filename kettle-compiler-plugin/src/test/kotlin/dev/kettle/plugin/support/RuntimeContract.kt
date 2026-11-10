@@ -11,7 +11,7 @@ import java.nio.file.Path
  * The exact JVM member set real scalac requires from Kettle-emitted `Point`/`Color` — frozen from a real
  * scalac compile of [CONSUMER_SOURCE] against real Kettle TASTY output (`RuntimeContractGroundTruthTest`).
  *
- * Shared by 04-11/04-12/04-13: [missingFrom] is the reusable gap probe those plans drive to zero.
+ * Shared by the runtime-backing round-trip tests: [missingFrom] is the reusable gap probe they drive to zero.
  */
 object RuntimeContract {
     const val PACKAGE_PREFIX: String = "kettle/sample/"
@@ -71,8 +71,8 @@ object RuntimeContract {
      * NOTE (measurement finding, see SUMMARY): `p match { case Point(x, y) => ... }` in
      * [CONSUMER_SOURCE] was observed to compile to `_1()I`/`_2()I` calls on SOME real-pipeline runs and
      * to skip them entirely on OTHERS, with byte-for-byte identical Kotlin/Scala source across runs.
-     * Per this plan's own measurement methodology, the unstable members are excluded here (the safe
-     * intersection) rather than silently included/branched -- 04-11/04-12 must not assume `_1`/`_2` are
+     * The unstable members are excluded here (the safe
+     * intersection) rather than silently included/branched -- callers must not assume `_1`/`_2` are
      * exercised by every real consumer's pattern match, only that the case class DECLARES them (already
      * covered by `NativeScalaRuntimeShapeTest`).
      */

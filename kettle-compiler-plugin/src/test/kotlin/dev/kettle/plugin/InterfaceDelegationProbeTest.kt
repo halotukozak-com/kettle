@@ -25,9 +25,9 @@ import kotlin.io.path.name
  *
  * Probes what kotlinc emits for `class Store : Repo by b` — the `DELEGATED_MEMBER` forwarder methods'
  * names / descriptors / `ACC_SYNTHETIC` / `ACC_BRIDGE` flags, the `$$delegate_0` field — and whether
- * those forwarders survive `IrModuleExtractor` unchanged as ordinary eligible members. 12-DELEGATION-PROBE.md
- * writes the machine-readable `delegation zero-code:` and `generic-supertype delegation:` verdicts this
- * test measures; 12-02's scope branches on the first, 12-03's refusal scope on the second.
+ * those forwarders survive `IrModuleExtractor` unchanged as ordinary eligible members. the
+ * machine-readable `delegation zero-code:` and `generic-supertype delegation:` verdicts this
+ * test measures decide the delegation scope and the generic-supertype refusal scope.
  *
  * The `ClassInfo` / `compiledClasses` ASM read-back shape is copied from `FacadeJvmGroundTruthTest`
  * (`ClassReader`, `SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES`), extended to also record each member's raw

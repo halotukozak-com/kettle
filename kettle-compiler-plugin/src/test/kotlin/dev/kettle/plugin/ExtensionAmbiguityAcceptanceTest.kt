@@ -152,7 +152,7 @@ class ExtensionAmbiguityAcceptanceTest {
          * Real dotty commit `9464bf0086` ("Make SIP 54 (Multi-Source Extension Overloads) a standard
          * feature (#17441)", 2023-10-03) first shipped in the 3.4.0 release line and was NEVER backported
          * to the 3.3.x LTS maintenance branch — measured directly against a full local dotty git history
-         * checkout by 06-01's `ExtensionGroundTruthTest` (`git merge-base --is-ancestor 9464bf0086 3.3.8`
+         * checkout by `ExtensionGroundTruthTest` (`git merge-base --is-ancestor 9464bf0086 3.3.8`
          * fails; the same check against `3.8.4` succeeds). The same module cannot be referenced here: this
          * test lives in `kettle-compiler-plugin`, which does not depend on `kettle-tasty-emitter`'s test
          * source set, so the constant is duplicated by value, not by reference.

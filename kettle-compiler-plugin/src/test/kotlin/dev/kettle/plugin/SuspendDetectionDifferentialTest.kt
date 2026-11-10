@@ -90,7 +90,7 @@ class SuspendDetectionDifferentialTest {
 
     // --- SC4: the suspend-function-TYPE construct is measured and pinned SEPARATELY per front-end --------
     //
-    // Measured (see 49-02-suspend-detection.txt's "## Measured classifier shapes"): neither `IrModuleExtractor
+    // Measured (classifier shapes): neither `IrModuleExtractor
     // .IrType.toKotlin()` nor `MetadataTypeMapper`'s classifier logic appears in this phase's diff (`git diff`
     // over this phase's own attribution-filtered commits touches only `KFunctionDecl`, `IrModuleExtractor
     // .extractFunction`'s one added line, `MetadataMemberExtractor.extractFunction`'s one added line/import,
@@ -100,7 +100,7 @@ class SuspendDetectionDifferentialTest {
     @Test
     fun `SC4 -- IR front-end -- a suspend function TYPE parameter is the kotlin_coroutines SuspendFunctionN classifier, unrefused and unmapped`() {
         // This classifier has no real .class file on any classpath -- real kotlinc emits the arity-bumped
-        // `kotlin.jvm.functions.Function2` instead (pinned by plan 49-01's SuspendAbiGroundTruthTest).
+        // `kotlin.jvm.functions.Function2` instead (pinned by `SuspendAbiGroundTruthTest`).
         // `Scala3TypeMapping.isKotlinFunctionType()` checks `packageName == "kotlin"` and therefore does not
         // match this `kotlin.coroutines` classifier; no `unrepresentableConstruct`/`unrepresentableReason`
         // branch names it either, so it is passed through as if representable. This assertion PINS that

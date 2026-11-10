@@ -12,9 +12,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * 13-02 Task 1: `IrModuleExtractor.extractClass`'s outer-param-folding — the fix for 13-01's pinned silent
- * drop. Reuses `InnerClassIrProbeTest`'s four fixture sources VERBATIM (so the extraction assertions here
- * and 13-01's measurements can never drift apart), plus one new fixture (`Clash`) exercising the
+ * `IrModuleExtractor.extractClass`'s outer-param-folding — the fix for the silent outer-parameter
+ * drop `InnerClassIrProbeTest` pinned. Reuses `InnerClassIrProbeTest`'s four fixture sources VERBATIM (so the extraction assertions here
+ * and its measurements can never drift apart), plus one new fixture (`Clash`) exercising the
  * collision-safe outer-name synthesis.
  *
  * Every assertion on a synthesized parameter NAME asserts the literal `"outer"`/`"outer_"` — the value

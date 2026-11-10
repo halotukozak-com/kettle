@@ -13,13 +13,13 @@ import org.junit.jupiter.api.Test
  * nested-class work at all — see `ArrowEitherAcceptanceTest`/`ArrowIorAcceptanceTest` for those.
  *
  * Every positive leg constructs, pattern-matches, and EXECUTES on a real JVM against `ArrowEmittedClasspath`'s
- * once-per-JVM compile of the real vendored Arrow source (08-01) through the real Kettle pipeline — this is
- * runtime-value evidence, not merely typecheck-success (08-05's KDoc on `ExtensionRuntimeRoundTripTest`
+ * once-per-JVM compile of the real vendored Arrow source through the real Kettle pipeline — this is
+ * runtime-value evidence, not merely typecheck-success (`ExtensionRuntimeRoundTripTest`'s KDoc
  * explains why that distinction matters: `ExtensionAcceptanceTest`/`TopLevelAndObjectAcceptanceTest` only ever
  * asserted typecheck success, which is exactly how the `MODULE$` gap survived CI for four phases).
  *
  * **What this class does NOT prove:** anything about `Either`/`Ior`, higher-order Arrow members (`.map`,
- * `.fold`, `.flatMap` — 08-09's own reachability survey), or `Raise`/context-receiver APIs (explicitly
+ * `.fold`, `.flatMap`), or `Raise`/context-receiver APIs (explicitly
  * excluded from this class's scope).
  *
  * The consumer-side cases (construct/read, match, variance, execution) live in the `arrowoption-*` folders under

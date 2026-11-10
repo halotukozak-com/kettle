@@ -68,7 +68,7 @@ class EnumClassCaseAcceptanceTest {
     ) {
         val out = stateFixture(tmp)
         // Kotlin itself still compiles WAITING's anonymous body override into its own
-        // `State$WAITING.class` -- that .class is authored by kotlinc, not Kettle, and 04-05 Decision A is
+        // `State$WAITING.class` -- that .class is authored by kotlinc, not Kettle, and the decision is
         // about the TASTY shape Kettle chooses to WRITE for the case, not about suppressing kotlinc's own
         // bytecode. The absence of a Kettle-authored `.tasty` for it is the load-bearing assertion: Kettle
         // never picks entries[i] and writes it as a nested case-class type.

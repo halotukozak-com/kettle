@@ -11,9 +11,9 @@ import org.junit.jupiter.api.Test
 
 /**
  * Drives every assertion through [KettleCompilation.compile] so it runs against IR a **real** kotlinc
- * produced (03-04 Task 2 idiom, copied from [IrModuleExtractorTest]).
+ * produced (idiom copied from [IrModuleExtractorTest]).
  *
- * Covers 12-02 Task 1: a public top-level `typealias` is no longer dropped by `IrModuleExtractor`'s
+ * Covers: a public top-level `typealias` is no longer dropped by `IrModuleExtractor`'s
  * `else -> Unit` arm but surfaces on [KFileDecl.topLevelTypeAliases] with its expanded target, its
  * type-parameter names (non-empty only for a generic alias, carried so the mapper can refuse it) and a
  * real source location.
