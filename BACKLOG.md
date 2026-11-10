@@ -94,6 +94,7 @@ Zaproponowane fazy (każda: spike pomiarowy na prawdziwym kotlinc + scalac, impl
 
 - A. Suspend + default arg, suspend + value class (UNSUP-01), 24 wpisów w Ktor, `parZip` w arrow-fx
 - B. Vararg: prymitywny element, nie-ostatni, interface (UNSUP-02)
+  - Research D-3 (zmierzone kotlinc/javap/scalac, kodowania A-D, plan spike'a G2-S, rekomendacja): `.planning/notes/2026-11-10-non-last-vararg-research.md`
 - C. Quick wins: generyczny type alias, `Array<*>`, nazwy nie-identyfikatory przez `@targetName`, domyślne argumenty w konstruktorach wtórnych (UNSUP-03)
 - D. Value class: default / vararg / niepubliczny konstruktor, potem generyczny value class (UNSUP-04)
 - E. Zagnieżdżone `object` i `enum` + metryka SEALED (UNSUP-05)
