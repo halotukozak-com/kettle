@@ -1,0 +1,1 @@
+method copy in class Point: (x: Int): kettle.sample.Point does not have a parameter y
