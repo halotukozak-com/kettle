@@ -7,8 +7,8 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3TypeRef
-import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.dot
 
 /**
  * Drops a synthesized operator-alias [Scala3DefDef] (`synthesis is Scala3OperatorAlias`, never a
@@ -37,7 +37,7 @@ internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: No
                 else -> mapper.refuse(
                     UnsupportedConstruct.MEMBER_NAME_COLLISION,
                     "operator alias",
-                    NES("$ownerFullName.${method.name}"),
+                    ownerFullName dot method.name,
                     "the Scala alias '${method.name}' for Kotlin operator '${alias.realMethodName}' collides " +
                         "with another already-mapped member of the same signature on the same owner; the " +
                         "alias is skipped, the original plain-named Kotlin method is unaffected",
@@ -74,7 +74,7 @@ internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: 
                 mapper.refuse(
                     UnsupportedConstruct.DEFAULT_ARGUMENT,
                     "function",
-                    NES("$ownerFullName.${def.name}"),
+                    ownerFullName dot def.name,
                     "omitting its defaulted parameter would produce the JVM signature $key, which another " +
                         "overload of the same name already occupies; that specific overload is skipped and " +
                         "the parameter must be supplied explicitly",

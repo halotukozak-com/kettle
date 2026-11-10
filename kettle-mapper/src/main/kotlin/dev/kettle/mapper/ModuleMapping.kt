@@ -104,7 +104,7 @@ internal fun mergeCrossFileToplevelCollisions(
                         mapper.refuse(
                             UnsupportedConstruct.MEMBER_NAME_COLLISION,
                             "property",
-                            NES("${facade.fullName}.$name"),
+                            facade.fullName dot name,
                             "is declared as a top-level property in more than one file of package $pkg; both getters " +
                                 "share the erased JVM signature $name(), which one Scala object cannot hold twice, so " +
                                 "$name stays split and selections may not resolve from Scala",
@@ -132,7 +132,7 @@ internal fun mergeCrossFileToplevelCollisions(
                                 mapper.refuse(
                                     UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                     "function",
-                                    NES("${facade.fullName}.$name"),
+                                    facade.fullName dot name,
                                     "takes no arguments, so it has the same erased JVM signature $propertyKey as the getter " +
                                         "of the top-level property $name in package $pkg; one Scala object cannot hold two " +
                                         "members with one erased signature, so this overload is skipped and the property is kept",
@@ -319,7 +319,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                 val pkg = facade.packageName
                 val keptMethods = mutableListOf<Scala3DefDef>()
                 for (m in facade.methods) {
-                    val targetIndex = companionIndex[NES("$pkg.${m.name}")]
+                    val targetIndex = companionIndex[pkg dot m.name]
                     when {
                         targetIndex == null -> {
                             keptMethods += m
@@ -385,7 +385,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                 // it is never re-homed) -- this is a side-effecting notification pass only, so `continue`
                 // was already a no-op skip; the loop is a straight filter-then-notify.
                 for ((name) in facade.values) {
-                    if (NES("$pkg.$name") in companionIndex) {
+                    if (pkg dot name in companionIndex) {
                         mapper.refuse(
                             UnsupportedConstruct.MEMBER_NAME_COLLISION,
                             "property",
@@ -498,7 +498,7 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
 context(mapper: KotlinToScala3Mapper)
 internal fun KTypeAliasDecl.toScala3(pkg: NonEmptyString?): Scala3TypeAlias? = nullable {
     context(location) {
-        val fullName = NES("$pkg.$name")
+        val fullName = pkg dot name
         if (typeParameterNames.isNotEmpty() && !expandsToPlatformClass) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.TYPE_ALIAS,

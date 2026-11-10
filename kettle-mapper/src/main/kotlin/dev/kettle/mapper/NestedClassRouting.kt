@@ -15,6 +15,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.BreakContext
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.dot
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.replace
@@ -222,7 +223,7 @@ private fun KClassDecl.sealedChildObjects(emittableNested: List<KClassDecl>): Li
             // and used both for the refusal's own declarationName and as the registry key
             // below, so a referencing KTypeRef's dottedName (which IS already outer-qualified)
             // can match it directly.
-            val qualifiedName = NES("$fullName.${bad.simpleName}")
+            val qualifiedName = fullName dot bad.simpleName
             mapper.refusedNestedTypeNames += qualifiedName
             context(bad.location) {
                 val kindLabel = if (bad.kind == KDeclKind.OBJECT) "object" else "enum class"
