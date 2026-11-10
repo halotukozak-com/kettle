@@ -496,7 +496,13 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   `ByteString.utf8`/`size`, the generic `use` extension) works end to end. Also seen, not a failing call: the
   runtime-backing pass logs `okio/ByteString has none of its expected fields or getter methods ([size]); runtime
   backing skipped` because the real accessor is `size()`/`getSize$okio()`; `ByteString.size` still reads the
-  correct value from Scala. Measured, not yet fixed.
+  correct value from Scala. Library-wide the headline also refuses 22 `mapperUnsupported` entries, none at a call
+  site the probe exercised: 12 default-argument entries (omitting the defaulted parameter would collide with
+  another overload, for example `FileSystem.sink`/`delete`/`createDirectory` and `Path.resolve`), 7
+  `@JvmInline value class` entries (the `Unsigned.write*` functions), 2 sealed hierarchies with an unemittable
+  child (`BufferedSink`, `BufferedSource`, SEALED-01) and the primitive-`vararg` entry above; the metadata
+  front-end additionally refuses 9 extension properties and reports 3 unresolved supertype classifiers
+  (`kotlin/Cloneable`, `kotlin/Comparable`). Measured on Scala 3.9.0, not yet fixed.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkioRealLibraryConsumerProofTest.kt`)
 - **SQLDelight's generic `@JvmInline value class QueryResult.Value<T>` is refused, so it cannot be constructed
   from Scala** (`app.cash.sqldelight:runtime-jvm:2.4.1`). The mapper reports `class app.cash.sqldelight.db.Value:
@@ -506,7 +512,12 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   Mechanism: value-class support covers non-generic value classes, including ones used at generic positions, but
   not a value class that declares its own type parameter. The same refusal also removes `QueryResult.AsyncValue`
   and the `QueryResult.Unit` companion property. `EnumColumnAdapter<T : Enum<T>>` (constructed from a Scala
-  `enum` and round-tripped through `encode`/`decode`) works end to end. Measured, not yet fixed.
+  `enum` and round-tripped through `encode`/`decode`) works end to end. Library-wide the headline refuses 11
+  `mapperUnsupported` entries in total: besides the generic value class (2 classes and the `QueryResult.Value`
+  property) and the 4 vararg-not-last entries covered below, 2 suspend functions with a default-valued parameter
+  (SUSPEND-02), 1 sealed hierarchy with an unemittable child (`QueryResult`, SEALED-01) and 1 reified type
+  parameter; the metadata front-end also reports an unresolved `kotlin/Throwable` supertype classifier.
+  Measured on Scala 3.9.0, not yet fixed.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt`)
 - **A Scala class cannot yet usefully implement SQLDelight's `SqlDriver` / `QueryResult` interfaces** (the
   consumer-implements-a-derived-interface direction, `app.cash.sqldelight:runtime-jvm:2.4.1`). A hand-written
@@ -541,8 +552,31 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   member of AnyRef`. The `KClass`-taking `shouldBeInstanceOf(kClass)` works end to end, as do `shouldBe`,
   `shouldContain`, `shouldBeEmpty`, `shouldBeBlank` and `shouldHaveSize` against real fixtures. The `Spec`-class
   family (`kotest-runner-junit5`, `kotest-framework-engine`) is outside what was probed. Confirmed boundary, same
-  family as the other reified-generics entries above; `shouldBeTypeOf(KClass)` was not exercised.
+  family as the other reified-generics entries above; `shouldBeTypeOf(KClass)` was not exercised. The wider
+  library-wide refusals (127 `mapperUnsupported` entries, none at a call site this probe exercised) also include
+  48 `vararg` parameters with a JVM-primitive element type (`shouldContainAll`, `shouldContainExactly`,
+  `shouldContainInOrder` and their negations), 9 entries refused as a member name collision with a synthesized
+  member (a cross-file top-level function with the same erased signature, for example in
+  `io.kotest.matchers.ints`), 5 default-argument entries, 10 `@JvmInline value class` entries (6 of them also
+  suspend functions, SUSPEND-02, for example `Eventually.eventually`; 4 plain, FUTURE-05, for example
+  `Retry.retry`), and one
+  each of a generic type alias, an applied generic type (`kotlin.Array` with no type argument) and a `vararg` that
+  is not last. Measured on Scala 3.9.0, not yet fixed.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestAssertionsCoreRealLibraryConsumerProofTest.kt`)
+- **A suspend function with a default-valued parameter is refused (SUSPEND-02)**, the single most common refusal of
+  the real-library sweep. It removes 24 entries from `io.ktor:ktor-server-core-jvm:3.6.1`, most of the 44 from
+  `io.arrow-kt:arrow-fx-coroutines-jvm:2.3.0` (every `parZip` overload, reached instead through the plain Java
+  `ParZipKt`), 2 from `app.cash.sqldelight:runtime-jvm:2.4.1` and 6 from `io.kotest:kotest-assertions-core-jvm:6.2.6`
+  (the Kotest ones are suspend functions that also take a `@JvmInline value class`). None sat on a call path a smoke
+  test needed except arrow-fx `parZip`. Measured on Scala 3.9.0, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowFxCoroutinesRealLibraryConsumerProofTest.kt`)
+- **A `vararg` that is not last, or whose element is a JVM primitive, is refused.** Scala 3 requires a repeated
+  parameter to be last in its clause, and a primitive element type needs a `byte[]`-style unpacking forwarder the
+  mapper does not build. Not-last: Ktor (`RoutingBuilder.accept`/`contentType`, `HostsRoutingBuilder.port`,
+  `EmbeddedServer.embeddedServer`), MockK (`mockkClass`), SQLDelight (4 entries, `SqlDriver.addListener`/
+  `removeListener`) and Kotest (1, `byReflectionIgnoringFields`). Primitive element: Kotest (48) and Okio (1,
+  `ByteString.of`). Measured on Scala 3.9.0, not yet fixed.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt`)
 - **Ktor's server routing DSL derives, but its reified and vararg-not-last overloads are refused, so only the plain
   `route`/`routing` surface is callable from Scala** (`io.ktor:ktor-server-core-jvm:3.6.1`). The headline jar derives
   with 0 `skipped`, 34 `frontEndDiagnostics` (31 of them extension properties, for example `ApplicationCallPipeline.call`
@@ -579,8 +613,8 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   sibling (`clikt-jvm.jar`), not in the headline `clikt-mordant-jvm.jar`, so they stay plain Java-classfile statics
   (`ArgumentKt.argument`, `OptionWithValuesKt.option`, `CoreCliktCommandKt.parse`). The headline derives with 0
   `skipped`, 7 `frontEndDiagnostics` (all the extension properties `terminal`/`theme` in the Mordant context files)
-  and 3 `mapperUnsupported` (`CliktTesting.test`, `PromptOptions.prompt`, `SuspendingCliktCommand.test`), none on the
-  call path. A Scala subclass of the derived `CliktCommand` registers an argument and an option, parses
+  and 8 `mapperUnsupported` entries across 3 declarations (`CliktTesting.test`, `PromptOptions.prompt`,
+  `SuspendingCliktCommand.test`; `CliktTesting.test` alone accounts for several overloads), none on the call path. A Scala subclass of the derived `CliktCommand` registers an argument and an option, parses
   `Array("kettle", "--greeting", "hi")` and reads back `kettle|hi|smoke`. The `provideDelegate`/`getValue` calls need
   a real `KProperty` (built with `Reflection.property1`); Clikt null-checks it and `null` throws. The extension
   properties are the same refusal as the `ktor-client-core` entry above. Measured, not an engine fix.
@@ -599,3 +633,12 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   `Future.fromSuspend` needs `kotlin-stdlib-derived.jar` at run time besides `kettle-runtime`. Same family as the
   suspend and value-class entries above. Measured, not yet fixed.
   (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowFxCoroutinesRealLibraryConsumerProofTest.kt`)
+- **kotlinx-io's `Sink`, `Source` and `files.FileSystem` are refused as sealed hierarchies with an unemittable
+  child (SEALED-01); there is no call-site gap** (`org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.2`). Each sealed
+  interface has a real subclass that is not public (`RealSink`, `RealSource`, `SystemFileSystemImpl`), so the three
+  are the only `mapperUnsupported` entries and `skipped` is empty. The metadata front-end also reports the four
+  annotation classes (`DelicateIoApi`, `InternalIoApi`, `UnsafeIoApi`, `AnimalSnifferIgnore`) as out of scope and one
+  `module-info` without Kotlin metadata. `Buffer` construction, `writeByte`/`readByte`, indexed `get`, `exhausted`,
+  `size` and the `writeString`/`readString` extensions all work end to end; the verdict is FULL PASS on Scala 3.9.0.
+  Measured, not an engine fix.
+  (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxIoCoreRealLibraryConsumerProofTest.kt`)
