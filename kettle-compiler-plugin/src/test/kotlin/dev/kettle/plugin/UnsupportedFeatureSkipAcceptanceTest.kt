@@ -2,14 +2,11 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
-import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 
 /**
  * **What this proves:** the unsupported-feature registry's "skip with warning, never abort the module"
@@ -20,21 +17,11 @@ import java.nio.file.Paths
  *
  * **What this does NOT prove:** nothing about Arrow itself, and nothing about the registry's OTHER
  * categories (`CONTEXT_RECEIVER_OR_RAISE`, `NESTED_CLASS`, ...) — [UnsupportedFeatureRegistryTest] already
- * covers those at the mapper-unit level; this test's whole point is the real-pipeline, real-scalac,
- * real-execution rung for exactly one representative category.
+ * covers those at the mapper-unit level; this test's whole point is the real-pipeline rung for
+ * exactly one representative category; the Scala consumer rung lives in the `unsupportedskip-*` plugin-derive fixture.
  */
 class UnsupportedFeatureSkipAcceptanceTest {
     companion {
-        private const val CONSUMER_FQN = "kettle.consumer.registry.RegistryConsumer"
-
-        /**
-         * The `METHOD_TYPE_PARAMETER` gate and the multiple-upper-bounds one (`where T : Named, T : Aged`
-         * is now emitted as a Scala 3 intersection bound) have both since been lifted. Since this fixture
-         * needs a construct that is still genuinely out of v1 scope (not simply deleted as a negative
-         * case), the refused member is now a REIFIED type parameter —
-         * `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, the same construct
-         * `ReifiedTypeParameterAcceptanceTest` exercises.
-         */
         private fun mixedFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
             tmp,
             "Mixed.kt" to
@@ -51,25 +38,6 @@ class UnsupportedFeatureSkipAcceptanceTest {
                     }
                 """.trimIndent(),
         )
-
-        //language=Scala
-        private val CONSUMER_SOURCE = """
-            package kettle.consumer.registry
-            import kettle.sample.Supported
-
-            object RegistryConsumer:
-              def run: String = new Supported().twice(21).toString
-        """.trimIndent()
-
-        /** Same idiom as `MethodBodyAcceptanceTest`: a real consumer needs `kotlin-stdlib` transitively. */
-        private val kotlinStdlibJar: Path by lazy {
-            Paths.get(
-                Class
-                    .forName("kotlin.jvm.internal.Intrinsics")
-                    .protectionDomain.codeSource.location
-                    .toURI(),
-            )
-        }
     }
 
     @Test
@@ -91,27 +59,5 @@ class UnsupportedFeatureSkipAcceptanceTest {
         assertTrue("kettle.sample.Unsupported.nameOf" in warning, "warning was: $warning")
         assertTrue("[at Mixed.kt:" in warning, "warning was: $warning")
         assertTrue("reified type parameter" in warning, "warning was: $warning")
-    }
-
-    @Test
-    fun `a real scala 3 consumer can still use the supported declaration`(
-        @TempDir tmp: Path,
-    ) {
-        val out = mixedFixture(tmp)
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled = ScalaOracle.compile(
-            mapOf("RegistryConsumer.scala" to CONSUMER_SOURCE),
-            consumerOut,
-            extraClasspath = [out.classesDir],
-            options = ["-Werror"],
-        )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-
-        val result = ScalaOracle.invokeObjectMethod(
-            [consumerOut, out.classesDir, kotlinStdlibJar],
-            CONSUMER_FQN,
-            "run",
-        ) as String
-        assertEquals("42", result, "expected the supported declaration to still execute correctly; got: $result")
     }
 }
