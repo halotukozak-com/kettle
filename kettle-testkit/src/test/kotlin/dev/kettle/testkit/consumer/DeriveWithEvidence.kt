@@ -2,6 +2,8 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * Runs [derive] and records a transcript through [record] BEFORE rethrowing, so a failing derivation or a
@@ -52,4 +54,17 @@ internal fun StringBuilder.appendDerivationSummary(d: DerivedJarAssembler.Derive
         "derived .tasty entries: " +
             DerivedTastyInspector.tastyEntries(d.jar).keys.sorted(),
     )
+}
+
+/** Writes `<dir>/<baseName>-scala-<version>.txt` into the directory named by [dirProperty] and returns the path. */
+@IgnorableReturnValue
+internal fun recordEvidence(dirProperty: String, baseName: String, content: String): Path {
+    val dirValue = requireNotNull(System.getProperty(dirProperty)) {
+        "$dirProperty is not set -- see tasks.test in kettle-testkit/build.gradle.kts"
+    }
+    val dir = Path.of(dirValue)
+    Files.createDirectories(dir)
+    val file = dir.resolve("$baseName-scala-${ScalaOracle.scalaVersion}.txt")
+    Files.writeString(file, content)
+    return file
 }

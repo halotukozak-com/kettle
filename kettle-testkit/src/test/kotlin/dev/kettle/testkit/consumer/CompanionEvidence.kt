@@ -1,7 +1,5 @@
 package dev.kettle.testkit.consumer
 
-import dev.kettle.testkit.ScalaOracle
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -16,16 +14,6 @@ import java.nio.file.Path
 internal object CompanionEvidence {
     const val DIR_PROPERTY: String = "kettle.companionEvidence.dir"
 
-    /** Writes `<dir>/<baseName>-scala-<version>.txt` and returns the path. */
     @IgnorableReturnValue
-    fun record(baseName: String, content: String): Path {
-        val dirProperty = requireNotNull(System.getProperty(DIR_PROPERTY)) {
-            "$DIR_PROPERTY is not set -- see tasks.test in kettle-testkit/build.gradle.kts (38-01 Task 1)"
-        }
-        val dir = Path.of(dirProperty)
-        Files.createDirectories(dir)
-        val file = dir.resolve("$baseName-scala-${ScalaOracle.scalaVersion}.txt")
-        Files.writeString(file, content)
-        return file
-    }
+    fun record(baseName: String, content: String): Path = recordEvidence(DIR_PROPERTY, baseName, content)
 }

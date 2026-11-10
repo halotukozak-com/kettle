@@ -5,7 +5,6 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -36,22 +35,11 @@ class InnerClassConsumerProofTest {
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
-        plainJar = reachFixtureJar,
-        classpath = [kotlinStdlibJar],
-        workRoot = tmp,
-        outJar = tmp.resolve("reach-derived.jar"),
-    )
-
-    private fun plainJarHasClass(internalName: String): Boolean = ZipFile(reachFixtureJar.toFile()).use {
-        it.getEntry("$internalName.class") != null
-    }
-
     @Test
     fun `the inner-class slice derives -- front-end diagnostics, skips, and mapper-unsupported dump`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         println("[InnerClassConsumerProofTest] inner-class slice derive on Scala ${ScalaOracle.scalaVersion}:")
         println("  frontEndDiagnostics = ${d.frontEndDiagnostics}")
         println("  runtimeBacking.skipped = ${d.skipped}")
@@ -77,7 +65,7 @@ class InnerClassConsumerProofTest {
     fun `a Scala consumer constructs Outer_Inner with the folded outer param and reads both states -- SHIPPED`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         val innerDiags = d.frontEndDiagnostics.filter { "Inner" in it.subject || "Outer" in it.subject } +
             d.mapperUnsupported
                 .filter { "Inner" in it.declarationName && "GInner" !in it.declarationName }
@@ -96,7 +84,7 @@ class InnerClassConsumerProofTest {
                 "Outer.Inner LOCATED SKIP: every diagnostic must name a real source file: $innerDiags skips=$innerSkips",
             )
             assertTrue(
-                plainJarHasClass("kettle/reach/Outer\$Inner"),
+                plainJarHasClass(reachFixtureJar, "kettle/reach/Outer\$Inner"),
                 "Java-interop fallback: plain jar must carry Outer\$Inner.class",
             )
             println(
@@ -142,7 +130,7 @@ class InnerClassConsumerProofTest {
     fun `two Inner instances of two different Outers keep their own distinct outer -- SHIPPED`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         val blockingDiags = d.frontEndDiagnostics.filter { "Inner" in it.subject } +
             d.mapperUnsupported
                 .filter { it.declarationName.toString().endsWith(".Inner") }
@@ -197,7 +185,7 @@ class InnerClassConsumerProofTest {
     fun `an inner class of a generic outer constructs with an explicit type argument and reads the bare captured type parameter -- SHIPPED`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         val located =
             d.frontEndDiagnostics.filter { "View" in it.subject || "GenericOuter" in it.subject } +
                 d.mapperUnsupported

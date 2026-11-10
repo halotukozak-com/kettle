@@ -11,14 +11,6 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /**
- * A `skipped`/rendered-`mapperUnsupported` message's own fully-qualified owner.member declaration -- the
- * leading `kettle: <fqn>.<member>` prefix before the first space. Falls back to the whole message if it
- * does not match that shape, so an unexpected message shape never silently passes a forbidden-term check
- * for the wrong reason. Copied (not imported) per this project's own established per-file convention.
- */
-private fun declarationNameOf(message: String): String = message.removePrefix("kettle: ").substringBefore(' ')
-
-/**
  * The real, unmodified `org.jetbrains.exposed:exposed-core:1.6.0` jar is derived through the REAL
  * production [DerivedJarAssembler], compiled against by a real Scala 3 consumer under `-Werror`, and
  * executed on a real JVM. DSL construction only: an `object X : Table("...")` with column declarations and

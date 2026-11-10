@@ -13,14 +13,6 @@ import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
-// A `skipped`/rendered-`mapperUnsupported` message's own fully-qualified owner.member declaration -- the
-// leading `kettle: <fqn>.<member>` prefix before the first space (e.g.
-// `"kettle: a/b/C$package$.foo expected ..."` -> `"a/b/C$package$.foo"`). Falls back to the whole message
-// if it does not match that shape, so an unexpected message shape never silently passes a forbidden-term
-// check for the wrong reason. Copied (not imported, file-private) per this project's established
-// convention for this exact recipe.
-private fun declarationNameOf(message: String): String = message.removePrefix("kettle: ").substringBefore(' ')
-
 /**
  * The real, unmodified `org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0` jar is derived through
  * the REAL production [DerivedJarAssembler] (headline jar only; the `kotlinx-serialization-core-jvm` sibling

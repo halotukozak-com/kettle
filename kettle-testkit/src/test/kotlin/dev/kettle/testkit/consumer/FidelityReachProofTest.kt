@@ -6,7 +6,6 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -39,17 +38,6 @@ class FidelityReachProofTest {
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
-        plainJar = reachFixtureJar,
-        classpath = [kotlinStdlibJar],
-        workRoot = tmp,
-        outJar = tmp.resolve("reach-derived.jar"),
-    )
-
-    private fun plainJarHasClass(internalName: String): Boolean = ZipFile(reachFixtureJar.toFile()).use {
-        it.getEntry("$internalName.class") != null
-    }
-
     /**
      * SHIPPED-or-LOCATED-SKIP in one call. [subjectMarkers] are the substrings that identify diagnostics /
      * skips / mapper-refusals belonging to THIS construct. If none match, the construct is expected to SHIP:
@@ -66,7 +54,7 @@ class FidelityReachProofTest {
         tmp: Path,
         options: List<String> = ["-Werror"],
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         val diag = d.frontEndDiagnostics.filter { g -> subjectMarkers.any { it in g.subject } }
         val unsupported = d.mapperUnsupported.filter { u ->
             subjectMarkers.any { it in u.declarationName.toString() }
@@ -106,7 +94,7 @@ class FidelityReachProofTest {
                 }",
             )
             assertTrue(
-                plainJarHasClass(fallbackClassInternalName),
+                plainJarHasClass(reachFixtureJar, fallbackClassInternalName),
                 "$label LOCATED SKIP: Java-interop fallback requires the plain jar still carries $fallbackClassInternalName.class",
             )
             println(
@@ -123,7 +111,7 @@ class FidelityReachProofTest {
     fun `the reach fixture derives -- diagnostics, skips, and mapper-unsupported dump`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         println("[FidelityReachProofTest] whole-fixture derive on Scala ${ScalaOracle.scalaVersion}:")
         println("  frontEndDiagnostics = ${d.frontEndDiagnostics}")
         println("  runtimeBacking.skipped = ${d.skipped}")
@@ -256,7 +244,7 @@ class FidelityReachProofTest {
     fun `interface delegation is zero front-end code and executes -- CachingRepo by backing`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         // "Zero production code" for interface delegation means: no mapper refusal, no runtime-backing skip.
         // kotlinc's forwarder (`get`) is tagged `MemberKind.DELEGATION` in metadata, and it is extracted as
         // an ordinary declared member, so the derived `CachingRepo` declares it directly as well as
@@ -334,7 +322,7 @@ class FidelityReachProofTest {
     fun `generic-supertype interface delegation now compiles -- APPLIEDtpt 162 to APPLIEDtype 161`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         val located = d.frontEndDiagnostics.filter { "IntRepo" in it.subject || "GRepo" in it.subject } +
             d.mapperUnsupported
                 .filter { "IntRepo" in it.declarationName || "GRepo" in it.declarationName }
@@ -354,7 +342,7 @@ class FidelityReachProofTest {
                 "[FidelityReachProofTest] IntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )
             assertTrue(
-                plainJarHasClass("kettle/reach/IntRepo"),
+                plainJarHasClass(reachFixtureJar, "kettle/reach/IntRepo"),
                 "Java-interop fallback: plain jar must still carry IntRepo.class",
             )
             return
@@ -387,7 +375,7 @@ class FidelityReachProofTest {
             "[FidelityReachProofTest] IntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}",
         )
         assertTrue(
-            plainJarHasClass("kettle/reach/IntRepo"),
+            plainJarHasClass(reachFixtureJar, "kettle/reach/IntRepo"),
             "Java-interop fallback: plain jar must still carry IntRepo.class",
         )
         // Real JVM execution, RECORDED not hard-asserted (mirrors ValueClassConsumerProofTest's AppliedIntRepo
@@ -531,7 +519,7 @@ class FidelityReachProofTest {
     fun `companion-apply plus arbitrary-subset default omission is REFUSED, not fixed -- Prefs apply fontSize`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         val src = """
             package kettle.consumer.reach
             import kettle.reach.Prefs
@@ -547,7 +535,7 @@ class FidelityReachProofTest {
                 "(documented v1.1 gap) on Scala ${ScalaOracle.scalaVersion}, but it succeeded:\n${res.output}",
         )
         assertTrue(
-            plainJarHasClass("kettle/reach/Prefs"),
+            plainJarHasClass(reachFixtureJar, "kettle/reach/Prefs"),
             "Java-interop fallback: plain jar must still carry Prefs.class",
         )
         println(
@@ -624,7 +612,7 @@ class FidelityReachProofTest {
     fun `a nested-class default-argument case is REFUSED, not fixed -- DefaultsOuter Nested`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         val derived = DerivedJarResult(d.jar)
 
         // Full-arity construction of the nested class still works and executes.
@@ -662,7 +650,7 @@ class FidelityReachProofTest {
                 "${ScalaOracle.scalaVersion} -- nested-class default args are the v1.1 boundary, but it succeeded:\n${omitRes.output}",
         )
         assertTrue(
-            plainJarHasClass("kettle/reach/DefaultsOuter\$Nested"),
+            plainJarHasClass(reachFixtureJar, "kettle/reach/DefaultsOuter\$Nested"),
             "Java-interop fallback: the plain jar must still carry DefaultsOuter\$Nested.class",
         )
         println(

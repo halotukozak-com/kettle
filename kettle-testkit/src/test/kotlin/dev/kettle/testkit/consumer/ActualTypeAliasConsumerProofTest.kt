@@ -5,14 +5,12 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import dev.kettle.testkit.toKotlinList
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
-import tastyquery.Symbols
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
@@ -130,21 +128,11 @@ class ActualTypeAliasConsumerProofTest {
             listOf(d.jar, TastyInspector.javaBaseModulePath()) + ScalaOracle.classpathEntries,
         )
 
-        fun declaredTypeOf(moduleFqn: String, memberName: String): String {
-            val module = inspector.moduleClass(moduleFqn)
-            val member = module
-                .declarations(inspector.context)
-                .toKotlinList()
-                .filterIsInstance<Symbols.TermSymbol>()
-                .first { it.name().toString() == memberName }
-            return member.declaredType().toString()
-        }
-
-        val jvmRefType = declaredTypeOf($$"kettle.aliasfix.AtomicsJvm$package", "jvmRef")
-        val newLockType = declaredTypeOf($$"kettle.aliasfix.AtomicsJvm$package", "newLock")
-        val newRefType = declaredTypeOf($$"kettle.aliasfix.Atomics$package", "newRef")
-        val labelOfType = declaredTypeOf($$"kettle.aliasfix.Atomics$package", "labelOf")
-        val namesType = declaredTypeOf($$"kettle.aliasfix.Atomics$package", "names")
+        val jvmRefType = declaredTypeOf(inspector, $$"kettle.aliasfix.AtomicsJvm$package", "jvmRef")
+        val newLockType = declaredTypeOf(inspector, $$"kettle.aliasfix.AtomicsJvm$package", "newLock")
+        val newRefType = declaredTypeOf(inspector, $$"kettle.aliasfix.Atomics$package", "newRef")
+        val labelOfType = declaredTypeOf(inspector, $$"kettle.aliasfix.Atomics$package", "labelOf")
+        val namesType = declaredTypeOf(inspector, $$"kettle.aliasfix.Atomics$package", "names")
 
         println("KMP-05-ALIAS-NAME: jvmRef=$jvmRefType newRef=$newRefType newLock=$newLockType")
 

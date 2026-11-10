@@ -63,9 +63,6 @@ class SkewFixtureHygieneTest {
         "KMP expect/actual" to ["kettle/skew/Tally.class", "kettle/skew/SkewActualKt.class"],
     )
 
-    private fun classBytes(jar: Path, entry: String): ByteArray =
-        ZipFile(jar.toFile()).getBytes(entry) ?: error("no entry '$entry' in $jar")
-
     /** The `mv` array off `Pair2`'s `@kotlin.Metadata` annotation, read straight from the ASM node. */
     @Suppress("UNCHECKED_CAST")
     private fun metadataVersionOf(jar: Path): List<Int> {

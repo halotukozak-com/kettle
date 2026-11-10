@@ -10,15 +10,6 @@ import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
-// A `skipped`/rendered-`mapperUnsupported` message's own fully-qualified owner.member declaration -- the
-// leading `kettle: <fqn>.<member>` prefix before the first space (e.g.
-// `"kettle: a/b/C$package$.foo expected ..."` -> `"a/b/C$package$.foo"`). Falls back to the whole message
-// if it does not match that shape, so an unexpected message shape never silently passes a forbidden-term
-// check for the wrong reason. The same recipe AtomicfuRealLibraryConsumerProofTest.kt uses -- copied (not
-// imported, file-private in that file too) per this project's own established convention for this exact
-// recipe.
-private fun declarationNameOf(message: String): String = message.removePrefix("kettle: ").substringBefore(' ')
-
 /**
  * Real library 2/3: the real, unmodified `org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0`
  * jar is derived through the REAL production [DerivedJarAssembler], compiled against by a real Scala 3

@@ -5,13 +5,11 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import dev.kettle.testkit.toKotlinList
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
-import tastyquery.Symbols
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
@@ -138,18 +136,8 @@ class MonomorphicActualTypeAliasConsumerProofTest {
             listOf(d.jar, TastyInspector.javaBaseModulePath()) + ScalaOracle.classpathEntries,
         )
 
-        fun declaredTypeOf(moduleFqn: String, memberName: String): String {
-            val module = inspector.moduleClass(moduleFqn)
-            val member = module
-                .declarations(inspector.context)
-                .toKotlinList()
-                .filterIsInstance<Symbols.TermSymbol>()
-                .first { it.name().toString() == memberName }
-            return member.declaredType().toString()
-        }
-
-        val newLockType = declaredTypeOf($$"kettle.monoalias.ClockJvm$package", "newLock")
-        val newClockType = declaredTypeOf($$"kettle.monoalias.ClockJvm$package", "newClock")
+        val newLockType = declaredTypeOf(inspector, $$"kettle.monoalias.ClockJvm$package", "newLock")
+        val newClockType = declaredTypeOf(inspector, $$"kettle.monoalias.ClockJvm$package", "newClock")
 
         println("KMP-03-CONSUMER-DECLARED: newLock=$newLockType newClock=$newClockType")
 

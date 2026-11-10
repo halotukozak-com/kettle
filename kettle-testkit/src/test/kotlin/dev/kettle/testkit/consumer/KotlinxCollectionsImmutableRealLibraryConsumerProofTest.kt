@@ -11,17 +11,6 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /**
- * A `skipped`/rendered-`mapperUnsupported` message's own declaration name -- the part right after the last
- * `.` in the leading `kettle: <fqn>.<member> ...` prefix. Falls back to the whole message if it does not
- * match that shape, so an unexpected message shape never silently passes a forbidden-term check for the
- * wrong reason.
- */
-private fun declarationNameOf(message: String): String {
-    val afterPrefix = message.removePrefix("kettle: ").substringBefore(' ')
-    return afterPrefix.substringAfterLast('.', afterPrefix)
-}
-
-/**
  * The real, unmodified `org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm:0.5.2` jar is derived
  * through the REAL production [DerivedJarAssembler], compiled against by a real Scala 3 consumer under
  * `-Werror`, and executed on a real JVM. Exercises the persistent-collection builder DSL idiom:
@@ -125,11 +114,11 @@ class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
         ownFrontEndDiagnostics.forEach { println("  $it") }
         forbidden.forEach { term ->
             assertTrue(
-                d.skipped.none { declarationNameOf(it).equals(term, ignoreCase = false) },
+                d.skipped.none { declarationMemberNameOf(it).equals(term, ignoreCase = false) },
                 "a skip entry's own declaration is named '$term': ${d.skipped}",
             )
             assertTrue(
-                mapperUnsupportedText.none { declarationNameOf(it).equals(term, ignoreCase = false) },
+                mapperUnsupportedText.none { declarationMemberNameOf(it).equals(term, ignoreCase = false) },
                 "an unsupported entry's own declaration is named '$term': $mapperUnsupportedText",
             )
             assertTrue(

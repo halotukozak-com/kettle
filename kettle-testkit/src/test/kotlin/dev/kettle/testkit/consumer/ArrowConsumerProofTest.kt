@@ -6,7 +6,6 @@ import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -89,10 +88,6 @@ private fun diagnosticsTouchingRequiredSurface(diagnostics: List<MetadataDiagnos
 private fun skipsTouchingRequiredSurface(skips: List<String>): List<String> = skips.filter { skip ->
     REQUIRED_SURFACE_SKIP_MARKERS.any { it in skip }
 }
-
-/** Reads one entry's raw bytes out of a jar at [jar], e.g. `"arrow/core/raise/RaiseKt$package$.class"`. */
-private fun classBytesFromJar(jar: Path, entry: String): ByteArray =
-    ZipFile(jar.toFile()).getBytes(entry) ?: error("no entry '$entry' in $jar")
 
 /**
  * Drives the real `kettle-consumer` production [DerivedJarAssembler] (never a hand-built stand-in) over the

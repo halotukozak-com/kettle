@@ -2,7 +2,6 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.metadata.METADATA_DESC
 import dev.kettle.metadata.value
-import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -39,10 +38,6 @@ private fun ClassNode.reconstructMetadataAnnotation(): Metadata? = metadataAnnot
         extraInt = ann.value<Int>("xi"),
     )
 }
-
-/** Reads one entry's raw bytes out of a jar at [jar], e.g. `"kettle/extctx/WeighingKt.class"`. */
-private fun classBytesFromJar(jar: Path, entry: String): ByteArray =
-    ZipFile(jar.toFile()).getBytes(entry) ?: error("no entry '$entry' in $jar")
 
 /**
  * Ships and runs in CI as a permanent regression test, like `MetadataVersionGroundTruthTest`. Pins the

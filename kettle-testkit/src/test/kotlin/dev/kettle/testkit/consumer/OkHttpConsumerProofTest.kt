@@ -52,29 +52,12 @@ class OkHttpConsumerProofTest {
         "okhttp3/internal/dns/MemoryCache.tasty",
     ]
 
-    /**
-     * Derives the real, unmodified `okhttp-jvm` jar through the REAL production [DerivedJarAssembler].
-     *
-     * It deliberately does NOT assert `frontEndDiagnostics`/`skipped` are empty: OkHttp's real surface is
-     * far larger than the `OkHttpClient`/`OkHttpClient.Builder`/`WebSocketListener` scope this test covers,
-     * and the real derivation was measured at `patched=130 created=0 backed=186 skipped=261` -- a non-empty
-     * skip list is expected and out of scope (the same honest framing `ArrowConsumerProofTest`'s own
-     * top-level KDoc uses for Arrow). What matters here is that no derived `.tasty` crashes the reader;
-     * that is what the tests below assert.
-     */
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
-        plainJar = okhttpJvmJar,
-        classpath = okhttpSiblingJars,
-        workRoot = tmp.resolve("okhttp-work"),
-        outJar = tmp.resolve("okhttp-jvm-derived.jar"),
-    )
-
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the real okhttp-jvm jar derives and contains all three ABSTRACT-terminated tasty entries`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveOkHttp(okhttpJvmJar, okhttpSiblingJars, tmp)
         val entries = DerivedTastyInspector.tastyEntries(d.jar)
 
         val report = buildString {
@@ -112,7 +95,7 @@ class OkHttpConsumerProofTest {
     fun `every derived tasty in the real okhttp-jvm jar carries the trailing zero-length KettlePadding section`(
         @TempDir tmp: Path,
     ) {
-        val entries = DerivedTastyInspector.tastyEntries(derive(tmp).jar)
+        val entries = DerivedTastyInspector.tastyEntries(deriveOkHttp(okhttpJvmJar, okhttpSiblingJars, tmp).jar)
 
         val abstractTerminated = entries.filterValues { DerivedTastyInspector.astsLastByte(it) == 0x09 }
         val abstractTerminatedReport = buildString {

@@ -16,13 +16,6 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /**
- * A `skipped` message's own owner.member declaration -- the leading `kettle: <owner>.<member>` prefix
- * before the first space. Falls back to the whole message if it does not match that shape, so an
- * unexpected message shape never silently passes a forbidden-term check for the wrong reason.
- */
-private fun declarationNameOf(message: String): String = message.removePrefix("kettle: ").substringBefore(' ')
-
-/**
  * The real, unmodified `io.kotest:kotest-assertions-core-jvm:6.2.6` jar is derived through the REAL
  * production [DerivedJarAssembler], compiled against by a real Scala 3 consumer under `-Werror`, and
  * executed on a real JVM. Scope is the non-reified matcher DSL only (`shouldBe`, `shouldContain`,
