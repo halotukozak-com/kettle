@@ -8,27 +8,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-
-/** The artifact identity of a jar file name, with its trailing `-<version>.jar` suffix stripped, so two
- *  differently-versioned releases of the SAME artifact (`kotlin-reflect-2.3.20.jar` /
- *  `kotlin-reflect-2.1.21.jar` / `kotlin-reflect-1.8.21.jar`) group together while two DIFFERENT artifacts
- *  that merely share a prefix (`kotlin-stdlib-2.4.20.jar` / `kotlin-stdlib-jdk7-1.8.21.jar`) do not. */
-private fun artifactKey(fileName: String): String {
-    val withoutExt = fileName.removeSuffix(".jar")
-    val match = Regex("^(.*?)-\\d.*$").matchEntire(withoutExt)
-    return match?.groupValues?.get(1) ?: withoutExt
-}
-
-/** De-duplicates [paths] to one entry per [artifactKey], keeping the lexicographically highest file name
- *  (for every artifact actually observed across this wave's four sibling lists, a plain string comparison
- *  of the version suffix already orders highest-first: `2.3.20` > `2.1.21` > `1.8.21`, `23.0.0` > `13.0`). */
-private fun dedupeByHighestVersion(paths: List<Path>): List<Path> = paths
-    .distinct()
-    .groupBy { artifactKey(it.fileName.toString()) }
-    .map { [_, group] -> group.maxByOrNull { it.fileName.toString() }!! }
 
 /**
  * Checks the four wave-1 headline jars together, something no single-library proof test can show on its
@@ -39,34 +20,25 @@ private fun dedupeByHighestVersion(paths: List<Path>): List<Path> = paths
  * Flat class, no base class, its own small file-private jar-selection/entry-inspection helpers above.
  */
 class JsonReflectiveLibrariesCollisionTest {
-    private fun filesFor(systemProperty: String): List<Path> = (
-        System.getProperty(systemProperty)
-            ?: error("$systemProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
-
-    private fun selectHeadline(files: List<Path>, exactFileName: String): Path =
-        files.singleOrNull { it.fileName.toString() == exactFileName }
-            ?: error("expected exactly one $exactFileName in the resolved file list: $files")
-
     @Test
     @Timeout(value = 40, unit = TimeUnit.MINUTES)
     fun `the four derived jars are checked together for namespace collision and a combined consumer compiles`(
         @TempDir tmp: Path,
     ) {
-        val exposedFiles = filesFor("kettle.exposedCoreJvm.files")
-        val exposedLib = selectHeadline(exposedFiles, "exposed-core-1.6.0.jar")
+        val exposedFiles = collisionFilesFor("kettle.exposedCoreJvm.files")
+        val exposedLib = collisionSelectHeadline(exposedFiles, "exposed-core-1.6.0.jar")
         val exposedSiblings = exposedFiles.filterNot { it == exposedLib }
 
-        val kxJsonFiles = filesFor("kettle.kotlinxSerializationJsonJvm.files")
-        val kxJsonLib = selectHeadline(kxJsonFiles, "kotlinx-serialization-json-jvm-1.11.0.jar")
+        val kxJsonFiles = collisionFilesFor("kettle.kotlinxSerializationJsonJvm.files")
+        val kxJsonLib = collisionSelectHeadline(kxJsonFiles, "kotlinx-serialization-json-jvm-1.11.0.jar")
         val kxJsonSiblings = kxJsonFiles.filterNot { it == kxJsonLib }
 
-        val jacksonFiles = filesFor("kettle.jacksonModuleKotlinJvm.files")
-        val jacksonLib = selectHeadline(jacksonFiles, "jackson-module-kotlin-2.22.4.jar")
+        val jacksonFiles = collisionFilesFor("kettle.jacksonModuleKotlinJvm.files")
+        val jacksonLib = collisionSelectHeadline(jacksonFiles, "jackson-module-kotlin-2.22.4.jar")
         val jacksonSiblings = jacksonFiles.filterNot { it == jacksonLib }
 
-        val moshiFiles = filesFor("kettle.moshiKotlinJvm.files")
-        val moshiLib = selectHeadline(moshiFiles, "moshi-kotlin-1.15.2.jar")
+        val moshiFiles = collisionFilesFor("kettle.moshiKotlinJvm.files")
+        val moshiLib = collisionSelectHeadline(moshiFiles, "moshi-kotlin-1.15.2.jar")
         val moshiSiblings = moshiFiles.filterNot { it == moshiLib }
 
         val fixtureJar = Path.of(
@@ -156,7 +128,7 @@ class JsonReflectiveLibrariesCollisionTest {
         // namespace collision between the four derived jars themselves) is a taxonomy-4 scope note, not a
         // collision finding -- recorded as such below, never silenced.
         val allSiblings = exposedSiblings + kxJsonSiblings + jacksonSiblings + moshiSiblings
-        val unionSiblings = dedupeByHighestVersion(allSiblings)
+        val unionSiblings = collisionDedupeByHighestVersion(allSiblings)
         val chosenKotlinReflect = unionSiblings.singleOrNull { it.fileName.toString().startsWith("kotlin-reflect-") }
         println("JSON-WAVE-CHOSEN-KOTLIN-REFLECT: $chosenKotlinReflect")
 

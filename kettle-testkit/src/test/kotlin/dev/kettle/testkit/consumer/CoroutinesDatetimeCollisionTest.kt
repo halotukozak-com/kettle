@@ -8,24 +8,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-
-/** The artifact identity of a jar file name, with its trailing `-<version>.jar` suffix stripped, so two
- *  differently-versioned releases of the SAME artifact group together while two DIFFERENT artifacts that
- *  merely share a prefix do not. */
-private fun artifactKey(fileName: String): String {
-    val withoutExt = fileName.removeSuffix(".jar")
-    val match = Regex("^(.*?)-\\d.*$").matchEntire(withoutExt)
-    return match?.groupValues?.get(1) ?: withoutExt
-}
-
-/** De-duplicates [paths] to one entry per [artifactKey], keeping the lexicographically highest file name. */
-private fun dedupeByHighestVersion(paths: List<Path>): List<Path> = paths
-    .distinct()
-    .groupBy { artifactKey(it.fileName.toString()) }
-    .map { [_, group] -> group.maxByOrNull { it.fileName.toString() }!! }
 
 /**
  * Checks this wave's two headline jars together, something no single-library proof test can show on its
@@ -54,26 +38,17 @@ class CoroutinesDatetimeCollisionTest {
             .toURI(),
     )
 
-    private fun filesFor(systemProperty: String): List<Path> = (
-        System.getProperty(systemProperty)
-            ?: error("$systemProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
-
-    private fun selectHeadline(files: List<Path>, exactFileName: String): Path =
-        files.singleOrNull { it.fileName.toString() == exactFileName }
-            ?: error("expected exactly one $exactFileName in the resolved file list: $files")
-
     @Test
     @Timeout(value = 40, unit = TimeUnit.MINUTES)
     fun `the two wave-3 derived jars are checked together for namespace collision and a combined consumer compiles`(
         @TempDir tmp: Path,
     ) {
-        val datetimeFiles = filesFor("kettle.kotlinxDatetimeJvm.files")
-        val datetimeLib = selectHeadline(datetimeFiles, "kotlinx-datetime-jvm-0.8.0.jar")
+        val datetimeFiles = collisionFilesFor("kettle.kotlinxDatetimeJvm.files")
+        val datetimeLib = collisionSelectHeadline(datetimeFiles, "kotlinx-datetime-jvm-0.8.0.jar")
         val datetimeSiblings = datetimeFiles.filterNot { it == datetimeLib }
 
-        val coroutinesFiles = filesFor("kettle.kotlinxCoroutinesCoreJvm.files")
-        val coroutinesLib = selectHeadline(coroutinesFiles, "kotlinx-coroutines-core-jvm-1.11.0.jar")
+        val coroutinesFiles = collisionFilesFor("kettle.kotlinxCoroutinesCoreJvm.files")
+        val coroutinesLib = collisionSelectHeadline(coroutinesFiles, "kotlinx-coroutines-core-jvm-1.11.0.jar")
         val coroutinesSiblings = coroutinesFiles.filterNot { it == coroutinesLib }
 
         val datetimeDerived = DerivedJarAssembler.assemble(
@@ -121,7 +96,7 @@ class CoroutinesDatetimeCollisionTest {
         // namespace collision between the two derived jars themselves) is a taxonomy-4 scope note, not a
         // collision finding -- recorded as such below, never silenced.
         val allSiblings = datetimeSiblings + coroutinesSiblings
-        val unionSiblings = dedupeByHighestVersion(allSiblings)
+        val unionSiblings = collisionDedupeByHighestVersion(allSiblings)
         println("WAVE3-UNION-SIBLINGS: $unionSiblings")
 
         // One already-passing call per library, taken verbatim (same call shape) from that library's own

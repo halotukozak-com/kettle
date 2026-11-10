@@ -8,24 +8,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-
-/** The artifact identity of a jar file name, with its trailing `-<version>.jar` suffix stripped, so two
- *  differently-versioned releases of the SAME artifact group together while two DIFFERENT artifacts that
- *  merely share a prefix do not. */
-private fun artifactKey(fileName: String): String {
-    val withoutExt = fileName.removeSuffix(".jar")
-    val match = Regex("^(.*?)-\\d.*$").matchEntire(withoutExt)
-    return match?.groupValues?.get(1) ?: withoutExt
-}
-
-/** De-duplicates [paths] to one entry per [artifactKey], keeping the lexicographically highest file name. */
-private fun dedupeByHighestVersion(paths: List<Path>): List<Path> = paths
-    .distinct()
-    .groupBy { artifactKey(it.fileName.toString()) }
-    .map { [_, group] -> group.maxByOrNull { it.fileName.toString() }!! }
 
 /**
  * Checks this wave's four headline jars together, something no single-library proof test can show on its
@@ -36,34 +20,25 @@ private fun dedupeByHighestVersion(paths: List<Path>): List<Path> = paths
  * Flat class, no base class, its own small file-private jar-selection/entry-inspection helpers above.
  */
 class CollectionsLoggingHtmlKoinCollisionTest {
-    private fun filesFor(systemProperty: String): List<Path> = (
-        System.getProperty(systemProperty)
-            ?: error("$systemProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
-
-    private fun selectHeadline(files: List<Path>, exactFileName: String): Path =
-        files.singleOrNull { it.fileName.toString() == exactFileName }
-            ?: error("expected exactly one $exactFileName in the resolved file list: $files")
-
     @Test
     @Timeout(value = 40, unit = TimeUnit.MINUTES)
     fun `the four derived jars are checked together for namespace collision and a combined consumer compiles`(
         @TempDir tmp: Path,
     ) {
-        val collectionsFiles = filesFor("kettle.kotlinxCollectionsImmutableJvm.files")
-        val collectionsLib = selectHeadline(collectionsFiles, "kotlinx-collections-immutable-jvm-0.5.2.jar")
+        val collectionsFiles = collisionFilesFor("kettle.kotlinxCollectionsImmutableJvm.files")
+        val collectionsLib = collisionSelectHeadline(collectionsFiles, "kotlinx-collections-immutable-jvm-0.5.2.jar")
         val collectionsSiblings = collectionsFiles.filterNot { it == collectionsLib }
 
-        val loggingFiles = filesFor("kettle.kotlinLoggingJvm.files")
-        val loggingLib = selectHeadline(loggingFiles, "kotlin-logging-jvm-8.0.4.jar")
+        val loggingFiles = collisionFilesFor("kettle.kotlinLoggingJvm.files")
+        val loggingLib = collisionSelectHeadline(loggingFiles, "kotlin-logging-jvm-8.0.4.jar")
         val loggingSiblings = loggingFiles.filterNot { it == loggingLib }
 
-        val htmlFiles = filesFor("kettle.kotlinxHtmlJvm.files")
-        val htmlLib = selectHeadline(htmlFiles, "kotlinx-html-jvm-0.12.0.jar")
+        val htmlFiles = collisionFilesFor("kettle.kotlinxHtmlJvm.files")
+        val htmlLib = collisionSelectHeadline(htmlFiles, "kotlinx-html-jvm-0.12.0.jar")
         val htmlSiblings = htmlFiles.filterNot { it == htmlLib }
 
-        val koinFiles = filesFor("kettle.koinCoreJvm.files")
-        val koinLib = selectHeadline(koinFiles, "koin-core-jvm-4.2.2.jar")
+        val koinFiles = collisionFilesFor("kettle.koinCoreJvm.files")
+        val koinLib = collisionSelectHeadline(koinFiles, "koin-core-jvm-4.2.2.jar")
         val koinSiblings = koinFiles.filterNot { it == koinLib }
 
         val koinModuleFixtureJar = Path.of(
@@ -132,7 +107,7 @@ class CollectionsLoggingHtmlKoinCollisionTest {
         // namespace collision between the four derived jars themselves) is a taxonomy-4 scope note, not a
         // collision finding -- recorded as such below, never silenced.
         val allSiblings = collectionsSiblings + loggingSiblings + htmlSiblings + koinSiblings
-        val unionSiblings = dedupeByHighestVersion(allSiblings)
+        val unionSiblings = collisionDedupeByHighestVersion(allSiblings)
         println("WAVE2-UNION-SIBLINGS: $unionSiblings")
 
         // One already-passing call per library whose own evidence shows at least one PASS, taken verbatim
