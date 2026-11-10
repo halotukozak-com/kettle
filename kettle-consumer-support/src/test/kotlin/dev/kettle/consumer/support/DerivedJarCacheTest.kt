@@ -1,10 +1,12 @@
 package dev.kettle.consumer.support
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldMatch
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -35,7 +37,7 @@ class DerivedJarCacheTest {
 
         assertNotNull(found, "lookup must hit after a store for the same key")
         assertEquals(stored.absolutePath, found!!.absolutePath, "lookup path must equal the store path")
-        assertTrue(found.readBytes().contentEquals(bytes), "cached bytes must be byte-for-byte identical")
+        found.readBytes() shouldBe bytes
     }
 
     // --- 2: miss before any store -------------------------------------------------------------------
@@ -96,7 +98,9 @@ class DerivedJarCacheTest {
 
         val found = cache.lookup(hash, kettleVersion, scalaVersion)
         assertNotNull(found)
-        assertTrue(found!!.readBytes().contentEquals(second), "the second write must win")
+        withClue("the second write must win") {
+            found!!.readBytes() shouldBe second
+        }
 
         val jarCount = Files.list(cacheRoot.toPath()).use { stream ->
             stream.filter { it.fileName.toString().endsWith(".jar") }.count()
@@ -121,7 +125,7 @@ class DerivedJarCacheTest {
 
         val hashA = DerivedJarCache.contentHash(a)
         assertEquals(hashA, DerivedJarCache.contentHash(b), "identical bytes -> identical hash")
-        assertTrue(hashA.matches(Regex("[0-9a-f]{64}")), "hash must be 64 lowercase hex chars, was: $hashA")
+        hashA shouldMatch Regex("[0-9a-f]{64}")
         assertNotEquals(hashA, DerivedJarCache.contentHash(flipped), "one flipped byte -> different hash")
     }
 
