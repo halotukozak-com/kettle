@@ -333,6 +333,7 @@ fun registerKotlinLineTestTask(
                 excludeTestsMatching("dev.kettle.plugin." + target.replace('#', '.'))
             }
         }
+        systemProperty("kettle.kotlinLine", line)
         if (contextParametersNeedFlag) {
             systemProperty("kettle.kctfork.contextParametersFlag", "true")
         }

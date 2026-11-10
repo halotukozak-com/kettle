@@ -71,13 +71,17 @@ data class PluginDeriveFixtureSpec(
     val invokeClasspath: List<String> = [],
     /** After a successful consumer compile the scalac output must be blank. */
     val expectConsumerOutputBlank: Boolean = false,
+    /** Kotlin test lines (`19`..`24`, from `-Dkettle.kotlinLine`) on which the fixture is skipped, each with a ledger-style reason in the description or README. */
+    val skipKotlinLines: List<String> = [],
 ) {
     companion {
+        private val KOTLIN_LINE_TOKENS = ["19", "20", "21", "22", "23", "24"]
+
         private val KNOWN_KEYS = [
             "mode", "expect", "entryPoint", "scalaOptions", "arrowCore", "description",
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
             "kotlincArgs", "jvmTarget", "consumerClasspath", "invokeClasspath", "expectFiles",
-            "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank",
+            "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "skipKotlinLines",
         ]
 
         private const val CONTEXT_PARAMETERS_TOKEN = "@context-parameters"
@@ -178,6 +182,7 @@ data class PluginDeriveFixtureSpec(
                 consumerClasspath = tokens("consumerClasspath", CONSUMER_CLASSPATH_TOKENS),
                 invokeClasspath = tokens("invokeClasspath", INVOKE_CLASSPATH_TOKENS),
                 expectConsumerOutputBlank = expectBlank,
+                skipKotlinLines = tokens("skipKotlinLines", KOTLIN_LINE_TOKENS),
             )
         }
 

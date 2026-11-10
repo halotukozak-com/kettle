@@ -43,6 +43,9 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
     - `scalaOptions` (optional, space-separated, defaults to `-Werror`) -- a present-but-blank value
       (`scalaOptions=`) parses to an empty list, distinct from an absent key (which defaults to `-Werror`).
       A negative-compile fixture whose expected diagnostic only appears without `-Werror` needs this.
+    - `skipKotlinLines` (optional, comma-separated of `19`..`24`) -- the fixture is skipped (JUnit assumption)
+      when the per-line `testKt<line>` task runs it (`-Dkettle.kotlinLine`). Use it where the Kotlin line itself
+      cannot compile the fixture, mirroring a `kotlin-line-exclusions/kt<line>.txt` ledger entry of the original test.
     - `arrowCore` (optional, `true`/`false`, defaults `false`) -- when `true`, the folder's `.kt`-source glob
       is skipped entirely and the classpath comes from `ArrowEmittedClasspath.output.classesDir` (the
       JVM-lifetime-cached real vendored-arrow derivation) instead of deriving fresh. Compiling real
