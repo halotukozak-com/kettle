@@ -161,13 +161,19 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   re-grep per construct shows zero unexplained matches (each kept site carries a recorded reason) and every
   touched module's test pass/fail/skip counts are unchanged. Depends on TESTUTIL-02 (same files, same
   dependency); run after it per module.
-- [ ] **SCALA-NIGHTLY-01** (added 2026-11-09, user-initiated; REVISED 2026-11-10): Kettle tests against ONE Scala
-  leg, the newest Scala 3 LTS patch. The earlier idea of a second leg on the `lts-3.9` nightly is dropped by user
-  decision (no 3.9-LTS plus 3.9-LTS-nightly matrix; at most LTS plus Next in the future). Today the newest LTS is
-  `3.9.0`; when 3.9.1 or later ships, `kettleScalaLtsVersion` and `kettleScalaLatestVersion` are bumped together,
-  `tasty-query` is checked against the new TASTY version and testkit/compiler-plugin results are compared with
-  the previous version. Optional one-off research: what changed between 3.9.0 and the nightly for statics,
-  companions, value classes and TASTY. README and FEATURE_PARITY state the supported LTS correctly.
+- [ ] **SCALA-NIGHTLY-01** (added 2026-11-09, user-initiated; REVISED twice, second revision user-decided
+  2026-11-10): Kettle tests against three Scala legs on every push and pull request: (a) the newest Scala 3.3.x
+  patch (the TASTY emit target 28.3-0 is Scala 3.3.8's stamp, so this leg is the only CI check of the "accepted
+  from 3.3.8 up" promise in `TastyVersionTarget.kt`), (b) Scala 3.9 LTS (3.9.0 today), (c) Scala 3-next (the
+  pre-release stream of the next minor, resolved at run time; 3.10.1 today). The legs live in `gradle.properties`
+  (`kettleScalaPushLegs`, `kettleScalaNonBlockingLegs`) and CI validates the list is well-formed with the 3.3 floor
+  leg required. `test-default`, showcase and report collection run on all legs; `lint`, `build` and the six
+  `test-kt` jobs run once, on the LTS leg. 3-next is non-blocking by recommendation (one property overrules it).
+  A manual-only trigger (`workflow_dispatch`, never scheduled, never on push) runs 3.3-nightly, 3.9-nightly and
+  3-nightly (main). Measure first: the real failing lists on 3.3.x and 3-next come from a CI run before any
+  guard/skip decision; Scala-line exclusions live in a ledger like the Kotlin-line ones, measured failures only,
+  no silent skips. README, COMPATIBILITY and FEATURE_PARITY state the tested legs correctly and claim nothing on
+  the basis of 3-next or a nightly.
 - [ ] **TESTFMT-01** (added 2026-11-09, user-initiated, LAST phase by user decision): Scala source embedded in
   Kotlin test strings uses braces `{}` syntax, because IntelliJ re-formats indentation-syntax Scala in raw
   strings (collapsing e.g. `def run: String =` and its body onto one line) and tests then fail with

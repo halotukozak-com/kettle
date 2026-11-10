@@ -51,3 +51,7 @@ Run 147 wave 1 (plan 01) immediately after the current green-CI gate and BEFORE 
 ## Out of scope
 
 Adding ktlint, new Scala legs, caching beyond setup-gradle, reusable workflows/composite actions (possible follow-up once the layout is stable), changing test content.
+
+## Ordering note from Phase 145 (second revision, 2026-11-10)
+
+Phase 145 replaces the single Scala leg with three push legs. Only `test-default`, `showcase` and `collect-reports` multiply by the Scala legs; `lint`, `build` and the six `test-kt` jobs run once, on the LTS leg (via a `primary-versions` matrix output). Consequences for 147: keep every job matrix-driven by `fromJson(needs.matrix.outputs.*)` as built here, and do not assume `scala3-versions` has one element. 145-04 edits `ci.yml` after 147-02 is verified; record 147-03's single-leg timings BEFORE 145-04 lands, because afterwards `test-default` triples. `docs/CI.md` (147-03) is extended by 145-05.
