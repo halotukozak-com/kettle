@@ -37,3 +37,4 @@ NamedArgumentAcceptanceTest#a top-level function is callable with named argument
 NamedArgumentAcceptanceTest#an instance method is callable with named arguments, out of source order	migrate	namedarg-an-instance-method-is-callable-with-named	success	W+S	-	-
 NamedArgumentAcceptanceTest#a case-class constructor is callable with named arguments, out of source order	migrate	namedarg-a-case-class-constructor-is-callable-with-named	success	W+S	-	-
 NamedArgumentAcceptanceTest#a mix of named and positional arguments works	migrate	namedarg-a-mix-of-named-and-positional-arguments-works	success	W+S	-	-
+AppliedParentAcceptanceTest#class X extending Interface of Concrete derives, compiles, and executes on the IR-plugin path	migrate	appliedparent-class-x-extending-interface-of-concrete-derives	success	wm+blank	-	scalaOptions= blank; noWarningsMentioning=StringBox; expected.check = hi

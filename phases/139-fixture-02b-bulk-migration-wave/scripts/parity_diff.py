@@ -56,11 +56,15 @@ def main():
     if not a.full and not classes:
         sys.exit('need --classes or --full')
 
+    plan_folders = {f for r in rows if r['disp'] in ('migrate', 'split') for f in r['folders']}
+
     def in_scope(key):
-        cls = key.split('#')[0]
+        cls, name = key.split('#', 1)
         if a.full:
             return True
-        return cls == FACTORY or cls.rsplit('.', 1)[-1] in classes
+        if cls == FACTORY:
+            return name.split(' -- ')[0] in plan_folders
+        return cls.rsplit('.', 1)[-1] in classes
 
     B = {k: v for k, v in load(a.before).items() if in_scope(k)}
     A = {k: v for k, v in load(a.after).items() if in_scope(k)}

@@ -1,10 +1,10 @@
 old_test	disposition	folders	expects	checks	extra_cases	notes
 FBoundAcceptanceTest#a class-level applied bound that is one of several bounds is refused with a located diagnostic	stays-derive-only	-	-	-	-	-
 FBoundAcceptanceTest#a class-level multi-bound of PLAIN (non-applied) traits is unaffected	stays-derive-only	-	-	-	-	-
-FBoundAcceptanceTest#a CRTP class-level f-bound Builder compiles, derives and executes from real Scala 3	migrate	fbound-a-crtp-class-level-f-bound-builder-compiles	success	S+files+wm	-	-
+FBoundAcceptanceTest#a CRTP class-level f-bound Builder compiles, derives and executes from real Scala 3	migrate	fbound-a-crtp-class-level-f-bound-builder-compiles	success	S+scope+files+wm	-	-
 FBoundAcceptanceTest#a class-level f-bounded Sorter compiles, derives and executes from real Scala 3	migrate	fbound-a-class-level-f-bounded-sorter-compiles-derives	success	files+wm	-	-
 FBoundAcceptanceTest#a non-self-referential class-level applied bound compiles, derives and executes from real Scala 3	migrate	fbound-a-non-self-referential-class-level-applied	success	files+wm	-	-
-FBoundAcceptanceTest#a single-bound f-bounded method type parameter compiles and executes from real Scala 3	migrate	fbound-a-single-bound-f-bounded-method-type-parameter	success	S+files+wm	-	-
+FBoundAcceptanceTest#a single-bound f-bounded method type parameter compiles and executes from real Scala 3	migrate	fbound-a-single-bound-f-bounded-method-type-parameter	success	S+scope+files+wm	-	-
 GenericOverrideBoxingAcceptanceTest#a multi-level interface hierarchy binds the override-boxing signal through the intermediate interface's fake override	migrate	genboxing-a-multi-level-interface-hierarchy-binds-the	success	files+wm	-	-
 ReifiedTypeParameterAcceptanceTest#every reified function is refused with a located, categorised warning naming FUTURE-01	stays-derive-only	-	-	-	-	-
 ReifiedTypeParameterAcceptanceTest#a reified function is genuinely ABSENT from Kettle-emitted TASTY, not merely warned about	migrate	reified-a-reified-function-is-genuinely-absent-from	compile-error	-	-	-
