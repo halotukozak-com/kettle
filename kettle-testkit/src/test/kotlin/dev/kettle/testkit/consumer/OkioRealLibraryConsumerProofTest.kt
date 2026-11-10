@@ -15,13 +15,6 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /**
- * A `skipped` message's own declaration -- the leading `kettle: <fqn>` prefix before the first space. Falls back to the whole message if it
- * does not match that shape, so an unexpected message shape never silently passes a forbidden-term check
- * for the wrong reason. Copied (not imported) per this project's own established per-file convention.
- */
-private fun declarationNameOf(message: String): String = message.removePrefix("kettle: ").substringBefore(' ')
-
-/**
  * The real, unmodified `com.squareup.okio:okio-jvm:3.18.2` jar is derived through the REAL production
  * [DerivedJarAssembler], compiled against by a real Scala 3 consumer under `-Werror`, and executed on a
  * real JVM. Construct surface: a plain-constructed `Buffer` (write/read UTF-8, a single-byte round trip),

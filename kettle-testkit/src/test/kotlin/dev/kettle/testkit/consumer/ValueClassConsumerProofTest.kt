@@ -6,7 +6,6 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -39,22 +38,11 @@ class ValueClassConsumerProofTest {
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
-        plainJar = reachFixtureJar,
-        classpath = [kotlinStdlibJar],
-        workRoot = tmp,
-        outJar = tmp.resolve("reach-derived.jar"),
-    )
-
-    private fun plainJarHasClass(internalName: String): Boolean = ZipFile(reachFixtureJar.toFile()).use {
-        it.getEntry("$internalName.class") != null
-    }
-
     @Test
     fun `the value-class slice derives -- front-end diagnostics, skips, and mapper-unsupported dump`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         println("[ValueClassConsumerProofTest] value-class slice derive on Scala ${ScalaOracle.scalaVersion}:")
         println("  frontEndDiagnostics = ${d.frontEndDiagnostics}")
         println("  runtimeBacking.skipped = ${d.skipped}")
@@ -75,7 +63,7 @@ class ValueClassConsumerProofTest {
         fallbackClassInternalName: String,
         tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         val refusals = d.mapperUnsupported.filter { u -> markers.any { it in u.declarationName.toString() } }
         val skips = d.skipped.filter { s -> markers.any { it in s } }
         println(
@@ -103,7 +91,7 @@ class ValueClassConsumerProofTest {
                 "$label LOCATED SKIP: every refusal must name a real source file: ${refusals.map { it.render() }}",
             )
             assertTrue(
-                plainJarHasClass(fallbackClassInternalName),
+                plainJarHasClass(reachFixtureJar, fallbackClassInternalName),
                 "$label LOCATED SKIP: Java-interop fallback requires $fallbackClassInternalName.class",
             )
             println("[ValueClassConsumerProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}")
@@ -220,7 +208,7 @@ class ValueClassConsumerProofTest {
     fun `class X extending Interface of Concrete now compiles -- the APPLIEDtpt 162 gap is FIXED`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         val located = d.frontEndDiagnostics.filter { "AppliedIntRepo" in it.subject } +
             d.mapperUnsupported
                 .filter { "AppliedIntRepo" in it.declarationName.toString() }
@@ -239,7 +227,7 @@ class ValueClassConsumerProofTest {
                 "the AppliedIntRepo refusal must be LOCATED: $located",
             )
             assertTrue(
-                plainJarHasClass("kettle/reach/AppliedIntRepo"),
+                plainJarHasClass(reachFixtureJar, "kettle/reach/AppliedIntRepo"),
                 "Java-interop fallback: plain jar must carry AppliedIntRepo.class",
             )
             println(
@@ -269,7 +257,7 @@ class ValueClassConsumerProofTest {
             "the APPLIEDtpt/162 crash must stay ABSENT.\n\n${res.output}",
         )
         assertTrue(
-            plainJarHasClass("kettle/reach/AppliedIntRepo"),
+            plainJarHasClass(reachFixtureJar, "kettle/reach/AppliedIntRepo"),
             "Java-interop fallback: plain jar must carry AppliedIntRepo.class",
         )
         // Real JVM execution, HARD-asserted: the generic-bridge boxing mismatch between Kettle's emitted
@@ -300,7 +288,7 @@ class ValueClassConsumerProofTest {
     fun `a generic-interface-override at a PARAMETER position executes correctly -- IntComparator cmp`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         val located = d.frontEndDiagnostics.filter { "IntComparator" in it.subject } +
             d.mapperUnsupported
                 .filter { "IntComparator" in it.declarationName }
@@ -317,7 +305,7 @@ class ValueClassConsumerProofTest {
                 "the IntComparator refusal must be LOCATED: $located",
             )
             assertTrue(
-                plainJarHasClass("kettle/reach/IntComparator"),
+                plainJarHasClass(reachFixtureJar, "kettle/reach/IntComparator"),
                 "Java-interop fallback: plain jar must carry IntComparator.class",
             )
             println(
@@ -360,7 +348,7 @@ class ValueClassConsumerProofTest {
     fun `a generic-interface-override return position that is also nullable executes correctly -- IntBox getOrNull`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         val located = d.frontEndDiagnostics.filter { "IntBox" in it.subject } +
             d.mapperUnsupported
                 .filter { "IntBox" in it.declarationName.toString() }
@@ -377,7 +365,7 @@ class ValueClassConsumerProofTest {
                 "the IntBox refusal must be LOCATED: $located",
             )
             assertTrue(
-                plainJarHasClass("kettle/reach/IntBox"),
+                plainJarHasClass(reachFixtureJar, "kettle/reach/IntBox"),
                 "Java-interop fallback: plain jar must carry IntBox.class",
             )
             println(

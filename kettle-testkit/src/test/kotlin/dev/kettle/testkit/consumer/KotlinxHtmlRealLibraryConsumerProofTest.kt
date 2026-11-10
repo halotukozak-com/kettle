@@ -24,7 +24,7 @@ import java.util.jar.JarFile
  * message's own first token if neither shape matches, so an unexpected message shape never silently passes a
  * forbidden-term check for the wrong reason.
  */
-private fun declarationNameOf(message: String): String {
+private fun htmlDeclarationNameOf(message: String): String {
     if (!message.startsWith("kettle: ")) {
         val beforeColon = message.substringBefore(": ", message)
         val lastToken = beforeColon.substringAfterLast(' ', beforeColon)
@@ -78,9 +78,6 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         ?: error("expected exactly one kotlinx-html-jvm-0.12.0.jar (exact filename) in the resolved file list: $files")
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
-
-    private fun classBytesFromJar(jar: Path, entry: String): ByteArray =
-        ZipFile(jar.toFile()).getBytes(entry) ?: error("no entry '$entry' in $jar")
 
     /** Drives the real jar through the REAL production assembler, printing a full report BEFORE any
      *  assertion runs -- a red run must never destroy its own evidence. */
@@ -140,13 +137,13 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         // without that member itself being the forbidden declaration.
         noSkip.forEach { term ->
             assertTrue(
-                d.skipped.none { declarationNameOf(it).equals(term, ignoreCase = false) },
+                d.skipped.none { htmlDeclarationNameOf(it).equals(term, ignoreCase = false) },
                 "expected '$term' to carry no skip entry, but one is named '$term': ${d.skipped}",
             )
         }
         noUnsupported.forEach { term ->
             assertTrue(
-                mapperUnsupportedText.none { declarationNameOf(it).equals(term, ignoreCase = false) },
+                mapperUnsupportedText.none { htmlDeclarationNameOf(it).equals(term, ignoreCase = false) },
                 "expected '$term' to carry no mapperUnsupported entry, but one is named '$term': $mapperUnsupportedText",
             )
         }
@@ -292,7 +289,7 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         // html's block-only overload sits beside, not instead of, the two still-refused colliding reduced forms.
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         val htmlDefaultCollisions = mapperUnsupportedText.filter {
-            declarationNameOf(it) == "html" && "tracked as FIDELITY-01" in it
+            htmlDeclarationNameOf(it) == "html" && "tracked as FIDELITY-01" in it
         }
         assertEquals(2, htmlDefaultCollisions.size) {
             "expected html's own default-argument-overload collision count unchanged, found: $htmlDefaultCollisions"

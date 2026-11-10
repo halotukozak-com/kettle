@@ -14,7 +14,6 @@ import java.nio.file.Path
  * behavioural (rung-3, both-legs) proof lives in `ConsumerJarProofTest`.
  */
 class DerivedJarAssemblyTest {
-    private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).getBytes(name)
 
     @Test
     fun `the derived jar patches kotlincs own Point class at its real package path`(

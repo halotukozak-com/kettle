@@ -108,13 +108,6 @@ class RequestBodyConsumerProofTest {
 
     private val okhttpSiblingJars: List<Path> = okhttpFiles.filterNot { it == okhttpJvmJar }
 
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
-        plainJar = okhttpJvmJar,
-        classpath = okhttpSiblingJars,
-        workRoot = tmp.resolve("okhttp-work"),
-        outJar = tmp.resolve("okhttp-jvm-derived.jar"),
-    )
-
     /**
      * The root-caused signature: `Cannot resolve reference to type kotlin.type.<X>` (dotc's own
      * `MissingType` wording). Returns the captured `kotlin.type.<X>` type name, or `null` when the
@@ -334,7 +327,7 @@ class RequestBodyConsumerProofTest {
     fun `the real okhttp-jvm jar derives and contains the RequestBody tasty entries`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveOkHttp(okhttpJvmJar, okhttpSiblingJars, tmp)
         val entries = DerivedTastyInspector.tastyEntries(d.jar)
         val report = deriveReport(d)
         RequestBodyEvidence.record("32-02-okhttp-derivation", report)
@@ -370,7 +363,7 @@ class RequestBodyConsumerProofTest {
     fun `every RequestBody create overload resolves and is callable`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveOkHttp(okhttpJvmJar, okhttpSiblingJars, tmp)
         // 3 byte[]-taking overloads at arities 2/3/4 (MediaType, byte[]{, offset}{, byteCount}), plus 2
         // non-byte[] ones (MediaType, String) and (MediaType, ByteString) -- the poisoning control. These
         // are the 6 real, Kotlin-metadata-visible `create(contentType: MediaType?, ...)` overloads
@@ -458,7 +451,7 @@ class RequestBodyConsumerProofTest {
     fun `referencing RequestBody at all resolves`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveOkHttp(okhttpJvmJar, okhttpSiblingJars, tmp)
         val src = """
             package kettle.consumer.requestbody
 
@@ -545,7 +538,7 @@ class RequestBodyConsumerProofTest {
     fun `a Scala subclass of the real RequestBody compiles -- the okhttp3 MediaType APPLIEDtpt-162 blocker is FIXED`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveOkHttp(okhttpJvmJar, okhttpSiblingJars, tmp)
         val entries = DerivedTastyInspector.tastyEntries(d.jar)
         val src = """
             package kettle.consumer.requestbody
@@ -679,7 +672,7 @@ class RequestBodyConsumerProofTest {
     fun `a bare subclass of the real RequestBody no longer hits the MediaType blocker and has no ByteArray conflation`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
+        val d = deriveOkHttp(okhttpJvmJar, okhttpSiblingJars, tmp)
         val src = """
             package kettle.consumer.requestbody
 

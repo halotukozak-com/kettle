@@ -14,13 +14,6 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /**
- * A `skipped`/rendered-`mapperUnsupported` message's own fully-qualified owner.member declaration -- the
- * leading `kettle: <fqn>.<member>` prefix before the first space. Copied (not imported) per this project's
- * own established per-file convention.
- */
-private fun declarationNameOf(message: String): String = message.removePrefix("kettle: ").substringBefore(' ')
-
-/**
  * The real, unmodified `org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.2` jar is derived through the REAL
  * production [DerivedJarAssembler], compiled against by a real Scala 3 consumer under `-Werror`, and
  * executed on a real JVM. Exercises `kotlinx.io.Buffer`'s plain-constructor read/write byte idiom, its real

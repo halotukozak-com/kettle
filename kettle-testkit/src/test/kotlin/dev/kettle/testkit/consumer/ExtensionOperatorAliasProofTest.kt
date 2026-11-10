@@ -55,8 +55,6 @@ class ExtensionOperatorAliasProofTest {
         "%02x".format(it)
     }
 
-    private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).getBytes(name)
-
     private fun entryNames(jar: Path): Set<String> = ZipFile(jar.toFile()).files().names
 
     @Test
