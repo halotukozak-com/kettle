@@ -18,10 +18,6 @@ import org.junit.jupiter.api.assertThrows
  * `KClassDecl`, cross-checked against `@Metadata`'s own sealed-subclass list.
  */
 class PermittedSubclassesExtractionTest {
-    private fun classNamed(result: MetadataExtractionResult, simpleName: String) = result.module.files
-        .flatMap { it.classes }
-        .single { it.simpleName == NES(simpleName) }
-
     @Test
     fun `Shape class carries a JVM 17+ major version and a non-empty raw PermittedSubclasses attribute`() {
         val node = classNodeOf(dataEnumEntry("kettle/dataenum/Shape.class"))

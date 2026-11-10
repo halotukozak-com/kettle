@@ -1,5 +1,6 @@
 package dev.kettle.metadata
 
+import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
@@ -89,3 +90,8 @@ val PINNED_TOY_JAR: Path = Path.of(
  * (not the case here — the decisive check confirmed `-Xmetadata-version=2.0.0` stamps `mv` correctly).
  */
 val OLDER_TOY_JAR: Path? = System.getProperty("kettle.toyFixtureOld.jar")?.let(Path::of)?.takeIf(Files::exists)
+
+/** The single top-level class in [result] named [simpleName]; fails if there is none or more than one. */
+fun classNamed(result: MetadataExtractionResult, simpleName: String) = result.module.files
+    .flatMap { it.classes }
+    .single { it.simpleName == NES(simpleName) }
