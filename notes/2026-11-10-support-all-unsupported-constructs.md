@@ -380,3 +380,10 @@ Ordering constraints:
 - **D-6 TAK:** generyczna value class jest warta nakładu L (ostatni krok fazy D, z możliwym zmierzonym "stays refused").
 - **D-7 TAK:** stałe enuma dla kategorii, które skończą w pełni wspierane, są usuwane razem z testami, fixture'ami i dokumentami (jedna zmiana na kategorię przy zamknięciu jej fazy).
 - **D-8 TYLKO DOTKNIĘTE:** bramka fazy wymaga ponownego przeglądu tylko dotkniętych bibliotek, nie pełnego sweepu.
+
+### D-5 uzupełnienie (2026-11-10, pomiar scalac 3.9.0)
+
+Sonda: `sealed trait Result` + `object Result { class Ok; private class Failure }` skompilowane osobno od klienta.
+- Klient z samym `case _: Result.Ok`: ostrzeżenie E029 "match may not be exhaustive. It would fail on pattern case: _: Result.Failure" (scalac zna prywatne dziecko z TASTY).
+- Z `case _ =>`: bez ostrzeżenia. Nazwanie `Result.Failure` w kliencie: błąd E173 (private).
+- Wniosek: poprzednia opcja "sealed z widocznymi dziećmi = ciche MatchError" była błędna. Cel dla D-5: opcja 4 = zachować `sealed` i wyemitować ukryte dziecko jako prywatną klasę zagnieżdżoną w companion (zachowanie identyczne z natywnym Scala), fallback = otwarty typ (dzisiejsze zachowanie). Niezmierzone: czy emiter Kettle potrafi wyemitować prywatne dziecko z flagą PRIVATE i listą dzieci; spike w fazie E (Kotlin sealed interface + private class, klient jak wyżej, nogi 3.3/3.9/next). Decyzja usera: oczekuje potwierdzenia opcji 4.
