@@ -2,6 +2,8 @@ package dev.kettle.plugin
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.compilePlainFixtureJar
+import dev.kettle.plugin.support.readMethodStaticness
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -13,7 +15,6 @@ import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import dev.kettle.util.ZipFile
 
 /**
  * Real-bytecode proof of which dispatch instruction the derived module class emits for a plain Kotlin
@@ -64,26 +65,6 @@ class JvmStaticObjectMemberAcceptanceTest {
             "[JvmStaticObjectMemberAcceptanceTest] derived.report.runtimeBacking.skipped = ${derived.report.runtimeBacking.skipped}",
         )
         return derived
-    }
-
-    private fun readMethodStaticness(bytes: ByteArray): Map<String, Boolean> {
-        val methods = mutableMapOf<String, Boolean>()
-        ClassReader(bytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    methods["$name$descriptor"] = (access and Opcodes.ACC_STATIC) != 0
-                    return null
-                }
-            },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-        )
-        return methods
     }
 
     private data class Insn(
