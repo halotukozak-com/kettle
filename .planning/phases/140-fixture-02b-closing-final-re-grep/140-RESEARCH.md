@@ -18,7 +18,7 @@ Phase 138's mechanism plus Phase 139-01's runner capabilities (compile-success, 
 
 1. **E018 is gone at HEAD.** Commit `1ffadfa5` restored the line breaks in embedded Scala across the plugin tests. The 139 instruction to recover Scala from `0c221ed1` no longer applies: executors copy the consumer Scala from the HEAD file (and write braces; new Scala is never indentation-collapsed). Some previously failing cases are now PASS in the BEFORE baseline, so FAIL->PASS improvements are expected to be rare.
 2. **Kotlin-line ledgers.** `kettle-compiler-plugin/kotlin-line-exclusions/kt19..kt24.txt` exclude whole classes or single tests on older Kotlin lines (Arrow x4: `ExperimentalExtendedContracts`/`holdsIn`; ContextParameter, SuspendAbiConstruction, SuspendExtension, ResultValueClass: context-parameter syntax; SuspendClassMember ground truth: K1-BEHAVIOURAL). A migrated `@Test` loses that protection because dynamic fixture cases cannot be excluded by class name; commit `395d2754` added the fixture key **`skipKotlinLines`** (comma list of 19..24) for exactly this. Every plan therefore sets `skipKotlinLines` on migrated fixtures whose original is ledgered (each manifest note names the lines). The ledger files are not edited by the plans; the closing plan reports ledger entries whose class/method no longer exists.
-3. **Parity baseline.** BEFORE for the plugin plans is `139-AFTER-plugin.cases` (the 139-08 gate output, committed before 140 starts). Plans STOP if it is absent. BEFORE for the emitter is `140-BEFORE-emitter.cases`, captured by 140-09 Task 1 before any emitter edit.
+3. **Parity baseline.** BEFORE for the plugin plans is `139-AFTER-plugin.cases` (the 139-08 gate output, committed before 140 starts); plans 01-08 and 10 start with `test -s` on it and STOP if absent. BEFORE for the emitter is `140-BEFORE-emitter.cases`, rendered by 140-09 Task 1 from a named CI run before any emitter edit.
 
 ## Classification of the remaining classes (HEAD `62133f95`)
 
@@ -45,7 +45,7 @@ Waves are file-disjoint (each plan owns its test classes and fixture prefixes) a
 
 ## Exception-list amendment (assigned to the closing plan)
 
-REQUIREMENTS FIXTURE-02b/FIXTURE-03 wording currently names C3 + 137-TRIAGE b-files + C5 + C6. The closing plan amends it to add: (1) C5's new file `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt`; (2) the six oracle-comparison Cluster 4 files re-verdicted b (ClassPicklerTest, CompanionClassWriterTest, TastyFileWriterTest, TastyHeaderVersionTest, TastyGroundTruthTest, Scala3ShapeGroundTruthTest: dotc output compared with Kettle's own typed-model/byte output, the shape kettle-test-authoring keeps in Kotlin); (3) the named residue (consumer-output or determinism assertions that need a compile site, `DataClassRuntimeRoundTripTest#determinism` among them); (4) `ValueClassMemberBridgeAcceptanceTest` stays in the b list for its two jar-slicing sites. `DataClassRuntimeRoundTripTest#determinism` stays in Kotlin by decision. `scripts/fixture03_check.py` encodes the list (`140-EXCEPTIONS-EXTRA.tsv` + the b/c rows of 137-TRIAGE) and fails on any live site outside it or any count mismatch.
+REQUIREMENTS FIXTURE-02b/FIXTURE-03 wording currently names C3 + 137-TRIAGE b-files + C5 + C6. The closing plan amends it to add: (1) C5's new file `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt`; (2) the six oracle-comparison Cluster 4 files re-verdicted b (ClassPicklerTest, CompanionClassWriterTest, TastyFileWriterTest, TastyHeaderVersionTest, TastyGroundTruthTest, Scala3ShapeGroundTruthTest: dotc output compared with Kettle's own typed-model/byte output, the shape kettle-test-authoring keeps in Kotlin); (3) the named residue (consumer-output or determinism assertions that need a compile site, `DataClassRuntimeRoundTripTest#determinism` among them); (4) `ValueClassMemberBridgeAcceptanceTest` stays in the b list for its two jar-slicing sites. `DataClassRuntimeRoundTripTest#determinism` stays in Kotlin by decision. `scripts/fixture03_check.py` (now also cross-checking residue rows against `stays-residue`/`KEPT-IN-KOTLIN:` manifest rows) encodes the list (`140-EXCEPTIONS-EXTRA.tsv` + the b/c rows of 137-TRIAGE) and fails on any live site outside it or any count mismatch.
 
 ## Tooling reused from Phase 139 (not copied)
 
@@ -58,11 +58,15 @@ REQUIREMENTS FIXTURE-02b/FIXTURE-03 wording currently names C3 + 137-TRIAGE b-fi
 
 Own detached worktree from HEAD; Gradle only there; never touch dirty main-tree files; land via temp `GIT_INDEX_FILE` with blob ids from the worktree and explicit owned paths; bash; no `gsd-tools commit --files`; trailer `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; single Scala leg; always `--continue` on blanket gates; no GSD IDs / file:line / history narration in source or test comments; Kotest migration is Phase 143 and the braces sweep is Phase 146 (new Scala written with braces anyway). Only the closing plan edits REQUIREMENTS.md and ROADMAP.md; nobody but the orchestrator edits STATE.md.
 
-## Open questions
+## Open questions (all RESOLVED by orchestrator decisions)
 
-1. Does the orchestrator accept growing the exception list by the six C4 oracle-comparison files and the named residue (the closing plan writes it only on green evidence)?
-2. Dual-outcome Arrow originals and the KReflect/NothingErasure `frontEndDiagnostics`/`mapperUnsupported` assertions: pin strictly / record runner-key gap (decided in the plans); should a follow-up runner key be planned if the gap leaves residue?
-3. Ledger hygiene: after migration some ledger entries name classes that no longer exist; the closing plan reports them but does not edit the ledgers (a build-script check may fail on stale entries: unverified here).
+1. RESOLVED: the exception list MAY grow by the six oracle-comparison Cluster 4 files and the named residue; 140-10 writes it into REQUIREMENTS only on green evidence.
+2. RESOLVED: no new runner key now; any assertion the runner cannot express (dual-outcome pinned strictly; `frontEndDiagnostics`/`mapperUnsupported`; consumer-output bytecode) is recorded in the SUMMARY and any leftover compile site is named residue.
+3. RESOLVED: stale kotlin-line ledger entries are only reported by 140-10 (never edited).
+
+## Full-suite evidence comes from CI (standing user decision)
+
+No local full Gradle suites. `.github/workflows/ci.yml` uploads `test-reports-scala-<ver>` with `if: always()` and path `**/build/reports/tests/**`: the artifact holds the Gradle HTML report only (no JUnit XML, so `cases.py` does not apply). `scripts/html_cases.py` renders `<class>#<name> PASS|FAIL|SKIP` lines from `<module>/build/reports/tests/test/<class>/index.html` (dynamic-test containers expanded and reported under the parent class); validated against run 42791209081 (732 plugin cases, 410 names identical to `139-BEFORE-plugin.cases`). Only the `test` task directory is read; `testKt19..24` directories are other Kotlin lines. The emitter baseline (140-09) and the closing gate (140-10) record `CI run: <id> sha: <sha>`; the orchestrator pushes (plans never push), and plans STOP if no completed CI run exists for the needed commit. Class-restricted local loops in 01-08 and 140-09 Task 3 remain.
 
 ## Sources
 

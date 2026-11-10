@@ -6,6 +6,7 @@ usage: fixture03_check.py --root WORKTREE --triage 137-TRIAGE.md --extra 140-EXC
 Exception list = (a) every T-row of 137-TRIAGE.md whose verdict is b or c (Cluster 3, b-verdict, Cluster 5, Cluster 6)
                  (b) every row of the extra TSV: path<TAB>group<TAB>expected_sites<TAB>reason   (group: C5-new | C4-reverdict-b | residue | stays-kotlin)
 Checks: no live site outside the list; each extra row's expected_sites equals the live count; reports per-group totals.
+With --manifest (repeatable), every extra row of group residue/stays-kotlin must be backed by a manifest row (disposition stays-residue, or notes containing KEPT-IN-KOTLIN:) for its class.
 Exit 1 on any violation. Live count = git grep -c -F over '*.kt' at --rev, excluding .planning/.
 """
 import argparse, re, subprocess, sys
@@ -15,6 +16,7 @@ ap.add_argument('--root', required=True)
 ap.add_argument('--triage', required=True)
 ap.add_argument('--extra', required=True)
 ap.add_argument('--rev', default='HEAD')
+ap.add_argument('--manifest', action='append', default=[], help='migration manifests (TSV) used to cross-check residue/stays-kotlin extra rows')
 a = ap.parse_args()
 
 out = subprocess.run(['git', '-C', a.root, 'grep', '-c', '-F', 'ScalaOracle.compile(', a.rev, '--', '*.kt'],
@@ -41,6 +43,18 @@ for l in open(a.extra, encoding='utf-8'):
 
 errs = []
 groups = {}
+import os
+justified = set()
+for mp in a.manifest:
+    for l in open(mp, encoding='utf-8').read().split('\n')[1:]:
+        c = l.split('\t')
+        if len(c) < 7 or not c[0]:
+            continue
+        if c[1] == 'stays-residue' or 'KEPT-IN-KOTLIN:' in c[6]:
+            justified.add(c[0].split('#')[0])
+for p, (g, n, why) in sorted(extra.items()):
+    if g in ('residue', 'stays-kotlin') and a.manifest and os.path.basename(p)[:-3] not in justified:
+        errs.append(f'{p}: {g} row has no manifest row with disposition stays-residue or a KEPT-IN-KOTLIN note')
 for p, n in sorted(live.items()):
     if p in extra:
         g, exp, _ = extra[p]
