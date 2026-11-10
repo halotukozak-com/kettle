@@ -183,7 +183,7 @@ internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullab
  *
  * For a GENERIC data class (e.g. Arrow's own `data class Some<out T>(val value: T)`), `apply`/
  * `unapply` are companion (object) members, so — unlike `copy` (a CLASS member, already correctly
- * resolving the class's own type parameter through [Scala3TreePickler]'s existing owner-qualified
+ * resolving the class's own type parameter through `Scala3TreePickler`'s existing owner-qualified
  * chain) — they need to declare THEIR OWN type parameter(s) mirroring the class's, resolved through
  * the SAME method-type-parameter self-reference machinery already built and proved for that purpose
  * (`Scala3TreePickler.selfAwareTpt`); real Scala 3 companion `apply`/`unapply` for a generic case class

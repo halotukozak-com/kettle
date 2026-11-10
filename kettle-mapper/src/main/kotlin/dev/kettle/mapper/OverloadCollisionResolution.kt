@@ -51,7 +51,7 @@ internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: No
  * overloads whose JVM-erased
  * parameter lists are identical cannot both exist on one class; emitting both produces ambiguous or
  * outright invalid bytecode. Removes any SYNTHESIZED default overload (`synthesis is Scala3DefaultForward`)
- * whose [getJvmOverloadKey] duplicates an earlier entry's, and refuses it with a located
+ * whose [dev.kettle.mapper.jvmOverloadKey] duplicates an earlier entry's, and refuses it with a located
  * diagnostic -- skip with warning, never abort. A declared overload always wins over a synthesized
  * one with the same erasure, regardless of declaration order; two declared overloads are both kept,
  * as before.
