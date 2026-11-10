@@ -456,6 +456,9 @@ object MillPluginFixture {
         scalaVersion: String,
         arrowCoreCoordinate: String = KettleConsumerSampleProject.ARROW_CORE_JVM_COORDINATE,
     ): Path {
+        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion")) {
+            "system property kettle.kotlinVersion is not set"
+        }
         val arrowMillMainSource = """
             package kettle.consumer.arrow
 
