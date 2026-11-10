@@ -159,14 +159,13 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   re-grep per construct shows zero unexplained matches (each kept site carries a recorded reason) and every
   touched module's test pass/fail/skip counts are unchanged. Depends on TESTUTIL-02 (same files, same
   dependency); run after it per module.
-- [ ] **SCALA-NIGHTLY-01** (added 2026-11-09, user-initiated): The `kettleScalaLatestVersion` matrix leg runs on
-  the nightly built from `scala/scala3-lts` branch `lts-3.9` (latest at 2026-11-09:
-  `3.9.1-RC1-bin-20261109-19119ba-NIGHTLY`, from `repo.scala-lang.org/artifactory/maven-nightlies`), while
-  `kettleScalaLtsVersion` stays `3.9.0`. Motivation: static-related fixes may materially affect Kettle; research
-  first lists what changed between 3.9.0 and the nightly (statics, companions, value classes, TASTY). Includes a
-  `tasty-query` compatibility check, a before/after run of kettle-testkit and kettle-compiler-plugin on both
-  legs, and whether any known gap disappears. The nightly pin is moving: record date and commit, and do not
-  claim support in README on its basis.
+- [ ] **SCALA-NIGHTLY-01** (added 2026-11-09, user-initiated; REVISED 2026-11-10): Kettle tests against ONE Scala
+  leg, the newest Scala 3 LTS patch. The earlier idea of a second leg on the `lts-3.9` nightly is dropped by user
+  decision (no 3.9-LTS plus 3.9-LTS-nightly matrix; at most LTS plus Next in the future). Today the newest LTS is
+  `3.9.0`; when 3.9.1 or later ships, `kettleScalaLtsVersion` and `kettleScalaLatestVersion` are bumped together,
+  `tasty-query` is checked against the new TASTY version and testkit/compiler-plugin results are compared with
+  the previous version. Optional one-off research: what changed between 3.9.0 and the nightly for statics,
+  companions, value classes and TASTY. README and FEATURE_PARITY state the supported LTS correctly.
 - [ ] **TESTFMT-01** (added 2026-11-09, user-initiated, LAST phase by user decision): Scala source embedded in
   Kotlin test strings uses braces `{}` syntax, because IntelliJ re-formats indentation-syntax Scala in raw
   strings (collapsing e.g. `def run: String =` and its body onto one line) and tests then fail with
