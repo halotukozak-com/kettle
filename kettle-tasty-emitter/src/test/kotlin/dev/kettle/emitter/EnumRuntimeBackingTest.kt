@@ -7,8 +7,7 @@ import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.EnumRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
-import dev.kettle.emitter.support.InMemoryClassLoader
-import dev.kettle.emitter.support.scalaRuntimeClasspath
+import dev.kettle.emitter.support.scalaRuntimeClassLoaderOf
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -190,9 +189,6 @@ class EnumRuntimeBackingTest {
             toByteArray()
         }
 
-    private fun classLoader(vararg classes: Pair<String, ByteArray>): ClassLoader =
-        InMemoryClassLoader(*classes, parent = scalaRuntimeClasspath())
-
     // ---- Task 1: the Color$ module class ----
 
     @Test
@@ -216,7 +212,7 @@ class EnumRuntimeBackingTest {
 
     @Test
     fun `Color dollar case fields are reference-equal to kotlinc's own real enum constants`() {
-        val loader = classLoader(
+        val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Color" to stubColorBytes(),
             "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, NES(colorRootDescriptor)),
         )
@@ -232,7 +228,7 @@ class EnumRuntimeBackingTest {
 
     @Test
     fun `values returns the three instances in ordinal order`() {
-        val loader = classLoader(
+        val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Color" to stubColorBytes(),
             "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, NES(colorRootDescriptor)),
         )
@@ -250,7 +246,7 @@ class EnumRuntimeBackingTest {
 
     @Test
     fun `valueOf resolves a known name and throws for an unknown one`() {
-        val loader = classLoader(
+        val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Color" to stubColorBytes(),
             "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, NES(colorRootDescriptor)),
         )
@@ -269,7 +265,7 @@ class EnumRuntimeBackingTest {
 
     @Test
     fun `fromOrdinal resolves a known index and throws IndexOutOfBoundsException for an unknown one`() {
-        val loader = classLoader(
+        val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Color" to stubColorBytes(),
             "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, NES(colorRootDescriptor)),
         )
@@ -288,7 +284,7 @@ class EnumRuntimeBackingTest {
 
     @Test
     fun `ordinal returns the JVM-native ordinal and the bridge delegates to it`() {
-        val loader = classLoader(
+        val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Color" to stubColorBytes(),
             "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, NES(colorRootDescriptor)),
         )
@@ -311,7 +307,7 @@ class EnumRuntimeBackingTest {
     private fun backedFixture(): BackedFixture {
         val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        val loader = classLoader(
+        val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Color" to result.value.rootBytes,
             "kettle/sample/Color$" to result.value.moduleBytes,
         )

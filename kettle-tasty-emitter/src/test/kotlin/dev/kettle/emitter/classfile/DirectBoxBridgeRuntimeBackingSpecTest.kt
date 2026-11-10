@@ -2,21 +2,17 @@
 
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.asm.APIVersion
 import dev.kettle.emitter.asm.AccessFlag
 import dev.kettle.emitter.asm.ClassFileVersion
-import dev.kettle.emitter.asm.ClassReader
-import dev.kettle.emitter.asm.ClassVisitor
 import dev.kettle.emitter.asm.ClassWriter
-import dev.kettle.emitter.asm.MethodVisitor
 import dev.kettle.emitter.asm.Opcode
+import dev.kettle.emitter.support.instructionsOf
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
-import dev.kettle.util.NonEmptyString
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -48,52 +44,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.INT],
     )
     private val resultRaiseRef = Scala3TypeRef(NES("arrow.core.raise"), NES("ResultRaise"))
-
-    private fun instructionsOf(
-        classBytes: ByteArray,
-        methodName: String,
-        methodDescriptor: String,
-    ): List<String> {
-        val insns = mutableListOf<String>()
-        ClassReader(classBytes).accept(
-            object : ClassVisitor(APIVersion.ASM9) {
-                override fun visitMethod(
-                    access: AccessFlag,
-                    name: NonEmptyString,
-                    descriptor: NonEmptyString,
-                    signature: String?,
-                    exceptions: List<NonEmptyString>,
-                ): MethodVisitor? =
-                    ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
-                        object : MethodVisitor(APIVersion.ASM9) {
-                            override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
-                                insns += "VAR_$opcode $varIndex"
-                            }
-
-                            override fun visitInsn(opcode: Opcode) {
-                                insns += "INSN_$opcode"
-                            }
-
-                            override fun visitMethodInsn(
-                                opcode: Opcode,
-                                owner: NonEmptyString,
-                                name: NonEmptyString,
-                                descriptor: NonEmptyString,
-                                isInterface: Boolean,
-                            ) {
-                                val op = when (opcode) {
-                                    Opcode.INVOKESTATIC -> "INVOKESTATIC"
-                                    Opcode.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
-                                    else -> "OP_$opcode"
-                                }
-                                insns += "$op $owner.$name$descriptor"
-                            }
-                        }
-                    }
-            },
-        )
-        return insns
-    }
 
     /** A minimal, loadable class declaring one method under [methodName]/[methodDescriptor] (returning a
      *  fixed sentinel value matching its own return type) -- just enough for [verify] to accept it as the

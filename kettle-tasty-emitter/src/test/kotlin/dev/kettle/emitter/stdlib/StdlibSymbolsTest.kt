@@ -1,26 +1,19 @@
 package dev.kettle.emitter.stdlib
 
 import dev.kettle.emitter.model.QualifiedRef
+import dev.kettle.emitter.support.openStdlib
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dev.kettle.util.catchToNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 class StdlibSymbolsTest {
     companion {
-        private lateinit var stdlib: StdlibSymbols
-
-        @BeforeAll
-        fun openStdlib() {
-            // The WHOLE oracle classpath: on 3.3.8 the stdlib spans scala3-library_3 + scala-library 2.13,
-            // and on 3.8.4 scala3-library_3 is an empty shim backed by org.scala-lang:scala-library.
-            stdlib = StdlibSymbols.open(ScalaOracle.classpathEntries)
-        }
+        private val stdlib: StdlibSymbols = openStdlib()
     }
 
     @Test

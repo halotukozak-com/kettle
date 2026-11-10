@@ -10,7 +10,7 @@ import dev.kettle.emitter.classfile.OperatorAliasRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingPass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.render
-import dev.kettle.emitter.support.InMemoryClassLoader
+import dev.kettle.emitter.support.platformClassLoaderOf
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -37,9 +37,6 @@ import java.nio.file.Path
  * [ModuleFacadeRuntimeBackingTest]'s own idiom, with no kotlinc dependency at all.
  */
 class OperatorAliasRuntimeBackingTest {
-    private fun classLoader(vararg classes: Pair<String, ByteArray>): ClassLoader =
-        InMemoryClassLoader(*classes, parent = ClassLoader.getPlatformClassLoader())
-
     /** `kettle/sample/Box`: a real, public, no-arg-constructible class with `public int get(int)` returning `i * 2`. */
     private fun stubBoxBytes(): ByteArray {
         val internalName = "kettle/sample/Box"
@@ -196,7 +193,7 @@ class OperatorAliasRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
 
-        val loader = classLoader("kettle/sample/Box" to result.value.rootBytes)
+        val loader = platformClassLoaderOf("kettle/sample/Box" to result.value.rootBytes)
         val boxClass = loader.loadClass("kettle.sample.Box")
         val instance = boxClass.getDeclaredConstructor().newInstance()
 
@@ -248,7 +245,7 @@ class OperatorAliasRuntimeBackingTest {
             "doesNotExist" in result.value.skipped.single(),
         )
 
-        val loader = classLoader("kettle/sample/Box" to result.value.rootBytes)
+        val loader = platformClassLoaderOf("kettle/sample/Box" to result.value.rootBytes)
         val boxClass = loader.loadClass("kettle.sample.Box")
         val instance = boxClass.getDeclaredConstructor().newInstance()
         assertEquals(10, boxClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(instance, 5))
@@ -330,7 +327,7 @@ class OperatorAliasRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
 
-        val loader = classLoader(
+        val loader = platformClassLoaderOf(
             "kettle/sample/OpsHost" to hostBytes,
             spec.moduleInternalName!!.toString() to result.value.moduleBytes,
         )
@@ -365,7 +362,7 @@ class OperatorAliasRuntimeBackingTest {
             }
         }
 
-        val loader = classLoader(
+        val loader = platformClassLoaderOf(
             "kettle/sample/Point" to pointOuterWithCompanionFieldBytes(),
             $$"kettle/sample/Point$Companion" to stubCompanionBytes(),
             "kettle/sample/Point$" to aliasHolderBytes,

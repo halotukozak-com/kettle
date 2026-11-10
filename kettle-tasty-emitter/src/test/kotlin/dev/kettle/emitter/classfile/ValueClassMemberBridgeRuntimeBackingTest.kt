@@ -10,10 +10,8 @@ import dev.kettle.emitter.asm.ClassVisitor
 import dev.kettle.emitter.asm.ClassWriter
 import dev.kettle.emitter.asm.MethodVisitor
 import dev.kettle.emitter.asm.Opcode
-import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
-import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
-import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
 import dev.kettle.emitter.asm.Type
+import dev.kettle.emitter.support.isStaticMethod
 import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
@@ -394,35 +392,6 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             },
         )
         return insns
-    }
-
-    private fun isStaticMethod(
-        classBytes: ByteArray,
-        methodName: String,
-        methodDescriptor: String,
-    ): Boolean {
-        var static = false
-        var found = false
-        ClassReader(classBytes).accept(
-            object : ClassVisitor(APIVersion.ASM9) {
-                override fun visitMethod(
-                    access: AccessFlag,
-                    name: NonEmptyString,
-                    descriptor: NonEmptyString,
-                    signature: String?,
-                    exceptions: List<NonEmptyString>,
-                ): MethodVisitor? {
-                    if (name.toString() == methodName && descriptor.toString() == methodDescriptor) {
-                        found = true
-                        static = access.isStatic
-                    }
-                    return null
-                }
-            },
-            SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
-        )
-        check(found) { "method $methodName$methodDescriptor not found in patched class" }
-        return static
     }
 
     @Test

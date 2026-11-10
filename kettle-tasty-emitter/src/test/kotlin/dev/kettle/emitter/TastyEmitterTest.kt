@@ -6,6 +6,7 @@ import dev.kettle.emitter.stdlib.StdlibResolutionException
 import dev.kettle.emitter.stdlib.StdlibSymbols
 import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.emitter.support.TastyDump
+import dev.kettle.emitter.support.openEmitter
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
@@ -13,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -22,12 +22,7 @@ import java.nio.file.Path
 
 class TastyEmitterTest {
     companion {
-        private lateinit var emitter: TastyEmitter
-
-        @BeforeAll
-        fun openEmitter() {
-            emitter = TastyEmitter(StdlibSymbols.open(ScalaOracle.classpathEntries))
-        }
+        private val emitter: TastyEmitter = openEmitter()
 
         val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
     }
