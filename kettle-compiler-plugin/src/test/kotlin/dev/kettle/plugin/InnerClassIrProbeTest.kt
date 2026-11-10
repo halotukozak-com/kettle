@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.ir.IrModuleExtractor
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.allClasses
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -107,11 +108,6 @@ class InnerClassIrProbeTest {
                 internalName to ClassInfo(methods, fields)
             }
         return classes to result.extractedModules
-    }
-
-    private fun allClasses(modules: List<KModule>): List<KClassDecl> {
-        fun flatten(c: KClassDecl): List<KClassDecl> = listOf(c) + c.nested.flatMap(::flatten)
-        return modules.flatMap { it.files }.flatMap { it.classes }.flatMap(::flatten)
     }
 
     companion {

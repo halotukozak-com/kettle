@@ -3,13 +3,12 @@ package dev.kettle.plugin
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.plugin.ir.regularParameters
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.allFunctions
+import dev.kettle.plugin.support.captureIrModule
+import dev.kettle.plugin.support.named
+import dev.kettle.plugin.support.qualifiedName
 import dev.kettle.util.NES
-import org.jetbrains.kotlin.ir.declarations.IrClass
-import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
-import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.types.IrType
-import org.jetbrains.kotlin.ir.types.classOrNull
-import org.jetbrains.kotlin.ir.util.classIdOrFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -26,30 +25,6 @@ import org.junit.jupiter.api.Test
  * this fails to COMPILE until Task 2 adds that field (the RED signal for this task).
  */
 class VarargIrProbeTest {
-    private fun captureIrModule(fileName: String, source: String): IrModuleFragment {
-        var captured: IrModuleFragment? = null
-        val result = KettleCompilation.compile(fileName to source, onIrModule = { captured = it })
-        check(result.success) { "reference compile failed:\n" + result.messages }
-        return captured ?: error("onIrModule never fired for fixture $fileName")
-    }
-
-    private fun IrModuleFragment.allFunctions(): List<IrSimpleFunction> {
-        val topLevel = files.flatMap { it.declarations }
-        val classMembers = topLevel.filterIsInstance<IrClass>().flatMap { it.declarations }
-        return (topLevel + classMembers).filterIsInstance<IrSimpleFunction>()
-    }
-
-    private fun List<IrSimpleFunction>.named(simpleName: String): IrSimpleFunction =
-        firstOrNull { it.name.asString() == simpleName }
-            ?: error("no function named $simpleName; found: " + map { it.name.asString() })
-
-    /** Same `IrType -> qualified name` idiom `IrModuleExtractor.toKTypeRef` uses (test-side re-implementation,
-     *  since that function is `private` in production code), matching `ContextParameterIrProbeTest`'s own copy. */
-    private fun IrType.qualifiedName(): String {
-        val classId = classOrNull?.owner?.classIdOrFail ?: error("$this: type has no class classifier")
-        return "${classId.packageFqName.asString()}.${classId.relativeClassName.asString()}"
-    }
-
     companion {
         //language=kotlin
         private val VARARG_SOURCE = """

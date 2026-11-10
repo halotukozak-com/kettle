@@ -1,14 +1,13 @@
 package dev.kettle.plugin
 
-import dev.kettle.plugin.support.KettleCompilation
-import org.jetbrains.kotlin.ir.declarations.IrClass
-import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import dev.kettle.plugin.support.allFunctions
+import dev.kettle.plugin.support.captureIrModule
+import dev.kettle.plugin.support.named
+import dev.kettle.plugin.support.qualifiedName
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.IrType
-import org.jetbrains.kotlin.ir.types.classOrNull
-import org.jetbrains.kotlin.ir.util.classIdOrFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -25,34 +24,6 @@ import org.junit.jupiter.api.Test
  */
 @OptIn(UnsafeDuringIrConstructionAPI::class)
 class ExtensionReceiverIrProbeTest {
-    private fun captureIrModule(fileName: String, source: String): IrModuleFragment {
-        var captured: IrModuleFragment? = null
-        val result = KettleCompilation.compile(fileName to source, onIrModule = { captured = it })
-        check(result.success) { "reference compile failed:\n" + result.messages }
-        return captured ?: error("onIrModule never fired for fixture $fileName")
-    }
-
-    /** Every `IrSimpleFunction` reachable from [this]: top-level file declarations plus one level into class bodies. */
-    private fun IrModuleFragment.allFunctions(): List<IrSimpleFunction> {
-        val topLevel = files.flatMap { it.declarations }
-        val classMembers = topLevel.filterIsInstance<IrClass>().flatMap { it.declarations }
-        return (topLevel + classMembers).filterIsInstance<IrSimpleFunction>()
-    }
-
-    private fun List<IrSimpleFunction>.named(simpleName: String): IrSimpleFunction =
-        firstOrNull { it.name.asString() == simpleName }
-            ?: error("no function named $simpleName; found: " + map { it.name.asString() })
-
-    /**
-     * The same `IrType -> qualified name` idiom `IrModuleExtractor.toKTypeRef` already uses
-     * (`classOrNull!!.owner.classIdOrFail`), re-implemented here (test-side) since that function is
-     * `private` in production code -- not invented from scratch.
-     */
-    private fun IrType.qualifiedName(): String {
-        val classId = classOrNull?.owner?.classIdOrFail ?: error("$this: type has no class classifier")
-        return "${classId.packageFqName}.${classId.relativeClassName}"
-    }
-
     companion {
         //language=kotlin
         private val EXT_SOURCE = """
