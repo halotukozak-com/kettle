@@ -1,44 +1,15 @@
 package dev.kettle.testkit.consumer
 
-import dev.kettle.metadata.METADATA_DESC
-import dev.kettle.metadata.value
+import dev.kettle.metadata.MetadataReader
+import dev.kettle.metadata.metadataAnnotation
+import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.util.classBytesFromJar
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.tree.AnnotationNode
-import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Path
 import kotlin.metadata.ExperimentalContextReceivers
 import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.jvm.Metadata
-
-/** Parses [bytes] into an ASM [ClassNode]. Method bodies are skipped -- nothing here executes a class. */
-private fun classNodeOf(bytes: ByteArray): ClassNode =
-    ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
-
-/** The `@kotlin.Metadata` annotation node on this class, or `null` if the class carries none. */
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstOrNull {
-    it.desc == METADATA_DESC
-}
-
-/**
- * Reconstructs a [Metadata] annotation instance from this class's `@kotlin.Metadata` ASM annotation node --
- * the same recipe `kettle-metadata-frontend`'s own test-scope `MetadataFixtures.kt` uses (not directly
- * reusable here: that file is test-scope in a different module). Returns `null` if the class carries none.
- */
-private fun ClassNode.reconstructMetadataAnnotation(): Metadata? = metadataAnnotation()?.let { ann ->
-    Metadata(
-        kind = ann.value<Int>("k"),
-        metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
-        data1 = ann.value<List<String>>("d1")?.toTypedArray(),
-        data2 = ann.value<List<String>>("d2")?.toTypedArray(),
-        extraString = ann.value<String>("xs"),
-        packageName = ann.value<String>("pn"),
-        extraInt = ann.value<Int>("xi"),
-    )
-}
 
 /**
  * Ships and runs in CI as a permanent regression test, like `MetadataVersionGroundTruthTest`. Pins the
@@ -108,8 +79,8 @@ class ContextReceiverTypesMeasurementTest {
     @Test
     fun `the real compiled weight function shows contextParameters populated and contextReceiverTypes empty`() {
         val bytes = classBytesFromJar(extContextFixtureJar, "kettle/extctx/WeighingKt.class")
-        val node = classNodeOf(bytes)
-        val metadataAnn = node.reconstructMetadataAnnotation()
+        val node = MetadataReader.classNodeOf(bytes)
+        val metadataAnn = node.metadataAnnotation()?.toKotlinMetadata()
             ?: error("kettle/extctx/WeighingKt.class carries no @Metadata annotation")
         val metadata = KotlinClassMetadata.readLenient(metadataAnn)
         assertTrue(

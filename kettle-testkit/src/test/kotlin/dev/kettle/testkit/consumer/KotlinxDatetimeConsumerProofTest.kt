@@ -3,8 +3,9 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
-import dev.kettle.metadata.METADATA_DESC
-import dev.kettle.metadata.value
+import dev.kettle.metadata.MetadataReader
+import dev.kettle.metadata.metadataAnnotation
+import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
@@ -16,35 +17,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.tree.AnnotationNode
-import org.objectweb.asm.tree.ClassNode
 import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.jvm.Metadata
-
-private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
-    ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
-}
-
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstOrNull {
-    it.desc == METADATA_DESC
-}
-
-private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
-    val ann = metadataAnnotation() ?: return null
-    return Metadata(
-        kind = ann.value<Int>("k"),
-        metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
-        data1 = ann.value<List<String>>("d1")?.toTypedArray(),
-        data2 = ann.value<List<String>>("d2")?.toTypedArray(),
-        extraString = ann.value<String>("xs"),
-        packageName = ann.value<String>("pn"),
-        extraInt = ann.value<Int>("xi"),
-    )
-}
 
 /** One classfile's raw `@Metadata` facts (`k`/`xs`, ASM `SourceFile`) plus its decoded [KotlinClassMetadata]. */
 private data class DatetimeClassFacts(
@@ -62,8 +38,8 @@ private fun classEntriesOf(jar: Path): List<Pair<String, ByteArray>> = ZipFile(j
 }
 
 private fun factsOf(entry: Pair<String, ByteArray>): DatetimeClassFacts {
-    val node = classNodeOf(entry.second)
-    val metadataAnn = node.reconstructMetadataAnnotation()
+    val node = MetadataReader.classNodeOf(entry.second)
+    val metadataAnn = node.metadataAnnotation()?.toKotlinMetadata()
     val decoded = metadataAnn?.let { catchToNull { KotlinClassMetadata.readLenient(it) } }
     return DatetimeClassFacts(node.name, node.sourceFile ?: "-", decoded)
 }

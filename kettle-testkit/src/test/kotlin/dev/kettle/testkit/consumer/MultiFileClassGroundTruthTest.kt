@@ -1,8 +1,10 @@
 package dev.kettle.testkit.consumer
 
-import dev.kettle.metadata.METADATA_DESC
 import dev.kettle.metadata.MetadataExtractionResult
 import dev.kettle.metadata.MetadataModuleExtractor
+import dev.kettle.metadata.MetadataReader
+import dev.kettle.metadata.metadataAnnotation
+import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.metadata.value
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.util.NES
@@ -14,39 +16,15 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
-import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.MethodInsnNode
 import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.jvm.Metadata
-
-/** Method bodies skipped -- correct for reading `@Metadata` and `visibleAnnotations`, wrong for Method 3's
- * forwarding walk (see [classNodeWithCodeOf]). */
-private fun classNodeOf(bytes: ByteArray): ClassNode =
-    ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
 
 /** Full method bodies retained -- Method 3's `INVOKESTATIC` forwarding walk needs real instructions. */
 private fun classNodeWithCodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, 0) }
-
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstOrNull {
-    it.desc == METADATA_DESC
-}
-
-private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
-    val ann = metadataAnnotation() ?: return null
-    return Metadata(
-        kind = ann.value<Int>("k"),
-        metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
-        data1 = ann.value<List<String>>("d1")?.toTypedArray(),
-        data2 = ann.value<List<String>>("d2")?.toTypedArray(),
-        extraString = ann.value<String>("xs"),
-        packageName = ann.value<String>("pn"),
-        extraInt = ann.value<Int>("xi"),
-    )
-}
 
 /** Every `.class` entry's raw bytes in [jar], keyed by its ZIP entry name (e.g. `"kotlinx/datetime/LocalDate.class"`). */
 private fun classEntriesOf(jar: Path): List<Pair<String, ByteArray>> = ZipFile(jar.toFile()).use { zip ->
@@ -68,12 +46,12 @@ private data class ClassFacts(
 )
 
 private fun factsOf(entry: Pair<String, ByteArray>): ClassFacts {
-    val node = classNodeOf(entry.second)
+    val node = MetadataReader.classNodeOf(entry.second)
     val ann = node.metadataAnnotation()
     val k = ann?.value<Int>("k")
     val xi = ann?.value<Int>("xi")
     val xs = ann?.value<String>("xs")
-    val metadataAnn = node.reconstructMetadataAnnotation()
+    val metadataAnn = node.metadataAnnotation()?.toKotlinMetadata()
     val decoded = metadataAnn?.let { catchToNull { KotlinClassMetadata.readLenient(it) } }
     return ClassFacts(node.name, k, xi, xs, node.sourceFile ?: "-", decoded, node)
 }
@@ -308,8 +286,8 @@ class MultiFileClassGroundTruthTest {
         val facadeEntryName = "kotlinx/datetime/LocalDateTimeKt.class"
         val bytes = ZipFile(datetimeJar.toFile()).getBytes(facadeEntryName)
             ?: error("no $facadeEntryName in $datetimeJar")
-        val skipCodeNode = classNodeOf(bytes)
-        val metadataAnn = skipCodeNode.reconstructMetadataAnnotation() ?: error("$facadeEntryName carries no @Metadata")
+        val skipCodeNode = MetadataReader.classNodeOf(bytes)
+        val metadataAnn = skipCodeNode.metadataAnnotation()?.toKotlinMetadata() ?: error("$facadeEntryName carries no @Metadata")
         val decoded = KotlinClassMetadata.readLenient(metadataAnn)
         check(decoded is KotlinClassMetadata.MultiFileClassFacade) {
             "expected $facadeEntryName to decode as MultiFileClassFacade, observed=$decoded"
