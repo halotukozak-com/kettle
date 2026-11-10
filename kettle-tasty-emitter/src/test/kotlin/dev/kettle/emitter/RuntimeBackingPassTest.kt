@@ -27,6 +27,7 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.urlClassLoaderOf
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -558,7 +559,7 @@ class RuntimeBackingPassTest {
         assertTrue(shapeClassFile in report.backed, "the patched interface must be reported backed: $report")
 
         // The JVM itself enforces PermittedSubclasses when it defines the implementing class.
-        java.net.URLClassLoader(arrayOf(tmp.toUri().toURL()), null).use { loader ->
+        urlClassLoaderOf([tmp], null).use { loader ->
             Class.forName($$"kettle.sample.Dot$", false, loader)
         }
     }
@@ -713,7 +714,7 @@ class RuntimeBackingPassTest {
      *  invokes its `size()` method reflectively — proving the inherited `final` bridge really dispatches, at
      *  real JVM link and call time, to the subclass's own `getSize()` override. */
     private fun loadLeafAndInvokeSize(tmp: Path, arg: Int): Int {
-        java.net.URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader()).use { loader ->
+        urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader()).use { loader ->
             val leafClass = Class.forName("kettle.sample.Leaf", true, loader)
             val instance = leafClass.getConstructor(Int::class.javaPrimitiveType).newInstance(arg)
             return leafClass.getMethod("size").invoke(instance) as Int
@@ -1046,7 +1047,7 @@ class RuntimeBackingPassTest {
         )
         assertFalse(declaresMethod(leafClassFile, "size", "()I"), "size()I must still be dropped")
 
-        java.net.URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader()).use { loader ->
+        urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader()).use { loader ->
             Class.forName("kettle.sample.Leaf", true, loader)
         }
     }
