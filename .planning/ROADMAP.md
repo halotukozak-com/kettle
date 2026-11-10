@@ -579,7 +579,7 @@ milestone's scoping.
   to the design. **Closed 2026-11-10** (6/6 plans, FIXTURE-02a Complete, Scala 3.9.0 single leg):
   PHASE138-GATE PASS (kettle-compiler-plugin 666 -> 683 cases, 517 -> 537 PASS, 149 -> 146 FAIL; kettle-testkit
   diff empty). See 138-GATE-EVIDENCE.md.
-- [ ] **Phase 139: FIXTURE-02b — Bulk Migration Wave** - Migrate Cluster 1 (via Phase 138's new mechanism)
+- [x] **Phase 139: FIXTURE-02b — Bulk Migration Wave** - Migrate Cluster 1 (via Phase 138's new mechanism)
   and Clusters 2/4 (via the existing `ConsumerFixture`/`TastyDumpFixture` folders) in batches.
 - [ ] **Phase 140: FIXTURE-02b Closing & Final Re-grep** - Close out any remaining migration batch, then
   re-grep the whole repo confirming zero `ScalaOracle.compile(` matches outside the disclosed Cluster
