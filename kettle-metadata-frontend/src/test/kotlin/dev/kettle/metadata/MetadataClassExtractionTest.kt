@@ -8,10 +8,11 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.Opcodes
@@ -64,7 +65,7 @@ class MetadataClassExtractionTest {
         assertEquals(setOf("x", "y"), decl.properties.map { it.name.toString() }.toSet())
         assertEquals(setOf("sum"), decl.functions.map { it.name.toString() }.toSet())
         assertEquals(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")), decl.superClass)
-        assertTrue(decl.superInterfaces.isEmpty())
+        decl.superInterfaces.shouldBeEmpty()
     }
 
     @Test
@@ -75,7 +76,7 @@ class MetadataClassExtractionTest {
 
         assertEquals(KDeclKind.INTERFACE, decl.kind)
         assertNull(decl.superClass)
-        assertTrue(decl.isAbstract)
+        decl.isAbstract.shouldBeTrue()
         assertEquals(setOf("greet"), decl.functions.map { it.name.toString() }.toSet())
     }
 
@@ -99,7 +100,7 @@ class MetadataClassExtractionTest {
         val decl = extractor.extractClass(classFile, kmClass)!!
 
         val companion = decl.nested.single()
-        assertTrue(companion.isCompanion)
+        companion.isCompanion.shouldBeTrue()
         // A DECLARATION's own simpleName is the BARE relative name ("Companion"), matching
         // IrModuleExtractor's own `irClass.name.asString()` convention -- confirmed by the differential
         // test, which caught the pre-fix dot-qualified "Widget.Companion" value as a genuine divergence
@@ -163,7 +164,7 @@ class MetadataClassExtractionTest {
         val decl = isolatedExtractor.extractClass(resolved.classFile, resolved.kmClass)
 
         assertNotNull(decl)
-        assertTrue(decl!!.superInterfaces.isEmpty())
+        decl!!.superInterfaces.shouldBeEmpty()
         val greeterDiagnostics = isolatedDiagnostics.all.filter { it.subject == "kettle/core/Greeter" }
         assertEquals(1, greeterDiagnostics.size)
         assertEquals(NES("Shapes.kt"), greeterDiagnostics.single().location.fileName)

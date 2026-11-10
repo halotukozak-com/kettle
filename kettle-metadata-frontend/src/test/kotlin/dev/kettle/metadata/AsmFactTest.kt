@@ -1,9 +1,11 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.metadata.jvm.KotlinClassMetadata
 
@@ -24,10 +26,10 @@ class AsmFactTest {
     fun `nestingOf reports the companion's outer class, simple name and static-ness, top level is null`() {
         val companion = MetadataReader.classNodeOf(coreEntry($$"kettle/core/Widget$Companion.class"))
         val nesting = AsmClassFacts.nestingOf(companion)
-        assertTrue(nesting != null, $$"expected Widget$Companion to report a Nesting")
-        assertEquals("kettle/core/Widget", nesting!!.outerInternalName)
+        nesting.shouldNotBeNull()
+        assertEquals("kettle/core/Widget", nesting.outerInternalName)
         assertEquals("Companion", nesting.innerSimpleName)
-        assertTrue(nesting.isStatic)
+        nesting.isStatic.shouldBeTrue()
 
         val point = MetadataReader.classNodeOf(coreEntry("kettle/core/Point.class"))
         assertNull(AsmClassFacts.nestingOf(point))
@@ -50,6 +52,6 @@ class AsmFactTest {
     @Test
     fun `permittedSubclassesOf is empty for a non-sealed class and never throws`() {
         val point = MetadataReader.classNodeOf(coreEntry("kettle/core/Point.class"))
-        assertTrue(AsmClassFacts.permittedSubclassesOf(point).isEmpty())
+        AsmClassFacts.permittedSubclassesOf(point).shouldBeEmpty()
     }
 }

@@ -3,8 +3,10 @@ package dev.kettle.metadata
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.metadata.ClassKind
@@ -39,7 +41,7 @@ class MetadataDataObjectExtractionTest {
                 ?: error("$entry has no KotlinClassMetadata.Class, got ${file.metadata}")
             val kmClass = metadata.kmClass
 
-            assertTrue(kmClass.isData, "expected $entry to read kmClass.isData == true, got ${kmClass.isData}")
+            kmClass.isData.shouldBeTrue()
             assertEquals(
                 ClassKind.OBJECT,
                 kmClass.kind,
@@ -48,14 +50,12 @@ class MetadataDataObjectExtractionTest {
             // A `data object` has NO copy/componentN by Kotlin's own design (unlike `data class`) --
             // confirm the metadata itself carries neither.
             val functionNames = kmClass.functions.map { it.name }
-            assertTrue(
-                functionNames.none { it.startsWith("component") },
-                "expected $entry's metadata to carry NO componentN function, got $functionNames",
-            )
-            assertTrue(
-                functionNames.none { it == "copy" },
-                "expected $entry's metadata to carry NO copy function, got $functionNames",
-            )
+            withClue("expected $entry's metadata to carry NO componentN function") {
+                functionNames.filter { it.startsWith("component") }.shouldBeEmpty()
+            }
+            withClue("expected $entry's metadata to carry NO copy function") {
+                functionNames.filter { it == "copy" }.shouldBeEmpty()
+            }
         }
     }
 
@@ -71,7 +71,7 @@ class MetadataDataObjectExtractionTest {
         val str = body2.nested.single { it.simpleName == NES("Str") }
 
         for (decl in [bareSingleton, dot, mem, str]) {
-            assertTrue(decl.isData, "expected ${decl.simpleName}.isData == true")
+            withClue("expected ${decl.simpleName}.isData == true") { decl.isData.shouldBeTrue() }
             assertEquals(KDeclKind.OBJECT, decl.kind, "expected ${decl.simpleName}.kind == KDeclKind.OBJECT")
         }
     }

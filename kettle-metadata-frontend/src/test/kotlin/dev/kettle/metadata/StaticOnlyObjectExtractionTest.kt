@@ -2,8 +2,10 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
@@ -37,14 +39,12 @@ class StaticOnlyObjectExtractionTest {
         val greet = decl.functions.single { it.name == NES("greet") }
         val answer = decl.functions.single { it.name == NES("answer") }
 
-        assertFalse(
-            greet.hasDispatchableTwin,
-            "expected greet to extract with hasDispatchableTwin == false (static-only); decl.functions=${decl.functions}",
-        )
-        assertFalse(
-            answer.hasDispatchableTwin,
-            "expected answer to extract with hasDispatchableTwin == false (static-only); decl.functions=${decl.functions}",
-        )
+        withClue("expected greet to extract with hasDispatchableTwin == false (static-only); decl.functions=${decl.functions}") {
+            greet.hasDispatchableTwin.shouldBeFalse()
+        }
+        withClue("expected answer to extract with hasDispatchableTwin == false (static-only); decl.functions=${decl.functions}") {
+            answer.hasDispatchableTwin.shouldBeFalse()
+        }
     }
 
     @Test
@@ -53,14 +53,14 @@ class StaticOnlyObjectExtractionTest {
         val staticOnly = decl.functions.single { it.name == NES("staticOnly") }
         val ordinary = decl.functions.single { it.name == NES("ordinary") }
 
-        assertFalse(
-            staticOnly.hasDispatchableTwin,
-            "expected staticOnly to extract with hasDispatchableTwin == false; decl.functions=${decl.functions}",
-        )
-        assertTrue(
-            ordinary.hasDispatchableTwin,
+        withClue("expected staticOnly to extract with hasDispatchableTwin == false; decl.functions=${decl.functions}") {
+            staticOnly.hasDispatchableTwin.shouldBeFalse()
+        }
+        withClue(
             "expected ordinary to stay hasDispatchableTwin == true -- per-member granularity, not an object-level flag",
-        )
+        ) {
+            ordinary.hasDispatchableTwin.shouldBeTrue()
+        }
     }
 
     @Test
@@ -68,11 +68,12 @@ class StaticOnlyObjectExtractionTest {
         val decl = extract("kettle/staticonly/CompanionJvmStaticHost\$Companion")
         val create = decl.functions.single { it.name == NES("create") }
 
-        assertTrue(
-            create.hasDispatchableTwin,
+        withClue(
             "expected a companion's own @JvmStatic member to keep hasDispatchableTwin == true " +
                 "(a real instance twin always exists on the companion's own class file); decl.functions=${decl.functions}",
-        )
+        ) {
+            create.hasDispatchableTwin.shouldBeTrue()
+        }
     }
 
     @Test
@@ -80,15 +81,13 @@ class StaticOnlyObjectExtractionTest {
         val decl = extract("kettle/staticonly/JvmNameDivergentCompanionHost\$Companion")
         val apiName = decl.functions.single { it.name == NES("apiName") }
 
-        assertTrue(
-            apiName.jvmMethodName == NES("realCompiledName"),
-            "expected apiName's jvmMethodName to already be populated as \"realCompiledName\"; was ${apiName.jvmMethodName}",
-        )
-        assertTrue(
-            apiName.hasDispatchableTwin,
+        apiName.jvmMethodName shouldBe NES("realCompiledName")
+        withClue(
             "expected apiName to keep hasDispatchableTwin == true -- the real compiled method is named " +
                 "\"realCompiledName\" (an @JvmName divergence), and a real instance twin exists under that " +
                 "name on the companion's own class file; decl.functions=${decl.functions}",
-        )
+        ) {
+            apiName.hasDispatchableTwin.shouldBeTrue()
+        }
     }
 }

@@ -2,10 +2,12 @@ package dev.kettle.metadata
 
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
-import org.junit.jupiter.api.Assertions.assertFalse
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -16,8 +18,8 @@ class ClasspathIndexTest {
     fun `indexes both roots up front, class entries findable per root`() {
         val index = ClasspathIndex.of([coreFixtureJar, kotlinStdlibJar])
         val names = index.internalNames(coreFixtureJar)
-        assertTrue(NES("kettle/core/Point") in names)
-        assertTrue(NES("kettle/core/Utils") in names)
+        names shouldContain NES("kettle/core/Point")
+        names shouldContain NES("kettle/core/Utils")
     }
 
     @Test
@@ -32,8 +34,8 @@ class ClasspathIndexTest {
         val pair = index.resolve(NES("kotlin/Pair"))
         assertNotNull(sequence)
         assertNotNull(pair)
-        assertTrue(sequence!!.isInterface)
-        assertFalse(pair!!.isInterface)
+        sequence!!.isInterface.shouldBeTrue()
+        pair!!.isInterface.shouldBeFalse()
     }
 
     @Test
@@ -42,12 +44,12 @@ class ClasspathIndexTest {
         val greeter = index.resolve(NES("kettle/core/Greeter"))
         val english = index.resolve(NES("kettle/core/EnglishGreeter"))
 
-        assertTrue(greeter is ResolvedClassifier.KotlinAuthored)
-        assertTrue(english is ResolvedClassifier.KotlinAuthored)
-        assertTrue(greeter!!.isInterface)
-        assertFalse(english!!.isInterface)
-        assertNotNull((greeter as ResolvedClassifier.KotlinAuthored).kmClass)
-        assertNotNull((english as ResolvedClassifier.KotlinAuthored).kmClass)
+        greeter.shouldBeInstanceOf<ResolvedClassifier.KotlinAuthored>()
+        english.shouldBeInstanceOf<ResolvedClassifier.KotlinAuthored>()
+        greeter.isInterface.shouldBeTrue()
+        english.isInterface.shouldBeFalse()
+        assertNotNull(greeter.kmClass)
+        assertNotNull(english.kmClass)
     }
 
     @Test
@@ -64,7 +66,7 @@ class ClasspathIndexTest {
         val index = ClasspathIndex.of(listOf(tempDir))
         val point = index.resolve(NES("kettle/core/Point"))
         assertNotNull(point)
-        assertTrue(point is ResolvedClassifier.KotlinAuthored)
+        point.shouldBeInstanceOf<ResolvedClassifier.KotlinAuthored>()
     }
 
     @Test
@@ -78,8 +80,8 @@ class ClasspathIndexTest {
 
         val index = ClasspathIndex.of(listOf(tempDir))
         val resolved = index.resolve(NES("kettle/core/Greeter"))
-        assertTrue(resolved is ResolvedClassifier.JavaOrMetadataless)
-        assertTrue(resolved!!.isInterface)
+        resolved.shouldBeInstanceOf<ResolvedClassifier.JavaOrMetadataless>()
+        resolved.isInterface.shouldBeTrue()
     }
 
     private fun explode(jar: Path, targetDir: Path) {
