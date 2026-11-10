@@ -29,7 +29,6 @@ value class APIVersion(override val underlying: Int) : AsmCode<APIVersion> {
         val ASM7 = APIVersion(ASMOpcodes.ASM7)
         val ASM8 = APIVersion(ASMOpcodes.ASM8)
         val ASM9 = APIVersion(ASMOpcodes.ASM9)
-        val ASM10_EXPERIMENTAL = APIVersion(ASMOpcodes.ASM10_EXPERIMENTAL)
         val SOURCE_DEPRECATED = APIVersion(ASMOpcodes.SOURCE_DEPRECATED)
         val SOURCE_MASK = APIVersion(ASMOpcodes.SOURCE_MASK)
     }

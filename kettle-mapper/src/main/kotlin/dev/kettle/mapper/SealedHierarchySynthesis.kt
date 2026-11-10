@@ -128,7 +128,7 @@ internal object SealedHierarchySynthesis {
      *    means Kettle cannot know which list is complete, and over-claiming exhaustiveness is worse than an
      *    ordinary open type.
      */
-    fun permittedSubclassesDisagreement(decl: KClassDecl): String? = nullable {
+    private fun permittedSubclassesDisagreement(decl: KClassDecl): String? = nullable {
         assume(decl.permittedSubclasses.isNotEmpty())
         val fromMetadata = decl.sealedSubclasses
             .asSequence()

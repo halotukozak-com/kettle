@@ -174,7 +174,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
             bytes
         } else {
             ClassFileEditor.augment(bytes) {
-                for ((forwarder, target) in ready) {
+                for ([forwarder, target] in ready) {
                     method(forwarder.name, forwarder.descriptor) {
                         emitBody(this, forwarder, target)
                     }

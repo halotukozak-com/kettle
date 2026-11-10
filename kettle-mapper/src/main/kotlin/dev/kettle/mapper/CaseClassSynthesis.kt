@@ -93,7 +93,7 @@ internal object CaseClassSynthesis {
      * Consequence, documented honestly: for a data class whose fields share a JVM type, only the
      * trailing-suffix drops survive -- `p.copy(x = 10)` works on `Point(x, y)`, `p.copy(y = 20)` does not.
      */
-    fun copyOverloads(selfType: Scala3TypeRef, ctorParams: List<Scala3Param>): List<Scala3DefDef> {
+    private fun copyOverloads(selfType: Scala3TypeRef, ctorParams: List<Scala3Param>): List<Scala3DefDef> {
         val n = ctorParams.size
         val trailingDrops = (1..n).map { k -> (0 until n - k).toList() }
         val singleNonFinalDrops = (0 until n - 1).map { i -> (0 until n).filter { it != i } }

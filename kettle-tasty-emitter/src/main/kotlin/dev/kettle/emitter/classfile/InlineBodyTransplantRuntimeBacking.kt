@@ -43,16 +43,18 @@ internal object InlineBodyTransplantRuntimeBacking {
         hostClassBytes: (NonEmptyString) -> ByteArray?,
     ): CapturingMethodVisitor? {
         var captured: CapturingMethodVisitor? = null
+        val wantedName = name
+        val wantedDescriptor = descriptor
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
                     access: AccessFlag,
-                    n: NonEmptyString,
-                    d: NonEmptyString,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? = nullable {
-                    assume(n == name && d == descriptor)
+                    assume(name == wantedName && descriptor == wantedDescriptor)
                     assume(!access.isPublic)
                     assume(!access.isStatic)
                     val capture = CapturingMethodVisitor(hostClassBytes)

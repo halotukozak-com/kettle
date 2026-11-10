@@ -16,7 +16,6 @@ import dev.kettle.util.plus
 import dev.kettle.util.replace
 import dev.kettle.util.substring
 import dev.kettle.util.substringAfterLast
-import dev.kettle.util.substringBeforeLast
 import dev.kettle.util.toNonEmpty
 import java.nio.file.Path
 import kotlin.metadata.ClassName

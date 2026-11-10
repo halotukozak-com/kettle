@@ -46,7 +46,7 @@ object ClassFileEditor {
             field = mutableListOf<MethodVisitor.() -> Unit>()
 
         /** True when a member named [name] with [descriptor] is already declared on the class being built. */
-        fun alreadyDeclares(name: NonEmptyString, descriptor: NonEmptyString): Boolean =
+        private fun alreadyDeclares(name: NonEmptyString, descriptor: NonEmptyString): Boolean =
             memberKey(name, descriptor) in declared
 
         /**
