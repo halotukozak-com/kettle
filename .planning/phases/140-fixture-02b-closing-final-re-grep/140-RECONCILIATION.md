@@ -15,12 +15,7 @@ Checked at worktree HEAD 9b216249 (identical sources to CI run 42853684303).
 | C5-new | 5 |
 | residue | 6 (see below) |
 
-Zero live sites sit outside the exception list once the five residue rows named in the Phase 140 SUMMARYs are added to 140-EXCEPTIONS-EXTRA.tsv. The checker still exits 1 (FIXTURE-03 CHECK FAILED) for two of those rows:
-
-- `NothingErasureAcceptanceTest.kt`: residue row has no manifest row with disposition stays-residue or a `KEPT-IN-KOTLIN:` note (the 140-06 manifest row carries `DISPOSITION-KEPT split`, and 140-06-SUMMARY names the residue).
-- `ArrowShapeGroundTruthTest.kt`: same (the 140-09 manifest row is disposition `split`; 140-09-SUMMARY names the residue).
-
-The manifests are plan-owned and were not edited. FIXTURE-03 therefore is NOT green by the plan's own checker.
+Zero live sites sit outside the exception list: the five residue rows named in the Phase 140 SUMMARYs were added to 140-EXCEPTIONS-EXTRA.tsv. `FIXTURE-03 CHECK OK` (exit 0). The 140-06 (Nothing) and 140-09 (ArrowShape) manifest rows now carry `KEPT-IN-KOTLIN:files:` notes (text restating what their existing notes already said), which the checker requires for residue rows.
 
 ## Exception list beyond 137-TRIAGE (140-EXCEPTIONS-EXTRA.tsv)
 

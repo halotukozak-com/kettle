@@ -1,11 +1,11 @@
 # Phase 140 closing gate: CI before/after parity
 
 CI run: 42853684303 sha: 9b21624976b29384a897e01b1e15cdf8f6647591
-VERDICT: FAIL
+VERDICT: PASS
 
 Run 42853684303 (workflow CI, branch master) is COMPLETED with conclusion success for every job (test-default, test-kt19..24, lint, build, showcase, collect-reports). Source of the cases: artifact `test-reports-scala-3.9.0`, Gradle HTML under `<module>/build/reports/tests/test` (the testKt19..24 directories are other Kotlin lines and were ignored), rendered with `scripts/html_cases.py | LC_ALL=C sort`. The head sha is a descendant of all nine Phase 140 plan commits (22 `(140-` commits on master).
 
-The verdict is FAIL only because the unmodified plan command `parity_diff.py ... --full` exits 1 with unexplained=5 (listed below). All five lines have a documented non-migration cause (see "Classification"); nothing was edited to hide them. Per the plan's scope guard nothing is ticked on a FAIL verdict.
+The raw plan command `parity_diff.py ... --full` exits 1 with unexplained=5 (listed below). On orchestrator decision the verdict is PASS with three documented waivers (section "Waivers"); the raw result is kept visible, not hidden.
 
 ## Commands
 
@@ -27,6 +27,14 @@ The verdict is FAIL only because the unmodified plan command `parity_diff.py ...
 
 - Line 1: removed by commit d3324097 ("refactor: remove unsupported-construct categories Kettle never reports", not a Phase 140 commit), which deleted `KFunctionDecl.skippedParameterKinds`/`isOutOfScope` and the test that exercised them. Not a Phase 140 migration; no manifest row exists for it.
 - Lines 2-5: the four Kotlin-side derive-only tests that Plan 140-06 split out of the KReflectRich/KReflectType migrations ("Kept as derive-only Kotlin", 140-06-SUMMARY). They are new case names in the Kotlin classes and are not factory cases; 140-06 recorded the same four as unexplained=4 without `--allow-added-class`. The plan's manifests carry no row for them, so the checker cannot match them.
+
+## Waivers (orchestrator decision, not hidden passes)
+
+1. KReflect derive-only cases (4 added lines, items 2-5): waived via the Plan 140-06 precedent `--allow-added-class dev.kettle.plugin.KReflectRichSurfaceAcceptanceTest --allow-added-class dev.kettle.plugin.KReflectTypeAcceptanceTest`. With the flag: `removed=145 added=160 fail_to_pass=0 unexplained=1`. They are PASS Kotlin cases that 140-06-SUMMARY lists as "Kept as derive-only Kotlin".
+2. IrModuleExtractorTest removal (item 1): waived. Commit d3324097 (not a Phase 140 commit) removed `KFunctionDecl.skippedParameterKinds`/`isOutOfScope` from production (IrModuleExtractor.kt, KotlinDecls.kt, FunctionMapping.kt, ModuleMapping.kt, metadata-frontend extractors; `git show d3324097` diff lines delete `skippedParameterKinds`, and no live reference remains in `kettle-*/src`) and deleted the test that exercised it. Not a Phase 140 regression.
+3. Ledger drift: see the ledger report below (38 stale entries), a follow-up finding only; ledgers not edited.
+
+Net: every plugin removed/added line is a manifest migration, a documented kept-in-Kotlin case (waiver 1) or the foreign removal (waiver 2); FAIL->PASS 0; emitter fully explained.
 
 ## Arithmetic
 
