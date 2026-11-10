@@ -97,6 +97,7 @@ Zaproponowane fazy (każda: spike pomiarowy na prawdziwym kotlinc + scalac, impl
   - Research D-3 (zmierzone kotlinc/javap/scalac, kodowania A-D, plan spike'a G2-S, rekomendacja): `.planning/notes/2026-11-10-non-last-vararg-research.md`
 - C. Quick wins: generyczny type alias, `Array<*>`, nazwy nie-identyfikatory przez `@targetName`, domyślne argumenty w konstruktorach wtórnych (UNSUP-03)
 - D. Value class: default / vararg / niepubliczny konstruktor, potem generyczny value class (UNSUP-04)
+  - Ścieżka: odtworzyć desugaring kotlinca (źródło `InlineClassAbi`/`mangleSignature` + pomiar 2.4.0 i testKt19..24). Kolejność: `Box<T>` + członki, `$default`, vararg, niepubliczny konstruktor, na końcu `fun <T> f(m: Meters): T`. Szczegóły w notatce `2026-11-10-support-all-unsupported-constructs.md`.
 - E. Zagnieżdżone `object` i `enum` + metryka SEALED (UNSUP-05)
 - F. Reified: spis markerów + kuratorowane helpery `KClass` (UNSUP-06); zamknięcie i docs (UNSUP-07)
 

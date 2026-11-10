@@ -387,3 +387,15 @@ Sonda: `sealed trait Result` + `object Result { class Ok; private class Failure 
 - Klient z samym `case _: Result.Ok`: ostrzeżenie E029 "match may not be exhaustive. It would fail on pattern case: _: Result.Failure" (scalac zna prywatne dziecko z TASTY).
 - Z `case _ =>`: bez ostrzeżenia. Nazwanie `Result.Failure` w kliencie: błąd E173 (private).
 - Wniosek: poprzednia opcja "sealed z widocznymi dziećmi = ciche MatchError" była błędna. Cel dla D-5: opcja 4 = zachować `sealed` i wyemitować ukryte dziecko jako prywatną klasę zagnieżdżoną w companion (zachowanie identyczne z natywnym Scala), fallback = otwarty typ (dzisiejsze zachowanie). Niezmierzone: czy emiter Kettle potrafi wyemitować prywatne dziecko z flagą PRIVATE i listą dzieci; spike w fazie E (Kotlin sealed interface + private class, klient jak wyżej, nogi 3.3/3.9/next). Decyzja usera ("to zrobmy 4", 2026-11-10): D-5 = opcja 4, fallback = otwarty typ jeśli spike w fazie E pokaże, że emisja jest niewykonalna.
+
+### Korekty tabeli i ścieżka dla value class (2026-11-10, rozmowa z userem)
+
+- **TYPE_ALIAS:** Scala ma aliasy, także generyczne, a writer już istnieje. Jedynym blockerem jest nasza bramka w mapperze (quick win, grupa C).
+- **APPLIED_GENERIC_TYPE (`Array<*>`):** `Array[?]` jest poprawnym zapisem w Scali 3. Brakuje wsparcia wildcardu w modelu, mapperze i pickerze (`TypeBounds` jako argument typu) oraz pomiaru TASTY. Dziś `starProjectionSubstitute` zwraca `null` dla `kotlin.*`. Wildcard odblokuje też inne gwiazdki.
+- **CLASS_LEVEL_APPLIED_FBOUND / FBOUNDED_METHOD_TYPE_PARAMETER:** `where T : X, T : Y` mapuje się na `T <: X & Y`. Zostają kształt z ograniczeniem na inny parametr typu oraz niezgodność erasure dla metod (kotlinc: pierwsze ograniczenie, scalac: leksykograficznie). Wracamy do tego w odpowiedniej fazie.
+- **Value class (grupa D), ścieżka:** odtworzyć desugaring kotlinca. Najpierw czytać źródło kotlinca (`InlineClassAbi`, `mangleSignature`), a pomiar na pinie 2.4.0 i na liniach testKt19..24 traktować jako test potwierdzający.
+  1. `Box<T>` (kształt 1) razem z członkami value class (default, vararg, suspend, `Result`): spike z fixture na kształt, w trybach plugin-derive i derived-jar.
+  2. Funkcja z value class i defaultem (kształt 2): mangling nazwy `$default`, deterministyczny.
+  3. Vararg o elemencie value class (kształt 4): zależy od decyzji D-3.
+  4. Niepubliczny konstruktor (kształt 5): decyzja o widoczności, bez pomiaru ABI.
+  5. `fun <T> f(m: Meters): T` (kształt 3): boxing zależy od argumentu typu w miejscu wywołania. Zostaje na koniec, prawdopodobnie odrzucone albo "zawsze boxuj", wymaga decyzji usera.
