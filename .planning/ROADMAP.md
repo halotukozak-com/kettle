@@ -608,6 +608,8 @@ milestone's scoping.
 - [ ] **Phase 147: CI-PAR-01 — Split the Single CI Job into Parallel Jobs (NEW, added 2026-11-10)** - `lint`,
   `build`, a `test-kt` matrix (testKt19..24, one job each), `test-default` and `showcase` run in parallel; a
   `collect-reports` job keeps the `test-reports-scala-<ver>` artifact the Phase 139/140 gate scripts read.
+- [ ] **Phase 148: LINT-01 — Real ktlint in CI (NEW, added 2026-11-10)** - A Gradle `ktlintCheck` on the existing
+  `.editorconfig`, run by the `lint` job; measure the violation count before changing any source.
 
 **Grouping rationale:** Thread A (Phases 131-134) mirrors v2.6's own Foundation → sweep-waves → Closing
 shape verbatim — Phase 131 locks the candidate list and reuses the harness before any wave starts, the 8
@@ -1082,7 +1084,21 @@ rewrites the same test files; running both at once would edit the same files con
      testkit location, never a module's production API.
   3. A closing re-scan with the same body-hash tool shows zero unexplained duplicate groups.
   4. Every touched module's test pass/fail/skip counts are unchanged before and after.
-**Plans**: TBD
+**Plans**: 13 plans
+Plans:
+- [ ] 142-01-PLAN.md
+- [ ] 142-02-PLAN.md
+- [ ] 142-03-PLAN.md
+- [ ] 142-04-PLAN.md
+- [ ] 142-05-PLAN.md
+- [ ] 142-06-PLAN.md
+- [ ] 142-07-PLAN.md
+- [ ] 142-08-PLAN.md
+- [ ] 142-09-PLAN.md
+- [ ] 142-10-PLAN.md
+- [ ] 142-11-PLAN.md
+- [ ] 142-12-PLAN.md
+- [ ] 142-13-PLAN.md
 
 ### Phase 143: TESTUTIL-02 — Kotest Matchers Instead of assertTrue/assertFalse
 
@@ -1092,8 +1108,9 @@ rewrites the same test files; running both at once would edit the same files con
 helpers or Power-Assert-only. Already in place: Power Assert wired into `kettle-util` tests (`ddadee8d`).
 **Depends on**: Phase 142 for files Phase 142 touches, and Phase 140 for `kettle-compiler-plugin`/
 `kettle-testkit` test files the FIXTURE migration rewrites. Modules no other open phase touches (for
-example `kettle-util`, `kettle-model`, `kettle-mapper`) can migrate earlier; the planner splits waves by
-module accordingly.
+example `kettle-util`, `kettle-model`) can migrate earlier; the planner splits waves by
+module accordingly. User decision 2026-11-10: the kettle-mapper batches (143-07..09) wait only for plan 142-01,
+which rewrites the same 17 mapper test files, not for the rest of Phase 142.
 **Requirements**: TESTUTIL-02
 **Success Criteria** (what must be TRUE):
   1. `io.kotest:kotest-assertions-core` is in `gradle/libs.versions.toml` and on every migrated module's
@@ -1164,7 +1181,10 @@ Central yet), so the phase is a watch-and-bump, not a matrix change.
      for statics, companions, value classes and TASTY, to know early whether a known gap disappears.
   3. README and docs/FEATURE_PARITY.md state the supported LTS version correctly (fix the stale "3.3.8 LTS
      floor"); nothing is claimed on the basis of a nightly.
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 145-01-PLAN.md -- lock the single-leg state (CI guard that the two Scala keys stay equal) and fix stale docs
+- [ ] 145-02-PLAN.md -- conditional bump to a newer LTS patch plus optional one-off nightly research
 
 ### Phase 146: TESTFMT-01 — Braces Syntax for Scala Embedded in Test Strings
 
@@ -1204,6 +1224,23 @@ Plans:
 - [ ] 147-02-PLAN.md -- wave 2: split showcase out of test-default
 - [ ] 147-03-PLAN.md -- measure from CI, decide the optional fork lever, document the layout
 
+### Phase 148: LINT-01 — Real ktlint in CI
+
+**Goal**: The `lint` CI job runs an actual Kotlin style check (ktlint) instead of only version/doc assertions.
+**Added 2026-11-10** on user request ("tak, dopisz"); no ktlint Gradle task exists today, only `.editorconfig`.
+**Depends on**: Phase 147 (the `lint` job exists after 147-01); run after Phases 140-143 so the test-source churn
+there is not reformatted twice.
+**Requirements**: LINT-01
+**Success Criteria** (what must be TRUE):
+  1. Research measures the violation count per module with the repo's `.editorconfig` before any source change,
+     and picks the ktlint integration (Gradle plugin or CLI) compatible with the Kotlin lines Kettle builds on.
+  2. A `ktlintCheck` task exists and the `lint` job runs it; it is green on master, either because the tree is
+     clean or because the existing violations are fixed/baselined with a recorded reason (no mass reformat
+     mixed into feature commits).
+  3. IDE format-on-save settings no longer disagree with the checked rules (documented in `docs/CI.md` or the
+     contributor notes).
+**Plans**: TBD
+
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
@@ -1219,9 +1256,10 @@ Plans:
 | 139. FIXTURE-02b -- Bulk Migration Wave | 0/8 | Planned | - |
 | 140. FIXTURE-02b Closing & Final Re-grep | 0/? | Not started | - |
 | 141. COMMENT-02 -- Comment-Citation Re-sweep | 3/4 | Reopened | 2026-11-07 |
-| 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 0/? | Not started | - |
+| 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 0/13 | Planned | - |
 | 143. TESTUTIL-02 -- Kotest Matchers Instead of assertTrue/assertFalse | 0/25 | Planned | - |
 | 144. TESTUTIL-03 -- Uniform Null Unwrapping & Preconditions in Tests | 0/? | Not started | - |
-| 145. SCALA-NIGHTLY-01 -- Track the Newest Scala 3 LTS (single leg) | 0/? | Not started | - |
+| 145. SCALA-NIGHTLY-01 -- Track the Newest Scala 3 LTS (single leg) | 0/2 | Planned | - |
 | 146. TESTFMT-01 -- Braces Syntax for Scala Embedded in Test Strings | 0/? | Not started | - |
-| 147. CI-PAR-01 -- Split the Single CI Job into Parallel Jobs | 0/3 | Planned | - |
+| 147. CI-PAR-01 -- Split the Single CI Job into Parallel Jobs | 1/3 | In progress | - |
+| 148. LINT-01 -- Real ktlint in CI | 0/? | Not started | - |
