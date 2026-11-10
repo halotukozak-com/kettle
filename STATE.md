@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.12
 milestone_name: v2.12 Community Build Round 2 & v2.11 Residual Cleanup -- two threads in one milestone per
   explicit user direction 2026-11-06 (AskUserQuestion: "Połączyć oba"). Phase: 131 complete.
-status: "PHASE 134 COMPLETE 2026-11-10 (Closing: disclosure, full 8-library collision check, blanket gate), 4/4 plans, COMMUNITY2-10 Complete (Scala 3.9.0 single leg; Thread A COMMUNITY2 10/10 ticked, 05/07/08 measured PARTIAL). PHASE134-GATE PASS: disclosure matrix all COVERED; COLLISION-CHECK ZERO COLLISION across 8 libraries; BLANKET-GATE zero regression vs frozen baseline 664e2eea (base 2739 tests/170 failures, head 2811/204, all attributed); ZERO-ENGINE-FIX over 69 Thread A commits (only eb929de9 harness wiring touches a build file). Ranked gap pool recorded in 134-GATE-EVIDENCE.md and PROJECT.md. See 134-GATE-EVIDENCE.md and 134-0N-SUMMARY.md."
-  NEXT STEP: gsd-verifier for Phase 134 (then Phases 132/133 if not yet run); remaining v2.12 phases: 136 (partial), 138-146. v2.12 is NOT closed.
+status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive fixture infrastructure), 6/6 plans, FIXTURE-02a Complete (Scala 3.9.0 single leg). PHASE138-GATE PASS: kettle-compiler-plugin 666 -> 683 cases (517 -> 537 PASS, 149 -> 146 FAIL) with zero unexplained diff lines, kettle-testkit diff empty (397 PASS / 10 FAIL / 1 SKIP). 49 fixture folders replace 42 migrated @Test methods; modes proven: new-plugin-derive, derived-jar-mode, compile-error, runtime-error, blank scalaOptions, emit-time check keys; expect=crash implemented but unproven. See 138-GATE-EVIDENCE.md and 138-0N-SUMMARY.md. Earlier: PHASE 134 COMPLETE 2026-11-10, 4/4 plans, COMMUNITY2-10 Complete, PHASE134-GATE PASS (see 134-GATE-EVIDENCE.md)."
+  NEXT STEP: gsd-verifier for Phase 138; then /gsd:plan-phase 139 (FIXTURE-02b bulk migration, Thread C). v2.12 is NOT closed: Phases 136 (partial) and 139-146 remain.
 
   Previously: Phase 135 (KTypeRef Sealed-Hierarchy Remodel) FULLY CLOSED 2026-11-08, 4/4 plans, INVARIANT-06
   Complete. PHASE_HEAD `3095dee6` before/after gate across all 10 GATE_MODULES (both real producers
@@ -3778,21 +3778,23 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**Phase 134 (Closing -- Disclosure, Full Collision Check & Blanket Gate) COMPLETE 2026-11-10, 4/4 plans,
-COMMUNITY2-10 ticked (Scala 3.9.0 single leg). PHASE134-GATE: PASS. Disclosure matrix re-confirmed (all rows
-COVERED, `docs/FEATURE_PARITY.md` updated); `COLLISION-CHECK: ZERO COLLISION` across all 8 derived jars
-(`Community2AllEightCollisionTest`); `BLANKET-GATE: PASS` (zero regression vs frozen baseline `664e2eea`; base
-2739 tests/170 failures, head `c3bfa24b` 2811/204, every failure attributed; kettle-gradle-plugin did not compile
-at base); `ZERO-ENGINE-FIX: PASS` (69 path-keyed Thread A commits; only `eb929de9` harness wiring touches a build
-file; sweep commits `b2c754a6`/`c20e4708`/`c3bfa24b` listed separately as not attributed). Ranked gap pool in
-`134-GATE-EVIDENCE.md` and a dated `PROJECT.md` note. Open user decision: whether PARTIAL libraries
-(arrow-fx-coroutines, Okio, SQLDelight) should tick `[x]`; COMMUNITY2-05/07/08/10 follow the existing convention.
-See `134-GATE-EVIDENCE.md`, `134-01..04-SUMMARY.md`.
+**Phase 138 (FIXTURE-02a -- Build & Prove New Compiler-Plugin-Derive Fixture Infrastructure) COMPLETE 2026-11-10,
+6/6 plans, FIXTURE-02a ticked (Scala 3.9.0 single leg). PHASE138-GATE: PASS. Real before/after re-run against the
+frozen baseline `66c3adf1`: kettle-compiler-plugin 666 -> 683 cases (517 -> 537 PASS, 149 -> 146 FAIL; 42 migrated
+`@Test` cases removed, 59 added all PASS, the 3 removed FAILs were baseline `[E018]` cases fixed by real `.scala`
+fixtures); kettle-testkit diff empty (397 PASS / 10 FAIL / 1 SKIP). The 146 remaining failures are the
+pre-existing collapsed-embedded-Scala family, deferred to the last project phase. 49 fixture folders; modes proven:
+`new-plugin-derive`, `new-plugin-derive(derived-jar-mode)`, `expect=compile-error`, `expect=runtime-error`, blank
+`scalaOptions=`, emit-time check keys. `expect=crash` is implemented but unproven (no real scalac
+internal-assertion test to migrate). Disclosed gaps: plain-JVM control half of the annotation-class test;
+`no-kettle-warnings`/`expectClassWithoutTasty` unavailable in derived-jar mode. See `138-GATE-EVIDENCE.md`,
+`138-01..06-SUMMARY.md`.
 
-NEXT STEP: gsd-verifier for Phase 134 (and Phases 132/133 if not yet run). v2.12 is NOT closed: Phases 136
-(partial) and 138-146 remain.
+NEXT STEP: gsd-verifier for Phase 138; then `/gsd:plan-phase 139` (FIXTURE-02b bulk migration of the remaining
+Cluster 1 sites, about 100+, using all modes and the emit-check keys; `137-TRIAGE.md` is the site list). v2.12 is
+NOT closed: Phases 136 (partial) and 139-146 remain.
 
-Progress: Thread A (COMMUNITY2) 10/10 requirements ticked (01-10).
+Progress: Thread C fixtures: FIXTURE-01 and FIXTURE-02a ticked; FIXTURE-02b and FIXTURE-03 Pending.
 
 ## Performance Metrics
 

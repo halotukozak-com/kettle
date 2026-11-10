@@ -573,10 +573,12 @@ milestone's scoping.
   `kettle-compiler-plugin`) has NO existing folder mechanism; Cluster 3 (~27 files, typed-model inputs) is
   confirmed out of scope by a real prior revert (`62282ed0`). User decision 2026-11-07: build new
   infrastructure for Cluster 1 rather than leaving it out of scope.
-- [ ] **Phase 138: FIXTURE-02a — Build & Prove New Compiler-Plugin-Derive Fixture Infrastructure** - A new
+- [x] **Phase 138: FIXTURE-02a — Build & Prove New Compiler-Plugin-Derive Fixture Infrastructure** - A new
   `ConsumerFixture`-family folder mechanism for Cluster 1's shape (derive a literal inline Kotlin source
   string through the real compiler-plugin pipeline), proven on a pilot batch before the bulk wave commits
-  to the design.
+  to the design. **Closed 2026-11-10** (6/6 plans, FIXTURE-02a Complete, Scala 3.9.0 single leg):
+  PHASE138-GATE PASS (kettle-compiler-plugin 666 -> 683 cases, 517 -> 537 PASS, 149 -> 146 FAIL; kettle-testkit
+  diff empty). See 138-GATE-EVIDENCE.md.
 - [ ] **Phase 139: FIXTURE-02b — Bulk Migration Wave** - Migrate Cluster 1 (via Phase 138's new mechanism)
   and Clusters 2/4 (via the existing `ConsumerFixture`/`TastyDumpFixture` folders) in batches.
 - [ ] **Phase 140: FIXTURE-02b Closing & Final Re-grep** - Close out any remaining migration batch, then
@@ -936,13 +938,23 @@ migration wave (Phase 139) commits to the design.
   4. A real before/after test re-run for every touched module (at minimum `kettle-compiler-plugin`,
      `kettle-testkit`) produces identical pass/fail/skip counts to the pre-change baseline, aside from the
      intentionally-migrated tests' new location.
-**Plans**: 5 plans
+  **Correction note (2026-11-10, Phase 138 close):** the pilot measured 42 migrated `@Test` methods becoming 48
+  fixture folders (ActualDeclarationKind 6, DataClassUnapply 2, JvmStatic 2, ConstructorDefault 12, ArrowEither 5,
+  ValueClass 21) plus one runtime-error proof folder, not the "~20 sites" research cited. Exclusions beyond the 3
+  in 138-RESEARCH.md: 4 DataClassUnapply compile-success-only methods and 2 ArrowEither runtime-conditional
+  methods. Modes proven by committed fixtures: `new-plugin-derive`, `new-plugin-derive(derived-jar-mode)`,
+  `expect=compile-error`, `expect=runtime-error`, blank `scalaOptions=`, emit-time check keys. `expect=crash` is
+  implemented but unproven (no real scalac internal-assertion test exists to migrate). SC4 is met as a
+  before/after gate on a single Scala leg, not as an all-green build: the 146 remaining plugin failures and 10
+  testkit failures are the frozen pre-existing baseline.
+**Plans**: 6/6 plans complete
 Plans:
-- [ ] 138-01-PLAN.md — Build PluginDeriveFixture.kt/PluginDeriveFixtureFactoryTest.kt/README.md (both derive modes, all 4 Expect outcomes), capture the BEFORE baseline, migrate ActualDeclarationKindAcceptanceTest.kt (6 sites).
-- [ ] 138-02-PLAN.md — Migrate DataClassUnapplyAcceptanceTest.kt (2 genuine compile-error sites; its other 4 compile-success-only methods excluded, no runtime backing to invoke) and JvmStaticObjectMemberAcceptanceTest.kt (2 sites, proves mode=new-plugin-derive(derived-jar-mode)).
-- [ ] 138-03-PLAN.md — Migrate ConstructorDefaultAcceptanceTest.kt (8 sites, shared-helper convention) and ArrowEitherAcceptanceTest.kt (5 sites, arrowCore=true cached-classpath escape hatch).
-- [ ] 138-04-PLAN.md — Migrate ValueClassAcceptanceTest.kt (largest pilot file, ~18-20 sites, split across 2 tasks) — the pilot's scale proof.
-- [ ] 138-05-PLAN.md — Closing: real AFTER baseline + before/after diff gate (ROADMAP SC4), tick FIXTURE-02a, update ROADMAP/STATE.
+- [x] 138-01-PLAN.md — Build PluginDeriveFixture.kt/PluginDeriveFixtureFactoryTest.kt/README.md (both derive modes, all 4 Expect outcomes), capture the BEFORE baseline, migrate ActualDeclarationKindAcceptanceTest.kt (6 sites). **Result:** `66c3adf1` baseline, `3d321804` infra + 6 folders.
+- [x] 138-02-PLAN.md — Migrate DataClassUnapplyAcceptanceTest.kt (2 genuine compile-error sites; its other 4 compile-success-only methods excluded) and JvmStaticObjectMemberAcceptanceTest.kt (2 sites, proves derived-jar-mode). **Result:** `db37d83b`, `4d561b99`; 10 folders cumulative.
+- [x] 138-03-PLAN.md — Migrate ConstructorDefaultAcceptanceTest.kt (12 folders from 8 methods) and ArrowEitherAcceptanceTest.kt (5 folders, arrowCore=true). **Result:** `132b2a86`, `e2863208`; 27 folders cumulative.
+- [x] 138-04-PLAN.md — Migrate ValueClassAcceptanceTest.kt (21 folders from 20 methods) — the pilot's scale proof. **Result:** `e86bcddb`, `fba35847`; 48 folders cumulative.
+- [x] 138-05-PLAN.md — Closing: real AFTER baseline + before/after diff gate (SC4), runtime-error fixture, tick FIXTURE-02a. **Result:** `c4cd5080` runtime-error fixture; PHASE138-GATE PASS, zero unexplained diff lines.
+- [x] 138-06-PLAN.md — Gap closure: opt-in emit-time checks (emitChecks, runtimeBackingSkipScope, noWarningsMentioning, expectClassWithoutTasty, expected.warnings) backfilled on 38 fixtures. **Result:** `b5456afe`, `0e2f8d41`, `3136de1f`; 10 runner tests.
 
 ### Phase 139: FIXTURE-02b — Bulk Migration Wave
 
@@ -1145,7 +1157,7 @@ Plans:
 | 135. KTypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-08 |
 | 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 2/2 | Partial | 2026-11-07 |
 | 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 3/3 | Complete | 2026-11-07 |
-| 138. FIXTURE-02a -- Build & Prove New Compiler-Plugin-Derive Fixture Infra | 0/? | Not started | - |
+| 138. FIXTURE-02a -- Build & Prove New Compiler-Plugin-Derive Fixture Infra | 6/6 | Complete | 2026-11-10 |
 | 139. FIXTURE-02b -- Bulk Migration Wave | 0/? | Not started | - |
 | 140. FIXTURE-02b Closing & Final Re-grep | 0/? | Not started | - |
 | 141. COMMENT-02 -- Comment-Citation Re-sweep | 3/3 | Complete | 2026-11-07 |
