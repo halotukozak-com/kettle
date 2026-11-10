@@ -362,7 +362,7 @@ data class KPropertyDecl(
 /**
  * One `IrEnumEntry` of a Kotlin `enum class`.
  *
- * [constructorArguments] is deliberately NOT modelled: only signatures are emitted, and the entry's
+ * `constructorArguments` is deliberately NOT modelled: only signatures are emitted, and the entry's
  * arguments are visible through the enum class's own properties. [hasBodyOverride] mirrors
  * `IrEnumEntry.correspondingClass != null` — an entry with an anonymous-class body. Such an entry is still
  * emitted as a plain companion `val`, losing its extra members, so the mapper MUST report a diagnostic

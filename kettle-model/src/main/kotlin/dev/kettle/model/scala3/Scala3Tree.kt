@@ -476,7 +476,7 @@ data class Scala3DefDef(
      * non-nullable `kotlin.Result<T>` reference -- the parameter-position sibling of [directBridgeReturn].
      * `DIRECT_BOX_BRIDGE` unboxes each marked argument (`unbox-impl`) before forwarding it to the real,
      * bare-`Object`-shaped host method.
-     * [RuntimeBackingSpec.DirectBoxBridge.paramBridgedIndices] re-expresses these against the FULL
+     * `RuntimeBackingSpec.DirectBoxBridge.paramBridgedIndices` re-expresses these against the FULL
      * context+receiver+params+trailing descriptor list, never against [params] alone -- see [directBridgeReceiver].
      */
     val directBridgeParamIndices: Set<Int> = [],
@@ -547,7 +547,7 @@ data class Scala3ValDef(
     val type: Scala3TypeRef,
     /**
      * JVM internal name of the real Kotlin class this property's getter forwards to at runtime, or `null`
-     * when unknown/not applicable (e.g. a case-class constructor accessor, which [RuntimeBackingSpec]'s own
+     * when unknown/not applicable (e.g. a case-class constructor accessor, which `RuntimeBackingSpec`'s own
      * `accessors`/`Accessor` mechanism already backs by reading the real field directly — this field is only
      * consulted for a `Scala3ObjectDef.values` entry, i.e. a module/companion-level property).
      */
@@ -558,7 +558,7 @@ data class Scala3ValDef(
      * shape ([Scala3ClassDef.values]' own PARAM/CASEaccessor encoding, not this VALDEF one) not affected by
      * this field. Real scalac pickles a class-body `var x: T` as a `MUTABLE`-flagged VALDEF (this flag)
      * PLUS a SEPARATE sibling `DEFDEF x_= (x$1: T): Unit`, flagged both `MUTABLE` and
-     * `FIELDaccessor` — [Scala3TreePickler.classDef] emits that second DEFDEF only when this is true.
+     * `FIELDaccessor` — `Scala3TreePickler.classDef` emits that second DEFDEF only when this is true.
      */
     val isMutable: Boolean = false,
     /**
