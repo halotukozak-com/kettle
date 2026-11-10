@@ -602,6 +602,9 @@ milestone's scoping.
   Scala leg on the newest LTS patch (3.9.0 now); no nightly matrix.
 - [ ] **Phase 146: TESTFMT-01 — Braces Syntax for Scala Embedded in Test Strings (NEW, LAST by user decision,
   added 2026-11-09)** - Fix IntelliJ-collapsed Scala fixtures and move embedded Scala to `{}` syntax.
+- [ ] **Phase 147: CI-PAR-01 — Split the Single CI Job into Parallel Jobs (NEW, added 2026-11-10)** - `lint`,
+  `build`, a `test-kt` matrix (testKt19..24, one job each), `test-default` and `showcase` run in parallel; a
+  `collect-reports` job keeps the `test-reports-scala-<ver>` artifact the Phase 139/140 gate scripts read.
 
 **Grouping rationale:** Thread A (Phases 131-134) mirrors v2.6's own Foundation → sweep-waves → Closing
 shape verbatim — Phase 131 locks the candidate list and reuses the harness before any wave starts, the 8
@@ -1168,6 +1171,31 @@ Central yet), so the phase is a watch-and-bump, not a matrix change.
   4. Per-module test counts are otherwise unchanged.
 **Plans**: TBD
 
+### Phase 147: CI-PAR-01 — Split the Single CI Job into Parallel Jobs
+
+**Goal**: One CI run finishes in roughly the time of its slowest job instead of the sum of all of them, with the
+same test coverage and the same `test-reports-scala-<ver>` artifact.
+**Added 2026-11-10**; design approved by the user (jobs `lint`, `build`, `test-default`, `test-kt` matrix,
+`showcase`). First wave (lint + build + test-kt matrix + collect-reports) first, second wave (test-default and
+showcase split) after.
+**Depends on**: The current green-CI gate. Recommended to run BEFORE Phase 140's CI-evidence plans (140-09/10) and
+before Phase 145 plan 01, which also edits `.github/workflows/ci.yml` (see 147-RESEARCH.md, Ordering).
+**Requirements**: CI-PAR-01
+**Success Criteria** (what must be TRUE):
+  1. A push produces separate `lint`, `build`, `test-kt` (six legs), `test-default` and `showcase` jobs that run
+     concurrently; none of the previous checks is dropped (every old step maps to a job, listed in 147-RESEARCH.md).
+  2. A merged artifact named `test-reports-scala-<ver>` still exists with the `<module>/build/reports/tests/<task>/`
+     layout, and `html_cases.py` renders the same `test` case list from it as from the pre-change artifact.
+  3. `GRADLE_OPTS`, the concurrency group, `--continue`, the Scala matrix generated from `gradle.properties` and
+     the single-LTS-leg design of Phase 145 are unchanged.
+  4. Per-job timings of the new layout are recorded from a real GitHub run, with a decision on the optional
+     test-fork lever (`maxParallelForks`).
+**Plans**: 3 plans
+Plans:
+- [ ] 147-01-PLAN.md -- wave 1: lint + build + test-kt matrix + collect-reports (old job shrinks to test-default)
+- [ ] 147-02-PLAN.md -- wave 2: split showcase out of test-default
+- [ ] 147-03-PLAN.md -- measure from CI, decide the optional fork lever, document the layout
+
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
@@ -1188,3 +1216,4 @@ Central yet), so the phase is a watch-and-bump, not a matrix change.
 | 144. TESTUTIL-03 -- Uniform Null Unwrapping & Preconditions in Tests | 0/? | Not started | - |
 | 145. SCALA-NIGHTLY-01 -- Track the Newest Scala 3 LTS (single leg) | 0/? | Not started | - |
 | 146. TESTFMT-01 -- Braces Syntax for Scala Embedded in Test Strings | 0/? | Not started | - |
+| 147. CI-PAR-01 -- Split the Single CI Job into Parallel Jobs | 0/3 | Planned | - |
