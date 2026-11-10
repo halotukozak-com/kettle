@@ -4,7 +4,6 @@ unsupportedCount: 132
 | UnsupportedConstruct                            | count |
 |-------------------------------------------------|-------|
 | applied generic type                            | 0     |
-| higher-kinded type                              | 0     |
 | nested class                                    | 0     |
 | nested-class type reference                     | 0     |
 | unrepresentable context/Raise construct         | 0     |
