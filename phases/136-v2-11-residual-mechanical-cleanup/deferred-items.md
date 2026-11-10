@@ -131,3 +131,7 @@ Re-measured at phase close, `git status --short` and `stat -f %Sm`, for all 8 de
 All 7 DEDUP-09/DEDUP-10 files are now clean with mtimes well past the 10-minute threshold: they are
 candidates for a future follow-up plan, but Phase 136 itself closes with DEDUP-09/DEDUP-10 PARTIAL per
 REQUIREMENTS.md, since neither was in scope for a re-attempt in this phase's own plans.
+
+## Closed by 136-04/136-05
+
+The 7 DEDUP-09/DEDUP-10 files are closed in code (136-04 commits 09a7e65d, 2b703f5a, 5c8f0de8; 136-05 commits cd9715b2, 4d5f8c8a). Requirement ticks wait for the CI per-testcase comparison. The ConsumerMainTest.kt TESTUTIL-01 item stays deferred.
