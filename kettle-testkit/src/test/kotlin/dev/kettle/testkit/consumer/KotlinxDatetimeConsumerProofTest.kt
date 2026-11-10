@@ -173,11 +173,10 @@ private fun factsOf(entry: Pair<String, ByteArray>): DatetimeClassFacts {
  *   an earlier `Utils` fixture (`UtilsA.kt`/`UtilsB.kt`, itself disjoint-name-shaped, not colliding-by-name)
  *   in `CoreSurfaceProofTest`, real derived jar + real scalac + real JVM, 9/9 passing.
  *
- * Every method also records two standing PRESENT/ABSENT marker lines for pre-existing, out-of-scope defects
+ * Every method also records a standing PRESENT/ABSENT marker line for a pre-existing, out-of-scope defect
  * that must never be mistaken for, or conflated with, this file's own bug (mirrors
  * `RequestBodyConsumerProofTest`'s `preExistingDefectMarkers` convention): `scala.MatchError: 162`
- * (`APPLIEDtpt`, the A1 generics family, routed forward) and `ENCLOSING_CLASS_TYPE_PARAM_BOUND` (routed
- * forward).
+ * (`APPLIEDtpt`, the A1 generics family, routed forward).
  *
  * The real dotc diagnostic this file reproduces against the real, unmodified jar for the first time in this
  * project (an earlier fixture test only reproduced it synthetically):
@@ -233,26 +232,17 @@ class KotlinxDatetimeConsumerProofTest {
     }
 
     /**
-     * The two standing PRESENT/ABSENT markers every method records, for pre-existing, out-of-scope defects
+     * The standing PRESENT/ABSENT marker every method records, for a pre-existing, out-of-scope defect
      * (`RequestBodyConsumerProofTest.preExistingDefectMarkers` precedent). Safe to call with no compiler
      * output at all (methods 1/2 never invoke scalac) — both report ABSENT in that case.
      */
     private fun standingPreExistingMarkers(vararg outputs: String): String {
         val joined = outputs.joinToString("\n")
         val applied162 = "scala.MatchError: 162" in joined || "APPLIEDtpt" in joined
-        val enclosingBound = "ENCLOSING_CLASS_TYPE_PARAM_BOUND" in joined ||
-            (
-                joined.contains("enclosing class", ignoreCase = true) &&
-                    joined.contains("type parameter", ignoreCase = true)
-                )
         return buildString {
             appendLine(
                 "MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family) -> " +
                     "${if (applied162) "PRESENT" else "ABSENT"} -- pre-existing, out of scope here, routed forward",
-            )
-            appendLine(
-                "MARKER: ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>) -> " +
-                    "${if (enclosingBound) "PRESENT" else "ABSENT"} -- pre-existing, out of scope here, routed forward",
             )
         }
     }

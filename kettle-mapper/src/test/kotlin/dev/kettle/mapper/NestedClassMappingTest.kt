@@ -256,20 +256,15 @@ class NestedClassMappingTest {
 
     @Test
     fun `a sealed class with an unmappable nested subclass is still emitted OPEN with a diagnostic`() {
-        // A type parameter with an applied (higher-kinded) upper bound is genuinely unrepresentable --
-        // KTypeRef.typeParameter("A", ...) with typeArguments is refused by Scala3TypeMapping.
-        val higherKindedBound = KTypeRef(
-            packageName = null,
-            simpleName = NES("F"),
-            typeArguments = [KTypeRef.ANY],
-            isTypeParameterRef = true,
-        )
+        // A type parameter whose upper bound is a bare kotlin.Array (no type argument) is genuinely
+        // unrepresentable.
+        val unmappableBound = KTypeRef(NES("kotlin"), NES("Array"))
         val badLeft = KClassDecl(
             packageName = PKG,
             simpleName = NES("Left"),
             shape = KPlainClass(isData = true),
             primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.ANY)],
-            typeParameters = [KTypeParam(NES("A"), upperBounds = [higherKindedBound])],
+            typeParameters = [KTypeParam(NES("A"), upperBounds = [unmappableBound])],
         )
         val either = KClassDecl(
             packageName = PKG,

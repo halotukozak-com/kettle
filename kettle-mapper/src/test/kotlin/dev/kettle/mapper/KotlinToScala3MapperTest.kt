@@ -470,23 +470,6 @@ class KotlinToScala3MapperTest {
         assertEquals(listOf(NES("T")), method.typeParams.map { it.name })
     }
 
-    @Test
-    fun `function with an out-of-scope parameter kind is skipped with a diagnostic`() {
-        val fn = KFunctionDecl(NES("ext"), KTypeRef.INT, skippedParameterKinds = ["ExtensionReceiver"])
-        val decl = KClassDecl(
-            packageName = PKG,
-            simpleName = NES("Widget"),
-            shape = KPlainClass(),
-            superClass = KTypeRef.ANY,
-            functions = [fn],
-        )
-        val result = fileWith(PKG, decl).mapped()
-        assertTrue(
-            result.diagnostics.any { "ext" in it && "ExtensionReceiver" in it },
-            "diagnostics: ${result.diagnostics}",
-        )
-    }
-
     // An ordinary applied return type (List<Int>) is representable, mapped with its argument intact --
     // see AppliedGenericMappingTest for the dedicated unit-level proof.
     @Test

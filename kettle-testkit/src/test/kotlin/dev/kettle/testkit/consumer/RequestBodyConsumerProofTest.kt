@@ -86,11 +86,10 @@ import java.util.concurrent.TimeUnit
  * `scala.MatchError: 162` above. Method 5 below now demonstrates the same GREEN bar against the real,
  * unmodified okhttp3.RequestBody too.
  *
- * Two pre-existing, OUT-OF-SCOPE okhttp defects must NOT be mistaken for this file's bugs and must NOT be
- * fixed here: (a) `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake.tasty`, in
- * `OkHttpClient.Builder`'s reachable closure, a DIFFERENT closure from `RequestBody`'s;
- * (b) the `fun <R : EnclosingClassTypeParam>` refusal (`ENCLOSING_CLASS_TYPE_PARAM_BOUND`). Each test
- * records their PRESENT/ABSENT status explicitly, marked PRE-EXISTING either way.
+ * A pre-existing, OUT-OF-SCOPE okhttp defect must NOT be mistaken for this file's bugs and must NOT be
+ * fixed here: `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake.tasty`, in
+ * `OkHttpClient.Builder`'s reachable closure, a DIFFERENT closure from `RequestBody`'s. Each test
+ * records its PRESENT/ABSENT status explicitly, marked PRE-EXISTING either way.
  */
 class RequestBodyConsumerProofTest {
     /**
@@ -152,11 +151,6 @@ class RequestBodyConsumerProofTest {
             .map { it.groupValues[1] }
             .toSet() -
             setOf("Handshake")
-        val enclosingBound = "ENCLOSING_CLASS_TYPE_PARAM_BOUND" in joined ||
-            (
-                joined.contains("enclosing class", ignoreCase = true) &&
-                    joined.contains("type parameter", ignoreCase = true)
-            )
         return buildString {
             appendLine(
                 "MARKER: okhttp3/Handshake scala.MatchError: 162 (APPLIEDtpt) -> " +
@@ -167,10 +161,6 @@ class RequestBodyConsumerProofTest {
                     "${if (other162Classes.isEmpty()) "ABSENT" else "PRESENT: $other162Classes"} -- SAME " +
                     "pre-existing generics-tag-selection family, a DIFFERENT emission site than Handshake; " +
                     "PRE-EXISTING, OUT OF SCOPE for this suite. NOT a new gap here.",
-            )
-            appendLine(
-                "MARKER: ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>) -> " +
-                    "${if (enclosingBound) "PRESENT" else "ABSENT"} -- PRE-EXISTING, OUT OF SCOPE for this suite",
             )
         }
     }

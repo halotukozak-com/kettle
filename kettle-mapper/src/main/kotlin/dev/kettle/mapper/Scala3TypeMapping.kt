@@ -223,9 +223,8 @@ object Scala3TypeMapping {
      * [UnrepresentableInfo.reason] is used verbatim as part of a `MappedModule.diagnostics` line.
      *
      * An ordinary applied type (`Box<String>`) is representable — `Scala3TreePickler.appliedType()` emits
-     * `APPLIEDtpt`, matching the measured signature-position shape. Only a HIGHER-KINDED reference (an
-     * applied type-parameter reference such as `F<A>`) has no measured TASTY form and stays refused,
-     * matching `Scala3TreePickler.requireSupportedReference`'s exact boundary.
+     * `APPLIEDtpt`, matching the measured signature-position shape. Higher-kinded references cannot occur:
+     * `KTypeRef` rejects a type-parameter reference that carries type arguments.
      *
      * An ORDINARY dotted nested-class reference (`Either.Left`) is representable too — see
      * [ownerQualified]. Only a dot chain with a non-identifier segment stays refused.
@@ -238,17 +237,6 @@ object Scala3TypeMapping {
                     UnsupportedConstruct.VALUE_CLASS,
                     "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
                         "box/unbox ABI is not yet representable",
-                )
-
-            // Higher-kinded: an APPLIED TYPE-PARAMETER reference such as `F<A>`. Scala3TreePickler's
-            // requireSupportedReference throws on exactly this shape and no measured TASTY form exists.
-            // Ordinary applied types (`Box<String>`) ARE representable -- the signature-position APPLIEDtpt
-            // shape is measured and the pickler emits it.
-            ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() ->
-                UnrepresentableInfo(
-                    UnsupportedConstruct.HIGHER_KINDED_TYPE,
-                    "higher-kinded type ${ref.dottedName} is not representable; an applied type-parameter " +
-                        "reference has no measured TASTY form",
                 )
 
             ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 ->

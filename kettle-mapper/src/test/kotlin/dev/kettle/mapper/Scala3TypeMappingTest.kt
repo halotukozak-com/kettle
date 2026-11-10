@@ -158,21 +158,6 @@ class Scala3TypeMappingTest {
         assertEquals(listOf(Scala3TypeRef.STRING), result.typeArguments)
     }
 
-    // Higher-kinded types (an applied TYPE-PARAMETER reference such as `F<A>`) remain refused --
-    // Scala3TreePickler.requireSupportedReference has no representable TASTY form for them.
-    @Test
-    fun `a higher-kinded reference is still unrepresentable`() {
-        val ref = KTypeRef(
-            packageName = null,
-            simpleName = NES("F"),
-            typeArguments = [KTypeRef.INT],
-            isTypeParameterRef = true,
-        )
-        val reason = Scala3TypeMapping.unrepresentableReason(ref)
-        assertTrue(reason != null && "higher-kinded type" in reason)
-        assertThrows<IllegalArgumentException> { ref.toScala3() }
-    }
-
     // A nested-class dotted simple name (`Either.Left`) is representable -- it maps to an owner-qualified
     // Scala3TypeRef via ownerQualified, reusing the same THIS/TYPEREF/TERMREFpkg chain Mirror.Product
     // already uses. Only a dot chain containing a non-identifier segment stays refused (the next test).
@@ -234,12 +219,7 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `toScala3 throws for an unrepresentable reference`() {
-        val ref = KTypeRef(
-            packageName = null,
-            simpleName = NES("F"),
-            typeArguments = [KTypeRef.INT],
-            isTypeParameterRef = true,
-        )
+        val ref = KTypeRef(NES("kotlin"), NES("Array"))
         assertThrows<IllegalArgumentException> { ref.toScala3() }
         assertFalse(Scala3TypeMapping.unrepresentableReason(ref) == null)
     }

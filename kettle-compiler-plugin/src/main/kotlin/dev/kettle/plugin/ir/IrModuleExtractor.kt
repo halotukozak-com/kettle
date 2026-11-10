@@ -392,14 +392,10 @@ class IrModuleExtractor {
         // ExtensionReceiverIrProbeTest).
         val regular = function.regularParameters()
         val receiver = function.extensionReceiver()
-        // Kotlin context parameters (`context(name: Type)`) are represented here, elevated from
-        // skippedParameterKinds exactly the way the ExtensionReceiver was elevated above. The raw IR name
-        // is used DIRECTLY -- ContextParameterIrProbeTest verified it is already a legal identifier (e.g.
+        // Kotlin context parameters (`context(name: Type)`) are represented here, like the ExtensionReceiver
+        // above. The raw IR name is used DIRECTLY -- ContextParameterIrProbeTest verified it is already a legal identifier (e.g.
         // "logger"), so no receiverName()-style synthesis is needed.
         val contextParams = function.contextParameters()
-        // No parameter kind is skipped any more. DispatchReceiver is deliberately ignored (see the KDoc
-        // above); the field is retained as the general escape hatch for a future unrepresentable kind.
-        val skipped = emptyList<String>()
         val rawReturnType = function.returnType.toKotlin()
         val returnType = if (
             rawReturnType.dottedName in PRIMITIVE_BACKED_BUILTINS &&
@@ -429,7 +425,6 @@ class IrModuleExtractor {
             hasParameterClause = true,
             isAbstract = function.modality == Modality.ABSTRACT,
             visibility = function.visibility.toKVisibility(),
-            skippedParameterKinds = skipped,
             location = function.locationIn(file),
             isOperator = function.isOperator,
             isSuspend = function.isSuspend,
