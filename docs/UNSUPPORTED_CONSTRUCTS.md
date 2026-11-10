@@ -26,13 +26,12 @@ Two things to know when reading the bracketed tail:
   name. Read the "Status today" column here instead.
 
 Some refusals are narrower than their category name suggests (the unsupported shape is one corner of a
-mostly supported feature) and a few categories are never raised any more. The tables say which.
+mostly supported feature). The tables say which.
 
 ## Reading the tables
 
-- **Status today**: *Refused* (the category fires for the whole construct), *Partly refused* (most of the
-  feature ships, the listed corner does not), or *Not raised* (the category still exists but nothing
-  produces it).
+- **Status today**: *Refused* (the category fires for the whole construct) or *Partly refused* (most of the
+  feature ships, the listed corner does not).
 - **Could we?** *Yes* means the pieces exist or the fix is contained; *Maybe* means it needs a measured
   TASTY or bytecode shape that nobody has produced yet; *No* means a language or platform rule stands in the
   way. One honest sentence only; the argument is in the notes below each table.
@@ -41,23 +40,23 @@ mostly supported feature) and a few categories are never raised any more. The ta
 
 ## Summary
 
-The enum has 21 categories.
+The enum has 18 categories.
 
 | Status today   | Count | Categories                                                                                                                                                                                  |
 |----------------|-------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Refused        | 6     | `REIFIED_TYPE_PARAMETER`, `SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING`, `SUSPEND_VALUE_CLASS_COMPOUNDING`, `VALUE_CLASS_MEMBER_BRIDGE`, `UNNAMED_PACKAGE`, `NON_IDENTIFIER_NAME`                |
 | Partly refused | 12    | `APPLIED_GENERIC_TYPE`, `NESTED_CLASS`, `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `TYPE_ALIAS`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER`, `OTHER` |
-| Not raised     | 3     | `HIGHER_KINDED_TYPE`, `CONTEXT_RECEIVER_OR_RAISE`, `ENCLOSING_CLASS_TYPE_PARAM_BOUND`                                                                                                      |
+
+Categories Kettle never reports are not kept in the registry: a construct that cannot occur in Kotlin
+source, or that now ships, has no entry here.
 
 ## 1. Signature and type-system limits
 
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                         | Status today                                       | Why                                                                                          | Could we? | Condition                                                                  |
 |------------------------------------------------------------------|------------------------------------------------|----------------------------------------------------|----------------------------------------------------------------------------------------------|-----------|----------------------------------------------------------------------------|
 | Applied generic type (`APPLIED_GENERIC_TYPE`)                    | `fun size(a: Array<*>): Int`                   | Partly refused: only a `kotlin.Array` without one type argument; `Box<String>` ships | A star-projected array arrives with no element type, and `scala.Array` needs one             | Maybe     | A sound Scala spelling for `Array<*>` plus its measured TASTY shape        |
-| Higher-kinded type (`HIGHER_KINDED_TYPE`)                        | not expressible in Kotlin source               | Not raised from real Kotlin (guard only)           | Kotlin forbids type arguments on a type parameter, so there is no `F<A>` to translate        | No        | Kotlin would have to gain higher-kinded types                              |
 | Reified type parameter (`REIFIED_TYPE_PARAMETER`)                | `inline fun <reified T> isA(x: Any?) = x is T` | Refused                                            | Reification is kotlinc inlining the source at each call site; the compiled fallback has no type info | No        | Not for the general case; a hand-written Scala replacement per function (inferred) |
 | Type alias (`TYPE_ALIAS`)                                        | `typealias Handler<T> = (T) -> Unit`           | Partly refused: generic aliases (except to a platform class) and aliases to an unrepresentable type; plain aliases ship | The mapper gate predates the generic-alias writer and was never widened                      | Yes       | Lift the gate for Kotlin-compiled targets and prove it with a consumer compile (inferred) |
-| Context/Raise construct (`CONTEXT_RECEIVER_OR_RAISE`)            | none; `context(log: Logger) fun f()` ships     | Not raised                                         | Context parameters became a `using` clause; no front end skips a parameter kind any more     | Yes       | Already supported                                                          |
 
 ### Applied generic type
 
@@ -68,16 +67,6 @@ count is not exactly one. Both front ends substitute a star projection only for 
 sweep of `kotest-assertions-core` reports one entry as "`kotlin.Array` with no type argument"). No mapper test
 asserts this specific refusal; `UnsupportedFeatureTest` in `kettle-model` only builds the diagnostic by hand.
 Diagnostic: `[applied generic type; tracked as v1 representability limit]`.
-
-### Higher-kinded type
-
-The guard fires for a reference to a type parameter that carries type arguments (`F<A>` with `F` a type
-parameter). Kotlin does not allow that, so compiled Kotlin cannot produce it (inferred from the language
-rules); only a hand-built declaration reaches the guard, which is how
-`UnsupportedFeatureRegistryTest` ("a higher-kinded parameter type is refused as HIGHER_KINDED_TYPE")
-exercises it. Scala 3 has higher-kinded types, so the target side is not the obstacle; there is simply no
-Kotlin construct to translate. Arrow's old `Kind<F, A>` emulation is an ordinary generic interface and is
-unaffected. Diagnostic: `[higher-kinded type; tracked as v1 representability limit]`.
 
 ### Reified type parameter
 
@@ -94,22 +83,13 @@ publishes a `KClass`-taking overload (Kotest does), that form stays usable. Pinn
 A monomorphic top-level alias ships as a Scala 3 `type`. Refused: (1) a generic alias, unless its target
 expands to a Java or metadata-less platform class declared in the same jar (the multiplatform
 `actual typealias` case, which ships); (2) an alias whose target is itself unrepresentable, in which case the
-target's own reason is reported. The diagnostic text says the type-lambda TASTY shape is "unmeasured", which
-is out of date: the emitter does write `LAMBDAtpt` generic aliases and a real Scala 3 compile accepts them
-(`GenericTypeAliasShapeAcceptanceTest`). What remains is only the mapper gate, so lifting it looks
+target's own reason is reported. The diagnostic text says the type-lambda TASTY shape is "unmeasured" (two mapper tests pin the
+"type lambda" wording), which is out of date: the emitter does write `LAMBDAtpt` generic aliases and a real
+Scala 3 compile accepts them (`GenericTypeAliasShapeAcceptanceTest`). What remains is only the mapper gate, so lifting it looks
 contained (inferred). Real hits: three aliases in Ktor, `RaiseHandler` in `arrow-fx-coroutines`. A refused
 alias disappears from the Scala surface, but declarations that use it still map through its expansion.
 Pinned by `TypeAliasMappingTest` and `PlatformTypeAliasMappingTest` in `kettle-mapper`.
 Diagnostic: `[type alias; tracked as v1 representability limit]`.
-
-### Context/Raise construct
-
-Not raised. Kotlin context parameters (`context(name: Type)`) become a leading Scala `using` clause, and
-Arrow's `Raise` DSL is callable from Scala. The category survives only because the mapper still refuses a
-function whose `skippedParameterKinds` is non-empty, and neither the IR extractor nor the metadata extractor
-fills that list; only a hand-built declaration reaches it (`UnsupportedFeatureRegistryTest`). A context
-parameter whose name is not a plain identifier is refused under `NON_IDENTIFIER_NAME`, not here.
-Diagnostic: `[unrepresentable context/Raise construct; tracked as FUTURE-02]`.
 
 ## 2. Type-parameter bounds
 
@@ -117,15 +97,13 @@ Diagnostic: `[unrepresentable context/Raise construct; tracked as FUTURE-02]`.
 |------------------------------------------------------------------------|---------------------------------------------------------------------|------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|-----------|---------------------------------------------------------------------------|
 | Class-level applied bound (`CLASS_LEVEL_APPLIED_FBOUND`)               | `class Ranked<T> where T : Comparable<T>, T : java.io.Serializable`; `class Paired<A, B : Comparable<A>>` | Partly refused: several bounds, or a bound naming another type parameter; `class Sorter<T : Comparable<T>>` ships | No TASTY form has been measured for those two shapes; the self-referencing writer does not cover them | Maybe     | Measure real scalac output for each shape and extend the writer           |
 | Method-level f-bounded parameter (`FBOUNDED_METHOD_TYPE_PARAMETER`)   | `fun <T> pick(a: T): T where T : Comparable<T>, T : java.io.Serializable` | Partly refused: only several bounds with one naming itself; a single self-referencing bound ships | kotlinc erases to the first bound, Scala's `erasedGlb` picks by lexicographic order, so the forwarder cannot match | Maybe     | A bridge that reconciles both erasure choices; changing dotc's erasure is not an option (inferred) |
-| Method bound on an enclosing type parameter (`ENCLOSING_CLASS_TYPE_PARAM_BOUND`) | `class LensInjector<IN, OUT> { fun <R : OUT> invoke(v: R, t: IN): IN }` | Not raised; ships                                  | An old pickler gap, since fixed                                                                       | Yes       | Already supported                                                         |
 
 ### Class-level applied bound
 
 The refusal fires when a class-level type parameter has an applied bound and either there are several bounds
 or the bound names a different type parameter than its own (`remainingBounds.size > 1` or
 `referencesOtherTypeParam`). A single bound that references only its own parameter (`Sorter`,
-`Builder<T : Builder<T>>`) or no parameter ships and executes end to end. The enum KDoc describes the older
-state in which every applied bound was refused. Why the rest stays refused: the self-referencing writer
+`Builder<T : Builder<T>>`) or no parameter ships and executes end to end. Why the rest stays refused: the self-referencing writer
 addresses the class's own type parameter by symbol and prefix; several bounds hit the same erasure ambiguity
 as the method-level case, and a sibling reference has no measured TASTY shape, by deliberate omission
 rather than a known impossibility. Real hits in `http4k-core`: `RoutingHandler.Self` and
@@ -146,15 +124,6 @@ and a sibling bound (`<V, U : V>`) ship. Separate from this refusal: reaching ko
 inherited static members, tracked at scala/scala3#27176; Kettle does not work around it. Pinned by
 `FBoundedMethodTypeParamNarrowingTest`. Diagnostic:
 `[f-bounded method type parameter; tracked as BOUNDS-02 residual (v2)]`.
-
-### Method bound on an enclosing type parameter
-
-Not raised. The refusal existed because the pickler wrote the bound with no owner to qualify the enclosing
-class's type parameter against, which threw and would have aborted the whole jar. The pickler now threads the
-enclosing class through, so `LensInjector`-shaped members emit and a Scala 3 compile accepts them.
-`EnclosingClassTypeParamBoundRefusalTest` now pins *support*, not refusal; the mapper code keeps a comment
-that the enum constant is retained but unused. Diagnostic text if it ever fired again:
-`[method type-parameter bound referencing an enclosing class type parameter; tracked as v1.5 candidate]`.
 
 ## 3. Class-shape limits
 
@@ -194,8 +163,7 @@ are promoted onto the inner class). The outer instance becomes a leading constru
 deliberately not Scala's path-dependent `outer.Inner` model, which would need a `SELECTtpt` node the pickler
 has never written. Refused: (1) an inner `data class`, because the folded-in outer would show up in
 `copy`, `componentN` and the `Mirror`; (2) an inner class declared inside a companion or an `object`;
-(3) a multi-level chain (`A.B.C`), reported on the middle class. The enum KDoc still says outer type
-parameters are refused; that is no longer true. Case (2) and (3) are reported as "not supported" with no
+(3) a multi-level chain (`A.B.C`), reported on the middle class. Case (2) and (3) are reported as "not supported" with no
 recorded measurement, so they are untested rather than proven impossible (inferred). Pinned by
 `InnerClassMappingTest`. Diagnostic: `[inner class; tracked as INNER-01]`.
 
@@ -298,8 +266,7 @@ add a factory). Secondary constructors without defaults are ignored silently.
 
 Not refusals but also not supported, and not reported: a class-member extension function with defaults gets
 no reduced-arity overload; a signature with more candidate overloads than the mapper's budget falls back to
-the trailing-plus-single-drop set. The enum KDoc says abstract-member and extension-function defaults
-degrade silently; the mapper now gives interface and abstract members, and top-level extension functions,
+the trailing-plus-single-drop set. The mapper gives interface and abstract members, and top-level extension functions,
 their overloads (`DefaultArgumentMappingTest`). Real hits: koin-core, MockK `internalVerify`, Ktor, Kotest.
 Pinned by `DefaultArgumentMappingTest` and `ConstructorDefaultMappingTest` in `kettle-mapper`.
 Diagnostic: `[default argument; tracked as FIDELITY-01]`.
