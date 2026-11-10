@@ -1318,6 +1318,9 @@ runner stays.
   3. Every matcher declared `infix` is used infix; a closing grep for dotted `.shouldBe(`, `.shouldContain(` with one
      argument returns zero matches outside fixture source strings that compile Kotest's own API as input.
   4. Per-module pass/fail/skip counts are unchanged (same per-testcase before/after method as Phase 143).
+  5. Added 2026-11-10 (user): domain matchers (`Matcher<T>` + `infix shouldHaveX`) for recurring Kettle shapes (class
+     facts, member refs, KModule/Scala3 tree structure, diagnostics) replace repeated hand-written assertion blocks;
+     each new matcher has its own test, including the failure message. Phase 143's `ClassFactsMatchers` is the model.
 **Plans**: TBD
 
 ## Progress
