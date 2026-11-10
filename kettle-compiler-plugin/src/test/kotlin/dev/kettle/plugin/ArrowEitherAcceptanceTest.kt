@@ -16,8 +16,10 @@ import java.nio.file.Paths
  * Exercises `arrow.core.Either` end to end. Unlike `Option`, `Either.Left`/`Either.Right` are declared
  * nested inside `Either`'s own class body, so this covers nested-subtype emission at full depth: `Left`/
  * `Right` map as members of `Either`'s companion object and are constructed as `Either.Left(...)`/
- * `Either.Right(...)`, matching the synthetic `Outcome.Failure`/`Outcome.Success` fixture elsewhere. Both
- * the `Left` and `Right` branches are pattern-matched and executed, not just the `Right` happy path.
+ * `Either.Right(...)`, matching the synthetic `Outcome.Failure`/`Outcome.Success` fixture elsewhere. The
+ * construct/read, exhaustive-match and variance cases live in the `arrow-either-*` folders under
+ * `pluginDeriveFixtures/`; the tests here branch on live registry diagnostics at run time, which a static
+ * fixture `expect=` cannot express.
  */
 class ArrowEitherAcceptanceTest {
     companion {
@@ -81,100 +83,6 @@ class ArrowEitherAcceptanceTest {
     }
 
     @Test
-    fun `a scala 3 consumer constructs and reads an Either Right`(
-        @TempDir tmp: Path,
-    ) {
-        (val consumerOut, val compiled) = compileConsumer(
-            tmp,
-            "EitherRightConsumer",
-            //language=Scala
-            """
-            package kettle.consumer.arrow
-            import arrow.core.Either
-
-            object EitherRightConsumer:
-              def run: String = Either.Right[Int](7).value.toString
-            """.trimIndent(),
-        )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(
-            execClasspath(consumerOut),
-            "kettle.consumer.arrow.EitherRightConsumer",
-            "run",
-        ) as String
-        assertEquals("7", result, "expected Either.Right[Int](7).value to read back as 7; got: $result")
-    }
-
-    @Test
-    fun `a scala 3 consumer constructs and reads an Either Left`(
-        @TempDir tmp: Path,
-    ) {
-        // Covers the Left branch explicitly, not just the happy Right path.
-        (val consumerOut, val compiled) = compileConsumer(
-            tmp,
-            "EitherLeftConsumer",
-            //language=Scala
-            """
-            package kettle.consumer.arrow
-            import arrow.core.Either
-
-            object EitherLeftConsumer:
-              def run: String = Either.Left[String]("boom").value
-            """.trimIndent(),
-        )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(
-            execClasspath(consumerOut),
-            "kettle.consumer.arrow.EitherLeftConsumer",
-            "run",
-        ) as String
-        assertEquals(
-            "boom",
-            result,
-            "expected Either.Left[String](\"boom\").value to read back as \"boom\"; got: $result",
-        )
-    }
-
-    @Test
-    fun `an exhaustive match over Left and Right compiles under -Werror and executes both branches`(
-        @TempDir tmp: Path,
-    ) {
-        (val consumerOut, val compiled) = compileConsumer(
-            tmp,
-            "EitherMatchConsumer",
-            //language=Scala
-            """
-            package kettle.consumer.arrow
-            import arrow.core.Either
-
-            object EitherMatchConsumer:
-              def describe(e: Either[String, Int]): String = e match
-                case Either.Left(v) => "left:" + v
-                case Either.Right(v) => "right:" + v
-
-              def run: String =     val l: Either[String, Int] = Either.Left[String]("boom")
-                val r: Either[String, Int] = Either.Right[Int](7)
-                describe(l) + "|" + describe(r)
-
-            """.trimIndent(),
-        )
-        assertTrue(
-            compiled.success,
-            "consumer compilation against Kettle TASTY failed under -Werror:\n" + compiled.output,
-        )
-        val result = ScalaOracle.invokeObjectMethod(
-            execClasspath(consumerOut),
-            "kettle.consumer.arrow.EitherMatchConsumer",
-            "run",
-        ) as String
-        assertEquals(
-            "left:boom|right:7",
-            result,
-            "expected both Left and Right branches to dispatch and execute correctly; got: $result",
-        )
-    }
-
-    @Test
     fun `a match missing the Left case is genuinely diagnosed`(
         @TempDir tmp: Path,
     ) {
@@ -208,55 +116,6 @@ class ArrowEitherAcceptanceTest {
             compiled.output.contains("exhaustiv", ignoreCase = true) ||
                 compiled.output.contains("match", ignoreCase = true),
             "expected the diagnostic to mention exhaustiveness or the match itself:\n" + compiled.output,
-        )
-    }
-
-    @Test
-    fun `declaration-site variance on Either survives to the use site`(
-        @TempDir tmp: Path,
-    ) {
-        // Widening: Either<out A, out B> means Either[Nothing, Int] is usable where Either[String, Int] is
-        // expected (Nothing <: String at the covariant A position).
-        val [_, widenCompiled] = compileConsumer(
-            tmp,
-            "EitherVarianceWiden",
-            //language=Scala
-            """
-            package kettle.consumer.arrow
-            import arrow.core.Either
-
-            object EitherVarianceWiden:
-              def run: String =     val n: Either[Nothing, Int] = Either.Right[Int](7)
-                val w: Either[String, Int] = n
-                w.toString
-
-            """.trimIndent(),
-        )
-        assertTrue(
-            widenCompiled.success,
-            "expected widening Either[Nothing, Int] to Either[String, Int] to compile (out A variance):\n" +
-                widenCompiled.output,
-        )
-
-        // Narrowing the reverse direction must NOT compile.
-        val [_, narrowCompiled] = compileConsumer(
-            tmp,
-            "EitherVarianceNarrow",
-            //language=Scala
-            """
-            package kettle.consumer.arrow
-            import arrow.core.Either
-
-            object EitherVarianceNarrow:
-              val w: Either[String, Int] = Either.Right[Int](7)
-              val bad: Either[Nothing, Int] = w
-
-            """.trimIndent(),
-            werror = false,
-        )
-        assertFalse(
-            narrowCompiled.success,
-            "expected narrowing Either[String, Int] to Either[Nothing, Int] to be rejected:\n" + narrowCompiled.output,
         )
     }
 
