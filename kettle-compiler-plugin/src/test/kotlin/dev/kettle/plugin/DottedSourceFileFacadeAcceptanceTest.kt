@@ -1,18 +1,15 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 
 /**
- * Real kotlinc -> Kettle -> scalac -Werror -> JVM round trip proving the KMP `X.common.kt` file-naming
+ * Real kotlinc -> Kettle derivation proving the KMP `X.common.kt` file-naming
  * convention derives a legal `$package` facade module instead of being skipped.
  *
  * KMP source sets name a file `Handler.common.kt` so that the common and platform-specific declarations
@@ -22,15 +19,6 @@ import java.nio.file.Paths
  */
 class DottedSourceFileFacadeAcceptanceTest {
     companion {
-        val kotlinStdlibJar: Path by lazy {
-            Paths.get(
-                Class
-                    .forName("kotlin.jvm.internal.Intrinsics")
-                    .protectionDomain.codeSource.location
-                    .toURI(),
-            )
-        }
-
         //language=kotlin
         const val SOURCE = """
             package kettle.dottedfile
@@ -66,42 +54,5 @@ class DottedSourceFileFacadeAcceptanceTest {
             out.files.any { $$"Handlers.common$package" in it },
             "an illegal dotted facade name leaked into the output: ${out.files}",
         )
-    }
-
-    @Test
-    fun `top-level members and the alias of a dotted file are usable from Scala`(
-        @TempDir tmp: Path,
-    ) {
-        val out = fixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-        assertTrue(
-            out.attribution.runtimeBacking.skipped
-                .isEmpty(),
-            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
-        )
-
-        val consumerOut = Files.createDirectories(tmp.resolve("DottedProbe"))
-        val compiled = ScalaOracle.compile(
-            mapOf(
-                "DottedProbe.scala" to
-                    """
-                    package kettle.consumer.dottedfile
-                    object DottedProbe:
-                      def run: String =             val h: kettle.dottedfile.Handler = (n: Int) => "x" + n
-                        kettle.dottedfile.twice(h, 2) + "|" + kettle.dottedfile.GREETING
-                    """.trimIndent(),
-            ),
-            consumerOut,
-            extraClasspath = [out.classesDir, kotlinStdlibJar],
-            options = ["-Werror"],
-        )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val value = ScalaOracle.invokeObjectMethod(
-            [consumerOut, out.classesDir, kotlinStdlibJar],
-            "kettle.consumer.dottedfile.DottedProbe",
-            "run",
-        )
-        println("DOTTED-PRODUCER-E2E: $value")
-        assertEquals("x2x2|hi", value)
     }
 }

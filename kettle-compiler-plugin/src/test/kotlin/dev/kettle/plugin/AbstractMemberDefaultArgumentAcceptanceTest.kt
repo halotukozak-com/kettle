@@ -3,24 +3,21 @@ package dev.kettle.plugin
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
-import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.objectweb.asm.Opcodes
-import java.lang.reflect.InvocationTargetException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 
 /**
- * Tested end to end: real kotlinc 2.4.0 -> real Kettle plugin -> real scalac -> real JVM. An
+ * Real kotlinc 2.4.0 -> real Kettle plugin, patched-bytecode half (the Scala consumer round trips are the
+ * `abstractdefault-*` plugin-derive fixture folders). An
  * interface/abstract-class member with a default parameter value gets a Scala-callable reduced-arity
  * overload, backed by [dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking]'s interface-aware
  * `INVOKESTATIC` into kotlinc's own real `$default` bridge (measured host/descriptor:
@@ -28,15 +25,6 @@ import java.nio.file.StandardCopyOption
  */
 class AbstractMemberDefaultArgumentAcceptanceTest {
     companion {
-        val kotlinStdlibJar: Path by lazy {
-            Paths.get(
-                Class
-                    .forName("kotlin.jvm.internal.Intrinsics")
-                    .protectionDomain.codeSource.location
-                    .toURI(),
-            )
-        }
-
         //language=kotlin
         const val FIXTURE_SOURCE = """
             package kettle.sample
@@ -63,40 +51,9 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
                 fun hello(): String = "hi"
             }
             """
-
-        //language=Scala
-        const val CONSUMER_SOURCE = """
-            package kettle.consumer.abstractdefaults
-            import kettle.sample.{Svc, SvcImpl, Base, BaseImpl}
-
-            object Consumer:
-              def run: String =     val svcImpl = new SvcImpl()
-                val svcRef: Svc = new SvcImpl()
-                val baseImpl = new BaseImpl()
-                val baseRef: Base = new BaseImpl()
-                List(
-                  svcImpl.bar(),
-                  svcRef.bar(),
-                  svcImpl.two("a"),
-                  baseImpl.baz().toString,
-                  baseRef.baz().toString,
-                  svcImpl.bar(9),
-                ).mkString("|")
-            """
     }
 
-    private fun compileConsumer(
-        tmp: Path,
-        name: String,
-        classesDir: Path,
-    ) = ScalaOracle.compile(
-        mapOf("$name.scala" to CONSUMER_SOURCE.trimIndent()),
-        Files.createDirectories(tmp.resolve(name)),
-        extraClasspath = [classesDir, kotlinStdlibJar],
-        options = ["-Werror"],
-    )
-
-    /** Runs the full fixture+consumer+bytecode pipeline for one leg, and returns [tmp]'s consumer dir. */
+    /** Derives the fixture for one leg and checks the patched bytecode. */
     private fun runLeg(
         tmp: Path,
         legName: String,
@@ -115,22 +72,6 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
                 .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
-
-        val consumerOut = Files.createDirectories(tmp.resolve("Consumer-$legName"))
-        val compiled = compileConsumer(tmp, "Consumer-$legName", out.classesDir)
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-
-        val result = ScalaOracle.invokeObjectMethod(
-            [consumerOut, out.classesDir, kotlinStdlibJar],
-            "kettle.consumer.abstractdefaults.Consumer",
-            "run",
-        )
-        assertEquals(
-            ["impl:5", "impl:5", "a3", "14", "14", "impl:9"].joinToString("|"),
-            result,
-            "expected every omitted-argument call to use the real Kotlin default; got: $result",
-        )
-
         assertPatchedBytecode(out.classesDir, legName)
     }
 
@@ -192,79 +133,12 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         runLeg(tmp, "jvm$jvmTarget", jvmTarget)
     }
 
-    // DEFAULTIMPLS-SEEN: yes (58-01) -- the informational -Xjvm-default=disable leg moves both bridges to
-    // Svc$DefaultImpls; the runtime-backing fallback must still find and call them.
+    // The -Xjvm-default=disable leg moves both bridges to Svc$DefaultImpls; the runtime-backing fallback must
+    // still find them.
     @Test
     fun `-Xjvm-default=disable still resolves via the Svc DefaultImpls fallback`(
         @TempDir tmp: Path,
     ) {
         runLeg(tmp, "jvm21-disable", "21", extraArgs = ["-Xjvm-default=disable"])
-    }
-
-    @Test
-    fun `a Scala class implementing the interface calls the defaulted overload`(
-        @TempDir tmp: Path,
-    ) {
-        val out = KettleEmittedClasspath.from(
-            tmp,
-            "AbstractDefaults.kt" to FIXTURE_SOURCE.trimIndent(),
-            jvmTarget = "21",
-        )
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-        assertTrue(
-            out.attribution.runtimeBacking.skipped
-                .isEmpty(),
-            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
-        )
-
-        val consumerOut = Files.createDirectories(tmp.resolve("ScalaImplementorCheck"))
-        //language=Scala
-        val source = """
-            package kettle.consumer.abstractdefaults
-            import kettle.sample.{Svc, Greeting}
-
-            object ScalaImplementorCheck:
-              def runSvc: String = new Svc:
-                def bar(x: Int) = "scala:" + x
-                def two(a: String, b: Int) = a + b
-              .bar()
-              def runGreeting: String = (new Greeting {}).hello()
-        """.trimIndent()
-        val compiled = ScalaOracle.compile(
-            mapOf("ScalaImplementorCheck.scala" to source),
-            consumerOut,
-            extraClasspath = [out.classesDir, kotlinStdlibJar],
-            options = ["-Werror"],
-        )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-
-        // MEASURED (both control and subject): calling into an anonymous Scala class extending a Kotlin
-        // interface throws InvocationTargetException(NoSuchMethodError: <Host>.<name>$(<Host>)) -- dotc's
-        // trait/mixin composition expects a real `<name>$` static forwarder Kettle does not yet emit for
-        // ANY Kotlin interface member (default-valued or not; `runGreeting`'s plain concrete `hello()`
-        // fails identically), so this is a pre-existing gap, not a regression.
-        val greetingFailure = assertThrows<InvocationTargetException> {
-            ScalaOracle.invokeObjectMethod(
-                [consumerOut, out.classesDir, kotlinStdlibJar],
-                "kettle.consumer.abstractdefaults.ScalaImplementorCheck",
-                "runGreeting",
-            )
-        }
-        assertEquals(
-            "java.lang.String kettle.sample.Greeting.hello$(kettle.sample.Greeting)",
-            (greetingFailure.cause as? NoSuchMethodError)?.message?.trim('\''),
-        )
-
-        val svcFailure = assertThrows<InvocationTargetException> {
-            ScalaOracle.invokeObjectMethod(
-                [consumerOut, out.classesDir, kotlinStdlibJar],
-                "kettle.consumer.abstractdefaults.ScalaImplementorCheck",
-                "runSvc",
-            )
-        }
-        assertEquals(
-            "java.lang.String kettle.sample.Svc.bar$(kettle.sample.Svc)",
-            (svcFailure.cause as? NoSuchMethodError)?.message?.trim('\''),
-        )
     }
 }

@@ -1,37 +1,23 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import dev.kettle.testkit.ScalaOracle
-import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 
 /**
  * A MONOMORPHIC `actual typealias` -- one expanding to a JDK platform class (`Lock = ReentrantLock`,
  * atomicfu's real shape) and one expanding to a Kotlin-authored class in the same module
  * (`Clock = FixedClock`, kotlinx-coroutines' real `CloseableCoroutineDispatcher` shape) -- derives through
- * `kettle-compiler-plugin`, and a real Scala 3 consumer names both aliases, compiles `-Werror`, and
- * executes on a real JVM. Distinct from [TypeAliasAcceptanceTest]'s own monomorphic, non-`actual` fixture
- * and from the generic platform-class alias fixture: this fixture's whole value is proving the
- * `actual`-qualified case reuses the ordinary typealias mechanism verbatim, confirmed via a tasty-set
- * parity check against a plain, non-`actual` typealias control.
+ * `kettle-compiler-plugin`. The `actual`-qualified case reuses the ordinary typealias mechanism verbatim,
+ * confirmed via a tasty-set parity check against a plain, non-`actual` typealias control. The Scala
+ * consumer round trip lives in the `actualalias-*` plugin-derive fixture folder.
  */
 class ActualTypeAliasAcceptanceTest {
     companion {
-        val kotlinStdlibJar: Path by lazy {
-            Paths.get(
-                Class
-                    .forName("kotlin.jvm.internal.Intrinsics")
-                    .protectionDomain.codeSource.location
-                    .toURI(),
-            )
-        }
-
         //language=kotlin
         const val COMMON_SOURCE = """
             package kettle.monoalias
@@ -58,58 +44,6 @@ class ActualTypeAliasAcceptanceTest {
         Files.writeString(common, COMMON_SOURCE.trimIndent())
         Files.writeString(jvm, JVM_SOURCE.trimIndent())
         return common to jvm
-    }
-
-    private fun run(
-        tmp: Path,
-        name: String,
-        @Language("Scala") source: String,
-    ): Any? {
-        val [common, jvm] = writeKmpFixture(tmp)
-        val out = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-        assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
-            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
-        )
-
-        val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled = ScalaOracle.compile(
-            mapOf("$name.scala" to source),
-            consumerOut,
-            extraClasspath = [out.classesDir, kotlinStdlibJar],
-            options = ["-Werror"],
-        )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        return ScalaOracle.invokeObjectMethod(
-            [consumerOut, out.classesDir, kotlinStdlibJar],
-            "kettle.consumer.monoalias.$name",
-            "run",
-        )
-    }
-
-    @Test
-    fun `a monomorphic actual typealias is nameable and executable from Scala`(
-        @TempDir tmp: Path,
-    ) {
-        val value = run(
-            tmp,
-            "MonoAliasProbe",
-            //language=Scala
-            """
-            package kettle.consumer.monoalias
-            object MonoAliasProbe:
-              def run: String =
-                val c: kettle.monoalias.Clock = kettle.monoalias.newClock()
-                val l: kettle.monoalias.Lock = kettle.monoalias.newLock()
-                l.lock()
-                val held = l.isLocked()
-                l.unlock()
-                kettle.monoalias.stamp(c) + "|" + c.now() + "|" + held + "|" + l.isLocked()
-            """.trimIndent(),
-        )
-        println("KMP-03-PLUGIN-E2E: $value")
-        assertEquals("t=42|42|true|false", value)
     }
 
     @Test
