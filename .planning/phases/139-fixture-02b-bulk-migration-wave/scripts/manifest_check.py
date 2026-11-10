@@ -12,13 +12,25 @@ Manifest columns (TSV, header row required):
   checks       comma list of '+'-joined token groups aligned with folders (or one group applied to every folder), or '-'
                tokens: W S files wm blank xa jt rt ij dj nds
   extra_cases  ';'-separated literal case names (parameterised originals), or '-'
-  notes        free text; a waiver must start with REREAD-NOT-IN-ORIGINAL: or KEPT-IN-KOTLIN: or DISPOSITION:
+  notes        free text. Waiver grammar: REREAD-NOT-IN-ORIGINAL:<tokens>:<why> or KEPT-IN-KOTLIN:<tokens>:<why> (tokens comma list, may include the pseudo-token expect);
+               only the listed tokens are waived. A disposition change needs a note starting DISPOSITION:
+  tokens       W S files wm blank xa jt rt ij dj nds scope (scope = runtimeBackingSkipScope present)
 """
 import argparse, os, re, subprocess, sys
 
 TEST_DIR = 'kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/'
 FIX_DIR = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/'
-WAIVERS = ('REREAD-NOT-IN-ORIGINAL:', 'KEPT-IN-KOTLIN:', 'DISPOSITION:')
+WAIVERS = ('REREAD-NOT-IN-ORIGINAL:', 'KEPT-IN-KOTLIN:')
+PERFOLDER = {'W', 'S', 'blank', 'xa', 'jt', 'rt', 'ij', 'nds', 'dj'}
+
+
+def waived_tokens(note):
+    '''Waiver note grammar: <KIND>:<tok,tok|expect>:<free text>; returns the waived token set.'''
+    for w in WAIVERS:
+        if note.startswith(w):
+            parts = note.split(':', 2)
+            return {t for t in parts[1].split(',') if t} if len(parts) > 1 else set()
+    return set()
 EXPECTS = {'success', 'compile-success', 'compile-error', 'runtime-error', 'crash'}
 
 
@@ -61,6 +73,7 @@ def present(token, p, d):
         'wm': has_ew or any(k in p for k in ('noWarningsMentioning', 'expectWarningCount')),
         'blank': p.get('expectConsumerOutputBlank', '').lower() == 'true',
         'xa': 'kotlincArgs' in p, 'jt': 'jvmTarget' in p,
+        'scope': 'runtimeBackingSkipScope' in p,
         'rt': 'consumerClasspath' in p, 'ij': 'invokeClasspath' in p,
         'dj': p.get('mode', '') == 'new-plugin-derive(derived-jar-mode)',
     }.get(token, None)
@@ -145,13 +158,34 @@ def main():
                     errs.append(f'floor row removed: {k}')
                     continue
                 nr = now[k]
-                ft = set().union(*[toks(g) for g in fr['checks']]) if fr['checks'] else set()
-                nt = set().union(*[toks(g) for g in nr['checks']]) if nr['checks'] else set()
-                if not ft <= nt:
-                    if nr['notes'].startswith(WAIVERS[:2]):
-                        waived += 1
+                waive = waived_tokens(nr['notes'])
+                ftoks = set().union(*[toks(g) for g in fr['checks']]) if fr['checks'] else set()
+                need_pf = (ftoks & PERFOLDER) - waive
+                need_row = (ftoks - PERFOLDER) - waive
+                ngroups = []
+                for i in range(max(len(nr['folders']), 1)):
+                    if len(nr['checks']) == 1:
+                        ngroups.append(toks(nr['checks'][0]))
+                    elif i < len(nr['checks']):
+                        ngroups.append(toks(nr['checks'][i]))
                     else:
-                        errs.append(f'{k}: tokens {sorted(ft - nt)} dropped below the floor without a waiver note')
+                        ngroups.append(set())
+                if nr['folders']:
+                    for i, g in enumerate(ngroups):
+                        miss = need_pf - g
+                        if miss:
+                            errs.append(f'{k}: folder {nr["folders"][i]} lacks per-folder tokens {sorted(miss)} from the floor')
+                union = set().union(*ngroups) if ngroups else set()
+                if need_row - union:
+                    errs.append(f'{k}: row-level tokens {sorted(need_row - union)} dropped below the floor')
+                if waive:
+                    waived += 1
+                fe = [e for e in fr['expects'] if e != '?']
+                ne = nr['expects']
+                if 'success' in fe and 'success' not in ne and 'expect' not in waive:
+                    errs.append(f'{k}: expect downgraded from success (floor) to {ne}')
+                if 'runtime-error' in fe and 'runtime-error' not in ne and 'expect' not in waive:
+                    errs.append(f'{k}: expect downgraded from runtime-error (floor) to {ne}')
                 if fr['disp'] != nr['disp'] and not nr['notes'].startswith('DISPOSITION:'):
                     errs.append(f'{k}: disposition {fr["disp"]} -> {nr["disp"]} without a DISPOSITION: note')
     if errs:
