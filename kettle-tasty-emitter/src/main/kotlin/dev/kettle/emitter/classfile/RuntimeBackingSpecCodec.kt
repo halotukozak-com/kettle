@@ -122,13 +122,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         facade?.defaultForwarders.orEmpty()
     }
     for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName) in defaultForwarders) {
-        val receiverText = when (receiverSource) {
-            DefaultReceiverSource.NONE -> RECEIVER_NONE
-            DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
-            DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
-            DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
-            DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
-        }
+        val receiverText = receiverToken(receiverSource)
         val companionSuffix = if (companionOuterInternalName != null &&
             companionFieldName != null
         ) {
@@ -165,13 +159,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
             ?.operatorAliases.orEmpty()
     }
     for ((name, descriptor, hostInternalName, realMethodName, receiverSource, companionOuterInternalName, companionFieldName) in operatorAliases) {
-        val receiverText = when (receiverSource) {
-            DefaultReceiverSource.NONE -> RECEIVER_NONE
-            DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
-            DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
-            DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
-            DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
-        }
+        val receiverText = receiverToken(receiverSource)
         val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
             " ${SidecarSuffixTag.COMPANION.token} $companionOuterInternalName $companionFieldName"
         } else {
@@ -189,13 +177,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         facade?.directBoxBridges.orEmpty()
     }
     for ((name, descriptor, hostInternalName, hostName, hostDescriptor, returnBridged, paramBridgedIndices, receiverSource, companionOuterInternalName, companionFieldName) in directBoxBridges) {
-        val receiverText = when (receiverSource) {
-            DefaultReceiverSource.NONE -> RECEIVER_NONE
-            DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
-            DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
-            DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
-            DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
-        }
+        val receiverText = receiverToken(receiverSource)
         val companionSuffix = if (companionOuterInternalName != null &&
             companionFieldName != null
         ) {
@@ -615,4 +597,12 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
 
         else -> throw IllegalArgumentException("unknown kind '$kind'")
     }
+}
+
+private fun receiverToken(receiverSource: DefaultReceiverSource): NonEmptyString = when (receiverSource) {
+    DefaultReceiverSource.NONE -> RECEIVER_NONE
+    DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
+    DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
+    DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
+    DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
 }

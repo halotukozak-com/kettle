@@ -6,8 +6,6 @@ import dev.kettle.emitter.asm.MethodVisitor
 import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.asm.Type
 import dev.kettle.emitter.classfile.EnumRuntimeBacking.pushInt
-import dev.kettle.emitter.classfile.EnumRuntimeBacking.throwIndexOutOfBounds
-import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.ScalaRuntimeMemberNames
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
@@ -44,28 +42,6 @@ internal object EnumRuntimeBacking {
     /** LDCs a small int constant onto the stack. */
     private fun MethodVisitor.pushInt(value: Int) {
         visitLdcInsn(value)
-    }
-
-    /** The shared IOOBE block: `NEW ...; DUP; ILOAD indexSlot; Integer.toString; <init>(String); ATHROW`. */
-    private fun MethodVisitor.throwIndexOutOfBounds(indexSlot: Int) {
-        visitTypeInsn(Opcode.NEW, NES("java/lang/IndexOutOfBoundsException"))
-        visitInsn(Opcode.DUP)
-        visitVarInsn(Opcode.ILOAD, indexSlot)
-        visitMethodInsn(
-            Opcode.INVOKESTATIC,
-            NES("java/lang/Integer"),
-            NES("toString"),
-            NES("(I)Ljava/lang/String;"),
-            false,
-        )
-        visitMethodInsn(
-            Opcode.INVOKESPECIAL,
-            NES("java/lang/IndexOutOfBoundsException"),
-            CONSTRUCTOR_NAME,
-            NES("(Ljava/lang/String;)V"),
-            false,
-        )
-        visitInsn(Opcode.ATHROW)
     }
 
     // ---- Task 1: the Color$ module class ----

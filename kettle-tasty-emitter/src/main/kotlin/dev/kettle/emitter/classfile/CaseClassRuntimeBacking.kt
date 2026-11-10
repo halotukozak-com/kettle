@@ -134,28 +134,6 @@ internal object CaseClassRuntimeBacking {
         visitInsn(Opcode.ARETURN)
     }
 
-    /** The shared IOOBE block: `NEW ...; DUP; ILOAD indexSlot; Integer.toString; <init>(String); ATHROW`. */
-    private fun MethodVisitor.throwIndexOutOfBounds(indexSlot: Int) {
-        visitTypeInsn(Opcode.NEW, NES("java/lang/IndexOutOfBoundsException"))
-        visitInsn(Opcode.DUP)
-        visitVarInsn(Opcode.ILOAD, indexSlot)
-        visitMethodInsn(
-            Opcode.INVOKESTATIC,
-            NES("java/lang/Integer"),
-            NES("toString"),
-            NES("(I)Ljava/lang/String;"),
-            false,
-        )
-        visitMethodInsn(
-            Opcode.INVOKESPECIAL,
-            NES("java/lang/IndexOutOfBoundsException"),
-            CONSTRUCTOR_NAME,
-            NES("(Ljava/lang/String;)V"),
-            false,
-        )
-        visitInsn(Opcode.ATHROW)
-    }
-
     // ---- Task 1: the Point$ module class ----
 
     /**
@@ -579,3 +557,24 @@ internal object CaseClassRuntimeBacking {
     }
 }
 
+/** The shared IOOBE block: `NEW ...; DUP; ILOAD indexSlot; Integer.toString; <init>(String); ATHROW`. */
+internal fun MethodVisitor.throwIndexOutOfBounds(indexSlot: Int) {
+    visitTypeInsn(Opcode.NEW, NES("java/lang/IndexOutOfBoundsException"))
+    visitInsn(Opcode.DUP)
+    visitVarInsn(Opcode.ILOAD, indexSlot)
+    visitMethodInsn(
+        Opcode.INVOKESTATIC,
+        NES("java/lang/Integer"),
+        NES("toString"),
+        NES("(I)Ljava/lang/String;"),
+        false,
+    )
+    visitMethodInsn(
+        Opcode.INVOKESPECIAL,
+        NES("java/lang/IndexOutOfBoundsException"),
+        CONSTRUCTOR_NAME,
+        NES("(Ljava/lang/String;)V"),
+        false,
+    )
+    visitInsn(Opcode.ATHROW)
+}

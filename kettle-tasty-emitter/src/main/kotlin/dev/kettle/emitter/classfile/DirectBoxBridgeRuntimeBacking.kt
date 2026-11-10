@@ -353,13 +353,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         rootClassBytes: ByteArray,
     ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
-        val ok = spec.directBoxBridges.filter { bridge ->
-            val reason = verify(bridge, rootClassBytes)
-            if (reason != null) {
-                skipped += reason
-            }
-            reason == null
-        }
+        val ok = spec.directBoxBridges.filterVerified(skipped) { verify(it, rootClassBytes) }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
                 skipped.firstOrNull()
@@ -392,3 +386,12 @@ internal object DirectBoxBridgeRuntimeBacking {
         return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
     }
 }
+
+internal fun <T> Iterable<T>.filterVerified(skipped: MutableList<String>, verify: (T) -> String?): List<T> =
+    filter { item ->
+        val reason = verify(item)
+        if (reason != null) {
+            skipped += reason
+        }
+        reason == null
+    }

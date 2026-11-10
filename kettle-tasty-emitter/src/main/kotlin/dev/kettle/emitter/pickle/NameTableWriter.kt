@@ -105,13 +105,7 @@ class NameTableWriter {
 
     /** The encoded name table, ready to be length-framed by [TastyFileWriter]. */
     fun toByteArray(): ByteArray {
-        val out = ByteArray(entries.sumOf { it.size })
-        var offset = 0
-        for (entry in entries) {
-            entry.copyInto(out, offset)
-            offset += entry.size
-        }
-        return out
+        return concat(entries)
     }
 
     private fun intern(
@@ -183,4 +177,14 @@ class NameTableWriter {
         /** TASTY NameTags.OBJECTCLASS — the module-class name derived from a base name. */
         internal const val OBJECTCLASS: Int = 23
     }
+}
+
+internal fun concat(parts: List<ByteArray>): ByteArray {
+    val out = ByteArray(parts.sumOf { it.size })
+    var offset = 0
+    for (part in parts) {
+        part.copyInto(out, offset)
+        offset += part.size
+    }
+    return out
 }

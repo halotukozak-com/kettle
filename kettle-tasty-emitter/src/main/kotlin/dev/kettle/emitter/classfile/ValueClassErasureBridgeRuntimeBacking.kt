@@ -152,18 +152,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         val ready = spec.valueClassErasureForwarders
             .asSequence()
             .filterNot { NES("${it.name}${it.descriptor}") in table.methods }
-            .mapNotNull { forwarder ->
-                when (val result = resolve(forwarder, table)) {
-                    is BackingResult.Backed -> {
-                        forwarder to result.value
-                    }
-
-                    is BackingResult.Skipped -> {
-                        skipped += result.reason
-                        null
-                    }
-                }
-            }.toList()
+            .resolveBacked(skipped) { resolve(it, table) }
         if (ready.isEmpty() && !ctorWidened) {
             return BackingResult.Skipped(
                 skipped.firstOrNull()
@@ -184,3 +173,19 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
     }
 }
+
+internal fun <T, R> Sequence<T>.resolveBacked(
+    skipped: MutableList<String>,
+    resolve: (T) -> BackingResult<R>,
+): List<Pair<T, R>> = mapNotNull { item ->
+    when (val result = resolve(item)) {
+        is BackingResult.Backed -> {
+            item to result.value
+        }
+
+        is BackingResult.Skipped -> {
+            skipped += result.reason
+            null
+        }
+    }
+}.toList()

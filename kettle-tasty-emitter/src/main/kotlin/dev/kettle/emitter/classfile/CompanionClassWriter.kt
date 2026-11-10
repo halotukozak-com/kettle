@@ -114,18 +114,6 @@ object CompanionClassWriter {
         }
     }
 
-    private fun ByteArrayOutputStream.writeShort(value: Int) {
-        write((value ushr 8) and 0xFF)
-        write(value and 0xFF)
-    }
-
-    private fun ByteArrayOutputStream.writeInt(value: Int) {
-        write((value ushr 24) and 0xFF)
-        write((value ushr 16) and 0xFF)
-        write((value ushr 8) and 0xFF)
-        write(value and 0xFF)
-    }
-
     private fun ByteArrayOutputStream.writeUtf8Constant(text: String) {
         val bytes = text.toByteArray(Charsets.UTF_8)
         write(CONSTANT_UTF8)
