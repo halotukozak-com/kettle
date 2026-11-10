@@ -41,7 +41,7 @@ class CoreFixtureHygieneTest {
             assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar: $names")
             for (entryName in classEntries) {
                 val bytes = zip.getBytes(entryName)!!
-                val text = String(bytes, StandardCharsets.ISO_8859_1)
+                val text = bytes.toString(StandardCharsets.ISO_8859_1)
                 assertFalse("TASTY" in text, "$entryName unexpectedly contains the ASCII bytes 'TASTY'")
                 assertFalse("dev/kettle" in text, "$entryName unexpectedly contains 'dev/kettle'")
             }

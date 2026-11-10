@@ -35,12 +35,12 @@ class ToyFixtureHygieneTest {
     fun `no class in the toy fixture jar was produced by Kettle`() {
         ZipFile(toyFixtureJarPath.toFile()).use { zip ->
             val names = zip.names
-            assertTrue(names.none { it.contains("dev/kettle") }, "found a dev/kettle entry: $names")
+            assertTrue(names.none { "dev/kettle" in it }, "found a dev/kettle entry: $names")
 
             val pointBytes = zip.getBytes("kettle/sample/Point.class") ?: error("Point.class not found in jar")
-            val text = String(pointBytes, StandardCharsets.ISO_8859_1)
-            assertFalse(text.contains("TASTY"), "Point.class unexpectedly contains the ASCII bytes 'TASTY'")
-            assertFalse(text.contains("dev/kettle"), "Point.class unexpectedly contains 'dev/kettle'")
+            val text = pointBytes.toString(StandardCharsets.ISO_8859_1)
+            assertFalse("TASTY" in text, "Point.class unexpectedly contains the ASCII bytes 'TASTY'")
+            assertFalse("dev/kettle" in text, "Point.class unexpectedly contains 'dev/kettle'")
         }
     }
 

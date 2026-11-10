@@ -270,13 +270,12 @@ class TargetNameSpikeTest {
             "TastyPrinter invocation FAILED: ${t::class.qualifiedName}: ${t.message}\n${t.stackTraceToString()}"
         }
 
-        val hasAnnotation = printed.contains("ANNOTATION")
-        val hasTargetName = printed.contains("targetName")
-        val hasStringConst = printed.contains("STRINGconst")
-        val hasPickString = printed.contains($$"pick$vararg$String")
+        val hasAnnotation = "ANNOTATION" in printed
+        val hasTargetName = "targetName" in printed
+        val hasStringConst = "STRINGconst" in printed
+        val hasPickString = $$"pick$vararg$String" in printed
 
-        val addressBackReferences = ["SHAREDtype", "TYPEREFsymbol", "TERMREFdirect"]
-            .filter { printed.contains(it) }
+        val addressBackReferences = ["SHAREDtype", "TYPEREFsymbol", "TERMREFdirect"].filter { it in printed }
 
         val report = buildString {
             appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")

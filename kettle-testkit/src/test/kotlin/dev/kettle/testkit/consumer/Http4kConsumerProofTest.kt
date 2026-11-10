@@ -9,7 +9,9 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 import dev.kettle.util.ZipFile
+import dev.kettle.util.substringBeforeLast
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -209,12 +211,11 @@ class Http4kConsumerProofTest {
                 // declarationName is "<Class>.<method>.<param>" -- reduce to the declaring class.
             }.map {
                 it.declarationName
-                    .toString()
                     .substringBeforeLast('.')
                     .substringBeforeLast('.')
             }.toSet()
         assertEquals(
-            emptySet<String>(),
+            emptySet<NonEmptyString>(),
             actualEnclosingBoundRefusals,
             "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal may remain; " +
                 "enclosing-bound lens types: $enclosingBoundLensTypes. Full mapperUnsupported: " +
@@ -400,15 +401,9 @@ class Http4kConsumerProofTest {
         val d = deriveRecording(tmp, "40.1-03-queryfacade")
 
         val queryFacadeEntryName = "org/http4k/lens/Query$.class"
-        val facadeBytes = ZipFile(d.jar.toFile()).use { zip: ZipFile ->
-            val entry = zip.getEntry(queryFacadeEntryName) ?: error(
-                "no $queryFacadeEntryName found in ${d.jar}; org/http4k/lens/ entries present were: " +
-                    zip.names.filter { it.startsWith("org/http4k/lens/") },
-            )
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+        val facadeBytes = ZipFile(d.jar.toFile()).getBytes(queryFacadeEntryName)!!
         val facts = ClassFileFacts.read(facadeBytes)
-        val queryMentioningSkips = d.skipped.filter { it.contains("Query") }
+        val queryMentioningSkips = d.skipped.filter { "Query" in it }
 
         val probeSrcGetterSpelling = """
             package kettle.consumer.http4k
@@ -541,14 +536,15 @@ class Http4kConsumerProofTest {
                 "kotlinc-baked location \"query\"; outcome: $executionOutcome",
         )
 
-        val executionFailureMessage = executionOutcome?.exceptionOrNull()?.let { e -> e.cause?.message ?: e.message }
+        val executionFailureMessage =
+            executionOutcome?.exceptionOrNull()?.let { e -> e.cause?.message ?: e.message }.orEmpty()
         assertFalse(
-            executionFailureMessage?.contains("VerifyError") == true,
+            "VerifyError" in executionFailureMessage,
             "the VerifyError this test disproves ('Type org/http4k/lens/Query$ ... is not assignable to " +
                 "org/http4k/lens/BiDiLensSpec') must be ABSENT from execution; outcome: $executionOutcome",
         )
         assertTrue(
-            probeSrc.contains("LensSpecKt.string") && probeSrc.contains("org.http4k.lens.Query"),
+            "LensSpecKt.string" in probeSrc && "org.http4k.lens.Query" in probeSrc,
             "anti-vacuity: compiled probe source must textually reference LensSpecKt.string and " +
                 "org.http4k.lens.Query",
         )
@@ -572,8 +568,8 @@ class Http4kConsumerProofTest {
             tmp.resolve("out-routing"),
             listOf(d.jar) + http4kSiblingJars,
         )
-        val hasMatchError162 = result.output.contains("scala.MatchError: 162") &&
-            result.output.contains("org/http4k/routing/RoutingHttpHandler")
+        val hasMatchError162 = "scala.MatchError: 162" in result.output &&
+            "org/http4k/routing/RoutingHttpHandler" in result.output
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
         DataObjectEvidence.record(
@@ -760,9 +756,9 @@ class Http4kConsumerProofTest {
             tmp.resolve("out-routing-dsl-classdef"),
             listOf(d.jar) + http4kSiblingJars,
         )
-        val dslHasMatchError162 = dslResult.output.contains("scala.MatchError: 162") &&
-            dslResult.output.contains("org/http4k/routing/RoutingHttpHandler")
-        val dslHasArrayGap = dslResult.output.contains("Cannot resolve reference to type kotlin.type.Array")
+        val dslHasMatchError162 = "scala.MatchError: 162" in dslResult.output &&
+            "org/http4k/routing/RoutingHttpHandler" in dslResult.output
+        val dslHasArrayGap = "Cannot resolve reference to type kotlin.type.Array" in dslResult.output
         DataObjectEvidence.record(
             "34.1-05-http4k-routing-classdef-probe-dsl-compile",
             buildString {
@@ -829,9 +825,9 @@ class Http4kConsumerProofTest {
         // EnumParam.tasty (which never exists for ANY nested, non-sealed-child class in this codebase).
         val paramMetaTastyPresent = "org/http4k/lens/ParamMeta.tasty" in entries.keys
         val uriValueFactoryTastyPresent = "org/http4k/core/UriValueFactory.tasty" in entries.keys
-        val uriValueFactorySkipped = d.skipped.filter { it.contains("UriValueFactory") }
-        val hasCyclicReference = result.output.contains("Cyclic reference")
-        val hasMatchError162 = result.output.contains("scala.MatchError: 162")
+        val uriValueFactorySkipped = d.skipped.filter { "UriValueFactory" in it }
+        val hasCyclicReference = "Cyclic reference" in result.output
+        val hasMatchError162 = "scala.MatchError: 162" in result.output
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
         DataObjectEvidence.record(
@@ -851,19 +847,14 @@ class Http4kConsumerProofTest {
                 appendLine()
                 appendLine(
                     "MARKER: EnumParam.T refused -> " +
-                        if (classRefusals.contains(NES("org.http4k.lens.EnumParam.T"))) "yes" else "no",
+                        if (NES("org.http4k.lens.EnumParam.T") in classRefusals) "yes" else "no",
                 )
                 appendLine(
                     "MARKER: UriValueFactory.DOMAIN -> " +
                         when {
-                            classRefusals.contains(
-                                NES("org.http4k.core.UriValueFactory.DOMAIN"),
-                            ) -> "refused"
-
+                            NES("org.http4k.core.UriValueFactory.DOMAIN") in classRefusals -> "refused"
                             uriValueFactorySkipped.isNotEmpty() -> "skipped"
-
                             uriValueFactoryTastyPresent -> "emitted"
-
                             else -> "absent"
                         },
                 )
@@ -880,11 +871,11 @@ class Http4kConsumerProofTest {
             "expected EnumParam.T to no longer be refused; classRefusals were: $classRefusals",
         )
         assertTrue(
-            classRefusals.contains(NES("org.http4k.routing.RoutingHandler.Self")),
+            NES("org.http4k.routing.RoutingHandler.Self") in classRefusals,
             "RoutingHandler.Self references a sibling type parameter and must stay refused; classRefusals were: $classRefusals",
         )
         assertTrue(
-            classRefusals.contains(NES("org.http4k.routing.TemplatedRoute.F")),
+            NES("org.http4k.routing.TemplatedRoute.F") in classRefusals,
             "TemplatedRoute.F references a sibling type parameter and must stay refused; classRefusals were: $classRefusals",
         )
         assertTrue(

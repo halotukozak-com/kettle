@@ -11,6 +11,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
+import kotlin.io.path.toPath
 
 /** The artifact identity of a jar file name, with its trailing `-<version>.jar` suffix stripped. */
 private fun artifactKey(fileName: String): String {
@@ -41,12 +42,11 @@ class Wave1CollisionTest {
      * The `kettle-runtime` jar, which carries `FutureContinuation`; the arrow-fx-coroutines suspend facade
      * only resolves against it.
      */
-    private val kettleRuntimeJar: Path = Path.of(
-        Class
-            .forName("dev.kettle.runtime.FutureContinuation")
+    private val kettleRuntimeJar: Path =
+        Class.forName("dev.kettle.runtime.FutureContinuation")
             .protectionDomain.codeSource.location
-            .toURI(),
-    )
+            .toURI()
+            .toPath()
 
     /**
      * The derived kotlin-stdlib jar that `kettle-runtime` itself runs against: its Scala-side module classes

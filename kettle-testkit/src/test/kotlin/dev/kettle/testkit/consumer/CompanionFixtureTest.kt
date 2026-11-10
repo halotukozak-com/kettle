@@ -48,12 +48,9 @@ class CompanionFixtureTest {
         },
     ) { derive(tmp) }
 
-    private fun classBytesFromFixtureJar(entry: String): ByteArray =
-        ZipFile(companionFixtureJar.toFile()).getBytes(entry) ?: error("no $entry entry in $companionFixtureJar")
-
     private fun classNode(entry: String): ClassNode {
         val node = ClassNode()
-        ClassReader(classBytesFromFixtureJar(entry))
+        ClassReader(ZipFile(companionFixtureJar.toFile()).getBytes(entry)!!)
             .accept(node, ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
         return node
     }
@@ -61,8 +58,8 @@ class CompanionFixtureTest {
     @Test
     fun `the companionFixture jar really carries the JvmField-hoisted and JvmName-renamed shapes`() {
         val signal = classNode("kettle/companion/Signal.class")
-        val signalCompanion = classNode("kettle/companion/Signal\$Companion.class")
-        val envelopeCompanion = classNode("kettle/companion/Envelope\$Companion.class")
+        val signalCompanion = classNode($$"kettle/companion/Signal$Companion.class")
+        val envelopeCompanion = classNode($$"kettle/companion/Envelope$Companion.class")
 
         val signalFields = signal.fields.map { "${it.name} : ${it.desc} (access=0x%04x)".format(it.access) }
         val signalCompanionMethods = signalCompanion.methods.map { "${it.name}${it.desc}" }
@@ -75,15 +72,15 @@ class CompanionFixtureTest {
                 appendLine("fixture jar: $companionFixtureJar")
                 appendLine("kettle/companion/Signal.class fields:")
                 signalFields.forEach { appendLine("  $it") }
-                appendLine("kettle/companion/Signal\$Companion.class methods:")
+                appendLine($$"kettle/companion/Signal$Companion.class methods:")
                 signalCompanionMethods.forEach { appendLine("  $it") }
-                appendLine("kettle/companion/Envelope\$Companion.class methods:")
+                appendLine($$"kettle/companion/Envelope$Companion.class methods:")
                 envelopeCompanionMethods.forEach { appendLine("  $it") }
             },
         )
 
         // 1. Signal.class must declare READY/DONE as real static fields typed Lkettle/companion/Signal;.
-        ["READY", "DONE"].forEach { name ->
+        for (name in ["READY", "DONE"]) {
             val field = signal.fields.singleOrNull { it.name == name }
                 ?: throw AssertionError(
                     "kettle/companion/Signal.class must declare field $name; fields=$signalFields",
@@ -99,10 +96,10 @@ class CompanionFixtureTest {
         }
 
         // 2. Signal$Companion.class must declare no getter for either @JvmField-hoisted constant.
-        ["getREADY", "getDONE"].forEach { getter ->
+        for (getter in ["getREADY", "getDONE"]) {
             assertTrue(
                 signalCompanion.methods.none { it.name == getter },
-                "kettle/companion/Signal\$Companion.class must NOT declare $getter; " +
+                $$"kettle/companion/Signal$Companion.class must NOT declare $$getter; " +
                     "methods=$signalCompanionMethods",
             )
         }
@@ -112,7 +109,7 @@ class CompanionFixtureTest {
             signalCompanion.methods.any {
                 it.name == "getPLAIN" && it.desc == "()Lkettle/companion/Signal;"
             },
-            "kettle/companion/Signal\$Companion.class must declare getPLAIN()Lkettle/companion/Signal; " +
+            $$"kettle/companion/Signal$Companion.class must declare getPLAIN()Lkettle/companion/Signal; " +
                 "(negative control); methods=$signalCompanionMethods",
         )
 
@@ -121,19 +118,19 @@ class CompanionFixtureTest {
             envelopeCompanion.methods.any {
                 it.name == "create" && it.desc == "(Ljava/lang/String;I)Lkettle/companion/Envelope;"
             },
-            "kettle/companion/Envelope\$Companion.class must declare " +
+            $$"kettle/companion/Envelope$Companion.class must declare " +
                 "create(Ljava/lang/String;I)Lkettle/companion/Envelope;; methods=$envelopeCompanionMethods",
         )
         assertTrue(
             envelopeCompanion.methods.none { it.name == "invoke" },
-            "kettle/companion/Envelope\$Companion.class must NOT declare any method named invoke; " +
+            $$"kettle/companion/Envelope$Companion.class must NOT declare any method named invoke; " +
                 "methods=$envelopeCompanionMethods",
         )
 
         // 5. Negative control: plainFactory keeps its own unchanged name.
         assertTrue(
             envelopeCompanion.methods.any { it.name == "plainFactory" },
-            "kettle/companion/Envelope\$Companion.class must declare plainFactory (negative control); " +
+            $$"kettle/companion/Envelope$Companion.class must declare plainFactory (negative control); " +
                 "methods=$envelopeCompanionMethods",
         )
     }
@@ -196,7 +193,7 @@ class CompanionFixtureTest {
                 appendLine(result.output)
                 appendLine()
                 appendLine("execution outcomes:")
-                executionOutcomes.forEach { (method, outcome) ->
+                for ([method, outcome] in executionOutcomes) {
                     outcome.fold(
                         onSuccess = { value -> appendLine("  $method -> SUCCEEDED: $value") },
                         onFailure = { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") },
@@ -279,7 +276,7 @@ class CompanionFixtureTest {
                 appendLine(result.output)
                 appendLine()
                 appendLine("execution outcomes:")
-                executionOutcomes.forEach { (method, outcome) ->
+                for ([method, outcome] in executionOutcomes) {
                     outcome.fold(
                         onSuccess = { value -> appendLine("  $method -> SUCCEEDED: $value") },
                         onFailure = { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") },
@@ -288,7 +285,7 @@ class CompanionFixtureTest {
             },
         )
 
-        val getterSkips = d.skipped.filter { it.contains("getREADY") || it.contains("getDONE") }
+        val getterSkips = d.skipped.filter { "getREADY" in it || "getDONE" in it }
         assertTrue(getterSkips.isEmpty(), "expected no getREADY/getDONE skip; full skipped list: ${d.skipped}")
 
         assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
@@ -297,9 +294,9 @@ class CompanionFixtureTest {
         assertEquals(3, executionOutcomes.getValue("plainCode").getOrThrow(), "Signal.PLAIN.code -- negative control")
 
         // Anti-vacuity.
-        assertTrue(src.contains("Signal.READY"), "expected the compiled source to reference Signal.READY")
+        assertTrue("Signal.READY" in src, "expected the compiled source to reference Signal.READY")
         assertTrue(
-            tastyKeys.any { it.contains("Signal") },
+            tastyKeys.any { "Signal" in it },
             "expected a Signal .tasty entry among derived entries; actual: $tastyKeys",
         )
     }
@@ -317,8 +314,8 @@ class CompanionFixtureTest {
                 "kettle/companion/Witness.class must declare field Companion; fields=$witnessFields",
             )
         assertTrue(
-            companionField.desc == "Lkettle/companion/Witness\$Companion;",
-            "expected Companion : Lkettle/companion/Witness\$Companion; but got ${companionField.desc}",
+            companionField.desc == $$"Lkettle/companion/Witness$Companion;",
+            $$"expected Companion : Lkettle/companion/Witness$Companion; but got $${companionField.desc}",
         )
         assertTrue(
             (companionField.access and Opcodes.ACC_STATIC) != 0,
@@ -326,11 +323,11 @@ class CompanionFixtureTest {
         )
 
         assertTrue(
-            takeMethods.contains("take(Lkettle/companion/Witness\$Companion;)Ljava/lang/String;"),
+            $$"take(Lkettle/companion/Witness$Companion;)Ljava/lang/String;" in takeMethods,
             "expected WitnessUser.take(Witness.Companion) overload; methods=$takeMethods",
         )
         assertTrue(
-            takeMethods.contains("take(Ljava/lang/String;)Ljava/lang/String;"),
+            "take(Ljava/lang/String;)Ljava/lang/String;" in takeMethods,
             "expected WitnessUser.take(String) overload; methods=$takeMethods",
         )
     }
@@ -375,7 +372,7 @@ class CompanionFixtureTest {
             "witness-companion-handle",
             buildString {
                 appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine("skipped Witness-relevant: ${d.skipped.filter { it.contains("Witness") }}")
+                appendLine("skipped Witness-relevant: ${d.skipped.filter { "Witness" in it }}")
                 appendLine("compiled source:")
                 appendLine(src)
                 appendLine()
@@ -402,7 +399,7 @@ class CompanionFixtureTest {
             outcome?.getOrNull(),
             "WitnessProbe outcome: $outcome",
         )
-        assertTrue(src.contains("Witness.Companion"), "anti-vacuity: must reference Witness.Companion")
+        assertTrue("Witness.Companion" in src, "anti-vacuity: must reference Witness.Companion")
     }
 
     @Test
@@ -442,7 +439,7 @@ class CompanionFixtureTest {
         val tastyKeys = tastyEntries.keys.sorted()
         val envelopeTastyBytes = tastyEntries["kettle/companion/Envelope.tasty"]
         val containsNameCreate =
-            envelopeTastyBytes != null && String(envelopeTastyBytes, Charsets.ISO_8859_1).contains("create")
+            envelopeTastyBytes != null && "create" in envelopeTastyBytes.toString(Charsets.ISO_8859_1)
 
         // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
         CompanionEvidence.record(
@@ -464,7 +461,7 @@ class CompanionFixtureTest {
                 appendLine(result.output)
                 appendLine()
                 appendLine("execution outcomes:")
-                executionOutcomes.forEach { (method, outcome) ->
+                for ([method, outcome] in executionOutcomes) {
                     outcome.fold(
                         onSuccess = { value -> appendLine("  $method -> SUCCEEDED: $value") },
                         onFailure = { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") },
@@ -473,10 +470,10 @@ class CompanionFixtureTest {
             },
         )
 
-        val invokeSkips = d.skipped.filter { it.contains($$"Envelope$Companion.invoke") }
+        val invokeSkips = d.skipped.filter { $$"Envelope$Companion.invoke" in it }
         assertTrue(
             invokeSkips.isEmpty(),
-            "expected no Envelope\$Companion.invoke skip (the exact pre-fix skip shape); full skipped list: ${d.skipped}",
+            $$"expected no Envelope$Companion.invoke skip (the exact pre-fix skip shape); full skipped list: $${d.skipped}",
         )
 
         assertTrue(
@@ -496,7 +493,7 @@ class CompanionFixtureTest {
         )
 
         // Anti-vacuity.
-        assertTrue(src.contains("Envelope(\"a\", 1)"), "expected the compiled source to reference Envelope(\"a\", 1)")
-        assertTrue(src.contains("Envelope.create"), "expected the compiled source to reference Envelope.create")
+        assertTrue("Envelope(\"a\", 1)" in src, "expected the compiled source to reference Envelope(\"a\", 1)")
+        assertTrue("Envelope.create" in src, "expected the compiled source to reference Envelope.create")
     }
 }

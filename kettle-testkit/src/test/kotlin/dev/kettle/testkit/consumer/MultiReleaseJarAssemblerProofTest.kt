@@ -130,20 +130,17 @@ class MultiReleaseJarAssemblerProofTest {
         val baseClass = entryBytes(jar, baseEntry)
         val versionedClass = entryBytes(jar, versionedEntry)
         assertTrue(
-            String(baseClass, Charsets.ISO_8859_1).contains("TASTY"),
+            "TASTY" in baseClass.toString(Charsets.ISO_8859_1),
             "base Coupon.class carries no TASTY attribute",
         )
         assertTrue(
-            String(versionedClass, Charsets.ISO_8859_1).contains("TASTY"),
+            "TASTY" in versionedClass.toString(Charsets.ISO_8859_1),
             "versioned Coupon.class carries no TASTY attribute",
         )
         assertTrue(uuidIn(baseClass, wantUuid), "base Coupon.class does not carry the .tasty UUID bytes")
         assertTrue(uuidIn(versionedClass, wantUuid), "versioned Coupon.class does not carry the SAME .tasty UUID bytes")
 
-        val manifest = String(
-            ZipFile(jar.toFile()).getBytes("META-INF/MANIFEST.MF") ?: error("META-INF/MANIFEST.MF not found in $jar"),
-            Charsets.UTF_8,
-        )
+        val manifest = ZipFile(jar.toFile()).getBytes("META-INF/MANIFEST.MF")!!.toString(Charsets.UTF_8)
         assertTrue(
             Regex("""(?im)^Multi-Release:\s*true\s*$""").containsMatchIn(manifest),
             "expected Multi-Release: true to survive assembly:\n$manifest",

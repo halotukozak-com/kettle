@@ -17,9 +17,8 @@ internal fun classAndTastyEntries(jar: Path): Set<String> = ZipFile(jar.toFile()
  * top-level name to the SAME package (Dotty's "Toplevel definition ... is defined in ... and also in
  * ..." error), independent of whether the two facades' own member names happen to collide.
  */
-internal fun packageFacadeDirectories(jar: Path): Set<String> = ZipFile(jar.toFile()).use { zip ->
-    zip.tastyFiles().names
-        .filter { it.endsWith($$"$package.tasty") }
-        .map { it.substringBeforeLast('/', missingDelimiterValue = "") }
-        .toSet()
-}
+internal fun packageFacadeDirectories(jar: Path): Set<String> = ZipFile(jar.toFile())
+    .tastyFiles().names
+    .filter { it.endsWith($$"$package.tasty") }
+    .map { it.substringBeforeLast('/', missingDelimiterValue = "") }
+    .toSet()

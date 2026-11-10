@@ -144,7 +144,7 @@ class RequestBodyConsumerProofTest {
     private fun preExistingDefectMarkers(vararg outputs: String): String {
         val joined = outputs.joinToString("\n")
         val handshake162 = joined.contains("Handshake", ignoreCase = true) &&
-            (joined.contains("scala.MatchError: 162") || joined.contains("APPLIEDtpt"))
+            ("scala.MatchError: 162" in joined || "APPLIEDtpt" in joined)
         // The SAME APPLIEDtpt/162 family as the one that hit Handshake, but surfacing on a DIFFERENT
         // okhttp class -- record the class name.
         val other162Classes = Regex("""Could not read definition class (\w+) in [\s\S]*?scala\.MatchError: 162""")
@@ -152,7 +152,7 @@ class RequestBodyConsumerProofTest {
             .map { it.groupValues[1] }
             .toSet() -
             setOf("Handshake")
-        val enclosingBound = joined.contains("ENCLOSING_CLASS_TYPE_PARAM_BOUND") ||
+        val enclosingBound = "ENCLOSING_CLASS_TYPE_PARAM_BOUND" in joined ||
             (
                 joined.contains("enclosing class", ignoreCase = true) &&
                     joined.contains("type parameter", ignoreCase = true)
@@ -191,12 +191,12 @@ class RequestBodyConsumerProofTest {
             appendLine("frontEndDiagnostics.size = ${d.frontEndDiagnostics.size}")
             appendLine("skipped.size = ${d.skipped.size}")
             appendLine("skipped entries mentioning RequestBody:")
-            d.skipped.filter { it.contains("RequestBody") }.forEach { appendLine("  $it") }
+            d.skipped.filter { "RequestBody" in it }.forEach { appendLine("  $it") }
             appendLine("mapperUnsupported.size = ${d.mapperUnsupported.size}")
             appendLine("total .tasty entries in the derived jar = ${entries.size}")
             appendLine("RequestBody tasty entries present:")
             entries.keys
-                .filter { it.contains("RequestBody") }
+                .filter { "RequestBody" in it }
                 .sorted()
                 .forEach { appendLine("  $it") }
         }
@@ -357,7 +357,7 @@ class RequestBodyConsumerProofTest {
         assertTrue(
             "okhttp3/RequestBody.tasty" in entries.keys,
             "expected okhttp3/RequestBody.tasty among derived entries; RequestBody-related entries present: " +
-                "${entries.keys.filter { it.contains("RequestBody") }.sorted()} out of ${entries.size} total",
+                "${entries.keys.filter { "RequestBody" in it }.sorted()} out of ${entries.size} total",
         )
         assertFalse(
             $$"okhttp3/RequestBody$Companion.tasty" in entries.keys,
@@ -582,8 +582,8 @@ class RequestBodyConsumerProofTest {
         // Real dotc's own diagnostic wording for the same underlying failure differs across matrix legs --
         // 3.8.4 names the entry "okhttp3/MediaType.tasty", 3.3.8 names it "okhttp3/MediaType.class" (the
         // same cross-leg wording difference seen with the Handshake finding) -- accept either.
-        val mediaType162 = result.output.contains("scala.MatchError: 162") &&
-            (result.output.contains("okhttp3/MediaType.tasty") || result.output.contains("okhttp3/MediaType.class"))
+        val mediaType162 = "scala.MatchError: 162" in result.output &&
+            ("okhttp3/MediaType.tasty" in result.output || "okhttp3/MediaType.class" in result.output)
         // Real JVM execution, RECORDED not hard-asserted (this bar's own required proof is the COMPILE
         // succeeding; a boxing/bridge defect on the executed value would be a separate, newly-found finding
         // worth its own investigation rather than fixing it here).
@@ -654,7 +654,7 @@ class RequestBodyConsumerProofTest {
         // Non-conflation: the abstract-subclass path must NOT also surface the ByteArray unresolvable
         // reference -- the two bugs are independent.
         assertFalse(
-            result.output.contains("kotlin.type."),
+            "kotlin.type." in result.output,
             "the abstract-subclass probe must not surface any `kotlin.type.<X>` reference -- the ByteArray " +
                 "and abstractness bugs are independent.\n\n${result.output}",
         )
@@ -740,12 +740,12 @@ class RequestBodyConsumerProofTest {
                 "the MediaType/162 crash no longer pre-empts it.\n\n${result.output}",
         )
         assertFalse(
-            result.output.contains("scala.MatchError: 162"),
+            "scala.MatchError: 162" in result.output,
             "the characterised okhttp3/MediaType scala.MatchError: 162 must be ABSENT now that it's fixed -- " +
                 "if it reappears, this is a genuine regression.\n\n${result.output}",
         )
         assertFalse(
-            result.output.contains("kotlin.type."),
+            "kotlin.type." in result.output,
             "the bare-subclass path must not surface any `kotlin.type.<X>` reference -- the ByteArray bug " +
                 "and the now-fixed MediaType/162 blocker are independent.\n\n${result.output}",
         )

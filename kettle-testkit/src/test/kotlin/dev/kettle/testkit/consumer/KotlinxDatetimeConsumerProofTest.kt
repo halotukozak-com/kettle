@@ -8,6 +8,7 @@ import dev.kettle.metadata.value
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import dev.kettle.util.catchToNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -21,7 +22,6 @@ import org.objectweb.asm.tree.ClassNode
 import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import dev.kettle.util.ZipFile
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 
@@ -29,7 +29,7 @@ private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
     ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
 }
 
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
+private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstOrNull {
     it.desc == METADATA_DESC
 }
 
@@ -239,8 +239,8 @@ class KotlinxDatetimeConsumerProofTest {
      */
     private fun standingPreExistingMarkers(vararg outputs: String): String {
         val joined = outputs.joinToString("\n")
-        val applied162 = joined.contains("scala.MatchError: 162") || joined.contains("APPLIEDtpt")
-        val enclosingBound = joined.contains("ENCLOSING_CLASS_TYPE_PARAM_BOUND") ||
+        val applied162 = "scala.MatchError: 162" in joined || "APPLIEDtpt" in joined
+        val enclosingBound = "ENCLOSING_CLASS_TYPE_PARAM_BOUND" in joined ||
             (
                 joined.contains("enclosing class", ignoreCase = true) &&
                     joined.contains("type parameter", ignoreCase = true)
@@ -382,7 +382,7 @@ class KotlinxDatetimeConsumerProofTest {
     ) {
         val d = derive(tmp)
         val entries = d.skipped + d.mapperUnsupported.map { it.render() }
-        val utcOffsetEntries = entries.filter { it.contains("UtcOffset") }
+        val utcOffsetEntries = entries.filter { "UtcOffset" in it }
 
         val content = buildString {
             appendLine(deriveReport(d))
@@ -393,7 +393,7 @@ class KotlinxDatetimeConsumerProofTest {
         println(content)
 
         val jvmZeroArgCopy = utcOffsetEntries.filter {
-            it.contains($$"UtcOffsetJvm$package.UtcOffset:") && it.contains("same erased JVM signature UtcOffset()")
+            $$"UtcOffsetJvm$package.UtcOffset:" in it && "same erased JVM signature UtcOffset()" in it
         }
         assertEquals(
             1,
@@ -402,7 +402,7 @@ class KotlinxDatetimeConsumerProofTest {
                 "zero-arg copy\n\n$content",
         )
         assertTrue(
-            utcOffsetEntries.none { it.contains($$"kotlinx.datetime.UtcOffset$package.UtcOffset:") },
+            utcOffsetEntries.none { $$"kotlinx.datetime.UtcOffset$package.UtcOffset:" in it },
             $$"the host UtcOffset$package's declared UtcOffset() and its 1/2/3-arg overloads must never be " +
                 "skipped\n\n$content",
         )
@@ -448,7 +448,7 @@ class KotlinxDatetimeConsumerProofTest {
             tmp.resolve("out-dow"),
             listOf(d.jar) + datetimeSiblingJars,
         )
-        val toplevelPresent = result.output.contains("Toplevel definition") && result.output.contains("DayOfWeek")
+        val toplevelPresent = "Toplevel definition" in result.output && "DayOfWeek" in result.output
 
         val verdict = if ("DayOfWeek" in dowCollidingNames) {
             "COLLIDES on member DayOfWeek (same root cause as LocalDateTime; the same fix covers it)"
@@ -547,8 +547,8 @@ class KotlinxDatetimeConsumerProofTest {
             outDir,
             listOf(d.jar) + datetimeSiblingJars,
         )
-        val overloadMarkerPresent = result.output.contains("OverloadMarker")
-        val youShallNotPassPresent = result.output.contains("youShallNotPass")
+        val overloadMarkerPresent = "OverloadMarker" in result.output
+        val youShallNotPassPresent = "youShallNotPass" in result.output
 
         val zonedOutcome = ifOrNull(result.success) {
             runCatching {
@@ -571,7 +571,7 @@ class KotlinxDatetimeConsumerProofTest {
             }
         }
 
-        val overloadMarkerSkips = d.skipped.filter { it.contains("OverloadMarker") || it.contains("youShallNotPass") }
+        val overloadMarkerSkips = d.skipped.filter { "OverloadMarker" in it || "youShallNotPass" in it }
 
         // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
         val content = buildString {
@@ -635,8 +635,8 @@ class KotlinxDatetimeConsumerProofTest {
 
         // Anti-vacuity: the compiled source really references both targets, and no runtime-backing skip
         // mentions the OverloadMarker/youShallNotPass sentinel this method proves is no longer needed.
-        assertTrue(src.contains("atStartOfDayIn"), "expected the compiled source to reference atStartOfDayIn")
-        assertTrue(src.contains("toInstant"), "expected the compiled source to reference toInstant")
+        assertTrue("atStartOfDayIn" in src, "expected the compiled source to reference atStartOfDayIn")
+        assertTrue("toInstant" in src, "expected the compiled source to reference toInstant")
         assertTrue(
             overloadMarkerSkips.isEmpty(),
             "expected zero runtime-backing skip mentioning OverloadMarker/youShallNotPass; full skipped list: ${d.skipped}",
@@ -862,7 +862,7 @@ class KotlinxDatetimeConsumerProofTest {
                         "${rootCause?.message}\n\n$content",
                 )
                 assertTrue(
-                    rootCause?.message?.contains($$"plus$minusLRDsOJo") == true,
+                    $$"plus$minusLRDsOJo" in rootCause?.message.orEmpty(),
                     "expected the measured mangled-name NoSuchMethodError message fragment " +
                         $$"(scalac re-encodes the backtick-quoted hyphen to $minus at codegen time, producing a " +
                         "call to a DIFFERENT JVM method name than the real one it type-checked against), " +

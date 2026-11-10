@@ -31,7 +31,7 @@ private fun classNodeOf(bytes: ByteArray): ClassNode =
 /** Full method bodies retained -- Method 3's `INVOKESTATIC` forwarding walk needs real instructions. */
 private fun classNodeWithCodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, 0) }
 
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
+private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstOrNull {
     it.desc == METADATA_DESC
 }
 

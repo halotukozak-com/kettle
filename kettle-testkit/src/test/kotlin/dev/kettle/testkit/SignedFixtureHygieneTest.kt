@@ -41,10 +41,8 @@ class SignedFixtureHygieneTest {
     private val blockRegex = Regex("""^META-INF/[^/]+\.(RSA|DSA|EC)$""")
     private val digestRegex = Regex("""[A-Za-z0-9-]+-Digest:""")
 
-    private fun manifestText(jar: Path): String = String(
-        ZipFile(jar.toFile()).getBytes("META-INF/MANIFEST.MF") ?: error("$jar has no META-INF/MANIFEST.MF"),
-        StandardCharsets.UTF_8,
-    )
+    private fun manifestText(jar: Path): String =
+        ZipFile(jar.toFile()).getBytes("META-INF/MANIFEST.MF")!!.toString(StandardCharsets.UTF_8)
 
     @Test
     fun `both fixture jars exist and carry no dev-kettle or TASTY bytes`() {
@@ -56,7 +54,7 @@ class SignedFixtureHygieneTest {
             ZipFile(jar.toFile()).use { zip ->
                 for (entry in zip.classFiles()) {
                     val text =
-                        zip.getInputStream(entry).use { String(it.readBytes(), StandardCharsets.ISO_8859_1) }
+                        zip.getInputStream(entry).use { it.readBytes().toString(StandardCharsets.ISO_8859_1) }
                     assertFalse("TASTY" in text, "${entry.name} in $jar unexpectedly contains 'TASTY'")
                     assertFalse(
                         "dev/kettle" in text,

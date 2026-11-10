@@ -72,7 +72,7 @@ class SkewFixtureHygieneTest {
         val node = ClassNode().also {
             ClassReader(classBytes(jar, "kettle/skew/Pair2.class")).accept(it, ClassReader.SKIP_CODE)
         }
-        val ann: AnnotationNode = node.visibleAnnotations.orEmpty().firstOrNull { it.desc == METADATA_DESC }
+        val ann: AnnotationNode = node.visibleAnnotations?.firstOrNull { it.desc == METADATA_DESC }
             ?: error("kettle/skew/Pair2.class in $jar carries no @kotlin.Metadata annotation")
         val values = ann.values ?: error("@Metadata on Pair2 has no values in $jar")
         for (i in 0 until values.size / 2) {
@@ -85,20 +85,16 @@ class SkewFixtureHygieneTest {
     fun `every skew jar exists, carries kettle-skew-Pair2 and no dev-kettle entry`() {
         for ([label, jar] in allJars) {
             assertTrue(Files.exists(jar), "$label skew fixture jar does not exist: $jar")
-            val names = ZipFile(jar.toFile()).use { zip ->
-                zip.names
-            }
+            val names = ZipFile(jar.toFile()).names
             assertTrue("kettle/skew/Pair2.class" in names, "$label jar is missing kettle/skew/Pair2.class: $names")
-            assertTrue(names.none { it.contains("dev/kettle") }, "$label jar has a dev/kettle entry: $names")
+            assertTrue(names.none { "dev/kettle" in it }, "$label jar has a dev/kettle entry: $names")
         }
     }
 
     @Test
     fun `every jar carries one curated fixture per construct category`() {
         for ([label, jar] in allJars) {
-            val names = ZipFile(jar.toFile()).use { zip ->
-                zip.names
-            }
+            val names = ZipFile(jar.toFile()).names
             for ([category, entries] in constructCategories) {
                 for (entry in entries) {
                     assertTrue(
@@ -134,12 +130,12 @@ class SkewFixtureHygieneTest {
         for ([label, jar] in allJars) {
             ZipFile(jar.toFile()).use { zip ->
                 for (entry in zip.classFiles()) {
-                    val text = String(zip.getBytes(entry.name)!!, StandardCharsets.ISO_8859_1)
+                    val text = zip.getBytes(entry)!!.toString(StandardCharsets.ISO_8859_1)
                     assertFalse(
-                        text.contains("TASTY"),
+                        "TASTY" in text,
                         "$label:$entry unexpectedly contains the ASCII bytes 'TASTY'",
                     )
-                    assertFalse(text.contains("dev/kettle"), "$label:$entry unexpectedly contains 'dev/kettle'")
+                    assertFalse("dev/kettle" in text, "$label:$entry unexpectedly contains 'dev/kettle'")
                 }
             }
         }

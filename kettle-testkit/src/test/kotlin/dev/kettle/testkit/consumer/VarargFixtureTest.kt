@@ -59,7 +59,7 @@ class VarargFixtureTest {
         val entry = zip.classFiles().firstOrNull {
             it.name.startsWith("kettle/vararg/") && it.name.endsWith($$"$package$.class")
         } ?: error($$"no kettle/vararg/*$package$.class entry found in $$jar")
-        entry.name.removeSuffix(".class") to zip.getInputStream(entry).use { it.readBytes() }
+        entry.name.removeSuffix(".class") to zip.getBytes(entry)!!
     }
 
     @Test
@@ -470,11 +470,8 @@ class VarargFixtureTest {
 
     /** Reads `kettle/vararg/EchoKt.class` directly out of the plain (pre-derivation) fixture jar -- the real,
      *  plain-kotlinc-compiled bytecode, not anything Kettle produced. */
-    private fun plainEchoKtFacts(): ClassFacts = ZipFile(varargFixtureJar.toFile()).use { zip ->
-        val entry = zip.getEntry("kettle/vararg/EchoKt.class")
-            ?: error("no kettle/vararg/EchoKt.class entry found in $varargFixtureJar")
-        ClassFileFacts.read(zip.getInputStream(entry).use { it.readBytes() })
-    }
+    private fun plainEchoKtFacts(): ClassFacts =
+        ClassFileFacts.read(ZipFile(varargFixtureJar.toFile()).getBytes("kettle/vararg/EchoKt.class")!!)
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)

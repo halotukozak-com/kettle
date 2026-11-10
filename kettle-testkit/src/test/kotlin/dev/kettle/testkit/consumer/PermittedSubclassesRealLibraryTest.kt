@@ -37,12 +37,8 @@ class PermittedSubclassesRealLibraryTest {
         }
     }
 
-    private fun majorVersionOf(jar: Path, internalName: String): Int? = ZipFile(jar.toFile()).use { zip ->
-        zip.getEntry("$internalName.class")?.let { entry ->
-            val bytes = zip.getInputStream(entry).use { it.readBytes() }
-            ClassReader(bytes).readShort(6).toInt() and 0xFFFF
-        }
-    }
+    private fun majorVersionOf(jar: Path, internalName: String): Int? =
+        ZipFile(jar.toFile()).getBytes("$internalName.class")?.let { ClassReader(it).readShort(6).toInt() and 0xFFFF }
 
     private fun resolveFiles(property: String): List<Path> = (
         System.getProperty(property) ?: return []

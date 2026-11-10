@@ -76,8 +76,8 @@ class ValueClassConsumerProofTest {
         tmp: Path,
     ) {
         val d = derive(tmp)
-        val refusals = d.mapperUnsupported.filter { u -> markers.any { u.declarationName.toString().contains(it) } }
-        val skips = d.skipped.filter { s -> markers.any { s.contains(it) } }
+        val refusals = d.mapperUnsupported.filter { u -> markers.any { it in u.declarationName.toString() } }
+        val skips = d.skipped.filter { s -> markers.any { it in s } }
         println(
             "[ValueClassConsumerProofTest] $label on Scala ${ScalaOracle.scalaVersion}: refusals=${
                 refusals.map {
@@ -221,9 +221,9 @@ class ValueClassConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val located = d.frontEndDiagnostics.filter { it.subject.contains("AppliedIntRepo") } +
+        val located = d.frontEndDiagnostics.filter { "AppliedIntRepo" in it.subject } +
             d.mapperUnsupported
-                .filter { it.declarationName.toString().contains("AppliedIntRepo") }
+                .filter { "AppliedIntRepo" in it.declarationName.toString() }
                 .map {
                     MetadataDiagnostic(
                         it.declarationName.toString(),
@@ -265,7 +265,7 @@ class ValueClassConsumerProofTest {
                 "tag-selection fix regressed.\n\n${res.output}",
         )
         assertFalse(
-            res.output.contains("scala.MatchError: 162"),
+            "scala.MatchError: 162" in res.output,
             "the APPLIEDtpt/162 crash must stay ABSENT.\n\n${res.output}",
         )
         assertTrue(
@@ -301,9 +301,9 @@ class ValueClassConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val located = d.frontEndDiagnostics.filter { it.subject.contains("IntComparator") } +
+        val located = d.frontEndDiagnostics.filter { "IntComparator" in it.subject } +
             d.mapperUnsupported
-                .filter { it.declarationName.toString().contains("IntComparator") }
+                .filter { "IntComparator" in it.declarationName }
                 .map {
                     MetadataDiagnostic(
                         it.declarationName.toString(),
@@ -361,9 +361,9 @@ class ValueClassConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val located = d.frontEndDiagnostics.filter { it.subject.contains("IntBox") } +
+        val located = d.frontEndDiagnostics.filter { "IntBox" in it.subject } +
             d.mapperUnsupported
-                .filter { it.declarationName.toString().contains("IntBox") }
+                .filter { "IntBox" in it.declarationName.toString() }
                 .map {
                     MetadataDiagnostic(
                         it.declarationName.toString(),

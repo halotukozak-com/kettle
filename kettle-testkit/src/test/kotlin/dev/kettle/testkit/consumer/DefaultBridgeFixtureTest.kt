@@ -139,7 +139,7 @@ class DefaultBridgeFixtureTest {
 
         assertTrue(Files.exists(d.jar), "expected derivation to produce a jar at ${d.jar}")
         assertTrue(
-            tastyKeys.any { it.contains("Zones") },
+            tastyKeys.any { "Zones" in it },
             // The top-level functions in Zones.kt derive onto a per-facade "Zones$package.tasty" entry
             // (mirrors ExtensionMappingTest's own `$package` facade shape), not a plain "Zones.tasty".
             "anti-vacuity: expected a Zones-facade .tasty entry among derived entries; actual: $tastyKeys",
@@ -209,7 +209,7 @@ class DefaultBridgeFixtureTest {
         // Every skip mentioning `describe`/`Zone` is targeted, mirroring CompanionFixtureTest's own
         // targeted-skip-assertion fallback, since deriveRecording is deliberately not gated on
         // d.skipped.isEmpty() -- the fixture jar may legitimately carry other, unrelated skips.
-        val targetedSkips = d.skipped.filter { it.contains("describe") || it.contains("Zone") }
+        val targetedSkips = d.skipped.filter { "describe" in it || "Zone" in it }
 
         // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
         DefaultBridgeEvidence.record(
@@ -254,9 +254,9 @@ class DefaultBridgeFixtureTest {
         )
 
         // Anti-vacuity.
-        assertTrue(src.contains(".describe("), "expected the compiled source to reference .describe(")
+        assertTrue(".describe(" in src, "expected the compiled source to reference .describe(")
         assertTrue(
-            tastyKeys.any { it.contains("Zones") },
+            tastyKeys.any { "Zones" in it },
             "expected a Zones-facade .tasty entry among derived entries; actual: $tastyKeys",
         )
     }

@@ -115,7 +115,7 @@ class JsonReflectiveLibrariesCollisionTest {
         } catch (e: IllegalStateException) {
             println("JSON-WAVE-MOSHI-ABORT: ${e.message}")
             assertTrue(
-                e.message?.contains("RuntimeBackingPass would silently no-op") == true,
+                "RuntimeBackingPass would silently no-op" in e.message.orEmpty(),
                 "expected the exact same pre-existing moshi-kotlin whole-jar guard abort; actual: ${e.message}",
             )
         }

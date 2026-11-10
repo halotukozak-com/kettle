@@ -50,10 +50,9 @@ class CorruptedClassfileFixtureTest {
 
     private fun abstractNoCompanionTasty(d: DerivedJarAssembler.DerivedJar): ByteArray {
         val entries = DerivedTastyInspector.tastyEntries(d.jar)
-        return entries[abstractNoCompanionTastyEntry]
-            ?: error(
-                "expected a $abstractNoCompanionTastyEntry entry in the derived jar; found: ${entries.keys}",
-            )
+        return entries[abstractNoCompanionTastyEntry] ?: error(
+            "expected a $abstractNoCompanionTastyEntry entry in the derived jar; found: ${entries.keys}",
+        )
     }
 
     @Test

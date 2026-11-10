@@ -19,7 +19,7 @@ private fun classNodeOf(bytes: ByteArray): ClassNode =
     ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
 
 /** The `@kotlin.Metadata` annotation node on this class, or `null` if the class carries none. */
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
+private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstOrNull {
     it.desc == METADATA_DESC
 }
 
@@ -86,7 +86,7 @@ class ContextReceiverTypesMeasurementTest {
         val citedRejection = "error: experimental context receivers are superseded by context parameters.\n" +
             "Remove the '-Xcontext-receivers' compiler argument and migrate to the new syntax."
         assertTrue(
-            citedRejection.contains("-Xcontext-receivers"),
+            "-Xcontext-receivers" in citedRejection,
             "the pinned citation must contain the literal substring '-Xcontext-receivers'",
         )
         assertTrue(

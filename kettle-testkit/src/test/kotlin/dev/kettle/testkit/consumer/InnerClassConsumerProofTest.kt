@@ -78,19 +78,17 @@ class InnerClassConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val innerDiags = d.frontEndDiagnostics.filter { it.subject.contains("Inner") || it.subject.contains("Outer") } +
+        val innerDiags = d.frontEndDiagnostics.filter { "Inner" in it.subject || "Outer" in it.subject } +
             d.mapperUnsupported
-                .filter {
-                    it.declarationName.toString().contains("Inner") &&
-                        !it.declarationName.toString().contains("GInner")
-                }.map {
+                .filter { "Inner" in it.declarationName && "GInner" !in it.declarationName }
+                .map {
                     dev.kettle.metadata.MetadataDiagnostic(
                         it.declarationName.toString(),
                         it.reason.toString(),
                         it.location,
                     )
                 }
-        val innerSkips = d.skipped.filter { (it.contains("Inner") || it.contains("Outer")) && !it.contains("View") }
+        val innerSkips = d.skipped.filter { ("Inner" in it || "Outer" in it) && "View" !in it }
 
         if (innerDiags.isNotEmpty() || innerSkips.isNotEmpty()) {
             assertTrue(
@@ -145,7 +143,7 @@ class InnerClassConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val blockingDiags = d.frontEndDiagnostics.filter { it.subject.contains("Inner") } +
+        val blockingDiags = d.frontEndDiagnostics.filter { "Inner" in it.subject } +
             d.mapperUnsupported
                 .filter { it.declarationName.toString().endsWith(".Inner") }
                 .map {
@@ -201,11 +199,11 @@ class InnerClassConsumerProofTest {
     ) {
         val d = derive(tmp)
         val located =
-            d.frontEndDiagnostics.filter { it.subject.contains("View") || it.subject.contains("GenericOuter") } +
+            d.frontEndDiagnostics.filter { "View" in it.subject || "GenericOuter" in it.subject } +
                 d.mapperUnsupported
                     .filter {
-                        it.declarationName.toString().contains("View") ||
-                            it.declarationName.toString().contains("GenericOuter")
+                        "View" in it.declarationName.toString() ||
+                            "GenericOuter" in it.declarationName.toString()
                     }.map {
                         dev.kettle.metadata.MetadataDiagnostic(
                             it.declarationName.toString(),
@@ -239,7 +237,7 @@ class InnerClassConsumerProofTest {
             )
         }
         assertFalse(
-            res.output.contains("unchecked"),
+            "unchecked" in res.output,
             "expected NO unchecked-cast warning in the consumer compile output on Scala " +
                 "${ScalaOracle.scalaVersion}:\n${res.output}",
         )

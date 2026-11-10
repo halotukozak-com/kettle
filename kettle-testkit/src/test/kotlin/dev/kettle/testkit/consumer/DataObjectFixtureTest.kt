@@ -57,16 +57,11 @@ class DataObjectFixtureTest {
         },
     ) { derive(tmp) }
 
-    private fun classBytesFromFixtureJar(entry: String): ByteArray = ZipFile(dataObjectFixtureJar.toFile()).use { zip ->
-        val e = zip.getEntry(entry) ?: error("no $entry entry in $dataObjectFixtureJar")
-        zip.getInputStream(e).use { it.readBytes() }
-    }
-
     @Test
-    fun `the dataObjectFixture jar really carries data object bytecode`(
-        @TempDir tmp: Path,
-    ) {
-        val bytes = classBytesFromFixtureJar($$"kettle/dataobj/Body2$Mem.class")
+    fun `the dataObjectFixture jar really carries data object bytecode`() {
+        val entryName = $$"kettle/dataobj/Body2$Mem.class"
+        val bytes = ZipFile(dataObjectFixtureJar.toFile()).getBytes(entryName)
+            ?: error("no $entryName entry in $dataObjectFixtureJar")
         val node = ClassNode()
         ClassReader(bytes).accept(node, ClassReader.SKIP_CODE)
 

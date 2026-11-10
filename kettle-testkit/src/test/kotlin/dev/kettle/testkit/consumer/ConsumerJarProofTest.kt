@@ -39,8 +39,6 @@ class ConsumerJarProofTest {
             outJar = tmp.resolve("toy-derived.jar"),
         ).result
 
-    private fun readEntry(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).getBytes(name)
-
     /** Writes a fresh jar at [out] containing exactly [entries] (name -> bytes), deterministically. */
     private fun writeJar(out: Path, entries: Map<String, ByteArray>) {
         Files.createDirectories(out.parent)
@@ -62,7 +60,7 @@ class ConsumerJarProofTest {
         out: Path,
     ) {
         val original = ZipFile(source.toFile()).use { zip ->
-            zip.files().associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
+            zip.files().associate { entry -> entry.name to zip.getBytes(entry)!! }
         }
         writeJar(out, original + replacements)
     }
@@ -170,8 +168,8 @@ class ConsumerJarProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derivedJar(tmp)
-        val pointClassBytes = requireNotNull(readEntry(derived.derivedJar, "kettle/sample/Point.class"))
-        val pointTastyBytes = requireNotNull(readEntry(derived.derivedJar, "kettle/sample/Point.tasty"))
+        val pointClassBytes = requireNotNull(ZipFile(derived.derivedJar.toFile()).getBytes("kettle/sample/Point.class"))
+        val pointTastyBytes = requireNotNull(ZipFile(derived.derivedJar.toFile()).getBytes("kettle/sample/Point.tasty"))
         val realUuid = TastyAttributionPass.uuidOf(pointTastyBytes)
         val corruptedUuid = ByteArray(16) { i -> (realUuid[i].toInt() xor 0xFF).toByte() }
         val corruptedClassBytes = replaceBytesOnce(pointClassBytes, realUuid, corruptedUuid)
@@ -219,11 +217,11 @@ class ConsumerJarProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derivedJar(tmp)
-        val pointTastyBytes = requireNotNull(readEntry(derived.derivedJar, "kettle/sample/Point.tasty"))
+        val pointTastyBytes = requireNotNull(ZipFile(derived.derivedJar.toFile()).getBytes("kettle/sample/Point.tasty"))
         val unpatchedPointClassBytes =
-            requireNotNull(readEntry(ConsumerJarOracle.toyFixtureJar, "kettle/sample/Point.class"))
+            requireNotNull(ZipFile(ConsumerJarOracle.toyFixtureJar.toFile()).getBytes("kettle/sample/Point.class"))
         assertFalse(
-            String(unpatchedPointClassBytes, Charsets.ISO_8859_1).contains("TASTY"),
+            "TASTY" in unpatchedPointClassBytes.toString(Charsets.ISO_8859_1),
             "test setup bug: the toy fixture's own Point.class should never carry a TASTY attribute",
         )
 
