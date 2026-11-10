@@ -53,7 +53,7 @@ class DataEnumSealedFixtureHygieneTest {
             assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar")
             for (entryName in classEntries) {
                 val bytes = zip.getBytes(entryName) ?: error("$entryName not found in jar")
-                val text = String(bytes, StandardCharsets.ISO_8859_1)
+                val text = bytes.toString(StandardCharsets.ISO_8859_1)
                 assertFalse("TASTY" in text, "$entryName unexpectedly contains the ASCII bytes 'TASTY'")
                 assertFalse("dev/kettle" in text, "$entryName unexpectedly contains 'dev/kettle'")
             }

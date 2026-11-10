@@ -63,7 +63,7 @@ class ContextReuseCanaryTest {
             val broken = isolated.compile(mapOf("Broken.scala" to BROKEN_SOURCE), tmp.resolve("smoke-isolated-broken"))
             assertFalse(broken.success, "[isolated] a deliberately broken source must not compile:\n${broken.output}")
             assertTrue(
-                broken.output.contains("Not found"),
+                "Not found" in broken.output,
                 "[isolated] the reporter must carry dotc's own 'Not found' text:\n${broken.output}",
             )
         }
@@ -88,7 +88,7 @@ class ContextReuseCanaryTest {
             val broken = reused.compile(mapOf("Broken.scala" to BROKEN_SOURCE), tmp.resolve("smoke-reuse-broken"))
             assertFalse(broken.success, "[reuse] a deliberately broken source must not compile:\n${broken.output}")
             assertTrue(
-                broken.output.contains("Not found"),
+                "Not found" in broken.output,
                 "[reuse] the reporter must carry dotc's own 'Not found' text:\n${broken.output}",
             )
         }
@@ -145,7 +145,7 @@ class ContextReuseCanaryTest {
                 "compiled -- $redMeans:\n${b.output}",
         )
         assertTrue(
-            b.output.contains("Not found: c1lib"),
+            "Not found: c1lib" in b.output,
             "$label canary 1 step B must fail with dotc's own 'Not found: c1lib' -- $redMeans:\n${b.output}",
         )
 
@@ -160,7 +160,7 @@ class ContextReuseCanaryTest {
                 "compiled -- $redMeans:\n${c.output}",
         )
         assertTrue(
-            c.output.contains("Not found: c1lib"),
+            "Not found: c1lib" in c.output,
             "$label canary 1 step C must fail with dotc's own 'Not found: c1lib' -- $redMeans:\n${c.output}",
         )
     }
@@ -308,6 +308,7 @@ class ContextReuseCanaryTest {
     )
 
     /** Compiles one unique-package unit and returns its elapsed milliseconds. */
+    @IgnorableReturnValue
     private fun benchCompile(
         target: ContextReuseOracle,
         tmp: Path,

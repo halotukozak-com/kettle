@@ -27,7 +27,7 @@ private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
     ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
 }
 
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
+private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstOrNull {
     it.desc == METADATA_DESC
 }
 
@@ -335,8 +335,8 @@ class MultiFileFacadeFixtureTest {
         )
 
         val tastyEntries = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
-        val packageEntries = tastyEntries.filter { it.contains($$"$package") }
-        val toplevelPresent = result.output.contains("Toplevel definition render")
+        val packageEntries = tastyEntries.filter { $$"$package" in it }
+        val toplevelPresent = "Toplevel definition render" in result.output
 
         val content = buildString {
             appendLine("# 33-02 Method 3 -- rung-3 real-scalac/real-JVM round trip")
@@ -368,8 +368,8 @@ class MultiFileFacadeFixtureTest {
         }
         MultiFileEvidence.record("33-02-rung3", content)
 
-        assertTrue(!src.contains("Merged"), "the consumer must not name Kotlin's own multifile facade class")
-        assertTrue(!src.contains($$"$package"), "the consumer must not name Scala's synthesized module")
+        assertTrue("Merged" !in src, "the consumer must not name Kotlin's own multifile facade class")
+        assertTrue($$"$package" !in src, "the consumer must not name Scala's synthesized module")
 
         assertTrue(
             result.success,
@@ -406,7 +406,7 @@ class MultiFileFacadeFixtureTest {
         )
         val tastyEntries = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
         val multifileTastyEntries = tastyEntries.filter { it.startsWith("kettle/multifile/") }
-        val multifileSkipped = d.skipped.filter { it.contains("kettle/multifile/") }
+        val multifileSkipped = d.skipped.filter { "kettle/multifile/" in it }
 
         val content = buildString {
             appendLine("# 33-02 Method 4 -- derivation-health anti-vacuity guard")

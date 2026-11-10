@@ -88,7 +88,7 @@ internal object DerivedTastyInspector {
             val tag = reader.readByte()
             val len = reader.readNat()
             val name = if (tag == UTF8_TAG) {
-                String(reader.readBytes(len), StandardCharsets.UTF_8)
+                reader.readBytes(len).toString(StandardCharsets.UTF_8)
             } else {
                 reader.readBytes(len)
                 "<tag$tag>"

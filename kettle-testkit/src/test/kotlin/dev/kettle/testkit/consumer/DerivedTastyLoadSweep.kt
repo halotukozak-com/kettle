@@ -97,9 +97,9 @@ internal class DerivedTastyLoadSweep : AutoCloseable {
                 failures += TastyLoadFailure(entry, bytes.size, "threw $cause")
                 continue
             }
-            val marker = brokenMarkers.firstOrNull { output.contains(it) }
+            val marker = brokenMarkers.firstOrNull { it in output }
             if (marker != null) {
-                val offendingLine = output.lineSequence().firstOrNull { it.contains(marker) }?.trim() ?: marker
+                val offendingLine = output.lineSequence().firstOrNull { marker in it }?.trim() ?: marker
                 failures += TastyLoadFailure(entry, bytes.size, "reader output flagged \"$marker\": $offendingLine")
             }
         }
@@ -126,7 +126,7 @@ internal class DerivedTastyLoadSweep : AutoCloseable {
             val module = moduleClass.getField("MODULE$").get(null)
             val main = moduleClass.getMethod("main", Array<String>::class.java)
             return Reader(
-                $$"dotty.tools.dotc.core.tasty.TastyPrinter$.main(String[]) [module object] " +
+                "dotty.tools.dotc.core.tasty.TastyPrinter$.main(String[]) [module object] " +
                     "on scala ${ScalaOracle.scalaVersion}",
             ) { file -> invokeCapturing(main, module, file) }
         }.onFailure { attempts += $$"TastyPrinter$.main(String[]) module: $$it" }

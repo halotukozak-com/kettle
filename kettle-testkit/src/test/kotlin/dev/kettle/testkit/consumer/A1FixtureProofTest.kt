@@ -99,8 +99,7 @@ class A1FixtureProofTest {
                 "${entries.keys.filter { it.startsWith("kettle/a1/") }.sorted()}",
         )
         val badRefusals = d.mapperUnsupported.filter {
-            it.declarationName.toString().contains("Marker") ||
-                it.declarationName.toString().contains("Concrete")
+            "Marker" in it.declarationName || "Concrete" in it.declarationName
         }
         assertTrue(
             badRefusals.isEmpty(),
@@ -135,7 +134,7 @@ class A1FixtureProofTest {
             tmp.resolve("out-concrete"),
             [d.jar],
         )
-        val hasMatchError162 = result.output.contains("scala.MatchError: 162")
+        val hasMatchError162 = "scala.MatchError: 162" in result.output
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
         A1Evidence.record(
@@ -201,7 +200,7 @@ class A1FixtureProofTest {
             tmp.resolve("out-marker"),
             [d.jar],
         )
-        val hasMatchError162 = result.output.contains("scala.MatchError: 162")
+        val hasMatchError162 = "scala.MatchError: 162" in result.output
 
         // Real JVM execution is recorded, not hard-asserted -- org.http4k.core.Wildcard's own JVM-execution
         // IncompatibleClassChangeError is out of scope here, and the synthetic Marker (the same
@@ -283,20 +282,20 @@ class A1FixtureProofTest {
             buildString {
                 appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
                 appendLine(
-                    "concreteProbeSrc names kettle.a1.Concrete = ${concreteProbeSrc.contains("kettle.a1.Concrete")}",
+                    "concreteProbeSrc names kettle.a1.Concrete = ${"kettle.a1.Concrete" in concreteProbeSrc}",
                 )
-                appendLine("markerProbeSrc names kettle.a1.Marker = ${markerProbeSrc.contains("kettle.a1.Marker")}")
+                appendLine("markerProbeSrc names kettle.a1.Marker = ${"kettle.a1.Marker" in markerProbeSrc}")
                 appendLine("plain a1Fixture jar has kettle/a1/Marker.class = $plainJarHasMarker")
                 appendLine("plain a1Fixture jar has kettle/a1/Concrete.class = $plainJarHasConcrete")
             },
         )
 
         assertTrue(
-            concreteProbeSrc.contains("kettle.a1.Concrete"),
+            "kettle.a1.Concrete" in concreteProbeSrc,
             "method 2's probe source must literally name kettle.a1.Concrete",
         )
         assertTrue(
-            markerProbeSrc.contains("kettle.a1.Marker"),
+            "kettle.a1.Marker" in markerProbeSrc,
             "method 3's probe source must literally name kettle.a1.Marker",
         )
         assertTrue(

@@ -16,10 +16,6 @@ import java.nio.file.Path
 class DerivedJarAssemblyTest {
     private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).getBytes(name)
 
-    private fun entryExists(jar: Path, name: String): Boolean = ZipFile(jar.toFile()).use { zip ->
-        zip.getEntry(name) != null
-    }
-
     @Test
     fun `the derived jar patches kotlincs own Point class at its real package path`(
         @TempDir tmp: Path,
@@ -34,11 +30,13 @@ class DerivedJarAssemblyTest {
 
         val pointBytes = entryBytes(result.derivedJar, "kettle/sample/Point.class")
         assertTrue(pointBytes != null, "expected kettle/sample/Point.class in the derived jar")
-        val ascii = String(pointBytes!!, Charsets.ISO_8859_1)
-        assertTrue(ascii.contains("TASTY"), "expected Point.class to carry a TASTY attribute")
+        val ascii = pointBytes!!.toString(Charsets.ISO_8859_1)
+        assertTrue("TASTY" in ascii, "expected Point.class to carry a TASTY attribute")
 
         assertFalse(
-            entryExists(result.derivedJar, "Point.class"),
+            ZipFile(result.derivedJar.toFile()).use { zip ->
+                zip.getEntry("Point.class") != null
+            },
             "a root-level Point.class means the .tasty was written at the wrong package path",
         )
 
@@ -48,7 +46,7 @@ class DerivedJarAssemblyTest {
             val bytes = entryBytes(result.derivedJar, untouched)
             assertTrue(bytes != null, "expected $untouched to survive the explode/re-jar unchanged")
             assertFalse(
-                String(bytes!!, Charsets.ISO_8859_1).contains("TASTY"),
+                "TASTY" in bytes!!.toString(Charsets.ISO_8859_1),
                 "$untouched should NOT carry a TASTY attribute — ToyKModule never described it",
             )
         }

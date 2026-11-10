@@ -96,8 +96,8 @@ class JsonCompletionConsumerProofTest {
                 appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
                 derived.forEach { (jarName, d) ->
                     val relevant = d.skipped.filter {
-                        it.contains("Companion") || it.contains("WsMessage") || it.contains("Body") ||
-                            it.contains("json")
+                        "Companion" in it || "WsMessage" in it || "Body" in it ||
+                            "json" in it
                     }
                     appendLine("  $jarName: skipped.size=${d.skipped.size} relevant=$relevant")
                 }
@@ -157,7 +157,7 @@ class JsonCompletionConsumerProofTest {
             outcome?.getOrNull(),
             "control probe outcome: $outcome",
         )
-        assertTrue(src.contains("ContentNegotiation.None"), "anti-vacuity: control must reference real http4k types")
+        assertTrue("ContentNegotiation.None" in src, "anti-vacuity: control must reference real http4k types")
     }
 
     @Test
@@ -180,10 +180,10 @@ class JsonCompletionConsumerProofTest {
         assertTrue(result.success, "expected json(WsMessage.Companion) to compile -Werror\n\n${result.output}")
         assertEquals("ws={\"a\":1}", outcome?.getOrNull(), "WsJsonProbe outcome: $outcome")
         assertFalse(
-            result.output.contains("Cannot resolve reference to type"),
+            "Cannot resolve reference to type" in result.output,
             "expected the any-candidate-completion crash to be gone\n\n${result.output}",
         )
-        assertTrue(src.contains("WsMessage.Companion"), "anti-vacuity: must reference WsMessage.Companion")
+        assertTrue("WsMessage.Companion" in src, "anti-vacuity: must reference WsMessage.Companion")
     }
 
     @Test
@@ -207,7 +207,7 @@ class JsonCompletionConsumerProofTest {
         val [result, outcome] = probe(tmp, "BodyJsonProbe", src)
         assertTrue(result.success, "expected json(Body.Companion, ...) to compile -Werror\n\n${result.output}")
         assertEquals("body={\"a\":1}", outcome?.getOrNull(), "BodyJsonProbe outcome: $outcome")
-        assertTrue(src.contains("Body.Companion"), "anti-vacuity: must reference Body.Companion")
+        assertTrue("Body.Companion" in src, "anti-vacuity: must reference Body.Companion")
     }
 
     @Test
@@ -230,7 +230,7 @@ class JsonCompletionConsumerProofTest {
         assertTrue(result.success, "expected bare .Companion value access to compile -Werror\n\n${result.output}")
         assertEquals("ws=true|body=true", outcome?.getOrNull(), "CompanionValueProbe outcome: $outcome")
         assertTrue(
-            src.contains("WsMessage.Companion") && src.contains("Body.Companion"),
+            "WsMessage.Companion" in src && "Body.Companion" in src,
             "anti-vacuity: must reference both WsMessage.Companion and Body.Companion",
         )
     }

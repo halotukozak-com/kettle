@@ -1,6 +1,7 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.metadata.MetadataDiagnostic
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
@@ -66,11 +67,11 @@ class FidelityReachProofTest {
         options: List<String> = ["-Werror"],
     ) {
         val d = derive(tmp)
-        val diag = d.frontEndDiagnostics.filter { g -> subjectMarkers.any { g.subject.contains(it) } }
+        val diag = d.frontEndDiagnostics.filter { g -> subjectMarkers.any { it in g.subject } }
         val unsupported = d.mapperUnsupported.filter { u ->
-            subjectMarkers.any { u.declarationName.toString().contains(it) }
+            subjectMarkers.any { it in u.declarationName.toString() }
         }
-        val skips = d.skipped.filter { s -> subjectMarkers.any { s.contains(it) } }
+        val skips = d.skipped.filter { s -> subjectMarkers.any { it in s } }
 
         println(
             "[FidelityReachProofTest] $label on Scala ${ScalaOracle.scalaVersion}: diag=$diag unsupported=${
@@ -260,10 +261,10 @@ class FidelityReachProofTest {
         // kotlinc's forwarder (`get`) is tagged `MemberKind.DELEGATION` in metadata, and it is extracted as
         // an ordinary declared member, so the derived `CachingRepo` declares it directly as well as
         // inheriting it from `Repo`.
-        val delegSkips = d.skipped.filter { it.contains("CachingRepo") || it.contains("Repo") }
+        val delegSkips = d.skipped.filter { "CachingRepo" in it || "Repo" in it }
         val mapperRefusals = d.mapperUnsupported.filter {
-            it.declarationName.toString().contains("CachingRepo") ||
-                it.declarationName.toString().contains("Repo")
+            "CachingRepo" in it.declarationName.toString() ||
+                "Repo" in it.declarationName.toString()
         }
         assertTrue(
             delegSkips.isEmpty(),
@@ -277,7 +278,7 @@ class FidelityReachProofTest {
                 }
             }",
         )
-        val delegationMemberDiag = d.frontEndDiagnostics.filter { it.reason.contains("MemberKind.DELEGATION") }
+        val delegationMemberDiag = d.frontEndDiagnostics.filter { "MemberKind.DELEGATION" in it.reason }
         assertTrue(
             delegationMemberDiag.isEmpty(),
             "kotlinc's interface-delegation forwarders must be extracted as declared members, not dropped: $delegationMemberDiag",
@@ -334,13 +335,11 @@ class FidelityReachProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val located = d.frontEndDiagnostics.filter { it.subject.contains("IntRepo") || it.subject.contains("GRepo") } +
+        val located = d.frontEndDiagnostics.filter { "IntRepo" in it.subject || "GRepo" in it.subject } +
             d.mapperUnsupported
-                .filter {
-                    it.declarationName.toString().contains("IntRepo") ||
-                        it.declarationName.toString().contains("GRepo")
-                }.map {
-                    dev.kettle.metadata.MetadataDiagnostic(
+                .filter { "IntRepo" in it.declarationName || "GRepo" in it.declarationName }
+                .map {
+                    MetadataDiagnostic(
                         it.declarationName.toString(),
                         it.reason.toString(),
                         it.location,
@@ -381,7 +380,7 @@ class FidelityReachProofTest {
                 "tag-selection fix regressed.\n\n${res.output}",
         )
         assertFalse(
-            res.output.contains("scala.MatchError: 162"),
+            "scala.MatchError: 162" in res.output,
             "the APPLIEDtpt/162 crash must stay ABSENT.\n\n${res.output}",
         )
         println(

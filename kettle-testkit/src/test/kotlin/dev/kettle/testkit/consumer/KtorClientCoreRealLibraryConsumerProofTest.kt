@@ -109,7 +109,7 @@ class KtorClientCoreRealLibraryConsumerProofTest {
         // `ProxyConfig.type`. Asserted TRUE (not just printed) so a future fix silently landing without
         // updating this test's own Scala probe is caught, not missed.
         val typeExtensionPropertyRefused = d.frontEndDiagnostics.any {
-            it.subject == "type" && it.location.toString().contains("ProxyConfigJvm.kt") &&
+            it.subject == "type" && "ProxyConfigJvm.kt" in it.location.toString() &&
                 it.reason.contains("extension property", ignoreCase = true) &&
                 it.reason.contains("receiver type", ignoreCase = true)
         }
@@ -139,11 +139,11 @@ class KtorClientCoreRealLibraryConsumerProofTest {
         // declarationNameOf for the identical rationale).
         forbidden.forEach { term ->
             assertTrue(
-                d.skipped.none { declarationNameOf(it).substringAfterLast('.').contains(term) },
+                d.skipped.none { term in declarationNameOf(it).substringAfterLast('.') },
                 "a skip entry's own declaration mentions '$term': ${d.skipped}",
             )
             assertTrue(
-                mapperUnsupportedText.none { declarationNameOf(it).substringAfterLast('.').contains(term) },
+                mapperUnsupportedText.none { term in declarationNameOf(it).substringAfterLast('.') },
                 "an unsupported entry's own declaration mentions '$term': $mapperUnsupportedText",
             )
         }

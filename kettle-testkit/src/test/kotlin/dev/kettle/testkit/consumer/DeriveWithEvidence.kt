@@ -31,7 +31,7 @@ internal fun deriveWithEvidence(
             },
         )
     }
-    record(baseName, report)
+    val _ = record(baseName, report)
     return outcome.getOrThrow()
 }
 

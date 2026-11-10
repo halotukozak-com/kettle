@@ -61,7 +61,7 @@ class ConsumerJarOracleSmokeTest {
         """.trimIndent()
         val result = ConsumerJarOracle.compile(mapOf("FieldShapeConsumer.scala" to src), out, derived)
         assertFalse(result.success, "expected compile failure (no TASTY, no `.x` field), got success")
-        assertTrue(result.output.contains("x"), "expected the compiler error to mention `x`:\n${result.output}")
+        assertTrue("x" in result.output, "expected the compiler error to mention `x`:\n${result.output}")
     }
 
     @Test

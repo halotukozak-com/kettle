@@ -64,13 +64,13 @@ class ActualTypeAliasConsumerProofTest {
 
         val forbidden = ["AtomicRef", "Lock", "newRef", "readRef", "jvmRef", "newLock"]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
-        forbidden.forEach { term ->
+        for (term in forbidden) {
             assertTrue(
-                mapperUnsupportedText.none { it.contains(term) },
+                mapperUnsupportedText.none { term in it },
                 "mapperUnsupported mentions '$term': $mapperUnsupportedText",
             )
             assertTrue(
-                d.skipped.none { it.contains(term) },
+                d.skipped.none { term in it },
                 "skipped mentions '$term': ${d.skipped}",
             )
         }
@@ -78,11 +78,11 @@ class ActualTypeAliasConsumerProofTest {
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
         assertTrue(
             $$"kettle/aliasfix/Atomics$package.tasty" in tastyKeys,
-            "expected an Atomics\$package.tasty entry; actual: $tastyKeys",
+            $$"expected an Atomics$package.tasty entry; actual: $$tastyKeys",
         )
         assertTrue(
             $$"kettle/aliasfix/AtomicsJvm$package.tasty" in tastyKeys,
-            "expected an AtomicsJvm\$package.tasty entry; actual: $tastyKeys",
+            $$"expected an AtomicsJvm$package.tasty entry; actual: $$tastyKeys",
         )
     }
 
@@ -147,15 +147,15 @@ class ActualTypeAliasConsumerProofTest {
 
         println("KMP-05-ALIAS-NAME: jvmRef=$jvmRefType newRef=$newRefType newLock=$newLockType")
 
-        assertTrue(jvmRefType.contains("AtomicRef"), "jvmRef declared type must name the alias: $jvmRefType")
-        assertTrue(newLockType.contains("Lock"), "newLock declared type must name the alias: $newLockType")
-        assertTrue(newRefType.contains("AtomicRef"), "newRef declared type must name the alias: $newRefType")
+        assertTrue("AtomicRef" in jvmRefType, "jvmRef declared type must name the alias: $jvmRefType")
+        assertTrue("Lock" in newLockType, "newLock declared type must name the alias: $newLockType")
+        assertTrue("AtomicRef" in newRefType, "newRef declared type must name the alias: $newRefType")
 
         // Negative controls: an ordinary Kotlin-target alias (Label) and a stdlib-declared alias (ArrayList,
         // declared outside this jar) must never pick up alias-name preservation.
-        assertFalse(labelOfType.contains("Label"), "labelOf declared type must stay String, not Label: $labelOfType")
+        assertFalse("Label" in labelOfType, "labelOf declared type must stay String, not Label: $labelOfType")
         assertFalse(
-            namesType.contains("kotlin.collections.ArrayList"),
+            "kotlin.collections.ArrayList" in namesType,
             "names declared type must not mention kotlin.collections.ArrayList: $namesType",
         )
     }

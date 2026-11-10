@@ -25,7 +25,7 @@ private fun artifactKey(fileName: String): String {
 private fun dedupeByHighestVersion(paths: List<Path>): List<Path> = paths
     .distinct()
     .groupBy { artifactKey(it.fileName.toString()) }
-    .map { (_, group) -> group.maxByOrNull { it.fileName.toString() }!! }
+    .map { [_, group] -> group.maxByOrNull { it.fileName.toString() }!! }
 
 /**
  * Checks all nine derivable sweep libraries together, something no single wave's own collision test could

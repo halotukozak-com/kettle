@@ -111,7 +111,7 @@ class AtomicfuRealLibraryConsumerProofTest {
         // skipped/unsupported), not the whole free-text message -- a skip about an unrelated member (e.g.
         // `loop`) legitimately mentions `AtomicInt` as one of ITS OWN parameter types without `AtomicInt`
         // itself being the skipped declaration.
-        forbidden.forEach { term ->
+        for (term in forbidden) {
             assertTrue(
                 d.skipped.none { declarationNameOf(it).equals(term, ignoreCase = false) },
                 "a skip entry's own declaration is named '$term': ${d.skipped}",

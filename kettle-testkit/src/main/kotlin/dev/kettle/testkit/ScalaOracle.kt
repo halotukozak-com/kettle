@@ -73,7 +73,7 @@ object ScalaOracle {
     ): ScalaCompileResult {
         Files.createDirectories(outDir)
         val srcDir = Files.createTempDirectory("kettle-scala-src")
-        val sourceFiles = sources.map { (name, text) ->
+        val sourceFiles = sources.map { [name, text] ->
             val file = srcDir.resolve(name)
             Files.createDirectories(file.parent)
             Files.writeString(file, text)
@@ -82,14 +82,13 @@ object ScalaOracle {
         val classpath = (classpathEntries + extraClasspath)
             .joinToString(File.pathSeparator) { it.toAbsolutePath().toString() }
         val args = (
-            sourceFiles +
-                listOf(
-                    "-d",
-                    outDir.toAbsolutePath().toString(),
-                    "-classpath",
-                    classpath,
-                    "-color:never",
-                ) + options
+            sourceFiles + listOf(
+                "-d",
+                outDir.toAbsolutePath().toString(),
+                "-classpath",
+                classpath,
+                "-color:never",
+            ) + options
         ).toTypedArray()
 
         val driverClass = loader.loadClass("dotty.tools.dotc.Driver")
@@ -150,6 +149,7 @@ object ScalaOracle {
      * Loads a compiled Scala 3 `object` from [classpath] in a fresh isolated classloader and invokes a
      * zero-argument method on it. This is the "execute" half of the tier-3 round trip.
      */
+    @IgnorableReturnValue
     fun invokeObjectMethod(
         classpath: List<Path>,
         objectFqn: String,

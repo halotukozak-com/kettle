@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
+import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -28,22 +29,13 @@ class MrjarFixtureHygieneTest {
     private val baseEntry = "kettle/mrjar/Coupon.class"
     private val versionedEntry = "META-INF/versions/9/kettle/mrjar/Coupon.class"
 
-    private fun entryBytes(name: String): ByteArray =
-        ZipFile(mrjarFixtureJarPath.toFile()).getBytes(name) ?: error("$name not found in $mrjarFixtureJarPath")
-
-    private fun manifestText(): String = String(
-        ZipFile(mrjarFixtureJarPath.toFile()).getBytes("META-INF/MANIFEST.MF")
-            ?: error("no META-INF/MANIFEST.MF in $mrjarFixtureJarPath"),
-        StandardCharsets.UTF_8,
-    )
-
     @Test
     fun `the fixture jar exists and no class in it was produced by Kettle`() {
         assertNotNull(System.getProperty("kettle.mrjarFixture.jar"))
         assertTrue(Files.exists(mrjarFixtureJarPath), "MRJAR fixture jar does not exist: $mrjarFixtureJarPath")
         ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
             for (entry in zip.classFiles()) {
-                val text = zip.getInputStream(entry).use { String(it.readBytes(), StandardCharsets.ISO_8859_1) }
+                val text = zip.getBytes(entry)!!.toString(StandardCharsets.ISO_8859_1)
                 assertFalse("TASTY" in text, "${entry.name} unexpectedly contains the ASCII bytes 'TASTY'")
                 assertFalse("dev/kettle" in text, "${entry.name} unexpectedly contains 'dev/kettle'")
             }
@@ -52,7 +44,7 @@ class MrjarFixtureHygieneTest {
 
     @Test
     fun `the manifest carries Multi-Release true`() {
-        val manifest = manifestText()
+        val manifest = ZipFile(mrjarFixtureJarPath.toFile()).getBytes("META-INF/MANIFEST.MF")!!.toString(UTF_8)
         assertTrue(
             Regex("""(?im)^Multi-Release:\s*true\s*$""").containsMatchIn(manifest),
             "expected 'Multi-Release: true' in the fixture jar manifest:\n$manifest",
@@ -70,8 +62,8 @@ class MrjarFixtureHygieneTest {
 
     @Test
     fun `the base and versioned Coupon class entries are byte-identical (API-identical by duplication)`() {
-        val base = entryBytes(baseEntry)
-        val versioned = entryBytes(versionedEntry)
+        val base = ZipFile(mrjarFixtureJarPath.toFile()).getBytes(baseEntry)!!
+        val versioned = ZipFile(mrjarFixtureJarPath.toFile()).getBytes(versionedEntry)!!
         // The fixture-generation task duplicates the same compiled bytes.
         println("[MrjarFixtureHygieneTest] Coupon.class base size=${base.size}, versions/9 size=${versioned.size}")
         assertArrayEquals(

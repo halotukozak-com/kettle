@@ -42,9 +42,8 @@ class ExtContextFixtureHygieneTest {
             val classEntries = names.filter { it.endsWith(".class") }
             assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar: $names")
             for (entryName in classEntries) {
-                val entry = zip.getEntry(entryName) ?: error("$entryName not found in jar")
-                val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                val text = String(bytes, StandardCharsets.ISO_8859_1)
+                val bytes = zip.getBytes(entryName)!!
+                val text = bytes.toString(StandardCharsets.ISO_8859_1)
                 assertFalse("TASTY" in text, "$entryName unexpectedly contains the ASCII bytes 'TASTY'")
                 assertFalse("dev/kettle" in text, "$entryName unexpectedly contains 'dev/kettle'")
             }
