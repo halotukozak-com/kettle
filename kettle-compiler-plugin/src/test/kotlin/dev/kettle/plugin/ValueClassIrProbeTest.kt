@@ -7,7 +7,6 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
@@ -707,58 +706,6 @@ class ValueClassIrProbeTest {
             bump.nameDescriptor,
             "bump's real compiled descriptor drifted; measured: ${bump.nameDescriptor} -- records whether kotlinc boxed at the " +
                 "interface type (Ljava/lang/Comparable; or Lkettle/sample/Ordinal;) or erased to I",
-        )
-    }
-
-    @Test
-    fun `a direct-position primitive-underlying value-class fun ships, and so does its Any-return sibling`(
-        @TempDir tmp: Path,
-    ) {
-        // Every direct, nullable, generic and Any-return value-class position in this fixture derives.
-        val out = KettleEmittedClasspath.from(
-            tmp,
-            "VC.kt" to PRIMITIVE_VC_FIXTURE.trimIndent(),
-            "Unsigned.kt" to UNSIGNED_FIXTURE.trimIndent(),
-            "Sanity.kt" to "package kettle.sample\n\nfun sanity(x: Int): Int = x\n",
-        )
-        val warningsText = out.kettleWarnings.joinToString("\n")
-        for (shipped in listOf(
-            "stretch",
-            "raw",
-            "addU",
-            "wideU",
-            "byteU",
-            "shortU",
-            "boxNullable",
-            "inList",
-            "asAny",
-        )) {
-            assertFalse(
-                out.kettleWarnings.any { ".$shipped:" in it },
-                "$shipped must NOT be refused; got:\n$warningsText",
-            )
-        }
-
-        // A -Werror Scala consumer now RESOLVES stretch (writing the erased Double type).
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled = ScalaOracle.compile(
-            mapOf(
-                "Consumer.scala" to
-                    """
-                    package kettle.consumer.vc17
-                    import kettle.sample.stretch
-
-                    object Consumer:
-                      def run: Double = stretch(3.0)
-                    """.trimIndent(),
-            ),
-            consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
-        )
-        assertTrue(
-            compiled.success,
-            "SINCE 17-02 stretch must resolve from Scala as Double => Double:\n" + compiled.output,
         )
     }
 

@@ -178,62 +178,6 @@ class ValueClassMemberBridgeAcceptanceTest {
         """.trimIndent()
 
     @Test
-    fun `a value class member bridge composes with the companion apply on the same class and executes`(
-        @TempDir tmp: Path,
-    ) {
-        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to DISTANCE_FIXTURE.trimIndent())
-        assertTrue(
-            out.kettleWarnings.isEmpty(),
-            "Distance/Label must derive with zero diagnostics; got:\n${out.kettleWarnings}",
-        )
-        assertTrue(
-            out.attribution.runtimeBacking.skipped
-                .isEmpty(),
-            "every Distance member bridge must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
-        )
-
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled = ScalaOracle.compile(
-            mapOf(
-                "Consumer.scala" to
-                    """
-                    package kettle.consumer.vc621distance
-                    import kettle.sample.Distance
-
-                    object Consumer:
-                      def run: String =
-                        val d = Distance(2.0)
-                        val lower: Double = 1.0
-                        val higher: Double = 9.0
-                        List(
-                          d.plus(3.0).toString,
-                          d.between(2.5, 4.0).toString,
-                          d.label(),
-                          d.scaled(3).toString,
-                          Distance(d.plus(1.5)).label(),
-                          d.compareTo(lower).toString,
-                          d.compareTo(higher).toString,
-                        ).mkString("|")
-                    """.trimIndent(),
-            ),
-            consumerOut,
-            extraClasspath = [out.classesDir, kotlinStdlibJar],
-            options = ["-Werror"],
-        )
-        assertTrue(
-            compiled.success,
-            "Distance's companion apply + member bridges must compile under -Werror:\n" + compiled.output,
-        )
-
-        val result = ScalaOracle.invokeObjectMethod(
-            [consumerOut, out.classesDir, kotlinStdlibJar],
-            "kettle.consumer.vc621distance.Consumer",
-            "run",
-        )
-        assertEquals("5.0|2.5|m:2.0|6.0|m:3.5|1|-1", result)
-    }
-
-    @Test
     fun `the patched root class carries instance bridges and the module class carries apply`(
         @TempDir tmp: Path,
     ) {

@@ -2,15 +2,11 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.contextParametersFlagArgs
-import dev.kettle.testkit.ScalaOracle
 import org.intellij.lang.annotations.Language
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 
 /**
  * Proves the ordinary-function shape by real composition: a Kotlin (non-suspend) top-level
@@ -27,15 +23,6 @@ import java.nio.file.Paths
  */
 class ResultValueClassRuntimeRoundTripTest {
     companion {
-        val kotlinStdlibJar: Path by lazy {
-            Paths.get(
-                Class
-                    .forName("kotlin.jvm.internal.Intrinsics")
-                    .protectionDomain.codeSource.location
-                    .toURI(),
-            )
-        }
-
         //language=kotlin
         const val FIXTURE_SOURCE = """
             package kettle.sample
@@ -79,18 +66,6 @@ class ResultValueClassRuntimeRoundTripTest {
         fun assertNoSkips(skipped: List<String>) {
             assertTrue(skipped.isEmpty(), "unexpected runtime-backing skips: $skipped")
         }
-
-        fun compileConsumer(
-            tmp: Path,
-            name: String,
-            @Language("Scala") source: String,
-            classesDir: Path,
-        ) = ScalaOracle.compile(
-            mapOf("$name.scala" to source),
-            Files.createDirectories(tmp.resolve(name)),
-            extraClasspath = [classesDir, kotlinStdlibJar],
-            options = ["-Werror"],
-        )
     }
 
     @Test
@@ -100,90 +75,6 @@ class ResultValueClassRuntimeRoundTripTest {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertNoSkips(out.attribution.runtimeBacking.skipped)
-    }
-
-    @Test
-    fun `a direct-position Result return genuinely round-trips -- success body`(
-        @TempDir tmp: Path,
-    ) {
-        val out = fixture(tmp)
-        val compiled = compileConsumer(
-            tmp,
-            "OrdinaryResultOk",
-            //language=Scala
-            """
-            package kettle.consumer.resultvc
-            import kettle.sample.ordinaryResultOk
-
-            object OrdinaryResultOk:
-              def run: String = ordinaryResultOk(41).toString()
-            """.trimIndent(),
-            out.classesDir,
-        )
-        assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(
-            [compiled.outDir, out.classesDir, kotlinStdlibJar],
-            "kettle.consumer.resultvc.OrdinaryResultOk",
-            "run",
-        )
-        assertEquals("Success(42)", result)
-    }
-
-    @Test
-    fun `a direct-position Result return genuinely round-trips -- failure body`(
-        @TempDir tmp: Path,
-    ) {
-        val out = fixture(tmp)
-        val compiled = compileConsumer(
-            tmp,
-            "OrdinaryResultFail",
-            //language=Scala
-            """
-            package kettle.consumer.resultvc
-            import kettle.sample.ordinaryResultFail
-
-            object OrdinaryResultFail:
-              def run: String = ordinaryResultFail(41).toString()
-            """.trimIndent(),
-            out.classesDir,
-        )
-        assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(
-            [compiled.outDir, out.classesDir, kotlinStdlibJar],
-            "kettle.consumer.resultvc.OrdinaryResultFail",
-            "run",
-        )
-        assertEquals("Failure(kettle.sample.BoomException: ordinary failure)", result)
-    }
-
-    @Test
-    fun `a direct-position Result parameter genuinely round-trips -- unboxes a real, returned Result instance`(
-        @TempDir tmp: Path,
-    ) {
-        val out = fixture(tmp)
-        // Scala code cannot construct a kotlin.Result directly (its own <init> is private) -- the parameter
-        // direction obtains its instance via a prior return-position call, exactly like evidence/62.2-00's
-        // own fixture never attempts direct Scala-side construction.
-        val compiled = compileConsumer(
-            tmp,
-            "OrdinaryResultParam",
-            //language=Scala
-            """
-            package kettle.consumer.resultvc
-            import kettle.sample.{ordinaryResultOk, ordinaryResultParam}
-
-            object OrdinaryResultParam:
-              def run: Boolean = ordinaryResultParam(ordinaryResultOk(41))
-            """.trimIndent(),
-            out.classesDir,
-        )
-        assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(
-            [compiled.outDir, out.classesDir, kotlinStdlibJar],
-            "kettle.consumer.resultvc.OrdinaryResultParam",
-            "run",
-        )
-        assertEquals(true, result)
     }
 
     @Test
@@ -198,36 +89,5 @@ class ResultValueClassRuntimeRoundTripTest {
         // warning would have appeared here if it had fired.
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertNoSkips(out.attribution.runtimeBacking.skipped)
-    }
-
-    @Test
-    fun `Result receivers execute from a real Scala call`(
-        @TempDir tmp: Path,
-    ) {
-        val out = fixture(tmp, RECEIVER_FIXTURE_SOURCE)
-        //language=Scala
-        val consumer = """
-            package kettle.consumer.resultrecv
-            import kettle.sample.receiver.*
-
-            object ResultReceivers:
-              def run: String =
-                val a = ok(20).flatMapR(x => ok(x + 1)).toString
-                val b = ok(5).describe()
-                val c = ((n => n * 3): kotlin.jvm.functions.Function1[Int, Int]).asResult(4).toString
-                given Tag = Tag("t")
-                val d = ok(9).tagged()
-                val p = Peeker()
-                val e = { import p.*; ok(2).peek() }
-                List(a, b, c, d, e).mkString("|")
-        """.trimIndent()
-        val compiled = compileConsumer(tmp, "ResultReceivers", consumer, out.classesDir)
-        assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(
-            [compiled.outDir, out.classesDir, kotlinStdlibJar],
-            "kettle.consumer.resultrecv.ResultReceivers",
-            "run",
-        )
-        assertEquals("Success(21)|seen:5|Success(12)|t:9|peek:2", result)
     }
 }

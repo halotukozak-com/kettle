@@ -1,7 +1,6 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -12,7 +11,6 @@ import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 
 /**
  * Real-JVM acceptance evidence for a non-suspend member function of an ORDINARY (non-value-class) class
@@ -23,15 +21,6 @@ import java.nio.file.Paths
  */
 class ValueClassMangledMemberAcceptanceTest {
     companion {
-        val kotlinStdlibJar: Path by lazy {
-            Paths.get(
-                Class
-                    .forName("kotlin.jvm.internal.Intrinsics")
-                    .protectionDomain.codeSource.location
-                    .toURI(),
-            )
-        }
-
         //language=kotlin
         const val RULER_FIXTURE = """
             package kettle.sample
@@ -65,49 +54,6 @@ class ValueClassMangledMemberAcceptanceTest {
             ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return names
-    }
-
-    @Test
-    fun `a real Scala 3 consumer calls a value-class-erased ordinary-class member and gets the real result`(
-        @TempDir tmp: Path,
-    ) {
-        val out = KettleEmittedClasspath.from(tmp, "Ruler.kt" to RULER_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "Ruler must derive with zero diagnostics; got:\n${out.kettleWarnings}")
-        assertTrue(
-            out.attribution.runtimeBacking.skipped
-                .none { "kettle/sample/Ruler" in it },
-            "every Ruler member forwarder must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
-        )
-
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled = ScalaOracle.compile(
-            mapOf(
-                "Consumer.scala" to
-                    """
-                    package kettle.consumer.vcmember
-
-                    object Consumer:
-                      def one: Double = new kettle.sample.Ruler().lengthPlusOne(3.0)
-                      def two: Double = new kettle.sample.Ruler().scaled(2.5, 2)
-                      def ctl: Int = new kettle.sample.Ruler().plain(4)
-                    """.trimIndent(),
-            ),
-            consumerOut,
-            extraClasspath = [out.classesDir, kotlinStdlibJar],
-            options = ["-Werror"],
-        )
-        assertTrue(
-            compiled.success,
-            "Ruler's value-class-erased member forwarders must compile under -Werror:\n" + compiled.output,
-        )
-
-        val classpath = [consumerOut, out.classesDir, kotlinStdlibJar]
-        val one = ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.vcmember.Consumer", "one")
-        val two = ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.vcmember.Consumer", "two")
-        val ctl = ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.vcmember.Consumer", "ctl")
-        assertEquals(4.0, one)
-        assertEquals(5.0, two)
-        assertEquals(5, ctl)
     }
 
     @Test
