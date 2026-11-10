@@ -33,8 +33,9 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
           rendered as `"<class>: <message>"` entries joined by `" <- "`. Distinct from `crash`, which is
           scalac itself throwing during compilation.
 
-      As of this phase, `crash`/`runtime-error` are implemented and design-complete but not yet exercised by
-      any folder in this repo -- no pilot fixture needs either outcome yet.
+      `runtime-error` is exercised by `runtime-error-consumer-throws`. `crash` is implemented but not yet
+      exercised by any folder in this repo: no existing test expects a real scalac internal-assertion crash,
+      and a contrived one would prove nothing about the product.
     - `scalaOptions` (optional, space-separated, defaults to `-Werror`) -- a present-but-blank value
       (`scalaOptions=`) parses to an empty list, distinct from an absent key (which defaults to `-Werror`).
       A negative-compile fixture whose expected diagnostic only appears without `-Werror` needs this.
