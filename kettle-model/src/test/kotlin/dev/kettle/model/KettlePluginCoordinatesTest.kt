@@ -1,7 +1,7 @@
 package dev.kettle.model
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Test
 
 class KettlePluginCoordinatesTest {
@@ -17,10 +17,6 @@ class KettlePluginCoordinatesTest {
 
     @Test
     fun `the compiler plugin id lives under the Gradle plugin id namespace`() {
-        assertTrue(
-            KettlePluginCoordinates.PLUGIN_ID.startsWith(KettlePluginCoordinates.GRADLE_PLUGIN_ID + "."),
-            "PLUGIN_ID=${KettlePluginCoordinates.PLUGIN_ID} must stay under GRADLE_PLUGIN_ID=" +
-                KettlePluginCoordinates.GRADLE_PLUGIN_ID,
-        )
+        KettlePluginCoordinates.PLUGIN_ID shouldStartWith KettlePluginCoordinates.GRADLE_PLUGIN_ID + "."
     }
 }

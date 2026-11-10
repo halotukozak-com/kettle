@@ -1,10 +1,12 @@
 package dev.kettle.model.intermediate
 
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -13,7 +15,7 @@ class KotlinDeclsTest {
     fun `dottedName for a packaged type`() {
         val ref = KTypeRef.STRING
         assertEquals(NES("kotlin.String"), ref.dottedName)
-        assertFalse(ref.isTypeParameterRef)
+        ref.isTypeParameterRef.shouldBeFalse()
     }
 
     @Test
@@ -21,7 +23,7 @@ class KotlinDeclsTest {
         val ref = KTypeRef.typeParameter(NES("T"))
         assertEquals(NES("T"), ref.dottedName)
         assertNull(ref.packageName)
-        assertTrue(ref.isTypeParameterRef)
+        ref.isTypeParameterRef.shouldBeTrue()
     }
 
     @Test
@@ -117,7 +119,7 @@ class KotlinDeclsTest {
     @Test
     fun `hasTopLevelDeclarations is false when both lists are empty`() {
         val file = KFileDecl(NES("com.x"), NES("Tops.kt"))
-        assertFalse(file.hasTopLevelDeclarations)
+        file.hasTopLevelDeclarations.shouldBeFalse()
     }
 
     @Test
@@ -127,7 +129,7 @@ class KotlinDeclsTest {
             NES("Tops.kt"),
             topLevelFunctions = [KFunctionDecl(NES("greet"), KTypeRef.UNIT)],
         )
-        assertTrue(file.hasTopLevelDeclarations)
+        file.hasTopLevelDeclarations.shouldBeTrue()
     }
 
     @Test
@@ -137,7 +139,7 @@ class KotlinDeclsTest {
             NES("Tops.kt"),
             topLevelProperties = [KPropertyDecl(NES("name"), KTypeRef.STRING)],
         )
-        assertTrue(file.hasTopLevelDeclarations)
+        file.hasTopLevelDeclarations.shouldBeTrue()
     }
 
     @Test
@@ -162,7 +164,7 @@ class KotlinDeclsTest {
             simpleName = NES("Companion"),
             shape = KObject(isCompanion = true),
         )
-        assertTrue(companion.isCompanion)
+        companion.isCompanion.shouldBeTrue()
         assertEquals(KDeclKind.OBJECT, companion.kind)
     }
 
@@ -213,13 +215,13 @@ class KotlinDeclsTest {
             returnType = KTypeRef.UNIT,
             skippedParameterKinds = ["ExtensionReceiver"],
         )
-        assertTrue(fn.isOutOfScope)
+        fn.isOutOfScope.shouldBeTrue()
     }
 
     @Test
     fun `KFunctionDecl with only regular params is in scope`() {
         val fn = KFunctionDecl(name = NES("greet"), returnType = KTypeRef.UNIT)
-        assertFalse(fn.isOutOfScope)
+        fn.isOutOfScope.shouldBeFalse()
     }
 
     // --- data classes ---
@@ -234,8 +236,8 @@ class KotlinDeclsTest {
                 primaryConstructorParams = [],
             )
         }
-        assertTrue("data class" in exception.message!!)
-        assertTrue("at least one" in exception.message!!)
+        exception.message!! shouldContain "data class"
+        exception.message!! shouldContain "at least one"
     }
 
     // enumEntries on a non-ENUM_CLASS shape can no longer be constructed -- the entries parameter
@@ -247,8 +249,8 @@ class KotlinDeclsTest {
     fun `KEnumEntry with a body override is out of scope, a plain entry is not`() {
         val waiting = KEnumEntry(NES("WAITING"), hasBodyOverride = true)
         val red = KEnumEntry(NES("RED"))
-        assertTrue(waiting.isOutOfScope)
-        assertFalse(red.isOutOfScope)
+        waiting.isOutOfScope.shouldBeTrue()
+        red.isOutOfScope.shouldBeFalse()
     }
 
     @Test
@@ -263,9 +265,9 @@ class KotlinDeclsTest {
     @Test
     fun `plain KClassDecl with no Phase 4 arguments has all-default Phase 4 fields`() {
         val decl = KClassDecl(packageName = NES("com.x"), simpleName = NES("Foo"), shape = KPlainClass())
-        assertFalse(decl.isData)
-        assertTrue(decl.primaryConstructorParams.isEmpty())
-        assertTrue(decl.enumEntries.isEmpty())
+        decl.isData.shouldBeFalse()
+        decl.primaryConstructorParams.shouldBeEmpty()
+        decl.enumEntries.shouldBeEmpty()
     }
 
     // --- sealed hierarchies ---
@@ -273,8 +275,8 @@ class KotlinDeclsTest {
     @Test
     fun `a KClassDecl with isSealed false and no sealedSubclasses constructs exactly as before`() {
         val decl = KClassDecl(packageName = NES("com.x"), simpleName = NES("Foo"), shape = KPlainClass())
-        assertFalse(decl.isSealed)
-        assertTrue(decl.sealedSubclasses.isEmpty())
+        decl.isSealed.shouldBeFalse()
+        decl.sealedSubclasses.shouldBeEmpty()
     }
 
     @Test
@@ -286,7 +288,7 @@ class KotlinDeclsTest {
             simpleName = NES("Shape"),
             shape = KPlainClass(isSealed = true, sealedSubclasses = [circle, square]),
         )
-        assertTrue(decl.isSealed)
+        decl.isSealed.shouldBeTrue()
         assertEquals(listOf(circle, square), decl.sealedSubclasses)
     }
 
@@ -304,7 +306,7 @@ class KotlinDeclsTest {
                 ],
             ),
         )
-        assertTrue(decl.isSealed)
+        decl.isSealed.shouldBeTrue()
     }
 
     // A sealed OBJECT can no longer be constructed -- isSealed lives only on KPlainClass and
@@ -330,8 +332,8 @@ class KotlinDeclsTest {
     @Test
     fun `KSealedSubclass defaults to isObject false and isTopLevel true`() {
         val subclass = KSealedSubclass(KTypeRef(NES("kettle.sample"), NES("Circle")))
-        assertFalse(subclass.isObject)
-        assertTrue(subclass.isTopLevel)
+        subclass.isObject.shouldBeFalse()
+        subclass.isTopLevel.shouldBeTrue()
     }
 
     @Test
@@ -353,13 +355,13 @@ class KotlinDeclsTest {
                 KTypeRef(NES("kettle.sample"), NES("Box")),
             ),
         )
-        assertTrue(fn.isExtension)
+        fn.isExtension.shouldBeTrue()
     }
 
     @Test
     fun `a KFunctionDecl with no extensionReceiver reports isExtension false`() {
         val fn = KFunctionDecl(name = NES("greet"), returnType = KTypeRef.UNIT)
-        assertFalse(fn.isExtension)
+        fn.isExtension.shouldBeFalse()
     }
 
     @Test
@@ -375,8 +377,8 @@ class KotlinDeclsTest {
                 ),
             )
         }
-        assertTrue("double" in exception.message!!)
-        assertTrue("self" in exception.message!!)
+        exception.message!! shouldContain "double"
+        exception.message!! shouldContain "self"
     }
 
     @Test
@@ -389,8 +391,8 @@ class KotlinDeclsTest {
                 KTypeRef(NES("kettle.sample"), NES("Box")),
             ),
         )
-        assertTrue(fn.isExtension)
-        assertFalse(fn.isOutOfScope)
+        fn.isExtension.shouldBeTrue()
+        fn.isOutOfScope.shouldBeFalse()
     }
 
     @Test
@@ -404,8 +406,8 @@ class KotlinDeclsTest {
             ),
             skippedParameterKinds = ["Context"],
         )
-        assertTrue(fn.isExtension)
-        assertTrue(fn.isOutOfScope)
+        fn.isExtension.shouldBeTrue()
+        fn.isOutOfScope.shouldBeTrue()
     }
 
     // --- KFunctionDecl.contextParameters ---
@@ -425,8 +427,8 @@ class KotlinDeclsTest {
                 ],
             )
         }
-        assertTrue("greet" in exception.message!!)
-        assertTrue("logger" in exception.message!!)
+        exception.message!! shouldContain "greet"
+        exception.message!! shouldContain "logger"
     }
 
     @Test
@@ -447,8 +449,8 @@ class KotlinDeclsTest {
                 ],
             )
         }
-        assertTrue("greet" in exception.message!!)
-        assertTrue("logger" in exception.message!!)
+        exception.message!! shouldContain "greet"
+        exception.message!! shouldContain "logger"
     }
 
     @Test
@@ -469,8 +471,8 @@ class KotlinDeclsTest {
                 ],
             )
         }
-        assertTrue("greet" in exception.message!!)
-        assertTrue("logger" in exception.message!!)
+        exception.message!! shouldContain "greet"
+        exception.message!! shouldContain "logger"
     }
 
     // --- value-class ABI fields ---
@@ -478,13 +480,13 @@ class KotlinDeclsTest {
     @Test
     fun `KFunctionDecl defaults hasDispatchableTwin to true`() {
         val fn = KFunctionDecl(name = NES("plus"), returnType = KTypeRef.UNIT)
-        assertTrue(fn.hasDispatchableTwin)
+        fn.hasDispatchableTwin.shouldBeTrue()
     }
 
     @Test
     fun `KFunctionDecl carries an explicit false hasDispatchableTwin`() {
         val fn = KFunctionDecl(name = NES("plus"), returnType = KTypeRef.UNIT, hasDispatchableTwin = false)
-        assertFalse(fn.hasDispatchableTwin)
+        fn.hasDispatchableTwin.shouldBeFalse()
     }
 
     @Test
