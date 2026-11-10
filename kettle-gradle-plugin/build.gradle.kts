@@ -122,6 +122,7 @@ dependencies {
     testImplementation(gradleTestKit())
     testImplementation("org.jetbrains.kotlin:kotlin-gradle-plugin-api:$kotlinVersion") // the SPI types the unit test stubs and asserts on
     testImplementation(project(":kettle-testkit"))
+    testImplementation(project(":kettle-util"))
     testImplementation(libs.tasty.query) // TastyInspector's ClassSymbol return type is otherwise unresolvable
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
@@ -229,8 +230,7 @@ tasks.test {
     )
     // Edits to the sbt module must invalidate this task -- otherwise a stale published plugin jar would
     // silently pass every test exercising the sbt delivery path.
-    inputs.dir(rootProject.layout.projectDirectory.dir("kettle-sbt-plugin/src"))
-        .withPropertyName("kettleSbtPluginSrc")
+    inputs.dir(rootProject.layout.projectDirectory.dir("kettle-sbt-plugin/src")).withPropertyName("kettleSbtPluginSrc")
     inputs.file(rootProject.layout.projectDirectory.file("kettle-sbt-plugin/build.sbt"))
         .withPropertyName("kettleSbtPluginBuildSbt")
     // The REAL kettle-mill-plugin module directory (outside the Gradle build --

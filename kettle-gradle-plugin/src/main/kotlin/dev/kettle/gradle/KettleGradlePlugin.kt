@@ -90,7 +90,7 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
         val classifier = kotlinCompilation.target.disambiguationClassifier.orEmpty()
         val taskName = ATTRIBUTION_TASK_PREFIX + classifier +
             kotlinCompilation.name.replaceFirstChar { it.uppercase() }
-        if (project.tasks.names.contains(taskName)) return
+        if (taskName in project.tasks.names) return
 
         val toolClasspath = project.configurations.detachedConfiguration(
             project.dependencies.create(

@@ -76,7 +76,7 @@ class ConsumerTransformVerificationTest {
         Files.writeString(metadataFile, verificationMetadata)
 
         assertFalse(
-            verificationMetadata.contains("kettle-derived"),
+            "kettle-derived" in verificationMetadata,
             "the generated verification-metadata.xml must carry NO entry for the transform-derived jar — " +
                 "its absence is the invariant being proven",
         )

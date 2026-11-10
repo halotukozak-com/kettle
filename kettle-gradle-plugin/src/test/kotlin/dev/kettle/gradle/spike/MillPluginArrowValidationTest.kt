@@ -106,7 +106,7 @@ class MillPluginArrowValidationTest {
         val runFindings = assertMillArrowClasspath(runCp, "runClasspath", kotlinStdlibSha256, kettleConsumerNotSupport)
 
         assertTrue(
-            runResult.output.contains("KETTLE-MILL-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT),
+            "KETTLE-MILL-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT in runResult.output,
             "expected 'KETTLE-MILL-ARROW=${KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT}' in the " +
                 "forked run output -- rung-3 real-JVM execution against the v1.2 Gradle / SBT-04 precedent's " +
                 "exact expected string. output:\n${runResult.output}",
@@ -116,16 +116,15 @@ class MillPluginArrowValidationTest {
         // Arrow sibling or kotlin-stdlib -- record, never silently ignore, every such line across all four
         // invocations.
         val allOutputs = [compileCpResult.output, runCpResult.output, compileResult.output, runResult.output]
-        val skipLines = allOutputs.flatMap { it.lines() }.filter { it.contains("Kettle: skipped ") }.distinct()
+        val skipLines = allOutputs.flatMap { it.lines() }.filter { "Kettle: skipped " in it }.distinct()
 
         val mill03MainVerdict = compileFindings.tastyCarrying && runFindings.tastyCarrying &&
             compileFindings.originalAbsent && runFindings.originalAbsent &&
             compileFindings.toolLeakFree && runFindings.toolLeakFree &&
             compileFindings.kotlinStdlibMatch && runFindings.kotlinStdlibMatch &&
             compileFindings.destRooted && runFindings.destRooted
-        val mill03OutputVerdict = runResult.output.contains(
-            "KETTLE-MILL-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT,
-        )
+        val mill03OutputVerdict =
+            "KETTLE-MILL-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT in runResult.output
 
         val buildMillText = Files.readString(projectDir.resolve("build.mill"))
         val header = "mill=${MillPluginFixture.MILL_VERSION} scala=$scalaVersion kettle=$kettleVersion " +
@@ -225,7 +224,7 @@ private fun recordMillArrowSiblingOutcomes(cp: List<String>): Map<String, String
     val jarPaths = cp.filter { it.endsWith(".jar") }.map { File(it) }
     return MILL_ARROW_SIBLING_MARKERS.mapValues { (artifactName, markerClass) ->
         when {
-            cp.any { it.contains(artifactName) } -> "passed-through"
+            cp.any { artifactName in it } -> "passed-through"
             jarPaths.any { f -> f.isFile && ZipFile(f).use { zip -> zip.getEntry(markerClass) != null } } -> "derived"
             else -> "absent"
         }
@@ -273,11 +272,9 @@ private fun assertMillArrowClasspath(
     )
     val derivedArrowCore = arrowCoreCandidates.single()
 
-    val eitherClassBytes = ZipFile(derivedArrowCore).use { zip ->
-        val entry = zip.getEntry("arrow/core/Either.class") ?: error("no arrow/core/Either.class in $derivedArrowCore")
-        zip.getInputStream(entry).use { it.readBytes() }
-    }
-    val tastyCarrying = String(eitherClassBytes, StandardCharsets.ISO_8859_1).contains("TASTY")
+    val eitherClassBytes = ZipFile(derivedArrowCore).getBytes("arrow/core/Either.class")
+        ?: error("no arrow/core/Either.class in $derivedArrowCore")
+    val tastyCarrying = "TASTY" in eitherClassBytes.toString(StandardCharsets.ISO_8859_1)
     assertTrue(
         tastyCarrying,
         "[$targetName] the substituted Arrow entry's arrow/core/Either.class carries no TASTY attribute " +
@@ -287,19 +284,19 @@ private fun assertMillArrowClasspath(
     val originalAbsent = cp.none { it.endsWith("arrow-core-jvm-2.2.3.jar") }
     assertTrue(originalAbsent, "[$targetName] the ORIGINAL arrow-core-jvm-2.2.3.jar is still on the classpath: $cp")
 
-    val destRooted = derivedArrowCore.path.contains(".dest")
+    val destRooted = ".dest" in derivedArrowCore.path
     assertTrue(
         destRooted,
         "[$targetName] the derived Arrow entry's path is not rooted under a .dest directory (PITFALLS #7): " +
             derivedArrowCore.path,
     )
 
-    val kotlinStdlibEntries = cp.filter { it.contains("kotlin-stdlib") && it.endsWith(".jar") }
+    val kotlinStdlibEntries = cp.filter { "kotlin-stdlib" in it && it.endsWith(".jar") }
     assertTrue(kotlinStdlibEntries.isNotEmpty(), "[$targetName] kotlin-stdlib missing from classpath: $cp")
     var kotlinStdlibMatch = true
     kotlinStdlibEntries.forEach { entry ->
         assertTrue(
-            !entry.contains(".dest"),
+            ".dest" !in entry,
             "[$targetName] kotlin-stdlib entry is under a .dest dir -- it was derived, not passed through: $entry",
         )
         val sha = LocalMavenRepoFixture.sha256(Path.of(entry))
@@ -317,12 +314,12 @@ private fun assertMillArrowClasspath(
         val hits = if (denied == "kettle-consumer") {
             cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
         } else {
-            cp.filter { it.contains(denied) }
+            cp.filter { denied in it }
         }
         if (hits.isNotEmpty()) toolLeakFree = false
         assertEquals(0, hits.size, "[$targetName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits")
     }
-    val tastyCoreHits = cp.filter { it.contains("tasty-core") }
+    val tastyCoreHits = cp.filter { "tasty-core" in it }
     if (tastyCoreHits.isNotEmpty()) toolLeakFree = false
     assertEquals(0, tastyCoreHits.size, "[$targetName] tasty-core leaked onto the classpath: $tastyCoreHits")
 

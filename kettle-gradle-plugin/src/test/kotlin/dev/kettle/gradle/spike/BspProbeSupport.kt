@@ -38,7 +38,7 @@ private fun isDerivedJar(path: String): Boolean {
     if (!file.isFile || !path.endsWith(".jar")) return false
     return ZipFile(file).use { zip ->
         val names = zip.names
-        names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
+        "kettle/dataenum/Money.class" in names && names.any { it.endsWith(".tasty") }
     }
 }
 
@@ -132,7 +132,7 @@ internal class BspStdioSession(builder: ProcessBuilder) : AutoCloseable {
             if (n == -1) return null
             read += n
         }
-        return String(buffer, StandardCharsets.UTF_8)
+        return buffer.toString(StandardCharsets.UTF_8)
     }
 
     private fun pumpStderr() {
@@ -157,6 +157,7 @@ internal class BspStdioSession(builder: ProcessBuilder) : AutoCloseable {
     /** Sends a request and blocks until a body whose `"id"` matches [id] and carries `"result"` or
      *  `"error"` arrives; unrelated notifications (`build/logMessage`, `build/taskStart`, ...) are drained
      *  and skipped. Throws (with the full [transcript]) if nothing matches within [timeoutMinutes]. */
+    @IgnorableReturnValue
     fun request(
         id: Int,
         method: String,
@@ -169,7 +170,7 @@ internal class BspStdioSession(builder: ProcessBuilder) : AutoCloseable {
         while (System.nanoTime() < deadline) {
             val remaining = deadline - System.nanoTime()
             val body = responses.poll(remaining, TimeUnit.NANOSECONDS) ?: break
-            if (idPattern.containsMatchIn(body) && (body.contains("\"result\"") || body.contains("\"error\""))) {
+            if (idPattern.containsMatchIn(body) && ("\"result\"" in body || "\"error\"" in body)) {
                 return body
             }
         }

@@ -2,6 +2,7 @@ package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -12,7 +13,6 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import dev.kettle.util.ZipFile
 
 /**
  * Proven end-to-end for the Gradle artifact-transform delivery path — the published-jar analogue of
@@ -92,7 +92,7 @@ class ConsumerTransformAcceptanceTest {
                 )
         }
         assertTrue(
-            String(moneyClassBytes, StandardCharsets.ISO_8859_1).contains("TASTY"),
+            "TASTY" in moneyClassBytes.toString(StandardCharsets.ISO_8859_1),
             "the resolved derived jar's kettle/dataenum/Money.class carries no TASTY attribute — " +
                 "scalac would silently ignore the generated .tasty and fall back to Java interop",
         )

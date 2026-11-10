@@ -124,14 +124,14 @@ class MillClasspathOverrideProbeTest {
                 "mill show probe.runClasspath returned an empty JSON array:\n${showResult.output}",
             )
 
-            val fooEntry = entries.firstOrNull { it.contains("foo-1.0") }
+            val fooEntry = entries.firstOrNull { "foo-1.0" in it }
                 ?: throw AssertionError(
                     "no runClasspath entry mentions foo-1.0 -- the mvnDep did not land. entries: $entries",
                 )
             val destSegment = Regex("""([^/]+)/foo-1\.0[^/]*$""").find(fooEntry)?.groupValues?.get(1)
                 ?: throw AssertionError("could not extract the dest path segment preceding foo-1.0 from: $fooEntry")
             assertTrue(
-                fooEntry.contains("runClasspath.dest") || destSegment.contains("dest"),
+                "runClasspath.dest" in fooEntry || "dest" in destSegment,
                 "the overridden foo-1.0 PathRef ($fooEntry) does not point into the task's own dest dir " +
                     "(PITFALLS #7) -- observed segment: $destSegment",
             )

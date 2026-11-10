@@ -2,6 +2,7 @@ package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleSampleProject
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -13,7 +14,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.zip.ZipEntry
-import dev.kettle.util.ZipFile
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
@@ -100,9 +100,6 @@ class ScalaConsumerDependencyTest {
             return KettleSampleProject.jarFile(projectDir)
         }
 
-        /** Every entry name in [jarFile], sorted -- reused for assertions and for failure messages alike. */
-        private fun entriesOf(jarFile: Path): List<String> = ZipFile(jarFile.toFile()).names.sorted()
-
         /**
          * Copies [source] to [dest] verbatim EXCEPT for entries ending in `.tasty` -- the negative control
          * that proves the TASTY is load-bearing, not merely present alongside a Java-interop-readable jar.
@@ -127,7 +124,7 @@ class ScalaConsumerDependencyTest {
 
     @Test
     fun `the built jar contains tasty beside class and no sidecar`() {
-        val entries = entriesOf(jar)
+        val entries = ZipFile(jar.toFile()).names
         assertTrue("com/example/Point.class" in entries, "jar entries: $entries")
         assertTrue("com/example/Point.tasty" in entries, "jar entries: $entries")
         assertTrue(
@@ -219,11 +216,11 @@ class ScalaConsumerDependencyTest {
                 "resolution). This is the most important test in this plan.\n" + compiled.output,
         )
         assertTrue(
-            compiled.output.contains("Point") ||
-                compiled.output.contains("manhattan") ||
-                compiled.output.contains("unapply") ||
-                compiled.output.lowercase().contains("not found") ||
-                compiled.output.lowercase().contains("not a member"),
+            "Point" in compiled.output ||
+                "manhattan" in compiled.output ||
+                "unapply" in compiled.output ||
+                "not found" in compiled.output.lowercase() ||
+                "not a member" in compiled.output.lowercase(),
             "expected the diagnostic to mention the pattern match or the extension method -- the shapes " +
                 "Java interop cannot supply:\n" + compiled.output,
         )
@@ -236,7 +233,7 @@ class ScalaConsumerDependencyTest {
         val strippedJar = tmp.resolve("stripped.jar")
         stripTasty(jar, strippedJar)
 
-        val entries = entriesOf(strippedJar)
+        val entries = ZipFile(strippedJar.toFile()).names
         assertTrue(
             "com/example/Point.class" in entries,
             "the stripped jar lost its class files too -- the previous test would then fail because the " +

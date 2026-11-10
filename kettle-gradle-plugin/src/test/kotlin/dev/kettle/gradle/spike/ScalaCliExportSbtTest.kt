@@ -138,7 +138,7 @@ class ScalaCliExportSbtTest {
                 "test would be a no-op; full output: ${negativeControl.output}",
         )
         assertTrue(
-            ["unapply", "copy"].any { negativeControl.output.contains(it) },
+            ["unapply", "copy"].any { it in negativeControl.output },
             "expected 'unapply' or 'copy' in the negative control's failure output -- got:\n${negativeControl.output}",
         )
 
@@ -195,7 +195,7 @@ class ScalaCliExportSbtTest {
                 f.isFile &&
                     ZipFile(f).use { zip ->
                         val names = zip.names
-                        names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
+                        "kettle/dataenum/Money.class" in names && names.any { it.endsWith(".tasty") }
                     }
             }
         assertEquals(
@@ -211,7 +211,7 @@ class ScalaCliExportSbtTest {
                 .substringBefore(File.pathSeparatorChar),
         )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
-        val kotlinStdlibEntries = runtimeCp.filter { it.contains("kotlin-stdlib") }
+        val kotlinStdlibEntries = runtimeCp.filter { "kotlin-stdlib" in it }
         assertTrue(kotlinStdlibEntries.isNotEmpty(), "kotlin-stdlib missing from the Runtime classpath: $runtimeCp")
         kotlinStdlibEntries.forEach { entry ->
             assertEquals(
@@ -222,18 +222,18 @@ class ScalaCliExportSbtTest {
             )
         }
         for (denied in TOOL_LEAK_DENYLIST) {
-            val hits = runtimeCp.filter { it.contains(denied) }
+            val hits = runtimeCp.filter { denied in it }
             assertEquals(0, hits.size, "TOOL_LEAK_DENYLIST entry '$denied' leaked onto the Runtime classpath: $hits")
         }
 
         // Step 12: run assertion.
         assertTrue(
-            runResult.output.contains("KETTLE-SCALACLI-RUN=8"),
+            "KETTLE-SCALACLI-RUN=8" in runResult.output,
             "expected 'KETTLE-SCALACLI-RUN=8' in the forked run output -- full output:\n${runResult.output}",
         )
         val allOutputs = [compileResult.output, runtimeCpResult.output, runResult.output]
         assertTrue(
-            allOutputs.any { it.contains("Kettle: derived ") },
+            allOutputs.any { "Kettle: derived " in it },
             "ConsumerMain's own banner 'Kettle: derived ' never appeared across the compile/classpath/run outputs",
         )
 

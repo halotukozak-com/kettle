@@ -67,13 +67,13 @@ class SbtToolClasspathIsolationProbeTest {
         val runtimeCp = extractClasspathLine(runtimeCpResult.output)
 
         for (denied in TOOL_LEAK_DENYLIST) {
-            val compileHits = compileCp.filter { it.contains(denied) }
+            val compileHits = compileCp.filter { denied in it }
             assertEquals(
                 0,
                 compileHits.size,
                 "TOOL_LEAK_DENYLIST entry '$denied' leaked onto Compile/fullClasspath: $compileHits",
             )
-            val runtimeHits = runtimeCp.filter { it.contains(denied) }
+            val runtimeHits = runtimeCp.filter { denied in it }
             assertEquals(
                 0,
                 runtimeHits.size,
@@ -82,19 +82,19 @@ class SbtToolClasspathIsolationProbeTest {
         }
 
         assertTrue(
-            compileCp.any { it.contains("kettle-dataenum-fixture-1.0.jar") },
+            compileCp.any { "kettle-dataenum-fixture-1.0.jar" in it },
             "fixture jar missing from Compile/fullClasspath -- 0 TOOL_LEAK_DENYLIST hits would be vacuous, not isolation. entries: $compileCp",
         )
 
-        val tastyCoreObserved = compileCp.filter { it.contains("tasty") }
+        val tastyCoreObserved = compileCp.filter { "tasty" in it }
 
         val toolCpOutput = toolCpResolution.showOutput
         assertTrue(
-            toolCpOutput.contains("asm"),
+            "asm" in toolCpOutput,
             "show kettleToolClasspath did not list asm -- the isolated scope may not have genuinely resolved. output:\n$toolCpOutput",
         )
         assertTrue(
-            toolCpOutput.contains("kotlin-metadata"),
+            "kotlin-metadata" in toolCpOutput,
             "show kettleToolClasspath did not list kotlin-metadata -- the isolated scope may not have genuinely resolved. output:\n$toolCpOutput",
         )
 
@@ -181,11 +181,11 @@ class SbtToolClasspathIsolationProbeTest {
         assertTrue(entries.any { it == "kettle/dataenum/Money.class" }, "derived jar entries: $entries")
 
         assertTrue(
-            deriveResult.output.contains("Kettle: derived "),
+            "Kettle: derived " in deriveResult.output,
             "expected ConsumerMain's own banner line prefix 'Kettle: derived ' in the sbt kettleDerive output -- " +
                 "direct proof the FORKED process, not something else, produced the jar. output:\n${deriveResult.output}",
         )
-        val skipLines = deriveResult.output.lines().filter { it.contains("Kettle: skipped ") }
+        val skipLines = deriveResult.output.lines().filter { "Kettle: skipped " in it }
 
         val sha256 = LocalMavenRepoFixture.sha256(derivedJar)
         val evidence = buildString {
@@ -229,6 +229,7 @@ val TOOL_LEAK_DENYLIST = [
 internal data class ToolClasspathResolution(val showOutput: String, val usedFallback: Boolean)
 
 /** Publishes the real `dataEnumSealedFixture` jar into [fixtureRepoDir] -- identical across all these probes. */
+@IgnorableReturnValue
 internal fun publishFixture(fixtureRepoDir: Path): Path {
     val fixtureJar = Path.of(
         requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {

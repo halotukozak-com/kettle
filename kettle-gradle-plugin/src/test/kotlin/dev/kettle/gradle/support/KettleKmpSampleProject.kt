@@ -31,6 +31,7 @@ object KettleKmpSampleProject {
     /** Where the plain-JVM control's compile task writes. */
     const val PLAIN_CLASSES_DIR: String = "build/classes/kotlin/main"
 
+    @IgnorableReturnValue
     fun write(
         projectDir: Path,
         nonJvmTarget: NonJvmTarget? = null,

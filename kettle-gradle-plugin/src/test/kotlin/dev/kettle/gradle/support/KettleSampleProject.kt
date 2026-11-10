@@ -26,6 +26,7 @@ object KettleSampleProject {
     /** Where the `jar` task writes the assembled artifact. */
     const val JAR_DIR: String = "build/libs"
 
+    @IgnorableReturnValue
     fun write(
         projectDir: Path,
         testRepo: String = requireNotNull(System.getProperty("kettle.testRepo")) {

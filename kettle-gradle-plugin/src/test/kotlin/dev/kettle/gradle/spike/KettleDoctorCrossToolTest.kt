@@ -202,19 +202,19 @@ class KettleDoctorCrossToolTest {
             "mill cache dir is non-empty right after the first kettleDoctor -- it derived something: $millCacheJarsAfterDoctor1",
         )
         assertFalse(
-            sbtDoctor1.output.contains("Kettle: deriving"),
+            "Kettle: deriving" in sbtDoctor1.output,
             "sbt's first kettleDoctor derived: ${sbtDoctor1.output}",
         )
         assertFalse(
-            sbtDoctor1.output.contains("Kettle: derived "),
+            "Kettle: derived " in sbtDoctor1.output,
             "sbt's first kettleDoctor derived: ${sbtDoctor1.output}",
         )
         assertFalse(
-            millDoctor1.output.contains("Kettle: deriving"),
+            "Kettle: deriving" in millDoctor1.output,
             "mill's first kettleDoctor derived: ${millDoctor1.output}",
         )
         assertFalse(
-            millDoctor1.output.contains("Kettle: derived "),
+            "Kettle: derived " in millDoctor1.output,
             "mill's first kettleDoctor derived: ${millDoctor1.output}",
         )
 
@@ -269,10 +269,10 @@ class KettleDoctorCrossToolTest {
             "[${run.label}] expected exactly one header per scope, got:\n${run.output}",
         )
         for (scope in ["compile", "runtime"]) {
-            val header = run.headers.singleOrNull { it.contains("scope=$scope") }
+            val header = run.headers.singleOrNull { "scope=$scope" in it }
             assertTrue(header != null, "[${run.label}] missing header for scope=$scope, got: ${run.headers}")
             assertTrue(
-                header!!.contains("tool=${run.tool}"),
+                "tool=${run.tool}" in header!!,
                 "[${run.label}] header does not name tool=${run.tool}: $header",
             )
         }

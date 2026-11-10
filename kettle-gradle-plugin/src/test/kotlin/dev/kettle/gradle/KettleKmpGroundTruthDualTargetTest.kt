@@ -125,6 +125,7 @@ class KettleKmpGroundTruthDualTargetTest {
 
     // -- Lazy, build-once-per-variant fixtures -------------------------------------------------------------
 
+    @IgnorableReturnValue
     private fun ensureJsBuilt(): BuildResult {
         jsResult?.let { return it }
         val dir = Files.createTempDirectory("kettle-kmp-dual-js")
@@ -161,6 +162,7 @@ class KettleKmpGroundTruthDualTargetTest {
         return output
     }
 
+    @IgnorableReturnValue
     private fun ensureLinuxX64Built(): BuildResult {
         linuxX64Result?.let { return it }
         assumeNativeToolchain()
@@ -174,6 +176,7 @@ class KettleKmpGroundTruthDualTargetTest {
         return result
     }
 
+    @IgnorableReturnValue
     private fun ensureLinuxX64TasksAll(): String {
         linuxX64TasksAllOutput?.let { return it }
         ensureLinuxX64Built()
@@ -340,8 +343,8 @@ class KettleKmpGroundTruthDualTargetTest {
         val singleInspector = TastyInspector.open(
             listOf(singleClassesDir, kotlinStdlibJar) + ScalaOracle.classpathEntries,
         )
-        for ((fqn, isModule) in KmpGroundTruthSupport.STRUCTURAL_COMPARISONS) {
-            val (equal, detail) = KmpGroundTruthSupport.compareStructure(
+        for ([fqn, isModule] in KmpGroundTruthSupport.STRUCTURAL_COMPARISONS) {
+            val [equal, detail] = KmpGroundTruthSupport.compareStructure(
                 variantInspector,
                 singleInspector,
                 fqn,
@@ -428,11 +431,7 @@ class KettleKmpGroundTruthDualTargetTest {
                 if (kettleAttached.isEmpty()) {
                     "none"
                 } else {
-                    kettleAttached
-                        .sorted()
-                        .joinToString(
-                            ",",
-                        )
+                    kettleAttached.sorted().joinToString(",")
                 }
             }",
         )
@@ -441,11 +440,7 @@ class KettleKmpGroundTruthDualTargetTest {
                 if (commonMainCompiles.isEmpty()) {
                     "none"
                 } else {
-                    commonMainCompiles
-                        .sorted()
-                        .joinToString(
-                            ",",
-                        )
+                    commonMainCompiles.sorted().joinToString(",")
                 }
             }",
         )
@@ -455,11 +450,7 @@ class KettleKmpGroundTruthDualTargetTest {
                 if (argsNotLogged.isEmpty()) {
                     "none"
                 } else {
-                    argsNotLogged
-                        .sorted()
-                        .joinToString(
-                            ",",
-                        )
+                    argsNotLogged.sorted().joinToString(",")
                 }
             }",
         )
@@ -469,9 +460,7 @@ class KettleKmpGroundTruthDualTargetTest {
         println("DUAL-$label-JVM-TASTY-SET-EQUALS-SINGLE-TARGET: $tastySetEquals")
         println(
             "DUAL-$label-JVM-STRUCTURE-EQUALS-SINGLE-TARGET: ${
-                structuralResults.count {
-                    it
-                }
+                structuralResults.count { it }
             }/${structuralResults.size}",
         )
         println(
