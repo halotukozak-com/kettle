@@ -55,7 +55,7 @@ object JvmErasure {
         "scala.Null" to NES("Lscala/runtime/Null$;"),
     ).mapKeys { NES(it.key) }
 
-    /** The JVM internal name of [ref], recursing through the [Scala3TypeRef.owner] chain and `$`-joining. */
+    /** The JVM internal name of `ref`, recursing through the [Scala3TypeRef.owner] chain and `$`-joining. */
     val internalNameOf = DeepRecursiveFunction<Scala3TypeRef, NonEmptyString> { ref ->
         when (ref) {
             is Scala3TypeRef.Alias -> callRecursive(ref.aliasExpansion)
@@ -66,15 +66,15 @@ object JvmErasure {
     }
 
     /**
-     * The exact JVM descriptor [ref] erases to.
+     * The exact JVM descriptor `ref` erases to.
      *
      * A BOUNDED type parameter erases to the raw erasure of the bound the caller supplies: the mapper's
      * `upperBound`, which puts a class bound first and otherwise keeps declaration order, matching kotlinc
-     * (the bound is resolved with an EMPTY map, so [typeParamBounds] is never forwarded through that
-     * recursive call; an `Array`'s own element type DOES get the caller's [typeParamBounds] forwarded, so a
+     * (the bound is resolved with an EMPTY map, so `typeParamBounds` is never forwarded through that
+     * recursive call; an `Array`'s own element type DOES get the caller's `typeParamBounds` forwarded, so a
      * bounded vararg element erases to its bound too).
      *
-     * [hostAliases] is consulted FIRST, ahead of [PRIMITIVES]/[REFERENCE_ALIASES], at every leaf reached by
+     * `hostAliases` is consulted FIRST, ahead of [PRIMITIVES]/[REFERENCE_ALIASES], at every leaf reached by
      * the recursion (the alias expansion, the type-param bound, the Array element, and the raw
      * applied-head fallback). Empty for every caller that does not pass one (kettle-mapper never does);
      * kettle-tasty-emitter's kotlinc-host erasure passes its own `scala.Nothing -> java.lang.Void` override
