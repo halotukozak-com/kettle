@@ -1,0 +1,746 @@
+dev.kettle.plugin.AbstractMemberDefaultArgumentAcceptanceTest	-Xjvm-default=disable still resolves via the Svc DefaultImpls fallback(Path)	passed
+dev.kettle.plugin.AbstractMemberDefaultArgumentAcceptanceTest	[1] 1.8	passed
+dev.kettle.plugin.AbstractMemberDefaultArgumentAcceptanceTest	[2] 21	passed
+dev.kettle.plugin.AbstractMemberDefaultGroundTruthTest	jvmTarget = 1_8 -- bar$default and two$default live on the interface itself, baz$default on the abstract class(Path)	passed
+dev.kettle.plugin.AbstractMemberDefaultGroundTruthTest	jvmTarget = 21 -- the pinned compiler's default -jvm-default=all mode still hosts both bridges on the interface(Path)	passed
+dev.kettle.plugin.AbstractMemberDefaultGroundTruthTest	jvmTarget = 21 with -Xjvm-default=disable -- informational leg, the bridge moves to Svc DefaultImpls(Path)	passed
+dev.kettle.plugin.ActualDeclarationKindAcceptanceTest	multiplatform compile derives the same tasty set as a plain-JVM control(Path)	passed
+dev.kettle.plugin.ActualTypeAliasAcceptanceTest	an actual typealias produces no classfile of its own(Path)	passed
+dev.kettle.plugin.ActualTypeAliasAcceptanceTest	the actual typealias derives the same tasty set as an ordinary typealias(Path)	passed
+dev.kettle.plugin.ArrowEitherAcceptanceTest	what kettle emitted for arrow Either()	passed
+dev.kettle.plugin.ArrowExtensionFunctionAcceptanceTest	two same-named arrow extension functions exist on different receivers but real arrow cannot exercise EXT-02's dual-import resolution()	passed
+dev.kettle.plugin.ArrowExtensionFunctionAcceptanceTest	which arrow extension functions kettle emitted()	passed
+dev.kettle.plugin.ArrowIorAcceptanceTest	what kettle emitted for arrow Ior()	passed
+dev.kettle.plugin.ArrowModuleCompileSmokeTest	arrow coverage does not regress()	passed
+dev.kettle.plugin.ArrowModuleCompileSmokeTest	arrow raise source is compiled by kotlinc but accounted for in the tasty output()	passed
+dev.kettle.plugin.ArrowModuleCompileSmokeTest	every kettle warning is a categorised, located registry entry()	passed
+dev.kettle.plugin.ArrowModuleCompileSmokeTest	no kettle-backing sidecar survived into the output()	passed
+dev.kettle.plugin.ArrowModuleCompileSmokeTest	the whole vendored arrow module compiles and kettle does not abort()	passed
+dev.kettle.plugin.ArrowOptionAcceptanceTest	what kettle emitted for arrow Option()	passed
+dev.kettle.plugin.ArrowSourceFixtureTest	real arrow declarations reached kettle's IR extractor(Path)	passed
+dev.kettle.plugin.ArrowSourceFixtureTest	the vendored arrow subset compiles under a real kotlinc from disk(Path)	passed
+dev.kettle.plugin.ArrowSourceFixtureTest	the vendored arrow subset is non-empty and pinned()	passed
+dev.kettle.plugin.ConstructorDefaultAcceptanceTest	the emitted TASTY contains no DefaultConstructorMarker and no int mask(Path)	passed
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest	TODAY a primary-constructor parameter's hasDefault IS already populated at extraction(Path)	passed
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest	TODAY a secondary constructor is entirely absent from the extracted model(Path)	passed
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest	a NON-trailing defaulted primary-constructor parameter has the same ABI(Path)	passed
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest	a data class with a defaulted primary-constructor parameter has the same ABI shape(Path)	passed
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest	a defaulted primary constructor compiles a SECOND marker plus mask init overload(Path)	passed
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest	a secondary constructor with a default compiles its own marker plus mask init(Path)	passed
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest	no static init dollar-default method exists for a constructor(Path)	passed
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest	the mask plus marker constructor really computes the Kotlin default — proven by reflective execution(Path)	passed
+dev.kettle.plugin.ContextParameterIrProbeTest	a function with both a context parameter and an extension receiver carries exactly one of each()	passed
+dev.kettle.plugin.ContextParameterIrProbeTest	a plain function with the same first parameter type carries zero Context parameters -- negative control()	passed
+dev.kettle.plugin.ContextParameterIrProbeTest	context parameters compile with no extra compiler flag under the pinned kotlin-compiler()	passed
+dev.kettle.plugin.ContextParameterIrProbeTest	parameter order is Context before ExtensionReceiver before Regular()	passed
+dev.kettle.plugin.ContextParameterIrProbeTest	the context parameter's resolved IR name is measured, not assumed, and is a plain identifier()	passed
+dev.kettle.plugin.ContextParameterIrProbeTest	two context parameters preserve Kotlin source declaration order()	passed
+dev.kettle.plugin.CopyPartialApplicationAcceptanceTest	no Kettle warning and no runtime-backing skip is produced for any of these fixtures(Path)	passed
+dev.kettle.plugin.DataClassAcceptanceTest	a Kotlin data class emits a tasty beside the class with no diagnostics(Path)	passed
+dev.kettle.plugin.DataClassAcceptanceTest	tasty-query sees the case-class protocol surface(Path)	passed
+dev.kettle.plugin.DataClassIrOriginTest	a data class has isData true and real equals, hashCode, toString, copy and componentN declarations before extraction()	passed
+dev.kettle.plugin.DataClassIrOriginTest	a data class with no fields at all is not representable -- Kotlin requires at least one primary-constructor parameter()	passed
+dev.kettle.plugin.DataClassIrOriginTest	a user-authored toString override is tagged with a different, user-defined origin()	passed
+dev.kettle.plugin.DataClassIrOriginTest	an enum class with constructor-arg entries is ENUM_CLASS with two ordered IrEnumEntry declarations, no anonymous body()	passed
+dev.kettle.plugin.DataClassIrOriginTest	copy and component1 carry the same origin whether or not the class also overrides toString()	passed
+dev.kettle.plugin.DataClassIrOriginTest	enum entries with a per-entry anonymous body have a non-null correspondingClass()	passed
+dev.kettle.plugin.DataClassIrOriginTest	synthesized equals, hashCode and toString are tagged with the measured synthesized-member origin()	passed
+dev.kettle.plugin.DataClassRuntimeBackingTest	RuntimeContract missingFrom reports no Point or Point-companion entry(Path)	passed
+dev.kettle.plugin.DataClassRuntimeBackingTest	runtime backing runs with no skips and leaves no kettle-backing sidecar in the output(Path)	passed
+dev.kettle.plugin.DataClassRuntimeBackingTest	the emitted class files declare the full case-class protocol(Path)	passed
+dev.kettle.plugin.DataClassRuntimeBackingTest	the emitted classes execute correctly on a real JVM(Path)	passed
+dev.kettle.plugin.DataClassRuntimeRoundTripTest	RuntimeContract missingFrom is empty for the Point-owned contract after this round trip(Path)	passed
+dev.kettle.plugin.DataClassRuntimeRoundTripTest	the round trip is deterministic across fresh temp dirs(Path, Path)	passed
+dev.kettle.plugin.DataEnumSealedDifferentialTest	falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence()	passed
+dev.kettle.plugin.DataEnumSealedDifferentialTest	per-construct attribution -- data class, both enums (with hasBodyOverride), and the whole sealed hierarchy match independently()	passed
+dev.kettle.plugin.DataEnumSealedDifferentialTest	the IR oracle and the metadata front-end produce structurally equal KModules for the same compile()	passed
+dev.kettle.plugin.DataEnumSealedDifferentialTest	the metadata path reports zero diagnostics on the clean dataEnumSealed fixture()	passed
+dev.kettle.plugin.DefaultArgumentCollisionAcceptanceTest	a colliding non-trailing default overload is refused with a located diagnostic(Path)	passed
+dev.kettle.plugin.DefaultArgumentGroundTruthTest	a default-valued trailing parameter compiles to a real static dollar-default method alongside the real one(Path)	passed
+dev.kettle.plugin.DefaultArgumentGroundTruthTest	an instance method's dollar-default is also static, with the receiver as an explicit leading parameter(Path)	passed
+dev.kettle.plugin.DefaultArgumentGroundTruthTest	calling an instance dollar-default passes the receiver as the leading argument and ignores its dropped dummy(Path)	passed
+dev.kettle.plugin.DefaultArgumentGroundTruthTest	calling dollar-default with the mask bit set for a dropped parameter ignores the dummy value passed there(Path)	passed
+dev.kettle.plugin.DefaultArgumentGroundTruthTest	dropping two of three trailing defaulted parameters at once works, mask is the sum of both bits(Path)	passed
+dev.kettle.plugin.DifferentialEquivalenceTest	MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file()	passed
+dev.kettle.plugin.DifferentialEquivalenceTest	falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence()	passed
+dev.kettle.plugin.DifferentialEquivalenceTest	per-construct attribution -- each of the five locked rung-3 constructs matches independently()	passed
+dev.kettle.plugin.DifferentialEquivalenceTest	the IR oracle and the metadata front-end produce structurally equal KModules for the same compile()	passed
+dev.kettle.plugin.DifferentialEquivalenceTest	the metadata path reports zero diagnostics on the clean core fixture()	passed
+dev.kettle.plugin.DottedSourceFileFacadeAcceptanceTest	a dotted source file derives a legal facade module(Path)	passed
+dev.kettle.plugin.EnumClassCaseAcceptanceTest	an enum with a per-entry body override still emits, and reports a diagnostic(Path)	passed
+dev.kettle.plugin.EnumClassCaseAcceptanceTest	no nested case-class type is emitted for any entry(Path)	passed
+dev.kettle.plugin.EnumRuntimeBackingTest	RuntimeContract missingFrom is empty for Point and Color emitted together(Path)	passed
+dev.kettle.plugin.EnumRuntimeBackingTest	RuntimeContract missingFrom reports no Color or Color-companion entry(Path)	passed
+dev.kettle.plugin.EnumRuntimeBackingTest	runtime backing runs with no skips and leaves no kettle-backing sidecar in the output(Path)	passed
+dev.kettle.plugin.EnumRuntimeBackingTest	the emitted class files declare the full enum protocol(Path)	passed
+dev.kettle.plugin.EnumRuntimeBackingTest	the emitted classes execute correctly on a real JVM(Path)	passed
+dev.kettle.plugin.EnumRuntimeRoundTripTest	RuntimeContract missingFrom is empty for the Color-owned contract after this round trip(Path)	passed
+dev.kettle.plugin.ExpectActualDefaultExtractionTest	every expect-only default reads hasDefault true in the multiplatform module -- positive anchor(Path)	passed
+dev.kettle.plugin.ExpectActualDefaultExtractionTest	hasDefault extraction is identical between the multiplatform compile and a plain control, across nine shapes(Path)	passed
+dev.kettle.plugin.ExpectActualDefaultExtractionTest	refusal parity for fetch, scale, and Conn's secondary constructor matches between the multiplatform and plain compiles(Path)	passed
+dev.kettle.plugin.ExpectActualDefaultExtractionTest	the multiplatform output's compiled classes carry the ordinary default-forwarder ABI(Path)	passed
+dev.kettle.plugin.ExtensionAcceptanceTest	a Kotlin extension function compiles through the real plugin with no Kettle diagnostics(Path)	passed
+dev.kettle.plugin.ExtensionAcceptanceTest	an extension function declared inside a Kotlin class body round-trips into loadable TASTY(Path)	passed
+dev.kettle.plugin.ExtensionAcceptanceTest	the consumer never names Kotlin's ExtKt facade or Scala's package facade(Path)	passed
+dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest	the SIP-54 gate is decided by the resolved Scala version, not a hardcoded floor()	passed
+dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest	two same-named extensions on different receivers compile through the real plugin with no Kettle diagnostics(Path)	passed
+dev.kettle.plugin.ExtensionReceiverIrProbeTest	a plain non-extension function carries no ExtensionReceiver parameter()	passed
+dev.kettle.plugin.ExtensionReceiverIrProbeTest	a top-level extension function carries exactly one ExtensionReceiver parameter and no DispatchReceiver()	passed
+dev.kettle.plugin.ExtensionReceiverIrProbeTest	an extension function with its own value parameters keeps them as Regular, separate from the receiver()	passed
+dev.kettle.plugin.ExtensionReceiverIrProbeTest	an object-member and a class-member extension function are measured, and the class-member one ALSO carries a DispatchReceiver()	passed
+dev.kettle.plugin.ExtensionReceiverIrProbeTest	the extension receiver parameter's resolved IR name is measured, not assumed()	passed
+dev.kettle.plugin.ExtensionReceiverIrProbeTest	the measured receiver name is or is not a plain Scala identifier, pinned either way()	passed
+dev.kettle.plugin.ExtensionReceiverIrProbeTest	the receiver's IR type resolves to the declared receiver class()	passed
+dev.kettle.plugin.FBoundAcceptanceTest	a class-level applied bound that is one of several bounds is refused with a located diagnostic(Path)	passed
+dev.kettle.plugin.FBoundAcceptanceTest	a class-level multi-bound of PLAIN (non-applied) traits is unaffected(Path)	passed
+dev.kettle.plugin.FacadeJvmGroundTruthTest	a JvmMultifileClass facade carries the public statics, and part classes carry the implementations(Path)	passed
+dev.kettle.plugin.FacadeJvmGroundTruthTest	a file JvmName annotation renames the facade class(Path)	passed
+dev.kettle.plugin.FacadeJvmGroundTruthTest	a kotlin object compiles to Name dot class with an INSTANCE field and no dollar module class(Path)	passed
+dev.kettle.plugin.FacadeJvmGroundTruthTest	a plain kotlin file's top-level function lands on FileBaseKt as a public static(Path)	passed
+dev.kettle.plugin.FacadeJvmGroundTruthTest	an extension function compiles to a static whose first parameter is the receiver(Path)	passed
+dev.kettle.plugin.FidelityReachDifferentialTest	falsifiability control -- perturbing one field of the metadata module surfaces a named divergence()	passed
+dev.kettle.plugin.FidelityReachDifferentialTest	interface delegation forwarders match the IR oracle -- CachingRepo and IntRepo()	passed
+dev.kettle.plugin.FidelityReachDifferentialTest	per-construct attribution -- every reach construct matches the IR oracle independently()	passed
+dev.kettle.plugin.FidelityReachDifferentialTest	the metadata path reports only located, benign diagnostics on the clean reach fixture()	passed
+dev.kettle.plugin.GenericOverrideBoxingGroundTruthTest	real kotlinc parameter-position and nullable-interaction generic-override boxing(Path)	passed
+dev.kettle.plugin.InheritanceAndVarianceAcceptanceTest	a multi-level Kotlin interface hierarchy is consumable from Scala 3(Path)	passed
+dev.kettle.plugin.InnerClassDifferentialTest	falsifiability control -- perturbing Inner's describe member surfaces a named divergence()	passed
+dev.kettle.plugin.InnerClassDifferentialTest	the generic-outer inner class maps to byte-for-byte identical promoted shapes on both paths()	passed
+dev.kettle.plugin.InnerClassDifferentialTest	the metadata path reports only located diagnostics on the inner-class slice()	passed
+dev.kettle.plugin.InnerClassDifferentialTest	the non-generic inner class matches the IR oracle -- folded outer param, isInner, describe member()	passed
+dev.kettle.plugin.InnerClassExtractionTest	GOuter nested entry GInner has isInner true and isOuterGeneric true(Path)	passed
+dev.kettle.plugin.InnerClassExtractionTest	Outer nested entry Inner has isInner true and the outer FIRST in primaryConstructorParams(Path)	passed
+dev.kettle.plugin.InnerClassExtractionTest	Solo nested entry Bare has exactly one primaryConstructorParam, the outer(Path)	passed
+dev.kettle.plugin.InnerClassExtractionTest	a collision on the synthesized outer name is resolved via the generateSequence walk(Path)	passed
+dev.kettle.plugin.InnerClassExtractionTest	class Plain, the static-nested control, is BIT-FOR-BIT unchanged from 13-01's measurement(Path)	passed
+dev.kettle.plugin.InnerClassExtractionTest	the folded outer parameter's type is kettle sample Outer, not a type-parameter reference(Path)	passed
+dev.kettle.plugin.InnerClassIrProbeTest	a member returning the outer's captured type parameter bare is a dangling type-parameter reference today(Path)	passed
+dev.kettle.plugin.InnerClassIrProbeTest	a static nested class has NO outer constructor argument(Path)	passed
+dev.kettle.plugin.InnerClassIrProbeTest	a zero-arg inner class constructor takes only the outer(Path)	passed
+dev.kettle.plugin.InnerClassIrProbeTest	an inner class of a generic outer carries the captured outer type parameters(Path)	passed
+dev.kettle.plugin.InnerClassIrProbeTest	an inner class of a generic outer maps cleanly -- promoted type parameters, no located diagnostic(Path)	passed
+dev.kettle.plugin.InnerClassIrProbeTest	every supported inner class fixture -- including a generic outer -- produces no Kettle warning(Path)	passed
+dev.kettle.plugin.InnerClassIrProbeTest	real kotlinc's own verdict on an inner class type parameter shadowing its outer's name()	passed
+dev.kettle.plugin.InnerClassIrProbeTest	the extractor folds the outer instance in as the leading constructor parameter(Path)	passed
+dev.kettle.plugin.InnerClassIrProbeTest	the outer instance is the FIRST constructor argument in the emitted bytecode(Path)	passed
+dev.kettle.plugin.InnerClassIrProbeTest	the outer parameter's IR name is recorded(Path)	passed
+dev.kettle.plugin.InnerClassIrProbeTest	the static nested control extracts identically to today(Path)	passed
+dev.kettle.plugin.InnerClassIrProbeTest	the synthetic outer field is named this dollar 0(Path)	passed
+dev.kettle.plugin.InterfaceDelegationMetadataPathAcceptanceTest	List delegation adds no spurious ListIterator unresolved-classifier diagnostic(Path)	passed
+dev.kettle.plugin.InterfaceDelegationMetadataPathAcceptanceTest	no delegated member is dropped as MemberKind DELEGATION(Path)	passed
+dev.kettle.plugin.InterfaceDelegationProbeTest	a generic supertype's forwarder carries a resolved or an erased type(Path)	passed
+dev.kettle.plugin.InterfaceDelegationProbeTest	kotlinc emits real forwarder methods and a delegate field on the delegating class(Path)	passed
+dev.kettle.plugin.InterfaceDelegationProbeTest	the delegate field never reaches the emitted TASTY(Path)	passed
+dev.kettle.plugin.InterfaceDelegationProbeTest	the delegated members survive IrModuleExtractor as ordinary eligible members(Path)	passed
+dev.kettle.plugin.IntersectionBoundDispatchAcceptanceTest	emits every intersection-bound declaration with no warnings or runtime-backing skips(Path)	passed
+dev.kettle.plugin.IrModuleExtractorTest	FIDELITY-09 -- a companion's own function records the real dollar-joined internal name, not the outer's()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a JvmMultifileClass file's jvmFacadeInternalName matches the measured MULTIFILE_FACADE_CLASS_NAME()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a bare enum class has no entries property -- entries is a synthesized property, not a function()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a bare enum class has no values, valueOf or entries in functions -- Kotlin's own enum statics are excluded()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a class in a package is extracted with its package, file name and kind()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a class member's jvmOwnerInternalName is the owning class's own internal name()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a class-member extension function extracts identically to the top-level case -- the dispatch receiver stays unrepresented()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a companion object is nested, OBJECT-kinded and marked companion, reachable via KClassDecl-companion()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a context parameter and an extension receiver both extract, without misclassification()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a context parameter with no own value parameters still extracts with hasParameterClause true()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a data class extracts isData true and ordered primary-constructor params()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a data class's synthesized equals, hashCode, toString, copy and componentN never reach functions()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a file with no top-level functions or properties has a null jvmFacadeInternalName()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a member function only sees Regular parameters, and an extension receiver is now populated instead of skipped()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a nested non-companion class is attached to its owner, not to the file()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a non-data class still has its primary-constructor params extracted, needed by Phase 5's sealed subtypes()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a non-extension function has no extensionReceiver and isExtension is false()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a non-sealed class still yields isSealed false and an empty sealedSubclasses()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a plain enum class extracts ENUM_CLASS with ordinal-ordered entries and no body overrides, and does not throw()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a plain file's jvmFacadeInternalName matches the measured PLAIN_FACADE_CLASS_NAME()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a plain function with a same-typed leading parameter extracts zero context parameters -- negative control()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a plain object is OBJECT and not a companion()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a property whose getter carries a context parameter is skipped, not emitted with the wrong arity()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a real Kotlin context parameter extracts into contextParameters with the real IR name, in scope()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a receiver-name collision with an own parameter is avoided, so construction never throws()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a sealed class root whose subclasses live in other files extracts isSealed and isAbstract true()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a sealed subclass declared inside the parent's own body is reported isTopLevel false()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a star projection against a contravariant parameter keeps its slot as kotlin Nothing on the IR path()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a star projection against an explicitly bounded covariant parameter is still dropped on the IR path()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a star projection against an invariant parameter is still dropped, no single type is sound for it on the IR path()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a star projection against an unbounded covariant parameter keeps its slot as kotlin Any on the IR path()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a star projection on a kotlin stdlib type is still dropped on the IR path()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a two-level sealed hierarchy reports direct children only at every level()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a user-authored toString override on a data class is preserved while the other synthesized members are still excluded()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a zero-arg extension function extracts a populated extensionReceiver with no valueParameters and no skipped kinds()	passed
+dev.kettle.plugin.IrModuleExtractorTest	a zero-parameter function still has a parameter clause, and var vs val controls isMutable()	passed
+dev.kettle.plugin.IrModuleExtractorTest	an annotation class is still out of Phase 4 scope, but is now SKIPPED rather than aborting the whole file()	passed
+dev.kettle.plugin.IrModuleExtractorTest	an at-file JvmName-renamed file's jvmFacadeInternalName matches the measured JVMNAME_FACADE_CLASS_NAME()	passed
+dev.kettle.plugin.IrModuleExtractorTest	an enum class with a constructor extracts entries, primaryConstructorParams and a matching property()	passed
+dev.kettle.plugin.IrModuleExtractorTest	an enum with per-entry anonymous bodies marks hasBodyOverride true and does not surface the entry classes as nested()	passed
+dev.kettle.plugin.IrModuleExtractorTest	an extension function no longer reports ExtensionReceiver as a skipped parameter kind()	passed
+dev.kettle.plugin.IrModuleExtractorTest	an extension function with its own value parameters keeps both the receiver and the regular parameter()	passed
+dev.kettle.plugin.IrModuleExtractorTest	an interface is extracted as INTERFACE and a class implementing it lists it as a super-interface()	passed
+dev.kettle.plugin.IrModuleExtractorTest	an object sealed subclass is reported isObject true and a data class subclass isObject false()	passed
+dev.kettle.plugin.IrModuleExtractorTest	an object-member extension function extracts identically to the top-level case()	passed
+dev.kettle.plugin.IrModuleExtractorTest	declaration-site variance survives extraction for out, in and invariant type parameters()	passed
+dev.kettle.plugin.IrModuleExtractorTest	generic classes carry declaration-site type parameters through to KTypeRef type-parameter refs()	passed
+dev.kettle.plugin.IrModuleExtractorTest	sealed interface subclasses declared in different files are discovered complete regardless of visit order()	passed
+dev.kettle.plugin.IrModuleExtractorTest	sealed subclass discovery does not depend on file visit order()	passed
+dev.kettle.plugin.IrModuleExtractorTest	superClass and superInterfaces are partitioned correctly regardless of declaration order()	passed
+dev.kettle.plugin.IrModuleExtractorTest	the receiver's emitted name is always a legal Scala identifier()	passed
+dev.kettle.plugin.IrModuleExtractorTest	top-level functions and properties are extracted directly and not nested in any class()	passed
+dev.kettle.plugin.IrModuleExtractorTest	two context parameters extract in Kotlin source order()	passed
+dev.kettle.plugin.JvmStaticObjectMemberAcceptanceTest	the derived module class's answer forwarder is INVOKESTATIC, never GETSTATIC INSTANCE(Path)	passed
+dev.kettle.plugin.KReflectRichSurfaceAcceptanceTest	the injected kotlin-reflect jar is a real kotlin-reflect file()	passed
+dev.kettle.plugin.KReflectRichSurfaceAcceptanceTest	the scalaOracle classpath carries no kotlin-reflect jar of its own()	passed
+dev.kettle.plugin.KReflectTypeAcceptanceTest	the KFunction fixture derives with no front-end diagnostics and no mapper-unsupported entries(Path)	passed
+dev.kettle.plugin.KReflectTypeAcceptanceTest	the KProperty fixture derives with no front-end diagnostics and no mapper-unsupported entries(Path)	passed
+dev.kettle.plugin.KettleTastyPipelineTest	OUTPUT_DIR is a string key and the command line processor exposes exactly one option named outputDir()	passed
+dev.kettle.plugin.KettleTastyPipelineTest	a companion pair produces exactly one tasty plus a module class file(Path)	passed
+dev.kettle.plugin.KettleTastyPipelineTest	a plain class produces a tasty beside its class file, and the compilation reports OK(Path)	passed
+dev.kettle.plugin.KettleTastyPipelineTest	a variance-annotated generic class produces a tasty(Path)	passed
+dev.kettle.plugin.KettleTastyPipelineTest	an interface hierarchy produces a tasty per declaration(Path)	passed
+dev.kettle.plugin.KettleTastyPipelineTest	an object produces a tasty and a Kettle-authored module class(Path)	passed
+dev.kettle.plugin.KettleTastyPipelineTest	an unrepresentable declaration is reported as a warning and does not fail the build(Path)	passed
+dev.kettle.plugin.KettleTastyPipelineTest	processOption stores the outputDir value and throws on any other option()	passed
+dev.kettle.plugin.KettleTastyPipelineTest	resolveOutputDir prefers the Kettle option, falls back to OUTPUT_DIRECTORY, else null()	passed
+dev.kettle.plugin.KettleTastyPipelineTest	top-level declarations produce the package facade while kotlinc's own facade is untouched(Path)	passed
+dev.kettle.plugin.KettleTastyPipelineTest	with no resolvable output directory the pipeline warns once, writes nothing, and never throws()	passed
+dev.kettle.plugin.MethodBodyAcceptanceTest	a Kotlin class with a control-flow method body compiles through the real plugin with no Kettle diagnostics(Path)	passed
+dev.kettle.plugin.MirrorAcceptanceTest	both sealed fixtures compile through the real Kettle plugin with zero Kettle diagnostics(Path)	passed
+dev.kettle.plugin.MirrorAcceptanceTest	the data class fixture compiles through the real Kettle plugin with zero Kettle diagnostics(Path)	passed
+dev.kettle.plugin.NestedClassifierDifferentialTest	falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence()	passed
+dev.kettle.plugin.NestedClassifierDifferentialTest	per-construct attribution -- Node's own nested Impl, Wrapper's nested-supertype, and both Tree leaves match independently()	passed
+dev.kettle.plugin.NestedClassifierDifferentialTest	the IR oracle and the metadata front-end produce structurally equal KModules for the same compile()	passed
+dev.kettle.plugin.NestedClassifierDifferentialTest	the metadata path reports zero diagnostics on the clean nestedClassifier fixture()	passed
+dev.kettle.plugin.NestedPlainClassPropertyAcceptanceTest	the patched Outer Inner class file has real accessor methods, and doubled reads through kotlinc's own getDoubled(Path)	passed
+dev.kettle.plugin.NestedSubtypeAcceptanceTest	a nested subtype tasty is emitted(Path)	passed
+dev.kettle.plugin.NothingErasureAcceptanceTest	Nothing-returning top-level, extension and object members execute from Scala on the metadata path(Path)	passed
+dev.kettle.plugin.NothingErasureAcceptanceTest	a Nothing-question-mark parameter forwards to kotlinc's Void host on a real JVM(Path)	passed
+dev.kettle.plugin.OverrideBoxingIrExtractionTest	a primitive-bound generic-interface override return is flagged, a reference-bound one and a non-override are not()	passed
+dev.kettle.plugin.PluginRegistrarTest	META-INF service files register the registrar and processor by fully-qualified name()	passed
+dev.kettle.plugin.PluginRegistrarTest	a genuine syntax error still fails the compilation()	passed
+dev.kettle.plugin.PluginRegistrarTest	command line processor takes exactly one option, outputDir()	passed
+dev.kettle.plugin.PluginRegistrarTest	compiling a valid source succeeds()	passed
+dev.kettle.plugin.PluginRegistrarTest	plugin id is the single shared constant()	passed
+dev.kettle.plugin.PluginRegistrarTest	registrar declares K2 support()	passed
+dev.kettle.plugin.PluginRegistrarTest	the IrGenerationExtension is invoked exactly once per compilation()	passed
+dev.kettle.plugin.ReifiedTypeParameterAcceptanceTest	every reified function is refused with a located, categorised warning naming FUTURE-01(Path)	passed
+dev.kettle.plugin.ResultValueClassRuntimeRoundTripTest	Result receivers derive with zero skips and zero warnings(Path)	passed
+dev.kettle.plugin.ResultValueClassRuntimeRoundTripTest	zero diagnostics -- ordinaryResultOk-Fail-Param are never refused as VALUE_CLASS(Path)	passed
+dev.kettle.plugin.RuntimeContractGroundTruthTest	case-class and enum runtime backing together close the whole contract(Path)	passed
+dev.kettle.plugin.RuntimeContractGroundTruthTest	kotlinc already provides equals hashCode and toString(Path)	passed
+dev.kettle.plugin.RuntimeContractGroundTruthTest	neither companion class file is an empty carrier any more(Path)	passed
+dev.kettle.plugin.RuntimeContractGroundTruthTest	real scalac compiling against Kettle TASTY emits exactly the frozen contract(Path)	passed
+dev.kettle.plugin.SealedHierarchyAcceptanceTest	a Kotlin sealed interface compiles without crashing the build and emits a tasty for the root and each subclass(Path)	passed
+dev.kettle.plugin.SealedHierarchyAcceptanceTest	a Scala 3 consumer sees a sealed trait, not an enum(Path)	passed
+dev.kettle.plugin.SimpleEnumAcceptanceTest	a Kotlin enum class compiles without crashing the build and emits a tasty(Path)	passed
+dev.kettle.plugin.SimpleEnumAcceptanceTest	a mixed module of a data class, an enum, an object, a top-level function and an interface builds cleanly(Path)	passed
+dev.kettle.plugin.SimpleEnumAcceptanceTest	tasty-query sees the enum shape(Path)	passed
+dev.kettle.plugin.SuspendAbiGroundTruthTest	SC1 -- a genuinely-suspending and a synchronous-fast-path fun compile to byte-identical descriptors(Path)	passed
+dev.kettle.plugin.SuspendAbiGroundTruthTest	SC1 -- a primitive-returning suspend fun still erases its return to Object(Path)	passed
+dev.kettle.plugin.SuspendAbiGroundTruthTest	SC1 falsifiability control -- a non-suspend fun has a visibly different descriptor(Path)	passed
+dev.kettle.plugin.SuspendAbiGroundTruthTest	SC2 -- plain core reflection on the facade is NOT a valid access path (named trap for Phase 50)()	passed
+dev.kettle.plugin.SuspendAbiGroundTruthTest	SC2 -- the accessor really returns the singleton CoroutineSingletons COROUTINE_SUSPENDED()	passed
+dev.kettle.plugin.SuspendAbiGroundTruthTest	SC2 -- the public facade IntrinsicsKt does not declare the accessor, it inherits it from a package-private class()	passed
+dev.kettle.plugin.SuspendAbiGroundTruthTest	SC4 supporting evidence -- a suspend function TYPE parameter compiles to an arity-bumped Function2(Path)	passed
+dev.kettle.plugin.SuspendClassMemberRuntimeRoundTripTest	ground truth -- kotlinc's real member descriptors and the Scala call sites derived from Kettle's TASTY agree, all four member shapes(Path)	passed
+dev.kettle.plugin.SuspendClassMemberRuntimeRoundTripTest	runtime backing verified every class and interface suspend member in the fixture(Path)	passed
+dev.kettle.plugin.SuspendClassMemberRuntimeRoundTripTest	value-class class member -- a suspend member taking a value class is refused, its non-suspend twin compiles(Path)	passed
+dev.kettle.plugin.SuspendDetectionDifferentialTest	SC3 -- a suspend member function is detected on both paths too()	passed
+dev.kettle.plugin.SuspendDetectionDifferentialTest	SC3 -- both front-ends report isSuspend true for a real top-level suspend fun()	passed
+dev.kettle.plugin.SuspendDetectionDifferentialTest	SC3 falsifiability control -- both front-ends report isSuspend false for an ordinary fun()	passed
+dev.kettle.plugin.SuspendDetectionDifferentialTest	SC4 -- IR front-end -- a suspend function TYPE parameter is the kotlin_coroutines SuspendFunctionN classifier, unrefused and unmapped()	passed
+dev.kettle.plugin.SuspendDetectionDifferentialTest	SC4 -- a suspend-typed PARAMETER does not make its enclosing declaration suspend()	passed
+dev.kettle.plugin.SuspendDetectionDifferentialTest	SC4 -- metadata front-end -- the same parameter is the arity-bumped kotlin_Function2, with the suspend bit dropped()	passed
+dev.kettle.plugin.SuspendDetectionDifferentialTest	SC4 -- the two front-ends genuinely DISAGREE on this construct, and that disagreement is the finding()	passed
+dev.kettle.plugin.SuspendExtensionRuntimeRoundTripTest	SC1 -- the Kettle facade forwarder descriptor equals kotlinc's own host descriptor, receiver leading, continuation trailing(Path)	passed
+dev.kettle.plugin.SuspendExtensionRuntimeRoundTripTest	value-class receiver -- the non-suspend twin now ships and round-trips, the suspend twin stays refused via SUSPEND-02(Path)	passed
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest	SC1 -- the real derived facade carries two distinct signed declarations per pair name(Path)	passed
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest	SC2 -- consumer call sites target two distinct real host methods(Path)	passed
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest	both front-ends report the same suspend pair for every name(Path)	passed
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest	edge case -- a non-suspend twin taking an ordinary Continuation next to a zero-arg suspend fun(Path)	passed
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest	ground truth -- kotlinc host descriptors for every pair(Path)	passed
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest	kotlinc rejects a suspend and non-suspend pair with identical own params(Path)	passed
+dev.kettle.plugin.TopLevelAndObjectAcceptanceTest	a Kotlin object is a Scala 3 object(Path)	passed
+dev.kettle.plugin.TypeAliasExtractionTest	a file that declares only a typealias still reports hasTopLevelDeclarations()	passed
+dev.kettle.plugin.TypeAliasExtractionTest	a generic typealias is extracted with its type-parameter names so the mapper can refuse it()	passed
+dev.kettle.plugin.TypeAliasExtractionTest	a private or internal top-level typealias is not extracted()	passed
+dev.kettle.plugin.TypeAliasExtractionTest	a public top-level typealias surfaces on topLevelTypeAliases with target and location()	passed
+dev.kettle.plugin.TypeAliasExtractionTest	a top-level alias cycle is rejected by kotlinc itself, before Kettle ever sees it()	passed
+dev.kettle.plugin.TypeAliasExtractionTest	a typealias to a function type surfaces with a kotlin FunctionN-shaped target()	passed
+dev.kettle.plugin.UnsupportedFeatureSkipAcceptanceTest	the module compiles and the supported declaration still emits tasty(Path)	passed
+dev.kettle.plugin.UnsupportedFeatureSkipAcceptanceTest	the unsupported declaration produces a located, categorised warning(Path)	passed
+dev.kettle.plugin.ValueClassAcceptanceTest	the Arrow JvmInline value-class refusal count in the baseline stays unmoved()	passed
+dev.kettle.plugin.ValueClassIrProbeTest	IR overriddenSymbols distinguishes a dispatchable compareTo from a static-only plus on a value class(Path)	passed
+dev.kettle.plugin.ValueClassIrProbeTest	SINCE 17-02 KTypeRef carries valueClassUnderlying and the extractor populates it for a source value class(Path)	passed
+dev.kettle.plugin.ValueClassIrProbeTest	Speed's own KClassDecl is extracted with isValueClass true and the correct per-member dispatch signal(Path)	passed
+dev.kettle.plugin.ValueClassIrProbeTest	a non-primitive-underlying value class is representable, and an Any-return value-class fun is too(Path)	passed
+dev.kettle.plugin.ValueClassIrProbeTest	constructor-visibility ground truth -- IR, kotlin-metadata, and real bytecode ACC flags across public, internal, and private primary constructors(Path)	passed
+dev.kettle.plugin.ValueClassIrProbeTest	kotlin UInt exposes isValue and its underlying field the same way as a source value class(Path)	passed
+dev.kettle.plugin.ValueClassIrProbeTest	real bytecode confirms compareTo has a dispatchable instance twin plus bridge while plus is static-only, and Any's members are real instance overrides(Path)	passed
+dev.kettle.plugin.ValueClassIrProbeTest	the IR primary constructor and underlying field of a SOURCE value class are reachable(Path)	passed
+dev.kettle.plugin.ValueClassIrProbeTest	the String-underlying value class Name has the same ABI shape(Path)	passed
+dev.kettle.plugin.ValueClassIrProbeTest	the box-vs-erase matrix for the five positions is recorded(Path)	passed
+dev.kettle.plugin.ValueClassIrProbeTest	the full -impl method set of Meters is recorded(Path)	passed
+dev.kettle.plugin.ValueClassIrProbeTest	whether an interface-implementing value class's supertypes are reachable at toKTypeRef time(Path)	passed
+dev.kettle.plugin.ValueClassIrProbeTest	whether an unmangled synthetic bridge coexists with the mangled stretch method(Path)	passed
+dev.kettle.plugin.ValueClassMangledMemberAcceptanceTest	the patched Ruler class carries both the real mangled method and the new plain-named forwarder(Path)	passed
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest	real Duration arithmetic executes correctly from Scala through the patched bridges(Path)	passed
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest	real Duration compareTo with a raw Long argument fails against the original class and succeeds through the patched bridge(Path)	passed
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest	the derived Duration slice bridges every arithmetic member and compareTo and none of them is refused or skipped(Path)	passed
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest	the patched root class carries instance bridges and the module class carries apply(Path)	passed
+dev.kettle.plugin.ValueClassMemberPositionAcceptanceTest	a plain constructor with no value-class ctor param keeps its real access flags unchanged -- control(Path)	passed
+dev.kettle.plugin.ValueClassMemberPositionAcceptanceTest	measured -- kotlinc hides a value-class-erased ctor private, paired with a public synthetic DefaultConstructorMarker twin(Path)	passed
+dev.kettle.plugin.VarargIrProbeTest	IrModuleExtractor carries the vararg element type into KValueParam, null for non-vararg parameters()	passed
+dev.kettle.plugin.VarargIrProbeTest	a vararg of a parametrized type carries the raw element classifier -- generic arguments erased()	passed
+dev.kettle.plugin.VarargIrProbeTest	a vararg of a primitive element type is measured, not assumed()	passed
+dev.kettle.plugin.VarargIrProbeTest	a vararg parameter's varargElementType is the element type, not the array shape()	passed
+dev.kettle.plugin.VarargIrProbeTest	an ordinary Array parameter at the same position carries no varargElementType -- negative control()	passed
+dev.kettle.plugin.VarargIrProbeTest	an ordinary non-array parameter carries no varargElementType -- negative control()	passed
+dev.kettle.plugin.WhenOverSealedAcceptanceTest	a Kotlin when-over-sealed dispatch method compiles through the real plugin with no Kettle diagnostics(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	a check that needs an unobservable channel fails loudly instead of passing vacuously(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	a fixture compiled for jvmTarget 1_8 still derives and runs(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	a malformed expectWarningCount entry fails fast(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	a setup without emit keys has no emit checks(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	compile-success needs neither an entry point nor an expected check(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	compile-success rejects an entry point and an expected check(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	consumer and invoke classpath tokens fail fast when unknown(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	consumerClasspath puts the kettle runtime in reach of the consumer(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	expectClassWithoutTasty needs the class present and the tasty absent(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	expectConsumerOutputBlank is rejected for expectations that do not compile cleanly(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	expectConsumerOutputBlank passes a clean compile and fails one that prints a diagnostic(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	expectFiles and expectNoFiles are exact over the observed list(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	expectWarningCount enforces min, max and both bounds(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	expected warnings cannot be combined with no-kettle-warnings(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	expected warnings need exact count and one distinct match per paragraph(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	invokeClasspath kotlin-reflect makes kotlin-reflect loadable at run time only(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	kotlincArgs and jvmTarget are rejected in derived-jar and arrowCore modes(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	kotlincArgs expands the context-parameters token and jvmTarget is parsed(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	no-derived-skips passes on none, fails on a skip and throws without the channel(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	no-kettle-warnings passes on a clean emit and fails on a warning(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	no-runtime-backing-skips honours its scope(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	noWarningsMentioning flags only a warning that names the symbol(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	re-prefixed expected warning lines match as regular expressions(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	runtimeBackingSkipScope accepts a comma list and matches any scope(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	the runner fails a warning-emitting fixture under no-kettle-warnings and passes it under expected warnings(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	the runner passes a compiling consumer under compile-success and fails a non-compiling one(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	the runner rejects kotlincArgs on a multi-file folder(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest	unknown emitChecks tokens, unknown keys and a scope without its check fail fast(Path)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	abstractdefault-a-scala-class-implementing-the-interface-calls-a -- a Scala class implementing the interface fails at run time calling a plain interface member (missing static forwarder)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	abstractdefault-a-scala-class-implementing-the-interface-calls-b -- a Scala class implementing the interface fails at run time calling the defaulted overload (missing static forwarder)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	abstractdefault-scala-calls-interface-and-abstract-class-a -- Scala calls interface and abstract-class default-valued members without the omitted argument (jvm 1.8)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	abstractdefault-scala-calls-interface-and-abstract-class-b -- Scala calls interface and abstract-class default-valued members without the omitted argument (jvm 21)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	abstractdefault-xjvm-default-disable-still-resolves-via-the-svc -- -Xjvm-default=disable still resolves via the Svc DefaultImpls fallback	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	actual-annotation-class -- a KMP actual annotation class is applied and reflectively readable	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	actual-class-ctor-val-companion -- a KMP actual class's constructor, instance members and companion factory all execute from a real Scala consumer	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	actual-fun -- a KMP actual top-level function returns the real jvm actual value to a real Scala consumer	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	actual-interface-passed-back -- a Scala implementation of a KMP actual interface is passed back into Kotlin and forwards through, while also being called directly	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	actual-object -- a KMP actual object's member executes the real jvm actual implementation from a real Scala consumer	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	actual-val -- a KMP actual top-level val reads the real jvm actual value from a real Scala consumer	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	actualalias-a-monomorphic-actual-typealias-is-nameable-and -- a monomorphic actual typealias is nameable and executable from Scala	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	appliedparent-class-x-extending-interface-of-concrete-derives -- class X extending Interface of Concrete derives, compiles without the APPLIEDtpt crash, and executes on the IR-plugin path	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrow-either-exhaustive-match -- an exhaustive match over Either Left and Right compiles under -Werror and both branches dispatch and execute	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrow-either-left -- a Scala 3 consumer constructs and reads back an arrow Either.Left, covering the Left branch and not only the happy Right path	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrow-either-right -- a Scala 3 consumer constructs and reads back an arrow Either.Right through the cached real arrow-core derivation	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrow-either-variance-narrow -- declaration-site covariance on Either survives to the use site: narrowing Either[String, Int] to Either[Nothing, Int] is rejected	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrow-either-variance-widen -- declaration-site covariance on Either survives to the use site: Either[Nothing, Int] widens to Either[String, Int]	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arroweither-a-curated-either-member-is-reachable-or-its-gap -- the plain no-arg Either.isLeft() member is reachable from a Scala 3 consumer and reads true for Left and false for Right	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arroweither-a-match-missing-the-left-case-is-genuinely -- a match over arrow Either that omits the Left case is genuinely diagnosed by real scalac under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowext-a-real-arrow-member-with-a-kotlin-function -- the real Either.mapLeft member with a Kotlin function-typed parameter accepts a Scala lambda and executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowext-a-scala-3-consumer-calls-a-real-arrow-extension -- a Scala 3 consumer calls the real arrow.core.right extension function with dot syntax and executes it	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowext-a-wrong-receiver-type-is-genuinely-rejected -- flatten() on Either[Nothing, Int] (inner value is not itself an Either) is genuinely rejected by real scalac	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowext-the-same-extension-function-on-a-value -- the real arrow.core.left extension function executes and produces the opposite Either branch with a different value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowior-a-match-missing-the-both-case-is-genuinely -- a match over arrow Ior that omits the Both case is genuinely diagnosed by real scalac under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowior-a-scala-3-consumer-constructs-and-reads-ior-both -- a Scala 3 consumer constructs an arrow Ior.Both and reads back both leftValue and rightValue	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowior-a-scala-3-consumer-constructs-ior-left-and-ior -- a Scala 3 consumer constructs Ior.Left and Ior.Right and reads back each own value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowior-an-exhaustive-three-way-match-compiles-under -- an exhaustive three-way match over Ior Left, Right and Both compiles under -Werror and all three branches execute	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowior-declaration-site-variance-on-ior-survives-to-a -- declaration-site out variance on Ior survives to the use site: widening Ior[Nothing, Int] to Ior[String, Int] compiles	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowior-declaration-site-variance-on-ior-survives-to-b -- declaration-site out variance on Ior survives to the use site: narrowing Ior[String, Int] to Ior[Nothing, Int] is rejected	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowoption-a-match-missing-the-none-case-is-genuinely -- a match over arrow Option that omits the None case is genuinely diagnosed by real scalac under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowoption-a-scala-3-consumer-constructs-and-reads-a-some -- a Scala 3 consumer constructs arrow Some[Int](7) and reads its value back	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowoption-a-scala-3-consumer-references-none -- a Scala 3 consumer references arrow None and reads Kotlin's own toString override	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowoption-a-wrong-type-argument-is-genuinely-rejected -- assigning Some[Int](7) to Option[String] is genuinely rejected: the type argument reaches scalac	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	arrowoption-an-exhaustive-match-over-none-and-some-compiles -- an exhaustive match over arrow Option None and Some compiles under -Werror and both branches execute	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	callableref-a-kotlin-function-taking-a-function-type-is -- a Kotlin function taking a function type is called with an ordinary Scala lambda	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	callableref-a-kotlin-function-typed-parameter-built -- a Kotlin function-typed parameter built internally from a top-level function reference executes correctly	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	compfactory-a-companion-object-with-a-plain-non-operator -- a companion object with a plain non-operator factory method works via ordinary named dispatch	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	compfactory-a-companion-object-with-operator-fun-invoke-is -- a companion object with operator fun invoke is callable as a bare factory call	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	compreloc-a-bare-qualified-reference-to-the-companion -- a bare qualified reference to the companion named like the factory resolves and returns the real singleton	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	compreloc-a-class-without-a-companion-keeps-its-same -- a class without a companion keeps its same-named package-level factory	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	compreloc-an-enum-with-a-same-named-factory-keeps-today-s -- an enum with a same-named factory keeps today's behaviour	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	compreloc-an-explicit-import-of-the-companion-resolves -- an explicit import of the companion resolves	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	compreloc-the-companion-handle-s-own-static-type-exposes -- the companion handle's own static type exposes the companion's real supertype members	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	compreloc-the-full-arity-factory-accepts-the-companion -- the full-arity factory accepts the companion singleton itself	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	compreloc-the-full-arity-factory-still-executes -- the full-arity factory still executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	compreloc-the-reduced-arity-factory-still-drops-both-the -- the reduced-arity factory still drops both the non-trailing and trailing defaults	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	copypartial-a-leading-field-can-be-omitted-when-the-fields -- a LEADING field can be omitted when the fields have distinct JVM types	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	copypartial-a-same-jvm-type-data-class-keeps-the-documented-a -- on a same-JVM-type data class the trailing-suffix copy overload survives	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	copypartial-a-same-jvm-type-data-class-keeps-the-documented-b -- on a same-JVM-type data class the leading-field copy overload is deliberately not available	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	copypartial-a-three-field-data-class-supports-every-shipped -- a three-field data class supports every shipped omission shape	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	copypartial-a-trailing-field-can-be-omitted-from-copy-and -- a trailing field can be omitted from copy and keeps its current value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	copypartial-a-zero-argument-copy-returns-an-equal-value -- a zero-argument copy returns an equal value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	copypartial-the-full-arity-copy-still-works-unchanged -- the full-arity copy still works unchanged -- regression	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefault-data-class-new -- a data class with a defaulted constructor parameter is constructible via new, omitting the default	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefault-full-arity-regression -- the full-arity constructor call still works unchanged next to the reduced-arity overload	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefault-new-companion-apply-gap -- the companion apply form Point(1) is a scoped gap: apply stays full-arity-only so scalac reports the missing argument	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefault-nontrailing-and-trailing-full-arity -- the full-arity call on a class with a non-trailing and a trailing default still works	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefault-nontrailing-and-trailing-omit -- a non-trailing and a trailing defaulted constructor parameter can be omitted together	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefault-nontrailing-omit-named -- a non-trailing defaulted constructor parameter can be omitted by name	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefault-nontrailing-omit-positional -- a non-trailing defaulted constructor parameter can be omitted positionally	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefault-secondary-ctor-refused -- a secondary constructor with a default is refused but the primary constructor stays usable and executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefault-sibling-unaffected -- a sibling declaration in the same file as defaulted-constructor classes is unaffected	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefault-trailing-omit -- a Scala consumer omitting the trailing defaulted constructor parameter gets kotlinc's real default (3 * 5)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefault-two-nonadjacent-nontrailing-omit-named -- two non-adjacent defaulted constructor parameters can be omitted together by name	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefault-two-nonadjacent-nontrailing-omit-positional -- two non-adjacent defaulted constructor parameters can be omitted together positionally	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefgt-a-scala-consumer-can-omit-a-defaulted-a -- a Scala consumer can omit a defaulted primary-constructor parameter and gets the real Kotlin default	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefgt-a-scala-consumer-can-omit-a-defaulted-b -- the full-arity constructor call on a class with a defaulted parameter still works	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefgt-a-scala-consumer-can-partially-apply-copy-a -- a Scala consumer can partially apply copy and the omitted component keeps the receiver's current value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctordefgt-a-scala-consumer-can-partially-apply-copy-b -- the full-arity copy call on a data class with a defaulted component still works	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctxparam-a-contextual-extension-function-the-context -- a contextual extension function (context plus extension receiver) is mapped and executes correctly	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctxparam-a-function-with-two-context-parameters-executes -- a function with two context parameters executes with both context parameters supplied by given	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctxparam-a-kotlin-class-member-context-parameter -- a Kotlin class-member context-parameter function executes from Scala 3 with the context supplied by given	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctxparam-a-negative-control-removing-the-given-from -- a negative control: removing the given from scope genuinely fails to compile	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctxparam-a-top-level-context-parameter-function-executes -- a top-level context-parameter function executes with the context supplied by an implicit given	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctxparam-a-zero-own-parameter-contextual-function -- a zero-own-parameter contextual function executes with the context supplied by given	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctxparam-the-fixture-compiles-through-the-real-kettle -- the context-parameter fixture compiles through the real Kettle plugin with zero Kettle warnings and emits the file facade	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ctxparam-the-same-context-parameter-function-executes -- the same context-parameter function executes with an explicit using application	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	dataclass-a-data-class-with-a-string-field-and-a-kotlin -- a data class with a String field and a Kotlin interface parent is usable from Scala 3 with no Kettle diagnostics	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	dataclass-a-scala-3-consumer-constructs-the-data-class -- a Scala 3 consumer constructs the emitted data class and reads its fields	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	dataclass-every-synthesized-case-class-member-is-callable -- a Scala 3 consumer calls every synthesized case-class member of the emitted data class	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	dataclass-kotlin-s-own-synthetic-members-are-not-exposed -- Kotlin component1 must not resolve through the emitted TASTY view	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	dataclass-the-mirror-product-surface-resolves -- a real scalac can summon Mirror.Of for the emitted data class	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	dataclass-the-tasty-is-really-read -- a member the emitted TASTY never declared must not resolve	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	dataclassrt-a-real-scala-3-consumer-of-a-kettle-emitted -- a real Scala 3 consumer of a Kettle-emitted case class compiles, executes and returns every operation result	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	dcunapply-a-pattern-match-destructures-the-data-class -- a pattern match destructures the emitted data class	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	dcunapply-a-val-destructuring-binds-both-fields -- val destructuring of the emitted data class binds both fields	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	dcunapply-nested-destructuring-works -- nested destructuring of two emitted data classes works and both tasty files are emitted	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	dcunapply-unapply-is-callable-directly-and-returns-the -- unapply is callable directly as an identity function returning the class itself	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-a-full-arity-call-with-a-non-trailing-default -- a full-arity call with a non-trailing default still works unchanged	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-a-function-with-two-trailing-defaults-is -- a function with two trailing defaults is callable with zero, one, and two of them supplied	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-a-leading-defaulted-function-typed-parameter -- a leading defaulted function-typed parameter can be omitted	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-a-leading-defaulted-parameter-before-a-function -- a leading defaulted parameter before a function-typed parameter can be omitted	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-a-middle-defaulted-parameter-between -- a middle defaulted parameter between differently-typed parameters can be omitted	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-a-non-trailing-and-a-trailing-default-can-be-a -- a non-trailing and a trailing default can be omitted in the same call	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-a-non-trailing-and-a-trailing-default-can-be-b -- the trailing-only sibling does not become ambiguous next to the non-trailing-plus-trailing combo sibling	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-a-non-trailing-defaulted-parameter-can-be -- a non-trailing defaulted parameter can be omitted positionally	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-a-non-trailing-defaulted-parameter-can-be-2 -- a non-trailing defaulted parameter can be omitted by name	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-a-top-level-function-with-one-trailing-default -- a top-level function with one trailing default parameter is callable without it	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-an-instance-method-omits-two-non-adjacent -- an instance method omits two non-adjacent defaults by name on a real instance	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-an-instance-method-s-leading-defaulted -- an instance method's leading defaulted parameter of a different type than the kept one can be omitted	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-an-instance-method-with-a-trailing-default -- an instance method with a trailing default parameter is callable on a real instance without it	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-constructor-properties-and-a-defaulted-member -- constructor properties and a defaulted member method on the same class both work together	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-the-full-arity-call-for-the-new-fixture-still -- the full-arity call on the interleave fixture still works	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-the-full-arity-call-on-the-mixed-type-fixture -- the full-arity call on the mixed-type fixture still works	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-the-full-arity-call-on-the-multi-drop-fixture -- the full-arity call on the multi-drop fixture still works	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-the-interleaved-dummy-lands-at-the-dropped -- the interleaved dummy lands at the dropped parameter's original position	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-the-same-function-called-with-the-argument -- the same function called with the argument explicitly still works unchanged	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-three-non-trailing-defaults-can-be-omitted-a -- three non-trailing defaults can be omitted together	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-three-non-trailing-defaults-can-be-omitted-b -- any two of three non-trailing defaults can be omitted together	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-two-non-adjacent-non-trailing-defaults-can-be -- two non-adjacent non-trailing defaults can be omitted together by name	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defarg-two-non-adjacent-non-trailing-defaults-can-be-2 -- two non-adjacent non-trailing defaults can be omitted together positionally	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defargclash-an-unrelated-function-in-the-same-file-is -- an unrelated function in the same file as a refused collision is unaffected	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	defargclash-the-module-still-compiles-and-the-surviving -- the module still compiles and the surviving overloads execute: a refused colliding overload is skipped with a warning, never an abort	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	delegprop-a-val-property-delegated-to-a-custom-non-lazy -- a val property delegated to a custom (non-lazy) delegate class is readable from Scala	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	delegprop-a-val-property-delegated-to-the-standard-lazy -- a val property delegated to the standard lazy delegate is readable from Scala and returns the computed value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	delegprop-a-var-property-delegated-to-a-custom-read-write -- a var property delegated to a custom read-write delegate is readable and writable from Scala	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	dottedfacade-top-level-members-and-the-alias-of-a-dotted -- top-level members and the alias of a dotted source file are usable from Scala	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	enumcase-a-match-over-a-parameterised-enum-is-exhaustive-a -- an exhaustive match over a parameterised enum compiles under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	enumcase-a-match-over-a-parameterised-enum-is-exhaustive-b -- a non-exhaustive match over a parameterised enum fails under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	enumcase-an-enum-with-a-single-entry-works -- an enum with a single entry has an exhaustive match under -Werror and emits no Kettle diagnostics	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	enumcase-an-enum-with-constructor-arguments-emits-a -- a parameterised enum emits a tasty with no Kettle diagnostics and its properties are readable from Scala 3	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	enumcase-no-nested-case-class-type-is-emitted-for-any -- State.WAITING resolves as a member only, never as a type, and no tasty is emitted for the entry body class	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	enumcase-the-enum-s-abstract-member-is-still-declared -- the abstract member of an enum with per-entry bodies is callable from Scala 3	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	enumcase-the-overriding-enum-s-cases-are-still-nameable -- the cases of an enum with per-entry body overrides are nameable and matchable from Scala 3	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	enumrt-a-real-scala-3-consumer-of-a-kettle-emitted-a -- a real Scala 3 consumer of a Kettle-emitted enum compiles and executes with correct values	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	enumrt-a-real-scala-3-consumer-of-a-kettle-emitted-b -- Color.valueOf("GREEN").toString rendering read back directly	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	enumrt-the-exhaustive-match-over-color-compiles-with -- the exhaustive match over Color compiles with -Werror and no exhaustivity warning	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	expectactual-greet-is-callable-with-and-without-the-expect-a -- greet() uses the real expect-side default	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	expectactual-greet-is-callable-with-and-without-the-expect-b -- greet("bob") uses the explicit value unchanged	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	expectactual-greeter-s-constructor-and-hello-are-both-a -- new Greeter().hello() uses both expect-side defaults	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	expectactual-greeter-s-constructor-and-hello-are-both-b -- new Greeter("yo").hello("x") uses the explicit values unchanged	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	expectactual-middle-s-non-trailing-expect-only-default-can-a -- middle's non-trailing expect-only default can be omitted positionally	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	expectactual-middle-s-non-trailing-expect-only-default-can-b -- middle's non-trailing expect-only default can be omitted by name	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	expectactual-middle-s-non-trailing-expect-only-default-can-c -- middle's full-arity call is unchanged	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	expectactual-sum3-is-callable-with-zero-one-and-two-of-its -- sum3 is callable with zero, one and two trailing expect-only defaults supplied	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ext-a-plain-non-extension-kotlin-top-level-function -- a plain non-extension Kotlin top-level function is NOT dot-callable, so the extension tagging is what makes dot-syntax resolve	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ext-a-plain-non-extension-kotlin-top-level-function-2 -- a plain non-extension Kotlin top-level function is still callable the ordinary way	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ext-a-scala-3-consumer-calls-an-extension-function -- a Scala 3 consumer calls an extension function that has its own parameter	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ext-a-scala-3-consumer-calls-the-kotlin-extension -- a Scala 3 consumer calls the Kotlin extension function with dot-syntax on the receiver	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ext-an-extension-function-declared-inside-a-kotlin -- an extension function declared inside a Kotlin object is dot-callable after importing that object	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ext-an-extension-function-declared-inside-a-kotlin-2 -- an extension function declared inside a Kotlin class body emits Holder.tasty and the Holder type is consumer-referenceable	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	extamb-the-receiver-type-genuinely-discriminates-so -- the receiver type genuinely discriminates so describe() on a Box (an Int) is rejected as a String	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	extamb-two-same-named-extensions-from-different-files -- two same-named extensions from different files are importable together and both resolve with a blank scalac output	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	extamb-two-same-named-extensions-in-different-kotlin -- two same-named extensions in different Kotlin objects are wildcard-importable together	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	extrt-a-negative-control-proves-the-result-comes-from -- a negative control: greet(42), a String parameter called with Int, is rejected, so the result comes from Kettle-emitted TASTY	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	extrt-a-scala-3-consumer-executes-a-kotlin-extension -- a Scala 3 consumer executes a Kotlin extension function with dot syntax	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	extrt-a-scala-3-consumer-executes-a-kotlin-top-level -- a Scala 3 consumer executes a Kotlin top-level function	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	extrt-a-scala-3-consumer-executes-a-method-on-a -- a Scala 3 consumer executes a method on a Kotlin object	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	extrt-a-scala-3-consumer-executes-an-extension -- a Scala 3 consumer executes an extension function with its own parameters	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	fbound-a-class-level-f-bounded-sorter-compiles-derives -- a class-level f-bounded Sorter compiles, derives and executes from real Scala 3	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	fbound-a-crtp-class-level-f-bound-builder-compiles -- a CRTP class-level f-bound Builder compiles, derives and executes from real Scala 3	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	fbound-a-non-self-referential-class-level-applied -- a non-self-referential class-level applied bound compiles, derives and executes from real Scala 3	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	fbound-a-single-bound-f-bounded-method-type-parameter -- a single-bound f-bounded method type parameter compiles and executes from real Scala 3	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	functype-a-function-returning-a-kotlin-function-type-is -- A function returning a Kotlin function type is called from Scala via invoke	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	functype-a-top-level-function-returning-a-list-after -- A top-level function returning a List after mapping with a Kotlin function type works	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	functype-a-top-level-function-taking-a-kotlin-function -- A top-level function taking a Kotlin function type is called with a real Scala lambda literal	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	functype-an-instance-method-taking-a-kotlin-function -- An instance method taking a Kotlin function type is called with a real Scala lambda literal	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	funiface-a-top-level-function-taking-a-fun-interface-is -- A top-level function taking a fun interface is called with a real Scala lambda literal	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	funiface-an-explicit-anonymous-class-instance-of-the-fun -- An explicit anonymous class instance of the fun interface also works, not just SAM conversion	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	funiface-an-instance-method-taking-a-fun-interface-is -- An instance method taking a fun interface is called with a real Scala lambda literal	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	funreceiver-a-kotlin-function-taking-a-receiver-scoped -- A Kotlin function taking a receiver-scoped value-returning function type is called with an ordinary Scala lambda	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	funreceiver-a-kotlin-function-taking-a-receiver-scoped-unit -- A Kotlin function taking a receiver-scoped Unit-returning function type is called with an ordinary Scala lambda	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	genboxing-a-multi-level-interface-hierarchy-binds-the -- a multi-level interface hierarchy binds the override-boxing signal through the intermediate interface's fake override	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	genctor-a-two-type-parameter-generic-class-infers-both -- a two-type-parameter generic class infers both type arguments	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	genctor-an-explicit-type-argument-always-works -- an explicit type argument always works -- regression control, and every other test's own workaround	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	genctor-an-inferred-type-argument-via-new-resolves-t -- an inferred type argument via new resolves T (row 27 fixed)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	genctor-bare-construction-with-no-new-also-resolves-t -- bare construction with no new also resolves T (Creator Applications, row 27 fixed)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	gensig-a-declaration-with-a-multi-upper-bound-type -- a declaration with a multi-upper-bound type parameter is now emitted, not refused	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	gensig-a-generic-extension-function-with-its-own-type -- a generic extension function with its own type parameter executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	gensig-a-generic-top-level-function-with-an-applied -- a generic top-level function with an applied parameter executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	gensig-a-reified-declaration-is-refused-with-a -- a reified declaration is refused with a diagnosable warning, not a crash	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	gensig-an-applied-parameter-type-typechecks-and -- an applied parameter type typechecks and executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	gensig-declaration-site-variance-survives-to-the-use-a -- declaration-site variance survives to the use site: widening Box[String] to Box[Any] compiles	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	gensig-declaration-site-variance-survives-to-the-use-b -- declaration-site variance survives to the use site: narrowing Box[Any] to Box[String] is rejected	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedeleg-a-delegated-method-forwards-to-the-backing -- a delegated method forwards to the backing instance	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedeleg-a-delegated-val-forwards-to-the-backing-instance -- a delegated val forwards to the backing instance	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedeleg-a-delegated-var-is-both-readable-and-writable -- a delegated var is both readable and writable through the forwarders	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedeleg-a-store-is-usable-where-a-repo-is-expected -- a Store is usable where a Repo is expected and executes through it	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedelegmeta-a-delegated-primitive-bound-generic-property -- a delegated primitive-bound generic property and function apply the member's own box	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedelegmeta-a-delegated-primitive-bound-generic-var-getter -- a delegated primitive-bound generic var's setter links against the unboxed overload and fails with NoSuchMethodError, a disclosed out-of-scope residual of the box flag	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedelegmeta-a-delegated-user-interface-var-setter-links-and -- a delegated user-interface var setter links and runs	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedelegmeta-charsequence-delegation-exposes-length-get-and -- CharSequence delegation exposes length, get and subSequence	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedelegmeta-control-a-function-only-generic-user-interface -- control: a function-only generic user interface delegation already works	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedelegmeta-control-comparator-delegation-java-interface -- control: Comparator delegation (Java interface, supertype resolves) already works	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedelegmeta-function1-delegation-invokes-through-kotlinc-s -- Function1 delegation invokes through kotlinc's boxed descriptor	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedelegmeta-list-delegation-over-a-classfile-less-built-in -- List delegation over a classfile-less built-in exposes get, size, contains and indexOf	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedelegmeta-list-of-int-delegation-returns-kotlinc-s-boxed -- List of Int delegation returns kotlinc's boxed get on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	ifacedelegmeta-map-delegation-over-a-classfile-less-built-in -- Map delegation over a classfile-less built-in exposes get, containsKey, size, isEmpty and keys	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	inner-a-scala-consumer-constructs-a-kotlin-inner -- A Scala consumer constructs a Kotlin inner class with the outer instance and reads both outer and inner state	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	inner-a-sibling-declaration-in-the-same-file-is -- A sibling declaration in the same file as an inner class is unaffected and executes correctly	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	inner-omitting-the-outer-instance-is-a-compile-time -- Omitting the outer instance is a scalac compile-time error, not a runtime NoSuchMethodError	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	inner-two-inner-instances-of-two-different-outers-do -- Two inner instances built from two different outers keep their own distinct outer	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	internalvis-a-public-top-level-function-and-an-internal-top -- A public top-level function and an internal top-level function both compile through Kettle, and the public one is callable	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	internalvis-a-scala-consumer-cannot-reference-the-internal -- A Scala consumer cannot reference the internal top-level function by name: it is absent from the emitted TASTY surface	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	internalvis-an-internal-member-of-a-public-class-is-a -- The public member of a class with an internal member is callable and calls through to the real internal implementation	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	internalvis-an-internal-member-of-a-public-class-is-b -- An internal member of a public class is absent from the emitted TASTY surface	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	internalvis-an-internal-top-level-class-is-genuinely-absent -- An internal top-level class is absent from the emitted TASTY surface	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	intersect-a-kotlin-built-all-interface-intersection-bound -- a Kotlin-built all-interface intersection-bound value dispatches through T from Scala	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	intersect-a-scala-call-into-a-mixed-class-and-interface -- a Scala call into a mixed class and interface method bound declared interface-first executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	intersect-a-scala-call-into-an-all-interface-method-bound -- a Scala call into an all-interface method bound executes when declaration order matches dotc's choice	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	intersect-known-limitation-a-scala-side-call-or-a -- known limitation - a Scala call whose interface order differs from dotc's choice fails to link	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	intersect-known-limitation-a-scala-side-call-or-b -- known limitation - a Scala construction whose interface order differs from dotc's choice fails to link	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	jvmstatic-derived-jar -- a plain object's JvmStatic vals and a companion's JvmStatic val forward correctly through the derived-jar metadata route	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	jvmstatic-ir-plugin -- a plain object's JvmStatic vals and a companion's JvmStatic val forward correctly through the IR-plugin derivation route	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	kreflectrich-the-rich-kotlin-reflect-surface-works-on-a -- the rich kotlin-reflect surface works on a Kettle-derived class when kotlin-reflect is on the invoke classpath, and the lightweight surface works alongside it	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	kreflectrich-the-same-consumer-throws -- the same consumer throws KotlinReflectionNotSupportedError for the rich surface when kotlin-reflect is absent from the invoke classpath	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	kreflectrich-the-same-consumer-throws-b -- the lightweight kotlin-reflect surface still works for the same consumer when kotlin-reflect is absent from the invoke classpath	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	kreflecttype-kfunction0-kfunction1-and-kfunction2-typed -- KReflect typed members of a Kettle-derived class resolve, compile and execute from Scala on the IR plugin path	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	kreflecttype-kfunction0-kfunction1-and-kfunction2-typed-2 -- KReflect typed members of a derived-jar class resolve, compile and execute from Scala on the metadata path	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	kreflecttype-kproperty-kmutableproperty-kclass-and-kcallable -- KReflect typed members of a Kettle-derived class resolve, compile and execute from Scala on the IR plugin path	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	kreflecttype-kproperty-kmutableproperty-kclass-and-kcallable-2 -- KReflect typed members of a derived-jar class resolve, compile and execute from Scala on the metadata path	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	methodbody-a-method-kettle-never-emitted-is-genuinely-not -- A method Kettle never emitted is genuinely not callable	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	methodbody-a-scala-3-consumer-of-the-control-flow-method -- A Scala 3 consumer of the control-flow method typechecks cleanly under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	methodbody-the-scala-3-caller-executes-the-kotlin-if-call -- The Scala 3 caller executes the Kotlin if-call control flow and gets the correct runtime result	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	methodbody-the-scala-3-caller-genuinely-reads-classify-s -- The Scala 3 caller genuinely reads the return type of classify from Kettle TASTY, so a String-vs-Int mismatch is rejected	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	mirror-a-generic-kettle-emitted-data-class-has-a-real -- a generic Kettle-emitted data class has a real Mirror.Product with correct labels and field values	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	mirror-a-kettle-emitted-data-class-has-a-real-mirror -- a Kettle-emitted data class has a real Mirror.Product whose element labels and field values are read at runtime	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	mirror-a-kettle-emitted-sealed-hierarchy-has-a-real -- a Kettle-emitted sealed hierarchy has a real Mirror.Sum whose case labels and runtime ordinals are correct	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	mirror-a-mirror-driven-show-typeclass-derivation-for-a -- a Mirror-driven Show derivation for a Kettle-emitted product type executes next to a derives-clause-native control	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	mirror-a-mirror-driven-showsum-typeclass-derivation -- a Mirror-driven ShowSum derivation for a Kettle-emitted sum type executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	mirror-a-nested-kettle-emitted-sealed-hierarchy-has-a -- the root Mirror.Sum of a nested sealed hierarchy lists the intermediate node	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	mirror-the-intermediate-node-of-a-nested-kettle -- the intermediate node of a nested sealed hierarchy has its own Mirror.Sum listing its leaves	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	mutprop-a-string-var-property-is-writable-and -- a String var property is writable, and reassigning it twice keeps the latest write	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	mutprop-a-var-property-delegated-to-a-custom-read-write -- a var property delegated to a custom read-write delegate is writable	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	mutprop-an-int-var-property-is-readable-and-writable -- an Int var property is readable and writable, and the write really mutates the instance	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	namedarg-a-case-class-constructor-is-callable-with-named -- a case-class constructor is callable with named arguments, out of source order	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	namedarg-a-mix-of-named-and-positional-arguments-works -- a mix of named and positional arguments works	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	namedarg-a-top-level-function-is-callable-with-named -- a top-level function is callable with named arguments, out of source order	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	namedarg-an-instance-method-is-callable-with-named -- an instance method is callable with named arguments, out of source order	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	nestedprop-a-nested-plain-class-s-constructor-val-var-and -- a nested plain class's constructor val, var and computed val all work from Scala on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	nestedsubtype-a-match-missing-one-nested-case-is-genuinely -- a match that omits the Partial nested case is diagnosed under -Werror, proving SEALED and @Child reached the TASTY	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	nestedsubtype-a-scala-3-consumer-constructs-a-nested-subtype -- a Scala 3 consumer constructs a nested subtype and the nested case-class runtime backing returns its value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	nestedsubtype-an-exhaustive-match-over-all-three-nested-cases -- an exhaustive match over all three nested cases compiles under -Werror and each case dispatches at run time	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	nestedsubtype-applied-type-arguments-on-a-nested-subtype -- an ill-typed assignment of Success[Int] to Outcome[String, String] is rejected, proving the nested subtype's applied parent type reached scalac	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	nothingerasure-nothing-returning-top-level-extension-and -- Nothing-returning top-level, extension and object members execute from a -Werror Scala consumer on the metadata path	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	nothingerasure-nothing-returning-top-level-extension-and-2 -- Nothing-returning top-level, extension and object members execute from a -Werror Scala consumer on the IR plugin path	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	nullable-a-kotlin-function-returning-a-nullable-type -- A Kotlin function returning a nullable type returns a real usable null to Scala	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	nullable-a-nullable-int-return-boxes-to-a-real-java-lang -- A nullable Int return boxes to a real java.lang.Integer at the JVM boundary	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	nullable-passing-null-where-kotlin-expects-a-non -- Passing null where Kotlin expects a non-nullable String compiles but is rejected at runtime by Kotlin null-check intrinsic	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	nullable-passing-null-where-kotlin-expects-a-nullable -- Passing null where Kotlin expects a nullable String works and executes correctly	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	operator-a-plain-non-operator-method-coincidentally-a -- a plain non-operator method coincidentally named get gets NO apply alias: indexing syntax must not compile	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	operator-a-plain-non-operator-method-coincidentally-b -- a plain non-operator method named get still compiles and runs under its plain name	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	operator-operator-fun-get-is-callable-as-a-of-i-scala-s -- operator fun get is callable as a of i (Scala's apply indexing syntax)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	operator-operator-fun-invoke-is-callable-as-a-of-x-scala -- operator fun invoke is callable as a of x (Scala's apply call syntax)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	operator-operator-fun-minus-is-callable-as-a-minus-b -- operator fun minus is callable as a minus b	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	operator-operator-fun-not-is-callable-as-bang-a-scala-s -- operator fun not is callable as bang a (Scala's unary_bang convention)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	operator-operator-fun-plus-is-callable-as-a-plus-b -- operator fun plus is callable as a plus b	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	operator-operator-fun-set-is-callable-as-index -- operator fun set is callable as index assignment (Scala's set-to-update convention)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	operator-operator-fun-times-is-callable-as-a-times-k -- operator fun times is callable as a times k	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	operator-operator-fun-unaryminus-is-callable-as-minus-a -- operator fun unaryMinus is callable as minus a (Scala's unary_- convention)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	operator-operator-fun-unaryplus-is-callable-as-plus-a -- operator fun unaryPlus is callable as plus a (Scala's unary_plus convention)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	operator-the-same-plain-named-method-still-works -- the same plain-named method still works unchanged: the alias is additive	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	propbacking-fidelity-09-a-data-class-companion-s-own-method -- a data class companion's own method beyond apply and unapply executes and returns the real value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	propbacking-fidelity-10-a-top-level-val-property-is -- a top-level val property is readable from Scala and returns the real value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	propbacking-fidelity-11-a-plain-class-s-own-constructor -- a plain class's own constructor property is readable from Scala and returns the real value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	reified-a-reified-function-is-genuinely-absent-from -- a reified function is genuinely ABSENT from Kettle-emitted TASTY, not merely warned about	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	reified-an-ordinary-function-in-the-same-module-as-a -- an ordinary function in the SAME module as a refused reified one still works end to end	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	resultvc-a-direct-position-result-parameter-genuinely -- a direct-position Result parameter unboxes a real, returned Result instance	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	resultvc-a-direct-position-result-return-genuinely-round -- a direct-position Result return round-trips through the box bridge on a success body	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	resultvc-a-direct-position-result-return-genuinely-round-2 -- a direct-position Result return round-trips through the box bridge on a failure body	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	resultvc-result-receivers-execute-from-a-real-scala-call -- Result receivers (generic, plain, function-typed, context-parameter, member) execute from a real Scala call	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	runtime-error-consumer-throws -- a derived Kotlin class is usable from a Scala consumer whose entry point then throws; the thrown cause chain carries the message	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealed-a-hierarchy-with-a-nested-subclass-is-emitted -- a sealed class with a private nested subclass is emitted open with a refuse-to-seal diagnostic, and the unemitted nested type is not resolvable from Scala	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealed-a-kotlin-object-subtype-participates-in-a -- an exhaustive match including a Kotlin object child compiles clean under -Werror with no scalac output	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealed-a-kotlin-object-subtype-participates-in-b -- a match omitting the Kotlin object child is diagnosed as non-exhaustive under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealed-a-kotlin-sealed-class-maps-to-a-sealed-abstract-a -- an exhaustive match over a Kotlin sealed class compiles clean under -Werror with no scalac output	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealed-a-kotlin-sealed-class-maps-to-a-sealed-abstract-b -- a non-exhaustive match over a Kotlin sealed class is diagnosed under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealed-a-kotlin-sealed-class-maps-to-a-sealed-abstract-c -- instantiating a Kotlin sealed class from Scala fails because the emitted class is abstract	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealed-a-non-exhaustive-match-over-a-kotlin-sealed -- a non-exhaustive match over a Kotlin sealed interface is diagnosed under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealed-a-scala-3-consumer-sees-a-sealed-trait-not-an -- a Scala 3 consumer accepts a Kotlin sealed interface as a plain Shape value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealed-an-exhaustive-match-over-a-kotlin-sealed -- an exhaustive match over a Kotlin sealed interface compiles clean under -Werror with no scalac output	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealed-the-tasty-is-really-read-not-silently-ignored -- a type the TASTY never declared must not resolve, proving the TASTY is really read	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealedjvm17-a-kotlin-object-child-of-a-jvm-17-sealed-class -- a Kotlin object child of a JVM 17 sealed class is loadable from Scala, so the facade does not trip PermittedSubclasses	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealedjvm17-an-exhaustive-match-over-the-jvm-17-sealed -- an exhaustive match over the JVM 17 sealed hierarchy executes both the object and the case-class branch	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealedmulti-a-non-exhaustive-match-over-a-multi-file -- a non-exhaustive match over a multi-file hierarchy is still diagnosed, proving the root was closed with a complete child list	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealedmulti-a-subclass-added-in-a-fourth-file-is-also-a -- a match covering only Circle and Square is diagnosed once a fourth file adds Triangle	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealedmulti-a-subclass-added-in-a-fourth-file-is-also-b -- a match covering Circle, Square and Triangle compiles clean when a fourth file adds Triangle	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealedmulti-discovery-does-not-depend-on-source-file-order-a -- with the root file passed last, an exhaustive match still compiles clean	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealedmulti-discovery-does-not-depend-on-source-file-order-b -- with the root file passed last, a non-exhaustive match is still diagnosed	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealedmulti-subclasses-declared-in-separate-files-are-all -- subclasses declared in separate files are all discovered: the root match compiles clean with no scalac output	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealedmulti-the-tasty-is-really-read-not-silently-ignored -- a type the TASTY never declared must not resolve, proving the TASTY is really read	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealednested-a-match-over-the-intermediate-node-itself-is-a -- an exhaustive match typed directly over the intermediate node compiles clean	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealednested-a-match-over-the-intermediate-node-itself-is-b -- a match over the intermediate node that omits LeafB is diagnosed under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealednested-a-root-match-covering-only-the-intermediate -- a root match covering only the intermediate node is exhaustive and compiles clean	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealednested-a-root-match-expanded-but-missing-one-leaf-is -- a root match expanded into the leaves but missing LeafB is diagnosed under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealednested-a-root-match-expanded-into-the-intermediate -- a root match expanded into the intermediate node's own leaves is exhaustive, proving its @Child list was emitted and read	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealednested-the-intermediate-node-does-not-claim-its-parent -- the intermediate node does not claim its parent's other children: the extra OtherChild case is unreachable and rejected under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealednested-the-tasty-is-really-read-not-silently-ignored -- a type the TASTY never declared must not resolve, proving the TASTY is really read	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	sealedobjid-a-singleton-case-returned-by-a-real-kotlin -- a Kotlin object case returned by a real Kotlin function still matches the stable-id pattern in Scala	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	simpleenum-a-non-exhaustive-match-is-diagnosed -- a non-exhaustive match over a Kotlin enum is diagnosed under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	simpleenum-a-scala-3-consumer-names-every-case-with-kotlin-a -- a Scala 3 consumer names Color.RED with Kotlin spelling	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	simpleenum-a-scala-3-consumer-names-every-case-with-kotlin-b -- Scala-cased Color.Red must not resolve because Kettle preserves the Kotlin identifier verbatim	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	simpleenum-an-exhaustive-match-compiles-clean-under-werror -- an exhaustive match over a Kotlin enum compiles with zero scalac output under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	simpleenum-kotlin-s-own-enum-statics-are-not-exposed -- Kotlin synthesized entries static must not resolve through the emitted TASTY view	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	simpleenum-the-companion-scaffolding-is-callable -- the companion scaffolding values, valueOf, fromOrdinal and ordinal are callable from Scala 3	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	simpleenum-the-tasty-is-really-read -- a case the TASTY never declared must not resolve	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	stdlibcmp-real-stdlib-sorted-maxof-and-minof-execute-from -- real stdlib sorted, maxOf and minOf execute from Scala through F-bounded Kettle methods	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	stdlibcmp-the-stdlib-s-own-multi-file-facade-statics-are-a -- the stdlib's own multi-file facade statics are not reachable from Scala directly: a class reference to the facade proves the stdlib jar is on the classpath	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	stdlibcmp-the-stdlib-s-own-multi-file-facade-statics-are-b -- the stdlib's own multi-file facade statics are not reachable from Scala directly: a direct call to the facade statics	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	stdlibcmp-the-stdlib-s-own-multi-file-facade-statics-are-c -- the stdlib's own multi-file facade statics are not reachable from Scala directly: a direct call to the facade part class	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	stdlibcmp-the-stdlib-shaped-iterable-extension-sorts-from -- the stdlib-shaped Iterable extension sorts from Scala with dot syntax	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendabi-sc4-scenario-1-suspend-plus-default-argument-s -- a suspend function with a default-valued parameter is refused with one located SUSPEND-02 warning and is absent from the derived facade	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendabi-sc4-scenario-2-a-leading-context-parameter-plus -- a leading context parameter plus the trailing suspend continuation compose on the same function	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendabi-sc4-scenario-3-suspend-plus-value-class -- a suspend function with a value-class parameter is refused with one located SUSPEND-02 warning, no runtime-backing skip, and is absent from the derived facade	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendabi-suspend-fun-answer-int-returns-42-on-a-real-jvm -- suspend fun answer(): Int returns 42 on a real JVM via FutureContinuation	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendabi-suspend-fun-greetstring-string-returns-hi-the -- suspend fun greetString(): String returns hi, the reference-return half of the boxing differential	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendabi-suspend-fun-triple-x-composes-correctly-with-a -- suspend fun triple(x) composes with a non-empty ordinary parameter clause on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendext-sc2-did-not-suspend-arity-0-suspend-extension -- an arity-0 suspend extension returns 42 and the Future is already complete	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendext-sc2-did-not-suspend-context-param-receiver-and -- a context parameter, receiver and trailing continuation all on one suspend function	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendext-sc2-did-not-suspend-suspend-extension-with-own -- a suspend extension with own params composes receiver and ordinary clause	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendext-sc2-did-suspend-and-resumed-a-primitive -- a primitive-returning suspend extension genuinely suspends and resumes on another thread	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendext-sc2-did-suspend-and-resumed-a-reference -- a reference-returning suspend extension with own params resumes with the real value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendext-value-class-receiver-the-non-suspend-twin-now-a -- the value-class-receiver non-suspend twin plusOne ships and round-trips under -Werror while the suspend twin is refused with exactly one SUSPEND-02 warning	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendext-value-class-receiver-the-non-suspend-twin-now-b -- the refused suspend twin plusOneSuspend is entirely absent from the derived facade so its import fails to resolve	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-ground-truth-kotlinc-s-real-member-descriptors -- the Scala call sites of all four suspend-member shapes compile under -Werror against the derived facades	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-runtime-backing-verified-every-class-and -- every class and interface suspend member of the fixture derives with no warnings and no runtime-backing skips, and a consumer calls one member of each shape	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc1-did-not-suspend-arity-0-primitive-returning -- SC1 did-not-suspend: an arity-0 primitive-returning class member returns 42 without suspending	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc1-did-not-suspend-class-member-reading -- SC1 did-not-suspend: a class member reading constructor state with a param	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc1-did-not-suspend-reference-returning-class -- SC1 did-not-suspend: a reference-returning class member	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc1-did-suspend-and-resumed-class-member -- SC1 did-suspend-and-resumed: a class member suspends and resumes on another thread	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc2-did-not-suspend-abstract-interface-member -- SC2 did-not-suspend: an abstract interface member through the interface type	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc2-did-not-suspend-abstract-interface-member-2 -- SC2 did-not-suspend: an abstract interface member with a param	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc2-did-not-suspend-generic-interface-member -- SC2 did-not-suspend: a generic interface member through Store of String	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc2-did-not-suspend-unit-returning-abstract -- SC2 did-not-suspend: a Unit-returning abstract interface member	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc2-did-suspend-and-resumed-abstract-interface -- SC2 did-suspend-and-resumed: an abstract interface member whose implementation suspends	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc3-control-non-suspend-default-method-on-the -- SC3 control: a non-suspend default method on the same interface	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc3-did-not-suspend-default-method-called -- SC3 did-not-suspend: a default method called directly on an implementing class that does not override it	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc3-did-not-suspend-default-method-called-2 -- SC3 did-not-suspend: a default method called through the interface type	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc3-did-not-suspend-overridden-default-method -- SC3 did-not-suspend: an overridden default method dispatches to the override through the interface type	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc3-did-suspend-and-resumed-default-method-that -- SC3 did-suspend-and-resumed: a default method that suspends	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc4-control-non-suspend-open-override-dispatch -- SC4 control: a non-suspend open override dispatch through the base type	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc4-did-not-suspend-open-suspend-fun-through -- SC4 did-not-suspend: an open suspend fun through the base type runs the subclass override	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc4-did-not-suspend-the-base-implementation -- SC4 did-not-suspend: the base implementation still runs on a real base instance	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-sc4-did-suspend-and-resumed-a-suspending -- SC4 did-suspend-and-resumed: a suspending override dispatched through the base type	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmember-value-class-class-member-a-suspend-member -- a class-body suspend member taking a value class is refused with one located SUSPEND-02 warning and is absent from the derived facade	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmilestone-cross-thread-resumewith-failure-surfaces-as-a -- a cross-thread resumeWith failure surfaces as a failed Future	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmilestone-did-not-suspend-fast-path-returns-the-real-value -- the did-not-suspend fast path returns the real value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmilestone-fixture-derives-cleanly-through-the-real-kettle -- the warehouse fixture derives with zero Kettle warnings and zero runtime-backing skips, emitting StockLedger, LoadingDock and one file facade	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmilestone-genuinely-suspends-and-resumes-later-on-another -- a suspend member genuinely suspends and resumes later on another thread	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendmilestone-the-fixture-and-its-consumer-run-without -- the fixture and its consumer classpath resolve kotlin.coroutines.Continuation but never kotlinx.coroutines	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendoverload-edge-case-a-non-suspend-twin-taking-an-ordinary -- a non-suspend twin taking an ordinary Continuation next to a zero-arg suspend fun: both edge members are independently callable	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendoverload-sc2-class-member-describe-pair-suspend-member -- a class member describe pair whose suspend member genuinely suspends and resumes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendoverload-sc2-class-member-get-pair -- a class member get pair: plain and suspend each return their own result	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendoverload-sc2-erasure-colliding-tally-pair-dispatches-by -- an erasure-colliding tally pair dispatches by element type	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendoverload-sc2-interface-pair-dispatched-through-the -- an interface pair dispatched through the interface type	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendoverload-sc2-top-level-fetch-pair-suspend-member -- a top-level fetch pair whose suspend member genuinely suspends and resumes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendoverload-sc2-top-level-load-pair-plain-and-suspend-each -- a top-level load pair: plain and suspend each return their own result	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendresult-sc1-async-success-body-genuinely-boxes-a-real -- a success body genuinely boxes a real kotlin Result after a real suspend-then-resume	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendresult-sc1-sync-success-body-genuinely-boxes-a-real -- a success body genuinely boxes a real kotlin Result on the synchronous fast path	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendresult-sc2-async-result-failure-body-still-succeeds -- a Result-failure body still succeeds the Future after a real suspend-then-resume	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendresult-sc2-sync-result-failure-body-still-succeeds-the -- a Result-failure body still succeeds the Future, carrying a real boxed failed Result	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendresult-sc3-async-a-genuine-crash-after-a-real-suspend -- a genuine crash after a real suspend-then-resume still fails the Future	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	suspendresult-sc3-sync-a-genuine-synchronous-crash-still -- a genuine synchronous crash still fails the Future, never a successful Result-failure	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	toplevel-a-function-the-dollar-package-facade-never -- A function the dollar-package facade never declared does not resolve through the wildcard import	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	toplevel-a-kotlin-companion-object-is-the-companion-of -- A Kotlin companion object is the companion of its class and shares the class tasty	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	toplevel-a-kotlin-object-is-a-scala-3-object -- A Kotlin object is a Scala 3 object whose method is callable	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	toplevel-a-kotlin-top-level-function-and-property-are -- A Kotlin top-level function and property are callable from Scala 3 with no wrapper class named	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	toplevel-the-generated-tasty-is-really-read-not-silently -- The generated tasty is really read: a member it never declared does not resolve	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	typealias-a-function-type-alias-is-usable-from-scala-as -- A function-type alias is usable from Scala as an ordinary function value	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	typealias-a-monomorphic-typealias-is-nameable-in-a -- A monomorphic typealias is nameable in a consumer signature and executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	typealias-mirror-derivation-resolves-through-the-alias -- Mirror.ProductOf derivation resolves through a typealias	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	typealias-pattern-matching-resolves-through-the-alias -- Pattern matching on a case class resolves through a typealias	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	unapply-wrong-arity -- a pattern with the wrong arity against an emitted data class is rejected by scalac, proving the arity comes from the emitted TASTY	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	unapply-wrong-type -- a destructured Int field is not assignable to String, proving the field type scalac sees comes from the emitted TASTY and not Any	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	unsignedarith-a-nullable-position-uint-is-boxed-not-erased-so -- a nullable-position UInt is boxed, not erased, so compareTo dispatches through the real Kotlin bridge and is already correct	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	unsignedarith-a-scala-consumer-s-own-direct-comparison-of-two -- a Scala consumer's own direct comparison of two separately-obtained UInt values is naive-signed and wrong, a permanent by-design residual	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	unsignedarith-boundary-comparison-division-and-remainder -- boundary comparison, division and remainder in derived Kotlin function bodies route to Kotlin's real compiled unsigned operators	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	unsignedprim-a-ubyte-param-and-return-round-trips-through -- a UByte param-and-return round-trips through the erased Byte surface and executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	unsignedprim-a-uint-param-and-return-round-trips-through-the -- a UInt param-and-return round-trips through the erased Int surface and executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	unsignedprim-a-ulong-param-and-return-round-trips-through -- a ULong param-and-return round-trips through the erased Long surface and executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	unsignedprim-a-ushort-param-and-return-round-trips-through -- a UShort param-and-return round-trips through the erased Short surface and executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	unsupportedskip-a-real-scala-3-consumer-can-still-use-the -- A real Scala 3 consumer can still use the supported declaration of a module that also holds an unsupported one	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-any-position-param-return -- a value class passes through an Any-typed direct function parameter and return on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-any-typed-position -- an Any-typed value-class position round-trips the correct boxed value on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-construct-companion-apply -- a Scala consumer constructs a derived value class via its synthesized companion apply and it round-trips	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-duration-comparator -- real kotlin.time.Duration dispatches compareTo correctly through its real bridge on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-generic-position -- a value class at a generic position is representable and callable with an empty list	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-interface-impl -- an interface-implementing value class round-trips at a direct position	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-meters-dual-channel -- a Scala consumer round-trips a value-class param and return at a direct position, erased to Double, and it executes to 6.0	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-name-absent-bad -- the value-class name is absent from emitted TASTY: a consumer passing a kettle.sample.Meters where the erased Double is expected is rejected with a type mismatch	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-name-absent-ok -- the value-class name is absent from emitted TASTY: a consumer writing the erased type literally (Double => Double) compiles and executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-nested-companion-apply -- a plain nested value-class chain constructs from Scala via its companion apply on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-nested-direct-position -- a value class nested inside another value class erases to its root Int at a direct position, two and three levels deep	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-nested-interface-intermediate -- a nested value class with an interface-implementing intermediate level constructs, dispatches and erases on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-nested-interface-nullable-generic -- a nested value class with an interface-implementing level round-trips through nullable and generic positions on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-nested-nullable-generic -- a plain nested value class round-trips through nullable and generic positions on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-nonprim-nonemptylist -- a non-primitive-underlying value class (List underlying, the NonEmptyList shape) round-trips	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-nullable-both-cases -- a nullable value class round-trips on a real JVM for both the null and non-null case	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-nullable-representable -- a nullable value class is representable: boxNullable(null) typechecks from Scala	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-nullable-roundtrip -- a Scala-constructed value class round-trips through a nullable parameter and return on a real JVM, and null comes back as null	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-ordinal-dispatch -- a Kettle-derived interface-implementing value class dispatches compareTo correctly on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-refused-sibling-unaffected -- an ordinary function in the same module as a value-class-typed one still works end to end	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	valueclass-string-underlying-greet -- a String-underlying value class round-trips greet-label to hi bob	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	variance-a-kotlin-class-with-a-superclass-and-an -- a Kotlin class with a superclass and an interface is usable as both	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	variance-a-multi-level-kotlin-interface-hierarchy-is -- a multi-level Kotlin interface hierarchy is consumable from Scala 3	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	variance-con-narrow-contravariant-con-of-any-narrows-to -- Con narrow - contravariant Con of Any narrows to Con of String	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	variance-con-widen-contravariant-con-of-string-does-not -- Con widen - contravariant Con of String does not widen to Con of Any	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	variance-cov-narrow-covariant-cov-of-any-does-not-narrow -- Cov narrow - covariant Cov of Any does not narrow to Cov of String	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	variance-cov-widen-covariant-cov-of-string-widens-to-cov -- Cov widen - covariant Cov of String widens to Cov of Any	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	variance-inv-narrow-invariant-inv-of-any-does-not-narrow -- Inv narrow - invariant Inv of Any does not narrow to Inv of String	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	variance-inv-widen-invariant-inv-of-string-does-not -- Inv widen - invariant Inv of String does not widen to Inv of Any	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	variance-the-supertype-direction-is-enforced-not-merely -- the supertype direction is enforced, not merely present	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	vcbridge-a-value-class-member-bridge-composes-with-the -- a value class member bridge composes with the companion apply on the same class and executes	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	vcmangled-a-real-scala-3-consumer-calls-a-value-class -- a real Scala 3 consumer calls value-class-erased ordinary-class members and gets the real results	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	vcposition-a-delegated-value-class-typed-property-is -- a delegated value-class-typed property is readable through a plain no-arg constructor on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	vcposition-a-nullable-value-class-typed-class-property -- a nullable value-class-typed class property stays boxed and toStrings correctly on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	vcposition-a-parameterised-enum-s-value-class-typed -- a parameterised enum's value-class-typed constructor parameter typechecks; runtime execution is a pre-existing unrelated enum gap	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	vcposition-a-value-class-erased-primary-constructor-is -- a value-class-erased primary constructor is callable from a real Scala 3 caller via new, apply and copy	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	vcposition-a-value-class-typed-val-property-reads-back-its -- a value-class-typed val/var property and a data-class property read back their underlying values on a real JVM	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	vcposition-the-non-value-class-property-on-the-same-class -- the non-value-class property on the same class is backed (control)	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	vcprobe-a-direct-position-primitive-underlying-value -- a direct-position primitive-underlying value-class fun ships, and so does its Any-return sibling; stretch resolves from Scala as Double => Double	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	whensealed-a-scala-3-consumer-of-the-when-dispatching -- a Scala 3 consumer of the Kotlin when-dispatching method typechecks cleanly under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	whensealed-a-scala-3-consumer-s-own-exhaustive-match-over -- a Scala 3 consumer's own exhaustive match over the Kotlin-derived sealed hierarchy compiles clean under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	whensealed-the-same-match-minus-the-square-case-is -- the same match minus the Square case is diagnosed with the E029 exhaustivity code under -Werror	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	whensealed-the-scala-3-caller-executes-the-kotlin-when -- the Scala 3 caller executes the Kotlin when-over-sealed dispatch and each branch returns the right result	passed
+dev.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest	whensealed-the-scala-3-consumer-s-own-exhaustive-match -- the Scala 3 consumer's own exhaustive match executes correctly against the Kettle-emitted case classes	passed
+dev.kettle.plugin.support.ArrowEmittedClasspathSmokeTest	the emitted output is non-empty and contains at least one arrow core tasty file()	passed
+dev.kettle.plugin.support.KModuleNormalizerTest	normalizing the same KModule twice yields equal results()	passed
+dev.kettle.plugin.support.KModuleNormalizerTest	two KModules differing only in KSourceLocation-line normalize to equal values with no reported divergence()	passed
+dev.kettle.plugin.support.KModuleNormalizerTest	two KModules differing only in declaration order normalize to equal values()	passed
