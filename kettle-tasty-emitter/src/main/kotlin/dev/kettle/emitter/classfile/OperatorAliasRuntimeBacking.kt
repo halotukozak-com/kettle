@@ -27,7 +27,7 @@ import dev.kettle.util.reason
  */
 internal object OperatorAliasRuntimeBacking {
     /** [apply]'s payload, for [RuntimeBackingSpec.OperatorAliasRoot] (patches a real root class directly).
-     *  [rootBytes] is the augmented root class. */
+     *  `rootBytes` is the augmented root class. */
 
     /**
      * Verifies [alias]'s real [RuntimeBackingSpec.OperatorAlias.realMethodName] genuinely exists on

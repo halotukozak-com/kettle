@@ -27,7 +27,7 @@ import dev.kettle.util.plus
  * [moduleClass]'s own `build` block -- [augment] never reads registered appends, so calling it there is a
  * silent no-op by design.
  *
- * [getCommonSuperClass][NonLoadingClassWriter.getCommonSuperClass] NEVER calls `super`: the default
+ * `getCommonSuperClass` NEVER calls `super`: the default
  * `COMPUTE_FRAMES` merge uses `Class.forName`, which throws `TypeNotPresentException` for a class that
  * lives only on the TARGET compilation's classpath. Returning `java.lang.Object` is conservative but always
  * verifier-safe.
@@ -108,7 +108,7 @@ object ClassFileEditor {
             { type1, type2 -> if (type1 == type2) type1 else OBJECT_INTERNAL_NAME },
         )
 
-    /** name+descriptor pairs already declared on [reader]'s class, via the shared [readDeclaredMembers] walker. */
+    /** name+descriptor pairs already declared on [reader]'s class, via the shared `readDeclaredMembers` walker. */
     private fun declaredMembersOf(reader: ClassReader): Set<NonEmptyString> = buildSet {
         reader.visit(
             onField = { _, name, descriptor ->
@@ -216,7 +216,7 @@ object ClassFileEditor {
         return writer.toByteArray()
     }
 
-    /** The exact synthetic-constructor-overload descriptor Kotlin generates for an externally-callable no-value-arg constructor on an otherwise-private-constructor sealed/abstract class ([moduleClass]'s [superInitDescriptor]). */
+    /** The exact synthetic-constructor-overload descriptor Kotlin generates for an externally-callable no-value-arg constructor on an otherwise-private-constructor sealed/abstract class ([moduleClass]'s `superInitDescriptor`). */
     val DEFAULT_CONSTRUCTOR_MARKER_DESC: NonEmptyString =
         NES("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V")
 
@@ -437,7 +437,7 @@ object ClassFileEditor {
          *  `sealed`) -- nothing for [addPermittedSubclass] to do. */
         object NoAttribute : PermittedSubclassPatch
 
-        /** The requested name is already listed; [classBytes] is left byte-for-byte alone. */
+        /** The requested name is already listed; `classBytes` is left byte-for-byte alone. */
         object AlreadyListed : PermittedSubclassPatch
     }
 

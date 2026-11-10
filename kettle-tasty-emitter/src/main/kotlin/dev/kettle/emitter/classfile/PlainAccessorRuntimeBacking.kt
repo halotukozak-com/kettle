@@ -117,7 +117,7 @@ internal object PlainAccessorRuntimeBacking {
 
     /**
      * Augments [rootClassBytes] (kotlinc's real root `.class`) with one accessor method per
-     * [RuntimeBackingSpec.accessors] entry. Tries a same-named field first (`GETFIELD`, the common case,
+     * [RuntimeBackingSpec.PlainAccessors.accessors] entry. Tries a same-named field first (`GETFIELD`, the common case,
      * matching [CaseClassRuntimeBacking.apply]'s own proven shape), then falls back to `INVOKEVIRTUAL`ing
      * the real JavaBean-style getter method when no same-named field exists — the
      * DESCRIPTOR SAFETY RULE either way: an accessor resolving to neither a matching field NOR a matching

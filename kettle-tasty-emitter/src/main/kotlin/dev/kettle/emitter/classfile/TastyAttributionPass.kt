@@ -37,7 +37,7 @@ object TastyAttributionPass {
         val runtimeBacking: RuntimeBackingPass.Report = RuntimeBackingPass.Report(),
         /** Units whose attribution itself threw (e.g. a Kotlin-Multiplatform common-package facade whose
          *  file name carries a literal '.', illegal as a JVM internal name) -- isolated per unit rather than
-         *  aborting the whole directory walk, mirroring [dev.kettle.consumer.DerivedJarAssembler]'s own
+         *  aborting the whole directory walk, mirroring `dev.kettle.consumer.DerivedJarAssembler`'s own
          *  per-unit emission guard. */
         val skipped: List<String> = [],
     ) {

@@ -174,7 +174,7 @@ internal object EnumRuntimeBacking {
     // ---- Task 2: augmenting kotlinc's root class ----
 
     /** name -> true for every declared static field of the root's own descriptor, built via the shared
-     *  [readDeclaredMembers] walker. */
+     *  `readDeclaredMembers` walker. */
     private fun readEntryFieldNames(rootClassBytes: ByteArray, rootDescriptor: NonEmptyString): Set<NonEmptyString> =
         buildSet {
             ClassReader(rootClassBytes).visit(

@@ -164,7 +164,7 @@ internal object CaseClassRuntimeBacking {
      * rather than derived here, because [apply] computes it from kotlinc's REAL field descriptors and both
      * halves must agree byte for byte.
      *
-     * Also emits one forwarder method per [RuntimeBackingSpec.forwarders] entry — a data class's OWN
+     * Also emits one forwarder method per [RuntimeBackingSpec.FacadeForwarders.forwarders] entry — a data class's OWN
      * Kotlin companion can declare methods beyond the synthesized `apply`/`unapply` (a custom `origin()`
      * factory), which `KotlinToScala3Mapper.mapDataClassCompanion` merges into this unit's TASTY companion
      * signature and which needs runtime backing too. [hostClassBytes]
@@ -393,7 +393,7 @@ internal object CaseClassRuntimeBacking {
         val ctorDescriptors: Set<NonEmptyString>,
     )
 
-    /** Reads [rootClassBytes]' declared fields and constructors via the shared [readDeclaredMembers] walker
+    /** Reads [rootClassBytes]' declared fields and constructors via the shared `readDeclaredMembers` walker
      *  — the "descriptor safety rule". */
     private fun readRootShape(rootClassBytes: ByteArray): RootShape {
         val fields = mutableMapOf<NonEmptyString, NonEmptyString>()

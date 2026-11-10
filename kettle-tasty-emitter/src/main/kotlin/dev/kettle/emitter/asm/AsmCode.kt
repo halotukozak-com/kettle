@@ -175,7 +175,7 @@ value class FrameType(override val underlying: Int) : AsmCode<FrameType> {
     override fun toString(): String = underlying.toString()
 
     companion object {
-        /** An expanded frame. See [ClassReader.EXPAND_FRAMES]. */
+        /** An expanded frame. See [ParsingOptions.EXPAND_FRAMES]. */
         val F_NEW = FrameType(ASMOpcodes.F_NEW)
 
         /** A compressed frame with complete frame data. */

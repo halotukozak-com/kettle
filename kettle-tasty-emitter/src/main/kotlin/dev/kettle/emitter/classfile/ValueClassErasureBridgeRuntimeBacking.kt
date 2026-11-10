@@ -12,7 +12,7 @@ import dev.kettle.util.NonEmptyString
 import dev.kettle.util.plus
 
 /**
- * Patches one real INSTANCE method per [RuntimeBackingSpec.valueClassErasureForwarders] entry directly
+ * Patches one real INSTANCE method per [RuntimeBackingSpec.ValueClassErasureBridge.valueClassErasureForwarders] entry directly
  * onto an ORDINARY class's own root -- [ValueClassMemberBridgeRuntimeBacking]'s sibling for any OTHER
  * class's own member calling into a value-class-erased parameter, never a value class's own member. A
  * single non-static scan for the forwarder's own (already-erased) descriptor resolves the real,
@@ -21,7 +21,7 @@ import dev.kettle.util.plus
  * never guessed.
  */
 internal object ValueClassErasureBridgeRuntimeBacking {
-    /** [apply]'s payload. [rootBytes] is the augmented root class. */
+    /** [apply]'s payload. `rootBytes` is the augmented root class. */
 
     /**
      * Resolves [forwarder] against [table]: a non-static scan for its own descriptor, prefixed by
@@ -81,7 +81,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     }
 
     /**
-     * [spec.erasedCtorDescriptor]'s own check: kotlinc's hidden, value-class-erased primary constructor is
+     * `spec.erasedCtorDescriptor`'s own check: kotlinc's hidden, value-class-erased primary constructor is
      * only ever widened PRIVATE-to-PUBLIC when the real bytes show EXACTLY the pattern measured against a
      * real kotlinc -- the erased-shape `<init>` is private, and it is paired with a public
      * `DefaultConstructorMarker`-suffixed twin of the same leading parameters. [BackingResult.Backed] holds

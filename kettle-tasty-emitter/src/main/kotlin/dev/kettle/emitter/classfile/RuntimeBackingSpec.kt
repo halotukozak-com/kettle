@@ -8,8 +8,8 @@ import dev.kettle.util.replace
  * How a [RuntimeBackingSpec.DefaultForwarder]'s new method body obtains the leading RECEIVER argument it
  * must pass to the real `<name>$default` static method, when the original function is an instance member
  * (a static original, e.g. a top-level function, needs none — [NONE]). Measured, real shapes only — see
- * [DefaultArgumentGroundTruthTest] and [ModuleFacadeRuntimeBacking]'s own KDoc for [GETSTATIC_INSTANCE] /
- * [Forwarder.companionOuterInternalName]'s KDoc for [GETSTATIC_COMPANION_FIELD].
+ * `DefaultArgumentGroundTruthTest` and [ModuleFacadeRuntimeBacking]'s own KDoc for [GETSTATIC_INSTANCE] /
+ * [RuntimeBackingSpec.Forwarder.companionOuterInternalName]'s KDoc for [GETSTATIC_COMPANION_FIELD].
  */
 enum class DefaultReceiverSource {
     /** The original function is static (e.g. a top-level/file-facade function) — no receiver argument at all. */
@@ -57,9 +57,9 @@ enum class DefaultReceiverSource {
  * own class file as the source of truth and reports a mismatch rather than emitting bytecode that lies.
  *
  * The model (this file) is deliberately separate from the logic that builds and persists it:
- * [RuntimeBackingSpecBuilders.kt] holds `allFor`/`of`/`facadeForwarders` and every variant builder,
- * [RuntimeBackingSpecCodec.kt] holds `render`/`parse`/`sidecarKindTag`. Both extend
- * [RuntimeBackingSpec.Companion] so every `RuntimeBackingSpec.xxx(...)` call site keeps working unchanged.
+ * `RuntimeBackingSpecBuilders.kt` holds `allFor`/`of`/`facadeForwarders` and every variant builder,
+ * `RuntimeBackingSpecCodec.kt` holds `render`/`parse`/`sidecarKindTag`. Both extend
+ * `RuntimeBackingSpec.Companion` so every `RuntimeBackingSpec.xxx(...)` call site keeps working unchanged.
  */
 sealed interface RuntimeBackingSpec {
     val rootInternalName: NonEmptyString
@@ -247,7 +247,7 @@ sealed interface RuntimeBackingSpec {
      *  [RuntimeBackingSpec.PlainAccessors] backing (a
      *  case-class accessor is a constructor `val`, never a class-body `var` — always false there) — when
      *  true, [dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking] also backs the `<name>_=` setter
-     *  [Scala3TreePickler]'s `mutableSetterDefDef` pickled alongside the getter. */
+     *  [dev.kettle.emitter.pickle.Scala3TreePickler]'s `mutableSetterDefDef` pickled alongside the getter. */
     data class Accessor(
         val name: NonEmptyString,
         val descriptor: NonEmptyString,
@@ -532,7 +532,7 @@ sealed interface RuntimeBackingSpec {
     }
 
     companion {
-        /** The sidecar file extension [RuntimeBackingSpecCodec]'s `render`/`parse` round-trip through
+        /** The sidecar file extension `RuntimeBackingSpecCodec`'s `render`/`parse` round-trip through
          *  and [RuntimeBackingPass] walks the derived-jar output directory for. */
         const val SIDECAR_EXTENSION: String = "kettle-backing"
     }
