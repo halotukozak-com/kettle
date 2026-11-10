@@ -551,9 +551,11 @@ milestone's scoping.
   `arrow-fx-coroutines` each derive and get a real smoke test, or an honest disclosure.
 - [x] **Phase 133: Sweep Wave 2 — I/O & Structural-DSL Cluster** - Kotest, Okio, SQLDelight, and kotlinx-io
   each derive and get a real smoke test, or an honest disclosure.
-- [ ] **Phase 134: Closing — Disclosure, Full Collision Check & Blanket Gate** - Every Wave 1/2 finding
+- [x] **Phase 134: Closing — Disclosure, Full Collision Check & Blanket Gate** - Every Wave 1/2 finding
   lands in `docs/FEATURE_PARITY.md`, a full 8-library collision check runs, one blanket gate confirms zero
-  regression.
+  regression. **Closed 2026-11-10** (4/4 plans, COMMUNITY2-10 Complete, Scala 3.9.0 single leg):
+  PHASE134-GATE PASS (ZERO COLLISION across 8 libraries; BLANKET-GATE zero regression vs frozen baseline
+  `664e2eea`; zero engine fix across 69 Thread A commits). See 134-GATE-EVIDENCE.md.
 - [x] **Phase 135: KTypeRef Sealed-Hierarchy Remodel** - Remodel `KTypeRef`. **Research complete
   2026-11-07**: diverges from a literal Phase-125 mirror — `KTypeRef` stays one `data class`, with only its
   one real invariant moved into a nested `sealed interface Shape`, keeping 19 non-invariant `.copy()` sites
@@ -753,12 +755,19 @@ reserved for this thread confirms zero regression.
      whole diff.
   4. Zero Kettle engine fix exists anywhere in Thread A's diff for any gap found during Phases 132-133 —
      every finding is disclosure-only, confirmed by inspection of this thread's own commit range.
+
+  **Correction note (2026-11-10, Phase 134 close):** the Success Criteria above are verdicts on a single Scala
+  leg (3.9.0); no "both Scala 3 matrix legs" claim is made (a nightly leg is Phase 145). Criterion 3 was met as
+  a before/after blanket gate against a frozen baseline (`664e2eea`; zero new failures), not as an all-green
+  build: 170 baseline failures exist at base and 204 at head, all attributed. Criterion 4 was proven with a
+  path-keyed commit set (69 Thread A commits), because Thread B/C sweep commits `b2c754a6`, `c20e4708`,
+  `c3bfa24b` interleave and also touch four non-test files; they are listed as not attributed to this phase.
 **Plans**: 4 plans
 Plans:
-- [ ] 134-01-PLAN.md — complete the FEATURE_PARITY.md Known-gaps disclosure (coverage-matrix gaps, dangling cross-references, clikt count) with grep re-confirmation
-- [ ] 134-02-PLAN.md — add the 8-library Community2AllEightCollisionTest and make the kotlinx-io mapperUnsupported gate non-vacuous
-- [ ] 134-03-PLAN.md — freeze the 10-failure baseline, run the one blanket gate at final HEAD, attribute every failure
-- [ ] 134-04-PLAN.md — closing: path-keyed zero-engine-fix proof, GATE-EVIDENCE + ranked gap pool, VALIDATION, hand-closed bookkeeping
+- [x] 134-01-PLAN.md — complete the FEATURE_PARITY.md Known-gaps disclosure (coverage-matrix gaps, dangling cross-references, clikt count) with grep re-confirmation
+- [x] 134-02-PLAN.md — add the 8-library Community2AllEightCollisionTest and make the kotlinx-io mapperUnsupported gate non-vacuous
+- [x] 134-03-PLAN.md — freeze the 10-failure baseline, run the one blanket gate at final HEAD, attribute every failure
+- [x] 134-04-PLAN.md — closing: path-keyed zero-engine-fix proof, GATE-EVIDENCE + ranked gap pool, VALIDATION, hand-closed bookkeeping
 
 ### Phase 135: KTypeRef Sealed-Hierarchy Remodel
 
@@ -1132,7 +1141,7 @@ Plans:
 | 131. Foundation, Candidate Lock & Harness | 2/2 | Complete | 2026-11-07 |
 | 132. Sweep Wave 1 -- Reflection & Suspend-Heavy Cluster | 5/5 | Complete | 2026-11-09 |
 | 133. Sweep Wave 2 -- I/O & Structural-DSL Cluster | 5/5 | Complete | 2026-11-09 |
-| 134. Closing -- Disclosure, Full Collision Check & Blanket Gate | 0/? | Not started | - |
+| 134. Closing -- Disclosure, Full Collision Check & Blanket Gate | 4/4 | Complete | 2026-11-10 |
 | 135. KTypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-08 |
 | 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 2/2 | Partial | 2026-11-07 |
 | 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 3/3 | Complete | 2026-11-07 |

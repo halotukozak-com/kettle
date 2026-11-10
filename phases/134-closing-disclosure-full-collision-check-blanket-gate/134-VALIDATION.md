@@ -1,9 +1,9 @@
 ---
 phase: 134
 slug: closing-disclosure-full-collision-check-blanket-gate
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-11-09
 ---
 
@@ -39,26 +39,26 @@ created: 2026-11-09
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 134-01-01 | 01 | 1 | COMMUNITY2-10 (SC1) | T-134-02 | counts sourced from committed evidence | grep audit | `grep -c 'Disclosure re-confirmation' 134-EVIDENCE-disclosure.md` | ❌ W0 | ⬜ pending |
-| 134-01-02 | 01 | 1 | COMMUNITY2-10 (SC1) | T-134-01 | FEATURE_PARITY committed without foreign hunks | grep audit | `for t in 'Ktor.s server routing' 'MockK.s headline' 'clikt.s .by argument' 'arrow-fx-coroutines. .parZip' 'Okio.s primitive' 'SQLDelight.s generic' 'kotest-assertions-core.s reified' 'SUSPEND-02' 'SEALED-01'; do git show HEAD:docs/FEATURE_PARITY.md \| grep -cE "$t"; done` (each >= 1) | ✅ | ⬜ pending |
-| 134-02-01 | 02 | 1 | COMMUNITY2-10 (SC2) | T-134-04 | headline keys filtered; derived-vs-sibling duplicates empty | integration (JUnit) | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.Community2AllEightCollisionTest' --rerun --console=plain` | ❌ W0 | ⬜ pending |
-| 134-02-02 | 02 | 1 | COMMUNITY2-10 (SC2, D-06) | T-134-05 | kotlinx-io gate non-vacuous | integration | `./gradlew :kettle-testkit:test --tests '*KotlinxIoCoreRealLibraryConsumerProofTest' --rerun` (4/4) + one negative control | ✅ | ⬜ pending |
-| 134-02-03 | 02 | 1 | regression guard | -- | wave tests unchanged and green | integration | `./gradlew :kettle-testkit:test --tests '*Wave1CollisionTest' --tests '*KotestOkioSqldelightKotlinxIoCollisionTest' --rerun` | ✅ | ⬜ pending |
-| 134-03-01 | 03 | 2 | COMMUNITY2-10 (SC3) | T-134-07 | baseline frozen with full names | gate (base worktree) | nine-class `:kettle-testkit:test --rerun` at P134_BASE; extract F_base with python3 -I | ❌ W0 | ⬜ pending |
-| 134-03-02 | 03 | 2 | COMMUNITY2-10 (SC3) | T-134-06 | zero regression vs F_base | gate | `./gradlew build --continue --console=plain` in p134-head; `grep -n '^BUILD'`; F_head vs F_base | ❌ W0 | ⬜ pending |
-| 134-04-01 | 04 | 3 | COMMUNITY2-10 (SC4) | T-134-11 | no engine src/main change in Thread A | git | two-pass path-keyed command from 134-RESEARCH.md (BASE a0b8c9b7) | n/a | ⬜ pending |
-| 134-04-02 | 04 | 3 | COMMUNITY2-10 | T-134-09/10 | ticks only after PASS | grep | `grep -n 'COMMUNITY2-10' .planning/REQUIREMENTS.md` | ✅ | ⬜ pending |
+| 134-01-01 | 01 | 1 | COMMUNITY2-10 (SC1) | T-134-02 | counts sourced from committed evidence | grep audit | `grep -c 'Disclosure re-confirmation' 134-EVIDENCE-disclosure.md` | ✅ | ✅ green |
+| 134-01-02 | 01 | 1 | COMMUNITY2-10 (SC1) | T-134-01 | FEATURE_PARITY committed without foreign hunks | grep audit | `for t in 'Ktor.s server routing' 'MockK.s headline' 'clikt.s .by argument' 'arrow-fx-coroutines. .parZip' 'Okio.s primitive' 'SQLDelight.s generic' 'kotest-assertions-core.s reified' 'SUSPEND-02' 'SEALED-01'; do git show HEAD:docs/FEATURE_PARITY.md \| grep -cE "$t"; done` (each >= 1) | ✅ | ✅ green |
+| 134-02-01 | 02 | 1 | COMMUNITY2-10 (SC2) | T-134-04 | headline keys filtered; derived-vs-sibling duplicates empty | integration (JUnit) | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.Community2AllEightCollisionTest' --rerun --console=plain` | ✅ | ✅ green |
+| 134-02-02 | 02 | 1 | COMMUNITY2-10 (SC2, D-06) | T-134-05 | kotlinx-io gate non-vacuous | integration | `./gradlew :kettle-testkit:test --tests '*KotlinxIoCoreRealLibraryConsumerProofTest' --rerun` (4/4) + one negative control | ✅ | ✅ green |
+| 134-02-03 | 02 | 1 | regression guard | -- | wave tests unchanged and green | integration | `./gradlew :kettle-testkit:test --tests '*Wave1CollisionTest' --tests '*KotestOkioSqldelightKotlinxIoCollisionTest' --rerun` | ✅ | ✅ green |
+| 134-03-01 | 03 | 2 | COMMUNITY2-10 (SC3) | T-134-07 | baseline frozen with full names | gate (base worktree) | nine-class `:kettle-testkit:test --rerun` at P134_BASE; extract F_base with python3 -I | ✅ | ✅ green |
+| 134-03-02 | 03 | 2 | COMMUNITY2-10 (SC3) | T-134-06 | zero regression vs F_base | gate | `./gradlew build --continue --console=plain` in p134-head; `grep -n '^BUILD'`; F_head vs F_base | ✅ | ✅ green |
+| 134-04-01 | 04 | 3 | COMMUNITY2-10 (SC4) | T-134-11 | no engine src/main change in Thread A | git | two-pass path-keyed command from 134-RESEARCH.md (BASE a0b8c9b7) | n/a | ✅ green |
+| 134-04-02 | 04 | 3 | COMMUNITY2-10 | T-134-09/10 | ticks only after PASS | grep | `grep -n 'COMMUNITY2-10' .planning/REQUIREMENTS.md` | ✅ | ✅ green |
 
-*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+*Status: ✅ green · ✅ green · ❌ red · ⚠️ flaky*
 
 ---
 
 ## Wave 0 Requirements
 
-- [ ] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Community2AllEightCollisionTest.kt` (SC2)
-- [ ] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CollisionClasspathHelpers.kt` (distinctly named internal helpers)
-- [ ] Frozen baseline `F_base_testkit` (10 failures with full `classname#name` + 160-char message prefix) in `134-EVIDENCE-gate.md` (SC3)
-- [ ] No framework install needed.
+- [x] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Community2AllEightCollisionTest.kt` (SC2)
+- [x] `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CollisionClasspathHelpers.kt` (distinctly named internal helpers)
+- [x] Frozen baseline (widened in 134-03 to every module of the full build, 170 failures at `664e2eea`, full `classname#name` + 160-char message prefix) in `134-EVIDENCE-gate.md` (SC3)
+- [x] No framework install needed.
 
 ---
 
@@ -79,10 +79,10 @@ created: 2026-11-09
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] `nyquist_compliant: true` set in frontmatter (by 134-04 only)
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] `nyquist_compliant: true` set in frontmatter (by 134-04 only)
 
-**Approval:** pending
+**Approval:** approved 2026-11-10 (PHASE134-GATE: PASS, 134-GATE-EVIDENCE.md)
