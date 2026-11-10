@@ -2,21 +2,17 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
-import dev.kettle.testkit.ScalaCompileResult
-import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
  * A real Kotlin sealed generic class whose subclasses are declared INSIDE its body — Arrow's
- * `Either`/`Ior` shape exactly — compiled through the real Kettle plugin, mapped as members of the
- * outer's companion object, and then constructed, exhaustively pattern-matched, and EXECUTED from a real
- * Scala 3 consumer.
+ * `Either`/`Ior` shape exactly — compiled through the real Kettle plugin and mapped as members of the
+ * outer's companion object. This class pins the emit-time layout; the Scala 3 consumer legs (construct,
+ * exhaustive match, execute) live in the `nestedsubtype-*` plugin-derive fixtures.
  *
  * The `Outcome` fixture below is a deliberate miniature of Arrow's `Ior` — THREE nested children rather
  * than `Either`'s two, since `Ior` is the better real-world test of exhaustiveness work.
@@ -30,28 +26,6 @@ import java.nio.file.Path
  * captures an outer instance) and stays out of scope, still refused with a registry diagnostic.
  */
 class NestedSubtypeAcceptanceTest {
-    private fun consumerResult(
-        out: KettleEmittedOutput,
-        tmp: Path,
-        source: String,
-    ): ScalaCompileResult = ScalaOracle.compile(
-        mapOf("C.scala" to source),
-        Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = [out.classesDir],
-        options = ["-Werror"],
-    )
-
-    /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
-    private fun consumerResultWithoutWerror(
-        out: KettleEmittedOutput,
-        tmp: Path,
-        source: String,
-    ): ScalaCompileResult = ScalaOracle.compile(
-        mapOf("D.scala" to source),
-        Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = [out.classesDir],
-    )
-
     private fun outcomeFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
         tmp,
         "Nested.kt" to
@@ -93,130 +67,5 @@ class NestedSubtypeAcceptanceTest {
                 "expected a Kettle-backed nested module class for $inner, files were: " + out.files,
             )
         }
-    }
-
-    @Test
-    fun `a scala 3 consumer constructs a nested subtype and executes`(
-        @TempDir tmp: Path,
-    ) {
-        val out = outcomeFixture(tmp)
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer-construct"))
-        //language=Scala
-        val consumer = """
-            package kettle.consumer.nested
-            import kettle.sample.Outcome
-
-            object NestedConsumer:
-              def run: String = Outcome.Success[Int](7).value.toString
-        """.trimIndent()
-        val compiled = ScalaOracle.compile(
-            mapOf("NestedConsumer.scala" to consumer),
-            consumerOut,
-            extraClasspath = [out.classesDir],
-            options = ["-Werror"],
-        )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-
-        val result = ScalaOracle.invokeObjectMethod(
-            [consumerOut, out.classesDir],
-            "kettle.consumer.nested.NestedConsumer",
-            "run",
-        ) as String
-        // An unbacked Outcome$Success$.apply fails here with NoSuchMethodError -- this proves the nested
-        // case-class runtime backing against real kotlinc bytecode.
-        assertEquals("7", result, "expected the constructed nested subtype's own value back; got: $result")
-    }
-
-    @Test
-    fun `an exhaustive match over all three nested cases compiles under -Werror and executes`(
-        @TempDir tmp: Path,
-    ) {
-        val out = outcomeFixture(tmp)
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer-match"))
-        //language=Scala
-        val consumer = """
-            package kettle.consumer.nested
-            import kettle.sample.Outcome
-
-            object MatchConsumer:
-              def describe(o: Outcome[String, Int]): String = o match
-                case Outcome.Failure(e) => "failure:" + e
-                case Outcome.Success(v) => "success:" + v
-                case Outcome.Partial(e, v) => "partial:" + e + "/" + v
-
-              def run: String =     val f: Outcome[String, Int] = Outcome.Failure[String]("boom")
-                val s: Outcome[String, Int] = Outcome.Success[Int](7)
-                val p: Outcome[String, Int] = Outcome.Partial[String, Int]("boom", 7)
-                List(describe(f), describe(s), describe(p)).mkString("|")
-        """.trimIndent()
-        val compiled = ScalaOracle.compile(
-            mapOf("MatchConsumer.scala" to consumer),
-            consumerOut,
-            extraClasspath = [out.classesDir],
-            options = ["-Werror"],
-        )
-        assertTrue(
-            compiled.success,
-            "exhaustive match over Failure/Success/Partial rejected under -Werror:\n" + compiled.output,
-        )
-
-        val result = ScalaOracle.invokeObjectMethod(
-            [consumerOut, out.classesDir],
-            "kettle.consumer.nested.MatchConsumer",
-            "run",
-        ) as String
-        assertEquals(
-            "failure:boom|success:7|partial:boom/7",
-            result,
-            "expected all three nested cases to dispatch and execute correctly; got: $result",
-        )
-    }
-
-    @Test
-    fun `a match missing one nested case is genuinely diagnosed`(
-        @TempDir tmp: Path,
-    ) {
-        val out = outcomeFixture(tmp)
-        //language=Scala
-        val consumer = """
-            package kettle.consumer
-
-            object C {
-              def describe(o: kettle.sample.Outcome[String, Int]): Int = o match {
-                case f: kettle.sample.Outcome.Failure[String] => 0
-                case s: kettle.sample.Outcome.Success[Int] => 1
-              }
-            }
-        """.trimIndent()
-        val ok = consumerResult(out, tmp, consumer)
-        // Without this negative control, the previous test would prove nothing about SEALED/@Child ever
-        // reaching the TASTY -- an always-exhaustive match would pass for the wrong reason.
-        assertFalse(ok.success, "expected a match missing Partial to fail under -Werror:\n" + ok.output)
-        assertTrue(
-            ok.output.contains("exhaustiv", ignoreCase = true) || ok.output.contains("match", ignoreCase = true),
-            "expected the diagnostic to mention exhaustiveness or the match itself:\n" + ok.output,
-        )
-    }
-
-    @Test
-    fun `applied type arguments on a nested subtype reach scalac`(
-        @TempDir tmp: Path,
-    ) {
-        val out = outcomeFixture(tmp)
-        //language=Scala
-        val consumer = """
-            package kettle.consumer.bad
-            import kettle.sample.Outcome
-
-            object D {
-              val x: Outcome[String, String] = Outcome.Success[Int](7)
-            }
-        """.trimIndent()
-        val bad = consumerResultWithoutWerror(out, tmp, consumer)
-        // Success[Int] extends Outcome[Nothing, Int]; Int is not <: String, so this must be rejected. If it
-        // ever typechecks, the nested subtype's own type parameter (or its applied parent) was erased rather
-        // than genuinely emitted.
-        assertFalse(bad.success, "expected an ill-typed nested-subtype assignment to be rejected:\n" + bad.output)
-        assertTrue(bad.errorCount >= 1)
     }
 }

@@ -2,15 +2,10 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
-import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 
 /**
  * **What this proves:** in both halves — (a) a real Kotlin `when` over a real
@@ -25,7 +20,7 @@ import java.nio.file.Paths
  * `MATCH`/`CASEDEF`/`UNAPPLY`/`BIND` TASTY shape is recorded as reference only, should future `inline`
  * support (where bodies ARE re-typechecked at the call site) ever need it.
  *
- * **Relationship to sealed-hierarchy coverage:** `SealedHierarchyAcceptanceTest`/`NestedSealedHierarchyAcceptanceTest` already
+ * **Relationship to sealed-hierarchy coverage:** the `sealed-*` and `sealednested-*` plugin-derive fixtures already
  * own the broad exhaustiveness coverage (roots, object subtypes, multi-file discovery, nested hierarchies).
  * This class deliberately adds only the ONE exhaustiveness pair tied to the hierarchy a Kotlin `when`
  * dispatches over — it reuses that pattern rather than duplicating that coverage.
@@ -35,81 +30,28 @@ import java.nio.file.Paths
  * tracked separately as a risk).
  */
 class WhenOverSealedAcceptanceTest {
-    companion {
-        private const val DISPATCH_CONSUMER_FQN = "kettle.consumer.body.DescriberConsumer"
-        private const val MATCH_CONSUMER_FQN = "kettle.consumer.body.ScalaMatchConsumer"
+    private fun shapeFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Shape.kt" to
+            //language=kotlin
+            """
+                package kettle.sample
 
-        /**
-         * Test-harness-only classpath addition, naming `kotlin.NoWhenBranchMatchedException` explicitly:
-         * kotlinc compiles a defensive `else -> throw NoWhenBranchMatchedException()` into every exhaustive
-         * `when`-as-expression, and `ScalaOracle`'s invocation classpath is Scala-only. Without this the
-         * test fails with `NoClassDefFoundError:
-         * kotlin/NoWhenBranchMatchedException` even though the branch taken is correct.
-         */
-        private val kotlinStdlibJar: Path by lazy {
-            Paths.get(
-                Class
-                    .forName("kotlin.jvm.internal.Intrinsics")
-                    .protectionDomain.codeSource.location
-                    .toURI(),
-            )
-        }
+                sealed interface Shape
 
-        private fun shapeFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
-            tmp,
-            "Shape.kt" to
-                //language=kotlin
-                """
-                    package kettle.sample
+                data class Circle(val radius: Double) : Shape
 
-                    sealed interface Shape
+                data class Square(val side: Double) : Shape
 
-                    data class Circle(val radius: Double) : Shape
-
-                    data class Square(val side: Double) : Shape
-
-                    class Describer {
-                        fun describe(s: Shape): String =               when (s) {
-                                is Circle -> "circle:" + s.radius
-                                is Square -> "square:" + s.side
-                            }
-                    }
-                """.trimIndent(),
-        )
-
-        //language=Scala
-        private val DISPATCH_CONSUMER_SOURCE = """
-            package kettle.consumer.body
-            import kettle.sample.*
-
-            object DescriberConsumer:
-              def run: String =     val d = new kettle.sample.Describer
-                d.describe(Circle(1.5)) + "|" + d.describe(Square(2.0))
-        """.trimIndent()
-
-        //language=Scala
-        private val MATCH_CONSUMER_SOURCE = """
-            package kettle.consumer.body
-            import kettle.sample.*
-
-            object ScalaMatchConsumer:
-              def label(s: Shape): String = s match
-                case c: Circle => "circle:" + c.radius
-                case q: Square => "square:" + q.side
-
-              def run: String = label(Circle(1.5)) + "|" + label(Square(2.0))
-        """.trimIndent()
-
-        //language=Scala
-        private val PARTIAL_MATCH_CONSUMER_SOURCE = """
-            package kettle.consumer.body
-            import kettle.sample.*
-
-            object PartialMatchConsumer:
-              def label(s: Shape): String = s match
-                case c: Circle => "circle:" + c.radius
-        """.trimIndent()
-    }
+                class Describer {
+                    fun describe(s: Shape): String =
+                        when (s) {
+                            is Circle -> "circle:" + s.radius
+                            is Square -> "square:" + s.side
+                        }
+                }
+            """.trimIndent(),
+    )
 
     @Test
     fun `a Kotlin when-over-sealed dispatch method compiles through the real plugin with no Kettle diagnostics`(
@@ -121,112 +63,5 @@ class WhenOverSealedAcceptanceTest {
         assertTrue("kettle/sample/Circle.tasty" in out.files, "files were: " + out.files)
         assertTrue("kettle/sample/Square.tasty" in out.files, "files were: " + out.files)
         assertTrue("kettle/sample/Describer.tasty" in out.files, "files were: " + out.files)
-    }
-
-    @Test
-    fun `a Scala 3 consumer of the when-dispatching method typechecks cleanly under -Werror`(
-        @TempDir tmp: Path,
-    ) {
-        val out = shapeFixture(tmp)
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer-dispatch"))
-        val compiled = ScalaOracle.compile(
-            mapOf("DescriberConsumer.scala" to DISPATCH_CONSUMER_SOURCE),
-            consumerOut,
-            extraClasspath = [out.classesDir],
-            options = ["-Werror"],
-        )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-    }
-
-    @Test
-    fun `the Scala 3 caller EXECUTES the Kotlin when-over-sealed dispatch and gets the correct runtime result per branch`(
-        @TempDir tmp: Path,
-    ) {
-        val out = shapeFixture(tmp)
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer-dispatch-exec"))
-        val compiled = ScalaOracle.compile(
-            mapOf("DescriberConsumer.scala" to DISPATCH_CONSUMER_SOURCE),
-            consumerOut,
-            extraClasspath = [out.classesDir],
-        )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-
-        val result = ScalaOracle.invokeObjectMethod(
-            [consumerOut, out.classesDir, kotlinStdlibJar],
-            DISPATCH_CONSUMER_FQN,
-            "run",
-        ) as String
-        assertEquals(
-            "circle:1.5|square:2.0",
-            result,
-            "expected both when branches (Circle, Square) to dispatch correctly; got: $result",
-        )
-    }
-
-    @Test
-    fun `a Scala 3 consumer's own exhaustive match over the Kotlin-derived sealed hierarchy compiles clean under -Werror`(
-        @TempDir tmp: Path,
-    ) {
-        val out = shapeFixture(tmp)
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer-match"))
-        val compiled = ScalaOracle.compile(
-            mapOf("ScalaMatchConsumer.scala" to MATCH_CONSUMER_SOURCE),
-            consumerOut,
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
-        )
-        assertTrue(compiled.success, "exhaustive match rejected under -Werror:\n" + compiled.output)
-        assertFalse(
-            "E029" in compiled.output,
-            "expected zero exhaustivity diagnostics on an exhaustive match, got:\n" + compiled.output,
-        )
-    }
-
-    @Test
-    fun `the same match minus the Square case is genuinely diagnosed`(
-        @TempDir tmp: Path,
-    ) {
-        val out = shapeFixture(tmp)
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer-partial-match"))
-        val compiled = ScalaOracle.compile(
-            mapOf("PartialMatchConsumer.scala" to PARTIAL_MATCH_CONSUMER_SOURCE),
-            consumerOut,
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
-        )
-        // -Werror is required on this leg, not optional: 05-06 measured that scalac 3.3.8 reports this as a
-        // hard Pattern Match Exhaustivity Error while 3.8.4 reports it as a WARNING, so only under -Werror
-        // does the assertion hold identically on both matrix legs.
-        assertFalse(compiled.success, "expected a match missing the Square case to be diagnosed:\n" + compiled.output)
-        assertTrue(
-            "E029" in compiled.output,
-            "expected the E029 exhaustivity diagnostic code:\n" + compiled.output,
-        )
-    }
-
-    @Test
-    fun `the Scala 3 consumer's own exhaustive match EXECUTES correctly against Kettle-emitted case classes`(
-        @TempDir tmp: Path,
-    ) {
-        val out = shapeFixture(tmp)
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer-match-exec"))
-        val compiled = ScalaOracle.compile(
-            mapOf("ScalaMatchConsumer.scala" to MATCH_CONSUMER_SOURCE),
-            consumerOut,
-            extraClasspath = [out.classesDir],
-        )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-
-        val result = ScalaOracle.invokeObjectMethod(
-            [consumerOut, out.classesDir, kotlinStdlibJar],
-            MATCH_CONSUMER_FQN,
-            "run",
-        ) as String
-        assertEquals(
-            "circle:1.5|square:2.0",
-            result,
-            "expected the consumer's own exhaustive match over Circle/Square to yield the same result " +
-                "as the Kotlin-side dispatch; got: $result",
-        )
     }
 }
