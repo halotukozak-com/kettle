@@ -217,7 +217,7 @@ object Scala3TypeMapping {
     data class UnrepresentableInfo(val construct: UnsupportedConstruct, val reason: String)
 
     /**
-     * Why [ref] cannot be represented, and the [UnsupportedConstruct] category it is refused under, or null
+     * Why `ref` cannot be represented, and the [UnsupportedConstruct] category it is refused under, or null
      * when it can be represented.
      *
      * [UnrepresentableInfo.reason] is used verbatim as part of a `MappedModule.diagnostics` line.

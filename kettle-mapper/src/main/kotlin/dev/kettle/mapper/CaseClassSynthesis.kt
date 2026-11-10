@@ -83,7 +83,7 @@ internal object CaseClassSynthesis {
      *
      * An arbitrary subset omission beyond these needs real Scala default-getters and isn't supported yet.
      *
-     * Collision rule (deliberate, and deliberately silent): a candidate whose [getJvmOverloadKey]
+     * Collision rule (deliberate, and deliberately silent): a candidate whose [dev.kettle.mapper.jvmOverloadKey]
      * duplicates an earlier candidate's -- including the full-arity `copy`'s -- is dropped with no
      * diagnostic. `copy` is entirely Kettle-synthesized, so there is no user-written declaration to refuse;
      * warning here would be noise on the extremely common `data class Point(val x: Int, val y: Int)`

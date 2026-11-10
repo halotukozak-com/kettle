@@ -8,7 +8,7 @@ import dev.kettle.util.plus
 
 /**
  * The facade's own JVM overload identity, used only for the erased-signature collision guard in
- * [KotlinToScala3Mapper.resolveDefaultOverloadCollisions]. Always computed scalac-side, so
+ * [dev.kettle.mapper.resolveDefaultOverloadCollisions]. Always computed scalac-side, so
  * [JvmErasure.descriptorOf]'s `hostAliases` stays empty here -- see `JvmDescriptors` in kettle-tasty-emitter,
  * the other caller of that same table, for the one place that does pass one.
  *
