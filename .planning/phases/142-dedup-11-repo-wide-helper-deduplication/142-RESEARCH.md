@@ -228,6 +228,8 @@ Open decision (see section 7): testkit main gaining a second fixture helper file
 | R-EDGE | no legal shared home without a forbidden module edge or new production API | ONLY `writeJarDeterministically` x2 (see 4.11); the `write` SIM in kettle-consumer `MultiReleaseJarSupportTest.kt:49` is a different body, not an exact group |
 | R-DIVERGE | looks alike, closes over different types/state | `fail` x4 fixture runners; `Box.described`/`greetTwo`/`hi` LIT (fixture strings inside raw literals); `derive` SIM peers (21 variants, each wires a different library); `fixture` SIM x20 |
 | KEEP-OWNED (DEDUP-10, Phase 136) | | `classNodeOf` x6, `ClassNode.metadataAnnotation` x5, `ClassNode.reconstructMetadataAnnotation` x3 |
+
+> Update 2026-11-10: Phase 136 was reopened with plans 136-04/136-05, which must land before Phase 142's closing scan (142-13); after 136-05 these three names are consolidated and the KEEP-OWNED (Phase 136) row above is expected to be empty. DEDUP-09 (URLClassLoader sites) is closed by 136-04.
 | KEEP-OWNED-BY-140 | wrappers deleted by Phases 138-140 | `compileConsumer`, `consumerResult`, `consumerResultWithoutWerror`, `compile` x2 |
 
 Near-duplicates (101 SIM groups): single-linkage similar-by-name families (`writeUnits` x9, `doc`/`derived` x6, `compile` LIT x2, `deriveRecording` x4, `entryBytes`, ...) are

@@ -95,7 +95,8 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   depend on. Proceed, but re-check `git status --short` immediately before editing. **PARTIAL (Phase 136,
   2026-11-07):** 0/6 shipped; all 6 deferred (ModuleFacadeRuntimeBackingTest.kt 1, RuntimeBackingPassTest.kt
   3, ClassFileEditorTest.kt 2): live foreign writers (Plan 136-01 withdrawn). See
-  phases/136-v2-11-residual-mechanical-cleanup/deferred-items.md.
+  phases/136-v2-11-residual-mechanical-cleanup/deferred-items.md. **Reopened 2026-11-10:** plan 136-04 closes
+  the 6 sites.
 - [ ] **DEDUP-10** [PARTIAL]: The still-duplicated local `classNodeOf`/`metadataAnnotation()`-shaped helpers
   (observed outside v2.11 Phase 123's declared scope) consolidated into one shared helper reused by all
   call sites, matching the DEDUP-01/02 pattern. **Research correction (2026-11-07):** re-measured at 6
@@ -109,7 +110,8 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   metadataAnnotation() removed; reconstructMetadataAnnotation() 1/5 + PerUnitEmissionRobustnessTest.kt
   inline copy as a disclosed scope extension; ContextReceiverTypesMeasurementTest.kt,
   MultiFileClassGroundTruthTest.kt, MultiFileFacadeFixtureTest.kt, KotlinxDatetimeConsumerProofTest.kt
-  deferred: live foreign writers. See deferred-items.md.
+  deferred: live foreign writers. See deferred-items.md. **Reopened 2026-11-10:** plan 136-05 closes the 12
+  remaining declarations plus `MetadataFixtures.kt`'s `classNodeOf`.
 - [x] **TESTUTIL-01** (added 2026-11-07, user-initiated): A reified `assertThrows<T : Throwable>(
   noinline executable: () -> Any): T` helper — matching JUnit5's own `assertThrows` contract (fails the
   test if nothing/the wrong type is thrown) but relaxing the lambda's return type to `Any` (discarding it
@@ -184,7 +186,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
 
 ### Comment-Citation Re-sweep (COMMENT)
 
-- [x] **COMMENT-02**: Comment-citation residuals outside v2.11 COMMENT-01's 15 cited sites — requirement
+- [ ] **COMMENT-02** [REOPENED 2026-11-10, plan 141-04]: Comment-citation residuals outside v2.11 COMMENT-01's 15 cited sites — requirement
   IDs inside real KDoc/comments, and evidence-path pointers in real comments — stripped per
   `kettle-code-comment-hygiene`. Re-sweep the whole repo for this shape per `repo-wide-pattern-sweep`, not
   just the sites named in v2.11 Phase 128's `deferred-items.md`. **Research correction (2026-11-07):**
@@ -324,7 +326,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FIXTURE-02a | 138 | Complete |
 | FIXTURE-02b | 139 | Pending |
 | FIXTURE-03 | 140 | Pending |
-| COMMENT-02 | 141 | Complete |
+| COMMENT-02 | 141 | Reopened (residue; plan 141-04 re-ticks) |
 | DEDUP-11 | 142 | Pending |
 | TESTUTIL-02 | 143 | Pending |
 | TESTUTIL-03 | 144 | Pending |

@@ -566,7 +566,8 @@ milestone's scoping.
   `URLClassLoader(` sites through `urlClassLoaderOf`, consolidate duplicated `classNodeOf`/
   `metadataAnnotation()` helpers (plus the newly-found `reconstructMetadataAnnotation()` duplicate), and add
   a new `assertThrows<T>` helper (TESTUTIL-01, user-initiated 2026-11-07) via `kettle-util`'s first
-  `java-test-fixtures` source set.
+  `java-test-fixtures` source set. **Reopened 2026-11-10:** plans 136-04 (DEDUP-09) and 136-05 (DEDUP-10) close
+  the 6 URLClassLoader sites and the 12 testkit helper declarations plus `MetadataFixtures.kt`'s `classNodeOf`.
 - [x] **Phase 137: FIXTURE-01 — ScalaOracle.compile Call-Site Triage** - Classify all 292
   `ScalaOracle.compile(` call sites across 127 files. **Research complete 2026-11-07**: 6 structural
   clusters found, not a simple fits/doesn't-fit split — Cluster 1 (56%, 164 sites/81 files,
@@ -584,11 +585,13 @@ milestone's scoping.
 - [ ] **Phase 140: FIXTURE-02b Closing & Final Re-grep** - Close out any remaining migration batch, then
   re-grep the whole repo confirming zero `ScalaOracle.compile(` matches outside the disclosed Cluster
   3/5/6 exception lists.
-- [x] **Phase 141: COMMENT-02 — Comment-Citation Re-sweep (NEW, split out 2026-11-07)** - Strip comment
+- [ ] **Phase 141: COMMENT-02 — Comment-Citation Re-sweep (NEW, split out 2026-11-07; REOPENED 2026-11-10 for residue, plan 141-04)** - Strip comment
   citations outside COMMENT-01's 15 sites across the real measured ~67 files (not the originally-assumed
   "small" scope), excluding the 2 assertion-message string literals the hygiene skill's own rule protects.
   Executed 2026-11-07: 69 files across 141-01/141-02, 1 deferred (live foreign writer); zero unexplained
   residual on 141-03's closing re-grep; phase-wide gate byte-identical on all 6 Gradle-buildable modules.
+  Reopened 2026-11-10: the phase audit found residue (deferred `KettleConsumerSampleProject.kt`, 5 evidence-path
+  pointers, ~103 plan-ID comment lines in kettle-compiler-plugin tests); plan 141-04 removes it.
 - [ ] **Phase 142: DEDUP-11 — Repo-Wide Helper Deduplication (NEW, added 2026-11-09)** - Consolidate the
   124 measured groups of byte-identical helper functions (254 redundant copies, mostly test sources) into
   shared helpers, or keep each with a recorded reason.
@@ -862,11 +865,13 @@ touches sibling files in the same package but doesn't rename anything these site
      sources (which cannot depend on `kettle-testkit` per that module's own build-file comment).
   4. A real before/after test re-run for every touched module produces identical pass/fail/skip counts to
      the pre-change baseline.
-**Plans**: 2 plans (136-01 withdrawn)
+**Plans**: 4 plans (136-01 withdrawn; 136-04, 136-05 added 2026-11-10)
 - [—] 136-01-PLAN.md — WITHDRAWN: all 6 DEDUP-09 sites sit in live-writer files (ModuleFacadeRuntimeBackingTest.kt, RuntimeBackingPassTest.kt, ClassFileEditorTest.kt); deferred, see deferred-items.md
 - [x] 136-02-PLAN.md — DEDUP-10: widen metadataAnnotation/toKotlinMetadata, delete the clean dupes in PerUnitEmissionRobustnessTest.kt + ActualTypeAliasFixtureHygieneTest.kt (4 live-writer testkit files deferred); records PHASE_BASE
 - [x] 136-03-PLAN.md — TESTUTIL-01 test-fixtures assertThrows (TDD) + phase-wide parity gate + closing bookkeeping
-**Status**: Executed 2026-11-07 — TESTUTIL-01 complete; DEDUP-09/DEDUP-10 PARTIAL (7 deferred files with live foreign writers: 3 for DEDUP-09, 4 for DEDUP-10; 136-01 withdrawn; see deferred-items.md)
+- [ ] 136-04-PLAN.md — reopened 2026-11-10, DEDUP-09: route the 6 `URLClassLoader(` sites in kettle-tasty-emitter tests (ClassFileEditorTest, ModuleFacadeRuntimeBackingTest, RuntimeBackingPassTest) through `urlClassLoaderOf`; must land before Phase 142's closing scan
+- [ ] 136-05-PLAN.md — reopened 2026-11-10, DEDUP-10: delete the 12 private `classNodeOf`/`metadataAnnotation()`/`reconstructMetadataAnnotation()` declarations in 4 kettle-testkit consumer tests, reduce `MetadataFixtures.classNodeOf` to a delegate, close DEDUP-09/10 bookkeeping; must land before Phase 142's closing scan
+**Status**: Executed 2026-11-07, REOPENED 2026-11-10 (plans 136-04/136-05 for the orphaned DEDUP-09/DEDUP-10 sites) — TESTUTIL-01 complete; DEDUP-09/DEDUP-10 PARTIAL (7 deferred files with live foreign writers: 3 for DEDUP-09, 4 for DEDUP-10; 136-01 withdrawn; see deferred-items.md)
 
 ### Phase 137: FIXTURE-01 — ScalaOracle.compile Call-Site Triage
 
@@ -1038,13 +1043,16 @@ dedicated phase rather than a quick third item alongside DEDUP-09/10.
      string-literal set and outside COMMENT-01's original 15 sites returns zero matches.
   4. A real before/after test re-run for every touched module produces identical pass/fail/skip counts
      (comment-only edits).
-**Plans**: 3 plans
+**Plans**: 4 plans
 - [x] 141-01-PLAN.md — kettle-compiler-plugin comment-citation sweep (35 files, 133 diff lines)
 - [x] 141-02-PLAN.md — remaining 7 modules' comment-citation sweep (34 files committed, 1 deferred:
   `KettleConsumerSampleProject.kt`, live foreign writer)
 - [x] 141-03-PLAN.md — closing re-grep (211 hits, zero unexplained residual), phase-wide before/after
   parity gate, and closing bookkeeping
-**Status**: Executed 2026-11-07 — COMMENT-02 complete; 69 files stripped across 141-01/141-02; one file
+- [ ] 141-04-PLAN.md — reopened 2026-11-10: strip the deferred `KettleConsumerSampleProject.kt` citations and the 5
+  evidence-path pointers; measured census and strip of plan-ID comment lines in kettle-compiler-plugin tests
+  (Tasks 2-3 run only after Phase 140 is closed); re-ticks COMMENT-02 itself
+**Status**: Executed 2026-11-07, REOPENED 2026-11-10 (residue, plan 141-04) — COMMENT-02 was ticked complete; 69 files stripped across 141-01/141-02; one file
   (`KettleConsumerSampleProject.kt`) stays deferred under a live foreign writer; phase-wide gate
   byte-identical across all 6 Gradle-buildable touched modules, zero regressions; `kettle-gradle-plugin`'s
   own test task and `kettle-sbt-plugin`/`kettle-mill-plugin` are blocked identically on both trees by a
@@ -1061,7 +1069,7 @@ redundant copies (largest: `compiledMembers` 1475 chars ×2, `compareStructure` 
 `fileWith` ×13 in `kettle-mapper`, `assertClassesEqual` ×5, `standard`/`format` ×8, `declarationNameOf`
 ×8+×3, `artifactKey`/`dedupeByHighestVersion` ×4, `writeJarDeterministically` across `kettle-consumer` and
 `kettle-testkit`). Near-duplicates are not yet measured.
-**Depends on**: Phase 136 (owns DEDUP-10's `classNodeOf`/`metadataAnnotation()` sites) and Phase 140 (the
+**Depends on**: Phase 136 (owns DEDUP-10's `classNodeOf`/`metadataAnnotation()` sites; reopened 2026-11-10, its plans 136-04 and 136-05 must land BEFORE 142's closing scan 142-13, so the KEEP-OWNED (Phase 136) rows are empty by then) and Phase 140 (the
 FIXTURE migration deletes the `consumerResult`/`compileConsumer` wrappers in `kettle-compiler-plugin` and
 rewrites the same test files; running both at once would edit the same files concurrently)
 **Requirements**: DEDUP-11
@@ -1205,12 +1213,12 @@ Plans:
 | 133. Sweep Wave 2 -- I/O & Structural-DSL Cluster | 5/5 | Complete | 2026-11-09 |
 | 134. Closing -- Disclosure, Full Collision Check & Blanket Gate | 4/4 | Complete | 2026-11-10 |
 | 135. KTypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-08 |
-| 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 2/2 | Partial | 2026-11-07 |
+| 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 2/4 | Reopened | 2026-11-07 |
 | 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 3/3 | Complete | 2026-11-07 |
 | 138. FIXTURE-02a -- Build & Prove New Compiler-Plugin-Derive Fixture Infra | 6/6 | Complete | 2026-11-10 |
 | 139. FIXTURE-02b -- Bulk Migration Wave | 0/8 | Planned | - |
 | 140. FIXTURE-02b Closing & Final Re-grep | 0/? | Not started | - |
-| 141. COMMENT-02 -- Comment-Citation Re-sweep | 3/3 | Complete | 2026-11-07 |
+| 141. COMMENT-02 -- Comment-Citation Re-sweep | 3/4 | Reopened | 2026-11-07 |
 | 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 0/? | Not started | - |
 | 143. TESTUTIL-02 -- Kotest Matchers Instead of assertTrue/assertFalse | 0/25 | Planned | - |
 | 144. TESTUTIL-03 -- Uniform Null Unwrapping & Preconditions in Tests | 0/? | Not started | - |
