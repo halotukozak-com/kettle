@@ -18,10 +18,12 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -77,8 +79,8 @@ class CompanionFactoryRelocationTest {
         )
 
         val result = KModule([cfgFile, factoryFile]).mapped()
-        assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
-        assertTrue(result.units.none { it.unit.rootName == NES($$"CfgFactory$package") })
+        result.unsupported.shouldBeEmpty()
+        result.units.filter { it.unit.rootName == NES($$"CfgFactory$package") }.shouldBeEmpty()
 
         val objectDef = result.units.single { it.unit.fullName == NES("$PKG.Cfg") }.unit.objectDef!!
         val applies = objectDef.methods.filter { it.name == NES("apply") }
@@ -92,10 +94,10 @@ class CompanionFactoryRelocationTest {
         for ((val jvmOwnerInternalName, val jvmOwnerIsStatic, val jvmMethodName) in applies) {
             assertEquals(NES("Cfg"), jvmMethodName)
             assertEquals(NES("kettle/sample/CfgFactoryKt"), jvmOwnerInternalName)
-            assertTrue(jvmOwnerIsStatic)
+            jvmOwnerIsStatic.shouldBeTrue()
         }
 
-        assertTrue(objectDef.values.any { it.name == NES("Default") })
+        objectDef.values.shouldExist { it.name == NES("Default") }
     }
 
     @Test
@@ -111,17 +113,17 @@ class CompanionFactoryRelocationTest {
         )
 
         val result = KModule([cfgFile, factoryFile]).mapped()
-        assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
+        result.unsupported.shouldBeEmpty()
 
         val facadeUnit = result.units.single { it.unit.rootName == NES($$"CfgFactory$package") }
         assertEquals(
             ["other"],
             facadeUnit.unit.objectDef!!.methods.map { it.name.toString() },
         )
-        assertTrue(facadeUnit.kettleMustCreateRootClassFile)
+        facadeUnit.kettleMustCreateRootClassFile.shouldBeTrue()
 
         val cfgObjectDef = result.units.single { it.unit.fullName == NES("$PKG.Cfg") }.unit.objectDef!!
-        assertTrue(cfgObjectDef.methods.any { it.name == NES("apply") && it.jvmMethodName == NES("Cfg") })
+        cfgObjectDef.methods.shouldExist { it.name == NES("apply") && it.jvmMethodName == NES("Cfg") }
     }
 
     @Test
@@ -141,7 +143,7 @@ class CompanionFactoryRelocationTest {
         )
 
         val result = KModule([cfgFile, factoryFile]).mapped()
-        assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
+        result.unsupported.shouldBeEmpty()
 
         val objectDef = result.units.single { it.unit.fullName == NES("$PKG.Cfg") }.unit.objectDef!!
         val apply = objectDef.methods.single { it.name == NES("apply") }
@@ -164,12 +166,12 @@ class CompanionFactoryRelocationTest {
         )
 
         val result = KModule([jobFile, factoryFile]).mapped()
-        assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
+        result.unsupported.shouldBeEmpty()
 
         val objectDef = result.units
             .single { it.unit.fullName == NES("$PKG.Job") }
             .unit.objectDef!!
-        assertTrue(objectDef.methods.any { it.name == NES("apply") && it.jvmMethodName == NES("Job") })
+        objectDef.methods.shouldExist { it.name == NES("apply") && it.jvmMethodName == NES("Job") }
     }
 
     @Test
@@ -194,17 +196,16 @@ class CompanionFactoryRelocationTest {
         )
 
         val result = KModule([modeFile, factoryFile]).mapped()
-        assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
+        result.unsupported.shouldBeEmpty()
 
         val facadeUnit = result.units.single { it.unit.rootName == NES($$"ModeFactory$package") }
-        assertTrue(
-            facadeUnit.unit.objectDef!!.methods.any { it.name == NES("Mode") },
-        )
+        facadeUnit.unit.objectDef!!.methods.shouldExist { it.name == NES("Mode") }
 
         val enumUnit = result.units.single { it.unit.rootName == NES("Mode") }
-        assertFalse(
-            enumUnit.unit.objectDef!!.methods.any { it.name == NES("apply") && it.jvmMethodName == NES("Mode") },
-        )
+        enumUnit.unit.objectDef!!
+            .methods
+            .filter { it.name == NES("apply") && it.jvmMethodName == NES("Mode") }
+            .shouldBeEmpty()
     }
 
     @Test
@@ -230,17 +231,15 @@ class CompanionFactoryRelocationTest {
         )
 
         val result = KModule([plainFile, factoryFile]).mapped()
-        assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
+        result.unsupported.shouldBeEmpty()
 
         val plainUnit = result.units.single { it.unit.rootName == NES("Plain") }
         assertNull(plainUnit.unit.objectDef)
 
         val facadeUnit = result.units.single { it.unit.rootName == NES($$"PlainFactory$package") }
-        assertTrue(
-            facadeUnit.unit.objectDef!!
-                .methods
-                .any { it.name == NES("Plain") },
-        )
+        facadeUnit.unit.objectDef!!
+            .methods
+            .shouldExist { it.name == NES("Plain") }
     }
 
     @Test
@@ -258,16 +257,14 @@ class CompanionFactoryRelocationTest {
         val result = KModule([cfgFile, factoryFile]).mapped()
 
         val facadeUnit = result.units.single { it.unit.rootName == NES($$"CfgFactory$package") }
-        assertTrue(
-            facadeUnit.unit.objectDef!!
-                .methods
-                .any { it.name == NES("Cfg") && it.isExtension },
-        )
+        facadeUnit.unit.objectDef!!
+            .methods
+            .shouldExist { it.name == NES("Cfg") && it.isExtension }
 
         assertEquals(1, result.unsupported.size)
         val feature = result.unsupported.single()
         assertEquals(UnsupportedConstruct.MEMBER_NAME_COLLISION, feature.construct)
-        assertTrue(feature.declarationName.toString().endsWith(".Cfg"))
+        feature.declarationName.toString() shouldEndWith ".Cfg"
         assertEquals(NES("CfgFactory.kt"), feature.location.fileName)
     }
 
@@ -296,8 +293,8 @@ class CompanionFactoryRelocationTest {
         assertEquals(1, applies.size)
         assertEquals(NES("kettle/sample/AKt"), applies.single().jvmOwnerInternalName)
 
-        assertTrue(result.units.none { it.unit.rootName == NES($$"A$package") })
-        assertTrue(result.units.none { it.unit.rootName == NES($$"B$package") })
+        result.units.filter { it.unit.rootName == NES($$"A$package") }.shouldBeEmpty()
+        result.units.filter { it.unit.rootName == NES($$"B$package") }.shouldBeEmpty()
 
         assertEquals(1, result.unsupported.size)
         assertEquals(UnsupportedConstruct.MEMBER_NAME_COLLISION, result.unsupported.single().construct)
@@ -334,7 +331,7 @@ class CompanionFactoryRelocationTest {
         assertEquals(1, collidingApplies.size)
         assertNull(collidingApplies.single().jvmMethodName)
 
-        assertTrue(result.units.none { it.unit.rootName == NES($$"PointFactory$package") })
+        result.units.filter { it.unit.rootName == NES($$"PointFactory$package") }.shouldBeEmpty()
         assertEquals(1, result.unsupported.size)
         assertEquals(UnsupportedConstruct.MEMBER_NAME_COLLISION, result.unsupported.single().construct)
     }
@@ -351,19 +348,17 @@ class CompanionFactoryRelocationTest {
         )
 
         val result = KModule([cfgFile, otherFile]).mapped()
-        assertTrue(result.unsupported.isEmpty(), "unexpected diagnostics: ${result.unsupported}")
+        result.unsupported.shouldBeEmpty()
 
         val cfgObjectDef = result.units
             .single { it.unit.fullName == NES("$PKG.Cfg") }
             .unit.objectDef!!
-        assertFalse(cfgObjectDef.methods.any { it.name == NES("apply") })
+        cfgObjectDef.methods.filter { it.name == NES("apply") }.shouldBeEmpty()
 
         val facadeUnit = result.units.single { it.unit.rootName == NES($$"OtherCfg$package") }
-        assertTrue(
-            facadeUnit.unit.objectDef!!
-                .methods
-                .any { it.name == NES("Cfg") },
-        )
+        facadeUnit.unit.objectDef!!
+            .methods
+            .shouldExist { it.name == NES("Cfg") }
     }
 
     @Test

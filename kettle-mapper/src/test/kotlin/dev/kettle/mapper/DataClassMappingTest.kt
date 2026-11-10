@@ -14,11 +14,16 @@ import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -42,7 +47,7 @@ class DataClassMappingTest {
     fun `data class maps to a Scala3ClassDef with isCase and Product Serializable traitParents`() {
         val unit = mapOne(PKG, pointDecl())
         val classDef = unit.classDef!!
-        assertTrue(classDef.isCase)
+        classDef.isCase.shouldBeTrue()
         assertEquals(
             listOf(
                 Scala3Param(NES("x"), Scala3TypeRef.INT),
@@ -106,7 +111,7 @@ class DataClassMappingTest {
         )
         val byName = methods.associateBy { it.name }
         assertEquals(Scala3TypeRef.INT, byName.getValue(NES("_1")).returnType)
-        assertFalse(byName.getValue(NES("_1")).hasParamClause)
+        byName.getValue(NES("_1")).hasParamClause.shouldBeFalse()
         assertEquals(Scala3TypeRef.ANY, byName.getValue(NES("productElement")).returnType)
         assertEquals(
             Scala3TypeRef.ANY,
@@ -155,8 +160,8 @@ class DataClassMappingTest {
         val objectDef = unit.objectDef
         assertNotNull(objectDef)
         val names = objectDef!!.methods.map { it.name }
-        assertTrue(NES("apply") in names)
-        assertTrue(NES("unapply") in names)
+        names shouldContain NES("apply")
+        names shouldContain NES("unapply")
         val unapply = objectDef.methods.single { it.name == NES("unapply") }
         assertEquals(1, unapply.params.size)
         assertEquals(Scala3TypeRef(PKG, NES("Point")), unapply.params.single().type)
@@ -169,8 +174,8 @@ class DataClassMappingTest {
         val unit = mapOne(PKG, pointDecl(superClass = superRef))
         val classDef = unit.classDef!!
         assertEquals(Scala3TypeRef(PKG, NES("Base")), classDef.classParent)
-        assertTrue(Scala3TypeRef.PRODUCT in classDef.traitParents)
-        assertTrue(Scala3TypeRef.SERIALIZABLE in classDef.traitParents)
+        classDef.traitParents shouldContain Scala3TypeRef.PRODUCT
+        classDef.traitParents shouldContain Scala3TypeRef.SERIALIZABLE
     }
 
     @Test
@@ -186,10 +191,10 @@ class DataClassMappingTest {
             primaryConstructorParams = [KValueParam(NES("things"), nestedType)],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(result.units.isEmpty())
+        result.units.shouldBeEmpty()
         assertEquals(1, result.diagnostics.size)
-        assertTrue("nested-class reference" in result.diagnostics.single())
-        assertTrue("kettle.sample.Bad" in result.diagnostics.single())
+        result.diagnostics.single() shouldContain "nested-class reference"
+        result.diagnostics.single() shouldContain "kettle.sample.Bad"
     }
 
     @Test
@@ -204,9 +209,9 @@ class DataClassMappingTest {
         val decl = pointDecl().copy(nested = [companion])
         val unit = mapOne(PKG, decl)
         val names = unit.objectDef!!.methods.map { it.name }
-        assertTrue(NES("create") in names)
-        assertTrue(NES("apply") in names)
-        assertTrue(NES("unapply") in names)
+        names shouldContain NES("create")
+        names shouldContain NES("apply")
+        names shouldContain NES("unapply")
     }
 
     @Test
@@ -222,10 +227,7 @@ class DataClassMappingTest {
         val result = fileWith(PKG, decl).mapped()
         val unit = result.units.single().unit
         assertEquals(1, unit.objectDef!!.methods.count { it.name == NES("apply") })
-        assertTrue(
-            result.diagnostics.any { "apply" in it },
-            "diagnostics: ${result.diagnostics}",
-        )
+        result.diagnostics.shouldExist { "apply" in it }
     }
 
     @Test
@@ -257,9 +259,9 @@ class DataClassMappingTest {
         )
         val unit = mapOne(PKG, decl)
         val classDef = unit.classDef!!
-        assertFalse(classDef.isCase)
-        assertTrue(classDef.caseAccessors.isEmpty())
-        assertTrue(classDef.methods.isEmpty())
+        classDef.isCase.shouldBeFalse()
+        classDef.caseAccessors.shouldBeEmpty()
+        classDef.methods.shouldBeEmpty()
         assertNull(unit.objectDef)
     }
 
@@ -267,7 +269,7 @@ class DataClassMappingTest {
     fun `data class companion carries the Mirror Product trait parent`() {
         val unit = mapOne(PKG, pointDecl())
         val objectDef = unit.objectDef!!
-        assertTrue(Scala3TypeRef.MIRROR_PRODUCT in objectDef.traitParents)
+        objectDef.traitParents shouldContain Scala3TypeRef.MIRROR_PRODUCT
     }
 
     @Test
@@ -275,7 +277,7 @@ class DataClassMappingTest {
         val unit = mapOne(PKG, pointDecl())
         val objectDef = unit.objectDef!!
         val pointRef = Scala3TypeRef(PKG, NES("Point"))
-        assertTrue(Scala3TypeAlias(NES("MirroredMonoType"), pointRef) in objectDef.typeAliases)
+        objectDef.typeAliases shouldContain Scala3TypeAlias(NES("MirroredMonoType"), pointRef)
     }
 
     @Test
@@ -299,15 +301,13 @@ class DataClassMappingTest {
         )
         val unit = mapOne(PKG, pointDecl().copy(nested = [companion]))
         val objectDef = unit.objectDef!!
-        assertTrue(Scala3TypeRef.MIRROR_PRODUCT in objectDef.traitParents)
-        assertTrue(
-            Scala3TypeAlias(NES("MirroredMonoType"), Scala3TypeRef(PKG, NES("Point"))) in objectDef.typeAliases,
-        )
+        objectDef.traitParents shouldContain Scala3TypeRef.MIRROR_PRODUCT
+        objectDef.typeAliases shouldContain Scala3TypeAlias(NES("MirroredMonoType"), Scala3TypeRef(PKG, NES("Point")))
         val names = objectDef.methods.map { it.name }
-        assertTrue(NES("create") in names)
-        assertTrue(NES("apply") in names)
-        assertTrue(NES("unapply") in names)
-        assertTrue(NES("fromProduct") in names)
+        names shouldContain NES("create")
+        names shouldContain NES("apply")
+        names shouldContain NES("unapply")
+        names shouldContain NES("fromProduct")
     }
 
     @Test
@@ -328,8 +328,8 @@ class DataClassMappingTest {
         )
         val unit = mapOne(PKG, decl)
         val objectDef = unit.objectDef!!
-        assertFalse(Scala3TypeRef.MIRROR_PRODUCT in objectDef.traitParents)
-        assertTrue(objectDef.typeAliases.none { it.name == NES("MirroredMonoType") })
-        assertTrue(objectDef.methods.none { it.name == NES("fromProduct") })
+        objectDef.traitParents shouldNotContain Scala3TypeRef.MIRROR_PRODUCT
+        objectDef.typeAliases.filter { it.name == NES("MirroredMonoType") }.shouldBeEmpty()
+        objectDef.methods.filter { it.name == NES("fromProduct") }.shouldBeEmpty()
     }
 }

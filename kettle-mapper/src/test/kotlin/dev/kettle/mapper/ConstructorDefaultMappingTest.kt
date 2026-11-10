@@ -13,8 +13,10 @@ import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -53,7 +55,7 @@ class ConstructorDefaultMappingTest {
             ],
         )
         val result = mapModule(decl)
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         assertEquals(
             ["w", "h"],
             result.classDef().ctorParams.map {
@@ -82,7 +84,7 @@ class ConstructorDefaultMappingTest {
             ],
         )
         val result = mapModule(decl)
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
         assertEquals(
             [["a", "b"], ["a"]],
@@ -105,7 +107,7 @@ class ConstructorDefaultMappingTest {
             ],
         )
         val result = mapModule(decl)
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
         assertEquals(1, overloads.size, "expected exactly one <init> overload, got: $overloads")
         assertEquals(["a", "c"], overloads.single().params.map { it.name.toString() })
@@ -129,7 +131,7 @@ class ConstructorDefaultMappingTest {
             ],
         )
         val result = mapModule(decl)
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
         assertEquals(
             [["a", "c", "d", "e"], ["a", "b", "c", "e"], ["a", "c", "e"]],
@@ -159,7 +161,7 @@ class ConstructorDefaultMappingTest {
             ],
         )
         val result = mapModule(decl)
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
         assertEquals(
             [["a", "b", "c"], ["a", "c", "d"], ["a", "c"]],
@@ -182,11 +184,10 @@ class ConstructorDefaultMappingTest {
             ],
         )
         val result = mapModule(decl)
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        assertTrue(
-            result.classDef().methods.none { it.name == NES("<init>") },
-            "no <init> overload may be synthesized",
-        )
+        result.diagnostics.shouldBeEmpty()
+        withClue("no <init> overload may be synthesized") {
+            result.classDef().methods.filter { it.name == NES("<init>") }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -212,8 +213,8 @@ class ConstructorDefaultMappingTest {
 
         val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         val rendered = refusal.render()
-        assertTrue("kettle.sample.Clash" in rendered, "render was: $rendered")
-        assertTrue("[default argument; tracked as FIDELITY-01]" in rendered, "render was: $rendered")
+        rendered shouldContain "kettle.sample.Clash"
+        rendered shouldContain "[default argument; tracked as FIDELITY-01]"
 
         val overloads = result.ctorOverloads()
         assertEquals(
@@ -248,12 +249,12 @@ class ConstructorDefaultMappingTest {
         val labeledResult = mapModule(withDefault)
         val refusal = labeledResult.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         val rendered = refusal.render()
-        assertTrue("kettle.sample.Labeled" in rendered, "render was: $rendered")
-        assertTrue("Labeled.kt:5" in rendered, "render was: $rendered")
-        assertTrue("[default argument; tracked as FIDELITY-01]" in rendered, "render was: $rendered")
+        rendered shouldContain "kettle.sample.Labeled"
+        rendered shouldContain "Labeled.kt:5"
+        rendered shouldContain "[default argument; tracked as FIDELITY-01]"
         // The refusal is scoped to the secondary constructor only -- the module still compiles, and the
         // primary constructor's own overload set is untouched (Labeled's primary has no default at all).
-        assertTrue(labeledResult.ctorOverloads().isEmpty())
+        labeledResult.ctorOverloads().shouldBeEmpty()
 
         val withoutDefault = KClassDecl(
             packageName = PKG,
@@ -271,11 +272,9 @@ class ConstructorDefaultMappingTest {
             ],
         )
         val plainResult = mapModule(withoutDefault)
-        assertTrue(
-            plainResult.unsupported.none { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT },
-            "a secondary constructor without a default must keep today's silent, unrepresented behaviour: " +
-                plainResult.diagnostics,
-        )
+        withClue("a secondary constructor without a default must keep today's silent, unrepresented behaviour") {
+            plainResult.unsupported.filter { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -291,12 +290,11 @@ class ConstructorDefaultMappingTest {
             ],
         )
         val result = mapModule(decl)
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
-        assertTrue(
-            overloads.none { it.params.map { p -> p.name.toString() } == ["init"] },
-            "no block-only init overload may be synthesized",
-        )
+        withClue("no block-only init overload may be synthesized") {
+            overloads.filter { it.params.map { p -> p.name.toString() } == ["init"] }.shouldBeEmpty()
+        }
         assertEquals(
             [["label"], []],
             overloads.map { it.params.map { p -> p.name.toString() } },

@@ -9,8 +9,9 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -54,7 +55,7 @@ class AppliedGenericMappingTest {
     fun `an applied builtin keeps its arguments`() {
         val listOfInt = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.INT])
         val result = listOfInt.toScala3()
-        assertTrue(result.isApplied)
+        result.isApplied.shouldBeTrue()
         assertEquals([Scala3TypeRef.INT], result.typeArguments)
     }
 
@@ -69,13 +70,13 @@ class AppliedGenericMappingTest {
         val module = KModule([KFileDecl(PKG, NES("Tops.kt"), topLevelFunctions = [fn])])
         val result = module.mapped()
 
-        assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
+        result.unsupported.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
             .single { it.name == NES("take") }
-        assertTrue(method.params[0].type.isApplied)
+        method.params[0].type.isApplied.shouldBeTrue()
         assertEquals([Scala3TypeRef.STRING], method.params[0].type.typeArguments)
     }
 
@@ -89,7 +90,7 @@ class AppliedGenericMappingTest {
         val module = KModule([KFileDecl(PKG, NES("Tops.kt"), topLevelFunctions = [fn])])
         val result = module.mapped()
 
-        assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
+        result.unsupported.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!

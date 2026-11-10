@@ -7,8 +7,12 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("dev.kettle.mapper.classfbound")
@@ -41,13 +45,14 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            classRefusals(result).isEmpty(),
-            "self-referencing single bound must not be refused: ${result.unsupported}",
-        )
+        withClue("self-referencing single bound must not be refused") {
+            classRefusals(result).shouldBeEmpty()
+        }
         val classDef = result.units.single().unit.classDef!!
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
-        assertTrue(typeParam.upperBound.isApplied, "Sorter's own upper bound must stay applied")
+        withClue("Sorter's own upper bound must stay applied") {
+            typeParam.upperBound.isApplied.shouldBeTrue()
+        }
     }
 
     @Test
@@ -63,13 +68,14 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            classRefusals(result).isEmpty(),
-            "CRTP self-referencing bound must not be refused: ${result.unsupported}",
-        )
+        withClue("CRTP self-referencing bound must not be refused") {
+            classRefusals(result).shouldBeEmpty()
+        }
         val classDef = result.units.single().unit.classDef!!
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
-        assertTrue(typeParam.upperBound.isApplied, "Builder's own upper bound must stay applied")
+        withClue("Builder's own upper bound must stay applied") {
+            typeParam.upperBound.isApplied.shouldBeTrue()
+        }
     }
 
     @Test
@@ -89,13 +95,14 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            classRefusals(result).isEmpty(),
-            "self-referencing Enum bound must not be refused: ${result.unsupported}",
-        )
+        withClue("self-referencing Enum bound must not be refused") {
+            classRefusals(result).shouldBeEmpty()
+        }
         val classDef = result.units.single().unit.classDef!!
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
-        assertTrue(typeParam.upperBound.isApplied, "EnumBox's own upper bound must stay applied")
+        withClue("EnumBox's own upper bound must stay applied") {
+            typeParam.upperBound.isApplied.shouldBeTrue()
+        }
     }
 
     @Test
@@ -116,13 +123,14 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            classRefusals(result).isEmpty(),
-            "a bound with no type-parameter reference must not be refused: ${result.unsupported}",
-        )
+        withClue("a bound with no type-parameter reference must not be refused") {
+            classRefusals(result).shouldBeEmpty()
+        }
         val classDef = result.units.single().unit.classDef!!
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
-        assertTrue(typeParam.upperBound.isApplied, "Labeled's own upper bound must stay applied")
+        withClue("Labeled's own upper bound must stay applied") {
+            typeParam.upperBound.isApplied.shouldBeTrue()
+        }
     }
 
     @Test
@@ -138,13 +146,14 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            classRefusals(result).isEmpty(),
-            "a plain non-applied bound must not be refused: ${result.unsupported}",
-        )
+        withClue("a plain non-applied bound must not be refused") {
+            classRefusals(result).shouldBeEmpty()
+        }
         val classDef = result.units.single().unit.classDef!!
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
-        assertTrue(!typeParam.upperBound.isApplied, "Named's own upper bound must stay non-applied")
+        withClue("Named's own upper bound must stay non-applied") {
+            typeParam.upperBound.isApplied.shouldBeFalse()
+        }
     }
 
     @Test
@@ -168,7 +177,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val refusals = classRefusals(result)
         assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
-        assertTrue(refusals.single().declarationName.endsWith(".T"),)
+        refusals.single().declarationName shouldEndWith ".T"
     }
 
     @Test
@@ -194,7 +203,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val refusals = classRefusals(result)
         assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
-        assertTrue(refusals.single().declarationName.endsWith(".B"))
+        refusals.single().declarationName shouldEndWith ".B"
     }
 
     @Test
@@ -223,6 +232,6 @@ class ClassLevelFBoundNarrowingTest {
 
         val refusals = classRefusals(result)
         assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
-        assertTrue(refusals.single().declarationName.endsWith(".Self"))
+        refusals.single().declarationName shouldEndWith ".Self"
     }
 }

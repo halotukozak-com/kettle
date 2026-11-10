@@ -10,8 +10,13 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -36,7 +41,7 @@ class ContextParameterMappingTest {
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
@@ -44,7 +49,7 @@ class ContextParameterMappingTest {
             .single()
         assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
         assertEquals(Scala3TypeRef(PKG, NES("Logger")), method.contextParams.single().type)
-        assertTrue(method.params.isEmpty())
+        method.params.shouldBeEmpty()
     }
 
     @Test
@@ -63,7 +68,7 @@ class ContextParameterMappingTest {
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
@@ -88,7 +93,7 @@ class ContextParameterMappingTest {
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, unsupported.construct)
-        assertTrue("greet" in unsupported.render())
+        unsupported.render() shouldContain "greet"
         val methods = result.units
             .single()
             .unit.objectDef!!
@@ -134,7 +139,7 @@ class ContextParameterMappingTest {
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
@@ -143,7 +148,7 @@ class ContextParameterMappingTest {
         assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
         assertEquals("self", method.receiverParam?.name?.toString())
         assertEquals(Scala3TypeRef(PKG, NES("Box")), method.receiverParam?.type)
-        assertTrue(method.isExtension)
+        method.isExtension.shouldBeTrue()
     }
 
     @Test
@@ -152,13 +157,13 @@ class ContextParameterMappingTest {
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
             .single()
-        assertTrue(method.contextParams.isEmpty())
+        method.contextParams.shouldBeEmpty()
     }
 
     /**
@@ -183,7 +188,7 @@ class ContextParameterMappingTest {
         val file = KFileDecl(PKG, NES("Ctx.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.classDef!!
@@ -205,7 +210,7 @@ class ContextParameterMappingTest {
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
             .unit.objectDef!!
@@ -226,7 +231,7 @@ class ContextParameterMappingTest {
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val names = result.units
             .single()
             .unit.objectDef!!
@@ -234,11 +239,10 @@ class ContextParameterMappingTest {
             .map { it.name.toString() }
         // Proves the previous test's negative assertion is not vacuous: the SAME shape, minus the
         // context parameter, really does produce all three suppressed members.
-        assertTrue("+" in names, "expected an operator alias in $names")
-        assertTrue("add" in names, "expected a JvmName alias in $names")
-        assertTrue(
-            names.count { it == "plus" } >= 2,
-            "expected plus to occur at least twice (primary + a default overload): $names",
-        )
+        names shouldContain "+"
+        names shouldContain "add"
+        withClue("expected plus to occur at least twice (primary + a default overload)") {
+            names.count { it == "plus" } shouldBeGreaterThanOrEqualTo 2
+        }
     }
 }
