@@ -977,13 +977,13 @@ parallel, to avoid two batches colliding on the same source files mid-migration
 Corrected 2026-11-07 by Phase 137 (137-TRIAGE.md): the allowed exception list for the final re-grep is Cluster 3 + every b-verdict file named in 137-TRIAGE.md (35 files / 117 sites, listed there) + Cluster 5 + Cluster 6, not only C3/C5/C6. Cluster 2 files with an a-verdict whose target is a new mode (for example derived-jar-mode) use FIXTURE-02a's new family, not an existing folder family.
 Split corrected 2026-11-10 by Phase 139 planning (139-RESEARCH.md, re-measured at HEAD 46b65c25: 123 files / 266 sites; 84 a-verdict files / 141 sites remain, ~360-420 fixtures): Phase 139 = one runner-capabilities plan (compile-success, kotlincArgs/jvmTarget, classpath tokens, emitted-file and bounded-warning checks) + six migration plans over 45 test classes (~214 fixtures) + the phase gate; it does not close FIXTURE-02b. The remaining ~39 classes (extensions, properties/value classes, Arrow/interop/derived-jar, suspend, C4) belong to Phase 140.
 **Plans**: 8 plans
-- [ ] 139-01-PLAN.md -- runner capabilities (R1-R6) with runner tests and the BEFORE baseline (wave 1)
-- [ ] 139-02-PLAN.md -- defaults / named args / applied-parent migration (wave 2)
-- [ ] 139-03-PLAN.md -- copy / companion / kmp / callable-ref / abstract-member defaults migration (wave 2)
-- [ ] 139-04-PLAN.md -- data class / enum migration (wave 2)
-- [ ] 139-05-PLAN.md -- sealed hierarchy migration (wave 3)
-- [ ] 139-06-PLAN.md -- generics migration (wave 3)
-- [ ] 139-07-PLAN.md -- functions / types migration (wave 3)
+- [x] 139-01-PLAN.md -- runner capabilities (R1-R6) with runner tests and the BEFORE baseline (wave 1)
+- [x] 139-02-PLAN.md -- defaults / named args / applied-parent migration (wave 2)
+- [x] 139-03-PLAN.md -- copy / companion / kmp / callable-ref / abstract-member defaults migration (wave 2)
+- [x] 139-04-PLAN.md -- data class / enum migration (wave 2)
+- [x] 139-05-PLAN.md -- sealed hierarchy migration (wave 3)
+- [x] 139-06-PLAN.md -- generics migration (wave 3)
+- [x] 139-07-PLAN.md -- functions / types migration (wave 3)
 - [ ] 139-08-PLAN.md -- phase gate: full-suite case parity, re-grep reconciliation, Phase 140 hand-off (wave 4)
 
 ### Phase 140: FIXTURE-02b Closing & Final Re-grep
