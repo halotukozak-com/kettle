@@ -13,7 +13,7 @@ import java.io.File
 import java.nio.file.Path
 
 /** Result of compiling Kotlin sources with the Kettle plugin attached. */
-data class KettleCompilationResult(val result: JvmCompilationResult, val extractedModules: List<KModule>) {
+class KettleCompilationResult(val result: JvmCompilationResult, val extractedModules: List<KModule>) {
     val success: Boolean get() = result.exitCode == KotlinCompilation.ExitCode.OK
     val messages: String get() = result.messages
     val outputDirectory: File get() = result.outputDirectory

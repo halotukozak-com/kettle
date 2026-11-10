@@ -7,7 +7,7 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /** One external build-tool invocation: exit code + COMBINED stdout/stderr + whether it hit the timeout. */
-data class LaunchResult(
+class LaunchResult(
     val command: List<String>,
     val exitCode: Int,
     val output: String,

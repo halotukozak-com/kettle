@@ -244,7 +244,7 @@ private fun recordArrowSiblingOutcomes(cp: List<String>): Map<String, String> {
 }
 
 /** Per-scope findings from [assertArrowClasspath], carried into the committed evidence file. */
-private data class ArrowScopeFindings(
+private class ArrowScopeFindings(
     val derivedEntryPath: String,
     val derivedEntrySha256: String,
     val tastyCarrying: Boolean,

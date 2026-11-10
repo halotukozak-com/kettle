@@ -335,7 +335,7 @@ internal fun Scala3ClassDef.nestedCaseCompanion(pkg: NonEmptyString?): Scala3Obj
     )
 }
 
-private data class CaseClassCompanionSurface(
+private class CaseClassCompanionSurface(
     val synthesized: List<Scala3DefDef>,
     val mirrorTraitParents: List<Scala3TypeRef>,
     val mirrorTypeAliases: List<Scala3TypeAlias>,

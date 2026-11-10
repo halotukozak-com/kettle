@@ -35,7 +35,7 @@ import java.nio.file.Paths
  * of every pair lives in the `suspendoverload-*` plugin-derive fixture folders.
  */
 /** One class's shape, as ASM measured it, without visiting any method bodies. */
-data class SuspendOverloadClassShape(
+class SuspendOverloadClassShape(
     val superName: String?,
     val interfaces: List<String>,
     val methods: Map<String, Int>,

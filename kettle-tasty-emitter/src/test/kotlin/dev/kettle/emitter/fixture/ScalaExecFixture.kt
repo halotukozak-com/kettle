@@ -19,7 +19,7 @@ import kotlin.io.path.readText
  * native Scala construct" sanity check, e.g. confirming the compiler itself handles an f-bounded generic or
  * an opaque type the way a ground-truth measurement elsewhere in this module assumes.
  */
-data class ScalaExecFixtureSpec(
+class ScalaExecFixtureSpec(
     val entryPointFqn: String,
     val entryPointMethod: String,
     val scalaOptions: List<String>,
@@ -54,7 +54,7 @@ data class ScalaExecFixtureSpec(
     }
 }
 
-data class ScalaExecFixtureResult(
+class ScalaExecFixtureResult(
     val passed: Boolean,
     val failureMessage: String,
     val diagnostics: String,

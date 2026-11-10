@@ -24,7 +24,7 @@ import java.nio.file.Paths
  * checks every one resolves on kotlinc's real class hierarchy.
  */
 /** One class's shape, as ASM measured it, without visiting any method bodies. */
-data class SuspendClassMemberClassShape(
+class SuspendClassMemberClassShape(
     val superName: String?,
     val interfaces: List<String>,
     val methods: Map<String, Int>,

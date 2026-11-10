@@ -151,7 +151,7 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
  * One declaration Kettle refused to represent, and why. The whole point is that the gap is DIAGNOSABLE:
  * category + declaration + location + reason, never a bare string.
  */
-data class UnsupportedFeature(
+class UnsupportedFeature(
     val construct: UnsupportedConstruct,
     val declarationKind: NonEmptyString,
     val declarationName: NonEmptyString,

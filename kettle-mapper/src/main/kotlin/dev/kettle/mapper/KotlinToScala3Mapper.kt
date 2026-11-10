@@ -31,7 +31,7 @@ data class MappedUnit(val unit: Scala3SourceUnit, val kettleMustCreateRootClassF
  * rendered line as a warning. Non-public declarations are omitted without a diagnostic: they are
  * intentionally not part of the exported API surface.
  */
-data class MappedModule(val units: List<MappedUnit>, val unsupported: List<UnsupportedFeature>) {
+class MappedModule(val units: List<MappedUnit>, val unsupported: List<UnsupportedFeature>) {
     /** Backward-compatible rendered diagnostics; existing callers read this and are unaffected. */
     val diagnostics: List<String> get() = unsupported.map { it.render() }
 }

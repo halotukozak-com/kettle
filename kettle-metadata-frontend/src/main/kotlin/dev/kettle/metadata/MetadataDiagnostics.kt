@@ -3,7 +3,7 @@ package dev.kettle.metadata
 import dev.kettle.model.intermediate.KSourceLocation
 
 /** One thing this front-end refused to read, and why — never a bare string (mirrors `UnsupportedFeature`). */
-data class MetadataDiagnostic(
+class MetadataDiagnostic(
     val subject: String,
     val reason: String,
     val location: KSourceLocation,

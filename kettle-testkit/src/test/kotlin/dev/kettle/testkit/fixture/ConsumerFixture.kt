@@ -41,7 +41,7 @@ enum class Expect {
     RUNTIME_ERROR,
 }
 
-data class ConsumerFixtureSpec(
+class ConsumerFixtureSpec(
     val library: String,
     /** Required only when [library] resolves to a `kettle.<library>.files` list rather than a single
      *  `kettle.<library>.jar` property -- picks which resolved file is the main jar to derive. */
@@ -128,7 +128,7 @@ data class ConsumerFixtureSpec(
     }
 }
 
-data class ConsumerFixtureResult(
+class ConsumerFixtureResult(
     val passed: Boolean,
     /** Human-readable failure explanation, empty when [passed]. */
     val failureMessage: String,
@@ -206,7 +206,7 @@ object ConsumerFixtureRunner {
         // derived jar plus its own siblings becoming extra classpath for the next (always a singular-jar
         // synthetic glue fixture). The last stage's derived jar becomes the actual compile/run target;
         // every earlier stage's derived jar plus its siblings become extra runtime classpath.
-        data class Stage(
+        class Stage(
             val jar: Path,
             val skipped: List<String>,
             val siblings: List<Path>,

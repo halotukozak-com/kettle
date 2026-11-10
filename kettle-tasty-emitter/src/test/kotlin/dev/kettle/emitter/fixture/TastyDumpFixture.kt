@@ -35,7 +35,7 @@ enum class SourceKind {
     KOTLIN_DERIVED,
 }
 
-data class TastyDumpFixtureSpec(
+class TastyDumpFixtureSpec(
     val sourceKind: SourceKind,
     /** For [SourceKind.SCALA]: the compiled `.tasty`'s path relative to its producing stage's compile
      *  output dir (e.g. `kettle/ref/Box.tasty`). For [SourceKind.KOTLIN_DERIVED]: the derived jar's zip
@@ -97,7 +97,7 @@ data class TastyDumpFixtureSpec(
     }
 }
 
-data class TastyDumpFixtureResult(
+class TastyDumpFixtureResult(
     val passed: Boolean,
     val failureMessage: String,
     val diagnostics: String,

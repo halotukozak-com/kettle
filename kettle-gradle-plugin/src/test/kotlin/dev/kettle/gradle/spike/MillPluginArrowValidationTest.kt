@@ -232,7 +232,7 @@ private fun recordMillArrowSiblingOutcomes(cp: List<String>): Map<String, String
 }
 
 /** Per-target findings from [assertMillArrowClasspath], carried into the committed evidence file. */
-private data class MillArrowScopeFindings(
+private class MillArrowScopeFindings(
     val derivedEntryPath: String,
     val derivedEntrySha256: String,
     val tastyCarrying: Boolean,

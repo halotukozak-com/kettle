@@ -12,7 +12,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** Outcome of one in-process Scala 3 compilation. */
-data class ScalaCompileResult(
+class ScalaCompileResult(
     val success: Boolean,
     val errorCount: Int,
     val output: String,

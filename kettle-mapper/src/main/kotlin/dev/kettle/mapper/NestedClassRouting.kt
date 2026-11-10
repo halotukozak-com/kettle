@@ -240,7 +240,7 @@ private fun KClassDecl.sealedChildObjects(emittableNested: List<KClassDecl>): Li
     return nestedSealedChildObjects
 }
 
-private data class ClassWithCompanion(val classDef: Scala3ClassDef, val objectDef: Scala3ObjectDef?)
+private class ClassWithCompanion(val classDef: Scala3ClassDef, val objectDef: Scala3ObjectDef?)
 
 /**
  * Maps the class with its nested declarations hosted in its companion; nested children map first so the

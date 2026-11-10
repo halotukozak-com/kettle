@@ -309,7 +309,7 @@ sealed interface Scala3DefDefSynthesis
  * (`owningDefDef.params + droppedParams`, in order) so it can compute both the real `<name>$default`
  * descriptor and [mask].
  */
-data class Scala3DefaultForward(
+class Scala3DefaultForward(
     val droppedParams: NonEmptyList<Scala3Param>,
     /**
      * Bitmask over ALL of the original function's value parameters (0-indexed, receiver/context NOT
@@ -326,7 +326,7 @@ data class Scala3DefaultForward(
  * `kettle-tasty-emitter`'s runtime backing needs no dummy values or mask (unlike [Scala3DefaultForward]) —
  * just a pure pass-through call to the real method under this different name.
  */
-data class Scala3OperatorAlias(val realMethodName: NonEmptyString) : Scala3DefDefSynthesis
+class Scala3OperatorAlias(val realMethodName: NonEmptyString) : Scala3DefDefSynthesis
 
 /**
  * Marks a [Scala3DefDef] as a SYNTHESIZED value-class companion `apply(underlying: U): V` -- the sole
@@ -375,7 +375,7 @@ val NonEmptyString.isConstructor: Boolean get() = this == CONSTRUCTOR_NAME
  * pre-existing generic `Scala3TreePickler.defDef()` writer, and the pickler never reads this field. It
  * exists purely as the signal `kettle-tasty-emitter`'s runtime backing needs.
  */
-data class Scala3CopyOverload(val suppliedIndices: List<Int>) : Scala3DefDefSynthesis {
+class Scala3CopyOverload(val suppliedIndices: List<Int>) : Scala3DefDefSynthesis {
     init {
         require(suppliedIndices == suppliedIndices.sorted()) {
             "copyOverload.suppliedIndices must be in ascending constructor-parameter order, got $suppliedIndices"
@@ -391,7 +391,7 @@ data class Scala3CopyOverload(val suppliedIndices: List<Int>) : Scala3DefDefSynt
  * `Continuation`). [Scala3DefDef.suspendClause] being non-null IS the suspend signal — there is no
  * separate boolean to keep paired with it.
  */
-data class SuspendClause(val param: Scala3Param)
+class SuspendClause(val param: Scala3Param)
 
 /** A Scala 3 member whose runtime backing forwards to a member of a real Kotlin JVM class. */
 sealed interface Scala3JvmBackedMember {
@@ -661,7 +661,7 @@ object Scala3PlainClass : Scala3ClassKind
  * [Scala3ClassDef]'s own init still checks that match, since [Scala3ClassDef.ctorParams] lives outside
  * this variant.
  */
-data class Scala3CaseClass(val caseAccessors: List<Scala3ValDef>) : Scala3ClassKind
+class Scala3CaseClass(val caseAccessors: List<Scala3ValDef>) : Scala3ClassKind
 
 /** An enum root. */
 object Scala3EnumRoot : Scala3ClassKind

@@ -262,7 +262,7 @@ private fun writeControlConsumer(
 }
 
 /** One `.tasty`/`.class` mtime pair per consumer source, nanosecond precision. */
-private data class ZincFileSnapshot(
+private class ZincFileSnapshot(
     val name: String,
     val tastyNanos: Long,
     val classNanos: Long,
@@ -304,7 +304,7 @@ private fun extractZincLog(output: String): List<String> {
     return output.lines().filter { line -> markers.any { it in line } }
 }
 
-private data class ZincLegResult(
+private class ZincLegResult(
     val legName: String,
     val buildSbtV1: String,
     val buildSbtV2: String,

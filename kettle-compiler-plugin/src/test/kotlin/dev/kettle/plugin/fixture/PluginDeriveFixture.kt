@@ -51,7 +51,7 @@ enum class PluginDeriveExpect {
     COMPILE_SUCCESS,
 }
 
-data class PluginDeriveFixtureSpec(
+class PluginDeriveFixtureSpec(
     val mode: PluginDeriveMode,
     val entryPointFqn: String?,
     val entryPointMethod: String?,
@@ -194,7 +194,7 @@ data class PluginDeriveFixtureSpec(
 
 /** What a derivation produced, as far as emit-time checks can observe it; a `null` channel is not observable
  *  in that mode and any check that needs it fails loudly instead of passing vacuously. */
-data class EmitObservation(
+class EmitObservation(
     /** Kettle's own diagnostics (compiler messages containing `Kettle:`). */
     val kettleWarnings: List<String>?,
     /** Runtime-backing skip entries from the attribution pass. */
@@ -206,7 +206,7 @@ data class EmitObservation(
 )
 
 /** One `expectWarningCount` entry: the number of Kettle warnings containing [text] must lie in [min]..[max]. */
-data class WarningCount(val min: Int?, val max: Int?, val text: String) {
+class WarningCount(val min: Int?, val max: Int?, val text: String) {
     fun violation(warnings: List<String>): String? {
         val count = warnings.count { text in it }
         val low = min != null && count < min
@@ -239,7 +239,7 @@ data class WarningCount(val min: Int?, val max: Int?, val text: String) {
  * `expected.warnings` sibling file), restoring the assertions on the derivation step itself that a
  * hand-written acceptance test made right after emitting and before compiling any consumer.
  */
-data class EmitChecks(
+class EmitChecks(
     val noKettleWarnings: Boolean,
     val noRuntimeBackingSkips: Boolean,
     /** When set, [noRuntimeBackingSkips] only considers skip entries containing this text. */
@@ -378,7 +378,7 @@ data class EmitChecks(
     }
 }
 
-data class PluginDeriveFixtureResult(
+class PluginDeriveFixtureResult(
     val passed: Boolean,
     /** Human-readable failure explanation, empty when [passed]. */
     val failureMessage: String,
@@ -393,7 +393,7 @@ object PluginDeriveFixtureRunner {
      * `classesDir` for [PluginDeriveMode.IR_PLUGIN]/[arrowCore], a jar for [PluginDeriveMode.DERIVED_JAR]) a
      * real `scalac` can consume.
      */
-    private data class Derivation(val classpathEntry: Path, val observation: EmitObservation)
+    private class Derivation(val classpathEntry: Path, val observation: EmitObservation)
 
     private fun KettleEmittedOutput.observe() = EmitObservation(kettleWarnings, attribution.runtimeBacking.skipped, files)
 

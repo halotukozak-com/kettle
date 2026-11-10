@@ -12,7 +12,7 @@ import java.nio.file.Path
 enum class RefKind { METHOD, INTERFACE_METHOD, FIELD }
 
 /** One member a class file REFERENCES (constant-pool Methodref/InterfaceMethodref/Fieldref reached by code). */
-data class MemberRef(
+class MemberRef(
     val kind: RefKind,
     val ownerInternalName: String,
     val name: String,
@@ -20,7 +20,7 @@ data class MemberRef(
 )
 
 /** One member a class file DECLARES. [access] is the raw JVM access_flags value. */
-data class DeclaredMember(
+class DeclaredMember(
     val name: String,
     val descriptor: String,
     val access: Int,
