@@ -99,7 +99,7 @@ need only an import. `mapped()` (used by `mapOne`) must also be reachable: check
 |---|---|---|
 | `classNamed` (159ch) x2 | `T:metadata/DataEnumSealedExtractionTest.kt:29`, `PermittedSubclassesExtractionTest.kt:21` | CONSOLIDATE into existing `T:metadata/MetadataFixtures.kt` |
 | `metadataCarryingClassBytes` (199ch) x2 | `kettle-consumer-support/src/test/.../consumer/support/KettleDoctorReportTest.kt:197`, `KotlinJarClassifierTest.kt:187` | CONSOLIDATE into new `kettle-consumer-support/src/test/kotlin/dev/kettle/consumer/support/ClassFileFixtures.kt` (package `dev.kettle.consumer.support`; confirm the package of both tests) |
-| `classBytesFromJar` x4 incl. `MetadataFixtures.kt:74` | metadata-frontend vs testkit | metadata-frontend copy KEEP (no edge to testkit; R-EDGE); the 3 testkit copies are plan 06 |
+| `classBytesFromJar` x4 incl. `MetadataFixtures.kt:74` | metadata-frontend vs testkit | metadata-frontend copy moves to kettle-util testFixtures with the testkit ones (plan 12, section 4.11); the 3 testkit copies are plan 06 |
 
 ### 4.3 kettle-tasty-emitter production (plan 03) - CONSOLIDATE (behavior-preserving, `internal`)
 
@@ -225,7 +225,7 @@ Open decision (see section 7): testkit main gaining a second fixture helper file
 | Reason code | Meaning | Groups |
 |---|---|---|
 | R-FIXTURE | Kotlin source text of a fixture; must stay self-contained (folder fixture compiled in isolation, `examples/` standalone) | all 79 groups with an occurrence under `kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/**` or `examples/**` (`area`, `read`, `greet`, `sum3`, `resize`, `middleDefault`, `tag`, `Cfg`, `multi*`, `triple`, `fmt`, `total`, `bar`, `two`, `render`, `describe`, `label`, ...) and the `KettleKmpSampleProject.kt` embedded `greet`/`standard`/`format` |
-| R-EDGE | no legal shared home without a forbidden module edge or new production API | `sha256` x3 (`te/Scala3TypeRefPicklingPinTest.kt:31`, `kettle-consumer/.../DeterministicAssemblyTest.kt:28`, testkit `ExtensionOperatorAliasProofTest.kt:53`: would need `testFixtures(kettle-util)` added to two modules, and the WIP branch deletes the only testFixtures file); `writeJarDeterministically` x2 (`kettle-consumer/M:consumer/DerivedJarAssembler.kt:172` is private production, `kettle-testkit/T:testkit/consumer/DerivedJarAssembler.kt:79` is the throwaway test assembler; sharing = widening production API); `classBytesFromJar` metadata-frontend copy; `write` SIM in `MultiReleaseJarSupportTest.kt:49` |
+| R-EDGE | no legal shared home without a forbidden module edge or new production API | ONLY `writeJarDeterministically` x2 (see 4.11); the `write` SIM in kettle-consumer `MultiReleaseJarSupportTest.kt:49` is a different body, not an exact group |
 | R-DIVERGE | looks alike, closes over different types/state | `fail` x4 fixture runners; `Box.described`/`greetTwo`/`hi` LIT (fixture strings inside raw literals); `derive` SIM peers (21 variants, each wires a different library); `fixture` SIM x20 |
 | KEEP-OWNED (DEDUP-10, Phase 136) | | `classNodeOf` x6, `ClassNode.metadataAnnotation` x5, `ClassNode.reconstructMetadataAnnotation` x3 |
 | KEEP-OWNED-BY-140 | wrappers deleted by Phases 138-140 | `compileConsumer`, `consumerResult`, `consumerResultWithoutWerror`, `compile` x2 |
@@ -235,6 +235,11 @@ recorded, not forced. Only the 6 LIT groups (`fileWith`, `record`, `compileOnce`
 are pure literal variation; the three non-fixture ones (`fileWith`, `record`, `compileOnce`) are folded into 4.1/4.6/4.8, `readJarEntryBytes` into 4.8. SIM
 families with a clear parameterizable shape (`writeUnits`/`writeUnit` in te tests, `derive` in testkit) are listed in the closing KEEP table with reason
 R-DIVERGE unless the executor of plan 04/06 shows they differ only in literals.
+
+### 4.11 Decisions of 2026-11-10 (user) and the writeJarDeterministically investigation
+
+- **`sha256` x3 and `classBytesFromJar` (metadata-frontend + testkit): CONSOLIDATE (plan 12).** New `kettle-util/src/testFixtures/kotlin/dev/kettle/util/Digests.kt` (`sha256`) and `JarEntries.kt` (`classBytesFromJar`, built on `dev.kettle.util.ZipFile` from util main); `testImplementation(testFixtures(project(":kettle-util")))` added to `kettle-tasty-emitter`, `kettle-testkit`, `kettle-metadata-frontend` (kettle-consumer already has it). The two files keep testFixtures non-empty if the WIP deletion of `AssertThrows.kt` ever lands. testFixtures variants are skipped from publication in `kettle-util/build.gradle.kts`, so no published API grows.
+- **`writeJarDeterministically` x2: no clean legal merge; the single remaining KEEP-R-EDGE.** Facts: `kettle-consumer/M:consumer/DerivedJarAssembler.kt:172` is `private` inside a production `object`; the other is `private` inside the testkit throwaway `kettle-testkit/T:testkit/consumer/DerivedJarAssembler.kt:79`, whose KDoc says it only composes mapper + emitter + `TastyAttributionPass` over a hand-built `KModule`. Options checked: (1) make the production function `internal`: invisible across Gradle modules; (2) make it public in `kettle-consumer`: widens a published module's API for a test (forbidden by success criterion 2); (3) deterministic-zip writer in `kettle-util` main: `kettle-util` is a published dependency of the plugin artifacts, so new production API; (4) `kettle-util` testFixtures: unreachable from `kettle-consumer` main; (5) testkit assembler delegating to production: `assembleFromModule(KModule, ...)` is private and the public `assemble` extracts the model itself from a jar, so delegation needs a new cross-module seam; (6) JDK/stdlib: no deterministic zip writer. Conclusion: KEEP, reason R-EDGE, one row in `142-KEEP.tsv`; revisit only if production exposes an assembly seam for other reasons. (Note: the copies are also byte-identical in the `explode` step, 152-170 vs testkit step 2, but that is a loop inside larger functions, not a function group.)
 
 ## 5. Tooling for execution and the closing gate
 
@@ -257,6 +262,6 @@ R-DIVERGE unless the executor of plan 04/06 shows they differ only in literals.
 
 ## 7. Open questions
 
-1. Is a second testkit-main file (`FixtureDirectories.kt`) acceptable for plan 09, or should the loader/`discover` triplication stay (R-EDGE-like) to leave the testkit-main surface untouched? Default in plan 09: do it.
-2. `sha256` (3 copies) and `writeJarDeterministically` (2) are KEEP-R-EDGE. If the user accepts adding `testFixtures(kettle-util)` to `kettle-tasty-emitter` and `kettle-testkit` (and the WIP branch's AssertThrows deletion is dropped or `Digests.kt` replaces it), `sha256` becomes a 1-plan follow-up. Not planned here.
-3. Phase 140 and Phase 139 status at execution time decides which `kettle-compiler-plugin` files still exist; plans 04 (two files), 08, 09 re-diff first.
+1. RESOLVED (user 2026-11-10: yes): the second testkit-main file `FixtureDirectories.kt` is in plan 11.
+2. RESOLVED (user 2026-11-10): `sha256` and `classBytesFromJar` consolidate into kettle-util testFixtures (plan 12); `writeJarDeterministically` stays the single documented R-EDGE KEEP (4.11).
+3. Per user ordering decision (2026-11-10), plans 04, 09, 10, 11 (anything touching kettle-compiler-plugin or its overlapping files) carry `blocked_until: Phase 140 closed` and re-diff first; plans 01-03, 05-08, 12 may run earlier. Plan 13 (closing) needs all.
