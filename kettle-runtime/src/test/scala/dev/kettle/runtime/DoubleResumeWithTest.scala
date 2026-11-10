@@ -2,7 +2,7 @@ package dev.kettle.runtime
 
 import dev.kettle.runtime.fixture.SuspendFixtureKt
 import dev.kettle.runtime.support.WarningCapture
-import kotlin.Result
+import kotlin.`Result$Failure` as KResultFailure
 import kotlin.coroutines.Continuation
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -15,6 +15,8 @@ import scala.concurrent.Future
 import scala.concurrent.duration.DurationInt
 import scala.util.Using
 
+// resumeWith's real JVM param is raw Object (success = bare value, failure = Result$Failure); kotlin.Result.success
+// from Scala yields a boxed kotlin.Result, which is not that wire encoding.
 // SC4: the locked log-and-drop double-resumeWith policy, exercised deliberately.
 class DoubleResumeWithTest:
   private def await[T](future: scala.concurrent.Future[T]): T =
@@ -46,8 +48,8 @@ class DoubleResumeWithTest:
       val continuation: Continuation[Int] = futureContinuation
       val uncaught = new AtomicReference[Throwable]()
       val thread = new Thread(() => {
-        continuation.resumeWith(Result.success(1))
-        continuation.resumeWith(Result.failure(new RuntimeException("second")))
+        continuation.resumeWith(Integer.valueOf(1))
+        continuation.resumeWith(new KResultFailure(new RuntimeException("second")))
       })
       thread.setUncaughtExceptionHandler((_, e) => uncaught.set(e))
       thread.start()
@@ -63,8 +65,8 @@ class DoubleResumeWithTest:
     val continuation: Continuation[Int] = futureContinuation
     val uncaught = new AtomicReference[Throwable]()
     val thread = new Thread(() => {
-      continuation.resumeWith(Result.failure(new RuntimeException("first")))
-      continuation.resumeWith(Result.success(1))
+      continuation.resumeWith(new KResultFailure(new RuntimeException("first")))
+      continuation.resumeWith(Integer.valueOf(1))
     })
     thread.setUncaughtExceptionHandler((_, e) => uncaught.set(e))
     thread.start()
@@ -79,7 +81,7 @@ class DoubleResumeWithTest:
   def `resuming and also returning a value keeps the resumed value`(): Unit =
     Using.resource(new WarningCapture(loggerName)) { capture =>
       val future = Future.fromSuspend[Int] { c ?=>
-        c.resumeWith(Result.success(1))
+        c.resumeWith(Integer.valueOf(1))
         2
       }
       assertEquals(1, await(future))
@@ -90,7 +92,7 @@ class DoubleResumeWithTest:
   def `a single resume logs nothing`(): Unit = Using.resource(new WarningCapture(loggerName)) { capture =>
     val futureContinuation = new FutureContinuation[Int]()
     val continuation: Continuation[Int] = futureContinuation
-    continuation.resumeWith(Result.success(1))
+    continuation.resumeWith(Integer.valueOf(1))
     assertEquals(1, await(futureContinuation.future))
     assertEquals(0, capture.records.size)
   }
