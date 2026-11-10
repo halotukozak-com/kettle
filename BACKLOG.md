@@ -65,3 +65,4 @@ Wymagania otwarte w REQUIREMENTS.md: FIXTURE-02b, FIXTURE-03, DEDUP-09/10 (PARTI
 - IntelliJ brudzi ~70 plików (format-on-save) — wyłączyć w Settings → Actions on Save.
 - Procesy sbt-launch: zabite 2026-11-10 (4 osierocone).
 - `agy` (Antigravity CLI): quota wyczerpana do ok. 2026-11-15.
+- Zestashowane WIP (2026-11-10): lokalna gałąź `wip/main-tree-dirty-2026-11-10` (= `stash@{0}`, baza `2f662c87`, 19 commitów za masterem, 73 pliki). Mieszanka: formatowanie IDE + semantyka (`ScalaVersions`→`ScalaVersion`, usunięcie `AssertThrows`, `ClassFileFacts`, `RuntimeBackingSpecTest`). Nie aplikować przed zielonym CI; semantykę rozdzielić na Fazy 142/143, formatowanie odrzucić.
