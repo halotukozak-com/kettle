@@ -390,7 +390,7 @@ data class KEnumEntry(val name: NonEmptyString, val hasBodyOverride: Boolean = f
  * rather than emit a `@Child` pointing at a type that will never exist (which would give a Scala 3
  * consumer a false-safe exhaustive `match` and a real runtime `MatchError` risk).
  */
-class KSealedSubclass(
+data class KSealedSubclass(
     val type: KTypeRef,
     val isObject: Boolean = false,
     val isTopLevel: Boolean = true,
