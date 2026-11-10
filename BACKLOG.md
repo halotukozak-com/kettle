@@ -15,7 +15,7 @@ Stan na 2026-11-10. Lista zbiera to, do czego chcemy wrócić. Źródła w nawia
 | 145 (SCALA-NIGHTLY-01) | bez planów | ZMIENIONE 2026-11-10: bez macierzy LTS + nightly; jedna noga na najnowszym LTS (3.9.0 teraz, bump gdy wyjdzie 3.9.1); opcjonalnie jednorazowy diff 3.9.0..nightly pod kątem staticów; poprawić "3.3.8 LTS floor" w README/FEATURE_PARITY; w przyszłości ewentualnie LTS + Next |
 | 146 (TESTFMT-01: klamry w Scali w stringach) | bez planów, OSTATNIA | decyzja usera: na końcu |
 
-Wymagania otwarte w REQUIREMENTS.md: FIXTURE-02b, FIXTURE-03, DEDUP-09/10 (PARTIAL), DEDUP-11, TESTUTIL-02/03, SCALA-NIGHTLY-01, TESTFMT-01. Decyzja usera 2026-11-10: COMMUNITY2-05/07/08 (Okio, SQLDelight, arrow-fx) zostają NIEodznaczone (measured PARTIAL).
+Wymagania otwarte w REQUIREMENTS.md: FIXTURE-02b, FIXTURE-03, DEDUP-09/10 (PARTIAL), DEDUP-11, TESTUTIL-02/03, SCALA-NIGHTLY-01, TESTFMT-01, CI-PAR-01, LINT-01 (od 2026-11-10; COMMUNITY2-04 zatikowane po weryfikacji 132). Decyzja usera 2026-11-10: COMMUNITY2-05/07/08 (Okio, SQLDelight, arrow-fx) zostają NIEodznaczone (measured PARTIAL).
 
 ## B. Pominięte / niedomknięte elementy w już "zamkniętych" fazach
 
@@ -76,3 +76,12 @@ Wymagania otwarte w REQUIREMENTS.md: FIXTURE-02b, FIXTURE-03, DEDUP-09/10 (PARTI
 - Konwencja nazw (NES, ANY, NONE, EMPTY, JAVA_OBJECT) — świadome, do ewentualnego wyciszenia w profilu inspekcji.
 - Duplikaty fragmentów (IDE "Duplicated code fragment") — obsłużone w planach Fazy 142 (sekcja 4.12 research, plan 03 zadanie 3, plan 13 zadanie 4).
 - IDE zgłasza fałszywe ERROR w modułach zależnych od Scali (tasty/tastyquery/scala.jdk) — nie ufać błędom, tylko ostrzeżeniom.
+
+## H. Decyzje z 2026-11-10 (audyt)
+
+- Prawdziwy ktlint: decyzja usera "tak, dopisz" -> Faza 148 / LINT-01 (zadanie Gradle `ktlintCheck` na `.editorconfig`, job `lint` w CI, bez masowego przeformatowania: najpierw pomiar liczby naruszeń).
+- DEDUP-09/10: Faza 136 wznowiona (plany 136-04, 136-05); 142-13 zależy od nich.
+- COMMENT-02: Faza 141 wznowiona (plan 141-04), tik cofnięty do czasu wykonania.
+- 143-06..09 (mapper) nie czekają na 142.
+- Stare stashe `stash@{1}`..`{5}` (2026-09-15 .. 2026-10-27): żaden nie aplikuje się na obecny master (ani wprost, ani odwrotnie).
+  Propozycja: {4} (stray evidence regen) i {3} (WIP 75-03, "abandoned per architecture correction") skasować; {1} (refactor ModuleFacadeRuntimeBacking, przeterminowany przez v2.10/v2.11), {2} (reformat testów emittera + FEATURE_PARITY) i {5} (67 plików, wrzesień) zapisać do `git bundle` poza repo i skasować. Wymaga zgody usera przed `git stash drop`.
