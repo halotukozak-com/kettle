@@ -1,40 +1,26 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import dev.kettle.plugin.support.KettleEmittedOutput
-import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
-import java.lang.reflect.InvocationTargetException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 
 /**
- * Real JVM dispatch through intersection-bound type parameters. kotlinc erases an all-interface bound to the
+ * Emit-time shape of intersection-bound type parameters. kotlinc erases an all-interface bound to the
  * first-declared interface, while dotc's call site picks the lexicographically first. Where they coincide, or a
- * class bound is present, Scala calls work; where they differ, a Scala-side call or construction fails to link
- * (pinned below as a known limitation).
+ * class bound is present, Scala calls work; where they differ, a Scala-side call or construction fails to link.
+ * The Scala-consumer dispatch legs, including that known limitation, live in the `intersect-*` plugin-derive
+ * fixtures.
  */
 class IntersectionBoundDispatchAcceptanceTest {
     companion {
-        val kotlinStdlibJar: Path by lazy {
-            Paths.get(
-                Class
-                    .forName("kotlin.jvm.internal.Intrinsics")
-                    .protectionDomain.codeSource.location
-                    .toURI(),
-            )
-        }
-
         //language=kotlin
         const val FIXTURE_SOURCE = """
             package kettle.sample
@@ -64,33 +50,6 @@ class IntersectionBoundDispatchAcceptanceTest {
 
     private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "Bounds.kt" to FIXTURE_SOURCE.trimIndent())
 
-    /** Compiles one Scala object under `-Werror` against the emitted TASTY, then invokes its `run` method. */
-    private fun compileAndRun(
-        tmp: Path,
-        out: KettleEmittedOutput,
-        dirName: String,
-        fileName: String,
-        source: String,
-        fqn: String,
-    ): Any? {
-        val consumerOut = Files.createDirectories(tmp.resolve(dirName))
-        val compiled = ScalaOracle.compile(
-            mapOf(fileName to source),
-            consumerOut,
-            extraClasspath = [out.classesDir, kotlinStdlibJar],
-            options = ["-Werror"],
-        )
-        assertTrue(
-            compiled.success,
-            "expected $fqn to compile against the emitted intersection-bound TASTY:\n" + compiled.output,
-        )
-        return ScalaOracle.invokeObjectMethod(
-            [compiled.outDir, out.classesDir, kotlinStdlibJar],
-            fqn,
-            "run",
-        )
-    }
-
     private fun methodDescriptors(classBytes: ByteArray, name: String): List<String> = buildList {
         ClassReader(classBytes).accept(
             object : ClassVisitor(Opcodes.ASM9) {
@@ -107,72 +66,6 @@ class IntersectionBoundDispatchAcceptanceTest {
             },
             ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
-    }
-
-    @Test
-    fun `a Kotlin-built all-interface intersection-bound value dispatches through T from Scala`(
-        @TempDir tmp: Path,
-    ) {
-        val out = fixture(tmp)
-        val result = compileAndRun(
-            tmp,
-            out,
-            "safe-run",
-            "SafeRun.scala",
-            $$"""
-            package kettle.consumer
-            object SafeRun {
-              def run: String = {
-                val p = kettle.sample.PickFactory.make()
-                s"${p.total()},${p.label()}"
-              }
-            }
-            """.trimIndent(),
-            "kettle.consumer.SafeRun",
-        )
-        assertEquals("7,ann+bob", result)
-    }
-
-    @Test
-    fun `a Scala call into an all-interface method bound executes when declaration order matches dotc's choice`(
-        @TempDir tmp: Path,
-    ) {
-        val out = fixture(tmp)
-        val result = compileAndRun(
-            tmp,
-            out,
-            "aligned-run",
-            "AlignedRun.scala",
-            """
-            package kettle.consumer
-            object AlignedRun {
-              def run: String = kettle.sample.Describe.describe[kettle.sample.Person](new kettle.sample.Person("ann", 3))
-            }
-            """.trimIndent(),
-            "kettle.consumer.AlignedRun",
-        )
-        assertEquals("ann:3", result)
-    }
-
-    @Test
-    fun `a Scala call into a mixed class and interface method bound declared interface-first executes`(
-        @TempDir tmp: Path,
-    ) {
-        val out = fixture(tmp)
-        val result = compileAndRun(
-            tmp,
-            out,
-            "mixed-run",
-            "MixedRun.scala",
-            """
-            package kettle.consumer
-            object MixedRun {
-              def run: String = kettle.sample.MixedPick.pick[kettle.sample.Dog](new kettle.sample.Dog("rex", 5))
-            }
-            """.trimIndent(),
-            "kettle.consumer.MixedRun",
-        )
-        assertEquals("rex:5", result)
     }
 
     @Test
@@ -232,73 +125,5 @@ class IntersectionBoundDispatchAcceptanceTest {
                 StandardCopyOption.REPLACE_EXISTING,
             )
         }
-    }
-
-    /**
-     * dotc erases `Named & Aged` to `Aged` (lexicographic); kotlinc erases to the first-declared `Named`.
-     * Reordering the emitted intersection cannot change dotc's own caller-side choice — a real, structurally
-     * open divergence, measured and pinned here rather than hidden.
-     */
-    @Test
-    fun `known limitation - a Scala-side call or construction whose interface order differs from dotc's choice fails to link`(
-        @TempDir tmp: Path,
-    ) {
-        val out = fixture(tmp)
-        val consumerOut = Files.createDirectories(tmp.resolve("open-case"))
-        val compiled = ScalaOracle.compile(
-            mapOf(
-                "ReversedRun.scala" to """
-                    package kettle.consumer
-                    object ReversedRun {
-                      def run: String = kettle.sample.DescribeReversed.describe[kettle.sample.Person](new kettle.sample.Person("ann", 3))
-                    }
-                """.trimIndent(),
-                "ConstructRun.scala" to """
-                    package kettle.consumer
-                    object ConstructRun {
-                      def run: Int = new kettle.sample.Pick[kettle.sample.Person](new kettle.sample.Person("a", 1), new kettle.sample.Person("b", 2)).total()
-                    }
-                """.trimIndent(),
-            ),
-            consumerOut,
-            extraClasspath = [out.classesDir, kotlinStdlibJar],
-        )
-        assertTrue(
-            compiled.success,
-            "expected both open-case call sites to TYPECHECK — the divergence only bites at link time:\n" +
-                compiled.output,
-        )
-
-        val reversedError = assertThrows<InvocationTargetException> {
-            ScalaOracle.invokeObjectMethod(
-                [compiled.outDir, out.classesDir, kotlinStdlibJar],
-                "kettle.consumer.ReversedRun",
-                "run",
-            )
-        }
-        assertTrue(
-            reversedError.cause is NoSuchMethodError,
-            "expected NoSuchMethodError; got ${reversedError.cause}",
-        )
-        assertTrue(
-            "describe" in reversedError.cause?.message.orEmpty(),
-            "expected the exception message to name describe; got ${reversedError.cause?.message}",
-        )
-
-        val constructError = assertThrows<InvocationTargetException> {
-            ScalaOracle.invokeObjectMethod(
-                [compiled.outDir, out.classesDir, kotlinStdlibJar],
-                "kettle.consumer.ConstructRun",
-                "run",
-            )
-        }
-        assertTrue(
-            constructError.cause is NoSuchMethodError,
-            "expected NoSuchMethodError; got ${constructError.cause}",
-        )
-        assertTrue(
-            "<init>" in constructError.cause?.message.orEmpty(),
-            "expected the exception message to name <init>; got ${constructError.cause?.message}",
-        )
     }
 }
