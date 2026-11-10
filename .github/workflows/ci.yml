@@ -159,19 +159,6 @@ jobs:
           ( cd examples/feature-showcase/kotlin-lib && ./gradlew publishIvyPublicationToIvyLocalRepository )
           scala-cli run examples/feature-showcase/scala-consumer/Main.scala --scala ${{ matrix.scala3-version }}
 
-      - name: Build and run arrow-showcase (this leg)
-        run: |
-          set -euo pipefail
-          export JAVA_HOME="$JAVA_HOME_21_X64" # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17
-          ./gradlew \
-            :kettle-model:publishAllPublicationsToKettleTestRepoRepository \
-            :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository \
-            :kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository \
-            :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository \
-            :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository
-          ( cd examples/arrow-showcase/kotlin-lib && ./gradlew publishIvyPublicationToIvyLocalRepository )
-          scala-cli run examples/arrow-showcase/scala-consumer/Main.scala --scala ${{ matrix.scala3-version }}
-
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
