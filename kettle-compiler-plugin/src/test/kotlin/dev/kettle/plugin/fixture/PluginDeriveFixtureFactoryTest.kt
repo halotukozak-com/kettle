@@ -1,6 +1,7 @@
 package dev.kettle.plugin.fixture
 
 import dev.kettle.testkit.FixtureDescription
+import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.Timeout
@@ -27,9 +28,12 @@ class PluginDeriveFixtureFactoryTest {
         val fixtures = PluginDeriveFixtureRunner.discover(root)
         check(fixtures.isNotEmpty()) { "no fixture folders found under $root" }
         return fixtures.map { dir ->
-            val description = PluginDeriveFixtureSpec.parse(dir.resolve("setup.properties")).description
+            val spec = PluginDeriveFixtureSpec.parse(dir.resolve("setup.properties"))
+            val description = spec.description
             val displayName = FixtureDescription.displayName(dir.name, description)
             DynamicTest.dynamicTest(displayName) {
+                val line = System.getProperty("kettle.kotlinLine")
+                Assumptions.assumeFalse(line != null && line in spec.skipKotlinLines, "skipped on Kotlin line $line")
                 val tmp = Files.createTempDirectory("kettle-plugin-derive-fixture-${dir.name}")
                 val result = PluginDeriveFixtureRunner.run(dir, tmp)
                 // Print BEFORE asserting -- a red run must never destroy its own evidence.
