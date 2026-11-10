@@ -67,6 +67,9 @@ Wymagania otwarte w REQUIREMENTS.md: FIXTURE-02b, FIXTURE-03, DEDUP-09/10 (PARTI
 - `agy` (Antigravity CLI): quota wyczerpana do ok. 2026-11-15.
 - Zestashowane WIP (2026-11-10): lokalna gałąź `wip/main-tree-dirty-2026-11-10` (= `stash@{0}`, baza `2f662c87`, 19 commitów za masterem, 73 pliki). Mieszanka: formatowanie IDE + semantyka (`ScalaVersions`→`ScalaVersion`, usunięcie `AssertThrows`, `ClassFileFacts`, `RuntimeBackingSpecTest`). Nie aplikować przed zielonym CI; semantykę rozdzielić na Fazy 142/143, formatowanie odrzucić.
 
+- Flaki CI (2026-11-10): `KettleGradlePluginFunctionalTest > a second build changes neither the tasty nor the attributed class file` padł raz (run 42863410072: `:compileKotlin` w drugim buildzie `SUCCESS` zamiast `UP_TO_DATE`) i przeszedł na tym samym kodzie (run 42888909265). Jeśli wróci, szukać przyczyny w nieodtwarzalnym czasie/kolejności wyjścia kompilatora, nie w refaktorach 142.
+- CI (2026-11-10): po wydzieleniu `test-gradle-plugin` ścieżką krytyczną jest `:kettle-gradle-plugin:test` (817 s, ok. 14 min sumarycznego czasu testów); zejście poniżej wymaga podziału testów wewnątrz modułu (zmiana skryptu budowania, bez zgody użytkownika nie robić).
+
 ## G. Wyniki lintu IDE (2026-11-10, `mcp__idea__lint_files` po `src/main`)
 
 - Zrobione: commit 65927056 (nieużywany import, `private`, destrukturyzacja `[a, b]`, stała ASM10_EXPERIMENTAL, parametry visitMethod).
