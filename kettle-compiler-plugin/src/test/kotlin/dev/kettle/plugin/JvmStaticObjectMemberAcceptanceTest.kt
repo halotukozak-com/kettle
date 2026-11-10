@@ -1,10 +1,7 @@
 package dev.kettle.plugin
 
 import dev.kettle.consumer.DerivedJarAssembler
-import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.compilePlainFixtureJar
-import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -19,11 +16,10 @@ import java.nio.file.Paths
 import dev.kettle.util.ZipFile
 
 /**
- * Real-JVM acceptance evidence that a plain Kotlin `object`'s `@JvmStatic val` (a bare static getter with
- * no instance twin) forwards correctly through both front-end paths -- the IR plugin path (Task 1) and the
- * metadata/derived-jar path (Task 2) -- plus a real-bytecode proof of which dispatch instruction the
- * derived module class actually emits (Task 3). A companion's own `@JvmStatic val` (`Holder.shared`) is
- * carried along as a regression control: its instance-dispatch forwarder must stay unchanged.
+ * Real-bytecode proof of which dispatch instruction the derived module class emits for a plain Kotlin
+ * `object`'s `@JvmStatic val`: `INVOKESTATIC`, never a `GETSTATIC INSTANCE` read. The end-to-end forwarding
+ * behaviour of the same fixture through both derivation routes lives in the `jvmstatic-ir-plugin` and
+ * `jvmstatic-derived-jar` plugin-derive fixture folders.
  */
 class JvmStaticObjectMemberAcceptanceTest {
     companion {
@@ -53,14 +49,6 @@ class JvmStaticObjectMemberAcceptanceTest {
             }
             """
 
-        //language=Scala
-        const val CONSUMER = $$"""
-            package kettle.consumer.jvmstatic
-            import kettle.jvmstatic.{Registry, Holder}
-
-            object Consumer:
-              def run: String = s"${Registry.answer}|${Registry.greeting}|${Registry.plain}|${Holder.shared}"
-            """
     }
 
     private fun deriveRegistryJar(tmp: Path): DerivedJarAssembler.DerivedJar {
@@ -149,71 +137,6 @@ class JvmStaticObjectMemberAcceptanceTest {
 
     private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray =
         ZipFile(jar.toFile()).getBytes(entryName) ?: error("$entryName not found in $jar")
-
-    // ------------------------------------------------------------------------------------------------------
-    // IR plugin path (Task 1)
-    // ------------------------------------------------------------------------------------------------------
-
-    @Test
-    fun `the IR plugin path forwards a plain object's JvmStatic val with zero runtime-backing skips`(
-        @TempDir tmp: Path,
-    ) {
-        val out = KettleEmittedClasspath.from(tmp, "Registry.kt" to FIXTURE.trimIndent())
-        val registrySkips = out.attribution.runtimeBacking.skipped
-            .filter { "kettle/jvmstatic/Registry" in it }
-        assertTrue(registrySkips.isEmpty(), "expected zero Registry runtime-backing skips; got:\n$registrySkips")
-
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled = ScalaOracle.compile(
-            mapOf("Consumer.scala" to CONSUMER.trimIndent()),
-            consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
-        )
-        assertTrue(compiled.success, "Registry/Holder consumer must compile under -Werror:\n" + compiled.output)
-
-        val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-            "kettle.consumer.jvmstatic.Consumer",
-            "run",
-        )
-        assertEquals("42|hello|7|companion", result)
-    }
-
-    // ------------------------------------------------------------------------------------------------------
-    // Metadata / derived-jar path (Task 2)
-    // ------------------------------------------------------------------------------------------------------
-
-    @Test
-    fun `the metadata path forwards a plain object's JvmStatic val with zero runtime-backing skips`(
-        @TempDir tmp: Path,
-    ) {
-        val derived = deriveRegistryJar(tmp)
-        val registrySkips = derived.report.runtimeBacking.skipped
-            .filter { "kettle/jvmstatic/Registry" in it }
-        assertTrue(registrySkips.isEmpty(), "expected zero Registry runtime-backing skips; got:\n$registrySkips")
-
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled = ScalaOracle.compile(
-            mapOf("Consumer.scala" to CONSUMER.trimIndent()),
-            consumerOut,
-            extraClasspath = [derived.jar, kotlinStdlibJar],
-            options = ["-Werror"],
-        )
-        assertTrue(compiled.success, "Registry/Holder consumer must compile under -Werror:\n" + compiled.output)
-
-        val result = ScalaOracle.invokeObjectMethod(
-            [consumerOut, derived.jar, kotlinStdlibJar],
-            "kettle.consumer.jvmstatic.Consumer",
-            "run",
-        )
-        assertEquals("42|hello|7|companion", result)
-    }
-
-    // ------------------------------------------------------------------------------------------------------
-    // Real-bytecode proof (Task 3): the derived module class dispatches through INVOKESTATIC, never
-    // GETSTATIC INSTANCE.
-    // ------------------------------------------------------------------------------------------------------
 
     @Test
     fun `the derived module class's answer forwarder is INVOKESTATIC, never GETSTATIC INSTANCE`(
