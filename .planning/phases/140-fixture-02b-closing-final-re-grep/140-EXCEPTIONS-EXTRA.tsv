@@ -1,0 +1,9 @@
+# path	group	expected_sites	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	C5-new	5	the plugin-derive fixture runner's own compile call sites (Cluster 5 by the /fixture/ path rule; added by Phase 138)
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassPicklerTest.kt	C4-reverdict-b	1	reference class compiled by dotc is an oracle compared with Kettle's ClassPickler tag sequence (typed-model comparison)
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionClassWriterTest.kt	C4-reverdict-b	1	TASTY attribute/UUID byte search over a dotc oracle compared with CompanionClassWriter output
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt	C4-reverdict-b	1	UUID hash of a dotc oracle compared with TastyFileWriter output
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt	C4-reverdict-b	1	dotc header version compared with the emitter's version constant
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt	C4-reverdict-b	3	header/section layout, retainSections and JavaClassStub accept checks against Kettle emitter output
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3ShapeGroundTruthTest.kt	C4-reverdict-b	1	class-file TASTY attribute placement compared with Kettle output
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassRuntimeRoundTripTest.kt	residue	1	determinism test byte-compares the consumer .class output of two compiles; cannot be a folder (Phase 139 residue)

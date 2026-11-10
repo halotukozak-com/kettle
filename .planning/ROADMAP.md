@@ -1001,7 +1001,17 @@ repo-wide re-grep confirms FIXTURE-03's zero-residual bar.
 
 Corrected 2026-11-07 by Phase 137 (137-TRIAGE.md): the allowed exception list for the final re-grep is Cluster 3 + every b-verdict file named in 137-TRIAGE.md (35 files / 117 sites, listed there) + Cluster 5 + Cluster 6, not only C3/C5/C6. Cluster 2 files with an a-verdict whose target is a new mode (for example derived-jar-mode) use FIXTURE-02a's new family, not an existing folder family.
 Split corrected 2026-11-10 by Phase 139 planning (139-RESEARCH.md): Phase 140 is not only a closing batch. It carries the remaining ~39 plugin test classes (~160 fixtures: extensions/operators, properties/value classes incl. the ValueClassMemberBridge pure-IR site, Arrow/KReflect/derived-jar, suspend A/B), the migratable Cluster 4 files (ArrowShapeGroundTruth, AuxConstructorGroundTruth) and the closing gate with the FIXTURE-03 re-grep. The exception list grows with the named residue found by Phase 139/140 (consumer-output or determinism assertions that need a compile site; the six oracle-comparison Cluster 4 files proposed for b) and with Cluster 5's new fixture/PluginDeriveFixture.kt; 140's closing plan amends the REQUIREMENTS wording accordingly. Plans are written when Phase 140 is planned.
-**Plans**: TBD
+**Plans**: 10 plans (planned 2026-11-10 at HEAD 62133f95: 32 plugin classes / 51 sites + 2 emitter C4 classes / 3 sites; the earlier "~39 classes" estimate predates the 139-05/06/07 landings)
+- [ ] 140-01-PLAN.md -- Extension, ExtensionAmbiguity, ExtensionRuntimeRoundTrip, ContextParameter migration (wave 1)
+- [ ] 140-02-PLAN.md -- OperatorOverload, DelegatedProperty, MutableProperty, InterfaceDelegation migration (wave 1)
+- [ ] 140-03-PLAN.md -- PropertyAndAccessorRuntimeBacking, NestedPlainClassProperty, UnsignedArithmetic, UnsignedPrimitive migration (wave 1)
+- [ ] 140-04-PLAN.md -- value-class family incl. ValueClassMemberBridge's pure-IR site (wave 2)
+- [ ] 140-05-PLAN.md -- Arrow Either/ExtensionFunction/Ior/Option migration, arrowCore (wave 2)
+- [ ] 140-06-PLAN.md -- KReflectRichSurface, KReflectType, NothingErasure, InterfaceDelegationMetadataPath (derived-jar mode) migration (wave 2)
+- [ ] 140-07-PLAN.md -- suspend A: SuspendClassMember, SuspendAbiConstruction, SuspendMilestone (wave 3)
+- [ ] 140-08-PLAN.md -- suspend B: SuspendExtension, SuspendOverload, SuspendResult, RuntimeContractGroundTruth (wave 3)
+- [ ] 140-09-PLAN.md -- kettle-tasty-emitter C4: ArrowShapeGroundTruth, AuxConstructorGroundTruth to tasty dump fixtures, emitter baseline (wave 3)
+- [ ] 140-10-PLAN.md -- closing gate: full-suite parity, FIXTURE-03 re-grep, exception-list amendment in REQUIREMENTS, ticks (wave 4)
 
 ### Phase 141: COMMENT-02 — Comment-Citation Re-sweep
 
