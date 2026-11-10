@@ -1,0 +1,1 @@
+(new kettle.sample.Calc).classify(5)
