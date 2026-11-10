@@ -1,0 +1,85 @@
+file	line	token	kind	verdict
+ArrowEitherAcceptanceTest.kt	29	08-07	string	leave: string literal / assertion message (rule 4 code)
+ArrowEitherAcceptanceTest.kt	34	08-07	string	leave: string literal / assertion message (rule 4 code)
+ArrowModuleCompileSmokeTest.kt	89	08-01	string	leave: string literal / assertion message (rule 4 code)
+ArrowOptionAcceptanceTest.kt	16	08-01	comment	strip
+ArrowOptionAcceptanceTest.kt	17	08-05	comment	strip
+ArrowOptionAcceptanceTest.kt	22	08-09	comment	strip
+ContextParameterIrProbeTest.kt	17	06-01	comment	strip
+ContextParameterIrProbeTest.kt	28	08-28	external	leave: calendar date or upstream commit date
+DataClassIrOriginTest.kt	37	04-03	comment	strip
+DataClassIrOriginTest.kt	104	04-03	comment	strip
+DefaultArgumentGroundTruthTest.kt	15	08-05	comment	strip
+EnumClassCaseAcceptanceTest.kt	71	04-05	comment	strip
+ExtensionAmbiguityAcceptanceTest.kt	47	10-03	external	leave: calendar date or upstream commit date
+ExtensionAmbiguityAcceptanceTest.kt	153	10-03	external	leave: calendar date or upstream commit date
+ExtensionAmbiguityAcceptanceTest.kt	155	06-01	comment	strip
+ExtensionReceiverIrProbeTest.kt	23	08-26	external	leave: calendar date or upstream commit date
+ExtensionReceiverIrProbeTest.kt	52	08-26	external	leave: calendar date or upstream commit date
+FidelityReachDifferentialTest.kt	86	24-06	comment	strip
+GenericOverrideBoxingGroundTruthTest.kt	88	09-29	external	leave: calendar date or upstream commit date
+GenericOverrideBoxingGroundTruthTest.kt	92	09-29	external	leave: calendar date or upstream commit date
+GenericOverrideBoxingGroundTruthTest.kt	97	09-29	external	leave: calendar date or upstream commit date
+GenericOverrideBoxingGroundTruthTest.kt	103	09-29	external	leave: calendar date or upstream commit date
+InnerClassExtractionTest.kt	15	13-02,13-01	comment	strip
+InnerClassExtractionTest.kt	17	13-01	comment	strip
+InnerClassExtractionTest.kt	96	13-01	backtick	leave: test-method name (rule 2)
+InnerClassIrProbeTest.kt	224	13-02	comment	strip
+InnerClassIrProbeTest.kt	226	13-02	comment	strip
+InnerClassIrProbeTest.kt	235	13-02	comment	strip
+InnerClassIrProbeTest.kt	244	13-02	comment	strip
+InnerClassIrProbeTest.kt	352	13-02	comment	strip
+InnerClassIrProbeTest.kt	375	13-02	string	leave: string literal / assertion message (rule 4 code)
+InnerClassIrProbeTest.kt	449	13-02	comment	strip
+InnerClassIrProbeTest.kt	467	13-02	string	leave: string literal / assertion message (rule 4 code)
+InterfaceDelegationProbeTest.kt	30	12-02,12-03	comment	strip
+IrModuleExtractorTest.kt	234	08-28	external	leave: calendar date or upstream commit date
+ReifiedTypeParameterAcceptanceTest.kt	14	08-29	external	leave: calendar date or upstream commit date
+ResultValueClassRuntimeRoundTripTest.kt	19	62.2-05	comment	strip
+RuntimeContractGroundTruthTest.kt	20	04-11,04-12,04-13	comment	strip
+RuntimeContractGroundTruthTest.kt	66	04-11,04-12	comment	strip
+RuntimeContractGroundTruthTest.kt	68	04-13	comment	strip
+RuntimeContractGroundTruthTest.kt	83	04-11,04-12	string	leave: string literal / assertion message (rule 4 code)
+RuntimeContractGroundTruthTest.kt	115	04-12,04-11	comment	strip
+RuntimeContractGroundTruthTest.kt	124	04-12	string	leave: string literal / assertion message (rule 4 code)
+RuntimeContractGroundTruthTest.kt	125	04-12	string	leave: string literal / assertion message (rule 4 code)
+RuntimeContractGroundTruthTest.kt	128	04-11	string	leave: string literal / assertion message (rule 4 code)
+SimpleEnumAcceptanceTest.kt	47	04-03	string	leave: string literal / assertion message (rule 4 code)
+SuspendAbiGroundTruthTest.kt	194	09-23	external	leave: calendar date or upstream commit date
+SuspendDetectionDifferentialTest.kt	93	49-02	comment	strip
+SuspendDetectionDifferentialTest.kt	103	49-01	comment	strip
+SuspendOverloadRuntimeRoundTripTest.kt	65	54-01	comment	strip
+TypeAliasExtractionTest.kt	14	03-04	comment	strip
+TypeAliasExtractionTest.kt	16	12-02	comment	strip
+ValueClassAcceptanceTest.kt	32	17-03	string	leave: string literal / assertion message (rule 4 code)
+ValueClassIrProbeTest.kt	37	08-29	external	leave: calendar date or upstream commit date
+ValueClassIrProbeTest.kt	498	17-02	backtick	leave: test-method name (rule 2)
+ValueClassIrProbeTest.kt	508	17-02	comment	strip
+ValueClassIrProbeTest.kt	513	17-02	string	leave: string literal / assertion message (rule 4 code)
+ValueClassIrProbeTest.kt	570	17-02	comment	strip
+ValueClassIrProbeTest.kt	596	17-01	comment	strip
+ValueClassIrProbeTest.kt	611	17-01	string	leave: string literal / assertion message (rule 4 code)
+ValueClassIrProbeTest.kt	890	62-05	comment	strip
+support/ArrowEmittedClasspath.kt	8	08-01	comment	strip
+support/ArrowEmittedClasspath.kt	11	08-09	comment	strip
+support/ArrowEmittedClasspath.kt	41	08-07	comment	strip
+support/KettleEmittedClasspath.kt	36	03-07	comment	strip
+support/KettleEmittedClasspath.kt	38	02-01	comment	strip
+support/RuntimeContract.kt	14	04-11,04-12,04-13	comment	strip
+support/RuntimeContract.kt	75	04-11,04-12	comment	strip
+ArrowModuleCompileSmokeTest.kt	13	.planning/research/PITFALLS.md	pointer	strip
+DefaultArgumentGroundTruthTest.kt	20	.planning/FEATURE-PARITY.md	pointer	strip
+RuntimeContractGroundTruthTest.kt	19	04-VERIFICATION.md	pointer	strip
+RuntimeContractGroundTruthTest.kt	68	04-VERIFICATION.md	pointer	strip
+ConstructorDefaultGroundTruthTest.kt	48	14-DEFARG-VERDICT.md	pointer	strip
+InnerClassIrProbeTest.kt	246	13-INNER-VERDICT.md	pointer	strip
+InterfaceDelegationProbeTest.kt	28	12-DELEGATION-PROBE.md	pointer	strip
+SuspendDetectionDifferentialTest.kt	93	49-02-suspend-detection.txt	pointer	strip
+ResultValueClassRuntimeRoundTripTest.kt	19	evidence/62.2-05	pointer	strip
+# total hits (plan-ID shape, kettle-compiler-plugin/src/test/*.kt, measured with git grep -P; -E does not honour \b on this host): 68
+# total string: 13
+# total comment: 40
+# total external: 13
+# total backtick: 2
+# total pointer: 9
+# files with strip rows: 21
