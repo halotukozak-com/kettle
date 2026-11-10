@@ -1448,6 +1448,14 @@ Comment-citation residuals outside the 15 cited COMMENT-01 sites (evidence-file 
 tags, 3 "former 3.3.8" measurement-report strings in `ConsumerJarProofTest.kt`, disclosed by Phase 128) are
 also now scoped to v2.12 as `COMMENT-02` — see current milestone's REQUIREMENTS.md.
 
+**Gap pool for the next fix milestone** (2026-11-10, recorded by Phase 134, Scala 3.9.0 single leg): the ranked pool of
+engine gaps disclosed (not fixed) by the eight COMMUNITY2 libraries plus the still-open v2.6 pool lives in
+`.planning/phases/134-closing-disclosure-full-collision-check-blanket-gate/134-GATE-EVIDENCE.md`, section "Gap pool for the
+next fix milestone" (top of the ranking: extension-property refusal, 5 libraries; then default-argument overload collision,
+`vararg` not last, `@JvmInline value class` family and suspend-with-default, 4 each). Reified type parameters (FUTURE-01) and
+BOUNDS-02 (scala/scala3#27176) are permanent boundaries, not candidates. MockK's 56 front-end diagnostics are still
+unclassified. Not duplicated in `docs/FEATURE_PARITY.md`.
+
 ### Deferred beyond v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights; v2.0 resolved most of
 this section, see each item)
 
