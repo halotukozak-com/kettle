@@ -20,7 +20,7 @@ import dev.kettle.util.reason
 internal object CompanionFieldRuntimeBacking {
     data class Field(val descriptor: NonEmptyString, val isStatic: Boolean)
 
-    /** field-name -> (descriptor, isStatic), built via the shared [readDeclaredMembers] walker. */
+    /** field-name -> (descriptor, isStatic), built via the shared `readDeclaredMembers` walker. */
     private fun readFields(classBytes: ByteArray): Map<NonEmptyString, Field> = buildMap {
         ClassReader(classBytes).visit(
             onField = { access, name, descriptor ->

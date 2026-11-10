@@ -31,7 +31,7 @@ import dotty.tools.tasty.TastyFormat
  * tasty-query, keeping the pickler free of address bookkeeping (**invariant 1**). Two narrow exceptions: a
  * METHOD type parameter ([defDef]/[primaryConstructor], each with its own `patchScopeCounter` scope) has
  * no nameable owner-qualified path, so only a `TYPEREFdirect` byte address works, patched by [pickle] via
- * [dotty.tools.tasty.TastyBuffer.putNat]; and [classLevelTypeParam] writes a class-level self-referencing
+ * `dotty.tools.tasty.TastyBuffer.putNat`; and [classLevelTypeParam] writes a class-level self-referencing
  * bound as a `TYPEREFsymbol` address, because the by-name form cycles dotc's unpickler mid-completion.
  *
  * Real dotc's `TreeUnpickler` reads a type child through ONE of two readers depending on TASTY grammar
@@ -677,7 +677,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * [Scala3ValDef.targetName] is written verbatim; this writer never decides it. For an ABSTRACT property
      * whose real JVM getter differs from its Kotlin name, dotc makes every Scala override repeat an
      * inherited `@targetName` (E164), so the mapper leaves a fresh abstract property of a top-level class
-     * unaliased and [RuntimeBackingSpec]'s root-direct [RuntimeBackingSpec.DirectBoxBridgeRoot] spec instead
+     * unaliased and [dev.kettle.emitter.classfile.RuntimeBackingSpec]'s root-direct [dev.kettle.emitter.classfile.RuntimeBackingSpec.DirectBoxBridgeRoot] spec instead
      * turns the real, abstract getter (`getKindLike()`) into a concrete forwarder to the Kotlin-named member,
      * so a Scala subclass overrides the plain name with no annotation. Interface-owned abstract properties
      * (`Continuation.context`) and abstract overrides still carry the alias.
@@ -890,14 +890,14 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * type alias from a class/module `TYPEDEF`. A case-class companion needs this to give its own
      * `MirroredMonoType` alias to `scala.deriving.Mirror.Product`'s `MirroredMonoType`; an enum companion
      * reuses it verbatim for its own `MirroredMonoType` alias to `scala.deriving.Mirror.Sum`'s.
-     * [owner] is always `null` here because every [Scala3TypeAlias] target measured so far is
+     * `owner` is always `null` here because every [Scala3TypeAlias] target measured so far is
      * either a package-rooted or owner-qualified [Scala3TypeRef], never a type-parameter reference.
      *
      * A GENERIC alias (`alias.typeParams` non-empty, e.g. `type AtomicRef[T] = AtomicReference[T]`) instead
      * writes a `TYPEDEF <name> LAMBDAtpt(TYPEPARAM..., body)`, real scalac's own shape
      * (proof: tastyDumpFixtures/scala-generic-type-alias-lambdatpt). Each type parameter is its own fresh
      * `patchScopeCounter` scope (same mechanism [defDef] uses for a method's own type parameters): a
-     * reference to it inside [body] resolves via [selfAwareTypeRef]'s `TYPEREFdirect` address patch, since
+     * reference to it inside `body` resolves via [selfAwareTypeRef]'s `TYPEREFdirect` address patch, since
      * a type-lambda-bound parameter has no nameable owner-qualified path, exactly like a method's own.
      */
     private fun typeAlias(alias: Scala3TypeAlias): Picked {
@@ -1069,7 +1069,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * A self-referencing bound (`Sorter<T : Comparable<T>>`, `Builder<T : Builder<T>>`) routes through
      * [selfBoundType] instead of the plain [typeRef]/[upperBoundTree] chain: the by-name form needs this
      * class's own symbol fully resolved while still completing its own bound, which cycles real dotc's
-     * unpickler ([E046]). [selfLabel] labels this node's own start so a sibling self-reference can address
+     * unpickler (`E046`). [selfLabel] labels this node's own start so a sibling self-reference can address
      * it; [classLabel] is this class's own TYPEDEF label, already set by [pickleClass].
      */
     private fun classLevelTypeParam(
@@ -1147,7 +1147,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     /**
      * [typeRef]'s `Picked` twin for a self-referencing class-level bound: a plain reference stays by-name,
      * but a reference to [selfName] (the type parameter being defined) or to [owner] itself becomes an
-     * address-based [TastyFormat.TYPEREFsymbol]. Recurses into an applied type's own head and arguments so
+     * address-based `TastyFormat.TYPEREFsymbol`. Recurses into an applied type's own head and arguments so
      * both `Comparable<T>` (argument self-reference) and `Builder<T>` (head self-reference) resolve.
      */
     private fun selfBoundType(
@@ -1466,15 +1466,15 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         return concatPicked([plain(prefix), content])
     }
 
-    /** [TastyBuffer.AddrWidth]-sized zero placeholder — the space [resolvePatches] later fills in. */
+    /** `TastyBuffer.AddrWidth`-sized zero placeholder — the space [resolvePatches] later fills in. */
     private fun addrPlaceholder(): ByteArray = ByteArray(TastyBuffer.AddrWidth())
 
     /**
-     * Physically writes every patch's target address into [picked]'s own bytes, using [TastyBuffer.putNat]
-     * — real dotc's OWN fixed-width address-patching primitive (the same one [TastyBuffer.fillAddr] calls),
+     * Physically writes every patch's target address into [picked]'s own bytes, using `TastyBuffer.putNat`
+     * — real dotc's OWN fixed-width address-patching primitive (the same one `TastyBuffer.fillAddr` calls),
      * guaranteeing a byte-identical address encoding to what a real Scala 3 compiler itself would write.
      * A [Picked] with no patches (the overwhelmingly common case — no method declares its own type
-     * parameters) returns [Picked.bytes] untouched, with no [TastyBuffer] allocation at all.
+     * parameters) returns [Picked.bytes] untouched, with no `TastyBuffer` allocation at all.
      */
     private fun resolvePatches(picked: Picked): ByteArray {
         if (picked.patches.isEmpty()) return picked.bytes
@@ -1522,7 +1522,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * type-param reference — [tpt]'s own conditional rule. Reusing [selfAwareTpt] verbatim for
      * [primaryConstructor] would silently DROP that unconditional wrap for every NON-type-param-typed
      * constructor value parameter (`class Circle(val radius: Double)`, `class Plain(val n: Int)`) — a real
-     * byte-shape regression, caught by re-deriving [GOLDEN_GENERIC_CTOR_ASTS]'s own
+     * byte-shape regression, caught by re-deriving `GOLDEN_GENERIC_CTOR_ASTS`'s own
      * non-generic control. This function restores the always-wrap invariant for the non-self-referencing,
      * non-applied case while keeping [selfAwareTpt]'s new capability (a fresh ctor `TYPEPARAM` self-reference
      * resolves via [selfReference], and an applied ctor-param type's own type ARGUMENTS route through

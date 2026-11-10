@@ -285,9 +285,9 @@ internal object InlineBodyTransplantRuntimeBacking {
         override fun visitEnd() {}
     }
 
-    /** [capture]'s own result: either a replayable instruction list ([ops] non-null, ready to run against
+    /** [capture]'s own result: either a replayable instruction list (`ops` non-null, ready to run against
      *  any target [MethodVisitor] once the surrounding method has been declared), or a human-readable
-     *  [skipReason] when transplant was not safe -- never both. */
+     *  `skipReason` when transplant was not safe -- never both. */
     sealed interface CaptureResult {
         data class Ok(val ops: List<(MethodVisitor) -> Unit>) : CaptureResult
 

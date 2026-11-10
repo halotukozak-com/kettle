@@ -39,7 +39,7 @@ import org.objectweb.asm.Label
  */
 internal object DirectBoxBridgeRuntimeBacking {
     /** [apply]'s payload, for [RuntimeBackingSpec.DirectBoxBridgeRoot] (patches a real root class
-     *  directly). [rootBytes] is the augmented root class. */
+     *  directly). `rootBytes` is the augmented root class. */
 
     private val RESULT_INTERNAL_NAME = NES("kotlin/Result")
     private val BOX_IMPL_DESCRIPTOR = NES("(Ljava/lang/Object;)Lkotlin/Result;")
@@ -178,8 +178,8 @@ internal object DirectBoxBridgeRuntimeBacking {
      * [RuntimeBackingSpec.DirectBoxBridge.paramBridgedIndices] first -- call the real host method under
      * [RuntimeBackingSpec.DirectBoxBridge.hostDescriptor] (bare `Object` at every bridged position),
      * `INVOKESTATIC kotlin/Result.box-impl` on the raw result when
-     * [RuntimeBackingSpec.DirectBoxBridge.returnBridged], and return -- [descriptor]'s own return type
-     * (never [hostDescriptor]'s, which is bare `Object` exactly where [descriptor]'s is `Lkotlin/Result;`).
+     * [RuntimeBackingSpec.DirectBoxBridge.returnBridged], and return -- `descriptor`'s own return type
+     * (never `hostDescriptor`'s, which is bare `Object` exactly where `descriptor`'s is `Lkotlin/Result;`).
      */
     fun MethodVisitor.emitBody(bridge: RuntimeBackingSpec.DirectBoxBridge, hostIsInterface: Boolean = false) {
         when (bridge.receiverSource) {
@@ -308,7 +308,7 @@ internal object DirectBoxBridgeRuntimeBacking {
     }
 
     /** True when [name]+[descriptor] is declared `ACC_ABSTRACT` on [classBytes], built via the shared
-     *  [readDeclaredMembers] walker. */
+     *  `readDeclaredMembers` walker. */
     private fun isAbstractMember(
         classBytes: ByteArray,
         name: NonEmptyString,

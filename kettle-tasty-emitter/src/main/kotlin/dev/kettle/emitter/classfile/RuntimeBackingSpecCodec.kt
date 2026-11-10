@@ -6,13 +6,13 @@ import dev.kettle.util.toNonEmpty
 
 /**
  * The `.kettle-backing` sidecar codec -- [RuntimeBackingSpec.sidecarKindTag]/[RuntimeBackingSpec.render]/
- * [RuntimeBackingSpec.parse], declared as extension functions on [RuntimeBackingSpec.Companion] so every
- * existing qualified call site keeps resolving unchanged (see [RuntimeBackingSpecBuilders.kt]'s own KDoc
- * for why). Delegates every low-level token/constant concern to [RuntimeBackingSidecarFormat.kt].
+ * [RuntimeBackingSpec.parse], declared as extension functions on `RuntimeBackingSpec.Companion` so every
+ * existing qualified call site keeps resolving unchanged (see `RuntimeBackingSpecBuilders.kt`'s own KDoc
+ * for why). Delegates every low-level token/constant concern to `RuntimeBackingSidecarFormat.kt`.
  */
 
 /**
- * The per-variant tag [Scala3TastyEmitter.writeTo] uses to disambiguate a sidecar's own FILENAME --
+ * The per-variant tag [dev.kettle.emitter.Scala3TastyEmitter.writeTo] uses to disambiguate a sidecar's own FILENAME --
  * distinct from (and a different naming scheme than) the short `kind <tag>` line [render] writes
  * INSIDE the sidecar (`KIND_CASE`/`KIND_ENUM`/...). Byte-identical to each variant's former
  * `RuntimeBackingKind` enum constant name, lowercased (e.g. `CASE_CLASS` -> `case_class`), so

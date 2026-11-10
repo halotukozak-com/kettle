@@ -19,7 +19,7 @@ import dev.kettle.util.substringAfterLast
  * consumers always agree with no threading and no ordering requirement between them.
  */
 internal object VarargOverloadDisambiguation {
-    /** The facade's own scalac-erased descriptor (Seq-shaped when [def]'s last parameter is a vararg)
+    /** The facade's own scalac-erased descriptor (Seq-shaped when `def`'s last parameter is a vararg)
      *  alongside the real kotlinc host's descriptor (array-shaped for that same vararg) -- the two also
      *  diverge on a `Nothing` component (facade keeps `scala.runtime.Nothing$`, host erases to
      *  `java.lang.Void`), and are identical for every other ordinary, non-vararg, Nothing-free def. */
@@ -47,7 +47,7 @@ internal object VarargOverloadDisambiguation {
      * from [Scala3DefDef.returnType]'s own erasure rule (real dotc's own `T | CoroutineSuspended` erasure is
      * unconditionally `Object` for every `T`, matching the real compiled Kotlin ABI), and
      * [Scala3DefDef.suspendClause]'s own param type is
-     * appended AFTER [own] (and after the vararg-Seq substitution, if any) for BOTH [facade] and [host] --
+     * appended AFTER `own` (and after the vararg-Seq substitution, if any) for BOTH `facade` and `host` --
      * no divergence between them for the trailing/return components beyond the Nothing/Void and
      * vararg Seq/Array splits above.
      */

@@ -20,7 +20,7 @@ internal object ValueClassRuntimeBacking {
     class Applied(val moduleBytes: ByteArray)
 
     /**
-     * [spec.accessors] carries exactly the underlying field's `(name, descriptor)` pair -- reusing the same
+     * `spec.accessors` carries exactly the underlying field's `(name, descriptor)` pair -- reusing the same
      * [RuntimeBackingSpec.Accessor] shape [CaseClassRuntimeBacking] already uses for constructor
      * parameters, one entry here. `apply`'s own descriptor is rebuilt from it directly, never trusted from
      * anywhere else, mirroring every other runtime-backing kind's descriptor-safety rule.

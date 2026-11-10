@@ -9,7 +9,7 @@ import dev.kettle.util.dot
 import dev.kettle.util.plus
 
 /**
- * Patches one real INSTANCE method per [RuntimeBackingSpec.valueClassMemberBridges] entry directly onto a
+ * Patches one real INSTANCE method per [RuntimeBackingSpec.ValueClassMemberBridgeRoot.valueClassMemberBridges] entry directly onto a
  * value class's own root class -- two possible bodies, chosen by what the REAL class file contains, never
  * by a flag crossing the mapper/emitter boundary. The non-static scan runs FIRST: when the root declares a
  * real, non-static `<hostName>-<hash>` method whose descriptor is the bridge's own (already-erased)
@@ -24,7 +24,7 @@ import dev.kettle.util.plus
  * written, never guessed.
  */
 internal object ValueClassMemberBridgeRuntimeBacking {
-    /** [apply]'s payload. [rootBytes] is the augmented root class. */
+    /** [apply]'s payload. `rootBytes` is the augmented root class. */
 
     /** One resolved bridge target. [fieldDescriptor] null means the non-static instance form (shape 2);
      *  non-null is the real underlying field's own descriptor, read only for the shape-1 GETFIELD. */

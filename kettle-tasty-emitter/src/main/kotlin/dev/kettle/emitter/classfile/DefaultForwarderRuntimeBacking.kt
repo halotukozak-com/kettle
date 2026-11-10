@@ -15,7 +15,7 @@ import dev.kettle.util.reason
  * Kettle-authored module/companion facade class ([ModuleFacadeRuntimeBacking]'s
  * own [RuntimeBackingSpec.FacadeForwarders.defaultForwarders]) or directly on a real, kotlinc-compiled root class
  * ([RuntimeBackingSpec.DefaultForward], this file's own [apply]) — only the TARGET class differs, never
- * the body shape. [DefaultArgumentGroundTruthTest][dev.kettle.plugin.DefaultArgumentGroundTruthTest]
+ * the body shape. `DefaultArgumentGroundTruthTest`
  * measures the `$default` ABI this body relies on: kotlinc always compiles a synthetic STATIC
  * `<name>$default(<receiver?>, <all original value-parameter types>, int mask, java.lang.Object marker)`
  * alongside the real method, and the dummy value passed for a dropped (mask-bit-set) parameter is ignored.
@@ -64,7 +64,7 @@ internal object DefaultForwarderRuntimeBacking {
      * this NEW method's own `this` (every default-forwarder method is an INSTANCE method, whether it lands
      * on a facade/module/companion class or directly on a real root class); the supplied params start at
      * slot 1, UNLESS [DefaultReceiverSource.LOAD_LEADING_PARAM] itself occupies slot 1 as this NEW method's
-     * own leading declared parameter — every other [RuntimeBackingSpec.DefaultReceiverSource] pushes its
+     * own leading declared parameter — every other [DefaultReceiverSource] pushes its
      * receiver argument onto the operand stack instead, never consuming a local slot.
      *
      * Dummies MUST be interleaved at each dropped parameter's ORIGINAL declaration position, not appended

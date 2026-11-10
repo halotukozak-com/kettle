@@ -15,13 +15,13 @@ import dev.kettle.util.reason
  * `INVOKEVIRTUAL` body-emission shape already correct for a suspend forwarder -- a suspend function's real
  * ABI is just one extra trailing reference parameter (`Continuation`) and an `Object` return, both already
  * carried in [RuntimeBackingSpec.Forwarder.descriptor]/[RuntimeBackingSpec.Forwarder.hostDescriptor] by
- * [VarargOverloadDisambiguation.descriptorsOf]'s suspend-aware branch. This file's ONLY job is a
+ * [dev.kettle.emitter.VarargOverloadDisambiguation.descriptorsOf]'s suspend-aware branch. This file's ONLY job is a
  * suspend-specific, separately-prefixed verify step, so a suspend forwarder's real mismatch is diagnosed as
  * such in a build log ("fails loud, a located skip") rather than folded anonymously into an ordinary
  * forwarder's own generic skip reason.
  */
 internal object SuspendRuntimeBacking {
-    /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared [readDeclaredMembers] walker. */
+    /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared `readDeclaredMembers` walker. */
     private fun readMembers(classBytes: ByteArray): Map<String, Boolean> = buildMap {
         ClassReader(classBytes).visit(
             onMethod = { access, name, descriptor ->

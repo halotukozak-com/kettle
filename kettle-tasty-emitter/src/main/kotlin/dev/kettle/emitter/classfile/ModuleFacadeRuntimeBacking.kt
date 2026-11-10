@@ -61,7 +61,7 @@ internal object ModuleFacadeRuntimeBacking {
      *  forwarder that was NOT emitted. */
     class Applied(val moduleBytes: ByteArray, val skippedMembers: List<String>)
 
-    /** Loads [descriptors] onto the stack starting at [firstSlot], advancing by each type's real slot width. */
+    /** Loads `descriptors` onto the stack starting at [firstSlot], advancing by each type's real slot width. */
     private fun MethodVisitor.loadArgs(args: List<Type>, firstSlot: Int) =
         args.fold(firstSlot) { slot, arg ->
             visitVarInsn(arg.getOpcode(Opcode.ILOAD), slot)
@@ -135,7 +135,7 @@ internal object ModuleFacadeRuntimeBacking {
      * Loads the leading args, then converts the trailing `scala.collection.immutable.Seq` argument into the
      * real `[L<element>;` array kotlinc's method expects. Branch-free -- javap-measured against real
      * `scala-library-2.13.x`, `size()I`/`copyToArray(Ljava/lang/Object;)I` both resolve through ordinary
-     * superinterface lookup ([scala.collection.IterableOnceOps]'s own `default` methods).
+     * superinterface lookup (`scala.collection.IterableOnceOps`'s own `default` methods).
      */
     private fun MethodVisitor.loadArgsBridgingTrailingSeq(
         facadeParams: List<Type>,
@@ -471,7 +471,7 @@ internal object ModuleFacadeRuntimeBacking {
 
 
     /** Reads [hostClassBytes]' declared method members (name+descriptor -> is-static, is-public) via the
-     *  shared [readDeclaredMembers] walker. */
+     *  shared `readDeclaredMembers` walker. */
 
 
     private fun readHostAccess(hostClassBytes: ByteArray) = buildMap {
@@ -496,7 +496,7 @@ internal object ModuleFacadeRuntimeBacking {
 
     /**
      * Builds [spec]'s module class with a real `MODULE$` plus one forwarding method per member in
-     * [spec.facade.forwarders], verified against the real host class bytes [hostClassBytes] supplies.
+     * `spec.facade.forwarders`, verified against the real host class bytes [hostClassBytes] supplies.
      *
      * @param hostClassBytes reads the real, kotlinc-emitted `.class` for a host internal name, or null when
      *   that class does not exist in the compiler output. A member whose host is missing, or whose exact

@@ -44,11 +44,11 @@ import dev.kettle.util.substringAfterLast
 /**
  * Builds a [RuntimeBackingSpec] from the Scala 3 model -- [RuntimeBackingSpec.allFor]/[RuntimeBackingSpec.of]
  * (top-level entry points) plus [RuntimeBackingSpec.facadeForwarders] and every per-variant builder they
- * delegate to. Declared as extension functions on [RuntimeBackingSpec.Companion] rather than genuine
+ * delegate to. Declared as extension functions on `RuntimeBackingSpec.Companion` rather than genuine
  * members, so every existing `RuntimeBackingSpec.allFor(...)`/`RuntimeBackingSpec.of(...)`/
  * `RuntimeBackingSpec.facadeForwarders(...)` call site -- in production code and in tests alike -- keeps
  * resolving identically while the bulk of this logic lives in its own file, physically apart from the
- * sealed-interface model in [RuntimeBackingSpec.kt] and the sidecar codec in [RuntimeBackingSpecCodec.kt].
+ * sealed-interface model in `RuntimeBackingSpec.kt` and the sidecar codec in `RuntimeBackingSpecCodec.kt`.
  */
 
 /** kotlinc's real marker FQN for a defaulted-constructor synthetic overload (javap-measured). */
@@ -469,7 +469,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
  *
  * Returns null only when [unit] carries a [Scala3ClassDef][dev.kettle.model.scala3.Scala3ClassDef]
  * but no [dev.kettle.model.scala3.Scala3ObjectDef] companion (CaseClass/EnumClass backing needs
- * both). A plain `object` or the `$package` facade — [unit.classDef] null, [unit.objectDef]
+ * both). A plain `object` or the `$package` facade — `unit.classDef` null, `unit.objectDef`
  * non-null — now ALWAYS gets a [ModuleFacade] spec: the `NoSuchFieldError: MODULE$` gap this
  * closes affects every such class file Kettle authors, not only the ones with a forwarder to build
  * (a spec with an empty forwarders list still gets a real `MODULE$`, which is strictly better
@@ -1159,7 +1159,7 @@ private fun buildValueClassMemberBridge(
  * [def]'s own `descriptor` is the TASTY-declared shape, built over the FULL
  * context+receiver+params+trailing parameter list -- the same order
  * `VarargOverloadDisambiguation.descriptorsOf` builds a real host descriptor in -- with real
- * `kotlin.Result[T]` at every bridged position; [hostDescriptor] substitutes `Ljava/lang/Object;` at
+ * `kotlin.Result[T]` at every bridged position; `hostDescriptor` substitutes `Ljava/lang/Object;` at
  * exactly those same positions, matching kotlinc's own real, measured direct-position ABI. Omits
  * `typeParamBounds` exactly like the pre-existing return/param computation did -- a bounded method
  * type parameter at a bridged position is a recorded, pre-existing residual, not fixed here. Mirrors
