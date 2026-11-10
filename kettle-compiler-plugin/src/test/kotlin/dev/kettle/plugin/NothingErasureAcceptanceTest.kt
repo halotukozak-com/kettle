@@ -5,6 +5,7 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import dev.kettle.util.urlClassLoaderOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -13,7 +14,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import dev.kettle.util.ZipFile
 
 /**
  * A real kotlinc fixture whose signatures carry `Nothing` -- a top-level function, an extension function, an
@@ -69,6 +69,11 @@ class NothingErasureAcceptanceTest {
         ZipFile(jar.toFile()).getBytes(entryName)
             ?: error("$entryName not found in $jar; entries were: ${jarEntryNames(jar)}")
 
+    data class NothingErasureFixture(
+        val plainJar: Path,
+        val derived: DerivedJarAssembler.DerivedJar,
+    )
+
     /** Derives [fileName]/[fixture] through the real metadata (derived-jar) path and asserts every
      *  skip/diagnostic channel is empty BEFORE returning -- the evidence must be recorded even on a red run,
      *  per this project's own measurement-first test discipline. */
@@ -76,7 +81,7 @@ class NothingErasureAcceptanceTest {
         tmp: Path,
         fileName: String = "NothingShapes.kt",
         fixture: String = NOTHING_FIXTURE,
-    ): Pair<Path, DerivedJarAssembler.DerivedJar> {
+    ): NothingErasureFixture {
         val plainJar = compilePlainFixtureJar(tmp, fileName, fixture)
         val derived = DerivedJarAssembler.assemble(
             plainJar = plainJar,
@@ -102,14 +107,14 @@ class NothingErasureAcceptanceTest {
                 .isEmpty(),
             "expected no runtime-backing skips; got: ${derived.report.runtimeBacking.skipped}",
         )
-        return plainJar to derived
+        return NothingErasureFixture(plainJar, derived)
     }
 
     @Test
     fun `Nothing-returning top-level, extension and object members execute from Scala on the metadata path`(
         @TempDir tmp: Path,
     ) {
-        val (_, derived) = deriveNothingFixture(tmp)
+        val derived = deriveNothingFixture(tmp).derived
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
         val compiled = ScalaOracle.compile(
@@ -130,17 +135,17 @@ class NothingErasureAcceptanceTest {
         val consumerRefs = ClassFileFacts.referencesFrom(consumerOut, "kettle/nothing/")
         val boomRef = consumerRefs.singleOrNull { it.name == "boom" }
         assertEquals(
-            "(Ljava/lang/String;)Lscala/runtime/Nothing\$;",
+            "(Ljava/lang/String;)Lscala/runtime/Nothing$;",
             boomRef?.descriptor,
             "boom reference was: $boomRef; all refs were: $consumerRefs",
         )
 
         val facadeEntry = jarEntryNames(derived.jar).singleOrNull {
-            it.startsWith("kettle/nothing/") && it.endsWith("\$package\$.class")
+            it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
         } ?: error("no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}")
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
         assertTrue(
-            facadeFacts.hasMethod("boom", "(Ljava/lang/String;)Lscala/runtime/Nothing\$;"),
+            facadeFacts.hasMethod("boom", "(Ljava/lang/String;)Lscala/runtime/Nothing$;"),
             "facade ($facadeEntry) methods were: ${facadeFacts.methodSignatures}",
         )
     }
@@ -166,15 +171,15 @@ class NothingErasureAcceptanceTest {
         )
 
         val facadeEntry = jarEntryNames(derived.jar).singleOrNull {
-            it.startsWith("kettle/nothing/") && it.endsWith("\$package\$.class")
+            it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
         } ?: error("no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}")
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
         assertTrue(
-            facadeFacts.hasMethod("pick", "(Ljava/lang/Object;Lscala/runtime/Nothing\$;)Ljava/lang/Object;"),
+            facadeFacts.hasMethod("pick", "(Ljava/lang/Object;Lscala/runtime/Nothing$;)Ljava/lang/Object;"),
             "facade ($facadeEntry) methods were: ${facadeFacts.methodSignatures}",
         )
         assertTrue(
-            facadeFacts.hasMethod("pickInt", "(ILscala/runtime/Nothing\$;)I"),
+            facadeFacts.hasMethod("pickInt", "(ILscala/runtime/Nothing$;)I"),
             "facade ($facadeEntry) methods were: ${facadeFacts.methodSignatures}",
         )
 

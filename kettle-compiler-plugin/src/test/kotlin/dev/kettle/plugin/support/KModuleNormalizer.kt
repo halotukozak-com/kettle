@@ -14,6 +14,8 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
+import dev.kettle.util.dot
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -110,8 +112,8 @@ object KModuleNormalizer {
         return e.files.zip(a.files).flatMap { [ef, af] -> describeFile(ef, af) }
     }
 
-    private fun fileLabel(f: KFileDecl): String =
-        if (f.packageName == null) f.fileName.toString() else "${f.packageName}.${f.fileName}"
+    private fun fileLabel(f: KFileDecl) =
+        f.packageName.let { if (it == null) f.fileName else it dot f.fileName }
 
     private fun describeFile(e: KFileDecl, a: KFileDecl): List<String> = buildList {
         val label = fileLabel(e)
@@ -127,18 +129,18 @@ object KModuleNormalizer {
     }
 
     private fun describeClasses(
-        label: String,
+        label: NonEmptyString,
         expected: List<KClassDecl>,
         actual: List<KClassDecl>,
     ): List<String> = if (expected.size != actual.size) ["$label: ${expected.size} classes vs ${actual.size} classes"]
     else expected.zip(actual).flatMap { [ec, ac] -> describeClass(label, ec, ac) }
 
     private fun describeClass(
-        label: String,
+        label: NonEmptyString,
         e: KClassDecl,
         a: KClassDecl,
     ): List<String> = buildList {
-        val classLabel = "$label.${e.simpleName}"
+        val classLabel = label dot e.simpleName
         this += diffFieldLists(classLabel, classFields(e), classFields(a))
         if (e.superInterfaces.map { it.dottedName } != a.superInterfaces.map { it.dottedName }) {
             this += "$classLabel: superInterfaces ${e.superInterfaces} vs ${a.superInterfaces}"
@@ -149,37 +151,37 @@ object KModuleNormalizer {
     }
 
     private fun describeFunctions(
-        label: String,
+        label: NonEmptyString,
         expected: List<KFunctionDecl>,
         actual: List<KFunctionDecl>,
     ): List<String> = if (expected.size != actual.size) {
         ["$label: ${expected.size} functions vs ${actual.size} functions"]
     } else expected.zip(actual).flatMap { [ef, af] ->
-        diffFieldLists("$label.${ef.name}", functionFields(ef), functionFields(af))
+        diffFieldLists(label dot ef.name, functionFields(ef), functionFields(af))
     }
 
     private fun describeProperties(
-        label: String,
+        label: NonEmptyString,
         expected: List<KPropertyDecl>,
         actual: List<KPropertyDecl>,
     ): List<String> = if (expected.size != actual.size) {
-            ["$label: ${expected.size} properties vs ${actual.size} properties"]
-        } else expected.zip(actual).flatMap { [ep, ap] ->
-            diffFieldLists("$label.${ep.name}", propertyFields(ep), propertyFields(ap))
-        }
+        ["$label: ${expected.size} properties vs ${actual.size} properties"]
+    } else expected.zip(actual).flatMap { [ep, ap] ->
+        diffFieldLists(label dot ep.name, propertyFields(ep), propertyFields(ap))
+    }
 
     private fun describeTypeAliases(
-        label: String,
+        label: NonEmptyString,
         expected: List<KTypeAliasDecl>,
         actual: List<KTypeAliasDecl>,
     ): List<String> = if (expected.size != actual.size) {
-            ["$label: ${expected.size} typealiases vs ${actual.size} typealiases"]
-        } else expected.zip(actual).flatMap { [et, at] ->
-            diffFieldLists("$label.${et.name}", typeAliasFields(et), typeAliasFields(at))
-        }
+        ["$label: ${expected.size} typealiases vs ${actual.size} typealiases"]
+    } else expected.zip(actual).flatMap { [et, at] ->
+        diffFieldLists(label dot et.name, typeAliasFields(et), typeAliasFields(at))
+    }
 
     private fun diffFieldLists(
-        label: String,
+        label: NonEmptyString,
         expected: List<Pair<String, Any?>>,
         actual: List<Pair<String, Any?>>,
     ): List<String> = expected.indices.mapNotNull { i ->

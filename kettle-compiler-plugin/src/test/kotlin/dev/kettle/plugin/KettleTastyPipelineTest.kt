@@ -7,15 +7,16 @@ import dev.kettle.util.NES
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSourceLocation
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
+import org.jetbrains.kotlin.compiler.plugin.AbstractCliOption
 import org.jetbrains.kotlin.compiler.plugin.CliOptionProcessingException
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.config.JVMConfigurationKeys
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -43,14 +44,14 @@ class KettleTastyPipelineTest {
         processor.processOption(processor.pluginOptions.single(), "/some/path", configuration)
         assertEquals("/some/path", configuration[KettleConfigurationKeys.OUTPUT_DIR])
 
-        val unknown = object : org.jetbrains.kotlin.compiler.plugin.AbstractCliOption {
+        val unknown = object : AbstractCliOption {
             override val optionName = "notARealOption"
             override val valueDescription = ""
             override val description = ""
             override val required = false
             override val allowMultipleOccurrences = false
         }
-        val ex = assertThrows(CliOptionProcessingException::class.java) {
+        val ex = assertThrows<CliOptionProcessingException> {
             processor.processOption(unknown, "x", configuration)
         }
         assertTrue("notARealOption" in ex.message!!, ex.message)
@@ -219,7 +220,7 @@ class KettleTastyPipelineTest {
             resolveOutDir(tmp).resolve($$"a/b/Tops$package.class"),
         )
         assertTrue(
-            "TASTY" in String(classBytes, Charsets.ISO_8859_1),
+            "TASTY" in classBytes.toString(Charsets.ISO_8859_1),
             "the facade root class must be attributed",
         )
         assertTrue($$"a/b/Tops$package$.class" in files, "files were: $files")

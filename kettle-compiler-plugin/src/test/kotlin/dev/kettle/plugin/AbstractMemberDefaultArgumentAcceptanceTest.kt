@@ -157,17 +157,17 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         assertTrue(baseBaz.access and Opcodes.ACC_PUBLIC != 0, "expected ACC_PUBLIC baz()")
 
         val refs = ClassFileFacts.referencesFrom(classesDir, "kettle/sample/")
-        val barDefaultRef = refs.singleOrNull { it.name == "bar\$default" }
-            ?: refs.singleOrNull { it.ownerInternalName.endsWith("\$DefaultImpls") && it.name == "bar\$default" }
-        requireNotNull(barDefaultRef) { "expected an INVOKESTATIC to bar\$default; found refs: $refs" }
-        val hostIsInterface = !barDefaultRef.ownerInternalName.endsWith("\$DefaultImpls")
+        val barDefaultRef = refs.singleOrNull { it.name == $$"bar$default" }
+            ?: refs.singleOrNull { it.ownerInternalName.endsWith($$"$DefaultImpls") && it.name == $$"bar$default" }
+        requireNotNull(barDefaultRef) { $$"expected an INVOKESTATIC to bar$default; found refs: $$refs" }
+        val hostIsInterface = !barDefaultRef.ownerInternalName.endsWith($$"$DefaultImpls")
         assertEquals(
             if (hostIsInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD,
             barDefaultRef.kind,
-            "itf must equal \"host is an interface\" for bar\$default's INVOKESTATIC",
+            $$"itf must equal \"host is an interface\" for bar$default's INVOKESTATIC",
         )
 
-        val bazDefaultRef = refs.single { it.name == "baz\$default" }
+        val bazDefaultRef = refs.single { it.name == $$"baz$default" }
         assertEquals(
             RefKind.METHOD,
             bazDefaultRef.kind,
@@ -252,10 +252,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         }
         assertEquals(
             "java.lang.String kettle.sample.Greeting.hello$(kettle.sample.Greeting)",
-            (greetingFailure.cause
-                as? NoSuchMethodError)
-                ?.message
-                ?.trim('\''),
+            (greetingFailure.cause as? NoSuchMethodError)?.message?.trim('\''),
         )
 
         val svcFailure = assertThrows<InvocationTargetException> {
@@ -267,10 +264,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         }
         assertEquals(
             "java.lang.String kettle.sample.Svc.bar$(kettle.sample.Svc)",
-            (svcFailure.cause
-                as? NoSuchMethodError)
-                ?.message
-                ?.trim('\''),
+            (svcFailure.cause as? NoSuchMethodError)?.message?.trim('\''),
         )
     }
 }

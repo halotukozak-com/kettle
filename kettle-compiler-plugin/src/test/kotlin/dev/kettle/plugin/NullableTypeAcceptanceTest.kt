@@ -7,7 +7,9 @@ import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
+import java.lang.reflect.InvocationTargetException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -115,6 +117,7 @@ class NullableTypeAcceptanceTest {
 
             object NullArgConsumer:
               def run: String = greetNullable(null)
+
             """.trimIndent(),
         )
         assertEquals("hello nobody", result, "expected greetNullable(null) = \"hello nobody\"; got: $result")
@@ -189,9 +192,7 @@ class NullableTypeAcceptanceTest {
             "expected this to COMPILE clean (Scala's default mode has no null-tracking); output:\n" + compiled.output,
         )
         val out = fixture(tmp)
-        val ex = org.junit.jupiter.api.Assertions.assertThrows(
-            java.lang.reflect.InvocationTargetException::class.java,
-        ) {
+        val ex = assertThrows<InvocationTargetException> {
             ScalaOracle.invokeObjectMethod(
                 [tmp.resolve("NullNonNullConsumer"), out.classesDir, kotlinStdlibJar],
                 "kettle.consumer.nullable.NullNonNullConsumer",
