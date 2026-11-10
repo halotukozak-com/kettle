@@ -987,7 +987,7 @@ Split corrected 2026-11-10 by Phase 139 planning (139-RESEARCH.md, re-measured a
 - [x] 139-05-PLAN.md -- sealed hierarchy migration (wave 3)
 - [x] 139-06-PLAN.md -- generics migration (wave 3)
 - [x] 139-07-PLAN.md -- functions / types migration (wave 3)
-- [ ] 139-08-PLAN.md -- phase gate: full-suite case parity, re-grep reconciliation, Phase 140 hand-off (wave 4)
+- [x] 139-08-PLAN.md -- phase gate: full-suite case parity, re-grep reconciliation, Phase 140 hand-off (wave 4)
 
 ### Phase 140: FIXTURE-02b Closing & Final Re-grep
 
