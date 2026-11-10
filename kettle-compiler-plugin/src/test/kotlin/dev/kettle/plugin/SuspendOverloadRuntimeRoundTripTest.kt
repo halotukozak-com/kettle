@@ -28,10 +28,10 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * Real-pipeline proof that a same-named suspend/non-suspend pair, compiled through the real
- * kotlinc -> Kettle compiler-plugin -> real scalac -> real JVM pipeline, keeps both members independently
- * callable. SC1 is proven by direct TASTY inspection of the real derived facade; SC2 by real JVM execution
- * of both members of every pair, on both CPS outcomes.
+ * Real-pipeline inspection of a same-named suspend/non-suspend pair derived through the real
+ * kotlinc -> Kettle compiler-plugin pipeline: kotlinc host descriptors, TASTY signed names of the derived
+ * facade, front-end agreement, and the consumer call-site bytecode. The real JVM execution of both members
+ * of every pair lives in the `suspendoverload-*` plugin-derive fixture folders.
  */
 /** One class's shape, as ASM measured it, without visiting any method bodies. */
 data class SuspendOverloadClassShape(
@@ -58,13 +58,6 @@ class SuspendOverloadRuntimeRoundTripTest {
                     .protectionDomain.codeSource.location
                     .toURI(),
             )
-        }
-
-        val kettleRuntimeDerivedStdlibJars: List<Path> by lazy {
-            (System.getProperty("kettle.runtime.derivedStdlibJar") ?: "")
-                .split(java.io.File.pathSeparator)
-                .filter { it.isNotBlank() }
-                .map(Paths::get)
         }
 
         // FIXTURE_SOURCE must produce ZERO Kettle warnings and ZERO runtime-backing skips -- reusing the
@@ -156,28 +149,6 @@ class SuspendOverloadRuntimeRoundTripTest {
                 consumerOut,
                 extraClasspath = [classesDir, kotlinStdlibJar, kettleRuntimeJar],
                 options = if (werror) ["-Werror"] else [],
-            )
-        }
-
-        fun run(
-            tmp: Path,
-            name: String,
-            @Language("Scala") source: String,
-        ): Any? {
-            val out = fixture(tmp)
-            assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-            assertTrue(
-                out.attribution.runtimeBacking.skipped
-                    .isEmpty(),
-                "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
-            )
-            val compiled = compileConsumer(tmp, name, source, out.classesDir)
-            assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
-            return ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar) +
-                    kettleRuntimeDerivedStdlibJars,
-                "kettle.consumer.suspend.$name",
-                "run",
             )
         }
 
@@ -333,7 +304,6 @@ class SuspendOverloadRuntimeRoundTripTest {
             .methods
     }
 
-    // ---- Task 1: real-pipeline ground truth, SC1, front-end differential, edge case -------------------
 
     @Test
     fun `kotlinc rejects a suspend and non-suspend pair with identical own params`(
@@ -491,12 +461,6 @@ class SuspendOverloadRuntimeRoundTripTest {
         val edgeWarnings = out.kettleWarnings.filter { "edge" in it }
         val edgeSkips = out.attribution.runtimeBacking.skipped
             .filter { "edge" in it }
-        val edgeVerified = out.attribution.runtimeBacking.verified
-            .filter { "edge" in it }
-        println("edge kettleWarnings (all): ${out.kettleWarnings}")
-        println("edge warnings naming 'edge': $edgeWarnings")
-        println("edge runtimeBacking.skipped naming 'edge': $edgeSkips")
-        println("edge runtimeBacking.verified naming 'edge': $edgeVerified")
 
         val classes = compiledClasses(out.classesDir)
         val facadeClass = classes["kettle/sample/SuspendOverloadsKt"]
@@ -505,224 +469,17 @@ class SuspendOverloadRuntimeRoundTripTest {
             "expected facade kettle/sample/SuspendOverloadsKt; classes were: ${classes.keys}",
         )
         val edgeDescriptors = facadeClass!!.methods.keys.filter { it.startsWith("edge ") }
-        println("kotlinc's real edge descriptors: $edgeDescriptors")
         assertEquals(2, edgeDescriptors.size, "expected two real kotlinc 'edge' descriptors; got: $edgeDescriptors")
 
         val facadeFqn = facadeModuleFqn(out)
         val inspector = openInspector(out)
         val edgeSignedNames = inspector.signedNamesOf(inspector.moduleClass(facadeFqn), "edge")
-        println("signedNamesOf(facade, \"edge\") = $edgeSignedNames")
 
-        // Passing a literal `null` here NPEs on kotlinc's own `Intrinsics.checkNotNullParameter` for the
-        // plain member's non-null `Continuation<Int>` parameter -- an ordinary Kotlin-interop fact about
-        // calling any non-null-typed function with null, unrelated to this test's own overload concern. A real (unused) instance
-        // is passed instead, matching what the plain `edge` body actually does with it (nothing).
-        //language=Scala
-        val edgeConsumer = $$"""
-            package kettle.consumer.suspend
-            import kettle.sample.edge
-            import dev.kettle.runtime.fromSuspend
-            import kotlin.coroutines.{Continuation, CoroutineContext, EmptyCoroutineContext}
-            import scala.concurrent.{Await, Future}
-            import scala.concurrent.duration.DurationInt
-
-            private object DiscardContinuation extends Continuation[Int]:
-              def getContext: CoroutineContext = EmptyCoroutineContext.INSTANCE
-              def resumeWith(result: Any): Unit = ()
-
-            object EdgePair:
-              def run: String =
-                val plain = edge(DiscardContinuation)
-                val f = Future.fromSuspend(edge())
-                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
-        """.trimIndent()
-        val compiled = compileConsumer(tmp, "EdgePair", edgeConsumer, out.classesDir)
-        println("edge consumer compile success: ${compiled.success}")
-        println("edge consumer compile output:\n${compiled.output}")
-
-        val clean = edgeWarnings.isEmpty() && edgeSkips.isEmpty() &&
-            edgeSignedNames.size == 2 && edgeSignedNames.toSet().size == 2
-
-        if (clean) {
-            // Outcome A: no warning, no skip, two distinct signed names, and the consumer returns
-            // "plain-edge|true:7" -- pin exactly that. No src/main change.
-            assertTrue(compiled.success, "Outcome A expects the -Werror consumer to compile:\n" + compiled.output)
-            val result = ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar) +
-                    kettleRuntimeDerivedStdlibJars,
-                "kettle.consumer.suspend.EdgePair",
-                "run",
-            )
-            assertEquals("plain-edge|true:7", result, "Outcome A: both edge members independently callable")
-        } else {
-            error(
-                "the edge case measured NOT clean (warnings=$edgeWarnings, skips=$edgeSkips, " +
-                    "signedNames=$edgeSignedNames) -- this must be classified B or C by hand from the " +
-                    "printed measurements above, not silently assumed A",
-            )
-        }
-    }
-
-    // ---- Task 2: SC2 -- both members of every pair, real JVM execution, both CPS outcomes -------------
-
-    @Test
-    fun `SC2 -- top-level load pair, plain and suspend each return their own result`(
-        @TempDir tmp: Path,
-    ) {
-        val result = run(
-            tmp,
-            "Load",
-            //language=Scala
-            $$"""
-            package kettle.consumer.suspend
-            import kettle.sample.*
-            import dev.kettle.runtime.fromSuspend
-            import scala.concurrent.{Await, Future}
-            import scala.concurrent.duration.DurationInt
-
-            object Load:
-              def run: String =
-                val plain = load(7)
-                val f = Future.fromSuspend(load(7, "x"))
-                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
-            """.trimIndent(),
+        assertTrue(
+            edgeWarnings.isEmpty() && edgeSkips.isEmpty() &&
+                edgeSignedNames.size == 2 && edgeSignedNames.toSet().size == 2,
+            "the edge case measured NOT clean (warnings=$edgeWarnings, skips=$edgeSkips, signedNames=$edgeSignedNames)",
         )
-        assertEquals("sync:7|true:async:7x", result)
-    }
-
-    @Test
-    fun `SC2 -- erasure-colliding tally pair dispatches by element type`(
-        @TempDir tmp: Path,
-    ) {
-        val result = run(
-            tmp,
-            "Tally",
-            //language=Scala
-            $$"""
-            package kettle.consumer.suspend
-            import kettle.sample.*
-            import dev.kettle.runtime.fromSuspend
-            import scala.concurrent.{Await, Future}
-            import scala.concurrent.duration.DurationInt
-            import java.util.{List as JList}
-
-            object Tally:
-              def run: String =
-                val plain = tally(JList.of("a", "b", "c"))
-                val f = Future.fromSuspend(tally(JList.of(1, 2, 3)))
-                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
-            """.trimIndent(),
-        )
-        assertEquals("3|true:6", result)
-    }
-
-    @Test
-    fun `SC2 -- top-level fetch pair, suspend member genuinely suspends and resumes`(
-        @TempDir tmp: Path,
-    ) {
-        val result = run(
-            tmp,
-            "Fetch",
-            //language=Scala
-            $$"""
-            package kettle.consumer.suspend
-            import kettle.sample.*
-            import dev.kettle.runtime.fromSuspend
-            import scala.concurrent.{Await, Future}
-            import scala.concurrent.duration.DurationInt
-
-            object Fetch:
-              def run: String =
-                val plain = fetch(5)
-                val gate = new Gate()
-                val f = Future.fromSuspend(fetch(5, gate))
-                val completedOnReturn = f.isCompleted
-                gate.open()
-                s"$plain|$completedOnReturn:${Await.result(f, 10.seconds)}"
-            """.trimIndent(),
-        )
-        assertEquals("sync-fetch:5|false:async-fetch:5@kettle-resumer", result)
-    }
-
-    @Test
-    fun `SC2 -- class member get pair`(
-        @TempDir tmp: Path,
-    ) {
-        val result = run(
-            tmp,
-            "SvcGet",
-            //language=Scala
-            $$"""
-            package kettle.consumer.suspend
-            import kettle.sample.*
-            import dev.kettle.runtime.fromSuspend
-            import scala.concurrent.{Await, Future}
-            import scala.concurrent.duration.DurationInt
-
-            object SvcGet:
-              def run: String =
-                val s = new Svc(40)
-                val plain = s.get()
-                val f = Future.fromSuspend(s.get(2))
-                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
-            """.trimIndent(),
-        )
-        assertEquals("40|true:42", result)
-    }
-
-    @Test
-    fun `SC2 -- class member describe pair, suspend member genuinely suspends and resumes`(
-        @TempDir tmp: Path,
-    ) {
-        val result = run(
-            tmp,
-            "SvcDescribe",
-            //language=Scala
-            $$"""
-            package kettle.consumer.suspend
-            import kettle.sample.*
-            import dev.kettle.runtime.fromSuspend
-            import scala.concurrent.{Await, Future}
-            import scala.concurrent.duration.DurationInt
-
-            object SvcDescribe:
-              def run: String =
-                val s = new Svc(40)
-                val plain = s.describe()
-                val gate = new Gate()
-                val f = Future.fromSuspend(s.describe(gate))
-                val completedOnReturn = f.isCompleted
-                gate.open()
-                s"$plain|$completedOnReturn:${Await.result(f, 10.seconds)}"
-            """.trimIndent(),
-        )
-        assertEquals("plain:40|false:suspended:40@kettle-resumer", result)
-    }
-
-    @Test
-    fun `SC2 -- interface pair dispatched through the interface type`(
-        @TempDir tmp: Path,
-    ) {
-        val result = run(
-            tmp,
-            "ApiPing",
-            //language=Scala
-            $$"""
-            package kettle.consumer.suspend
-            import kettle.sample.*
-            import dev.kettle.runtime.fromSuspend
-            import scala.concurrent.{Await, Future}
-            import scala.concurrent.duration.DurationInt
-
-            object ApiPing:
-              def run: String =
-                val api: Api = new ApiImpl()
-                val plain = api.ping()
-                val f = Future.fromSuspend(api.ping(3))
-                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
-            """.trimIndent(),
-        )
-        assertEquals("pong|true:pong3", result)
     }
 
     @Test
