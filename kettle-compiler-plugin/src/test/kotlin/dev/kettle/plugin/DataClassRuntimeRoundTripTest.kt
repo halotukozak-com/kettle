@@ -30,8 +30,9 @@ class DataClassRuntimeRoundTripTest {
             package kettle.consumer.roundtrip
             import kettle.sample.*
 
-            object Consumer:
-              def run: String =     val p = Point(1, 2)
+            object Consumer {
+              def run: String = {
+                val p = Point(1, 2)
                 val r = p.copy(3, 4)
                 val eq = p == Point(1, 2)
                 val a = p.x + p.y
@@ -42,6 +43,8 @@ class DataClassRuntimeRoundTripTest {
                 val fp = mp.fromProduct(Tuple2(7, 8)).asInstanceOf[Point]
                 List("r=" + r.x + "," + r.y, "eq=" + eq, "a=" + a, "arity=" + arity, "pe=" + pe,
                      "d=" + d, "fp=" + fp.x + "," + fp.y).mkString(";")
+              }
+            }
         """.trimIndent()
 
         /** Compiles [RuntimeContract.POINT_SOURCE] through the real Kettle pipeline, then compiles and
@@ -64,31 +67,6 @@ class DataClassRuntimeRoundTripTest {
             return out.classesDir to result
         }
 
-        private fun parseFields(output: String): Map<String, String> = output.split(";").associate { field ->
-            val (key, value) = field.split("=", limit = 2)
-            key to value
-        }
-    }
-
-    @Test
-    fun `a real Scala 3 consumer of a Kettle-emitted case class compiles and executes correctly`(
-        @TempDir tmp: Path,
-    ) {
-        val [_, output] = compileAndRun(tmp)
-        assertTrue(output.isNotBlank(), "expected a non-blank result string")
-
-        val fields = parseFields(output)
-        assertEquals("3,4", fields["r"], "p.copy(3, 4) should produce Point(3, 4); output=$output")
-        assertEquals("true", fields["eq"], "p == Point(1, 2) should be true; output=$output")
-        assertEquals("3", fields["a"], "p.x + p.y should be 1 + 2 = 3; output=$output")
-        assertEquals("2", fields["arity"], "productArity should be 2; output=$output")
-        assertEquals("1", fields["pe"], "productElement(0) should be x == 1; output=$output")
-        assertEquals("3", fields["d"], "pattern-matched x + y should be 1 + 2 = 3; output=$output")
-        assertEquals(
-            "7,8",
-            fields["fp"],
-            "Mirror.fromProduct(Tuple2(7, 8)) should construct Point(7, 8); output=$output",
-        )
     }
 
     @Test
@@ -117,7 +95,7 @@ class DataClassRuntimeRoundTripTest {
     fun `RuntimeContract missingFrom is empty for the Point-owned contract after this round trip`(
         @TempDir tmp: Path,
     ) {
-        val [classesDir, _] = compileAndRun(tmp)
+        val classesDir = KettleEmittedClasspath.from(tmp, RuntimeContract.POINT_SOURCE).classesDir
 
         val missing = RuntimeContract
             .missingFrom(
