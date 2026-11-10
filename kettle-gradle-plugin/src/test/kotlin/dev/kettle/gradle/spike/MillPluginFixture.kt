@@ -490,7 +490,7 @@ object MillPluginFixture {
                 "    // kotlin.jvm.functions.FunctionN, which scalac must see as a Java-interop class.",
             )
             appendLine("    // KotlinJarClassifier passes this jar through byte-unchanged, it does not derive it.")
-            appendLine("""    mvn"${KettleConsumerSampleProject.ARROW_STDLIB_COORDINATE}",""")
+            appendLine("""    mvn"org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion",""")
             appendLine("  )")
             appendLine("""  def mainClass = Some("kettle.consumer.arrow.ArrowMillMain")""")
             appendLine("}")

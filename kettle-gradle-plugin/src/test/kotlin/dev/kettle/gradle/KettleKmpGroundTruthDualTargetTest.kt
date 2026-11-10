@@ -243,7 +243,7 @@ class KettleKmpGroundTruthDualTargetTest {
     fun `record js measurements`() {
         recordMeasurements(
             "JS",
-            requireNotNull(jsDir),
+            ensureJsBuilt().let { requireNotNull(jsDir) },
             ensureJsBuilt(),
             requireNotNull(jsInvocation),
             ensureJsTasksAll(),
@@ -301,7 +301,7 @@ class KettleKmpGroundTruthDualTargetTest {
     fun `record linuxX64 measurements`() {
         recordMeasurements(
             "LINUXX64",
-            requireNotNull(linuxX64Dir),
+            ensureLinuxX64Built().let { requireNotNull(linuxX64Dir) },
             ensureLinuxX64Built(),
             requireNotNull(linuxX64Invocation),
             ensureLinuxX64TasksAll(),
