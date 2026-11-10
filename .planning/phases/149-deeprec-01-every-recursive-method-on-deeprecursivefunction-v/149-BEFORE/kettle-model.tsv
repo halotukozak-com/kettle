@@ -1,0 +1,178 @@
+dev.kettle.model.KettlePluginCoordinatesTest	coordinates are the exact strings the Gradle plugin and the compiler plugin both hardcode()	passed
+dev.kettle.model.KettlePluginCoordinatesTest	the compiler plugin id lives under the Gradle plugin id namespace()	passed
+dev.kettle.model.intermediate.DataObjectRequireTest	isData CLASS with zero primary-constructor params still throws -- a data class needs at least one param()	passed
+dev.kettle.model.intermediate.DataObjectRequireTest	isData OBJECT with a non-empty primary constructor -- a shape kotlinc never emits -- current behaviour recorded, not pinned()	passed
+dev.kettle.model.intermediate.DataObjectRequireTest	isData OBJECT with zero primary-constructor params constructs -- a real Kotlin data object()	passed
+dev.kettle.model.intermediate.InnerClassDeclTest	UnsupportedFeature render contains the INNER_CLASS category and its INNER-01 tracker()	passed
+dev.kettle.model.intermediate.InnerClassDeclTest	isInner round-trips and defaults to false so no pre-existing call site shifts()	passed
+dev.kettle.model.intermediate.InnerClassDeclTest	isOuterGeneric without isInner throws from init()	passed
+dev.kettle.model.intermediate.KTypeRefTest	a Named shape builds the same ref as the flat bridge()	passed
+dev.kettle.model.intermediate.KTypeRefTest	a contravariant star stands for Nothing regardless of its bound()	passed
+dev.kettle.model.intermediate.KTypeRefTest	a covariant star bounded only by Any stands for Any()	passed
+dev.kettle.model.intermediate.KTypeRefTest	a covariant star with a real bound has no substitute()	passed
+dev.kettle.model.intermediate.KTypeRefTest	a flat named ref exposes its package and is not a type-parameter ref()	passed
+dev.kettle.model.intermediate.KTypeRefTest	a flat type-parameter ref equals the typeParameter factory result()	passed
+dev.kettle.model.intermediate.KTypeRefTest	a named ref without a package is rejected with the invariant message()	passed
+dev.kettle.model.intermediate.KTypeRefTest	a star against a kotlin dot prefixed target has no substitute even when otherwise eligible()	passed
+dev.kettle.model.intermediate.KTypeRefTest	a type-parameter ref with a package is rejected with the invariant message()	passed
+dev.kettle.model.intermediate.KTypeRefTest	a type-parameter ref with type arguments is rejected as higher-kinded()	passed
+dev.kettle.model.intermediate.KTypeRefTest	a value-class ref carries a String underlying type()	passed
+dev.kettle.model.intermediate.KTypeRefTest	a value-class ref carries its underlying primitive type()	passed
+dev.kettle.model.intermediate.KTypeRefTest	an invariant star has no substitute()	passed
+dev.kettle.model.intermediate.KTypeRefTest	an ordinary ref has a null valueClassUnderlying by default()	passed
+dev.kettle.model.intermediate.KTypeRefTest	copying a non-invariant field keeps a named ref package()	passed
+dev.kettle.model.intermediate.KTypeRefTest	copying a non-invariant field keeps a type-parameter ref package-less()	passed
+dev.kettle.model.intermediate.KTypeRefTest	the TypeParam shape builds the same ref as typeParameter()	passed
+dev.kettle.model.intermediate.KTypeRefTest	the flat bridge picks the Named shape for a packaged ref()	passed
+dev.kettle.model.intermediate.KTypeRefTest	the kotlin dot prefix check does not exclude a package that merely starts with the letters kotlin()	passed
+dev.kettle.model.intermediate.KTypeRefTest	typeParameter builds a package-less type-parameter ref()	passed
+dev.kettle.model.intermediate.KTypeRefTest	valueClassUnderlying does not participate in equality surprises - it is a normal data-class field()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	INTERFACE rejects a declared superClass()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	KClassDecl carries an explicit PRIVATE primaryConstructorVisibility()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	KClassDecl defaults primaryConstructorVisibility to PUBLIC()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	KEnumEntry requires a non-blank name()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	KEnumEntry with a body override is out of scope, a plain entry is not()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	KFunctionDecl carries an explicit false hasDispatchableTwin()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	KFunctionDecl defaults hasDispatchableTwin to true()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	KSealedSubclass defaults to isObject false and isTopLevel true()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	KSealedSubclass rejects a type-parameter ref -- a subclass is always a named type()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	KTypeParam carries variance and upper bounds()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	KTypeParam requires a non-blank name()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	a KClassDecl with isSealed false and no sealedSubclasses constructs exactly as before()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	a KFunctionDecl with an extensionReceiver constructs and reports isExtension true()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	a KFunctionDecl with no extensionReceiver reports isExtension false()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	a context parameter whose name collides with a value parameter is rejected()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	a context parameter whose name collides with the extension receiver is rejected()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	a sealed CLASS with sealedSubclasses constructs and exposes both children in declaration order()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	a sealed INTERFACE constructs -- Kotlin allows sealed interface()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	an extension function with a represented receiver is an extension()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	an extensionReceiver whose name collides with a value parameter is rejected()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	companion finds the nested companion object()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	companion returns null when there is none()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	data class with zero primary-constructor params is rejected()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	dottedName for a packaged type()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	dottedName for a type-parameter reference()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	facadeBaseName capitalises the file name without extension()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	facadeBaseName turns extra dots into underscores the way kotlinc names the facade class()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	facadeBaseName turns hyphens into underscores the way kotlinc names the facade class()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	hasTopLevelDeclarations is false when both lists are empty()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	hasTopLevelDeclarations is true when a top-level function exists()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	hasTopLevelDeclarations is true when a top-level property exists()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	isCompanion on an OBJECT is accepted and kind stays OBJECT()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	nested type arguments round-trip as List of String()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	non-parameter ref with empty package is rejected()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	plain KClassDecl with no Phase 4 arguments has all-default Phase 4 fields()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	sealedSubclasses without isSealed is rejected -- children without sealedness is a contradiction()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	two context parameters sharing the same name are rejected()	passed
+dev.kettle.model.intermediate.KotlinDeclsTest	type-parameter ref with non-empty package is rejected()	passed
+dev.kettle.model.intermediate.UnsupportedFeatureTest	KSourceLocation UNKNOWN renders as just the placeholder file name()	passed
+dev.kettle.model.intermediate.UnsupportedFeatureTest	KSourceLocation rejects a blank file name()	passed
+dev.kettle.model.intermediate.UnsupportedFeatureTest	KSourceLocation rejects a negative line()	passed
+dev.kettle.model.intermediate.UnsupportedFeatureTest	KSourceLocation toString includes the line number()	passed
+dev.kettle.model.intermediate.UnsupportedFeatureTest	constructing with a blank declarationKind throws()	passed
+dev.kettle.model.intermediate.UnsupportedFeatureTest	constructing with a blank declarationName throws()	passed
+dev.kettle.model.intermediate.UnsupportedFeatureTest	constructing with a blank reason throws()	passed
+dev.kettle.model.intermediate.UnsupportedFeatureTest	every UnsupportedConstruct entry has a non-blank label and trackedAs()	passed
+dev.kettle.model.intermediate.UnsupportedFeatureTest	render starts with the pre-08-04 backward-compatible prefix()	passed
+dev.kettle.model.intermediate.UnsupportedFeatureTest	render with UNKNOWN location omits the at-location suffix()	passed
+dev.kettle.model.intermediate.UnsupportedFeatureTest	render with a real location includes the at-location suffix()	passed
+dev.kettle.model.scala3.JvmErasureTest	a row hostAliases does not name falls through to the ordinary tables unchanged()	passed
+dev.kettle.model.scala3.JvmErasureTest	a type named Array outside package scala erases to its own class descriptor()	passed
+dev.kettle.model.scala3.JvmErasureTest	an array nested two thousand levels deep still erases()	passed
+dev.kettle.model.scala3.JvmErasureTest	descriptor for a bounded type-param ref is the bound's descriptor()	passed
+dev.kettle.model.scala3.JvmErasureTest	descriptor for a top-level primitive type is its one-letter code()	passed
+dev.kettle.model.scala3.JvmErasureTest	descriptor for a top-level reference type is its class descriptor()	passed
+dev.kettle.model.scala3.JvmErasureTest	descriptor for a two-level nested ref is its dollar-joined class descriptor()	passed
+dev.kettle.model.scala3.JvmErasureTest	descriptor for an alias ref is its expansion's descriptor()	passed
+dev.kettle.model.scala3.JvmErasureTest	descriptor for an applied non-array ref drops its type arguments()	passed
+dev.kettle.model.scala3.JvmErasureTest	descriptor for an unbounded type-param ref falls back to Object()	passed
+dev.kettle.model.scala3.JvmErasureTest	descriptor for scala Array keeps its element type as an array descriptor()	passed
+dev.kettle.model.scala3.JvmErasureTest	hostAliases is forwarded through alias expansion()	passed
+dev.kettle.model.scala3.JvmErasureTest	hostAliases overrides the ordinary reference-alias table()	passed
+dev.kettle.model.scala3.JvmErasureTest	internalNameOf for a top-level ref is the slash-joined package and simple name()	passed
+dev.kettle.model.scala3.JvmErasureTest	internalNameOf for a two-level nested ref dollar-joins through the owner chain()	passed
+dev.kettle.model.scala3.JvmErasureTest	internalNameOf for a type-param ref is the bare name()	passed
+dev.kettle.model.scala3.JvmErasureTest	internalNameOf for an alias ref is its expansion's internal name()	passed
+dev.kettle.model.scala3.Scala3TreeTest	SCALA_IMMUTABLE_SEQ is scala collection immutable Seq()	passed
+dev.kettle.model.scala3.Scala3TreeTest	Scala3ClassDef with no owner defaults to null (top-level, unaffected)()	passed
+dev.kettle.model.scala3.Scala3TreeTest	Scala3DefDef copy with isAbstract true reports isAbstract true and is not equal to the original()	passed
+dev.kettle.model.scala3.Scala3TreeTest	Scala3DefDef without isAbstract defaults to false, preserving every existing construction site()	passed
+dev.kettle.model.scala3.Scala3TreeTest	Scala3Param isVararg defaults to false()	passed
+dev.kettle.model.scala3.Scala3TreeTest	Scala3Param isVararg true when explicitly marked()	passed
+dev.kettle.model.scala3.Scala3TreeTest	Scala3TypeParam defaults to Nothing-Any bounds()	passed
+dev.kettle.model.scala3.Scala3TreeTest	Scala3ValDef copy with isAbstract true reports isAbstract true and is not equal to the original()	passed
+dev.kettle.model.scala3.Scala3TreeTest	Scala3ValDef without isAbstract defaults to false, preserving every existing construction site()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a Scala3DefDef with a contextParams entry has a parenthesized param clause()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a Scala3DefDef with a receiverParam constructs and reports isExtension true()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a Scala3DefDef with no receiverParam reports isExtension false()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a Scala3ObjectDef with a valid nestedClasses entry constructs()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a case class with matching ctorParams and caseAccessors constructs and reports its arity()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a contextParams entry whose name collides with an own param is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a contextParams entry whose name collides with the receiverParam is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a nestedClasses entry with a dotted simpleName is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a nestedClasses entry with a matching nestedObjects companion constructs()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a nestedClasses entry with no owner is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a nestedObjects entry with a dotted simpleName is rejected even when standalone()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a nestedObjects entry with an operator-alias apply forwarder is a legitimate standalone singleton, not an orphaned companion()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a nestedObjects entry with no matching nestedClasses entry but no apply method is a standalone singleton and constructs()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a nestedObjects entry with no matching nestedClasses entry that DOES carry an apply method is still rejected as an orphaned companion()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a package-less top-level ref is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a receiverParam whose name collides with an own param is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a receiverParam with hasParamClause false is rejected -- extension functions are always fully parenthesized()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a sealed trait root carries a class-shaped child annotation()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a type-param ref cannot also be owner-qualified()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a type-param ref carrying a package is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a valid class has a classParent()	passed
+dev.kettle.model.scala3.Scala3TreeTest	a valid trait has no classParent()	passed
+dev.kettle.model.scala3.Scala3TreeTest	alias ref shape across packages has no module()	passed
+dev.kettle.model.scala3.Scala3TreeTest	alias ref shape with a module()	passed
+dev.kettle.model.scala3.Scala3TreeTest	an alias that is also a type-param ref is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	an alias that is also owner-qualified is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	an aliasModule without an aliasExpansion is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	an annotation with a class-shaped type argument constructs()	passed
+dev.kettle.model.scala3.Scala3TreeTest	an annotation with a companion-owned term argument still constructs exactly as it did in Phase 4()	passed
+dev.kettle.model.scala3.Scala3TreeTest	an annotation with a term argument is attachable to an enum root()	passed
+dev.kettle.model.scala3.Scala3TreeTest	an annotation with a top-level term argument constructs()	passed
+dev.kettle.model.scala3.Scala3TreeTest	an enum root carries ENUM SEALED ABSTRACT flags and the scala-reflect-Enum parent()	passed
+dev.kettle.model.scala3.Scala3TreeTest	an object with distinct contiguous enum case ordinals constructs()	passed
+dev.kettle.model.scala3.Scala3TreeTest	an owner-qualified Scala3ClassDef with no packageName is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	an owner-qualified ref carrying a package is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	applied ref renders type arguments and isApplied is true()	passed
+dev.kettle.model.scala3.Scala3TreeTest	case accessors that do not match ctorParams one-to-one are rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	contextParams with hasParamClause false is rejected -- a contextual function is always fully parenthesized()	passed
+dev.kettle.model.scala3.Scala3TreeTest	dottedName for a packaged ref is java-lang-Object()	passed
+dev.kettle.model.scala3.Scala3TreeTest	dottedName for a type-parameter ref is the bare name()	passed
+dev.kettle.model.scala3.Scala3TreeTest	duplicate enum case names are rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	duplicate nestedClasses names are rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	duplicate nestedObjects names are rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	empty parameter clause means hasParamClause is true with no params()	passed
+dev.kettle.model.scala3.Scala3TreeTest	equal values of each ref shape compare equal with equal hashCode()	passed
+dev.kettle.model.scala3.Scala3TreeTest	every variant prints dottedName and its type arguments()	passed
+dev.kettle.model.scala3.Scala3TreeTest	isScalaArray is true only for scala Array itself()	passed
+dev.kettle.model.scala3.Scala3TreeTest	layout row - class Foo plus object Foo share one tasty file()	passed
+dev.kettle.model.scala3.Scala3TreeTest	layout row - class Foo yields Foo tasty and Foo class only()	passed
+dev.kettle.model.scala3.Scala3TreeTest	layout row - object Foo yields Foo tasty plus Foo class and Foo dollar class()	passed
+dev.kettle.model.scala3.Scala3TreeTest	layout row - top-level defs in Tops-kt yield Tops dollar package tasty()	passed
+dev.kettle.model.scala3.Scala3TreeTest	moduleClassName has a dollar suffix over the simple name()	passed
+dev.kettle.model.scala3.Scala3TreeTest	moduleClassPath is null without an objectDef and non-null with one()	passed
+dev.kettle.model.scala3.Scala3TreeTest	no parameter clause means hasParamClause is false()	passed
+dev.kettle.model.scala3.Scala3TreeTest	non-contiguous enum case ordinals are rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	non-trait requires a non-null classParent()	passed
+dev.kettle.model.scala3.Scala3TreeTest	owner-qualified ref has a dotted name through the owner chain and is nested()	passed
+dev.kettle.model.scala3.Scala3TreeTest	params without hasParamClause is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	plain Scala3ClassDef has all-default Phase 4 fields()	passed
+dev.kettle.model.scala3.Scala3TreeTest	repeated builds scala repeated of the given element()	passed
+dev.kettle.model.scala3.Scala3TreeTest	tastyPath classPath and moduleClassPath for a companion pair()	passed
+dev.kettle.model.scala3.Scala3TreeTest	the flat factory returns Alias carrying expansion and module()	passed
+dev.kettle.model.scala3.Scala3TreeTest	the flat factory returns Nested carrying the given owner()	passed
+dev.kettle.model.scala3.Scala3TreeTest	the flat factory returns TopLevel for a package-rooted ref()	passed
+dev.kettle.model.scala3.Scala3TreeTest	the flat factory returns TypeParam for a type-parameter ref()	passed
+dev.kettle.model.scala3.Scala3TreeTest	top-level applied ref shape()	passed
+dev.kettle.model.scala3.Scala3TreeTest	trait requires no classParent()	passed
+dev.kettle.model.scala3.Scala3TreeTest	two contextParams entries sharing the same name are rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	two-level nested ref shape()	passed
+dev.kettle.model.scala3.Scala3TreeTest	type-param ref shape()	passed
+dev.kettle.model.scala3.Scala3TreeTest	unit whose classDef rootName disagrees is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	unit whose objectDef package disagrees is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	unit with neither classDef nor objectDef is rejected()	passed
+dev.kettle.model.scala3.Scala3TreeTest	withTypeArguments keeps the variant and replaces the arguments()	passed
