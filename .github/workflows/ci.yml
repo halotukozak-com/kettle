@@ -274,10 +274,14 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64" # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17
           ./gradlew \
             :kettle-model:publishAllPublicationsToKettleTestRepoRepository \
+            :kettle-util:publishAllPublicationsToKettleTestRepoRepository \
             :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository \
             :kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository \
             :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository \
-            :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository
+            :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository \
+            :kettle-consumer:publishAllPublicationsToKettleTestRepoRepository \
+            :kettle-metadata-frontend:publishAllPublicationsToKettleTestRepoRepository \
+            :kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository
 
       - name: Build and run feature-showcase
         run: |
