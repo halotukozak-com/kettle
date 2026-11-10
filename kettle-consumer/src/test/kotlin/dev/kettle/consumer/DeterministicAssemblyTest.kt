@@ -2,13 +2,13 @@ package dev.kettle.consumer
 
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.util.ZipFile
+import dev.kettle.util.sha256
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.security.MessageDigest
 
 /**
  * Assembly determinism, the untouched-cache-artifact property, and the 3.8.4-only bare-`.tasty`
@@ -25,10 +25,6 @@ class DeterministicAssemblyTest {
         Unit::class.java.protectionDomain.codeSource.location
             .toURI(),
     )
-
-    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {
-        "%02x".format(it)
-    }
 
     @Test
     fun `assembling the same fixture jar twice into two fresh work dirs yields byte-identical derived jars`(

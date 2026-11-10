@@ -5,12 +5,12 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
+import dev.kettle.util.sha256
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import java.security.MessageDigest
 
 /**
  * **The operator-alias rung-3 close for the extension-operator clause.** Drives the REAL `kettle-consumer`
@@ -49,10 +49,6 @@ class ExtensionOperatorAliasProofTest {
         )
         check(d.frontEndDiagnostics.isEmpty()) { "front-end diagnostics: ${d.frontEndDiagnostics}" }
         return DerivedJarResult(d.jar, d.skipped)
-    }
-
-    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {
-        "%02x".format(it)
     }
 
     private fun entryNames(jar: Path): Set<String> = ZipFile(jar.toFile()).files().names

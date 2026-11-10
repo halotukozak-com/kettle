@@ -50,6 +50,7 @@ dependencies {
     // MAIN source set stays decoupled from everything downstream of it in the real pipeline).
     testImplementation(project(":kettle-consumer"))
     testImplementation(libs.junit.jupiter)
+    testImplementation(testFixtures(project(":kettle-util")))
     testImplementation(libs.asm.util) // CheckClassAdapter -- verifies a vararg forwarder's Seq->Array adapter
     testRuntimeOnly(libs.junit.platform.launcher)
 

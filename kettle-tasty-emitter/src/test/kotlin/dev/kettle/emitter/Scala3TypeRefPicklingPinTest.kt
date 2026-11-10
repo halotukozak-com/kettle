@@ -10,9 +10,9 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import dev.kettle.util.sha256
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import java.security.MessageDigest
 
 /**
  * Byte-level golden pins over every [Scala3TypeRef] dispatch path in `Scala3TreePickler`: the plain
@@ -28,9 +28,6 @@ class Scala3TypeRefPicklingPinTest {
         val asts = Scala3TreePickler(names).pickle(unit)
         return sha256(asts) + "/" + sha256(names.toByteArray())
     }
-
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     @Test
     fun `top-level ref pins the package-rooted typeRef branch`() {
