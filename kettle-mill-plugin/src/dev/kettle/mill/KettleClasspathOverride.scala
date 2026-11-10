@@ -93,8 +93,7 @@ private[mill] object KettleClasspathOverride {
         // No @Metadata -- nothing to derive.
         pr
       } else {
-        val companion: DerivedJarCache.Companion = DerivedJarCache.Companion
-        val hash = companion.contentHash(f)
+        val hash = DerivedJarCache.contentHash(f)
         val cached = Option(cache.lookup(hash, kettleVersion, scalaVersion)) match {
           case Some(hit) =>
             log.info(s"Kettle: cache hit [$targetName] ${p.last} -> ${hit.getName}")

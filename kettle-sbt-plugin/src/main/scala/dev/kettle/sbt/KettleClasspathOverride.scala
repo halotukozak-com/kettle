@@ -50,11 +50,7 @@ private[sbt] object KettleClasspathOverride {
         // derive stays the original jar unchanged (mirrors KettleDerivedJarTransform's own no-op path).
         entry
       } else {
-        // `DerivedJarCache.Companion` alone is ambiguous under Scala 2.12 (a Kotlin companion object
-        // mirrors as BOTH a static value and a nested class of the same name) -- an explicit type
-        // ascription on the local binding disambiguates to the value.
-        val companion: DerivedJarCache.Companion = DerivedJarCache.Companion
-        val hash = companion.contentHash(f)
+        val hash = DerivedJarCache.contentHash(f)
         val substituted = Option(cache.lookup(hash, kettleVersion, scalaVersion)) match {
           case Some(hit) =>
             log.info(s"Kettle: cache hit [$scopeName] ${f.getName} -> ${hit.getName}")
