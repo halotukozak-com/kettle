@@ -77,11 +77,11 @@ class SbtPluginCacheNoOpTest {
         evidence.appendLine("--- RUN 1 (cold) ---")
         run1.output
             .lines()
-            .filter { it.contains("Kettle:") }
+            .filter { "Kettle:" in it }
             .forEach { evidence.appendLine(it) }
         evidence.appendLine()
 
-        if (!run1.output.contains("Kettle: deriving [") ||
+        if ("Kettle: deriving [" !in run1.output ||
             !Regex("""Kettle: deriving \[.*\(cache miss key=""").containsMatchIn(run1.output)
         ) {
             fail(
@@ -89,13 +89,13 @@ class SbtPluginCacheNoOpTest {
                     "(cache miss key=<sha256>)'):\n${run1.output}",
             )
         }
-        if (!run1.output.contains("Kettle: derived ")) {
+        if ("Kettle: derived " !in run1.output) {
             fail(
                 "run 1 (cold) is missing ConsumerMain's own banner 'Kettle: derived ' -- no evidence the " +
                     "forked subprocess actually ran:\n${run1.output}",
             )
         }
-        if (run1.output.contains("Kettle: cache hit ")) {
+        if ("Kettle: cache hit " in run1.output) {
             fail(
                 "run 1 (cold cache) unexpectedly logged a cache hit -- the cache was not actually empty:\n${run1.output}",
             )
@@ -130,17 +130,17 @@ class SbtPluginCacheNoOpTest {
         evidence.appendLine("--- RUN 2 (warm) ---")
         run2.output
             .lines()
-            .filter { it.contains("Kettle:") }
+            .filter { "Kettle:" in it }
             .forEach { evidence.appendLine(it) }
         evidence.appendLine()
 
-        if (!run2.output.contains("Kettle: cache hit [")) {
+        if ("Kettle: cache hit [" !in run2.output) {
             fail("run 2 (warm cache) did not log a cache hit -- caching did not actually occur:\n${run2.output}")
         }
-        if (run2.output.contains("Kettle: deriving [")) {
+        if ("Kettle: deriving [" in run2.output) {
             fail("run 2 (warm cache) unexpectedly RE-DERIVED -- not a real cache hit:\n${run2.output}")
         }
-        if (run2.output.contains("Kettle: derived ")) {
+        if ("Kettle: derived " in run2.output) {
             fail(
                 "run 2 (warm cache) unexpectedly forked ConsumerMain again (its own banner is present) -- " +
                     "not a real no-op:\n${run2.output}",
@@ -174,17 +174,17 @@ class SbtPluginCacheNoOpTest {
         evidence.appendLine("--- RUN 3 (cache deleted) ---")
         run3.output
             .lines()
-            .filter { it.contains("Kettle:") }
+            .filter { "Kettle:" in it }
             .forEach { evidence.appendLine(it) }
         evidence.appendLine()
 
-        if (!run3.output.contains("Kettle: deriving [")) {
+        if ("Kettle: deriving [" !in run3.output) {
             fail(
                 "run 3 (cache deleted) did NOT re-derive -- run 2's no-op may have been a silently skipped " +
                     "task, not real caching:\n${run3.output}",
             )
         }
-        if (!run3.output.contains("Kettle: derived ")) {
+        if ("Kettle: derived " !in run3.output) {
             fail("run 3 (cache deleted) is missing ConsumerMain's own banner 'Kettle: derived ':\n${run3.output}")
         }
 

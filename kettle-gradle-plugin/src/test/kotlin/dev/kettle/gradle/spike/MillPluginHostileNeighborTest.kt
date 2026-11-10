@@ -113,7 +113,7 @@ class MillPluginHostileNeighborTest {
                 val hits = if (denied == "kettle-consumer") {
                     cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
                 } else {
-                    cp.filter { it.contains(denied) }
+                    cp.filter { denied in it }
                 }
                 if (hits.isNotEmpty()) {
                     fail(
@@ -121,7 +121,7 @@ class MillPluginHostileNeighborTest {
                     )
                 }
             }
-            val tastyCoreHits = cp.filter { it.contains("tasty-core") }
+            val tastyCoreHits = cp.filter { "tasty-core" in it }
             if (tastyCoreHits.isNotEmpty()) {
                 fail("[$targetName] tasty-core leaked onto the classpath: $tastyCoreHits")
             }
@@ -140,7 +140,7 @@ class MillPluginHostileNeighborTest {
                     f.isFile &&
                         ZipFile(f).use { zip ->
                             val names = zip.names
-                            names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
+                            "kettle/dataenum/Money.class" in names && names.any { it.endsWith(".tasty") }
                         }
                 }
             if (derivedCandidates.size != 1) {
@@ -239,7 +239,7 @@ class MillPluginHostileNeighborTest {
             ["probe.compile"],
         ).requireSuccess("mill probe.compile (Test B, triggers a real derivation)")
         assertTrue(
-            compileResult.output.contains("Kettle: derived "),
+            "Kettle: derived " in compileResult.output,
             "expected ConsumerMain's own banner 'Kettle: derived ' in the compile output -- the " +
                 "produced-by-a-subprocess half of the proof is missing:\n${compileResult.output}",
         )
@@ -252,7 +252,7 @@ class MillPluginHostileNeighborTest {
         val forkProofLine = forkProofResult.output
             .lines()
             .map { it.trim() }
-            .firstOrNull { it.contains("KETTLE-MILL-FORK-PROOF:") }
+            .firstOrNull { "KETTLE-MILL-FORK-PROOF:" in it }
             ?: error(
                 "no 'KETTLE-MILL-FORK-PROOF:' line found in probe.kettleForkProof output -- the probe " +
                     "task itself may not have run:\n${forkProofResult.output}",
@@ -266,7 +266,7 @@ class MillPluginHostileNeighborTest {
             failures.appendLine(message)
         }
 
-        if (!forkProofLine.contains("consumerMain=absent")) {
+        if ("consumerMain=absent" !in forkProofLine) {
             // If consumerMain=present, the isolation is genuinely broken under Mill's daemon model --
             // record it (below) and let this assertion FAIL; never downgrade to a recording.
             fail(
@@ -277,10 +277,10 @@ class MillPluginHostileNeighborTest {
                     "path the daemon's own classloader can reach.",
             )
         }
-        if (!forkProofLine.contains("kotlinMetadata=absent")) {
+        if ("kotlinMetadata=absent" !in forkProofLine) {
             fail("MANDATORY: 'kotlinMetadata=absent' not found in '$forkProofLine'")
         }
-        if (!forkProofLine.contains("consumerSupport=present")) {
+        if ("consumerSupport=present" !in forkProofLine) {
             fail(
                 "EXPECTED: 'consumerSupport=present' not found in '$forkProofLine' -- kettle-consumer-support " +
                     "is a real compile dependency of kettle-mill-plugin itself and should be loadable",
@@ -295,7 +295,7 @@ class MillPluginHostileNeighborTest {
         val scalaFileTexts = scalaFiles.associateWith { Files.readString(it) }
         val forbiddenPatterns = ["withClassLoader", "createClassLoader", "ProcessBuilder", "Runtime.getRuntime"]
         val forbiddenHits = scalaFileTexts.flatMap { (path, text) ->
-            forbiddenPatterns.filter { text.contains(it) }.map { pattern -> "'$pattern' found in $path" }
+            forbiddenPatterns.filter { it in text }.map { pattern -> "'$pattern' found in $path" }
         }
         if (forbiddenHits.isNotEmpty()) {
             fail("static guard: forbidden in-process/classloader shortcuts found: $forbiddenHits")
@@ -321,7 +321,7 @@ class MillPluginHostileNeighborTest {
             appendLine()
             appendLine(
                 "'Kettle: derived ' banner present in probe.compile output: " +
-                    compileResult.output.contains("Kettle: derived "),
+                    ("Kettle: derived " in compileResult.output),
             )
             appendLine()
             appendLine(

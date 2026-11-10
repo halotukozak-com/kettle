@@ -60,11 +60,11 @@ class MillPluginPurityTest {
         val pom = artifactDir.resolve("${publish.artifactName}-${MillPluginFixture.VERSION}.pom")
         val pomText = Files.readString(pom)
 
-        val supportPresent = pomText.contains("kettle-consumer-support")
-        val consumerLines = pomText.lines().withIndex().filter { (_, l) -> kettleConsumerNotSupport.containsMatchIn(l) }
+        val supportPresent = "kettle-consumer-support" in pomText
+        val consumerLines = pomText.lines().withIndex().filter { [_, l] -> kettleConsumerNotSupport.containsMatchIn(l) }
         val descriptorHits = descriptorDenylist
             .associateWith { token ->
-                pomText.lines().withIndex().filter { (_, l) -> l.contains(token) }
+                pomText.lines().withIndex().filter { [_, l] -> token in l }
             }.filterValues { it.isNotEmpty() }
 
         // 5. the plugin's OWN compileClasspath.
@@ -85,14 +85,14 @@ class MillPluginPurityTest {
             val hits = if (denied == "kettle-consumer") {
                 cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
             } else {
-                cp.filter { it.contains(denied) }
+                cp.filter { denied in it }
             }
             if (hits.isNotEmpty()) leakFindings.appendLine("$denied -> $hits")
         }
-        val tastyCoreHits = cp.filter { it.contains("tasty-core") }
+        val tastyCoreHits = cp.filter { "tasty-core" in it }
         if (tastyCoreHits.isNotEmpty()) leakFindings.appendLine("tasty-core -> $tastyCoreHits")
-        val supportOnCp = cp.any { it.contains("kettle-consumer-support") }
-        val millLibsOnCp = cp.any { it.contains("mill-libs") || it.contains("mill-") }
+        val supportOnCp = cp.any { "kettle-consumer-support" in it }
+        val millLibsOnCp = cp.any { "mill-libs" in it || "mill-" in it }
 
         val confirmed = leakFindings.isEmpty() && descriptorHits.isEmpty() && consumerLines.isEmpty() &&
             supportPresent && supportOnCp && millLibsOnCp
@@ -253,8 +253,8 @@ class MillPluginPurityTest {
             (System.getenv("KETTLE_TOOL_REPO") ?: System.getProperty("kettle.tool.repo"))?.let { "yes ($it)" } ?: "no"
 
         val toolCpOutput = showResult.output
-        val hasAsm = toolCpOutput.contains("asm")
-        val hasKotlinMetadata = toolCpOutput.contains("kotlin-metadata")
+        val hasAsm = "asm" in toolCpOutput
+        val hasKotlinMetadata = "kotlin-metadata" in toolCpOutput
         val hasKettleConsumer = kettleConsumerNotSupport.containsMatchIn(toolCpOutput)
 
         val mill01 = if (showResult.succeeded && hasAsm && hasKotlinMetadata && hasKettleConsumer) {
@@ -318,7 +318,7 @@ class MillPluginPurityTest {
 
         val expectedKettleLines = (mvnDepsLines + repositoriesLines + importLines).toSet()
         val kettleModuleTokenLines = buildMillOnDisk.lines().withIndex().filter { (_, l) ->
-            l.contains("KettleModule") && l !in expectedKettleLines
+            "KettleModule" in l && l !in expectedKettleLines
         }
         assertEquals(
             1,
@@ -333,7 +333,7 @@ class MillPluginPurityTest {
         // -- excluded deliberately, the exact same carve-out `SbtToolClasspathIsolationProbeTest`'s sister
         // assertion makes for sbt's `addSbtPlugin` consumer.
         val fixtureCoordinateLine = """    mvn"com.example:kettle-dataenum-fixture:1.0",""".trim()
-        val kettleLines = buildMillOnDisk.lines().withIndex().filter { (_, l) -> l.lowercase().contains("kettle") }
+        val kettleLines = buildMillOnDisk.lines().withIndex().filter { (_, l) -> "kettle" in l.lowercase() }
         val allowedLines = expectedKettleLines + kettleModuleTokenLines.map { it.value }
         val offenders = kettleLines.filter { (_, l) ->
             l !in allowedLines &&
@@ -349,7 +349,7 @@ class MillPluginPurityTest {
         )
         for (token in kettlePluginSettingTokens) {
             assertTrue(
-                !buildMillOnDisk.lowercase().contains(token.lowercase()),
+                token.lowercase() !in buildMillOnDisk.lowercase(),
                 "consumer build.mill contains a Kettle-plugin-specific token '$token' -- MILL-01 bar violated:\n$buildMillOnDisk",
             )
         }

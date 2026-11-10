@@ -87,11 +87,11 @@ class MillPluginCacheNoOpTest {
         evidence.appendLine("--- RUN 1 (cold) ---")
         run1.output
             .lines()
-            .filter { it.contains("Kettle:") }
+            .filter { "Kettle:" in it }
             .forEach { evidence.appendLine(it) }
         evidence.appendLine()
 
-        if (!run1.output.contains("Kettle: deriving [") ||
+        if ("Kettle: deriving [" !in run1.output ||
             !Regex("""Kettle: deriving \[.*\(cache miss key=""").containsMatchIn(run1.output)
         ) {
             fail(
@@ -129,13 +129,10 @@ class MillPluginCacheNoOpTest {
         val run2 = run("mill show probe.runClasspath (run 2, warm)")
 
         evidence.appendLine("--- RUN 2 (warm) ---")
-        run2.output
-            .lines()
-            .filter { it.contains("Kettle:") }
-            .forEach { evidence.appendLine(it) }
+        run2.output.lines().filter { "Kettle:" in it }.forEach { evidence.appendLine(it) }
         evidence.appendLine()
 
-        if (run2.output.contains("Kettle: deriving [")) {
+        if ("Kettle: deriving [" in run2.output) {
             fail("run 2 (warm cache) unexpectedly RE-DERIVED -- not a real cache hit:\n${run2.output}")
         }
 
@@ -144,7 +141,7 @@ class MillPluginCacheNoOpTest {
         // NEITHER "Kettle: deriving" nor "Kettle: cache hit" appears at all on run 2 (the Task never
         // runs); or (b) the Task body re-runs but DerivedJarCache short-circuits inside it, producing
         // "Kettle: cache hit [". Record which one fired -- never assert.
-        val run2CacheHitLogged = run2.output.contains("Kettle: cache hit [")
+        val run2CacheHitLogged = "Kettle: cache hit [" in run2.output
         val reExecutionFinding = if (run2CacheHitLogged) {
             "re-executed-with-cache-hit-log"
         } else {
@@ -198,11 +195,11 @@ class MillPluginCacheNoOpTest {
         )
         run3.output
             .lines()
-            .filter { it.contains("Kettle:") }
+            .filter { "Kettle:" in it }
             .forEach { evidence.appendLine(it) }
         evidence.appendLine()
 
-        if (!run3.output.contains("Kettle: deriving [")) {
+        if ("Kettle: deriving [" !in run3.output) {
             fail(
                 "run 3 (cache deleted, Mill's own task cache also force-cleaned) did NOT re-derive -- run " +
                     "2's no-op may not be real DerivedJarCache caching:\n${run3.output}",

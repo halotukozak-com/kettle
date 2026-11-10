@@ -129,13 +129,13 @@ class SbtPluginSubstitutionTest {
 
         val allOutputs = [compileCpResult.output, runtimeCpResult.output, compileResult.output, runResult.output]
         assertTrue(
-            allOutputs.any { it.contains("Kettle: derived ") },
+            allOutputs.any { "Kettle: derived " in it },
             "ConsumerMain's own banner 'Kettle: derived ' never appeared across the four sbt invocations " +
                 "-- compile output:\n${compileResult.output}\n\nrun output:\n${runResult.output}",
         )
 
         assertTrue(
-            runResult.output.contains("KETTLE-SBT-RUN=8"),
+            "KETTLE-SBT-RUN=8" in runResult.output,
             "expected 'KETTLE-SBT-RUN=8' in the forked run output -- rung-3 real-JVM execution. output:\n${runResult.output}",
         )
 
@@ -205,7 +205,7 @@ private fun assertSubstitutedClasspath(
             f.isFile &&
                 ZipFile(f).use { zip ->
                     val names = zip.names
-                    names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
+                    "kettle/dataenum/Money.class" in names && names.any { it.endsWith(".tasty") }
                 }
         }
     assertEquals(
@@ -216,7 +216,7 @@ private fun assertSubstitutedClasspath(
     )
     val derivedJar = derivedCandidates.single()
 
-    val kotlinStdlibEntries = cp.filter { it.contains("kotlin-stdlib") }
+    val kotlinStdlibEntries = cp.filter { "kotlin-stdlib" in it }
     assertTrue(kotlinStdlibEntries.isNotEmpty(), "[$scopeName] kotlin-stdlib missing from classpath: $cp")
     kotlinStdlibEntries.forEach { entry ->
         val sha = LocalMavenRepoFixture.sha256(Path.of(entry))
@@ -229,7 +229,7 @@ private fun assertSubstitutedClasspath(
     }
 
     for (denied in TOOL_LEAK_DENYLIST) {
-        val hits = cp.filter { it.contains(denied) }
+        val hits = cp.filter { denied in it }
         assertEquals(
             0,
             hits.size,

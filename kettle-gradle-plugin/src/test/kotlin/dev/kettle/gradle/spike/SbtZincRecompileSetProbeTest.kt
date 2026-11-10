@@ -265,7 +265,7 @@ private fun writeControlConsumer(
 private data class ZincFileSnapshot(
     val name: String,
     val tastyNanos: Long,
-    val classNanos: Long
+    val classNanos: Long,
 )
 
 /** The single `classes` dir under `target/scala-<binary-version>` -- found rather than hard-coded (the
@@ -301,7 +301,7 @@ private fun recompiledZincNames(before: List<ZincFileSnapshot>, after: List<Zinc
  *  what it decided to (re)compile, and how it classified the changed dependency. */
 private fun extractZincLog(output: String): List<String> {
     val markers = ["Invalidat", "invalidat", "source changes", "compiling", "Library", "library", "binary"]
-    return output.lines().filter { line -> markers.any { line.contains(it) } }
+    return output.lines().filter { line -> markers.any { it in line } }
 }
 
 private data class ZincLegResult(
@@ -401,7 +401,7 @@ private fun findDerivedJar(cp: List<String>): File {
             f.isFile &&
                 ZipFile(f).use { zip ->
                     val names = zip.names
-                    names.contains("kettle/zincbump/Greeting.class") && names.any { it.endsWith(".tasty") }
+                    "kettle/zincbump/Greeting.class" in names && names.any { it.endsWith(".tasty") }
                 }
         }
     check(candidates.size == 1) {
@@ -412,8 +412,7 @@ private fun findDerivedJar(cp: List<String>): File {
 }
 
 private fun sha256OfEntry(jar: File, entryName: String): String = ZipFile(jar).use { zip ->
-    val entry = zip.getEntry(entryName) ?: error("no entry $entryName in $jar")
-    val bytes = zip.getInputStream(entry).use { it.readBytes() }
+    val bytes = zip.getBytes(entryName) ?: error("no entry $entryName in $jar")
     MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 }
 

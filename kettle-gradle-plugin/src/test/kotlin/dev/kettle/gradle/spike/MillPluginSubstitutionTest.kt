@@ -76,19 +76,19 @@ class MillPluginSubstitutionTest {
 
         // kotlin-stdlib byte-identity across BOTH targets, and NOT under either target's `.dest` --
         // i.e. it was passed through unchanged, never copied/derived (KotlinJarClassifier.isKotlinRuntimeJar).
-        val compileStdlib = compileCp.filter { it.contains("kotlin-stdlib") && it.endsWith(".jar") }
-        val runStdlib = runCp.filter { it.contains("kotlin-stdlib") && it.endsWith(".jar") }
+        val compileStdlib = compileCp.filter { "kotlin-stdlib" in it && it.endsWith(".jar") }
+        val runStdlib = runCp.filter { "kotlin-stdlib" in it && it.endsWith(".jar") }
         assertTrue(compileStdlib.isNotEmpty(), "kotlin-stdlib missing from compileClasspath: $compileCp")
         assertTrue(runStdlib.isNotEmpty(), "kotlin-stdlib missing from runClasspath: $runCp")
         compileStdlib.forEach {
             assertTrue(
-                !it.contains(".dest"),
+                ".dest" !in it,
                 "kotlin-stdlib entry on compileClasspath is under a .dest dir -- it was derived, not passed through: $it",
             )
         }
         runStdlib.forEach {
             assertTrue(
-                !it.contains(".dest"),
+                ".dest" !in it,
                 "kotlin-stdlib entry on runClasspath is under a .dest dir -- it was derived, not passed through: $it",
             )
         }
@@ -102,7 +102,7 @@ class MillPluginSubstitutionTest {
 
         val allOutputs = [compileCpResult.output, runCpResult.output, compileResult.output, runResult.output]
         assertTrue(
-            allOutputs.any { it.contains("Kettle: derived ") },
+            allOutputs.any { "Kettle: derived " in it },
             "ConsumerMain's own banner 'Kettle: derived ' never appeared across the four mill invocations -- " +
                 "compile output:\n${compileResult.output}\n\nrun output:\n${runResult.output}",
         )
@@ -110,7 +110,7 @@ class MillPluginSubstitutionTest {
         // Mill prefixes each line of task output with its own "[<taskId>] " marker (e.g. "[77] KETTLE-MILL-RUN=8"),
         // so a substring check (mirroring the sbt sister's assertion) is used rather than an exact-line match.
         assertTrue(
-            runResult.output.contains("KETTLE-MILL-RUN=8"),
+            "KETTLE-MILL-RUN=8" in runResult.output,
             "expected 'KETTLE-MILL-RUN=8' in the forked run output -- rung-3 real-JVM execution. output:\n${runResult.output}",
         )
 
@@ -192,7 +192,7 @@ private fun assertSubstitutedClasspath(
             f.isFile &&
                 ZipFile(f).use { zip ->
                     val names = zip.names
-                    names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
+                    "kettle/dataenum/Money.class" in names && names.any { it.endsWith(".tasty") }
                 }
         }
     assertEquals(
@@ -204,7 +204,7 @@ private fun assertSubstitutedClasspath(
     val derivedJar = derivedCandidates.single()
 
     assertTrue(
-        derivedJar.path.contains(".dest"),
+        ".dest" in derivedJar.path,
         "[$targetName] the derived jar's path is not rooted under a .dest directory (PITFALLS #7): ${derivedJar.path}",
     )
 
@@ -212,7 +212,7 @@ private fun assertSubstitutedClasspath(
         val hits = if (denied == "kettle-consumer") {
             cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
         } else {
-            cp.filter { it.contains(denied) }
+            cp.filter { denied in it }
         }
         assertEquals(
             0,
@@ -222,8 +222,8 @@ private fun assertSubstitutedClasspath(
     }
     assertEquals(
         0,
-        cp.count { it.contains("tasty-core") },
-        "[$targetName] tasty-core leaked onto the classpath: ${cp.filter { it.contains("tasty-core") }}",
+        cp.count { "tasty-core" in it },
+        "[$targetName] tasty-core leaked onto the classpath: ${cp.filter { "tasty-core" in it }}",
     )
 
     return derivedJar
@@ -235,11 +235,11 @@ private fun toolLeakSummary(cp: List<String>, kettleConsumerNotSupport: Regex): 
         val hits = if (denied == "kettle-consumer") {
             cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
         } else {
-            cp.filter { it.contains(denied) }
+            cp.filter { denied in it }
         }
         if (hits.isNotEmpty()) findings.append("$denied -> $hits; ")
     }
-    val tastyCoreHits = cp.filter { it.contains("tasty-core") }
+    val tastyCoreHits = cp.filter { "tasty-core" in it }
     if (tastyCoreHits.isNotEmpty()) findings.append("tasty-core -> $tastyCoreHits; ")
     return if (findings.isEmpty()) "(none)" else findings.toString()
 }

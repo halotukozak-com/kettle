@@ -132,8 +132,8 @@ class SbtHostileNeighborProbeTest {
         }
 
         for (denied in TOOL_LEAK_DENYLIST) {
-            val compileHits = compileCp.filter { it.contains(denied) }
-            val runtimeHits = runtimeCp.filter { it.contains(denied) }
+            val compileHits = compileCp.filter { denied in it }
+            val runtimeHits = runtimeCp.filter { denied in it }
             if (compileHits.isNotEmpty() || runtimeHits.isNotEmpty()) {
                 verdictYes = false
                 failureDetail.appendLine(
@@ -142,7 +142,7 @@ class SbtHostileNeighborProbeTest {
                 )
             }
         }
-        if (compileCp.none { it.contains("kettle-dataenum-fixture-1.0.jar") }) {
+        if (compileCp.none { "kettle-dataenum-fixture-1.0.jar" in it }) {
             verdictYes = false
             failureDetail.appendLine("fixture jar missing from Compile/fullClasspath with hostile neighbor present")
         }
@@ -202,6 +202,6 @@ class SbtHostileNeighborProbeTest {
 private fun findArtifactUnder(root: Path, needle: String): Path? {
     if (!Files.exists(root)) return null
     return Files.walk(root).use { stream ->
-        stream.filter { Files.isRegularFile(it) && it.fileName.toString().contains(needle) }.findFirst().orElse(null)
+        stream.filter { Files.isRegularFile(it) && needle in it.fileName.toString() }.findFirst().orElse(null)
     }
 }

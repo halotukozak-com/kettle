@@ -137,7 +137,7 @@ class SbtPluginHostileNeighborTest {
 
         for ((scopeName, cp) in ["Compile" to compileCp, "Runtime" to runtimeCp]) {
             for (denied in TOOL_LEAK_DENYLIST) {
-                val hits = cp.filter { it.contains(denied) }
+                val hits = cp.filter { denied in it }
                 if (hits.isNotEmpty()) {
                     failPurity(
                         "[$scopeName] TOOL_LEAK_DENYLIST entry '$denied' leaked with hostile neighbour present: $hits",
@@ -154,7 +154,7 @@ class SbtPluginHostileNeighborTest {
                     f.isFile &&
                         ZipFile(f).use { zip ->
                             val names = zip.names
-                            names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
+                            "kettle/dataenum/Money.class" in names && names.any { it.endsWith(".tasty") }
                         }
                 }
             if (derivedCandidates.size != 1) {
@@ -165,7 +165,7 @@ class SbtPluginHostileNeighborTest {
             }
         }
 
-        if (!runResult.output.contains("KETTLE-SBT-RUN=8")) {
+        if ("KETTLE-SBT-RUN=8" !in runResult.output) {
             failPurity(
                 "expected 'KETTLE-SBT-RUN=8' in the forked run output with the hostile neighbour present -- " +
                     "the hostile neighbour changed something. output:\n${runResult.output}",
@@ -186,8 +186,8 @@ class SbtPluginHostileNeighborTest {
             tastyEntries.forEach { entryPath ->
                 val name = File(entryPath).name
                 val isScalaToolchain =
-                    scalaToolchainRegex.containsMatchIn(name) || entryPath.contains("org/scala-lang/")
-                val isKettleTier = name.contains("kettle-") || name.contains("kettle-consumer")
+                    scalaToolchainRegex.containsMatchIn(name) || "org/scala-lang/" in entryPath
+                val isKettleTier = "kettle-" in name || "kettle-consumer" in name
                 evidence.appendLine(entryPath)
                 if (!isScalaToolchain || isKettleTier) {
                     tastyVerdictYes = false
@@ -298,7 +298,7 @@ class SbtPluginHostileNeighborTest {
             failures.appendLine(message)
         }
 
-        if (!forkProofLine.contains("consumerMain=absent")) {
+        if ("consumerMain=absent" !in forkProofLine) {
             // If consumerMain=present, the isolation is genuinely broken -- record it (below) and let this
             // assertion FAIL; never downgrade to a recording.
             fail(
@@ -307,16 +307,16 @@ class SbtPluginHostileNeighborTest {
                     "onto the meta-build classpath.",
             )
         }
-        if (!forkProofLine.contains("kotlinMetadata=absent")) {
+        if ("kotlinMetadata=absent" !in forkProofLine) {
             fail("MANDATORY: 'kotlinMetadata=absent' not found in '$forkProofLine'")
         }
-        if (!forkProofLine.contains("consumerSupport=present")) {
+        if ("consumerSupport=present" !in forkProofLine) {
             fail(
                 "EXPECTED: 'consumerSupport=present' not found in '$forkProofLine' -- kettle-consumer-support is " +
                     "a real compile dependency of the plugin and should be loadable",
             )
         }
-        if (!compileResult.output.contains("Kettle: derived ")) {
+        if ("Kettle: derived " !in compileResult.output) {
             fail(
                 "expected ConsumerMain's own banner 'Kettle: derived ' in the compile output -- the " +
                     "produced-by-a-subprocess half of the proof is missing:\n${compileResult.output}",
@@ -328,10 +328,10 @@ class SbtPluginHostileNeighborTest {
         val pluginSrcRoot = SbtPluginFixture.pluginDir().resolve("src/main/scala")
         val scalaFiles = Files.walk(pluginSrcRoot).use { s -> s.filter { it.toString().endsWith(".scala") }.toList() }
         val scalaFileTexts = scalaFiles.associateWith { Files.readString(it) }
-        val containsForkJava = scalaFileTexts.values.any { it.contains("Fork.java") }
+        val containsForkJava = scalaFileTexts.values.any { "Fork.java" in it }
         val forbiddenPatterns = ["runMain", "Compile / run :=", "sys.process", "Runtime.getRuntime"]
-        val forbiddenHits = scalaFileTexts.flatMap { (path, text) ->
-            forbiddenPatterns.filter { text.contains(it) }.map { pattern -> "'$pattern' found in $path" }
+        val forbiddenHits = scalaFileTexts.flatMap { [path, text] ->
+            forbiddenPatterns.filter { it in text }.map { pattern -> "'$pattern' found in $path" }
         }
         if (!containsForkJava) {
             fail("static guard: no 'Fork.java' found under $pluginSrcRoot -- the plugin may no longer fork")
@@ -355,7 +355,7 @@ class SbtPluginHostileNeighborTest {
             appendLine()
             appendLine(
                 "'Kettle: derived ' banner present in compile output: " +
-                    compileResult.output.contains("Kettle: derived "),
+                    ("Kettle: derived " in compileResult.output),
             )
             appendLine()
             appendLine(
@@ -388,7 +388,7 @@ class SbtPluginHostileNeighborTest {
 private fun findArtifactUnder(root: Path, needle: String): Path? {
     if (!Files.exists(root)) return null
     return Files.walk(root).use { stream ->
-        stream.filter { Files.isRegularFile(it) && it.fileName.toString().contains(needle) }.findFirst().orElse(null)
+        stream.filter { Files.isRegularFile(it) && needle in it.fileName.toString() }.findFirst().orElse(null)
     }
 }
 

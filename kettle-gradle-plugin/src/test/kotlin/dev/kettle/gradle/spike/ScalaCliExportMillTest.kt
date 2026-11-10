@@ -181,7 +181,7 @@ class ScalaCliExportMillTest {
                 f.isFile &&
                     ZipFile(f).use { zip ->
                         val names = zip.names
-                        names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
+                        "kettle/dataenum/Money.class" in names && names.any { it.endsWith(".tasty") }
                     }
             }
         assertEquals(
@@ -197,7 +197,7 @@ class ScalaCliExportMillTest {
                 .substringBefore(File.pathSeparatorChar),
         )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
-        val kotlinStdlibEntries = runCp.filter { it.contains("kotlin-stdlib") }
+        val kotlinStdlibEntries = runCp.filter { "kotlin-stdlib" in it }
         assertTrue(kotlinStdlibEntries.isNotEmpty(), "kotlin-stdlib missing from project.runClasspath: $runCp")
         kotlinStdlibEntries.forEach { entry ->
             assertEquals(
@@ -208,19 +208,19 @@ class ScalaCliExportMillTest {
             )
         }
         for (denied in TOOL_LEAK_DENYLIST) {
-            val hits = runCp.filter { it.contains(denied) }
+            val hits = runCp.filter { denied in it }
             assertEquals(0, hits.size, "TOOL_LEAK_DENYLIST entry '$denied' leaked onto project.runClasspath: $hits")
         }
 
         // Run assertion -- substring, NOT an exact line match (Mill prefixes forked output lines with its own
         // "[<taskId>] " marker, MEASURED in 28-02).
         assertTrue(
-            runResult.output.contains("KETTLE-SCALACLI-MILL-RUN=8"),
+            "KETTLE-SCALACLI-MILL-RUN=8" in runResult.output,
             "expected 'KETTLE-SCALACLI-MILL-RUN=8' in the run output -- full output:\n${runResult.output}",
         )
         val bothOutputs = [cpResult.output, runResult.output]
         assertTrue(
-            bothOutputs.any { it.contains("Kettle: derived ") || it.contains("Kettle: cache hit ") },
+            bothOutputs.any { "Kettle: derived " in it || "Kettle: cache hit " in it },
             "neither 'Kettle: derived ' nor 'Kettle: cache hit ' appeared across the two Mill outputs -- " +
                 "cp output:\n${cpResult.output}\n\nrun output:\n${runResult.output}",
         )

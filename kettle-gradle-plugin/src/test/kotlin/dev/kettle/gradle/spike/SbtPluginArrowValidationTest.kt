@@ -119,7 +119,7 @@ class SbtPluginArrowValidationTest {
         val runtimeFindings = assertArrowClasspath(runtimeCp, "Runtime", kotlinStdlibSha256)
 
         assertTrue(
-            runResult.output.contains("KETTLE-SBT-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT),
+            "KETTLE-SBT-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT in runResult.output,
             "expected 'KETTLE-SBT-ARROW=${KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT}' in the " +
                 "forked run output -- rung-3 real-JVM execution against the v1.2 Gradle precedent's exact " +
                 "expected string. output:\n${runResult.output}",
@@ -134,15 +134,14 @@ class SbtPluginArrowValidationTest {
             compileResult.output,
             runResult.output,
         ]
-        val skipLines = allOutputs.flatMap { it.lines() }.filter { it.contains("Kettle: skipped ") }.distinct()
+        val skipLines = allOutputs.flatMap { it.lines() }.filter { "Kettle: skipped " in it }.distinct()
 
         val sbt04MainVerdict = compileFindings.tastyCarrying && runtimeFindings.tastyCarrying &&
             compileFindings.originalAbsent && runtimeFindings.originalAbsent &&
             compileFindings.toolLeakFree && runtimeFindings.toolLeakFree &&
             compileFindings.kotlinStdlibMatch && runtimeFindings.kotlinStdlibMatch
-        val sbt04OutputVerdict = runResult.output.contains(
-            "KETTLE-SBT-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT,
-        )
+        val sbt04OutputVerdict =
+            "KETTLE-SBT-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT in runResult.output
 
         val header = "sbt=${SbtPluginFixture.SBT_1X} scala=$scalaVersion kettle=$kettleVersion " +
             "arrowCoordinate=$arrowCoordinateUsed\n\n"
@@ -186,7 +185,7 @@ class SbtPluginArrowValidationTest {
             appendLine("probe jar sha256: $kotlinStdlibSha256")
             appendLine(
                 "kotlin-stdlib sha256 match: " +
-                    "${if (compileFindings.kotlinStdlibMatch && runtimeFindings.kotlinStdlibMatch) "yes" else "no"}",
+                    if (compileFindings.kotlinStdlibMatch && runtimeFindings.kotlinStdlibMatch) "yes" else "no",
             )
             appendLine()
             appendLine("--- Kettle: skipped lines (data, not a failure by itself) ---")
@@ -235,9 +234,9 @@ private val ARROW_SIBLING_MARKERS = linkedMapOf(
  */
 private fun recordArrowSiblingOutcomes(cp: List<String>): Map<String, String> {
     val jarPaths = cp.filter { it.endsWith(".jar") }.map { File(it) }
-    return ARROW_SIBLING_MARKERS.mapValues { (artifactName, markerClass) ->
+    return ARROW_SIBLING_MARKERS.mapValues { [artifactName, markerClass] ->
         when {
-            cp.any { it.contains(artifactName) } -> "passed-through"
+            cp.any { artifactName in it } -> "passed-through"
             jarPaths.any { f -> f.isFile && ZipFile(f).use { zip -> zip.getEntry(markerClass) != null } } -> "derived"
             else -> "absent"
         }
@@ -279,11 +278,9 @@ private fun assertArrowClasspath(
     )
     val derivedArrowCore = arrowCoreCandidates.single()
 
-    val eitherClassBytes = ZipFile(derivedArrowCore).use { zip ->
-        val entry = zip.getEntry("arrow/core/Either.class") ?: error("no arrow/core/Either.class in $derivedArrowCore")
-        zip.getInputStream(entry).use { it.readBytes() }
-    }
-    val tastyCarrying = String(eitherClassBytes, StandardCharsets.ISO_8859_1).contains("TASTY")
+    val eitherClassBytes = ZipFile(derivedArrowCore).getBytes("arrow/core/Either.class")
+        ?: error("no arrow/core/Either.class in $derivedArrowCore")
+    val tastyCarrying = "TASTY" in eitherClassBytes.toString(StandardCharsets.ISO_8859_1)
     assertTrue(
         tastyCarrying,
         "[$scopeName] the substituted Arrow entry's arrow/core/Either.class carries no TASTY attribute " +
@@ -293,7 +290,7 @@ private fun assertArrowClasspath(
     val originalAbsent = cp.none { it.endsWith("arrow-core-jvm-2.2.3.jar") }
     assertTrue(originalAbsent, "[$scopeName] the ORIGINAL arrow-core-jvm-2.2.3.jar is still on the classpath: $cp")
 
-    val kotlinStdlibEntries = cp.filter { it.contains("kotlin-stdlib") }
+    val kotlinStdlibEntries = cp.filter { "kotlin-stdlib" in it }
     assertTrue(kotlinStdlibEntries.isNotEmpty(), "[$scopeName] kotlin-stdlib missing from classpath: $cp")
     var kotlinStdlibMatch = true
     kotlinStdlibEntries.forEach { entry ->
@@ -309,7 +306,7 @@ private fun assertArrowClasspath(
 
     var toolLeakFree = true
     for (denied in TOOL_LEAK_DENYLIST) {
-        val hits = cp.filter { it.contains(denied) }
+        val hits = cp.filter { denied in it }
         if (hits.isNotEmpty()) toolLeakFree = false
         assertEquals(0, hits.size, "[$scopeName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits")
     }

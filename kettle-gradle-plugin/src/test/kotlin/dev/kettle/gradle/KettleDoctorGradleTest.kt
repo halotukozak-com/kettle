@@ -97,25 +97,25 @@ class KettleDoctorGradleTest {
         for (scope in ["compile", "runtime"]) {
             val scopeRows = rows
                 .map { it.substring(it.indexOf(KettleDoctorReport.LINE_PREFIX)) }
-                .filter { it.contains("scope=$scope") }
+                .filter { "scope=$scope" in it }
             assertTrue(scopeRows.isNotEmpty(), "expected rows for scope=$scope in output:\n$output")
 
-            val fixtureRow = scopeRows.single { it.contains(KettleConsumerSampleProject.FIXTURE_NAME) }
+            val fixtureRow = scopeRows.single { KettleConsumerSampleProject.FIXTURE_NAME in it }
             assertTrue(
-                fixtureRow.contains("WOULD_SUBSTITUTE") && fixtureRow.contains("cache=TOOL_MANAGED"),
+                "WOULD_SUBSTITUTE" in fixtureRow && "cache=TOOL_MANAGED" in fixtureRow,
                 "expected the fixture jar row to be WOULD_SUBSTITUTE / cache=TOOL_MANAGED, was: $fixtureRow",
             )
 
-            val stdlibRow = scopeRows.single { it.contains("kotlin-stdlib-$kotlinVersion.jar") }
+            val stdlibRow = scopeRows.single { "kotlin-stdlib-$kotlinVersion.jar" in it }
             assertTrue(
-                stdlibRow.contains("WOULD_SKIP_KOTLIN_RUNTIME") && stdlibRow.contains("cache=NOT_APPLICABLE"),
+                "WOULD_SKIP_KOTLIN_RUNTIME" in stdlibRow && "cache=NOT_APPLICABLE" in stdlibRow,
                 "expected the kotlin-stdlib row to be WOULD_SKIP_KOTLIN_RUNTIME / cache=NOT_APPLICABLE, was: $stdlibRow",
             )
         }
 
         val headers = output.lines().filter { it.trim().startsWith(KettleDoctorReport.LINE_PREFIX + ":") }
         assertEquals(2, headers.size, "expected one header per scope, got:\n$output")
-        assertTrue(headers.all { it.contains("tool=gradle") }, "expected tool=gradle in both headers, got: $headers")
+        assertTrue(headers.all { "tool=gradle" in it }, "expected tool=gradle in both headers, got: $headers")
     }
 
     private fun assertNoDerivation(projectDir: Path, output: String) {
@@ -129,7 +129,7 @@ class KettleDoctorGradleTest {
         }
         assertTrue(derivedJars.isEmpty(), "expected no *-kettle-derived.jar anywhere, found: $derivedJars")
         assertFalse(
-            output.contains("dev.kettle.consumer.ConsumerMain"),
+            "dev.kettle.consumer.ConsumerMain" in output,
             "kettleDoctor must never trigger the Kettle artifact transform / ConsumerMain, output:\n$output",
         )
     }

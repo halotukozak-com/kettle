@@ -31,6 +31,7 @@ object KettleConsumerSampleProject {
               case Money(amount, _) => amount
     """.trimIndent() + "\n"
 
+    @IgnorableReturnValue
     fun write(
         projectDir: Path,
         fixtureJar: Path = Path.of(

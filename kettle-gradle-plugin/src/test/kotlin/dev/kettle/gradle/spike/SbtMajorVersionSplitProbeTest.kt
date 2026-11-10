@@ -71,7 +71,7 @@ class SbtMajorVersionSplitProbeTest {
             } else {
                 val blockedMarkers = ["download", "could not", "unknownhost", "connection", "unresolved", "timed out"]
                 val lowerOutput = result2x.output.lowercase()
-                val isGenuineBootstrapFailure = blockedMarkers.any { lowerOutput.contains(it) }
+                val isGenuineBootstrapFailure = blockedMarkers.any { it in lowerOutput }
                 assertTrue(
                     isGenuineBootstrapFailure,
                     "sbt 2.x leg failed but the output matches NONE of the recognised bootstrap/network-failure " +
@@ -126,7 +126,7 @@ class SbtMajorVersionSplitProbeTest {
         evidence.appendLine()
 
         val crossSuffixRegex = Regex("""_(\d+(?:\.\d+)*)_(\d+\.\d+)""")
-        val exactSuffixHits = jarPaths.filter { it.contains("_2.12_1.0") }
+        val exactSuffixHits = jarPaths.filter { "_2.12_1.0" in it }
         val observedSuffixes = jarPaths.mapNotNull { crossSuffixRegex.find(it)?.value }.distinct()
         assertTrue(
             jarPaths.isNotEmpty() && (exactSuffixHits.isNotEmpty() || observedSuffixes.isNotEmpty()),

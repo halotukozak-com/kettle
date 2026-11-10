@@ -161,6 +161,7 @@ object SbtPluginFixture {
      * compile of a TASTY-only Scala 3 construct (`Money.copy` + a `case Money(amount, _)` match) -- rung-3
      * real-JVM evidence any caller that runs `run` can assert on.
      */
+    @IgnorableReturnValue
     fun writeDataEnumConsumer(
         projectDir: Path,
         pluginRepo: Path,

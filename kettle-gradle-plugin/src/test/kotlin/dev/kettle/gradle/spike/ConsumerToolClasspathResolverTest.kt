@@ -1,9 +1,9 @@
 package dev.kettle.gradle.spike
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -58,7 +58,7 @@ class ConsumerToolClasspathResolverTest {
     fun `an unresolvable version fails loudly instead of returning an empty list`(
         @TempDir workDir: Path,
     ) {
-        assertThrows(Throwable::class.java) {
+        assertThrows<Throwable> {
             ConsumerToolClasspathResolver.resolve(
                 workDir = workDir,
                 kettleTestRepo = kettleTestRepo,

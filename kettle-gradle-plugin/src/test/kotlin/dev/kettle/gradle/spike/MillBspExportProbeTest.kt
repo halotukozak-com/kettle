@@ -43,6 +43,7 @@ class MillBspExportProbeTest {
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val extraEnv = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
+        @IgnorableReturnValue
         fun run(args: List<String>) = ExternalLauncher.runMill(
             projectDir = projectDir,
             isolation = isolation,
@@ -95,13 +96,13 @@ class MillBspExportProbeTest {
         }
 
         // (d) The primary observable: a real BSP JSON-RPC session over `mill --bsp`'s own stdio.
-        val (primaryAttemptLabel, primarySession) = runMillBspSession(
+        val [primaryAttemptLabel, primarySession] = runMillBspSession(
             projectDir,
             isolation,
             extraEnv,
             [launcher.toString(), "--bsp"],
         )
-        val (fallbackAttemptLabel, fallbackSession) = if (primarySession == null) {
+        val [fallbackAttemptLabel, fallbackSession] = if (primarySession == null) {
             runMillBspSession(projectDir, isolation, extraEnv, [launcher.toString(), "--bsp", "--no-daemon"])
         } else {
             null to null
