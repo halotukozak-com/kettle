@@ -13,19 +13,6 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.toPath
 
-/** The artifact identity of a jar file name, with its trailing `-<version>.jar` suffix stripped. */
-private fun artifactKey(fileName: String): String {
-    val withoutExt = fileName.removeSuffix(".jar")
-    val match = Regex("^(.*?)-\\d.*$").matchEntire(withoutExt)
-    return match?.groupValues?.get(1) ?: withoutExt
-}
-
-/** De-duplicates [paths] to one entry per [artifactKey], keeping the lexicographically highest file name. */
-private fun dedupeByHighestVersion(paths: List<Path>): List<Path> = paths
-    .distinct()
-    .groupBy { artifactKey(it.fileName.toString()) }
-    .map { [_, group] -> group.maxByOrNull { it.fileName.toString() }!! }
-
 /**
  * Checks the headline jars of Ktor server core, MockK, clikt and arrow-fx-coroutines together, something no
  * single-library proof test can show on its own: whether deriving all four into separate jars and loading
@@ -58,39 +45,30 @@ class Wave1CollisionTest {
         .singleOrNull { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
         ?: error("expected exactly one kotlin-stdlib-derived.jar on java.class.path")
 
-    private fun filesFor(systemProperty: String): List<Path> = (
-        System.getProperty(systemProperty)
-            ?: error("$systemProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
-
-    private fun selectHeadline(files: List<Path>, exactFileName: String): Path =
-        files.singleOrNull { it.fileName.toString() == exactFileName }
-            ?: error("expected exactly one $exactFileName in the resolved file list: $files")
-
     @Test
     @Timeout(value = 40, unit = TimeUnit.MINUTES)
     fun `the four derived jars are checked together for namespace collision and a combined consumer compiles`(
         @TempDir tmp: Path,
     ) {
-        val ktorCoreFiles = filesFor("kettle.ktorServerCoreJvm.files")
-        val ktorTestHostFiles = filesFor("kettle.ktorServerTestHostJvm.files")
-        val ktorLib = selectHeadline(ktorCoreFiles, "ktor-server-core-jvm-3.6.1.jar")
+        val ktorCoreFiles = collisionFilesFor("kettle.ktorServerCoreJvm.files")
+        val ktorTestHostFiles = collisionFilesFor("kettle.ktorServerTestHostJvm.files")
+        val ktorLib = collisionSelectHeadline(ktorCoreFiles, "ktor-server-core-jvm-3.6.1.jar")
         val ktorSiblings = (ktorCoreFiles + ktorTestHostFiles).distinct().filterNot { it == ktorLib }
         val ktorGlueFixtureJar = Path.of(
             System.getProperty("kettle.ktorGlueFixture.jar")
                 ?: error("kettle.ktorGlueFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test"),
         )
 
-        val mockkFiles = filesFor("kettle.mockkJvm.files")
-        val mockkLib = selectHeadline(mockkFiles, "mockk-jvm-1.14.11.jar")
+        val mockkFiles = collisionFilesFor("kettle.mockkJvm.files")
+        val mockkLib = collisionSelectHeadline(mockkFiles, "mockk-jvm-1.14.11.jar")
         val mockkSiblings = mockkFiles.filterNot { it == mockkLib }
 
-        val cliktFiles = filesFor("kettle.cliktJvm.files")
-        val cliktLib = selectHeadline(cliktFiles, "clikt-mordant-jvm.jar")
+        val cliktFiles = collisionFilesFor("kettle.cliktJvm.files")
+        val cliktLib = collisionSelectHeadline(cliktFiles, "clikt-mordant-jvm.jar")
         val cliktSiblings = cliktFiles.filterNot { it == cliktLib }
 
-        val arrowFxFiles = filesFor("kettle.arrowFxCoroutinesJvm.files")
-        val arrowFxLib = selectHeadline(arrowFxFiles, "arrow-fx-coroutines-jvm-2.3.0.jar")
+        val arrowFxFiles = collisionFilesFor("kettle.arrowFxCoroutinesJvm.files")
+        val arrowFxLib = collisionSelectHeadline(arrowFxFiles, "arrow-fx-coroutines-jvm-2.3.0.jar")
         val arrowFxSiblings = arrowFxFiles.filterNot { it == arrowFxLib }
 
         val ktorDerived = DerivedJarAssembler.assemble(
@@ -151,7 +129,7 @@ class Wave1CollisionTest {
         // below (internalMockkClass, internalEvery, internalVerify) never call into kotlinx-coroutines-core
         // themselves; a failure traceable only to this version choice would be a transitive-dependency
         // scope note, not a namespace collision between the derived jars.
-        val unionSiblings = dedupeByHighestVersion(
+        val unionSiblings = collisionDedupeByHighestVersion(
             ktorSiblings + mockkSiblings + cliktSiblings + arrowFxSiblings,
         )
         println("WAVE1-UNION-SIBLINGS: $unionSiblings")

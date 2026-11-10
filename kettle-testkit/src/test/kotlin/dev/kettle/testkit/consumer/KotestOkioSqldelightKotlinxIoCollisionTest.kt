@@ -8,22 +8,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-
-/** The artifact identity of a jar file name, with its trailing `-<version>.jar` suffix stripped. */
-private fun artifactKey(fileName: String): String {
-    val withoutExt = fileName.removeSuffix(".jar")
-    val match = Regex("^(.*?)-\\d.*$").matchEntire(withoutExt)
-    return match?.groupValues?.get(1) ?: withoutExt
-}
-
-/** De-duplicates [paths] to one entry per [artifactKey], keeping the lexicographically highest file name. */
-private fun dedupeByHighestVersion(paths: List<Path>): List<Path> = paths
-    .distinct()
-    .groupBy { artifactKey(it.fileName.toString()) }
-    .map { [_, group] -> group.maxByOrNull { it.fileName.toString() }!! }
 
 /**
  * Checks the headline jars of Kotest assertions, Okio, SQLDelight runtime and kotlinx-io together, something
@@ -37,34 +23,25 @@ private fun dedupeByHighestVersion(paths: List<Path>): List<Path> = paths
  * neighbouring sweep wave is a separate, later job and is deliberately not attempted by this class.
  */
 class KotestOkioSqldelightKotlinxIoCollisionTest {
-    private fun filesFor(systemProperty: String): List<Path> = (
-        System.getProperty(systemProperty)
-            ?: error("$systemProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
-
-    private fun selectHeadline(files: List<Path>, exactFileName: String): Path =
-        files.singleOrNull { it.fileName.toString() == exactFileName }
-            ?: error("expected exactly one $exactFileName in the resolved file list: $files")
-
     @Test
     @Timeout(value = 40, unit = TimeUnit.MINUTES)
     fun `the four derived jars are checked together for namespace collision and a combined consumer compiles`(
         @TempDir tmp: Path,
     ) {
-        val kotestFiles = filesFor("kettle.kotestAssertionsCoreJvm.files")
-        val kotestLib = selectHeadline(kotestFiles, "kotest-assertions-core-jvm-6.2.6.jar")
+        val kotestFiles = collisionFilesFor("kettle.kotestAssertionsCoreJvm.files")
+        val kotestLib = collisionSelectHeadline(kotestFiles, "kotest-assertions-core-jvm-6.2.6.jar")
         val kotestSiblings = kotestFiles.filterNot { it == kotestLib }
 
-        val okioFiles = filesFor("kettle.okioJvm.files")
-        val okioLib = selectHeadline(okioFiles, "okio-jvm-3.18.2.jar")
+        val okioFiles = collisionFilesFor("kettle.okioJvm.files")
+        val okioLib = collisionSelectHeadline(okioFiles, "okio-jvm-3.18.2.jar")
         val okioSiblings = okioFiles.filterNot { it == okioLib }
 
-        val sqldelightFiles = filesFor("kettle.sqldelightRuntimeJvm.files")
-        val sqldelightLib = selectHeadline(sqldelightFiles, "runtime-jvm-2.4.1.jar")
+        val sqldelightFiles = collisionFilesFor("kettle.sqldelightRuntimeJvm.files")
+        val sqldelightLib = collisionSelectHeadline(sqldelightFiles, "runtime-jvm-2.4.1.jar")
         val sqldelightSiblings = sqldelightFiles.filterNot { it == sqldelightLib }
 
-        val kotlinxIoFiles = filesFor("kettle.kotlinxIoCoreJvm.files")
-        val kotlinxIoLib = selectHeadline(kotlinxIoFiles, "kotlinx-io-core-jvm-0.9.2.jar")
+        val kotlinxIoFiles = collisionFilesFor("kettle.kotlinxIoCoreJvm.files")
+        val kotlinxIoLib = collisionSelectHeadline(kotlinxIoFiles, "kotlinx-io-core-jvm-0.9.2.jar")
         val kotlinxIoSiblings = kotlinxIoFiles.filterNot { it == kotlinxIoLib }
 
         val kotestDerived = DerivedJarAssembler.assemble(
@@ -122,7 +99,7 @@ class KotestOkioSqldelightKotlinxIoCollisionTest {
         // The union of every library's own siblings, de-duplicated to one jar per artifact at its highest
         // version. A runtime failure traceable only to this sibling-version choice would be a
         // transitive-dependency scope note, not a namespace collision between the derived jars.
-        val unionSiblings = dedupeByHighestVersion(
+        val unionSiblings = collisionDedupeByHighestVersion(
             kotestSiblings + okioSiblings + sqldelightSiblings + kotlinxIoSiblings,
         )
         println("WAVE2IO-UNION-SIBLINGS: $unionSiblings")

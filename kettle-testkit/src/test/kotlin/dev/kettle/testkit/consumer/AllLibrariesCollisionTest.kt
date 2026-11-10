@@ -8,24 +8,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-
-/** The artifact identity of a jar file name, with its trailing `-<version>.jar` suffix stripped, so two
- *  differently-versioned releases of the SAME artifact group together while two DIFFERENT artifacts that
- *  merely share a prefix do not. */
-private fun artifactKey(fileName: String): String {
-    val withoutExt = fileName.removeSuffix(".jar")
-    val match = Regex("^(.*?)-\\d.*$").matchEntire(withoutExt)
-    return match?.groupValues?.get(1) ?: withoutExt
-}
-
-/** De-duplicates [paths] to one entry per [artifactKey], keeping the lexicographically highest file name. */
-private fun dedupeByHighestVersion(paths: List<Path>): List<Path> = paths
-    .distinct()
-    .groupBy { artifactKey(it.fileName.toString()) }
-    .map { [_, group] -> group.maxByOrNull { it.fileName.toString() }!! }
 
 /**
  * Checks all nine derivable sweep libraries together, something no single wave's own collision test could
@@ -60,54 +44,45 @@ class AllLibrariesCollisionTest {
             .toURI(),
     )
 
-    private fun filesFor(systemProperty: String): List<Path> = (
-        System.getProperty(systemProperty)
-            ?: error("$systemProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
-
-    private fun selectHeadline(files: List<Path>, exactFileName: String): Path =
-        files.singleOrNull { it.fileName.toString() == exactFileName }
-            ?: error("expected exactly one $exactFileName in the resolved file list: $files")
-
     @Test
     @Timeout(value = 90, unit = TimeUnit.MINUTES)
     fun `all nine derivable sweep libraries are checked together for namespace collision and a combined consumer compiles`(
         @TempDir tmp: Path,
     ) {
-        val exposedFiles = filesFor("kettle.exposedCoreJvm.files")
-        val exposedLib = selectHeadline(exposedFiles, "exposed-core-1.6.0.jar")
+        val exposedFiles = collisionFilesFor("kettle.exposedCoreJvm.files")
+        val exposedLib = collisionSelectHeadline(exposedFiles, "exposed-core-1.6.0.jar")
         val exposedSiblings = exposedFiles.filterNot { it == exposedLib }
 
-        val kxJsonFiles = filesFor("kettle.kotlinxSerializationJsonJvm.files")
-        val kxJsonLib = selectHeadline(kxJsonFiles, "kotlinx-serialization-json-jvm-1.11.0.jar")
+        val kxJsonFiles = collisionFilesFor("kettle.kotlinxSerializationJsonJvm.files")
+        val kxJsonLib = collisionSelectHeadline(kxJsonFiles, "kotlinx-serialization-json-jvm-1.11.0.jar")
         val kxJsonSiblings = kxJsonFiles.filterNot { it == kxJsonLib }
 
-        val jacksonFiles = filesFor("kettle.jacksonModuleKotlinJvm.files")
-        val jacksonLib = selectHeadline(jacksonFiles, "jackson-module-kotlin-2.22.4.jar")
+        val jacksonFiles = collisionFilesFor("kettle.jacksonModuleKotlinJvm.files")
+        val jacksonLib = collisionSelectHeadline(jacksonFiles, "jackson-module-kotlin-2.22.4.jar")
         val jacksonSiblings = jacksonFiles.filterNot { it == jacksonLib }
 
-        val collectionsFiles = filesFor("kettle.kotlinxCollectionsImmutableJvm.files")
-        val collectionsLib = selectHeadline(collectionsFiles, "kotlinx-collections-immutable-jvm-0.5.2.jar")
+        val collectionsFiles = collisionFilesFor("kettle.kotlinxCollectionsImmutableJvm.files")
+        val collectionsLib = collisionSelectHeadline(collectionsFiles, "kotlinx-collections-immutable-jvm-0.5.2.jar")
         val collectionsSiblings = collectionsFiles.filterNot { it == collectionsLib }
 
-        val loggingFiles = filesFor("kettle.kotlinLoggingJvm.files")
-        val loggingLib = selectHeadline(loggingFiles, "kotlin-logging-jvm-8.0.4.jar")
+        val loggingFiles = collisionFilesFor("kettle.kotlinLoggingJvm.files")
+        val loggingLib = collisionSelectHeadline(loggingFiles, "kotlin-logging-jvm-8.0.4.jar")
         val loggingSiblings = loggingFiles.filterNot { it == loggingLib }
 
-        val htmlFiles = filesFor("kettle.kotlinxHtmlJvm.files")
-        val htmlLib = selectHeadline(htmlFiles, "kotlinx-html-jvm-0.12.0.jar")
+        val htmlFiles = collisionFilesFor("kettle.kotlinxHtmlJvm.files")
+        val htmlLib = collisionSelectHeadline(htmlFiles, "kotlinx-html-jvm-0.12.0.jar")
         val htmlSiblings = htmlFiles.filterNot { it == htmlLib }
 
-        val koinFiles = filesFor("kettle.koinCoreJvm.files")
-        val koinLib = selectHeadline(koinFiles, "koin-core-jvm-4.2.2.jar")
+        val koinFiles = collisionFilesFor("kettle.koinCoreJvm.files")
+        val koinLib = collisionSelectHeadline(koinFiles, "koin-core-jvm-4.2.2.jar")
         val koinSiblings = koinFiles.filterNot { it == koinLib }
 
-        val coroutinesFiles = filesFor("kettle.kotlinxCoroutinesCoreJvm.files")
-        val coroutinesLib = selectHeadline(coroutinesFiles, "kotlinx-coroutines-core-jvm-1.11.0.jar")
+        val coroutinesFiles = collisionFilesFor("kettle.kotlinxCoroutinesCoreJvm.files")
+        val coroutinesLib = collisionSelectHeadline(coroutinesFiles, "kotlinx-coroutines-core-jvm-1.11.0.jar")
         val coroutinesSiblings = coroutinesFiles.filterNot { it == coroutinesLib }
 
-        val datetimeFiles = filesFor("kettle.kotlinxDatetimeJvm.files")
-        val datetimeLib = selectHeadline(datetimeFiles, "kotlinx-datetime-jvm-0.8.0.jar")
+        val datetimeFiles = collisionFilesFor("kettle.kotlinxDatetimeJvm.files")
+        val datetimeLib = collisionSelectHeadline(datetimeFiles, "kotlinx-datetime-jvm-0.8.0.jar")
         val datetimeSiblings = datetimeFiles.filterNot { it == datetimeLib }
 
         // moshi-kotlin (kettle.moshiKotlinJvm.files) is deliberately NOT read by this test -- its headline
@@ -229,7 +204,7 @@ class AllLibrariesCollisionTest {
         // nine derived jars themselves) is a taxonomy-4 scope note, not a collision finding.
         val allSiblings = exposedSiblings + kxJsonSiblings + jacksonSiblings + collectionsSiblings +
             loggingSiblings + htmlSiblings + koinSiblings + coroutinesSiblings + datetimeSiblings
-        val unionSiblings = dedupeByHighestVersion(allSiblings)
+        val unionSiblings = collisionDedupeByHighestVersion(allSiblings)
         println("ALL-LIBRARIES-UNION-SIBLINGS: $unionSiblings")
         // Observation: the union collapses kotlin-reflect/kotlin-stdlib/annotations to one highest-version
         // jar per artifact across all nine libraries at once, exactly as each per-wave union already did

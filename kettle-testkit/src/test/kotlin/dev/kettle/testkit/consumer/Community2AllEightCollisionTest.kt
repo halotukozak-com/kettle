@@ -38,20 +38,11 @@ class Community2AllEightCollisionTest {
         .singleOrNull { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
         ?: error("expected exactly one kotlin-stdlib-derived.jar on java.class.path")
 
-    private fun filesFor(systemProperty: String): List<Path> = (
-        System.getProperty(systemProperty)
-            ?: error("$systemProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
-
-    private fun selectHeadline(files: List<Path>, exactFileName: String): Path =
-        files.singleOrNull { it.fileName.toString() == exactFileName }
-            ?: error("expected exactly one $exactFileName in the resolved file list: $files")
-
     private class Probe(val label: String, val headline: Path, val siblings: List<Path>)
 
     private fun probe(label: String, systemProperty: String, headlineFileName: String): Probe {
-        val files = filesFor(systemProperty)
-        val headline = selectHeadline(files, headlineFileName)
+        val files = collisionFilesFor(systemProperty)
+        val headline = collisionSelectHeadline(files, headlineFileName)
         return Probe(label, headline, files.filterNot { it == headline })
     }
 
@@ -67,9 +58,9 @@ class Community2AllEightCollisionTest {
     fun `the eight derived jars are checked together for namespace collision and a combined consumer compiles`(
         @TempDir tmp: Path,
     ) {
-        val ktorCoreFiles = filesFor("kettle.ktorServerCoreJvm.files")
-        val ktorTestHostFiles = filesFor("kettle.ktorServerTestHostJvm.files")
-        val ktorLib = selectHeadline(ktorCoreFiles, "ktor-server-core-jvm-3.6.1.jar")
+        val ktorCoreFiles = collisionFilesFor("kettle.ktorServerCoreJvm.files")
+        val ktorTestHostFiles = collisionFilesFor("kettle.ktorServerTestHostJvm.files")
+        val ktorLib = collisionSelectHeadline(ktorCoreFiles, "ktor-server-core-jvm-3.6.1.jar")
         val ktor = Probe("ktor", ktorLib, (ktorCoreFiles + ktorTestHostFiles).distinct().filterNot { it == ktorLib })
         val ktorGlueFixtureJar = Path.of(
             System.getProperty("kettle.ktorGlueFixture.jar")
