@@ -1,6 +1,7 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.gradle.spike.MillScratchProject.buildMill
+import dev.kettle.gradle.support.writeFile
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -44,11 +45,11 @@ object MillScratchProject {
         Files.deleteIfExists(projectDir.resolve("build.sc"))
 
         if (millVersion.startsWith("0.")) {
-            write(projectDir.resolve(".mill-version"), "$millVersion\n")
-            write(projectDir.resolve("build.sc"), buildSc(scalaVersion, repos))
+            writeFile(projectDir.resolve(".mill-version"), "$millVersion\n")
+            writeFile(projectDir.resolve("build.sc"), buildSc(scalaVersion, repos))
         } else {
-            write(projectDir.resolve(".mill-version"), "$millVersion-jvm\n")
-            write(projectDir.resolve("build.mill"), buildMill(scalaVersion, repos))
+            writeFile(projectDir.resolve(".mill-version"), "$millVersion-jvm\n")
+            writeFile(projectDir.resolve("build.mill"), buildMill(scalaVersion, repos))
         }
 
         return projectDir
@@ -111,10 +112,5 @@ object MillScratchProject {
               }
             }
             """.trimIndent() + "\n"
-    }
-
-    private fun write(file: Path, content: String) {
-        Files.createDirectories(file.parent)
-        Files.writeString(file, content)
     }
 }

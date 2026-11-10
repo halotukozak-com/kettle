@@ -41,7 +41,7 @@ object KettleSampleProject {
     ): Path {
         val repoUri = Path.of(testRepo).toUri().toString()
 
-        write(
+        writeFile(
             projectDir.resolve("settings.gradle.kts"),
             //language=kotlin
             """
@@ -68,7 +68,7 @@ object KettleSampleProject {
             """.trimIndent(),
         )
 
-        write(
+        writeFile(
             projectDir.resolve("build.gradle.kts"),
             //language=kotlin
             """
@@ -103,7 +103,7 @@ object KettleSampleProject {
         )
 
         val sources = projectDir.resolve("src/main/kotlin").resolve(PACKAGE_DIR)
-        write(
+        writeFile(
             sources.resolve("Widget.kt"),
             //language=kotlin
             """
@@ -112,7 +112,7 @@ object KettleSampleProject {
             class Widget
             """.trimIndent() + "\n",
         )
-        write(
+        writeFile(
             sources.resolve("Greeter.kt"),
             //language=kotlin
             """
@@ -123,7 +123,7 @@ object KettleSampleProject {
             class Circle : Greeter
             """.trimIndent() + "\n",
         )
-        write(
+        writeFile(
             sources.resolve("Solo.kt"),
             //language=kotlin
             """
@@ -141,7 +141,7 @@ object KettleSampleProject {
         //  - Point.manhattan() is an extension function, needing the TASTY EXTENSION flag for dot-syntax
         //    plus the MODULE$ facade forwarder to execute.
         //  - describe is a plain top-level function, needing the facade forwarder too.
-        write(
+        writeFile(
             sources.resolve("Library.kt"),
             //language=kotlin
             """
@@ -171,10 +171,5 @@ object KettleSampleProject {
             "expected exactly one jar under $jarDir, found ${jars.size}: ${jars.map { it.name }}"
         }
         return jars.single()
-    }
-
-    private fun write(file: Path, content: String) {
-        Files.createDirectories(file.parent)
-        Files.writeString(file, content)
     }
 }

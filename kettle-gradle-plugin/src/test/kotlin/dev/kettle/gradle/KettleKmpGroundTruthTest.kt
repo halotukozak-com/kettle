@@ -1,6 +1,8 @@
 package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleKmpSampleProject
+import dev.kettle.gradle.support.KmpGroundTruthSupport.compareStructure
+import dev.kettle.gradle.support.KmpGroundTruthSupport.compilerArgs
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import org.gradle.testkit.runner.BuildResult
@@ -59,21 +61,6 @@ class KettleKmpGroundTruthTest {
         .create()
         .withProjectDir(dir.toFile())
         .withArguments("build", "--stacktrace", "-Pkotlin.internal.compiler.arguments.log.level=warning")
-
-    // The real logged line carries no task-path prefix of its own (just "w: Kotlin compiler args: ..."),
-    // so the task is identified by its surrounding "> Task :taskPath" console section instead.
-    private fun compilerArgs(result: BuildResult, taskPath: String): String? {
-        val marker = "Kotlin compiler args: "
-        val lines = result.output.lines()
-        val sectionStart = lines.indexOfFirst { it.trim() == "> Task $taskPath" }
-        if (sectionStart < 0) return null
-        for (i in (sectionStart + 1) until lines.size) {
-            val line = lines[i]
-            if (line.trim().startsWith("> Task ")) break
-            if (marker in line) return line.substringAfter(marker)
-        }
-        return null
-    }
 
     private fun kmpClassesDir(): Path = kmpDir.resolve(KettleKmpSampleProject.KMP_JVM_CLASSES_DIR)
 
@@ -252,36 +239,6 @@ class KettleKmpGroundTruthTest {
         "Kettle:" in
             it &&
             "Kettle: attributed" !in it
-    }
-
-    private fun compareStructure(
-        kmp: TastyInspector,
-        control: TastyInspector,
-        fqn: String,
-        isModule: Boolean,
-    ): Pair<Boolean, String> {
-        val kmpCls = if (isModule) kmp.moduleClass(fqn) else kmp.topLevelClass(fqn)
-        val controlCls = if (isModule) control.moduleClass(fqn) else control.topLevelClass(fqn)
-
-        val kmpNames = kmp.declaredNames(kmpCls)
-        val controlNames = control.declaredNames(controlCls)
-        if (kmpNames != controlNames) {
-            return false to "$fqn (module=$isModule) declared names differ: kmp=$kmpNames control=$controlNames"
-        }
-        val kmpParents = kmp.parentNames(kmpCls)
-        val controlParents = control.parentNames(controlCls)
-        if (kmpParents != controlParents) {
-            return false to "$fqn (module=$isModule) parent names differ: kmp=$kmpParents control=$controlParents"
-        }
-        for (name in controlNames.distinct()) {
-            val kmpSigned = kmp.signedNamesOf(kmpCls, name)
-            val controlSigned = control.signedNamesOf(controlCls, name)
-            if (kmpSigned != controlSigned) {
-                return false to
-                    "$fqn.$name (module=$isModule) signed names differ: kmp=$kmpSigned control=$controlSigned"
-            }
-        }
-        return true to "$fqn (module=$isModule) structurally equal"
     }
 
     companion {

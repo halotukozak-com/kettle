@@ -161,7 +161,7 @@ class SbtPluginCacheNoOpTest {
         // cached jar is genuinely usable, not merely present on disk.
 
         // --- RUN 3 (cache deleted; the negative control) ---
-        deleteRecursively(cacheDir)
+        deleteTree(cacheDir)
         val run3 = ExternalLauncher
             .runSbt(
                 projectDir,
@@ -226,14 +226,4 @@ class SbtPluginCacheNoOpTest {
         // assertion -- the evidence is already committed above; let this assertion FAIL.
         assertTrue(verdictYes, "SBT-02 cache no-op check failed -- see committed evidence for detail:\n$failures")
     }
-}
-
-private fun listCacheJars(cacheDir: Path): List<Path> {
-    if (!Files.isDirectory(cacheDir)) return []
-    return Files.list(cacheDir).use { it.toList() }.filter { it.fileName.toString().endsWith(".jar") }
-}
-
-private fun deleteRecursively(dir: Path) {
-    if (!Files.exists(dir)) return
-    Files.walk(dir).use { stream -> stream.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
 }

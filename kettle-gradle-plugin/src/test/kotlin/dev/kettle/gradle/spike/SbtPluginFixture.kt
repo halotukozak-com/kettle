@@ -1,7 +1,7 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
-import java.io.File
+import dev.kettle.gradle.support.writeFile
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.name
@@ -30,12 +30,6 @@ object SbtPluginFixture {
         },
     )
 
-    /** `build/` -- the parent of `kettle.testRepo` (`build/kettle-test-repo`). */
-    fun buildDir(): Path = Path
-        .of(
-            requireNotNull(System.getProperty("kettle.testRepo")) { "kettle.testRepo is not set" },
-        ).parent
-
     @Volatile
     private var published: Path? = null
 
@@ -49,10 +43,10 @@ object SbtPluginFixture {
     @Synchronized
     fun publishOnce(): Path {
         published?.let { return it }
-        val repo = buildDir().resolve("kettle-test-repo")
+        val repo = kettleBuildDir().resolve("kettle-test-repo")
         // Persistent isolation under build/ (already gitignored) so sbt's boot/coursier dirs stay warm
         // across runs -- deliberately not a per-run @TempDir.
-        val isolation = ExternalLauncher.isolationRoot(buildDir().resolve("kettle-sbt-isolation"))
+        val isolation = ExternalLauncher.isolationRoot(kettleBuildDir().resolve("kettle-sbt-isolation"))
         ExternalLauncher
             .runSbt(
                 projectDir = pluginDir(),
@@ -108,17 +102,7 @@ object SbtPluginFixture {
     }
 
     /** Recursive listing of `<repo>/dev/kettle/` for failure messages. */
-    fun devKettleListing(repo: Path): String {
-        val devKettle = repo.resolve("dev/kettle")
-        if (!Files.isDirectory(devKettle)) return "(no dev/kettle dir under $repo)"
-        return Files.walk(devKettle).use { s ->
-            s
-                .map { it.toString() }
-                .sorted()
-                .toList()
-                .joinToString("\n")
-        }
-    }
+    fun devKettleListing(repo: Path): String = listDevKettle(repo)
 
     /**
      * Writes a from-scratch consumer: `project/build.properties` (`sbt.version=1.10.7`),
@@ -138,16 +122,16 @@ object SbtPluginFixture {
         buildSbtBody: String,
         extraSourceFiles: Map<String, String> = emptyMap(),
     ): Path {
-        write(projectDir.resolve("project/build.properties"), "sbt.version=$SBT_1X\n")
+        writeFile(projectDir.resolve("project/build.properties"), "sbt.version=$SBT_1X\n")
         val pluginsSbt = buildString {
             appendLine("""resolvers += "kettle-plugin-repo" at "${pluginRepo.toUri()}"""")
             appendLine("""addSbtPlugin("$ORG" % "$NAME" % "$VERSION")""")
             if (extraPluginsSbtLines.isNotBlank()) appendLine(extraPluginsSbtLines.trim())
         }
-        write(projectDir.resolve("project/plugins.sbt"), pluginsSbt)
-        write(projectDir.resolve("build.sbt"), buildSbtBody.trimEnd() + "\n")
+        writeFile(projectDir.resolve("project/plugins.sbt"), pluginsSbt)
+        writeFile(projectDir.resolve("build.sbt"), buildSbtBody.trimEnd() + "\n")
         extraSourceFiles.forEach { (relativePath, content) ->
-            write(projectDir.resolve(relativePath), content.trimEnd() + "\n")
+            writeFile(projectDir.resolve(relativePath), content.trimEnd() + "\n")
         }
         return projectDir
     }
@@ -276,23 +260,5 @@ object SbtPluginFixture {
      * [dev.kettle.gradle.ArrowTransformAcceptanceTest] consumes on the Gradle side) into [repoRoot] as a
      * local Maven-format repo, mirroring [publishFixture].
      */
-    fun publishArrowGlue(repoRoot: Path): Path {
-        val glueJar = Path.of(
-            requireNotNull(System.getProperty("kettle.arrowGlueFixture.jar")) {
-                "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            }.substringBefore(File.pathSeparatorChar),
-        )
-        return LocalMavenRepoFixture.publishJar(
-            repoRoot = repoRoot,
-            group = KettleConsumerSampleProject.FIXTURE_GROUP,
-            artifact = KettleConsumerSampleProject.ARROW_GLUE_NAME,
-            version = KettleConsumerSampleProject.ARROW_GLUE_VERSION,
-            jar = glueJar,
-        )
-    }
-
-    private fun write(file: Path, content: String) {
-        Files.createDirectories(file.parent)
-        Files.writeString(file, content)
-    }
+    fun publishArrowGlue(repoRoot: Path): Path = publishArrowGlueFixture(repoRoot)
 }

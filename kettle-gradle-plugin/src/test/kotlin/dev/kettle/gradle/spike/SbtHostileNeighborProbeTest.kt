@@ -197,11 +197,3 @@ class SbtHostileNeighborProbeTest {
         )
     }
 }
-
-/** Walks [root] (typically the isolated `csr` COURSIER_CACHE dir) for a regular file whose name contains [needle]. */
-private fun findArtifactUnder(root: Path, needle: String): Path? {
-    if (!Files.exists(root)) return null
-    return Files.walk(root).use { stream ->
-        stream.filter { Files.isRegularFile(it) && needle in it.fileName.toString() }.findFirst().orElse(null)
-    }
-}

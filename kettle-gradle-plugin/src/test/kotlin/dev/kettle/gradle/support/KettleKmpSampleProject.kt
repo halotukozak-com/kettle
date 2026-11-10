@@ -48,7 +48,7 @@ object KettleKmpSampleProject {
         writeSettings(projectDir, testRepo, "kettle-kmp-sample")
 
         val nonJvmLine = nonJvmTarget?.dsl.orEmpty()
-        write(
+        writeFile(
             projectDir.resolve("build.gradle.kts"),
             //language=kotlin
             """
@@ -70,16 +70,16 @@ object KettleKmpSampleProject {
         )
 
         val commonMain = projectDir.resolve("src/commonMain/kotlin").resolve(PACKAGE_DIR)
-        write(commonMain.resolve("Api.kt"), EXPECT_API)
-        write(commonMain.resolve("Common.kt"), COMMON_HELPER)
+        writeFile(commonMain.resolve("Api.kt"), EXPECT_API)
+        writeFile(commonMain.resolve("Common.kt"), COMMON_HELPER)
 
         val jvmMain = projectDir.resolve("src/jvmMain/kotlin").resolve(PACKAGE_DIR)
-        write(jvmMain.resolve("ApiJvm.kt"), ACTUAL_API_JVM)
+        writeFile(jvmMain.resolve("ApiJvm.kt"), ACTUAL_API_JVM)
 
         if (nonJvmTarget != null) {
             val suffix = if (nonJvmTarget == NonJvmTarget.JS) "Js" else "LinuxX64"
             val nonJvmSource = projectDir.resolve("src/${nonJvmTarget.sourceSet}/kotlin").resolve(PACKAGE_DIR)
-            write(nonJvmSource.resolve("Api$suffix.kt"), actualApiFor(nonJvmTarget))
+            writeFile(nonJvmSource.resolve("Api$suffix.kt"), actualApiFor(nonJvmTarget))
         }
 
         return projectDir
@@ -99,7 +99,7 @@ object KettleKmpSampleProject {
     ): Path {
         writeSettings(projectDir, testRepo, "kettle-kmp-control")
 
-        write(
+        writeFile(
             projectDir.resolve("build.gradle.kts"),
             //language=kotlin
             """
@@ -121,8 +121,8 @@ object KettleKmpSampleProject {
         // Same file NAMES as the KMP side on purpose: Kettle names top-level facades after the source
         // file (ApiJvm$package, Common$package), so identical names make the two outputs comparable.
         val sources = projectDir.resolve("src/main/kotlin").resolve(PACKAGE_DIR)
-        write(sources.resolve("Common.kt"), COMMON_HELPER)
-        write(sources.resolve("ApiJvm.kt"), PLAIN_API_JVM)
+        writeFile(sources.resolve("Common.kt"), COMMON_HELPER)
+        writeFile(sources.resolve("ApiJvm.kt"), PLAIN_API_JVM)
 
         return projectDir
     }
@@ -142,7 +142,7 @@ object KettleKmpSampleProject {
         rootProjectName: String,
     ) {
         val repoUri = Path.of(testRepo).toUri().toString()
-        write(
+        writeFile(
             projectDir.resolve("settings.gradle.kts"),
             //language=kotlin
             """
@@ -196,11 +196,6 @@ object KettleKmpSampleProject {
 
         actual class AliasTarget
         """.trimIndent() + "\n"
-
-    private fun write(file: Path, content: String) {
-        Files.createDirectories(file.parent)
-        Files.writeString(file, content)
-    }
 
     // expect-only -- must produce NO JVM output (the negative half of the falsifiability control).
     private val EXPECT_API: String = """

@@ -53,7 +53,7 @@ class MillPluginPurityTest {
             jars.isNotEmpty(),
             "no *.jar at the measured coordinate ${publish.coordinate} (expected under $artifactDir)\n" +
                 "--- recursive listing of ${publish.repo.resolve("dev/kettle")} ---\n" +
-                devKettleListing(publish.repo),
+                listDevKettle(publish.repo),
         )
 
         // 4. the published POM: kettle-consumer-support yes, kettle-consumer / tool transitives no.
@@ -180,7 +180,7 @@ class MillPluginPurityTest {
                 appendLine("repo root: ${publish.repo}")
                 appendLine()
                 appendLine("--- recursive listing of ${publish.repo.resolve("dev/kettle")} ---")
-                appendLine(devKettleListing(publish.repo))
+                appendLine(listDevKettle(publish.repo))
                 appendLine()
                 appendLine("--- every attempted rung's command and full output ---")
                 appendLine(publish.log.trimEnd())
@@ -352,19 +352,6 @@ class MillPluginPurityTest {
                 token.lowercase() !in buildMillOnDisk.lowercase(),
                 "consumer build.mill contains a Kettle-plugin-specific token '$token' -- MILL-01 bar violated:\n$buildMillOnDisk",
             )
-        }
-    }
-
-    /** Recursive listing of `<repo>/dev/kettle/` for failure messages. */
-    private fun devKettleListing(repo: Path): String {
-        val devKettle = repo.resolve("dev/kettle")
-        if (!Files.isDirectory(devKettle)) return "(no dev/kettle dir under $repo)"
-        return Files.walk(devKettle).use { s ->
-            s
-                .map { it.toString() }
-                .sorted()
-                .toList()
-                .joinToString("\n")
         }
     }
 }

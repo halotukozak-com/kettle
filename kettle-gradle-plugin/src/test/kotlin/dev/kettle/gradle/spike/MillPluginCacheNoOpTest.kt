@@ -164,7 +164,7 @@ class MillPluginCacheNoOpTest {
         // jar is genuinely usable, not merely present on disk.
 
         // --- RUN 3 (cache deleted; the negative control) ---
-        deleteRecursively(cacheDir)
+        deleteTree(cacheDir)
         // MEASURED FINDING: a bare re-run of "show probe.runClasspath" here is NOT sufficient to force
         // real re-derivation. Mill's OWN task-level evaluator cache is disk-based
         // (project-scoped `out/`, persisted across --no-daemon invocations of the SAME projectDir) and is
@@ -244,14 +244,4 @@ class MillPluginCacheNoOpTest {
         // evidence is already committed above; let this assertion FAIL.
         assertTrue(verdictYes, "MILL-02 cache no-op check failed -- see committed evidence for detail:\n$failures")
     }
-}
-
-private fun listCacheJars(cacheDir: Path): List<Path> {
-    if (!Files.isDirectory(cacheDir)) return []
-    return Files.list(cacheDir).use { it.toList() }.filter { it.fileName.toString().endsWith(".jar") }
-}
-
-private fun deleteRecursively(dir: Path) {
-    if (!Files.exists(dir)) return
-    Files.walk(dir).use { stream -> stream.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
 }

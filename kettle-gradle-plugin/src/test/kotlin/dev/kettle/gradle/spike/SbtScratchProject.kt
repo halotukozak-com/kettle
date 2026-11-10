@@ -1,6 +1,6 @@
 package dev.kettle.gradle.spike
 
-import java.nio.file.Files
+import dev.kettle.gradle.support.writeFile
 import java.nio.file.Path
 
 /**
@@ -109,7 +109,7 @@ object SbtScratchProject {
                 }
               )
         """.trimIndent() + "\n"
-        write(projectDir.resolve("build.sbt"), buildSbt)
+        writeFile(projectDir.resolve("build.sbt"), buildSbt)
 
         val probeScala = """
             package probe
@@ -119,7 +119,7 @@ object SbtScratchProject {
             object Probe:
               def run(): Int = new kettle.dataenum.Money(5, "USD").$MONEY_INTEROP_ACCESSOR
         """.trimIndent() + "\n"
-        write(projectDir.resolve("src/main/scala/probe/Probe.scala"), probeScala)
+        writeFile(projectDir.resolve("src/main/scala/probe/Probe.scala"), probeScala)
 
         return projectDir
     }
@@ -150,7 +150,7 @@ object SbtScratchProject {
             name := "$PROBE_PLUGIN_NAME"
             $publishToLine
         """.trimIndent() + "\n"
-        write(projectDir.resolve("build.sbt"), buildSbt)
+        writeFile(projectDir.resolve("build.sbt"), buildSbt)
 
         // FORCED CORRECTION (real sbt error): the original `Compile / externalDependencyClasspath
         // := (Compile / externalDependencyClasspath).value` setting compiled fine under sbt 1.10.7 but FAILED
@@ -176,7 +176,7 @@ object SbtScratchProject {
               )
             }
         """.trimIndent() + "\n"
-        write(projectDir.resolve("src/main/scala/KettleProbePlugin.scala"), pluginScala)
+        writeFile(projectDir.resolve("src/main/scala/KettleProbePlugin.scala"), pluginScala)
 
         return projectDir
     }
@@ -202,7 +202,7 @@ object SbtScratchProject {
             ThisBuild / scalaVersion := "$scalaVersion"
             name := "kettle-sbt-plugin-consumer-probe"
         """.trimIndent() + "\n"
-        write(projectDir.resolve("build.sbt"), buildSbt)
+        writeFile(projectDir.resolve("build.sbt"), buildSbt)
 
         return projectDir
     }
@@ -256,7 +256,7 @@ object SbtScratchProject {
                 libraryDependencies += "com.example" % "foo" % "1.0"
               )
         """.trimIndent() + "\n"
-        write(projectDir.resolve("build.sbt"), buildSbt)
+        writeFile(projectDir.resolve("build.sbt"), buildSbt)
 
         return projectDir
     }
@@ -268,12 +268,7 @@ object SbtScratchProject {
         sbtVersion: String,
         pluginsSbt: String = "",
     ) {
-        write(projectDir.resolve("project/build.properties"), "sbt.version=$sbtVersion\n")
-        write(projectDir.resolve("project/plugins.sbt"), pluginsSbt)
-    }
-
-    private fun write(file: Path, content: String) {
-        Files.createDirectories(file.parent)
-        Files.writeString(file, content)
+        writeFile(projectDir.resolve("project/build.properties"), "sbt.version=$sbtVersion\n")
+        writeFile(projectDir.resolve("project/plugins.sbt"), pluginsSbt)
     }
 }

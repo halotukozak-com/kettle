@@ -1,6 +1,7 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.support.writeFile
 import java.io.File
 import java.net.URI
 import java.net.http.HttpClient
@@ -34,12 +35,6 @@ object MillPluginFixture {
         },
     )
 
-    /** `build/` -- the parent of `kettle.testRepo` (`build/kettle-test-repo`). */
-    fun buildDir(): Path = Path
-        .of(
-            requireNotNull(System.getProperty("kettle.testRepo")) { "kettle.testRepo is not set" },
-        ).parent
-
     @Volatile
     private var cachedLauncher: Path? = null
 
@@ -54,7 +49,7 @@ object MillPluginFixture {
     @Synchronized
     fun millLauncher(): Path {
         cachedLauncher?.let { return it }
-        val dest = buildDir().resolve("kettle-mill-launcher/mill")
+        val dest = kettleBuildDir().resolve("kettle-mill-launcher/mill")
         if (Files.isExecutable(dest)) {
             cachedLauncher = dest
             return dest
@@ -100,11 +95,11 @@ object MillPluginFixture {
     fun publishOnce(): PublishResult {
         published?.let { return it }
 
-        val repo = buildDir().resolve("kettle-test-repo")
+        val repo = kettleBuildDir().resolve("kettle-test-repo")
         val devKettle = repo.resolve("dev/kettle")
         // Persistent isolation under build/ (already gitignored) so Mill's coursier/home dirs stay warm
         // across runs -- the same discipline SbtPluginFixture.publishOnce uses.
-        val isolation = ExternalLauncher.isolationRoot(buildDir().resolve("kettle-mill-isolation"))
+        val isolation = ExternalLauncher.isolationRoot(kettleBuildDir().resolve("kettle-mill-isolation"))
         val launcher = millLauncher()
         val log = StringBuilder()
 
@@ -247,7 +242,7 @@ object MillPluginFixture {
         extraHeaderLines: List<String> = [],
         extraSourceFiles: Map<String, String> = emptyMap(),
     ): Path {
-        write(projectDir.resolve(".mill-version"), "1.0.6-jvm\n")
+        writeFile(projectDir.resolve(".mill-version"), "1.0.6-jvm\n")
         val buildMill = buildString {
             appendLine("""//| repositories: ["${pluginRepo.toUri()}"]""")
             appendLine("""//| mvnDeps: ["$publishedCoordinate"]""")
@@ -260,9 +255,9 @@ object MillPluginFixture {
             appendLine()
             appendLine(moduleBody.trimEnd())
         }
-        write(projectDir.resolve("build.mill"), buildMill)
+        writeFile(projectDir.resolve("build.mill"), buildMill)
         for ([relativePath, content] in extraSourceFiles) {
-            write(projectDir.resolve(relativePath), content.trimEnd() + "\n")
+            writeFile(projectDir.resolve(relativePath), content.trimEnd() + "\n")
         }
         return projectDir
     }
@@ -517,20 +512,7 @@ object MillPluginFixture {
      * [dev.kettle.gradle.ArrowTransformAcceptanceTest] and `SbtPluginFixture.publishArrowGlue` consume)
      * into [repoRoot] as a local Maven-format repo, mirroring this plugin's own `publishFixture`.
      */
-    fun publishArrowGlue(repoRoot: Path): Path {
-        val glueJar = Path.of(
-            requireNotNull(System.getProperty("kettle.arrowGlueFixture.jar")) {
-                "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            }.substringBefore(File.pathSeparatorChar),
-        )
-        return LocalMavenRepoFixture.publishJar(
-            repoRoot = repoRoot,
-            group = KettleConsumerSampleProject.FIXTURE_GROUP,
-            artifact = KettleConsumerSampleProject.ARROW_GLUE_NAME,
-            version = KettleConsumerSampleProject.ARROW_GLUE_VERSION,
-            jar = glueJar,
-        )
-    }
+    fun publishArrowGlue(repoRoot: Path): Path = publishArrowGlueFixture(repoRoot)
 
     /**
      * Reimplements `extractJsonArrayEntries` (private in `MillClasspathOverrideProbeTest`, not reused
@@ -558,11 +540,6 @@ object MillPluginFixture {
      */
     fun resolveClasspathPaths(output: String): List<String> = showJsonEntries(output).map { entry ->
         PATH_REF_ENTRY.find(entry)?.groupValues?.get(1) ?: entry
-    }
-
-    private fun write(file: Path, content: String) {
-        Files.createDirectories(file.parent)
-        Files.writeString(file, content)
     }
 }
 
