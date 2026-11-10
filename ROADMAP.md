@@ -598,8 +598,8 @@ milestone's scoping.
 - [ ] **Phase 144: TESTUTIL-03 — Uniform Null Unwrapping & Preconditions in Tests (NEW, added 2026-11-09)** -
   One convention instead of the mix of `!!`/`requireNotNull`/`check`/`require`/`error`/`?: error` in test code
   (measured 649/198/228/27/310/289 calls); `shouldNotBeNull()`/`shouldBeInstanceOf<T>()` where it fits.
-- [ ] **Phase 145: SCALA-NIGHTLY-01 — Latest Matrix Leg on the lts-3.9 Nightly (NEW, added 2026-11-09)** - Run
-  the "latest" Scala leg on the `scala3-lts` `lts-3.9` nightly while the LTS leg stays 3.9.0.
+- [ ] **Phase 145: SCALA-NIGHTLY-01 — Track the Newest Scala 3 LTS (single leg; revised 2026-11-10)** - Keep one
+  Scala leg on the newest LTS patch (3.9.0 now); no nightly matrix.
 - [ ] **Phase 146: TESTFMT-01 — Braces Syntax for Scala Embedded in Test Strings (NEW, LAST by user decision,
   added 2026-11-09)** - Fix IntelliJ-collapsed Scala fixtures and move embedded Scala to `{}` syntax.
 
@@ -1127,20 +1127,22 @@ Plans:
   4. Every touched module's test pass/fail/skip counts are unchanged before and after.
 **Plans**: TBD
 
-### Phase 145: SCALA-NIGHTLY-01 — Latest Matrix Leg on the lts-3.9 Nightly
+### Phase 145: SCALA-NIGHTLY-01 — Track the Newest Scala 3 LTS (single leg)
 
-**Goal**: The "latest" Scala leg runs on the `scala3-lts` `lts-3.9` nightly; the LTS leg stays 3.9.0.
-**Added 2026-11-09** on user request; expects static-related fixes to matter for Kettle.
+**Goal**: Kettle's Scala test leg follows the newest Scala 3 LTS patch. No second leg, no nightly matrix.
+**Added 2026-11-09**; REVISED 2026-11-10 by the user: no 3.9-LTS plus 3.9-LTS-nightly matrix. Only the newest
+LTS matters (possibly LTS plus Next in the future, not now). Today that is 3.9.0 (3.9.1 is not on Maven
+Central yet), so the phase is a watch-and-bump, not a matrix change.
 **Depends on**: Nothing hard; run after Phases 138-140 so the test-source churn there is not measured twice
 **Requirements**: SCALA-NIGHTLY-01
 **Success Criteria** (what must be TRUE):
-  1. Research lists what changed between 3.9.0 and the pinned nightly that touches statics, companions, value
-     classes or TASTY, and checks `tasty-query` against the nightly's TASTY version.
-  2. `gradle.properties` pins the nightly (date + commit recorded) for the latest leg only, with the nightlies
-     repository added for that leg only.
-  3. kettle-testkit and kettle-compiler-plugin results on both legs are compared with the current state; any
-     known gap that disappears (or new failure) is recorded.
-  4. README states the LTS floor 3.9.0 as the supported version; the nightly is not claimed as supported.
+  1. When a newer Scala 3 LTS patch ships (3.9.1 or later), `kettleScalaLtsVersion` and
+     `kettleScalaLatestVersion` are bumped together to it, `tasty-query` is checked against its TASTY version,
+     and kettle-testkit plus kettle-compiler-plugin results are compared with the previous version.
+  2. Optional one-off research (not a standing leg): list what changed between 3.9.0 and the lts-3.9 nightly
+     for statics, companions, value classes and TASTY, to know early whether a known gap disappears.
+  3. README and docs/FEATURE_PARITY.md state the supported LTS version correctly (fix the stale "3.3.8 LTS
+     floor"); nothing is claimed on the basis of a nightly.
 **Plans**: TBD
 
 ### Phase 146: TESTFMT-01 — Braces Syntax for Scala Embedded in Test Strings
@@ -1174,5 +1176,5 @@ Plans:
 | 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 0/? | Not started | - |
 | 143. TESTUTIL-02 -- Kotest Matchers Instead of assertTrue/assertFalse | 0/25 | Planned | - |
 | 144. TESTUTIL-03 -- Uniform Null Unwrapping & Preconditions in Tests | 0/? | Not started | - |
-| 145. SCALA-NIGHTLY-01 -- Latest Matrix Leg on the lts-3.9 Nightly | 0/? | Not started | - |
+| 145. SCALA-NIGHTLY-01 -- Track the Newest Scala 3 LTS (single leg) | 0/? | Not started | - |
 | 146. TESTFMT-01 -- Braces Syntax for Scala Embedded in Test Strings | 0/? | Not started | - |

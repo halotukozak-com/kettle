@@ -12,7 +12,7 @@ Stan na 2026-11-10. Lista zbiera to, do czego chcemy wrócić. Źródła w nawia
 | 142 (DEDUP-11) | NIE zaplanowana | planować po 140 |
 | 143 (Kotest, 25 planów) | zaplanowana, wykonane tylko 143-01..04 | 05, 10–24 czekają na 139/140/142 i czyste build files; 06/07 na 142; 143-25 rozstrzyga wiszące brudne pliki IDE (model 73 wywołań, metadata 32) |
 | 144 (TESTUTIL-03: null/precondition) | bez planów | `!!` 649, requireNotNull 198, check 228, require 27, error 310, `?: error` 289, assume 20 |
-| 145 (SCALA-NIGHTLY-01) | bez planów | noga "latest" na nightly lts-3.9; najpierw diff 3.9.0..nightly pod kątem staticów/companionów/value classów/TASTY; poprawić "3.3.8 LTS floor" w README i FEATURE_PARITY |
+| 145 (SCALA-NIGHTLY-01) | bez planów | ZMIENIONE 2026-11-10: bez macierzy LTS + nightly; jedna noga na najnowszym LTS (3.9.0 teraz, bump gdy wyjdzie 3.9.1); opcjonalnie jednorazowy diff 3.9.0..nightly pod kątem staticów; poprawić "3.3.8 LTS floor" w README/FEATURE_PARITY; w przyszłości ewentualnie LTS + Next |
 | 146 (TESTFMT-01: klamry w Scali w stringach) | bez planów, OSTATNIA | decyzja usera: na końcu |
 
 Wymagania otwarte w REQUIREMENTS.md: FIXTURE-02b, FIXTURE-03, DEDUP-09/10 (PARTIAL), DEDUP-11, TESTUTIL-02/03, SCALA-NIGHTLY-01, TESTFMT-01. Decyzja usera 2026-11-10: COMMUNITY2-05/07/08 (Okio, SQLDelight, arrow-fx) zostają NIEodznaczone (measured PARTIAL).
