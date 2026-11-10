@@ -66,3 +66,13 @@ Wymagania otwarte w REQUIREMENTS.md: FIXTURE-02b, FIXTURE-03, DEDUP-09/10 (PARTI
 - Procesy sbt-launch: zabite 2026-11-10 (4 osierocone).
 - `agy` (Antigravity CLI): quota wyczerpana do ok. 2026-11-15.
 - Zestashowane WIP (2026-11-10): lokalna gałąź `wip/main-tree-dirty-2026-11-10` (= `stash@{0}`, baza `2f662c87`, 19 commitów za masterem, 73 pliki). Mieszanka: formatowanie IDE + semantyka (`ScalaVersions`→`ScalaVersion`, usunięcie `AssertThrows`, `ClassFileFacts`, `RuntimeBackingSpecTest`). Nie aplikować przed zielonym CI; semantykę rozdzielić na Fazy 142/143, formatowanie odrzucić.
+
+## G. Wyniki lintu IDE (2026-11-10, `mcp__idea__lint_files` po `src/main`)
+
+- Zrobione: commit 65927056 (nieużywany import, `private`, destrukturyzacja `[a, b]`, stała ASM10_EXPERIMENTAL, parametry visitMethod).
+- W toku: ~60 nierozwiązanych linków KDoc w util/model/mapper/metadata-frontend/tasty-emitter (cel: zero ostrzeżeń "Cannot resolve link"). Reszta modułów (gradle-plugin, consumer, compiler-plugin, testkit, runtime, `src/test`) jeszcze nieprzeskanowana.
+- Niezmierzone (timeout IDE): `kettle-model/.../intermediate/KotlinDecls.kt`, `UnsupportedFeature.kt` — skanować pojedynczo.
+- Do decyzji: ~30 nieużywanych funkcji w wrapperach ASM (`asm/ClassReader.kt`, `ClassWriter.kt`, `AnnotationVisitor.kt`, `FieldVisitor.kt`) — prawdopodobnie celowa powierzchnia; `companion fun RuntimeBackingSpec.x` z nieużywanym receiverem (6 funkcji w `RuntimeBackingSpecBuilders.kt`/`RuntimeBackingSpecCodec.kt`); `CompanionClassWriter.kt:92` `tastyNameIndex` (świadomie zostawione).
+- Konwencja nazw (NES, ANY, NONE, EMPTY, JAVA_OBJECT) — świadome, do ewentualnego wyciszenia w profilu inspekcji.
+- Duplikaty fragmentów (IDE "Duplicated code fragment") — obsłużone w planach Fazy 142 (sekcja 4.12 research, plan 03 zadanie 3, plan 13 zadanie 4).
+- IDE zgłasza fałszywe ERROR w modułach zależnych od Scali (tasty/tastyquery/scala.jdk) — nie ufać błędom, tylko ostrzeżeniom.
