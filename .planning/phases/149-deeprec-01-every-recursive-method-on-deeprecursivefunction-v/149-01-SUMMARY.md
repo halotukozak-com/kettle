@@ -24,7 +24,7 @@ metrics:
 
 ## Counts
 
-rows=304, convert=39, keep=265. Convert by shape: 29 direct, 10 mutual (counted per function). Convert by plan: 149-03=5, 149-04=2, 149-05=2, 149-06=1, 149-07=5, 149-08=1, 149-09=2, 149-10=1, 149-11=15, 149-12=2, 149-13=3. Every convert row has exactly one owning plan in 03..13. Every keep row carries reason shape (a); no (b) or (c) was needed. The verify command of Task 1 passes (304 rows, 0 bad).
+rows=304, convert=39, keep=265. Convert by shape: 23 direct, 16 mutual (counted per function). Convert by plan: 149-03=5, 149-04=2, 149-05=2, 149-06=1, 149-07=5, 149-08=1, 149-09=2, 149-10=1, 149-11=15, 149-12=2, 149-13=3. Every convert row has exactly one owning plan in 03..13. Every keep row carries reason shape (a); no (b) or (c) was needed. The verify command of Task 1 passes (304 rows, 0 bad).
 
 ## Stack probe
 
