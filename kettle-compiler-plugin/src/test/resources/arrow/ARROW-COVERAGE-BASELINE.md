@@ -6,7 +6,6 @@ unsupportedCount: 132
 | applied generic type                            | 0     |
 | nested class                                    | 0     |
 | nested-class type reference                     | 0     |
-| unrepresentable context/Raise construct         | 0     |
 | reified type parameter                          | 9     |
 | @JvmInline value class                          | 106   |
 | default argument                                | 0     |
