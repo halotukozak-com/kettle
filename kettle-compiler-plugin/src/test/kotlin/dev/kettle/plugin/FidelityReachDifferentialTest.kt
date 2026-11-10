@@ -1,12 +1,11 @@
 package dev.kettle.plugin
 
 import dev.kettle.metadata.MetadataExtractionResult
-import dev.kettle.metadata.MetadataModuleExtractor
-import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KModuleNormalizer
-import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.assertClassesEqual
+import dev.kettle.plugin.support.compileDifferentialFixture
+import dev.kettle.plugin.support.renameFunction
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -14,7 +13,6 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -37,11 +35,6 @@ class FidelityReachDifferentialTest {
             ?: error("kettle.reachFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
-
     private lateinit var oracle: KModule
     private lateinit var metadata: MetadataExtractionResult
 
@@ -49,21 +42,17 @@ class FidelityReachDifferentialTest {
     fun compileOnce(
         @TempDir tmp: Path,
     ) {
-        val files = Files.walk(fixtureSrcDir).use { stream ->
-            stream.filter { it.toString().endsWith(".kt") }.sorted().toList()
-        }
-        val result = KettleCompilation.compileFiles(files, outputDir = tmp.resolve("kettle-out").toFile())
-        check(result.success) { "reachFixture compilation failed:\n" + result.messages }
-        oracle = result.extractedModules.single()
-        metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, [kotlinStdlibJar])
+        val compiled = compileDifferentialFixture(fixtureSrcDir, "reachFixture", tmp)
+        oracle = compiled.oracle
+        metadata = compiled.metadata
     }
 
     @Test
     fun `per-construct attribution -- every reach construct matches the IR oracle independently`() {
         // Nullable-typed plain class.
-        assertClassesEqual("NullableHolder")
+        assertClassesEqual(oracle, metadata.module, "NullableHolder")
         // Monomorphic typealias + alias-to-nested-type: the sealed Tree hierarchy and both aliases.
-        assertClassesEqual("Tree")
+        assertClassesEqual(oracle, metadata.module, "Tree")
         val nameAlias = topLevelTypeAliasNamed(oracle, "Name")
         assertEquals(nameAlias.target.dottedName, topLevelTypeAliasNamed(metadata.module, "Name").target.dottedName)
         val leafAlias = topLevelTypeAliasNamed(oracle, "LeafAlias")
@@ -72,19 +61,19 @@ class FidelityReachDifferentialTest {
             topLevelTypeAliasNamed(metadata.module, "LeafAlias").target.dottedName,
         )
         // Class-member operator.
-        assertClassesEqual("Vec")
+        assertClassesEqual(oracle, metadata.module, "Vec")
         // Delegated + mutable properties.
-        assertClassesEqual("Config")
+        assertClassesEqual(oracle, metadata.module, "Config")
         // Companion factories.
-        assertClassesEqual("Widget")
+        assertClassesEqual(oracle, metadata.module, "Widget")
         // Default arguments (top-level data class + the refused nested case's outer).
-        assertClassesEqual("Prefs")
+        assertClassesEqual(oracle, metadata.module, "Prefs")
     }
 
     @Test
     fun `interface delegation forwarders match the IR oracle -- CachingRepo and IntRepo`() {
-        assertClassesEqual("CachingRepo")
-        assertClassesEqual("IntRepo")
+        assertClassesEqual(oracle, metadata.module, "CachingRepo")
+        assertClassesEqual(oracle, metadata.module, "IntRepo")
     }
 
     @Test
@@ -123,63 +112,7 @@ class FidelityReachDifferentialTest {
 
     // --- helpers -------------------------------------------------------------------------------------
 
-    private fun assertClassesEqual(simpleName: String) {
-        val expected = normalizeStandaloneClass(classIn(oracle, simpleName))
-        val actual = normalizeStandaloneClass(classIn(metadata.module, simpleName))
-        assertEquals(expected, actual, "class $simpleName diverges between the IR oracle and the metadata path")
-    }
-
-    private fun classIn(module: KModule, simpleName: String): KClassDecl {
-        fun search(classes: List<KClassDecl>): KClassDecl? {
-            for (c in classes) {
-                if (c.simpleName == NES(simpleName)) return c
-                search(c.nested)?.let { return it }
-            }
-            return null
-        }
-        for ((val classes) in module.files) {
-            search(classes)?.let { return it }
-        }
-        error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
-    }
-
     private fun topLevelTypeAliasNamed(module: KModule, name: String) = module.files
         .flatMap { it.topLevelTypeAliases }
         .single { it.name == NES(name) }
-
-    private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(KModule(files = [KFileDecl(packageName = NES("x"), fileName = NES("x.kt"), classes = [c])]))
-        .files
-        .single()
-        .classes
-        .single()
-
-    private fun renameFunction(
-        module: KModule,
-        packageName: String,
-        fileName: String,
-        className: String,
-        oldName: String,
-        newName: String,
-    ): KModule = module.copy(
-        files = module.files.map { f ->
-            if (f.packageName == NES(packageName) && f.fileName == NES(fileName)) {
-                f.copy(
-                    classes = f.classes.map { c ->
-                        if (c.simpleName == NES(className)) {
-                            c.copy(
-                                functions = c.functions.map { fn ->
-                                    if (fn.name == NES(oldName)) fn.copy(name = NES(newName)) else fn
-                                },
-                            )
-                        } else {
-                            c
-                        }
-                    },
-                )
-            } else {
-                f
-            }
-        },
-    )
 }

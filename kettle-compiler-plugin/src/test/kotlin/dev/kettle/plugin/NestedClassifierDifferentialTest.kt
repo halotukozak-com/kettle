@@ -1,12 +1,11 @@
 package dev.kettle.plugin
 
 import dev.kettle.metadata.MetadataExtractionResult
-import dev.kettle.metadata.MetadataModuleExtractor
-import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KModuleNormalizer
-import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.assertClassesEqual
+import dev.kettle.plugin.support.compileDifferentialFixture
+import dev.kettle.plugin.support.renameFunction
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -14,7 +13,6 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -41,13 +39,6 @@ class NestedClassifierDifferentialTest {
             ),
     )
 
-    // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
-    // same "borrow a real class's own jar" trick DifferentialEquivalenceTest's tests use.
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
-
     private lateinit var oracle: KModule
     private lateinit var metadata: MetadataExtractionResult
 
@@ -55,15 +46,9 @@ class NestedClassifierDifferentialTest {
     fun compileOnce(
         @TempDir tmp: Path,
     ) {
-        val files = Files.walk(fixtureSrcDir).use { stream ->
-            stream.filter { it.toString().endsWith(".kt") }.sorted().toList()
-        }
-        // A separate outputDir for Kettle's OWN .tasty/sidecar artifacts -- the metadata front-end must see
-        // a clean, plain .class output directory, never Kettle's own emitted files alongside it.
-        val result = KettleCompilation.compileFiles(files, outputDir = tmp.resolve("kettle-out").toFile())
-        check(result.success) { "nestedClassifier fixture compilation failed:\n" + result.messages }
-        oracle = result.extractedModules.single()
-        metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, [kotlinStdlibJar])
+        val compiled = compileDifferentialFixture(fixtureSrcDir, "nestedClassifier fixture", tmp)
+        oracle = compiled.oracle
+        metadata = compiled.metadata
     }
 
     @Test
@@ -90,12 +75,12 @@ class NestedClassifierDifferentialTest {
     @Test
     fun `per-construct attribution -- Node's own nested Impl, Wrapper's nested-supertype, and both Tree leaves match independently`() {
         // Node's own nested Impl (an interface's nested class, itself carrying Node as a supertype).
-        assertClassesEqual("Node")
+        assertClassesEqual(oracle, metadata.module, "Node")
         // Wrapper: a top-level class whose OWN superClass is the NESTED Node.Impl -- the exact shape that
         // (pre-fix) forced classifierRef's spurious "unresolved classifier" diagnostic.
-        assertClassesEqual("Wrapper")
+        assertClassesEqual(oracle, metadata.module, "Wrapper")
         // The nested sealed hierarchy -- Either/Ior's own shape (Tree.Leaf/Tree.Branch declared INSIDE Tree).
-        assertClassesEqual("Tree")
+        assertClassesEqual(oracle, metadata.module, "Tree")
 
         // The monomorphic typealias to a nested type (Alias = Tree.Leaf) -- top-level, so compared via the
         // whole-module normalized equality above rather than a standalone per-class helper.
@@ -128,83 +113,10 @@ class NestedClassifierDifferentialTest {
 
     // --- helpers -------------------------------------------------------------------------------------
 
-    private fun assertClassesEqual(simpleName: String) {
-        val expected = normalizeStandaloneClass(classIn(oracle, simpleName))
-        val actual = normalizeStandaloneClass(classIn(metadata.module, simpleName))
-        assertEquals(expected, actual, "class $simpleName diverges between the IR oracle and the metadata path")
-    }
-
-    /** Depth-first search across every file's top-level classes AND their nested/companion classes. */
-    private fun classIn(module: KModule, simpleName: String): KClassDecl {
-        fun search(classes: List<KClassDecl>): KClassDecl? {
-            for (c in classes) {
-                if (c.simpleName == NES(simpleName)) return c
-                search(c.nested)?.let { return it }
-            }
-            return null
-        }
-        for (file in module.files) {
-            search(file.classes)?.let { return it }
-        }
-        error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
-    }
-
     private fun topLevelTypeAliasNamed(module: KModule, name: String) = module.files
         .flatMap {
             it.topLevelTypeAliases
         }.single {
             it.name == NES(name)
         }
-
-    /** Normalizes a single extracted class by wrapping it in a throwaway one-class [KModule] and reusing the
-     * PUBLIC [KModuleNormalizer.normalize] entry point -- keeps this file from reaching into that object's
-     * private per-class helper. */
-    private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(
-            KModule(
-                files = [
-                    KFileDecl(
-                        packageName = NES("x"),
-                        fileName = NES("x.kt"),
-                        classes = [c],
-                    ),
-                ],
-            ),
-        ).files
-        .single()
-        .classes
-        .single()
-
-    private fun renameFunction(
-        module: KModule,
-        packageName: String,
-        fileName: String,
-        className: String,
-        oldName: String,
-        newName: String,
-    ): KModule = module.copy(
-        files = module.files.map { f ->
-            if (f.packageName == NES(packageName) && f.fileName == NES(fileName)) {
-                f.copy(
-                    classes = f.classes.map { c ->
-                        if (c.simpleName == NES(className)) {
-                            c.copy(
-                                functions = c.functions.map { fn ->
-                                    if (fn.name == NES(oldName)) {
-                                        fn.copy(name = NES(newName))
-                                    } else {
-                                        fn
-                                    }
-                                },
-                            )
-                        } else {
-                            c
-                        }
-                    },
-                )
-            } else {
-                f
-            }
-        },
-    )
 }
