@@ -1,4 +1,4 @@
-@file:Suppress("unused", "NOTHING_TO_INLINE")
+@file:Suppress("unused")
 
 package dev.kettle.emitter.asm
 
@@ -13,9 +13,9 @@ sealed interface AsmCode<T : AsmCode<T>> : Comparable<T> {
     override fun compareTo(other: T): Int = this.underlying compareTo other.underlying
 }
 
-inline infix fun <T : AsmCode<T>> T.disjoint(other: T) = this.underlying and other.underlying == 0
+infix fun <T : AsmCode<T>> T.disjoint(other: T) = this.underlying and other.underlying == 0
 
-inline infix fun <T : AsmCode<T>> T.intersects(other: T) = !(this disjoint other)
+infix fun <T : AsmCode<T>> T.intersects(other: T) = !(this disjoint other)
 
 // ASM API versions.
 @JvmInline
@@ -92,11 +92,11 @@ value class AccessFlag(override val underlying: Int) : AsmCode<AccessFlag> {
     val isAccessible: Boolean get() = this intersects (PUBLIC or PROTECTED)
     val isBridgeOrSynthetic: Boolean get() = this intersects (BRIDGE or SYNTHETIC)
 
-    inline infix fun and(other: AccessFlag) = AccessFlag(this.underlying and other.underlying)
+    infix fun and(other: AccessFlag) = AccessFlag(this.underlying and other.underlying)
 
-    inline infix fun or(other: AccessFlag) = AccessFlag(this.underlying or other.underlying)
+    infix fun or(other: AccessFlag) = AccessFlag(this.underlying or other.underlying)
 
-    inline fun inv() = AccessFlag(this.underlying.inv())
+    fun inv() = AccessFlag(this.underlying.inv())
 
     companion object {
         val PUBLIC = AccessFlag(ASMOpcodes.ACC_PUBLIC) // class, field, method
