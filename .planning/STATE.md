@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v2.12
 milestone_name: v2.12 Community Build Round 2 & v2.11 Residual Cleanup
-status: "Phase 139 (FIXTURE-02b bulk migration) executing; plans 01, 02, 04 complete, 03/05/07 in progress, 06 and 08 pending. Phase 138 complete; Phases 131-135, 137, 141 closed. Full history in STATE-frontmatter-archive.md."
-stopped_at: "Phase 139 wave 2/3 execution, 2026-11-10"
+status: "Phase 139 (FIXTURE-02b bulk migration): plans 01-07 complete (about 190 fixtures landed), only the 139-08 gate and Phase 140 planning remain. Green-CI repair in progress 2026-11-10 (E018 glued Scala lines, consumer ZipFile assertions, KMP fixtures, Result tests). Phase 138 complete; Phases 131-135, 137, 141 closed. Full history in STATE-frontmatter-archive.md."
+stopped_at: "Phase 139 plans 01-07 done; CI repair and 139-08 gate next, 2026-11-10"
 last_updated: "2026-11-10T00:00:00.000Z"
 last_activity: "2026-11-10 - Phase 139 plans 139-05 and 139-07 dispatched; frontmatter repaired"
 progress:
