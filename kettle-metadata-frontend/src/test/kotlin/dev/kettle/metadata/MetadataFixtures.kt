@@ -1,7 +1,6 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.NES
-import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Files
@@ -18,7 +17,7 @@ import kotlin.metadata.jvm.Metadata
  */
 
 /** Parses [bytes] into an ASM [ClassNode]. Method bodies are skipped — nothing here executes a class. */
-fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
+fun classNodeOf(bytes: ByteArray): ClassNode = MetadataReader.classNodeOf(bytes)
 
 /** The raw `mv` (metadata-version) array off this class's `@Metadata` annotation, or `null` if absent. */
 fun ClassNode.metadataVersion(): List<Int>? = metadataAnnotation()?.value<List<Int>>("mv")
