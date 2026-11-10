@@ -201,6 +201,10 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
 - [ ] **DEEPREC-01** (added 2026-11-10, user decision): Every self-recursive function in Kettle runs as a
   `DeepRecursiveFunction` built on `kettle-util` `DeepRecursive.kt`, with unchanged call syntax and a depth test per
   recursion axis; behavior identical per testcase.
+- [ ] **TESTUTIL-03** (added 2026-11-10, user decision): Every remaining `org.junit.jupiter.api` assertion
+  (`assertEquals`, `assertNotEquals`, `assertNull`, `assertNotNull`, `assertSame`, `assertArrayEquals`, `assertThrows`,
+  `assertInstanceOf`, `assertDoesNotThrow`, `fail`) becomes a Kotest matcher, written infix wherever the matcher is
+  `infix`; annotations and runner utilities stay; per-module pass/fail/skip counts unchanged. Widens TESTUTIL-02.
 
 ### Comment-Citation Re-sweep (COMMENT)
 
@@ -355,6 +359,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CI-PAR-01 | 147 | Pending |
 | LINT-01 | 148 | Pending |
 | DEEPREC-01 | 149 | Pending |
+| TESTUTIL-03 | 150 | Pending |
 
 **Coverage:**
 - v1 requirements: 26 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b + DEDUP-11 +

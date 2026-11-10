@@ -614,6 +614,8 @@ milestone's scoping.
 - [ ] **Phase 149: DEEPREC-01 — Every Recursive Method on DeepRecursiveFunction (NEW, added 2026-11-10)** - Census every
   self-recursive function in Kettle, convert each to `DeepRecursiveFunction` with the `kettle-util` `DeepRecursive.kt`
   helpers, and prove behavior unchanged.
+- [ ] **Phase 150: TESTUTIL-03 — Remaining JUnit Assertions to Kotest Matchers (NEW, added 2026-11-10)** - Every
+  remaining `org.junit.jupiter.api` assertion moves to a Kotest matcher, infix where the matcher is `infix`.
 
 **Grouping rationale:** Thread A (Phases 131-134) mirrors v2.6's own Foundation → sweep-waves → Closing
 shape verbatim — Phase 131 locks the candidate list and reuses the harness before any wave starts, the 8
@@ -1294,6 +1296,30 @@ kettle-tasty-emitter, kettle-metadata-frontend, kettle-compiler-plugin, kettle-c
      axis) carries a one-line reason in the phase evidence, not a code comment.
 **Plans**: TBD
 
+### Phase 150: TESTUTIL-03 — Remaining JUnit Assertions to Kotest Matchers
+
+**Goal**: No Kettle test calls a JUnit assertion; every `Assertions.*` call and `assertThrows`/`assertInstanceOf`/
+`assertDoesNotThrow`/`fail` becomes a Kotest matcher from `kotest-assertions-core`, written infix wherever the matcher
+is declared `infix` (`a shouldBe b`, `xs shouldContain x`, `xs shouldHaveSize n`) and with a dot only for zero-argument
+or vararg matchers (`xs.shouldBeEmpty()`, `x.shouldBeInstanceOf<T>()`).
+**Added 2026-11-10** by user decision, widening TESTUTIL-02 (Phase 143), which covers only `assertTrue`/`assertFalse`.
+Annotations and runner utilities (`@Test`, `@TempDir`, `@BeforeAll`, `@TestInstance`, `@Timeout`, `@Order`,
+`Assumptions`, `DynamicTest`/`@TestFactory`, `@EnabledIfSystemProperty`) stay: they are not assertions and the JUnit 5
+runner stays.
+**Depends on**: Phase 143 (same files, same Kotest dependency, same per-module before/after parity method).
+**Requirements**: TESTUTIL-03
+**Success Criteria** (what must be TRUE):
+  1. A measured census (calls per assertion kind and per module) precedes any edit; initial grep shows ~254 files
+     importing `assertEquals`, ~43 `assertNull`, ~35 `assertNotNull`, ~32+2 `assertThrows`, ~20 `assertArrayEquals`,
+     ~17 `assertNotEquals`, ~11 `assertSame`, ~6 `assertInstanceOf`, plus `fail`/`assertDoesNotThrow`.
+  2. A closing repo-wide re-grep for `import org.junit.jupiter.api.Assertions`, `assertThrows`, `assertInstanceOf`,
+     `assertDoesNotThrow` and `fail(` in `src/test` and `src/testFixtures` returns zero unexplained matches; the
+     expected/actual argument order is preserved (`assertEquals(expected, actual)` becomes `actual shouldBe expected`).
+  3. Every matcher declared `infix` is used infix; a closing grep for dotted `.shouldBe(`, `.shouldContain(` with one
+     argument returns zero matches outside fixture source strings that compile Kotest's own API as input.
+  4. Per-module pass/fail/skip counts are unchanged (same per-testcase before/after method as Phase 143).
+**Plans**: TBD
+
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
@@ -1317,3 +1343,4 @@ kettle-tasty-emitter, kettle-metadata-frontend, kettle-compiler-plugin, kettle-c
 | 147. CI-PAR-01 -- Split the Single CI Job into Parallel Jobs | 1/6 | In progress | - |
 | 148. LINT-01 -- Real ktlint in CI | 0/? | Not started | - |
 | 149. DEEPREC-01 -- Every Recursive Method on DeepRecursiveFunction | 0/? | Not started | - |
+| 150. TESTUTIL-03 -- Remaining JUnit Assertions to Kotest Matchers | 0/? | Not started | - |
