@@ -290,3 +290,12 @@ shows a foreign-dirty set that **grew** during this plan's execution window (a d
 session's own `ZipFile.getBytes()`/idiomatic-Kotlin simplification sweep, unrelated to Phase 141). None of
 these files are touched, staged, or committed by this plan — the standing collision guard applies
 unchanged. See the closing `git status --short` in `141-03-SUMMARY.md` for the exact list at commit time.
+
+## Addendum 141-04
+
+- Task 1 commit 42ecc998: `git grep -nE '24-03|CVALID-01|\.planning/'` over KettleConsumerSampleProject.kt and scala-consumer/Main.scala is empty.
+- Census (141-04-PLAN-ID-CENSUS.tsv, commit 6d4cbc4d): 68 plan-ID-shaped hits in kettle-compiler-plugin/src/test/*.kt (measured with `git grep -P`; `-E` does not honour `\b` on this host and returns 0): 40 comment, 13 string, 13 external (dates), 2 backtick; plus 9 planning-doc pointer sites. Only the audit's ~103 differed; Phase 140 rewrites removed the rest.
+- Strip commit b2d602c0: 21 files, 40 comment hits + pointers stripped; closing `git grep -nP '\b\d{2}(\.\d)?-\d{2}\b'` leaves only census `leave` rows (13 string/assertion text, 13 dates, 2 backtick names).
+- Pointer grep `\.planning/|[0-9]{2}-VERIFICATION\.md` over `*.kt`/`*.scala` outside `.planning`: no hits.
+- Comment-only proof: `git diff -U0 <commit>^..<commit> -- '*.kt' '*.scala' | grep -E '^[+-][^+-]' | grep -vE '^[+-][[:space:]]*(//|\*|/\*)'` prints 0 lines for 42ecc998 and b2d602c0.
+- CI parity run id: PENDING. Phase 140 closure note: 140-GATE-EVIDENCE.md exists and 140-10 closed (718baf2b) but no 140-VERIFICATION.md exists yet.
