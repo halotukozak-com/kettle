@@ -48,13 +48,13 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
 - [ ] **COMMUNITY2-04**: MockK (`mockk-jvm`, smoke-tested via `MockKDsl`'s non-reified fallback entry points
   — `internalMockk`/`internalEvery`/`internalVerify` — mirroring the `koin-core` reified-boundary
   precedent) measured end-to-end, same bar. -- **Complete (measured FULL PASS)**, Phase 132; 3/3 tests green (mock built via `internalMockkClass`, stubbed via `internalEvery`, verified via `internalVerify`; headline `mockk<T>()`/`mockkClass` unreachable from Scala and disclosed). Measured in 132-GATE-EVIDENCE.md.
-- [x] **COMMUNITY2-05**: Okio (`okio-jvm`) measured end-to-end, same bar. -- **Complete (measured PARTIAL)**, Phase 133; 6/8 assertions pass, primitive-vararg `ByteString.of` refused at derivation and disclosed.
+- [ ] **COMMUNITY2-05**: Okio (`okio-jvm`) measured end-to-end, same bar. -- **Complete (measured PARTIAL)**, Phase 133; 6/8 assertions pass, primitive-vararg `ByteString.of` refused at derivation and disclosed.
 - [x] **COMMUNITY2-06**: `clikt-jvm` (the swap-in replacing the duplicate `jackson-module-kotlin`
   candidate — a delegated-property CLI DSL, a genuinely new construct category) measured end-to-end, same
   bar. -- **Complete (measured FULL PASS)**, Phase 132; 2/2 tests green (Scala `CliktCommand` subclass parses a real argv, returns `kettle|hi|smoke`). Measured in 132-GATE-EVIDENCE.md.
-- [x] **COMMUNITY2-07**: SQLDelight (`sqldelight:runtime-jvm`, DSL-construction-only scope — a hand-written
+- [ ] **COMMUNITY2-07**: SQLDelight (`sqldelight:runtime-jvm`, DSL-construction-only scope — a hand-written
   `SqlDriver` stub, no live DB, no generated-code Gradle plugin invocation) measured end-to-end, same bar. -- **Complete (measured PARTIAL)**, Phase 133; `EnumColumnAdapter` passes, generic `QueryResult.Value` refused, and a Scala implementation of `QueryResult`/`SqlDriver` fails at runtime (`$init$` and interface-vararg `NoSuchMethodError`); disclosed.
-- [x] **COMMUNITY2-08**: `arrow-fx-coroutines-jvm` (pulls `arrow-core-jvm:2.3.0`, newer than the `2.2.3`
+- [ ] **COMMUNITY2-08**: `arrow-fx-coroutines-jvm` (pulls `arrow-core-jvm:2.3.0`, newer than the `2.2.3`
   already validated at v2.5 — classpath-only, not new coverage on its own) measured end-to-end, same bar. -- **Complete (measured PARTIAL)**, Phase 132; 4/4 tests green, but every `parZip` overload is refused at derivation (suspend function with a default-valued parameter) and is reached through the plain Java `ParZipKt`; `ExitCase` and `CountDownLatch` pass on the derived surface. Measured in 132-GATE-EVIDENCE.md.
 - [x] **COMMUNITY2-09**: `kotlinx-io-core-jvm` measured end-to-end, same bar. -- **Complete (measured FULL PASS)**, Phase 133; 5/5 value assertions.
 - [x] **COMMUNITY2-10**: Every finding from COMMUNITY2-02..09 disclosed in `docs/FEATURE_PARITY.md`'s Known
@@ -64,9 +64,9 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   hold; 5 libraries FULL PASS, 3 PARTIAL: arrow-fx-coroutines COMMUNITY2-08, Okio COMMUNITY2-05, SQLDelight
   COMMUNITY2-07)**, Phase 134, Scala 3.9.0 single leg: disclosure matrix all COVERED; `COLLISION-CHECK: ZERO
   COLLISION` (8 libraries); `BLANKET-GATE: PASS` (zero regression vs frozen baseline `664e2eea`) plus
-  `ZERO-ENGINE-FIX: PASS` (69 Thread A commits; only `eb929de9` harness wiring touches a build file). Ticked per
-  the established "Complete (measured PARTIAL)" convention; whether PARTIAL libraries should tick `[x]` is an
-  open user decision. Measured in 134-GATE-EVIDENCE.md.
+  `ZERO-ENGINE-FIX: PASS` (69 Thread A commits; only `eb929de9` harness wiring touches a build file). User decision
+  2026-11-10: PARTIAL libraries (05/07/08) are NOT ticked `[x]`; the measurement is complete but the entries stay
+  open as Partial. Measured in 134-GATE-EVIDENCE.md.
 
 ### v2.11 Residual Cleanup (genuinely actionable items only)
 
@@ -304,10 +304,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMMUNITY2-02 | 132 | Complete (FULL PASS) |
 | COMMUNITY2-03 | 133 | Complete (FULL PASS) |
 | COMMUNITY2-04 | 132 | Complete (FULL PASS) |
-| COMMUNITY2-05 | 133 | Complete (PARTIAL) |
+| COMMUNITY2-05 | 133 | Partial (measured PARTIAL) |
 | COMMUNITY2-06 | 132 | Complete (FULL PASS) |
-| COMMUNITY2-07 | 133 | Complete (PARTIAL) |
-| COMMUNITY2-08 | 132 | Complete (PARTIAL) |
+| COMMUNITY2-07 | 133 | Partial (measured PARTIAL) |
+| COMMUNITY2-08 | 132 | Partial (measured PARTIAL) |
 | COMMUNITY2-09 | 133 | Complete (FULL PASS) |
 | COMMUNITY2-10 | 134 | Complete (5 FULL PASS, 3 PARTIAL libs: 05/07/08) |
 | INVARIANT-06 | 135 | Complete |
