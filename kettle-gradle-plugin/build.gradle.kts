@@ -211,8 +211,8 @@ tasks.test {
     // committed evidence, not just an in-memory assertion.
     systemProperty(
         "kettle.spikeEvidence.dir",
-        rootProject.layout.projectDirectory
-            .dir(".planning/phases/26-foundation-spikes-sbt-mill-scope-lock/evidence")
+        layout.buildDirectory.get()
+            .dir("evidence/26-foundation-spikes-sbt-mill-scope-lock")
             .asFile.absolutePath,
     )
     // The REAL kettle-sbt-plugin module directory (outside the Gradle build --
@@ -226,7 +226,7 @@ tasks.test {
     // verdict-cited evidence files are never overwritten.
     systemProperty(
         "kettle.deliveryEvidence.dir",
-        rootProject.layout.projectDirectory.dir(".planning/phases/27-sbt-delivery/evidence").asFile.absolutePath,
+        layout.buildDirectory.get().dir("evidence/27-sbt-delivery").asFile.absolutePath,
     )
     // Edits to the sbt module must invalidate this task -- otherwise a stale published plugin jar would
     // silently pass every test exercising the sbt delivery path.
@@ -244,7 +244,7 @@ tasks.test {
     // committed, verdict-cited evidence files are never overwritten.
     systemProperty(
         "kettle.millEvidence.dir",
-        rootProject.layout.projectDirectory.dir(".planning/phases/28-mill-delivery/evidence").asFile.absolutePath,
+        layout.buildDirectory.get().dir("evidence/28-mill-delivery").asFile.absolutePath,
     )
     // Edits to the Mill module must invalidate this task -- otherwise a stale published plugin jar would
     // silently pass every test exercising the Mill delivery path.
@@ -263,12 +263,12 @@ tasks.test {
     // dirs so their committed, verdict-cited evidence files are never overwritten.
     systemProperty(
         "kettle.scalaCliEvidence.dir",
-        rootProject.layout.projectDirectory.dir(".planning/phases/29-scala-cli-honest-answer/evidence").asFile.absolutePath,
+        layout.buildDirectory.get().dir("evidence/29-scala-cli-honest-answer").asFile.absolutePath,
     )
     // Evidence for the BSP-export and Zinc recompile-set probes.
     systemProperty(
         "kettle.ergonomicsEvidence.dir",
-        rootProject.layout.projectDirectory.dir(".planning/phases/57-ergonomics-ground-truth-spikes-verdicts/evidence").asFile.absolutePath,
+        layout.buildDirectory.get().dir("evidence/57-ergonomics-ground-truth-spikes-verdicts").asFile.absolutePath,
     )
     // The spike probes drive external daemons/lock files -- never let JUnit run two at once.
     systemProperty("junit.jupiter.execution.parallel.enabled", "false")

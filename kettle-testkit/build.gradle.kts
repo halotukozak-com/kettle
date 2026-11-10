@@ -1243,25 +1243,25 @@ tasks.test {
     val arrowFxCoroutinesProbeFiles = files(arrowFxCoroutinesProbe)
     val kotlinxIoCoreProbeFiles = files(kotlinxIoCoreProbe)
     val cliktProbeFiles = files(cliktProbe)
-    val evidenceRoot = rootProject.layout.projectDirectory
+    val evidenceRoot = layout.buildDirectory.get()
     val corruptEvidencePath =
-        evidenceRoot.dir(".planning/phases/30-corrupted-classfile-root-cause-fix/evidence").asFile.absolutePath
+        evidenceRoot.dir("evidence/30-corrupted-classfile-root-cause-fix").asFile.absolutePath
     val dataObjectEvidencePath =
-        evidenceRoot.dir(".planning/phases/31-data-object-derivation/evidence").asFile.absolutePath
+        evidenceRoot.dir("evidence/31-data-object-derivation").asFile.absolutePath
     val requestBodyEvidencePath =
-        evidenceRoot.dir(".planning/phases/32-requestbody-fidelity-bytearray-abstract/evidence").asFile.absolutePath
+        evidenceRoot.dir("evidence/32-requestbody-fidelity-bytearray-abstract").asFile.absolutePath
     val multifileEvidencePath =
-        evidenceRoot.dir(".planning/phases/33-multifile-class-facade-merging/evidence").asFile.absolutePath
+        evidenceRoot.dir("evidence/33-multifile-class-facade-merging").asFile.absolutePath
     val a1EvidencePath =
-        evidenceRoot.dir(".planning/phases/34.1-a1-tag-confusion-family-fix/evidence").asFile.absolutePath
+        evidenceRoot.dir("evidence/34.1-a1-tag-confusion-family-fix").asFile.absolutePath
     val companionEvidencePath =
-        evidenceRoot.dir(".planning/phases/38-companion-surface-backing/evidence").asFile.absolutePath
+        evidenceRoot.dir("evidence/38-companion-surface-backing").asFile.absolutePath
     val defaultBridgeEvidencePath =
-        evidenceRoot.dir(".planning/phases/39-default-parameter-bridge-exposure/evidence").asFile.absolutePath
+        evidenceRoot.dir("evidence/39-default-parameter-bridge-exposure").asFile.absolutePath
     val varargEvidencePath =
-        evidenceRoot.dir(".planning/phases/40-generic-array-vararg-support/evidence").asFile.absolutePath
+        evidenceRoot.dir("evidence/40-generic-array-vararg-support").asFile.absolutePath
     val queryFacadeEvidencePath =
-        evidenceRoot.dir(".planning/phases/40.1-query-facade-supertype-fix/evidence").asFile.absolutePath
+        evidenceRoot.dir("evidence/40.1-query-facade-supertype-fix").asFile.absolutePath
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
