@@ -1,8 +1,6 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -12,25 +10,14 @@ import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 
 /**
- * A nested plain (non-`data`) Kotlin class's constructor `val`/`var` and a computed `val` (no backing
- * field) are readable/writable from Scala 3 on a real JVM — real kotlinc -> real Kettle plugin -> real
- * scalac -> real JVM, not typecheck-only. `RuntimeBackingSpec.nestedSpecsFor` used to build runtime backing
- * for a nested CASE class only; a nested plain class got none at all.
+ * The patched `Outer$Inner` class file of a nested plain (non-`data`) Kotlin class carries real accessor
+ * methods for its constructor `val`/`var` and a computed `val`. The Scala-on-a-real-JVM execution leg lives
+ * in the `nestedprop-` plugin-derive fixture folder.
  */
 class NestedPlainClassPropertyAcceptanceTest {
     companion {
-        val kotlinStdlibJar: Path by lazy {
-            Paths.get(
-                Class
-                    .forName("kotlin.jvm.internal.Intrinsics")
-                    .protectionDomain.codeSource.location
-                    .toURI(),
-            )
-        }
-
         //language=kotlin
         const val FIXTURE_SOURCE = """
             package kettle.sample
@@ -109,46 +96,6 @@ class NestedPlainClassPropertyAcceptanceTest {
             ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return found
-    }
-
-    @Test
-    fun `a nested plain class's constructor val, var and computed val all work from Scala on a real JVM`(
-        @TempDir tmp: Path,
-    ) {
-        val out = fixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-
-        //language=Scala
-        val consumer = $$"""
-            package kettle.consumer.nestedprops
-            import kettle.sample.Outer
-
-            object NestedProps:
-              def run: String =
-                val i = new Outer.Inner(3, "a")
-                i.label = "b"
-                s"${i.count},${i.doubled},${i.label}"
-        """.trimIndent()
-
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled = ScalaOracle.compile(
-            mapOf("NestedProps.scala" to consumer),
-            consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
-        )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-
-        val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-            "kettle.consumer.nestedprops.NestedProps",
-            "run",
-        )
-        assertEquals(
-            "3,6,b",
-            result,
-            "expected count=3, doubled=3*2=6, label written then read back as \"b\"; got: $result",
-        )
     }
 
     @Test
