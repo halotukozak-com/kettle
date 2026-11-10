@@ -62,9 +62,8 @@ class ContextParameterIrProbeTest {
      * `private` in production code -- not invented from scratch.
      */
     private fun IrType.qualifiedName(): String {
-        val classId = classOrNull?.owner?.classIdOrFail
-            ?: error("$this: type has no class classifier")
-        return "${classId.packageFqName.asString()}.${classId.relativeClassName.asString()}"
+        val classId = classOrNull?.owner?.classIdOrFail ?: error("$this: type has no class classifier")
+        return "${classId.packageFqName}.${classId.relativeClassName}"
     }
 
     companion {

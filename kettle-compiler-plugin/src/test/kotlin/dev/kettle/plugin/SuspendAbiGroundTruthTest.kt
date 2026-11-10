@@ -4,9 +4,9 @@ import dev.kettle.plugin.support.KettleCompilation
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
@@ -244,6 +244,6 @@ class SuspendAbiGroundTruthTest {
             .forName("kotlin.coroutines.intrinsics.IntrinsicsKt")
             .getMethod("getCOROUTINE_SUSPENDED")
         assertEquals("kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt", m.declaringClass.name)
-        assertThrows(IllegalAccessException::class.java) { m.invoke(null) }
+        assertThrows<IllegalAccessException> { m.invoke(null) }
     }
 }

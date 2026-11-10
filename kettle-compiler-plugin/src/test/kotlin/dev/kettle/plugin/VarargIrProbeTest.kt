@@ -46,8 +46,7 @@ class VarargIrProbeTest {
     /** Same `IrType -> qualified name` idiom `IrModuleExtractor.toKTypeRef` uses (test-side re-implementation,
      *  since that function is `private` in production code), matching `ContextParameterIrProbeTest`'s own copy. */
     private fun IrType.qualifiedName(): String {
-        val classId = classOrNull?.owner?.classIdOrFail
-            ?: error("$this: type has no class classifier")
+        val classId = classOrNull?.owner?.classIdOrFail ?: error("$this: type has no class classifier")
         return "${classId.packageFqName.asString()}.${classId.relativeClassName.asString()}"
     }
 

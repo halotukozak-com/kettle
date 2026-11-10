@@ -281,7 +281,7 @@ class IntersectionBoundDispatchAcceptanceTest {
             "expected NoSuchMethodError; got ${reversedError.cause}",
         )
         assertTrue(
-            reversedError.cause?.message?.contains("describe") == true,
+            "describe" in reversedError.cause?.message.orEmpty(),
             "expected the exception message to name describe; got ${reversedError.cause?.message}",
         )
 
@@ -297,7 +297,7 @@ class IntersectionBoundDispatchAcceptanceTest {
             "expected NoSuchMethodError; got ${constructError.cause}",
         )
         assertTrue(
-            constructError.cause?.message?.contains("<init>") == true,
+            "<init>" in constructError.cause?.message.orEmpty(),
             "expected the exception message to name <init>; got ${constructError.cause?.message}",
         )
     }

@@ -265,7 +265,7 @@ class IrModuleExtractor {
             packageName = pkg.toPackageNameOrNull(),
             simpleName = NES(irClass.name.asString()),
             shape = shape,
-            typeParameters = irClass.typeParameters.map { it.toKTypeParam() },
+            typeParameters = irClass.typeParameters.map { it.toKotlin() },
             superClass = superClass,
             superInterfaces = interfaces.map { it.toKotlin() },
             functions = irClass.declarations
@@ -412,7 +412,7 @@ class IrModuleExtractor {
         return KFunctionDecl(
             name = NES(function.name.asString()),
             returnType = returnType,
-            typeParameters = function.typeParameters.map { it.toKTypeParam() },
+            typeParameters = function.typeParameters.map { it.toKotlin() },
             valueParameters = regular.map { it.toKotlin() },
             extensionReceiver = receiver?.let {
                 KValueParam(
@@ -503,7 +503,7 @@ class IrModuleExtractor {
             // Pre-JVM-lowering IR names a getter `<get-x>`; the real compiled name follows kotlinc's
             // own getX/isX convention (JvmAbi.getterName), not the IR symbol's raw name.
             jvmGetterName = property.getter?.let { JvmAbi.getterName(property.name.asString()) }?.toNonEmpty(),
-            isOverride = property.getter?.overriddenSymbols?.isNotEmpty() == true,
+            isOverride = property.getter?.overriddenSymbols.orEmpty().isNotEmpty(),
         )
     }
 
@@ -564,8 +564,7 @@ class IrModuleExtractor {
     private fun IrSimpleFunction.isSynthesizedDataClassMember(): Boolean = holds {
         val simple = name.asString()
         val p = parent
-        assume(p is IrClass)
-        assume(p.isData)
+        assume(p is IrClass && p.isData)
         simple == "copy" || COMPONENT_N.matches(simple) ||
             (simple in DATA_CLASS_OVERRIDABLE && origin.toString() == SYNTHESIZED_MEMBER_ORIGIN)
     }
@@ -591,7 +590,7 @@ class IrModuleExtractor {
         Variance.OUT_VARIANCE -> KVariance.OUT
     }
 
-    private fun IrTypeParameter.toKTypeParam(): KTypeParam = KTypeParam(
+    private fun IrTypeParameter.toKotlin(): KTypeParam = KTypeParam(
         name = NES(name.asString()),
         variance = variance.toKotlin(),
         upperBounds = superTypes.map { it.toKotlin() },

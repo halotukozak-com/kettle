@@ -128,12 +128,7 @@ class KReflectRichSurfaceAcceptanceTest {
     ) {
         val scalaOracleClasspath = System.getProperty("kettle.scalaOracle.classpath")!!.split(File.pathSeparator)
         val offendingEntries = scalaOracleClasspath.filter {
-            Path
-                .of(
-                    it,
-                ).fileName
-                .toString()
-                .startsWith("kotlin-reflect")
+            Path.of(it).fileName.toString().startsWith("kotlin-reflect")
         }
         assertTrue(
             offendingEntries.isEmpty(),

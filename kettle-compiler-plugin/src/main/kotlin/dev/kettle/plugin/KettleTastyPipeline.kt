@@ -3,7 +3,6 @@ package dev.kettle.plugin
 import dev.kettle.emitter.Scala3TastyEmitter
 import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KModule
-import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.intermediate.UnsupportedFeature
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
 import org.jetbrains.kotlin.config.CompilerConfiguration
@@ -28,11 +27,7 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
         val diagnostics: List<String>,
         val unsupported: List<UnsupportedFeature> = [],
         val skippedNoOutputDir: Boolean,
-    ) {
-        /** Grouped by category — what the Arrow-scale smoke test asserts against. */
-        val unsupportedByConstruct: Map<UnsupportedConstruct, List<UnsupportedFeature>>
-            get() = unsupported.groupBy { it.construct }
-    }
+    )
 
     fun run(module: KModule): Report = when (val outDir = resolveOutputDir()) {
         null -> {

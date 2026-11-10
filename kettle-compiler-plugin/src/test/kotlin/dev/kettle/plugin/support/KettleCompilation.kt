@@ -123,8 +123,8 @@ object KettleCompilation {
                 KettlePluginRegistrar(
                     onModuleExtracted = { extracted.add(it) },
                     configure = { configuration ->
-                        outputDir?.let {
-                            configuration.put(KettleConfigurationKeys.OUTPUT_DIR, it.absolutePath)
+                        if (outputDir != null) {
+                            configuration.put(KettleConfigurationKeys.OUTPUT_DIR, outputDir.absolutePath)
                         }
                     },
                     onIrModule = onIrModule,
@@ -133,13 +133,17 @@ object KettleCompilation {
             commandLineProcessors = [KettleCommandLineProcessor()]
             applyStdlibClasspathOverride()
             messageOutputStream = ByteArrayOutputStream()
-            workingDir?.let { this.workingDir = it }
+            if (workingDir != null) {
+                this.workingDir = workingDir
+            }
             if (extraArgs.isNotEmpty()) kotlincArguments = kotlincArguments + extraArgs
             // kctfork defaults to an older JVM bytecode target unless explicitly
             // overridden -- kotlinc only emits a real `PermittedSubclasses` attribute (JEP 409) for
             // its own `sealed class` at `-jvm-target 17` or higher, which is exactly the condition
             // that exposes the MODULE_FACADE/sealed-parent conflict this parameter lets a test opt into.
-            jvmTarget?.let { this.jvmTarget = it }
+            if (jvmTarget != null) {
+                this.jvmTarget = jvmTarget
+            }
         }
         return KettleCompilationResult(compilation.compile(), extracted)
     }
@@ -159,16 +163,15 @@ object KettleCompilation {
  */
 internal fun KotlinCompilation.applyStdlibClasspathOverride() {
     val stdlibJar = System.getProperty("kettle.kctfork.stdlibJar")
-    if (stdlibJar == null) {
-        inheritClassPath = true
-        return
+    inheritClassPath = stdlibJar == null
+
+    if (stdlibJar != null) {
+        kotlinStdLibJar = File(stdlibJar)
+        kotlinReflectJar = System.getProperty("kettle.kctfork.reflectJar")?.let(::File)
+        kotlinStdLibCommonJar = null
+        kotlinStdLibJdkJar = null
+        kotlinScriptRuntimeJar = null
     }
-    inheritClassPath = false
-    kotlinStdLibJar = File(stdlibJar)
-    kotlinReflectJar = System.getProperty("kettle.kctfork.reflectJar")?.let(::File)
-    kotlinStdLibCommonJar = null
-    kotlinStdLibJdkJar = null
-    kotlinScriptRuntimeJar = null
 }
 
 /**

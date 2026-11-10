@@ -5,9 +5,9 @@ import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -276,13 +276,13 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
         // The real NoSuchMethodError is raised inside ScalaOracle.invokeObjectMethod's own reflective
         // Method.invoke call, which wraps it in a java.lang.reflect.InvocationTargetException -- measured
         // directly, not predicted.
-        val thrown = assertThrows(Throwable::class.java) {
+        val thrown = assertThrows<Throwable> {
             runShape(tmp, "IntCellDeleg", INT_CELL_CONSUMER)
         }
         assertEquals(java.lang.reflect.InvocationTargetException::class.java, thrown.javaClass)
         assertEquals(NoSuchMethodError::class.java, thrown.cause?.javaClass)
         assertEquals(
-            "'void kettle.deleg.IntCell.value_\$eq(java.lang.Integer)'",
+            $$"'void kettle.deleg.IntCell.value_$eq(java.lang.Integer)'",
             thrown.cause?.message,
         )
     }
