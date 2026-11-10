@@ -57,10 +57,16 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
 - [x] **COMMUNITY2-08**: `arrow-fx-coroutines-jvm` (pulls `arrow-core-jvm:2.3.0`, newer than the `2.2.3`
   already validated at v2.5 — classpath-only, not new coverage on its own) measured end-to-end, same bar. -- **Complete (measured PARTIAL)**, Phase 132; 4/4 tests green, but every `parZip` overload is refused at derivation (suspend function with a default-valued parameter) and is reached through the plain Java `ParZipKt`; `ExitCase` and `CountDownLatch` pass on the derived surface. Measured in 132-GATE-EVIDENCE.md.
 - [x] **COMMUNITY2-09**: `kotlinx-io-core-jvm` measured end-to-end, same bar. -- **Complete (measured FULL PASS)**, Phase 133; 5/5 value assertions.
-- [ ] **COMMUNITY2-10**: Every finding from COMMUNITY2-02..09 disclosed in `docs/FEATURE_PARITY.md`'s Known
+- [x] **COMMUNITY2-10**: Every finding from COMMUNITY2-02..09 disclosed in `docs/FEATURE_PARITY.md`'s Known
   Gaps, a cross-library integration/collision check across all this round's derived jars confirms zero
   cross-library interference, and the milestone's own before/after blanket gate shows zero engine `src/main`
-  changes (diagnostic-only round, matching v2.6's binding scope override).
+  changes (diagnostic-only round, matching v2.6's binding scope override). -- **Complete (all three pieces
+  hold; 5 libraries FULL PASS, 3 PARTIAL: arrow-fx-coroutines COMMUNITY2-08, Okio COMMUNITY2-05, SQLDelight
+  COMMUNITY2-07)**, Phase 134, Scala 3.9.0 single leg: disclosure matrix all COVERED; `COLLISION-CHECK: ZERO
+  COLLISION` (8 libraries); `BLANKET-GATE: PASS` (zero regression vs frozen baseline `664e2eea`) plus
+  `ZERO-ENGINE-FIX: PASS` (69 Thread A commits; only `eb929de9` harness wiring touches a build file). Ticked per
+  the established "Complete (measured PARTIAL)" convention; whether PARTIAL libraries should tick `[x]` is an
+  open user decision. Measured in 134-GATE-EVIDENCE.md.
 
 ### v2.11 Residual Cleanup (genuinely actionable items only)
 
@@ -303,7 +309,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMMUNITY2-07 | 133 | Complete (PARTIAL) |
 | COMMUNITY2-08 | 132 | Complete (PARTIAL) |
 | COMMUNITY2-09 | 133 | Complete (FULL PASS) |
-| COMMUNITY2-10 | 134 | Pending |
+| COMMUNITY2-10 | 134 | Complete (5 FULL PASS, 3 PARTIAL libs: 05/07/08) |
 | INVARIANT-06 | 135 | Complete |
 | DEDUP-09 | 136 | Partial |
 | DEDUP-10 | 136 | Partial |
@@ -327,4 +333,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-11-06*
-*Last updated: 2026-11-09 — after Phase 132 close (COMMUNITY2-02/04/06 FULL PASS, 08 PARTIAL; COMMUNITY2-10 still pending Phase 134).*
+*Last updated: 2026-11-10 — after Phase 134 close (COMMUNITY2-10 Complete, Scala 3.9.0 single leg; all 10 COMMUNITY2 requirements ticked, 05/07/08 measured PARTIAL).*

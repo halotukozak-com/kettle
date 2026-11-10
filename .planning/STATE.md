@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.12
 milestone_name: v2.12 Community Build Round 2 & v2.11 Residual Cleanup -- two threads in one milestone per
   explicit user direction 2026-11-06 (AskUserQuestion: "Połączyć oba"). Phase: 131 complete.
-status: "PHASE 132 COMPLETE 2026-11-09 (Sweep Wave 1: reflection & suspend-heavy cluster), 5/5 plans, COMMUNITY2-02/04/06 FULL PASS, COMMUNITY2-08 PARTIAL (arrow-fx-coroutines parZip refused as suspend-with-default); wave-1 collision check ZERO COLLISION; PHASE132-GATE PASS (disclosed: 10 pre-existing kettle-testkit failures reproduced on base 57ad9676). See 132-GATE-EVIDENCE.md. Earlier: PHASE 133 COMPLETE 2026-11-09 (Sweep Wave 2: I/O & structural-DSL cluster), 5/5 plans, COMMUNITY2-03/05/07/09 ticked with measured verdicts: Kotest FULL PASS (6/6 + confirmed reified no-arg boundary), Okio PARTIAL (6/8; primitive-vararg ByteString.of refused), SQLDelight PARTIAL (EnumColumnAdapter passes; generic QueryResult.Value refused; interface-stub direction compiles but a Scala QueryResult fails with $init$ NoSuchMethodError and the interface vararg notifyListeners fails with NoSuchMethodError; vararg-not-last addListener/removeListener refused), kotlinx-io FULL PASS (5/5). Cross-library collision check across the four derived jars: ZERO COLLISION. PHASE133-GATE: PASS (disclosed: 10 pre-existing kettle-testkit failures reproduced on the phase base). Zero engine fix in any phase commit. Four Known-gap bullets added to docs/FEATURE_PARITY.md. COMMUNITY2-10 stays with Phase 134. See 133-GATE-EVIDENCE.md and 133-0N-SUMMARY.md.
-  NEXT STEP: gsd-verifier for Phases 132 and 133; then /gsd:plan-phase 134.
+status: "PHASE 134 COMPLETE 2026-11-10 (Closing: disclosure, full 8-library collision check, blanket gate), 4/4 plans, COMMUNITY2-10 Complete (Scala 3.9.0 single leg; Thread A COMMUNITY2 10/10 ticked, 05/07/08 measured PARTIAL). PHASE134-GATE PASS: disclosure matrix all COVERED; COLLISION-CHECK ZERO COLLISION across 8 libraries; BLANKET-GATE zero regression vs frozen baseline 664e2eea (base 2739 tests/170 failures, head 2811/204, all attributed); ZERO-ENGINE-FIX over 69 Thread A commits (only eb929de9 harness wiring touches a build file). Ranked gap pool recorded in 134-GATE-EVIDENCE.md and PROJECT.md. See 134-GATE-EVIDENCE.md and 134-0N-SUMMARY.md."
+  NEXT STEP: gsd-verifier for Phase 134 (then Phases 132/133 if not yet run); remaining v2.12 phases: 136 (partial), 138-146. v2.12 is NOT closed.
 
   Previously: Phase 135 (KTypeRef Sealed-Hierarchy Remodel) FULLY CLOSED 2026-11-08, 4/4 plans, INVARIANT-06
   Complete. PHASE_HEAD `3095dee6` before/after gate across all 10 GATE_MODULES (both real producers
@@ -3778,19 +3778,21 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**Phase 132 (Sweep Wave 1 -- Reflection & Suspend-Heavy Cluster) COMPLETE 2026-11-09, 5/5 plans,
-COMMUNITY2-02/04/06/08 ticked with measured verdicts: Ktor FULL PASS (3/3), MockK FULL PASS (3/3), clikt FULL
-PASS (2/2), arrow-fx-coroutines PARTIAL (4/4 green; every `parZip` overload refused as suspend-with-default,
-reached through the plain Java `ParZipKt`). Cross-library collision check across the four derived jars: ZERO
-COLLISION. PHASE132-GATE: PASS (disclosed: the 10 pre-existing `kettle-testkit` failures reproduce on the phase
-base `57ad9676` with identical error text). Zero engine fix in any phase commit. Four Known-gap bullets added to
-`docs/FEATURE_PARITY.md`. Phase 133 (Sweep Wave 2) is also complete (COMMUNITY2-03/05/07/09). COMMUNITY2-10
-stays with Phase 134. See `132-GATE-EVIDENCE.md`, `132-01..05-SUMMARY.md`.
+**Phase 134 (Closing -- Disclosure, Full Collision Check & Blanket Gate) COMPLETE 2026-11-10, 4/4 plans,
+COMMUNITY2-10 ticked (Scala 3.9.0 single leg). PHASE134-GATE: PASS. Disclosure matrix re-confirmed (all rows
+COVERED, `docs/FEATURE_PARITY.md` updated); `COLLISION-CHECK: ZERO COLLISION` across all 8 derived jars
+(`Community2AllEightCollisionTest`); `BLANKET-GATE: PASS` (zero regression vs frozen baseline `664e2eea`; base
+2739 tests/170 failures, head `c3bfa24b` 2811/204, every failure attributed; kettle-gradle-plugin did not compile
+at base); `ZERO-ENGINE-FIX: PASS` (69 path-keyed Thread A commits; only `eb929de9` harness wiring touches a build
+file; sweep commits `b2c754a6`/`c20e4708`/`c3bfa24b` listed separately as not attributed). Ranked gap pool in
+`134-GATE-EVIDENCE.md` and a dated `PROJECT.md` note. Open user decision: whether PARTIAL libraries
+(arrow-fx-coroutines, Okio, SQLDelight) should tick `[x]`; COMMUNITY2-05/07/08/10 follow the existing convention.
+See `134-GATE-EVIDENCE.md`, `134-01..04-SUMMARY.md`.
 
-NEXT STEP: gsd-verifier for Phase 132 (and Phase 133's, if not yet run); then `/gsd:plan-phase 134` (closing
-disclosure, full 8-library collision check, blanket gate).
+NEXT STEP: gsd-verifier for Phase 134 (and Phases 132/133 if not yet run). v2.12 is NOT closed: Phases 136
+(partial) and 138-146 remain.
 
-Progress: Thread A (COMMUNITY2) 9/10 requirements ticked (01-09); only COMMUNITY2-10 (Phase 134) remains.
+Progress: Thread A (COMMUNITY2) 10/10 requirements ticked (01-10).
 
 ## Performance Metrics
 
