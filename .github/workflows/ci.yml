@@ -273,13 +273,50 @@ jobs:
         run: sleep $(( ${{ strategy.job-index }} * 45 ))
 
       - name: Build and test everything else
-        run: ./gradlew build --continue -x :kettle-compiler-plugin:test -PscalaTestVersion=${{ matrix.scala3-version }}
+        run: ./gradlew build --continue -x :kettle-compiler-plugin:test -x :kettle-gradle-plugin:test -PscalaTestVersion=${{ matrix.scala3-version }}
 
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: reports-test-rest-scala-${{ matrix.scala3-version }}
+          path: '**/build/reports/tests/**'
+          if-no-files-found: ignore
+
+  test-gradle-plugin:
+    name: test-gradle-plugin (Scala 3 ${{ matrix.scala3-version }})
+    needs: matrix
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scala3-version: ${{ fromJson(needs.matrix.outputs.scala3-versions) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
+
+      # Offsets parallel Scala legs so cache-cold jobs don't hit Maven Central with identical requests at once; leg 0 never waits.
+      - name: Stagger Scala legs
+        run: sleep $(( ${{ strategy.job-index }} * 45 ))
+
+      - name: Test Gradle plugin (sbt/Mill spikes)
+        run: ./gradlew :kettle-gradle-plugin:test --continue -PscalaTestVersion=${{ matrix.scala3-version }}
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-test-gradle-plugin-scala-${{ matrix.scala3-version }}
           path: '**/build/reports/tests/**'
           if-no-files-found: ignore
 
@@ -333,7 +370,7 @@ jobs:
 
   collect-reports:
     name: collect-reports (Scala 3 ${{ matrix.scala3-version }})
-    needs: [ matrix, test-plugin, test-rest, test-kt ]
+    needs: [ matrix, test-plugin, test-rest, test-gradle-plugin, test-kt ]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     strategy:
@@ -353,6 +390,7 @@ jobs:
         run: |
           ls collected/kettle-compiler-plugin/build/reports/tests/test >/dev/null
           ls collected/kettle-testkit/build/reports/tests/test >/dev/null
+          ls collected/kettle-gradle-plugin/build/reports/tests/test >/dev/null
 
       - name: Upload merged test reports
         uses: actions/upload-artifact@v4
