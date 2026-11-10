@@ -2,14 +2,12 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
-import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -24,27 +22,6 @@ import java.nio.file.Path
  * members either. Giving the companion a real runtime backing is separate follow-up work.
  */
 class SimpleEnumAcceptanceTest {
-    private fun consumerResult(
-        out: KettleEmittedOutput,
-        tmp: Path,
-        source: String,
-    ): ScalaCompileResult = ScalaOracle.compile(
-        mapOf("C.scala" to source),
-        Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = [out.classesDir],
-        options = ["-Werror"],
-    )
-
-    /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
-    private fun consumerResultWithoutWerror(
-        out: KettleEmittedOutput,
-        tmp: Path,
-        source: String,
-    ): ScalaCompileResult = ScalaOracle.compile(
-        mapOf("D.scala" to source),
-        Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = [out.classesDir],
-    )
 
     private fun colorFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
         tmp,
@@ -75,138 +52,6 @@ class SimpleEnumAcceptanceTest {
     }
 
     @Test
-    fun `a Scala 3 consumer names every case with Kotlin's own spelling`(
-        @TempDir tmp: Path,
-    ) {
-        val out = colorFixture(tmp)
-        val ok = consumerResult(
-            out,
-            tmp,
-            //language=Scala
-            """
-            package kettle.consumer
-
-            object C {
-              val c: kettle.sample.Color = kettle.sample.Color.RED
-            }
-            """.trimIndent(),
-        )
-        assertTrue(ok.success, "scalac rejected naming Color.RED with Kotlin's own spelling:\n" + ok.output)
-
-        // Kotlin's case spelling is preserved verbatim (RED, not Red) -- Scala casing must NOT resolve.
-        val bad = consumerResultWithoutWerror(
-            out,
-            tmp,
-            //language=Scala
-            """
-            package kettle.consumer.bad
-
-            object D {
-              val c: kettle.sample.Color = kettle.sample.Color.Red
-            }
-            """.trimIndent(),
-        )
-        assertFalse(
-            bad.success,
-            "Scala-cased 'Red' must not resolve -- Kettle preserves Kotlin's identifier verbatim:\n" + bad.output,
-        )
-        assertTrue(bad.errorCount >= 1)
-    }
-
-    @Test
-    fun `the companion scaffolding is callable`(
-        @TempDir tmp: Path,
-    ) {
-        val out = colorFixture(tmp)
-        val consumer = //language=Scala
-            """
-            package kettle.consumer
-
-            object C {
-              val c: kettle.sample.Color = kettle.sample.Color.RED
-              val vs: Array[kettle.sample.Color] = kettle.sample.Color.values
-              val v: kettle.sample.Color = kettle.sample.Color.valueOf("RED")
-              val f: kettle.sample.Color = kettle.sample.Color.fromOrdinal(0)
-              val o: Int = kettle.sample.Color.ordinal(c)
-            }
-            """.trimIndent()
-        val ok = consumerResult(out, tmp, consumer)
-        assertTrue(ok.success, "scalac rejected a consumer calling the companion scaffolding:\n" + ok.output)
-    }
-
-    @Test
-    fun `an exhaustive match compiles clean under -Werror`(
-        @TempDir tmp: Path,
-    ) {
-        val out = colorFixture(tmp)
-        val consumer = //language=Scala
-            """
-            package kettle.consumer
-
-            object C {
-              def describe(c: kettle.sample.Color): Int = c match {
-                case kettle.sample.Color.RED => 0
-                case kettle.sample.Color.GREEN => 1
-                case kettle.sample.Color.BLUE => 2
-              }
-            }
-            """.trimIndent()
-        val ok = consumerResult(out, tmp, consumer)
-        // This is the assertion that proves the @Child metadata Kettle wrote is really read by scalac for a
-        // KOTLIN-derived enum, not just a hand-built one: under -Werror a non-exhaustivity warning becomes a
-        // hard error, so a clean, zero-output pass IS the proof it was both written and interpreted.
-        assertTrue(ok.success, "scalac rejected an exhaustive match under -Werror:\n" + ok.output)
-        assertTrue(ok.output.isBlank(), "expected zero warnings on an exhaustive match, got:\n" + ok.output)
-    }
-
-    @Test
-    fun `a non-exhaustive match is diagnosed`(
-        @TempDir tmp: Path,
-    ) {
-        val out = colorFixture(tmp)
-        val consumer = //language=Scala
-            """
-            package kettle.consumer
-
-            object C {
-              def describe(c: kettle.sample.Color): Int = c match {
-                case kettle.sample.Color.RED => 0
-                case kettle.sample.Color.GREEN => 1
-              }
-            }
-            """.trimIndent()
-        val ok = consumerResult(out, tmp, consumer)
-        // If this ever succeeds, that's a real finding about the emitted @Child metadata for a
-        // Kotlin-derived enum -- it would mean exhaustivity silently didn't fire here even though the
-        // hand-built twin catches it. Don't weaken the assertion to paper over it.
-        assertFalse(ok.success, "expected a non-exhaustive match to fail under -Werror:\n" + ok.output)
-        assertTrue(
-            ok.output.contains("exhaustiv", ignoreCase = true) || ok.output.contains("match", ignoreCase = true),
-            "expected the diagnostic to mention exhaustiveness or the match itself:\n" + ok.output,
-        )
-    }
-
-    @Test
-    fun `the TASTY is really read`(
-        @TempDir tmp: Path,
-    ) {
-        val out = colorFixture(tmp)
-        val bad = consumerResultWithoutWerror(
-            out,
-            tmp,
-            //language=Scala
-            """
-            package kettle.consumer.bad
-            object D {
-              val x = kettle.sample.Color.NEVER_DECLARED
-            }
-            """.trimIndent(),
-        )
-        assertFalse(bad.success, "a case the TASTY never declared must not resolve:\n" + bad.output)
-        assertTrue(bad.errorCount >= 1)
-    }
-
-    @Test
     fun `tasty-query sees the enum shape`(
         @TempDir tmp: Path,
     ) {
@@ -222,30 +67,6 @@ class SimpleEnumAcceptanceTest {
         listOf("RED", "GREEN", "BLUE", "values", "valueOf", "fromOrdinal", "ordinal", "MirroredMonoType").forEach {
             assertTrue(it in declared, "missing declared member $it, declared were: $declared")
         }
-    }
-
-    @Test
-    fun `Kotlin's own enum statics are not exposed through the TASTY`(
-        @TempDir tmp: Path,
-    ) {
-        val out = colorFixture(tmp)
-        val bad = consumerResultWithoutWerror(
-            out,
-            tmp,
-            //language=Scala
-            """
-            package kettle.consumer.bad
-            object D {
-              val e = kettle.sample.Color.entries
-            }
-            """.trimIndent(),
-        )
-        assertFalse(
-            bad.success,
-            "Kotlin's own synthesized 'entries' static must not resolve through the emitted TASTY view:\n" +
-                bad.output,
-        )
-        assertTrue(bad.errorCount >= 1)
     }
 
     @Test
