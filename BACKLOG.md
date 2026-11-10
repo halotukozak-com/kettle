@@ -85,3 +85,19 @@ Wymagania otwarte w REQUIREMENTS.md: FIXTURE-02b, FIXTURE-03, DEDUP-09/10 (PARTI
 - 143-06..09 (mapper) nie czekają na 142.
 - Stare stashe `stash@{1}`..`{5}` (2026-09-15 .. 2026-10-27): żaden nie aplikuje się na obecny master (ani wprost, ani odwrotnie).
   Propozycja: {4} (stray evidence regen) i {3} (WIP 75-03, "abandoned per architecture correction") skasować; {1} (refactor ModuleFacadeRuntimeBacking, przeterminowany przez v2.10/v2.11), {2} (reformat testów emittera + FEATURE_PARITY) i {5} (67 plików, wrzesień) zapisać do `git bundle` poza repo i skasować. WYKONANE 2026-11-10 za zgodą usera: wszystkie pięć zweryfikowanych jako przeterminowane lub bezwartościowe ({1} continue/break: master ma 0 continue/break w obu plikach; {2} reformat IDE + FEATURE_PARITY; {3} porzucone; {4} regeneracja dowodów; {5} nullable{}/nn() już przyjęte w 17 plikach main + niewykorzystany eksperyment `takeIf(pred) holdsIn`). Kopia: bundle w scratchpadzie sesji `stash-archive-2026-11-10.bundle` (refs/archive/stash1..5), `stash@{0}` zostaje (ma gałąź wip/).
+
+## I. Program "wspierać wszystkie unsupported constructs" (2026-11-10)
+
+Plan na przyszły milestone (jeszcze nie w ROADMAP/REQUIREMENTS): `.planning/notes/2026-11-10-support-all-unsupported-constructs.md`
+(18 kategorii `UnsupportedConstruct` pogrupowanych po przyczynie źródłowej, werdykty DO / DEFER / WILL NEVER, ranking, decyzje usera).
+Zaproponowane fazy (każda: spike pomiarowy na prawdziwym kotlinc + scalac, implementacja, gate zamykający; start po Fazie 145 i 139/140):
+
+- A. Suspend + default arg, suspend + value class (UNSUP-01), 24 wpisów w Ktor, `parZip` w arrow-fx
+- B. Vararg: prymitywny element, nie-ostatni, interface (UNSUP-02)
+- C. Quick wins: generyczny type alias, `Array<*>`, nazwy nie-identyfikatory przez `@targetName`, domyślne argumenty w konstruktorach wtórnych (UNSUP-03)
+- D. Value class: default / vararg / niepubliczny konstruktor, potem generyczny value class (UNSUP-04)
+- E. Zagnieżdżone `object` i `enum` + metryka SEALED (UNSUP-05)
+- F. Reified: spis markerów + kuratorowane helpery `KClass` (UNSUP-06); zamknięcie i docs (UNSUP-07)
+
+Odroczone (z triggerem w notatce): bounds (G7), MEMBER_NAME_COLLISION, inner warianty, VALUE_CLASS_MEMBER_BRIDGE, kolizja erasure w defaultach.
+WILL NEVER: `UNNAMED_PACKAGE`, ciała enum entries jako członkowie case'ów, niepubliczne dziecko sealed jako `sealed`.
