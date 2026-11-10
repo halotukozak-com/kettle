@@ -229,37 +229,35 @@ object Scala3TypeMapping {
      * An ORDINARY dotted nested-class reference (`Either.Left`) is representable too — see
      * [ownerQualified]. Only a dot chain with a non-identifier segment stays refused.
      */
-    val unrepresentableInfo = DeepRecursiveFunction<KTypeRef, UnrepresentableInfo?> { ref ->
-        when {
-            // Only a value class declaring its own type parameter(s) stays refused; kotlin.Result is exempt.
-            ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME && ref.typeArguments.isNotEmpty() ->
-                UnrepresentableInfo(
-                    UnsupportedConstruct.VALUE_CLASS,
-                    "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
-                        "box/unbox ABI is not yet representable",
-                )
+    fun unrepresentableInfo(ref: KTypeRef): UnrepresentableInfo? = when {
+        // Only a value class declaring its own type parameter(s) stays refused; kotlin.Result is exempt.
+        ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME && ref.typeArguments.isNotEmpty() ->
+            UnrepresentableInfo(
+                UnsupportedConstruct.VALUE_CLASS,
+                "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
+                    "box/unbox ABI is not yet representable",
+            )
 
-            ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 ->
-                UnrepresentableInfo(
-                    UnsupportedConstruct.APPLIED_GENERIC_TYPE,
-                    "kotlin.Array must carry exactly one type argument to map to scala.Array; got " +
-                        "${ref.typeArguments.size}",
-                )
+        ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 ->
+            UnrepresentableInfo(
+                UnsupportedConstruct.APPLIED_GENERIC_TYPE,
+                "kotlin.Array must carry exactly one type argument to map to scala.Array; got " +
+                    "${ref.typeArguments.size}",
+            )
 
-            '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) ->
-                UnrepresentableInfo(
-                    UnsupportedConstruct.NESTED_TYPE_REFERENCE,
-                    "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable",
-                )
+        '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) ->
+            UnrepresentableInfo(
+                UnsupportedConstruct.NESTED_TYPE_REFERENCE,
+                "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable",
+            )
 
-            // A type argument is itself a type reference and is subject to every rule above. Checked after
-            // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
-            // alias to a generic value class) are checked last.
-            else -> ref.typeArguments.firstNotNullOfOrNull { callRecursive(it) }
-                ?: ref.abbreviation
-                    ?.typeArguments
-                    ?.firstNotNullOfOrNull { callRecursive(it) }
-        }
+        // A type argument is itself a type reference and is subject to every rule above. Checked after
+        // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
+        // alias to a generic value class) are checked last.
+        else -> ref.typeArguments.firstNotNullOfOrNull { unrepresentableInfo(it) }
+            ?: ref.abbreviation
+                ?.typeArguments
+                ?.firstNotNullOfOrNull { unrepresentableInfo(it) }
     }
 
     fun unrepresentableReason(ref: KTypeRef): String? = unrepresentableInfo(ref)?.reason
