@@ -5,7 +5,6 @@ import dev.kettle.model.intermediate.KModule
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
-import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.classIdOrFail
@@ -33,7 +32,6 @@ fun List<IrSimpleFunction>.named(simpleName: String): IrSimpleFunction =
  * (`classOrNull!!.owner.classIdOrFail`), re-implemented here (test-side) since that function is
  * `private` in production code -- not invented from scratch.
  */
-@OptIn(UnsafeDuringIrConstructionAPI::class)
 fun IrType.qualifiedName(): String {
     val classId = classOrNull?.owner?.classIdOrFail ?: error("$this: type has no class classifier")
     return "${classId.packageFqName}.${classId.relativeClassName}"
