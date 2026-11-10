@@ -44,7 +44,7 @@ object JvmErasure {
         "scala.Float" to "F",
         "scala.Double" to "D",
         "scala.Unit" to "V",
-    ).associate { (key, value) -> NES(key) to NES(value) }
+    ).associate { [key, value] -> NES(key) to NES(value) }
 
     /** `Scala3TypeRef.dottedName` -> reference-descriptor alias, for names that are not their own class. */
     private val REFERENCE_ALIASES: Map<NonEmptyString, NonEmptyString> = mapOf(
