@@ -1,8 +1,8 @@
 package dev.kettle.plugin
 
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.allClasses
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -22,11 +22,6 @@ import java.nio.file.Path
  * the emitted contract is readable directly from this file.
  */
 class InnerClassExtractionTest {
-    private fun allClasses(modules: List<KModule>): List<KClassDecl> {
-        fun flatten(c: KClassDecl): List<KClassDecl> = listOf(c) + c.nested.flatMap(::flatten)
-        return modules.flatMap { it.files }.flatMap { it.classes }.flatMap(::flatten)
-    }
-
     private fun extract(tmp: Path): List<KClassDecl> {
         val result = KettleCompilation.compile(
             "Outer.kt" to InnerClassIrProbeTest.MONOMORPHIC_FIXTURE,
