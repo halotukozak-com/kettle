@@ -1,17 +1,8 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.ArrowEmittedClasspath
-import dev.kettle.testkit.ScalaCompileResult
-import dev.kettle.testkit.ScalaOracle
-import org.intellij.lang.annotations.Language
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.Paths
 
 /**
  * **What this proves:** real `arrow.core.Option` — the FIRST test in this repository to
@@ -30,44 +21,11 @@ import java.nio.file.Paths
  * **What this class does NOT prove:** anything about `Either`/`Ior`, higher-order Arrow members (`.map`,
  * `.fold`, `.flatMap` — 08-09's own reachability survey), or `Raise`/context-receiver APIs (explicitly
  * excluded from this class's scope).
+ *
+ * The consumer-side cases (construct/read, match, variance, execution) live in the `arrowoption-*` folders under
+ * `pluginDeriveFixtures/`; the tests here inspect the emitted file list and diagnostics.
  */
 class ArrowOptionAcceptanceTest {
-    companion {
-        /**
-         * Test-harness-only classpath addition: `ScalaOracle`'s own invocation classpath is Scala-only, but a
-         * real consumer of a Kettle-built Kotlin library gets `kotlin-stdlib` transitively
-         * (`MethodBodyAcceptanceTest`'s own idiom).
-         */
-        val kotlinStdlibJar: Path by lazy {
-            Paths.get(
-                Class
-                    .forName("kotlin.jvm.internal.Intrinsics")
-                    .protectionDomain.codeSource.location
-                    .toURI(),
-            )
-        }
-    }
-
-    private fun execClasspath(consumerOut: Path): List<Path> =
-        [consumerOut, ArrowEmittedClasspath.output.classesDir, kotlinStdlibJar]
-
-    private fun compileConsumer(
-        tmp: Path,
-        name: String,
-        @Language("Scala") source: String,
-        werror: Boolean = true,
-    ): Pair<Path, ScalaCompileResult> {
-        val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val result = // kotlinStdlibJar on the COMPILE classpath too -- see ArrowEitherAcceptanceTest's own note.
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = [ArrowEmittedClasspath.output.classesDir, kotlinStdlibJar],
-                options = if (werror) ["-Werror"] else [],
-            )
-        return consumerOut to result
-    }
-
     @Test
     fun `what kettle emitted for arrow Option`() {
         val warnings = ArrowEmittedClasspath.warningsMentioning("Option")
@@ -84,158 +42,5 @@ class ArrowOptionAcceptanceTest {
             ArrowEmittedClasspath.emittedTasty("None"),
             "expected arrow/core/None.tasty (None is TOP-LEVEL in Option.kt); warnings: $warnings",
         )
-    }
-
-    @Test
-    fun `a scala 3 consumer constructs and reads a Some`(
-        @TempDir tmp: Path,
-    ) {
-        val [consumerOut, compiled] = compileConsumer(
-            tmp,
-            "OptionSomeConsumer",
-            //language=Scala
-            """
-            package kettle.consumer.arrow
-            import arrow.core.Some
-
-            object OptionSomeConsumer:
-              def run: String = Some[Int](7).value.toString
-            """.trimIndent(),
-        )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(
-            execClasspath(consumerOut),
-            "kettle.consumer.arrow.OptionSomeConsumer",
-            "run",
-        ) as String
-        assertEquals("7", result, "expected Some[Int](7).value to read back as 7; got: $result")
-    }
-
-    @Test
-    fun `a scala 3 consumer references None`(
-        @TempDir tmp: Path,
-    ) {
-        val [consumerOut, compiled] = compileConsumer(
-            tmp,
-            "OptionNoneConsumer",
-            """
-            package kettle.consumer.arrow
-            import arrow.core.None
-
-            object OptionNoneConsumer:
-              def run: String = None.toString
-            """.trimIndent(),
-        )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(
-            execClasspath(consumerOut),
-            "kettle.consumer.arrow.OptionNoneConsumer",
-            "run",
-        ) as String
-        // Real Kotlin `None` overrides toString() -> "Option.None" (arrow/core/Option.kt line ~566). Not
-        // guessed: read from the vendored source before writing this assertion, per this task's own instruction.
-        assertEquals("Option.None", result, "expected None.toString() to read back Kotlin's own override; got: $result")
-    }
-
-    @Test
-    fun `an exhaustive match over None and Some compiles under -Werror and executes both branches`(
-        @TempDir tmp: Path,
-    ) {
-        val [consumerOut, compiled] = compileConsumer(
-            tmp,
-            "OptionMatchConsumer",
-            //language=Scala
-            """
-            package kettle.consumer.arrow
-            import arrow.core.{Option, Some, None}
-
-            object OptionMatchConsumer:
-              def describe(o: Option[Int]): String = o match
-                case Some(v) => "some:" + v
-                case None => "none"
-
-              def run: String =
-                val s: Option[Int] = Some[Int](7)
-                val n: Option[Int] = None
-                describe(s) + "|" + describe(n)
-            """.trimIndent(),
-        )
-        assertTrue(
-            compiled.success,
-            "consumer compilation against Kettle TASTY failed under -Werror:\n" + compiled.output,
-        )
-        val result = ScalaOracle.invokeObjectMethod(
-            execClasspath(consumerOut),
-            "kettle.consumer.arrow.OptionMatchConsumer",
-            "run",
-        ) as String
-        assertEquals(
-            "some:7|none",
-            result,
-            "expected both Some and None branches to dispatch and execute correctly; got: $result",
-        )
-    }
-
-    @Test
-    fun `a match missing the None case is genuinely diagnosed`(
-        @TempDir tmp: Path,
-    ) {
-        val warnings = ArrowEmittedClasspath.warningsMentioning("Option")
-        val refusedToSeal = warnings.any { "exhaustiveness" in it || "open type" in it }
-        if (refusedToSeal) {
-            // The registry refused to seal Option -- a passing, visible record of the limitation,
-            // never a silently dropped test.
-            assertTrue(true, "Option was refused sealing by the registry; warnings: $warnings")
-            return
-        }
-        // The expected path: Option IS fully sealed (None/Some are top-level, no refuse-to-seal reason
-        // applies), so a genuinely non-exhaustive match must be diagnosed by real scalac.
-        val [_, compiled] = compileConsumer(
-            tmp,
-            "OptionNonExhaustiveConsumer",
-            //language=Scala
-            """
-            package kettle.consumer.arrow
-            import arrow.core.{Option, Some}
-
-            object OptionNonExhaustiveConsumer:
-              def describe(o: Option[Int]): String = o match
-                case Some(v) => "some:" + v
-            """.trimIndent(),
-        )
-        assertFalse(
-            compiled.success,
-            "expected a non-exhaustive match over Option to fail under -Werror:\n" + compiled.output,
-        )
-        assertTrue(
-            compiled.output.contains("exhaustiv", ignoreCase = true) ||
-                compiled.output.contains("match", ignoreCase = true),
-            "expected the diagnostic to mention exhaustiveness or the match itself:\n" + compiled.output,
-        )
-    }
-
-    @Test
-    fun `a wrong type argument is genuinely rejected`(
-        @TempDir tmp: Path,
-    ) {
-        val [_, compiled] = compileConsumer(
-            tmp,
-            "OptionWrongTypeConsumer",
-            //language=Scala
-            """
-            package kettle.consumer.arrow
-            import arrow.core.{Option, Some}
-
-            object OptionWrongTypeConsumer:
-              val x: Option[String] = Some[Int](7)
-            """.trimIndent(),
-            werror = false,
-        )
-        assertFalse(
-            compiled.success,
-            "expected Option[String] = Some[Int](7) to be rejected -- the type ARGUMENT must reach scalac:\n" +
-                compiled.output,
-        )
-        assertTrue(compiled.errorCount >= 1)
     }
 }
