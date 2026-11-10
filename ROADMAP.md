@@ -582,7 +582,7 @@ milestone's scoping.
   diff empty). See 138-GATE-EVIDENCE.md.
 - [x] **Phase 139: FIXTURE-02b — Bulk Migration Wave** - Migrate Cluster 1 (via Phase 138's new mechanism)
   and Clusters 2/4 (via the existing `ConsumerFixture`/`TastyDumpFixture` folders) in batches.
-- [ ] **Phase 140: FIXTURE-02b Closing & Final Re-grep** - Close out any remaining migration batch, then
+- [x] **Phase 140: FIXTURE-02b Closing & Final Re-grep** (done 2026-11-10: 139 live sites, all in the named exception list) - Close out any remaining migration batch, then
   re-grep the whole repo confirming zero `ScalaOracle.compile(` matches outside the disclosed Cluster
   3/5/6 exception lists.
 - [ ] **Phase 141: COMMENT-02 — Comment-Citation Re-sweep (NEW, split out 2026-11-07; REOPENED 2026-11-10 for residue, plan 141-04)** - Strip comment
@@ -1013,16 +1013,16 @@ repo-wide re-grep confirms FIXTURE-03's zero-residual bar.
 Corrected 2026-11-07 by Phase 137 (137-TRIAGE.md): the allowed exception list for the final re-grep is Cluster 3 + every b-verdict file named in 137-TRIAGE.md (35 files / 117 sites, listed there) + Cluster 5 + Cluster 6, not only C3/C5/C6. Cluster 2 files with an a-verdict whose target is a new mode (for example derived-jar-mode) use FIXTURE-02a's new family, not an existing folder family.
 Split corrected 2026-11-10 by Phase 139 planning (139-RESEARCH.md): Phase 140 is not only a closing batch. It carries the remaining ~39 plugin test classes (~160 fixtures: extensions/operators, properties/value classes incl. the ValueClassMemberBridge pure-IR site, Arrow/KReflect/derived-jar, suspend A/B), the migratable Cluster 4 files (ArrowShapeGroundTruth, AuxConstructorGroundTruth) and the closing gate with the FIXTURE-03 re-grep. The exception list grows with the named residue found by Phase 139/140 (consumer-output or determinism assertions that need a compile site; the six oracle-comparison Cluster 4 files proposed for b) and with Cluster 5's new fixture/PluginDeriveFixture.kt; 140's closing plan amends the REQUIREMENTS wording accordingly. Plans are written when Phase 140 is planned.
 **Plans**: 10 plans (planned 2026-11-10 at HEAD 62133f95: 32 plugin classes / 51 sites + 2 emitter C4 classes / 3 sites; the earlier "~39 classes" estimate predates the 139-05/06/07 landings)
-- [ ] 140-01-PLAN.md -- Extension, ExtensionAmbiguity, ExtensionRuntimeRoundTrip, ContextParameter migration (wave 1)
-- [ ] 140-02-PLAN.md -- OperatorOverload, DelegatedProperty, MutableProperty, InterfaceDelegation migration (wave 1)
-- [ ] 140-03-PLAN.md -- PropertyAndAccessorRuntimeBacking, NestedPlainClassProperty, UnsignedArithmetic, UnsignedPrimitive migration (wave 1)
-- [ ] 140-04-PLAN.md -- value-class family incl. ValueClassMemberBridge's pure-IR site (wave 2)
-- [ ] 140-05-PLAN.md -- Arrow Either/ExtensionFunction/Ior/Option migration, arrowCore (wave 2)
-- [ ] 140-06-PLAN.md -- KReflectRichSurface, KReflectType, NothingErasure, InterfaceDelegationMetadataPath (derived-jar mode) migration (wave 2)
-- [ ] 140-07-PLAN.md -- suspend A: SuspendClassMember, SuspendAbiConstruction, SuspendMilestone (wave 3)
-- [ ] 140-08-PLAN.md -- suspend B: SuspendExtension, SuspendOverload, SuspendResult, RuntimeContractGroundTruth (wave 3)
-- [ ] 140-09-PLAN.md -- kettle-tasty-emitter C4: ArrowShapeGroundTruth, AuxConstructorGroundTruth to tasty dump fixtures, emitter baseline (wave 3)
-- [ ] 140-10-PLAN.md -- closing gate: full-suite parity, FIXTURE-03 re-grep, exception-list amendment in REQUIREMENTS, ticks (wave 4)
+- [x] 140-01-PLAN.md -- Extension, ExtensionAmbiguity, ExtensionRuntimeRoundTrip, ContextParameter migration (wave 1) -- done: 26 rows, 22 folders, 21 Kotlin cases removed
+- [x] 140-02-PLAN.md -- OperatorOverload, DelegatedProperty, MutableProperty, InterfaceDelegation migration (wave 1) -- done: 21 rows, 22 folders, 21 removed
+- [x] 140-03-PLAN.md -- PropertyAndAccessorRuntimeBacking, NestedPlainClassProperty, UnsignedArithmetic, UnsignedPrimitive migration (wave 1) -- done: 12 rows, 11 folders, 11 removed
+- [x] 140-04-PLAN.md -- value-class family incl. ValueClassMemberBridge's pure-IR site (wave 2) -- done: 35 rows, 13 folders, 13 removed
+- [x] 140-05-PLAN.md -- Arrow Either/ExtensionFunction/Ior/Option migration, arrowCore (wave 2) -- done: 21 rows, 17 folders, 16 removed
+- [x] 140-06-PLAN.md -- KReflectRichSurface, KReflectType, NothingErasure, InterfaceDelegationMetadataPath (derived-jar mode) migration (wave 2) -- done: 21 rows, 19 folders, 17 removed
+- [x] 140-07-PLAN.md -- suspend A: SuspendClassMember, SuspendAbiConstruction, SuspendMilestone (wave 3) -- done: 32 rows, 32 folders, 29 removed
+- [x] 140-08-PLAN.md -- suspend B: SuspendExtension, SuspendOverload, SuspendResult, RuntimeContractGroundTruth (wave 3) -- done: 29 rows, 20 folders, 17 removed
+- [x] 140-09-PLAN.md -- kettle-tasty-emitter C4: ArrowShapeGroundTruth, AuxConstructorGroundTruth to tasty dump fixtures, emitter baseline (wave 3) -- done: 3 rows, 4 emitter fixtures, 2 removed
+- [x] 140-10-PLAN.md -- closing gate: full-suite parity, FIXTURE-03 re-grep, exception-list amendment in REQUIREMENTS, ticks (wave 4) -- done: CI gate 42853684303: plugin 732->746, emitter 746->748 PASS; FIXTURE-03 OK, 139 sites all in exception list
 
 ### Phase 141: COMMENT-02 — Comment-Citation Re-sweep
 
@@ -1278,7 +1278,7 @@ there is not reformatted twice.
 | 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 3/3 | Complete | 2026-11-07 |
 | 138. FIXTURE-02a -- Build & Prove New Compiler-Plugin-Derive Fixture Infra | 6/6 | Complete | 2026-11-10 |
 | 139. FIXTURE-02b -- Bulk Migration Wave | 0/8 | Planned | - |
-| 140. FIXTURE-02b Closing & Final Re-grep | 0/? | Not started | - |
+| 140. FIXTURE-02b Closing & Final Re-grep | 10/10 | Complete | 2026-11-10 |
 | 141. COMMENT-02 -- Comment-Citation Re-sweep | 3/4 | Reopened | 2026-11-07 |
 | 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 0/13 | Planned | - |
 | 143. TESTUTIL-02 -- Kotest Matchers Instead of assertTrue/assertFalse | 0/25 | Planned | - |

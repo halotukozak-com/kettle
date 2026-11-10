@@ -290,17 +290,19 @@ real split is NOT a simple fits/doesn't-fit binary — it's ~6 structural cluste
   through the real compiler-plugin pipeline (not a pre-built jar), with the same `setup.properties` +
   real-source + `expected.check` contract the existing families use. Proven on a pilot batch (not the full
   164 sites) before the bulk migration wave commits to the design.
-- [ ] **FIXTURE-02b**: Every Cluster-1 site is migrated using FIXTURE-02a's new mechanism, and every
+- [x] **FIXTURE-02b**: Every Cluster-1 site is migrated using FIXTURE-02a's new mechanism, and every
   Cluster-2/4 site is migrated into the existing `ConsumerFixture`/`TastyDumpFixture` folders, in batches,
   each batch committed with its validation count (e.g. "49/49 passed") per `kettle-test-authoring`. The
   original `@Test` is deleted once its folder fixture is green; no original is deleted while red or
   unverified. Cluster 3 is explicitly NOT migrated (see Out of Scope).
   Corrected 2026-11-07 by Phase 137 (137-TRIAGE.md): the allowed exception list for the final re-grep is Cluster 3 + every b-verdict file named in 137-TRIAGE.md (35 files / 117 sites, listed there) + Cluster 5 + Cluster 6, not only C3/C5/C6. Cluster 2 files with an a-verdict whose target is a new mode (for example derived-jar-mode) use FIXTURE-02a's new family, not an existing folder family.
-- [ ] **FIXTURE-03**: A final repo-wide re-grep for `ScalaOracle.compile(` shows zero matches outside: the
+- [x] **FIXTURE-03**: A final repo-wide re-grep for `ScalaOracle.compile(` shows zero matches outside: the
   Cluster-3 typed-model exception list (named explicitly, file + reason), Cluster 5's fixture-runner-plumbing
   call sites, and Cluster 6's dead file — all disclosed rather than left as a silent residual, per
   `repo-wide-pattern-sweep`.
   Corrected 2026-11-07 by Phase 137 (137-TRIAGE.md): the allowed exception list for the final re-grep is Cluster 3 + every b-verdict file named in 137-TRIAGE.md (35 files / 117 sites, listed there) + Cluster 5 + Cluster 6, not only C3/C5/C6. Cluster 2 files with an a-verdict whose target is a new mode (for example derived-jar-mode) use FIXTURE-02a's new family, not an existing folder family.
+  Closed 2026-11 by Phase 140: the final exception list is Cluster 3 (91 sites); the b-verdict files of 137-TRIAGE (25 sites in the C2 group); Cluster 5 (4 sites) including the new `fixture/PluginDeriveFixture.kt` (5 sites); Cluster 6; the six oracle-comparison Cluster 4 emitter files re-verdicted b (ClassPicklerTest, CompanionClassWriterTest, TastyFileWriterTest, TastyHeaderVersionTest, TastyGroundTruthTest, Scala3ShapeGroundTruthTest; 8 sites); and the named residue (6 files, 1 site each): DataClassRuntimeRoundTripTest#determinism (stays in Kotlin by decision; byte-compares two compiles), NothingErasureAcceptanceTest, RuntimeContractGroundTruthTest, SuspendClassMemberRuntimeRoundTripTest, SuspendOverloadRuntimeRoundTripTest (consumer-output bytecode assertions that need a compile site) and ArrowShapeGroundTruthTest (emitted-file-layout assertions). Total 139 live sites in 51 files, each with file and reason in `140-EXCEPTIONS-EXTRA.tsv` and `140-RECONCILIATION.md`; gate evidence from CI run 42853684303.
+  Closed 2026-11 by Phase 140: the final exception list is Cluster 3 (91 sites); the b-verdict files of 137-TRIAGE (25 sites in the C2 group); Cluster 5 (4 sites) including the new `fixture/PluginDeriveFixture.kt` (5 sites); Cluster 6; the six oracle-comparison Cluster 4 emitter files re-verdicted b (ClassPicklerTest, CompanionClassWriterTest, TastyFileWriterTest, TastyHeaderVersionTest, TastyGroundTruthTest, Scala3ShapeGroundTruthTest; 8 sites); and the named residue (6 files, 1 site each): DataClassRuntimeRoundTripTest#determinism (stays in Kotlin by decision; byte-compares two compiles), NothingErasureAcceptanceTest, RuntimeContractGroundTruthTest, SuspendClassMemberRuntimeRoundTripTest, SuspendOverloadRuntimeRoundTripTest (consumer-output bytecode assertions that need a compile site) and ArrowShapeGroundTruthTest (emitted-file-layout assertions). Total 139 live sites in 51 files, each with file and reason in `140-EXCEPTIONS-EXTRA.tsv` and `140-RECONCILIATION.md`; gate evidence from CI run 42853684303.
 
 ## Out of Scope
 
@@ -338,8 +340,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TESTUTIL-01 | 136 | Complete |
 | FIXTURE-01 | 137 | Complete |
 | FIXTURE-02a | 138 | Complete |
-| FIXTURE-02b | 139, 140 | Pending |
-| FIXTURE-03 | 140 | Pending |
+| FIXTURE-02b | 140 | Complete |
+| FIXTURE-03 | 140 | Complete |
 | COMMENT-02 | 141 | Reopened (residue; plan 141-04 re-ticks) |
 | DEDUP-11 | 142 | Pending |
 | TESTUTIL-02 | 143 | Pending |
