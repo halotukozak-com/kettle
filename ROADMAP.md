@@ -975,7 +975,16 @@ parallel, to avoid two batches colliding on the same source files mid-migration
      real triage count so far, with any drift disclosed rather than silently absorbed.
 
 Corrected 2026-11-07 by Phase 137 (137-TRIAGE.md): the allowed exception list for the final re-grep is Cluster 3 + every b-verdict file named in 137-TRIAGE.md (35 files / 117 sites, listed there) + Cluster 5 + Cluster 6, not only C3/C5/C6. Cluster 2 files with an a-verdict whose target is a new mode (for example derived-jar-mode) use FIXTURE-02a's new family, not an existing folder family.
-**Plans**: TBD
+Split corrected 2026-11-10 by Phase 139 planning (139-RESEARCH.md, re-measured at HEAD 46b65c25: 123 files / 266 sites; 84 a-verdict files / 141 sites remain, ~360-420 fixtures): Phase 139 = one runner-capabilities plan (compile-success, kotlincArgs/jvmTarget, classpath tokens, emitted-file and bounded-warning checks) + six migration plans over 45 test classes (~214 fixtures) + the phase gate; it does not close FIXTURE-02b. The remaining ~39 classes (extensions, properties/value classes, Arrow/interop/derived-jar, suspend, C4) belong to Phase 140.
+**Plans**: 8 plans
+- [ ] 139-01-PLAN.md -- runner capabilities (R1-R6) with runner tests and the BEFORE baseline (wave 1)
+- [ ] 139-02-PLAN.md -- defaults / named args / applied-parent migration (wave 2)
+- [ ] 139-03-PLAN.md -- copy / companion / kmp / callable-ref / abstract-member defaults migration (wave 2)
+- [ ] 139-04-PLAN.md -- data class / enum migration (wave 2)
+- [ ] 139-05-PLAN.md -- sealed hierarchy migration (wave 3)
+- [ ] 139-06-PLAN.md -- generics migration (wave 3)
+- [ ] 139-07-PLAN.md -- functions / types migration (wave 3)
+- [ ] 139-08-PLAN.md -- phase gate: full-suite case parity, re-grep reconciliation, Phase 140 hand-off (wave 4)
 
 ### Phase 140: FIXTURE-02b Closing & Final Re-grep
 
@@ -991,6 +1000,7 @@ repo-wide re-grep confirms FIXTURE-03's zero-residual bar.
      file) exception lists — each named explicitly (file + reason), not left as a silent residual.
 
 Corrected 2026-11-07 by Phase 137 (137-TRIAGE.md): the allowed exception list for the final re-grep is Cluster 3 + every b-verdict file named in 137-TRIAGE.md (35 files / 117 sites, listed there) + Cluster 5 + Cluster 6, not only C3/C5/C6. Cluster 2 files with an a-verdict whose target is a new mode (for example derived-jar-mode) use FIXTURE-02a's new family, not an existing folder family.
+Split corrected 2026-11-10 by Phase 139 planning (139-RESEARCH.md): Phase 140 is not only a closing batch. It carries the remaining ~39 plugin test classes (~160 fixtures: extensions/operators, properties/value classes incl. the ValueClassMemberBridge pure-IR site, Arrow/KReflect/derived-jar, suspend A/B), the migratable Cluster 4 files (ArrowShapeGroundTruth, AuxConstructorGroundTruth) and the closing gate with the FIXTURE-03 re-grep. The exception list grows with the named residue found by Phase 139/140 (consumer-output or determinism assertions that need a compile site; the six oracle-comparison Cluster 4 files proposed for b) and with Cluster 5's new fixture/PluginDeriveFixture.kt; 140's closing plan amends the REQUIREMENTS wording accordingly. Plans are written when Phase 140 is planned.
 **Plans**: TBD
 
 ### Phase 141: COMMENT-02 — Comment-Citation Re-sweep
@@ -1158,7 +1168,7 @@ Plans:
 | 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 2/2 | Partial | 2026-11-07 |
 | 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 3/3 | Complete | 2026-11-07 |
 | 138. FIXTURE-02a -- Build & Prove New Compiler-Plugin-Derive Fixture Infra | 6/6 | Complete | 2026-11-10 |
-| 139. FIXTURE-02b -- Bulk Migration Wave | 0/? | Not started | - |
+| 139. FIXTURE-02b -- Bulk Migration Wave | 0/8 | Planned | - |
 | 140. FIXTURE-02b Closing & Final Re-grep | 0/? | Not started | - |
 | 141. COMMENT-02 -- Comment-Citation Re-sweep | 3/3 | Complete | 2026-11-07 |
 | 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 0/? | Not started | - |
