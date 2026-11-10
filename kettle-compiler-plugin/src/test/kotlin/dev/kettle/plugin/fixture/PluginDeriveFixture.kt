@@ -239,7 +239,7 @@ class WarningCount(val min: Int?, val max: Int?, val text: String) {
  * `expected.warnings` sibling file), restoring the assertions on the derivation step itself that a
  * hand-written acceptance test made right after emitting and before compiling any consumer.
  */
-class EmitChecks(
+data class EmitChecks(
     val noKettleWarnings: Boolean,
     val noRuntimeBackingSkips: Boolean,
     /** When set, [noRuntimeBackingSkips] only considers skip entries containing this text. */

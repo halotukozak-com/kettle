@@ -12,7 +12,7 @@ import java.nio.file.Path
 enum class RefKind { METHOD, INTERFACE_METHOD, FIELD }
 
 /** One member a class file REFERENCES (constant-pool Methodref/InterfaceMethodref/Fieldref reached by code). */
-class MemberRef(
+data class MemberRef(
     val kind: RefKind,
     val ownerInternalName: String,
     val name: String,
