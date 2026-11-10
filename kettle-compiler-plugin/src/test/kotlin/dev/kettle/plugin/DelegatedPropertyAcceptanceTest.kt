@@ -118,7 +118,8 @@ class DelegatedPropertyAcceptanceTest {
             import kettle.sample.LazyHolder
 
             object LazyConsumer:
-              def run: String =     val h = new LazyHolder()
+              def run: String =
+                val h = new LazyHolder()
                 h.value
             """.trimIndent(),
         )
@@ -138,7 +139,8 @@ class DelegatedPropertyAcceptanceTest {
             import kettle.sample.Box
 
             object CustomDelegateConsumer:
-              def run: Int =     val b = new Box(42)
+              def run: Int =
+                val b = new Box(42)
                 b.tracked
             """.trimIndent(),
         )
@@ -158,7 +160,8 @@ class DelegatedPropertyAcceptanceTest {
             import kettle.sample.Slot
 
             object MutableDelegateConsumer:
-              def run: String =     val s = new Slot()
+              def run: String =
+                val s = new Slot()
                 val before = s.current
                 s.current = "changed"
                 before + "->" + s.current

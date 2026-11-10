@@ -71,8 +71,8 @@ class DerivedJarAssemblerTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        val inputNames = ZipFile(dataEnumSealedFixtureJar.toFile()).directories().names
-        val outputNames = ZipFile(result.jar.toFile()).names
+        val inputNames = ZipFile(dataEnumSealedFixtureJar.toFile()).files().names
+        val outputNames = ZipFile(result.jar.toFile()).files().names
         assertTrue(
             outputNames.containsAll(inputNames),
             "derived jar dropped input entries: ${inputNames - outputNames}",

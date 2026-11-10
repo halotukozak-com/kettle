@@ -227,7 +227,8 @@ class ArrowExtensionFunctionAcceptanceTest {
             import arrow.core.Either
 
             object ArrowMapLeftConsumer:
-              def run: String =     val left: Either[String, Int] = Either.Left("boom")
+              def run: String =
+                val left: Either[String, Int] = Either.Left("boom")
                 left.mapLeft(s => s.length).toString
         """.trimIndent()
         val compiled = compile(out, tmp, "ArrowMapLeftConsumer.scala", consumer)

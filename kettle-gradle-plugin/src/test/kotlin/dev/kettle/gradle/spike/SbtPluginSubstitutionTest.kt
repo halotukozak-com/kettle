@@ -45,7 +45,8 @@ class SbtPluginSubstitutionTest {
             import kettle.dataenum.Money
 
             object TransformConsumer:
-              def run: Int =     val bumped = Money(5, "USD").copy(amount = 8)
+              def run: Int =
+                val bumped = Money(5, "USD").copy(amount = 8)
                 bumped match
                   case Money(amount, _) => amount
 

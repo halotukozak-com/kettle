@@ -95,7 +95,8 @@ class RepeatedParamShapeAcceptanceTest {
             package kettle.consumer
 
             object C3 {
-              def go(a: java.util.List[String], b: java.util.List[String]): Int =     kettle.emitted.Echo.echoLists(a, b)
+              def go(a: java.util.List[String], b: java.util.List[String]): Int =
+                kettle.emitted.Echo.echoLists(a, b)
             }
         """.trimIndent()
         val ok = ScalaOracle.compile(

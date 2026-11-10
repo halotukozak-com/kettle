@@ -175,7 +175,7 @@ object KettleKmpSampleProject {
 
         actual class Greeter actual constructor(actual val name: String) {
             actual fun greet(): String = "hello " + name
-            actual companion {
+            actual companion object {
                 actual fun standard(): Greeter = Greeter("world")
             }
         }
@@ -209,7 +209,7 @@ object KettleKmpSampleProject {
         expect class Greeter(name: String) {
             val name: String
             fun greet(): String
-            companion {
+            companion object {
                 fun standard(): Greeter
             }
         }
@@ -243,7 +243,7 @@ object KettleKmpSampleProject {
 
         actual class Greeter actual constructor(actual val name: String) {
             actual fun greet(): String = "hello " + name
-            actual companion {
+            actual companion object {
                 actual fun standard(): Greeter = Greeter("world")
             }
         }
@@ -272,7 +272,7 @@ object KettleKmpSampleProject {
 
         class Greeter(val name: String) {
             fun greet(): String = "hello " + name
-            companion {
+            companion object {
                 fun standard(): Greeter = Greeter("world")
             }
         }

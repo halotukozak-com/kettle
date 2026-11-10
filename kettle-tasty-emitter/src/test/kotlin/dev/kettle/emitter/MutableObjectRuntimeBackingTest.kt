@@ -65,7 +65,8 @@ class MutableObjectRuntimeBackingTest {
             import kettle.mutableobj.MutableObjectFixture
             import kettle.mutableobj.MixedMutableAndImmutableObjectFixture
             object ReadProbe:
-              def run: String =     MutableObjectFixture.x.toString + "|" +
+              def run: String =
+                MutableObjectFixture.x.toString + "|" +
                   MixedMutableAndImmutableObjectFixture.mutable.toString + "|" +
                   MixedMutableAndImmutableObjectFixture.immutable.toString
         """.trimIndent()
@@ -105,7 +106,8 @@ class MutableObjectRuntimeBackingTest {
             package kettle.consumer.mutableobj
             import kettle.mutableobj.MutableObjectFixture
             object WriteProbeX:
-              def run: String =     MutableObjectFixture.x = 5
+              def run: String =
+                MutableObjectFixture.x = 5
                 MutableObjectFixture.x.toString
         """.trimIndent()
         val outDir = tmp.resolve("out")
@@ -133,7 +135,8 @@ class MutableObjectRuntimeBackingTest {
             package kettle.consumer.mutableobj
             import kettle.mutableobj.MixedMutableAndImmutableObjectFixture
             object WriteProbeMutable:
-              def run: String =     MixedMutableAndImmutableObjectFixture.mutable = 5
+              def run: String =
+                MixedMutableAndImmutableObjectFixture.mutable = 5
                 MixedMutableAndImmutableObjectFixture.mutable.toString
         """.trimIndent()
         val outDir = tmp.resolve("out")
@@ -165,7 +168,8 @@ class MutableObjectRuntimeBackingTest {
             package kettle.consumer.mutableobj
             import kettle.mutableobj.MixedMutableAndImmutableObjectFixture
             object WriteProbeImmutable:
-              def run: String =     MixedMutableAndImmutableObjectFixture.immutable = 99
+              def run: String =
+                MixedMutableAndImmutableObjectFixture.immutable = 99
                 MixedMutableAndImmutableObjectFixture.immutable.toString
         """.trimIndent()
         val outDir = tmp.resolve("out")

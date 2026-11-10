@@ -192,7 +192,8 @@ class SuspendMilestoneAcceptanceTest {
             import scala.concurrent.duration.DurationInt
 
             object FastPath:
-              def run: String =     val ledger = new StockLedger(12)
+              def run: String =
+                val ledger = new StockLedger(12)
                 val label = Future.fromSuspend(binLabel("WIDGET-7", 3))
                 val count = Future.fromSuspend(ledger.unitsOnHand("WIDGET-7"))
                 s"${label.isCompleted}:${Await.result(label, 10.seconds)}|${count.isCompleted}:${Await.result(count, 10.seconds) + 1}"
@@ -217,7 +218,8 @@ class SuspendMilestoneAcceptanceTest {
             import scala.concurrent.duration.DurationInt
 
             object SuspendResume:
-              def run: String =     val ledger = new StockLedger(12)
+              def run: String =
+                val ledger = new StockLedger(12)
                 val dock = new LoadingDock()
                 val f = Future.fromSuspend(ledger.restock("WIDGET-7", 30, dock))
                 val completedOnReturn = f.isCompleted
@@ -244,7 +246,8 @@ class SuspendMilestoneAcceptanceTest {
             import scala.concurrent.duration.DurationInt
 
             object CrossThreadFailure:
-              def run: String =     val ledger = new StockLedger(12)
+              def run: String =
+                val ledger = new StockLedger(12)
                 val dock = new LoadingDock()
                 val f = Future.fromSuspend(ledger.rejectShipment("WIDGET-7", dock))
                 val completedOnReturn = f.isCompleted

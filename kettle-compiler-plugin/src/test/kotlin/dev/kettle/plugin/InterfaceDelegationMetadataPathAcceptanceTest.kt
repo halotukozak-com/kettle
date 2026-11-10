@@ -59,7 +59,8 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
             import kettle.deleg.*
 
             object UserIface:
-              def run: String =     val g = new LoudGreeter(new PoliteGreeter())
+              def run: String =
+                val g = new LoudGreeter(new PoliteGreeter())
                 g.uses = 4
                 g.greet("K") + "|" + g.salutation + "|" + g.uses
             """
@@ -79,7 +80,8 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
             import kettle.deleg.*
 
             object MapDeleg:
-              def run: String =     val r = new Registry(java.util.Map.of("a", 1, "b", 2))
+              def run: String =
+                val r = new Registry(java.util.Map.of("a", 1, "b", 2))
                 "" + r.get("b") + "|" + r.containsKey("a") + "|" + r.containsKey("z") + "|" + r.size + "|" + r.isEmpty() + "|" + r.keys.size
             """
 

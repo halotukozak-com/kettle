@@ -454,7 +454,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.Future
 
             object CallSites:
-              def run: String =     val gate = new Gate()
+              def run: String =
+                val gate = new Gate()
                 val c = new Counter(40)
                 Future.fromSuspend(c.answer())
                 Future.fromSuspend(c.plus(2))
@@ -533,7 +534,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object CounterAnswer:
-              def run: String =     val f = Future.fromSuspend(new Counter(40).answer())
+              def run: String =
+                val f = Future.fromSuspend(new Counter(40).answer())
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -558,7 +560,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object CounterPlus:
-              def run: String =     val f = Future.fromSuspend(new Counter(40).plus(2))
+              def run: String =
+                val f = Future.fromSuspend(new Counter(40).plus(2))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -583,7 +586,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object CounterLabel:
-              def run: String =     val f = Future.fromSuspend(new Counter(40).label("n="))
+              def run: String =
+                val f = Future.fromSuspend(new Counter(40).label("n="))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -608,7 +612,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object CounterLater:
-              def run: String =     val gate = new Gate()
+              def run: String =
+                val gate = new Gate()
                 val f = Future.fromSuspend(new Counter(40).answerLater(gate))
                 val completedOnReturn = f.isCompleted
                 gate.open()
@@ -635,7 +640,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object DaoCount:
-              def run: String =     val dao: UserDao = new InMemoryUserDao()
+              def run: String =
+                val dao: UserDao = new InMemoryUserDao()
                 val f = Future.fromSuspend(dao.count())
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
@@ -661,7 +667,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object DaoFind:
-              def run: String =     val f = Future.fromSuspend((new InMemoryUserDao(): UserDao).findName(7))
+              def run: String =
+                val f = Future.fromSuspend((new InMemoryUserDao(): UserDao).findName(7))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -686,7 +693,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object DaoDeleteAll:
-              def run: String =     val f = Future.fromSuspend((new InMemoryUserDao(): UserDao).deleteAll())
+              def run: String =
+                val f = Future.fromSuspend((new InMemoryUserDao(): UserDao).deleteAll())
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -711,7 +719,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object StoreGet:
-              def run: String =     val store: Store[String] = new StringStore()
+              def run: String =
+                val store: Store[String] = new StringStore()
                 val f = Future.fromSuspend(store.get(5))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
@@ -737,7 +746,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object DaoSlow:
-              def run: String =     val gate = new Gate()
+              def run: String =
+                val gate = new Gate()
                 val dao: UserDao = new SlowUserDao(gate)
                 val f = Future.fromSuspend(dao.findName(7))
                 val completedOnReturn = f.isCompleted
@@ -814,7 +824,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object GreetDirect:
-              def run: String =     val f = Future.fromSuspend(new DefaultGreeting().greet("bob"))
+              def run: String =
+                val f = Future.fromSuspend(new DefaultGreeting().greet("bob"))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
@@ -839,7 +850,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object GreetViaInterface:
-              def run: String =     val g: Greeting = new DefaultGreeting()
+              def run: String =
+                val g: Greeting = new DefaultGreeting()
                 val f = Future.fromSuspend(g.greet("bob"))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
@@ -865,7 +877,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object GreetOverride:
-              def run: String =     val g: Greeting = new LoudGreeting()
+              def run: String =
+                val g: Greeting = new LoudGreeting()
                 val f = Future.fromSuspend(g.greet("bob"))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
@@ -891,7 +904,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object GreetLater:
-              def run: String =     val gate = new Gate()
+              def run: String =
+                val gate = new Gate()
                 val g: Greeting = new DefaultGreeting()
                 val f = Future.fromSuspend(g.greetLater(gate, "bob"))
                 val completedOnReturn = f.isCompleted
@@ -938,7 +952,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object RepoOverride:
-              def run: String =     val r: Repo = new CachedRepo()
+              def run: String =
+                val r: Repo = new CachedRepo()
                 val f = Future.fromSuspend(r.load("k"))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
@@ -964,7 +979,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object RepoBase:
-              def run: String =     val r: Repo = new Repo()
+              def run: String =
+                val r: Repo = new Repo()
                 val f = Future.fromSuspend(r.load("k"))
                 val completedOnReturn = f.isCompleted
                 s"$completedOnReturn:${Await.result(f, 10.seconds)}"
@@ -990,7 +1006,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import scala.concurrent.duration.DurationInt
 
             object RepoLater:
-              def run: String =     val gate = new Gate()
+              def run: String =
+                val gate = new Gate()
                 val r: Repo = new CachedRepo()
                 val f = Future.fromSuspend(r.loadLater(gate, "k"))
                 val completedOnReturn = f.isCompleted
@@ -1076,7 +1093,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
                     import kettle.sample.Track
 
                     object MissingLengthPlusOneSuspend:
-                      def run: String =             val t = new Track()
+                      def run: String =
+                        val t = new Track()
                         t.lengthPlusOneSuspend(???).toString
                     """.trimIndent(),
             ),

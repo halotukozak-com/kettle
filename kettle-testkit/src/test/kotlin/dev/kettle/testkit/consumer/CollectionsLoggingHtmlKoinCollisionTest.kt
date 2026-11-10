@@ -154,17 +154,20 @@ class CollectionsLoggingHtmlKoinCollisionTest {
                 base.toString() + "|" + grown.toString()
 
             object LoggingCombinedProbe:
-              def run: String =     System.setProperty("kotlin-logging-to-direct", "true")
+              def run: String =
+                System.setProperty("kotlin-logging-to-direct", "true")
                 val log = io.github.oshai.kotlinlogging.KotlinLogging.logger("kettle.wave2.named")
                 log.name + "|" + (!log.name.isBlank).toString + "|" + log.isInfoEnabled(null).toString
 
             object HtmlCombinedProbe:
-              def run: String =     val defaults: String = kotlinx.html.stream.createHTML().finalize()
+              def run: String =
+                val defaults: String = kotlinx.html.stream.createHTML().finalize()
                 val explicit: String = kotlinx.html.stream.createHTML(true, false).finalize()
                 (defaults == explicit).toString
 
             object KoinCombinedProbe:
-              def run: String =     org.koin.core.context.GlobalContext.startKoin((a: org.koin.core.KoinApplication) => {
+              def run: String =
+                org.koin.core.context.GlobalContext.startKoin((a: org.koin.core.KoinApplication) => {
                   a.modules(kettle.koinglue.KoinGlueKt.buildGreeterModule())
                   ()
                 })
@@ -177,7 +180,8 @@ class CollectionsLoggingHtmlKoinCollisionTest {
                   org.koin.core.context.GlobalContext.stopKoin()
 
             object Combined:
-              def run: String =     CollectionsCombinedProbe.run + "|" + LoggingCombinedProbe.run + "|" +
+              def run: String =
+                CollectionsCombinedProbe.run + "|" + LoggingCombinedProbe.run + "|" +
                   HtmlCombinedProbe.run + "|" + KoinCombinedProbe.run
         """.trimIndent()
 

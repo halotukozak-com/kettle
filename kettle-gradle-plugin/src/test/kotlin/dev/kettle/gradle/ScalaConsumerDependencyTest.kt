@@ -58,7 +58,8 @@ class ScalaConsumerDependencyTest {
             package kettle.consumer.dep
             import com.example.{Point, describe, manhattan}
             object DepConsumer:
-              def run: String =     val p = Point(3, -4)
+              def run: String =
+                val p = Point(3, -4)
                 val shape = p match
                   case Point(x, y) => s"${'$'}x/${'$'}y"
                 s"${'$'}shape|${'$'}{p.manhattan()}|${'$'}{describe(p)}"

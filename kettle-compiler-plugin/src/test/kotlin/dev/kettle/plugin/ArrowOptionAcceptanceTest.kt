@@ -154,7 +154,8 @@ class ArrowOptionAcceptanceTest {
                 case Some(v) => "some:" + v
                 case None => "none"
 
-              def run: String =     val s: Option[Int] = Some[Int](7)
+              def run: String =
+                val s: Option[Int] = Some[Int](7)
                 val n: Option[Int] = None
                 describe(s) + "|" + describe(n)
             """.trimIndent(),
