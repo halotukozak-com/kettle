@@ -45,7 +45,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
 - [x] **COMMUNITY2-03**: Kotest (`kotest-assertions-core-jvm`, matcher DSL only — scope narrowed off
   `Spec`-class JUnit5-`TestEngine`-discovered hierarchies, which don't fit Kettle's `ConsumerJarOracle`
   call pattern) measured end-to-end, same bar. -- **Complete (measured FULL PASS)**, Phase 133; 6/6 value assertions plus the confirmed reified no-arg boundary.
-- [ ] **COMMUNITY2-04**: MockK (`mockk-jvm`, smoke-tested via `MockKDsl`'s non-reified fallback entry points
+- [x] **COMMUNITY2-04**: MockK (`mockk-jvm`, smoke-tested via `MockKDsl`'s non-reified fallback entry points
   — `internalMockk`/`internalEvery`/`internalVerify` — mirroring the `koin-core` reified-boundary
   precedent) measured end-to-end, same bar. -- **Complete (measured FULL PASS)**, Phase 132; 3/3 tests green (mock built via `internalMockkClass`, stubbed via `internalEvery`, verified via `internalVerify`; headline `mockk<T>()`/`mockkClass` unreachable from Scala and disclosed). Measured in 132-GATE-EVIDENCE.md.
 - [ ] **COMMUNITY2-05**: Okio (`okio-jvm`) measured end-to-end, same bar. -- **Complete (measured PARTIAL)**, Phase 133; 6/8 assertions pass, primitive-vararg `ByteString.of` refused at derivation and disclosed.
@@ -184,6 +184,10 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   matrix and the single-LTS-leg design stay, and the artifact `test-reports-scala-<ver>` keeps its content and
   layout via a `collect-reports` job so the Phase 139/140 gate scripts need no change.
 
+
+- [ ] **LINT-01** (added 2026-11-10, user-initiated): The CI `lint` job runs a real ktlint check (`ktlintCheck` on the
+  repo's `.editorconfig`), the violation count is measured before any source change, and the check is green on
+  master without mass-reformat noise in feature commits.
 ### Comment-Citation Re-sweep (COMMENT)
 
 - [ ] **COMMENT-02** [REOPENED 2026-11-10, plan 141-04]: Comment-citation residuals outside v2.11 COMMENT-01's 15 cited sites — requirement
@@ -324,7 +328,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TESTUTIL-01 | 136 | Complete |
 | FIXTURE-01 | 137 | Complete |
 | FIXTURE-02a | 138 | Complete |
-| FIXTURE-02b | 139 | Pending |
+| FIXTURE-02b | 139, 140 | Pending |
 | FIXTURE-03 | 140 | Pending |
 | COMMENT-02 | 141 | Reopened (residue; plan 141-04 re-ticks) |
 | DEDUP-11 | 142 | Pending |
@@ -333,13 +337,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SCALA-NIGHTLY-01 | 145 | Pending |
 | TESTFMT-01 | 146 | Pending |
 | CI-PAR-01 | 147 | Pending |
+| LINT-01 | 148 | Pending |
 
 **Coverage:**
-- v1 requirements: 25 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b + DEDUP-11 +
-  TESTUTIL-02 + TESTUTIL-03 + SCALA-NIGHTLY-01 + TESTFMT-01, the last five added 2026-11-09, + CI-PAR-01 added 2026-11-10)
-- Mapped to phases: 25 (Phases 131-147)
+- v1 requirements: 26 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b + DEDUP-11 +
+  TESTUTIL-02 + TESTUTIL-03 + SCALA-NIGHTLY-01 + TESTFMT-01, the last five added 2026-11-09, + CI-PAR-01 and LINT-01 added 2026-11-10)
+- Mapped to phases: 26 (Phases 131-148)
 - Unmapped: 0 ✅
 
 ---
 *Requirements defined: 2026-11-06*
-*Last updated: 2026-11-10 — after Phase 134 close (COMMUNITY2-10 Complete, Scala 3.9.0 single leg; all 10 COMMUNITY2 requirements ticked, 05/07/08 measured PARTIAL).*
+*Last updated: 2026-11-10 — COMMUNITY2-04 ticked after re-verification (132-GATE-EVIDENCE, 132-VERIFICATION); 7 of 10 COMMUNITY2 requirements ticked, 05/07/08 stay measured PARTIAL by user decision; LINT-01 added.*
