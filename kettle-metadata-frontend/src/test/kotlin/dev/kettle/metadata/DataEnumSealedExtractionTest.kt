@@ -27,10 +27,6 @@ class DataEnumSealedExtractionTest {
     private fun extract(): MetadataExtractionResult =
         MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, [kotlinStdlibJar])
 
-    private fun classNamed(result: MetadataExtractionResult, simpleName: String) = result.module.files
-        .flatMap { it.classes }
-        .single { it.simpleName == NES(simpleName) }
-
     // --- Task 1: the synthesized data-class / enum member filter ---
 
     @Test
