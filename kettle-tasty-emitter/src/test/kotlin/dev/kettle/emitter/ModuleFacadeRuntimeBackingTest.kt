@@ -17,6 +17,7 @@ import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.urlClassLoaderOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -57,7 +58,7 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     private fun classpathLoader(tmp: Path): URLClassLoader =
-        URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader())
+        urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader())
 
     /** `kettle/sample/TopsKt`: `public static String greet(String)` returning `"hi " + arg`. */
     private fun stubTopsKtBytes(): ByteArray =
