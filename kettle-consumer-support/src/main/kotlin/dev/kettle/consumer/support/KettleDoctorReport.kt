@@ -16,7 +16,7 @@ enum class DoctorDecision {
 enum class DoctorCacheStatus { HIT, MISS, TOOL_MANAGED, NOT_APPLICABLE }
 
 /** One classpath entry's doctor decision, human-readable [reason] included. */
-data class DoctorEntry(
+class DoctorEntry(
     val fileName: String,
     val path: String,
     val decision: DoctorDecision,

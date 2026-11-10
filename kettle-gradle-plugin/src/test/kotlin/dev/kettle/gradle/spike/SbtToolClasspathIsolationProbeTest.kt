@@ -226,7 +226,7 @@ val TOOL_LEAK_DENYLIST = [
 ]
 
 /** Shared by [SbtToolClasspathIsolationProbeTest] and [SbtHostileNeighborProbeTest] (same package). */
-internal data class ToolClasspathResolution(val showOutput: String, val usedFallback: Boolean)
+internal class ToolClasspathResolution(val showOutput: String, val usedFallback: Boolean)
 
 /** Publishes the real `dataEnumSealedFixture` jar into [fixtureRepoDir] -- identical across all these probes. */
 @IgnorableReturnValue

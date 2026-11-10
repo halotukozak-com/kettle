@@ -28,7 +28,7 @@ import kotlin.metadata.visibility
 /** The front-end's public extraction result: the [KModule] plus every located refusal collected along the
  * way -- the module is always usable even when [diagnostics] is non-empty ("skip with warning, never
  * abort"). */
-data class MetadataExtractionResult(val module: KModule, val diagnostics: List<MetadataDiagnostic>)
+class MetadataExtractionResult(val module: KModule, val diagnostics: List<MetadataDiagnostic>)
 
 /**
  * The `@Metadata` + ASM sibling of `IrModuleExtractor` (kettle-compiler-plugin). Mirrors that file's shape

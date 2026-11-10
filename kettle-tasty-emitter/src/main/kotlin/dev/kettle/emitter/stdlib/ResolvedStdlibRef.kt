@@ -9,7 +9,7 @@ import dev.kettle.util.NonEmptyString
  * [packageName] and [simpleName] are the two halves TASTY needs separately: a package-owned type is
  * pickled as `TYPEREF(simpleName)` whose prefix is `TERMREFpkg(packageName)`.
  */
-data class ResolvedStdlibRef(
+class ResolvedStdlibRef(
     /** The dotted name as the emitter must write it, e.g. `java.lang.Object`. */
     val dottedName: NonEmptyString,
     /** Package part, e.g. `java.lang`. */

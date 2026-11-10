@@ -12,7 +12,7 @@ import kotlin.metadata.jvm.Metadata
 const val METADATA_DESC = "Lkotlin/Metadata;"
 
 /** One compiled Kotlin/Java class, read once: its bytes, its ASM node, and its @Metadata (null if absent). */
-data class KotlinClassFile(
+class KotlinClassFile(
     val internalName: String,
     val node: ClassNode,
     val metadata: KotlinClassMetadata?,

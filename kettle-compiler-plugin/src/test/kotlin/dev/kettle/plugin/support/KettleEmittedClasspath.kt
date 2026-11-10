@@ -5,7 +5,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** A Kotlin compilation's output, after Kettle emitted TASTY into it and attributed the class files. */
-data class KettleEmittedOutput(
+class KettleEmittedOutput(
     val classesDir: Path,
     val compilerMessages: String,
     val attribution: TastyAttributionPass.Report,

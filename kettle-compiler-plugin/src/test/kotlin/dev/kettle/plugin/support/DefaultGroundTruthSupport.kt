@@ -11,7 +11,7 @@ import java.nio.file.Path
 import kotlin.io.path.name
 
 /** One class's declared members, read back from real, kotlinc-emitted bytecode via ASM. */
-data class ClassMembers(
+class ClassMembers(
     val methods: List<String>,
     val fields: List<String>,
     val staticMethods: List<String>,

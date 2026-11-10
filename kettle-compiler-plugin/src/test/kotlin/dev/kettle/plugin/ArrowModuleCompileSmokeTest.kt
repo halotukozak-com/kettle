@@ -159,7 +159,7 @@ class ArrowModuleCompileSmokeTest {
  * per-construct table. Test-only: this is measurement plumbing for [ArrowModuleCompileSmokeTest], not
  * production code.
  */
-private data class ArrowCoverageBaseline(
+private class ArrowCoverageBaseline(
     val emittedTastyCount: Int,
     val unsupportedCount: Int,
     val perConstructCounts: Map<String, Int>,

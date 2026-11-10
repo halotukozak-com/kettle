@@ -11,7 +11,7 @@ import dotty.tools.tasty.TastyReader
  * those nodes is meaningless. Kettle never writes them, and no test in this codebase asserts on those
  * names — but do not trust [name] there if one shows up later.
  */
-data class AstNode(
+class AstNode(
     val tag: Int,
     val tagName: String,
     val declaredLength: Int?, // null for non-length-framed tags

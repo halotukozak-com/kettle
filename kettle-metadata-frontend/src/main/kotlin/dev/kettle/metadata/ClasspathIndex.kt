@@ -20,7 +20,7 @@ import kotlin.metadata.kind
 import kotlin.streams.asSequence
 
 /** Where a `.class` entry physically lives: a jar entry, or a file under an exploded directory root. */
-data class ClassLocation(val root: Path, val entryName: NonEmptyString)
+class ClassLocation(val root: Path, val entryName: NonEmptyString)
 
 /**
  * A classifier resolved off an N-root classpath. `isInterface` (the class-vs-interface question) is
@@ -33,7 +33,7 @@ sealed interface ResolvedClassifier {
     val isInterface: Boolean
     val classFile: KotlinClassFile
 
-    data class KotlinAuthored(
+    class KotlinAuthored(
         override val internalName: NonEmptyString,
         val kmClass: KmClass,
         override val classFile: KotlinClassFile,
@@ -41,7 +41,7 @@ sealed interface ResolvedClassifier {
         override val isInterface: Boolean get() = kmClass.kind == ClassKind.INTERFACE
     }
 
-    data class JavaOrMetadataless(override val internalName: NonEmptyString, override val classFile: KotlinClassFile) :
+    class JavaOrMetadataless(override val internalName: NonEmptyString, override val classFile: KotlinClassFile) :
         ResolvedClassifier {
         override val isInterface: Boolean get() = classFile.node.isInterfaceFlag
     }

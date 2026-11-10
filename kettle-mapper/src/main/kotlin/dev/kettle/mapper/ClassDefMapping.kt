@@ -166,7 +166,7 @@ private fun KClassDecl.validateValueClassShape() {
     }
 }
 
-private data class ClassParents(val classParent: Scala3TypeRef?, val traitParents: List<Scala3TypeRef>)
+private class ClassParents(val classParent: Scala3TypeRef?, val traitParents: List<Scala3TypeRef>)
 
 /** Maps the superclass and super-interfaces, refusing any unrepresentable one. */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
@@ -198,7 +198,7 @@ private fun KClassDecl.mapParentsAndInterfaces(isTrait: Boolean): ClassParents {
     return ClassParents(classParent, traitParents)
 }
 
-private data class CtorParams(val mapped: List<Scala3Param>, val anyErased: Boolean)
+private class CtorParams(val mapped: List<Scala3Param>, val anyErased: Boolean)
 
 // A value class's own ctor param stays unerased: mapValueClassCompanion derives box-impl's root type from it.
 
@@ -306,7 +306,7 @@ private fun KClassDecl.diagnoseSecondaryConstructors() {
     }
 }
 
-private data class SealedAnnotations(val emitSealed: Boolean, val annotations: List<Scala3Annotation>)
+private class SealedAnnotations(val emitSealed: Boolean, val annotations: List<Scala3Annotation>)
 
 // The child list comes from Kotlin's own whole-module frontend analysis
 // (IrClass.sealedSubclasses, read by IrModuleExtractor) — Kettle runs no discovery pass

@@ -543,7 +543,7 @@ object MillPluginFixture {
     }
 }
 
-data class PublishResult(
+class PublishResult(
     val repo: Path,
     val coordinate: String,
     val artifactName: String,

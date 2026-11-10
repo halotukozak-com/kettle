@@ -164,7 +164,7 @@ private fun KFunctionDecl.refuseUnsupportedShapes(
     return mappedTypeParams
 }
 
-private data class ErasedPrimarySignature(
+private class ErasedPrimarySignature(
     val erasedReturn: Scala3TypeRef?,
     val contextParams: List<Scala3Param>,
     val receiverParam: Scala3Param?,
@@ -313,7 +313,7 @@ private fun KFunctionDecl.erasePrimarySignature(fullName: NonEmptyString): Erase
     )
 }
 
-private data class DirectResultBridges(
+private class DirectResultBridges(
     val directBridgeReturn: Boolean,
     val directBridgeParamIndices: Set<Int>,
     val directBridgeReceiver: Boolean,

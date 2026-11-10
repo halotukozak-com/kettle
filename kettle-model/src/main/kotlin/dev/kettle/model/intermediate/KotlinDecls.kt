@@ -390,7 +390,7 @@ data class KEnumEntry(val name: NonEmptyString, val hasBodyOverride: Boolean = f
  * rather than emit a `@Child` pointing at a type that will never exist (which would give a Scala 3
  * consumer a false-safe exhaustive `match` and a real runtime `MatchError` risk).
  */
-data class KSealedSubclass(
+class KSealedSubclass(
     val type: KTypeRef,
     val isObject: Boolean = false,
     val isTopLevel: Boolean = true,
@@ -489,7 +489,7 @@ data class KObject(val isCompanion: Boolean = false, val isData: Boolean = false
 
 /** A Kotlin `enum class`. [entries] mirrors [dev.kettle.model.scala3.Scala3CaseClass.caseAccessors]'s
  *  "payload only this variant carries" shape. */
-data class KEnumClass(val entries: List<KEnumEntry> = []) : KClassShape
+class KEnumClass(val entries: List<KEnumEntry> = []) : KClassShape
 
 /**
  * A class, interface, object or enum class.

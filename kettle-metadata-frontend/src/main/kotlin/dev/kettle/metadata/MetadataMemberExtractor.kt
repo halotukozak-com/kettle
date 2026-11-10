@@ -42,7 +42,7 @@ private const val RECEIVER_BASE_NAME = "self"
  * currently reads it — an enum's own `KmClass.functions`/`.properties` never contains a synthesized entry
  * to filter.
  */
-data class OwnerFacts(val isData: Boolean, val kind: KDeclKind) {
+class OwnerFacts(val isData: Boolean, val kind: KDeclKind) {
     companion {
         val NONE = OwnerFacts(isData = false, kind = KDeclKind.CLASS)
     }
