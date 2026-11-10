@@ -96,6 +96,7 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             "kotlinx/io/Utf8Kt.readString",
         ]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
+        val mapperUnsupportedNames = d.mapperUnsupported.map { it.declarationName.toString() }
         println("KOTLINX-IO-SKIPPED: ${d.skipped.size}")
         d.skipped.forEach { println("  $it") }
         println("KOTLINX-IO-UNSUPPORTED: ${d.mapperUnsupported.size}")
@@ -105,11 +106,32 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
                 d.skipped.none { declarationNameOf(it) == fqn },
                 "a skip entry's own declaration is '$fqn': ${d.skipped}",
             )
+        }
+
+        // Skip entries of a whole class are class-qualified, so they are gated per owner as well.
+        val forbiddenSkipOwners = ["kotlinx/io/Buffer", "kotlinx/io/Utf8Kt"]
+        forbiddenSkipOwners.forEach { owner ->
             assertTrue(
-                mapperUnsupportedText.none { declarationNameOf(it) == fqn },
-                "an unsupported entry's own declaration is '$fqn': $mapperUnsupportedText",
+                d.skipped.none { declarationNameOf(it) == owner },
+                "a skip entry's own declaration is '$owner': ${d.skipped}",
             )
         }
+
+        // Unsupported entries carry Kettle's dotted declaration name; the class-level sealed-hierarchy
+        // entries are named for the sealed type itself.
+        val forbiddenOwners = ["kotlinx.io.Buffer", "kotlinx.io.Utf8Kt"]
+        forbiddenOwners.forEach { owner ->
+            assertTrue(
+                mapperUnsupportedNames.none { it == owner || it.startsWith("$owner.") },
+                "an unsupported entry names '$owner': $mapperUnsupportedNames",
+            )
+        }
+        // Positive control: the three known refusals are still reported, so the check above can fail.
+        assertEquals(
+            setOf("kotlinx.io.Sink", "kotlinx.io.Source", "kotlinx.io.files.FileSystem"),
+            mapperUnsupportedNames.toSet(),
+            "the sealed-hierarchy refusals the owner check relies on as its positive control",
+        )
     }
 
     @Test
