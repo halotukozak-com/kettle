@@ -1,0 +1,76 @@
+PACKAGE(128) len=175
+  TERMREFpkg(64) name="kettle.ref"
+  TYPEDEF(131) len=170 name="Poly"
+    TEMPLATE(156) len=146
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="a"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      DEFDEF(130) len=27 name="identity"
+        TYPEPARAM(133) len=11 name="A"
+          TYPEBOUNDStpt(164) len=8
+            TYPEREF(117) name="Nothing"
+              SHAREDtype(61) name="scala.annotation.internal.SourceFile"
+            TYPEREF(117) name="Any"
+              SHAREDtype(61) name="scala.annotation.internal.SourceFile"
+        PARAM(134) len=5 name="a"
+          IDENTtpt(111) name="A"
+            TYPEREFdirect(63) name="Comments"
+        IDENTtpt(111) name="A"
+          SHAREDtype(61)
+        TERMREFdirect(62)
+      DEFDEF(130) len=62 name="wrap"
+        TYPEPARAM(133) len=7 name="A"
+          TYPEBOUNDStpt(164) len=4
+            SHAREDtype(61)
+            SHAREDtype(61)
+        PARAM(134) len=5 name="a"
+          IDENTtpt(111) name="A"
+            TYPEREFdirect(63)
+        APPLIEDtpt(162) len=10
+          IDENTtpt(111) name="Box"
+            TYPEREF(117) name="Box"
+              TERMREFpkg(64) name="kettle.ref"
+          IDENTtpt(111) name="A"
+            SHAREDtype(61)
+        APPLY(136) len=31
+          TYPEAPPLY(137) len=27
+            SELECTin(176) len=23 name="<init>[Signed(<ref127>,java.lang.Object):kettle.ref.Box]"
+              NEW(95)
+                IDENTtpt(111) name="Box"
+                  TYPELAMBDAtype(170) len=15
+                    APPLIEDtype(161) len=6
+                      SHAREDtype(61)
+                      PARAMtype(172) len=2
+              SHAREDtype(61)
+            SHAREDtype(61)
+          TERMREFdirect(62)
+      DEFDEF(130) len=30 name="bounded"
+        TYPEPARAM(133) len=11 name="A"
+          TYPEBOUNDStpt(164) len=8
+            SHAREDtype(61)
+            IDENTtpt(111) name="CharSequence"
+              TYPEREF(117) name="CharSequence"
+                TERMREFpkg(64) name="java.lang"
+        PARAM(134) len=6 name="a"
+          IDENTtpt(111) name="A"
+            TYPEREFdirect(63)
+        IDENTtpt(111) name="A"
+          SHAREDtype(61)
+        TERMREFdirect(62)
+    ANNOTATION(173) len=18
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=12
+        SELECTin(176) len=8 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Poly.scala"
