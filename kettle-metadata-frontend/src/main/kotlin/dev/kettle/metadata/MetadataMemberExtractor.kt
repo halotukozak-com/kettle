@@ -34,11 +34,11 @@ import kotlin.metadata.visibility
 private const val RECEIVER_BASE_NAME = "self"
 
 /**
- * The owning class's facts [isSynthesizedMember] needs — Kotlin's synthesized members are only synthesized
+ * The owning class's facts `isSynthesizedMember` needs — Kotlin's synthesized members are only synthesized
  * relative to an owner kind, exactly as `IrModuleExtractor`'s own `parent as? IrClass` check is. A top-level
  * file-facade caller (no owning class) uses [NONE] — a facade can never be a data class or an enum, so its
  * members are never eligible for this filter. [kind] is carried for symmetry with the IR-side check (which
- * inspects both `IrClass.isData` and `ClassKind.ENUM_CLASS`) even though no branch of [isSynthesizedMember]
+ * inspects both `IrClass.isData` and `ClassKind.ENUM_CLASS`) even though no branch of `isSynthesizedMember`
  * currently reads it — an enum's own `KmClass.functions`/`.properties` never contains a synthesized entry
  * to filter.
  */
