@@ -28,7 +28,7 @@ collect() {
     task="${rel##*/}"
     echo "$module:$task" >> "$names.tmp"
     python3 -I "$HTML_CASES" "$dir/$module" "$task" | sed "s|^|$module:$task |" >> "$cases.tmp"
-  done < <(find "$dir" -mindepth 4 -maxdepth 4 -path '*/build/reports/tests/*' -type d)
+  done < <(find "$dir" -mindepth 5 -maxdepth 5 -path '*/build/reports/tests/*' -type d)
   LC_ALL=C sort "$cases.tmp" > "$cases"
   LC_ALL=C sort "$names.tmp" > "$names"
   rm -f "$cases.tmp" "$names.tmp"
