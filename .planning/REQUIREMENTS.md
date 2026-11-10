@@ -85,7 +85,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   (`3095dee6`) before/after gate across all 10 `GATE_MODULES` (both real producers included) is
   byte-identical apart from the 3 allowed new Shape tests; derived kotlin-stdlib/kotlinx-coroutines jars
   identical in names and CRC32s; `w:` counts unchanged. See 135-GATE-EVIDENCE.md.
-- [ ] **DEDUP-09** [PARTIAL]: The 6 remaining `URLClassLoader(` construction sites across 3 test files
+- [x] **DEDUP-09**: The 6 remaining `URLClassLoader(` construction sites across 3 test files
   (`ModuleFacadeRuntimeBackingTest.kt`, `RuntimeBackingPassTest.kt`, `ClassFileEditorTest.kt`) — deferred
   from v2.11 Phase 123 because they sat in a then-concurrent `classfile`/`asm` migration zone — routed
   through kettle-util's `urlClassLoaderOf` factory. **Research correction (2026-11-07):** NOT blocked by
@@ -97,7 +97,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   3, ClassFileEditorTest.kt 2): live foreign writers (Plan 136-01 withdrawn). See
   phases/136-v2-11-residual-mechanical-cleanup/deferred-items.md. **Reopened 2026-11-10:** plan 136-04 closes
   the 6 sites.
-- [ ] **DEDUP-10** [PARTIAL]: The still-duplicated local `classNodeOf`/`metadataAnnotation()`-shaped helpers
+- [x] **DEDUP-10**: The still-duplicated local `classNodeOf`/`metadataAnnotation()`-shaped helpers
   (observed outside v2.11 Phase 123's declared scope) consolidated into one shared helper reused by all
   call sites, matching the DEDUP-01/02 pattern. **Research correction (2026-11-07):** re-measured at 6
   duplicate `classNodeOf` definitions + 5 duplicate `metadataAnnotation()` definitions, all byte-identical, in
@@ -208,7 +208,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
 
 ### Comment-Citation Re-sweep (COMMENT)
 
-- [ ] **COMMENT-02** [REOPENED 2026-11-10, plan 141-04]: Comment-citation residuals outside v2.11 COMMENT-01's 15 cited sites — requirement
+- [x] **COMMENT-02** [re-closed 2026-11-10, plan 141-04]: Comment-citation residuals outside v2.11 COMMENT-01's 15 cited sites — requirement
   IDs inside real KDoc/comments, and evidence-path pointers in real comments — stripped per
   `kettle-code-comment-hygiene`. Re-sweep the whole repo for this shape per `repo-wide-pattern-sweep`, not
   just the sites named in v2.11 Phase 128's `deferred-items.md`. **Research correction (2026-11-07):**
@@ -343,14 +343,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMMUNITY2-09 | 133 | Complete (FULL PASS) |
 | COMMUNITY2-10 | 134 | Complete (5 FULL PASS, 3 PARTIAL libs: 05/07/08) |
 | INVARIANT-06 | 135 | Complete |
-| DEDUP-09 | 136 | Partial |
-| DEDUP-10 | 136 | Partial |
+| DEDUP-09 | 136 | Complete |
+| DEDUP-10 | 136 | Complete |
 | TESTUTIL-01 | 136 | Complete |
 | FIXTURE-01 | 137 | Complete |
 | FIXTURE-02a | 138 | Complete |
 | FIXTURE-02b | 140 | Complete |
 | FIXTURE-03 | 140 | Complete |
-| COMMENT-02 | 141 | Reopened (residue; plan 141-04 re-ticks) |
+| COMMENT-02 | 141 | Complete |
 | DEDUP-11 | 142 | Pending |
 | TESTUTIL-02 | 143 | Pending |
 | TESTUTIL-03 | 144 | Pending |

@@ -562,7 +562,7 @@ milestone's scoping.
   across 3 modules compiling unchanged. **Closed 2026-11-08**: INVARIANT-06 Complete, PHASE_HEAD `3095dee6`
   gate byte-identical across all 10 `GATE_MODULES` (both real producers included) apart from the 3 allowed
   new Shape tests; see 135-GATE-EVIDENCE.md.
-- [ ] **Phase 136: v2.11 Residual Mechanical Cleanup & assertThrows Test Util** - Route the 6 remaining
+- [x] **Phase 136: v2.11 Residual Mechanical Cleanup & assertThrows Test Util** - Route the 6 remaining
   `URLClassLoader(` sites through `urlClassLoaderOf`, consolidate duplicated `classNodeOf`/
   `metadataAnnotation()` helpers (plus the newly-found `reconstructMetadataAnnotation()` duplicate), and add
   a new `assertThrows<T>` helper (TESTUTIL-01, user-initiated 2026-11-07) via `kettle-util`'s first
@@ -585,7 +585,7 @@ milestone's scoping.
 - [x] **Phase 140: FIXTURE-02b Closing & Final Re-grep** (done 2026-11-10: 139 live sites, all in the named exception list) - Close out any remaining migration batch, then
   re-grep the whole repo confirming zero `ScalaOracle.compile(` matches outside the disclosed Cluster
   3/5/6 exception lists.
-- [ ] **Phase 141: COMMENT-02 — Comment-Citation Re-sweep (NEW, split out 2026-11-07; REOPENED 2026-11-10 for residue, plan 141-04)** - Strip comment
+- [x] **Phase 141: COMMENT-02 — Comment-Citation Re-sweep (NEW, split out 2026-11-07; REOPENED 2026-11-10 for residue, plan 141-04)** - Strip comment
   citations outside COMMENT-01's 15 sites across the real measured ~67 files (not the originally-assumed
   "small" scope), excluding the 2 assertion-message string literals the hygiene skill's own rule protects.
   Executed 2026-11-07: 69 files across 141-01/141-02, 1 deferred (live foreign writer); zero unexplained
@@ -1332,12 +1332,12 @@ runner stays.
 | 133. Sweep Wave 2 -- I/O & Structural-DSL Cluster | 5/5 | Complete | 2026-11-09 |
 | 134. Closing -- Disclosure, Full Collision Check & Blanket Gate | 4/4 | Complete | 2026-11-10 |
 | 135. KTypeRef Sealed-Hierarchy Remodel | 4/4 | Complete | 2026-11-08 |
-| 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 2/4 | Reopened | 2026-11-07 |
+| 136. v2.11 Residual Mechanical Cleanup & assertThrows Test Util | 4/4 | Complete | 2026-11-10 |
 | 137. FIXTURE-01 -- ScalaOracle.compile Call-Site Triage | 3/3 | Complete | 2026-11-07 |
 | 138. FIXTURE-02a -- Build & Prove New Compiler-Plugin-Derive Fixture Infra | 6/6 | Complete | 2026-11-10 |
 | 139. FIXTURE-02b -- Bulk Migration Wave | 0/8 | Planned | - |
 | 140. FIXTURE-02b Closing & Final Re-grep | 10/10 | Complete | 2026-11-10 |
-| 141. COMMENT-02 -- Comment-Citation Re-sweep | 3/4 | Reopened | 2026-11-07 |
+| 141. COMMENT-02 -- Comment-Citation Re-sweep | 4/4 | Complete | 2026-11-10 |
 | 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 0/13 | Planned | - |
 | 143. TESTUTIL-02 -- Kotest Matchers Instead of assertTrue/assertFalse | 0/25 | Planned | - |
 | 144. TESTUTIL-03 -- Uniform Null Unwrapping & Preconditions in Tests | 0/? | Not started | - |
