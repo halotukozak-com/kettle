@@ -2,13 +2,13 @@ package dev.kettle.plugin
 
 import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataExtractionResult
-import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.plugin.support.KModuleNormalizer
-import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.assertClassesEqual
+import dev.kettle.plugin.support.classIn
+import dev.kettle.plugin.support.compileDifferentialFixture
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -16,7 +16,6 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -43,11 +42,6 @@ class InnerClassDifferentialTest {
             ?: error("kettle.reachFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(
-        Unit::class.java.protectionDomain.codeSource.location
-            .toURI(),
-    )
-
     private lateinit var oracle: KModule
     private lateinit var metadata: MetadataExtractionResult
 
@@ -55,22 +49,18 @@ class InnerClassDifferentialTest {
     fun compileOnce(
         @TempDir tmp: Path,
     ) {
-        val files = Files.walk(fixtureSrcDir).use { stream ->
-            stream.filter { it.toString().endsWith(".kt") }.sorted().toList()
-        }
-        val result = KettleCompilation.compileFiles(files, outputDir = tmp.resolve("kettle-out").toFile())
-        check(result.success) { "reachFixture compilation failed:\n" + result.messages }
-        oracle = result.extractedModules.single()
-        metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, [kotlinStdlibJar])
+        val compiled = compileDifferentialFixture(fixtureSrcDir, "reachFixture", tmp)
+        oracle = compiled.oracle
+        metadata = compiled.metadata
     }
 
     @Test
     fun `the non-generic inner class matches the IR oracle -- folded outer param, isInner, describe member`() {
         // Outer's own shape (ctor param `tag`, nested `Inner`).
-        assertClassesEqual("Outer")
+        assertClassesEqual(oracle, metadata.module, "Outer")
         // Inner: primaryConstructorParams == [outer: kettle.reach.Outer, n: Int], isInner == true,
         // isOuterGeneric == false -- the Option-B folded-outer shape, identical to the Phase-13 IR oracle.
-        assertClassesEqual("Inner")
+        assertClassesEqual(oracle, metadata.module, "Inner")
     }
 
     @Test
@@ -134,12 +124,6 @@ class InnerClassDifferentialTest {
 
     // --- helpers -------------------------------------------------------------------------------------
 
-    private fun assertClassesEqual(simpleName: String) {
-        val expected = normalizeStandaloneClass(classIn(oracle, simpleName))
-        val actual = normalizeStandaloneClass(classIn(metadata.module, simpleName))
-        assertEquals(expected, actual, "class $simpleName diverges between the IR oracle and the metadata path")
-    }
-
     /** Maps [module] through the shared `KotlinToScala3Mapper` and returns the mapped nested
      *  [Scala3ClassDef] named [nestedSimpleName], hosted under [outerSimpleName]'s companion object. */
     private fun mappedNestedClass(
@@ -164,36 +148,6 @@ class InnerClassDifferentialTest {
             .single { it.simpleName == NES(outerSimpleName) }
         return objectDef.nestedClasses.single { it.simpleName == NES(nestedSimpleName) }
     }
-
-    private fun classIn(module: KModule, simpleName: String): KClassDecl {
-        fun search(classes: List<KClassDecl>): KClassDecl? {
-            for (c in classes) {
-                if (c.simpleName == NES(simpleName)) return c
-                search(c.nested)?.let { return it }
-            }
-            return null
-        }
-        for ((packageName, fileName, classes) in module.files) {
-            search(classes)?.let { return it }
-        }
-        error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
-    }
-
-    private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
-        .normalize(
-            KModule(
-                files = [
-                    KFileDecl(
-                        packageName = NES("x"),
-                        fileName = NES("x.kt"),
-                        classes = [c],
-                    ),
-                ],
-            ),
-        ).files
-        .single()
-        .classes
-        .single()
 
     private fun renameNestedFunction(
         module: KModule,
