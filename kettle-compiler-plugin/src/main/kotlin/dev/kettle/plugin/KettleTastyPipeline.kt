@@ -29,6 +29,7 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
         val skippedNoOutputDir: Boolean,
     )
 
+    @IgnorableReturnValue
     fun run(module: KModule): Report = when (val outDir = resolveOutputDir()) {
         null -> {
             warn(
