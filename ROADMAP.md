@@ -601,8 +601,9 @@ milestone's scoping.
 - [ ] **Phase 144: TESTUTIL-03 — Uniform Null Unwrapping & Preconditions in Tests (NEW, added 2026-11-09)** -
   One convention instead of the mix of `!!`/`requireNotNull`/`check`/`require`/`error`/`?: error` in test code
   (measured 649/198/228/27/310/289 calls); `shouldNotBeNull()`/`shouldBeInstanceOf<T>()` where it fits.
-- [ ] **Phase 145: SCALA-NIGHTLY-01 — Track the Newest Scala 3 LTS (single leg; revised 2026-11-10)** - Keep one
-  Scala leg on the newest LTS patch (3.9.0 now); no nightly matrix.
+- [ ] **Phase 145: SCALA-NIGHTLY-01 — Scala Test Legs: 3.3 Floor, 3.9 LTS, 3-next, Manual Nightlies (second revision,
+  user-decided 2026-11-10)** - Push/PR run the suite on the newest 3.3.x (TASTY floor), 3.9 LTS and 3-next
+  (non-blocking); 3.3/3.9/main nightlies only by manual dispatch.
 - [ ] **Phase 146: TESTFMT-01 — Braces Syntax for Scala Embedded in Test Strings (NEW, LAST by user decision,
   added 2026-11-09)** - Fix IntelliJ-collapsed Scala fixtures and move embedded Scala to `{}` syntax.
 - [ ] **Phase 147: CI-PAR-01 — Split the Single CI Job into Parallel Jobs (NEW, added 2026-11-10)** - `lint`,
@@ -1165,26 +1166,40 @@ Plans:
   4. Every touched module's test pass/fail/skip counts are unchanged before and after.
 **Plans**: TBD
 
-### Phase 145: SCALA-NIGHTLY-01 — Track the Newest Scala 3 LTS (single leg)
+### Phase 145: SCALA-NIGHTLY-01 — Scala Test Legs: 3.3 Floor, 3.9 LTS, 3-next, Manual Nightlies
 
-**Goal**: Kettle's Scala test leg follows the newest Scala 3 LTS patch. No second leg, no nightly matrix.
-**Added 2026-11-09**; REVISED 2026-11-10 by the user: no 3.9-LTS plus 3.9-LTS-nightly matrix. Only the newest
-LTS matters (possibly LTS plus Next in the future, not now). Today that is 3.9.0 (3.9.1 is not on Maven
-Central yet), so the phase is a watch-and-bump, not a matrix change.
-**Depends on**: Nothing hard; run after Phases 138-140 so the test-source churn there is not measured twice
+**Goal**: CI exercises Kettle on three Scala legs on every push and pull request, and offers three nightly legs by
+manual trigger only.
+**Added 2026-11-09**; second revision by the user 2026-11-10 (supersedes both the first nightly-matrix idea and the
+"single newest-LTS leg, no matrix" text). Push/PR legs: (a) newest Scala 3.3.x (Kettle emits TASTY 28.3-0, Scala
+3.3.8's stamp, so this leg is the only CI check of "accepted from 3.3.8 up"), (b) Scala 3.9 LTS (3.9.0 today),
+(c) Scala 3-next (newest Maven Central release above the LTS, 3.10.1 today, resolved at run time). Manual only
+(`workflow_dispatch`, never scheduled, never on push): 3.3-nightly, 3.9-nightly, 3-nightly (main).
+**Depends on**: Phase 147-02 verified in CI (both edit `.github/workflows/ci.yml`); 147-03's single-leg timing
+baseline should be recorded before 145-04 lands. Run after Phases 138-140 so test-source churn is not measured twice.
 **Requirements**: SCALA-NIGHTLY-01
 **Success Criteria** (what must be TRUE):
-  1. When a newer Scala 3 LTS patch ships (3.9.1 or later), `kettleScalaLtsVersion` and
-     `kettleScalaLatestVersion` are bumped together to it, `tasty-query` is checked against its TASTY version,
-     and kettle-testkit plus kettle-compiler-plugin results are compared with the previous version.
-  2. Optional one-off research (not a standing leg): list what changed between 3.9.0 and the lts-3.9 nightly
-     for statics, companions, value classes and TASTY, to know early whether a known gap disappears.
-  3. README and docs/FEATURE_PARITY.md state the supported LTS version correctly (fix the stale "3.3.8 LTS
-     floor"); nothing is claimed on the basis of a nightly.
-**Plans**: 2 plans
+  1. A push or PR runs test-default, showcase and collect-reports on the legs listed in `gradle.properties`
+     (`kettleScalaPushLegs`, first leg the required 3.3.x floor); 3-next is `continue-on-error` per
+     `kettleScalaNonBlockingLegs`; the `matrix` job fails with a clear message if the leg list is malformed.
+  2. `lint`, `build` and the six `test-kt` jobs run once, on the LTS leg; they do not multiply by the Scala legs.
+  3. A CI measurement run recorded the real failing task/test lists for 3.3.x and 3-next BEFORE any guard, ledger
+     entry or assert change; every exclusion lives in `scala-line-exclusions/scala-3.3.txt` with category and
+     reason (measured failures only); no test hardcodes the oracle version as 3.9.0; zero unexplained failures
+     on the blocking legs and unchanged 3.9.0 test counts.
+  4. A separate `workflow_dispatch`-only workflow resolves the newest 3.3.x, lts-3.9 and main nightly versions
+     at run time from repo.scala-lang.org (maven-nightlies) and runs the suite informationally; a real dispatch run
+     is recorded.
+  5. README, COMPATIBILITY, FEATURE_PARITY, version-configuration and tasty-version-target describe exactly these
+     legs; nothing is claimed on the basis of 3-next or a nightly; the lint literal and table assertions cover
+     every leg version.
+**Plans**: 5 plans
 Plans:
-- [ ] 145-01-PLAN.md -- lock the single-leg state (CI guard that the two Scala keys stay equal) and fix stale docs
-- [ ] 145-02-PLAN.md -- conditional bump to a newer LTS patch plus optional one-off nightly research
+- [ ] 145-01-PLAN.md -- wave 1: CI-only measurement of the unchanged suite on 3.3.9 and 3-next (throwaway workflow, failing-test extractor, 145-MEASUREMENT.md)
+- [ ] 145-02-PLAN.md -- wave 2: `kettleScalaPushLegs`/`kettleScalaNonBlockingLegs` keys, unit-tested `scala_legs.py` (validate/matrix/resolve), property-gated nightly repository in settings
+- [ ] 145-03-PLAN.md -- wave 2: measured fixes only: leg-aware version asserts, `scala-line-exclusions/scala-3.3.txt` ledger plus reader, tastyQuery decision, CI gate on the measure branch
+- [ ] 145-04-PLAN.md -- wave 3: ci.yml three-leg matrix (lint/build/test-kt on the LTS leg only, next non-blocking), docs and lint assertions, first-master-run gate
+- [ ] 145-05-PLAN.md -- wave 4: manual-only `scala-nightly.yml`, delete the measurement workflow, docs, first recorded dispatch run
 
 ### Phase 146: TESTFMT-01 — Braces Syntax for Scala Embedded in Test Strings
 
@@ -1215,7 +1230,7 @@ before Phase 145 plan 01, which also edits `.github/workflows/ci.yml` (see 147-R
   2. A merged artifact named `test-reports-scala-<ver>` still exists with the `<module>/build/reports/tests/<task>/`
      layout, and `html_cases.py` renders the same `test` case list from it as from the pre-change artifact.
   3. `GRADLE_OPTS`, the concurrency group, `--continue`, the Scala matrix generated from `gradle.properties` and
-     the single-LTS-leg design of Phase 145 are unchanged.
+     the matrix-driven job structure are unchanged (Phase 145 later widens the matrix to three legs; lint/build/test-kt keep running on the LTS leg only).
   4. Per-job timings of the new layout are recorded from a real GitHub run, with a decision on the optional
      test-fork lever (`maxParallelForks`).
 **Plans**: 3 plans
@@ -1259,7 +1274,7 @@ there is not reformatted twice.
 | 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 0/13 | Planned | - |
 | 143. TESTUTIL-02 -- Kotest Matchers Instead of assertTrue/assertFalse | 0/25 | Planned | - |
 | 144. TESTUTIL-03 -- Uniform Null Unwrapping & Preconditions in Tests | 0/? | Not started | - |
-| 145. SCALA-NIGHTLY-01 -- Track the Newest Scala 3 LTS (single leg) | 0/2 | Planned | - |
+| 145. SCALA-NIGHTLY-01 -- Scala Test Legs (3.3 floor, 3.9 LTS, 3-next, manual nightlies) | 0/5 | Planned | - |
 | 146. TESTFMT-01 -- Braces Syntax for Scala Embedded in Test Strings | 0/? | Not started | - |
 | 147. CI-PAR-01 -- Split the Single CI Job into Parallel Jobs | 1/3 | In progress | - |
 | 148. LINT-01 -- Real ktlint in CI | 0/? | Not started | - |
