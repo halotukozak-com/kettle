@@ -16,8 +16,9 @@ import java.nio.file.Path
  * it; this closes that gap.
  *
  * Never throws on user code. A Kotlin construct Kettle cannot represent is reported as a WARNING through
- * the compiler's own [MessageCollector] and skipped; failing the user's Kotlin build because Kettle cannot
- * describe one declaration in Scala 3 terms would be the wrong trade. The [UnsupportedFeature] registry
+ * the compiler's own [org.jetbrains.kotlin.cli.common.messages.MessageCollector] and skipped; failing the
+ * user's Kotlin build because Kettle cannot describe one declaration in Scala 3 terms would be the wrong
+ * trade. The [UnsupportedFeature] registry
  * NEVER escalates past [CompilerMessageSeverity.WARNING] — a diagnosable gap must not fail a user's build.
  */
 class KettleTastyPipeline(private val configuration: CompilerConfiguration) {

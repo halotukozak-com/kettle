@@ -110,4 +110,5 @@ inline operator fun NonEmptyString.plus(other: NonEmptyString): NonEmptyString =
 inline fun NonEmptyString.removeSurrounding(prefix: CharSequence, suffix: CharSequence): NonEmptyString =
     mkSafe(this.toString().removeSurrounding(prefix, suffix))
 
-inline infix fun NonEmptyString.dot(other: CharSequence): NonEmptyString = mkUnsafe("$this.$other")
+inline infix fun NonEmptyString?.dot(other: CharSequence): NonEmptyString =
+    if (this == null) mkSafe(other.toString()) else mkUnsafe("$this.$other")
