@@ -1,5 +1,6 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.support.writeUnit
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -38,7 +39,7 @@ class CaseClassShapeAcceptanceTest {
     fun `a pickled case class is accepted by real scalac`(
         @TempDir tmp: Path,
     ) {
-        val dep = writeUnit(tmp)
+        val dep = writeUnit(tmp, UNIT)
         val ok = ScalaOracle.compile(
             mapOf(
                 "C.scala" to
@@ -62,7 +63,7 @@ class CaseClassShapeAcceptanceTest {
     fun `the consumer can call every synthesized member`(
         @TempDir tmp: Path,
     ) {
-        val dep = writeUnit(tmp)
+        val dep = writeUnit(tmp, UNIT)
         //language=Scala
         val consumer = """
             package kettle.consumer
@@ -96,7 +97,7 @@ class CaseClassShapeAcceptanceTest {
     fun `the consumer can destructure the case class`(
         @TempDir tmp: Path,
     ) {
-        val dep = writeUnit(tmp)
+        val dep = writeUnit(tmp, UNIT)
         //language=Scala
         val consumer = """
             package kettle.consumer
@@ -122,7 +123,7 @@ class CaseClassShapeAcceptanceTest {
     fun `the TASTY is really read, not silently ignored`(
         @TempDir tmp: Path,
     ) {
-        val dep = writeUnit(tmp)
+        val dep = writeUnit(tmp, UNIT)
         val bad = ScalaOracle.compile(
             mapOf(
                 "D.scala" to
@@ -147,7 +148,7 @@ class CaseClassShapeAcceptanceTest {
     fun `tasty-query sees the case-class protocol surface`(
         @TempDir tmp: Path,
     ) {
-        val dep = writeUnit(tmp)
+        val dep = writeUnit(tmp, UNIT)
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
         val cls = inspector.topLevelClass("kettle.emitted.Point")
 
@@ -174,7 +175,7 @@ class CaseClassShapeAcceptanceTest {
     fun `the companion declares apply and unapply`(
         @TempDir tmp: Path,
     ) {
-        val dep = writeUnit(tmp)
+        val dep = writeUnit(tmp, UNIT)
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
         val moduleClass = inspector.moduleClass("kettle.emitted.Point")
         val declared = inspector.declaredNames(moduleClass)
@@ -191,12 +192,6 @@ class CaseClassShapeAcceptanceTest {
                 .toString()
                 .contains("Option"),
         )
-    }
-
-    private fun writeUnit(tmp: Path): Path {
-        val outDir = tmp.resolve("dep")
-        Scala3TastyEmitter().writeTo(UNIT, outDir, createRootClassFile = true)
-        return outDir
     }
 
     companion {

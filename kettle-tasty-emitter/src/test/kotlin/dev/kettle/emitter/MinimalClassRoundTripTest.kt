@@ -1,14 +1,13 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.model.MinimalClassDef
-import dev.kettle.emitter.stdlib.StdlibSymbols
 import dev.kettle.emitter.support.JavaClassStub
+import dev.kettle.emitter.support.openEmitter
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -16,12 +15,7 @@ import java.nio.file.Path
 
 class MinimalClassRoundTripTest {
     companion {
-        private lateinit var emitter: TastyEmitter
-
-        @BeforeAll
-        fun openEmitter() {
-            emitter = TastyEmitter(StdlibSymbols.open(ScalaOracle.classpathEntries))
-        }
+        private val emitter: TastyEmitter = openEmitter()
 
         val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
 

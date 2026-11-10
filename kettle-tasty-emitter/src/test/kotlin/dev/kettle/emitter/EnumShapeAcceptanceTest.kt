@@ -1,5 +1,6 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.support.writeUnit
 import dev.kettle.model.scala3.Scala3Annotation
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -42,7 +43,7 @@ class EnumShapeAcceptanceTest {
     fun `a pickled enum is accepted by real scalac`(
         @TempDir tmp: Path,
     ) {
-        val dep = writeUnit(tmp)
+        val dep = writeUnit(tmp, UNIT)
         val ok = ScalaOracle.compile(
             mapOf(
                 "C.scala" to
@@ -66,7 +67,7 @@ class EnumShapeAcceptanceTest {
     fun `the companion scaffolding is callable`(
         @TempDir tmp: Path,
     ) {
-        val dep = writeUnit(tmp)
+        val dep = writeUnit(tmp, UNIT)
         //language=Scala
         val consumer = """
             package kettle.consumer
@@ -92,7 +93,7 @@ class EnumShapeAcceptanceTest {
     fun `an exhaustive match compiles clean under -Werror`(
         @TempDir tmp: Path,
     ) {
-        val dep = writeUnit(tmp)
+        val dep = writeUnit(tmp, UNIT)
         //language=Scala
         val consumer = """
             package kettle.consumer
@@ -123,7 +124,7 @@ class EnumShapeAcceptanceTest {
     fun `a non-exhaustive match is diagnosed`(
         @TempDir tmp: Path,
     ) {
-        val dep = writeUnit(tmp)
+        val dep = writeUnit(tmp, UNIT)
         //language=Scala
         val consumer = """
             package kettle.consumer
@@ -156,7 +157,7 @@ class EnumShapeAcceptanceTest {
     fun `the TASTY is really read, not silently ignored`(
         @TempDir tmp: Path,
     ) {
-        val dep = writeUnit(tmp)
+        val dep = writeUnit(tmp, UNIT)
         val bad = ScalaOracle.compile(
             mapOf(
                 "D.scala" to
@@ -180,7 +181,7 @@ class EnumShapeAcceptanceTest {
     fun `tasty-query sees the enum shape`(
         @TempDir tmp: Path,
     ) {
-        val dep = writeUnit(tmp)
+        val dep = writeUnit(tmp, UNIT)
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
         val cls = inspector.topLevelClass("kettle.emitted.Color")
 
@@ -192,12 +193,6 @@ class EnumShapeAcceptanceTest {
         ["RED", "GREEN", "BLUE", "values", "valueOf", "fromOrdinal"].forEach {
             assertTrue(it in declared, "missing declared member $it, declared were: $declared")
         }
-    }
-
-    private fun writeUnit(tmp: Path): Path {
-        val outDir = tmp.resolve("dep")
-        Scala3TastyEmitter().writeTo(UNIT, outDir, createRootClassFile = true)
-        return outDir
     }
 
     companion {

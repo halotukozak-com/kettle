@@ -6,25 +6,20 @@ import dev.kettle.emitter.pickle.ClassPickler
 import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.stdlib.StdlibSymbols
 import dev.kettle.emitter.support.TastyDump
+import dev.kettle.emitter.support.openStdlib
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.nio.file.Files
 
 class ClassPicklerTest {
     companion {
-        private lateinit var stdlib: StdlibSymbols
-
-        @BeforeAll
-        fun openStdlib() {
-            stdlib = StdlibSymbols.open(ScalaOracle.classpathEntries)
-        }
+        private val stdlib: StdlibSymbols = openStdlib()
 
         /** Golden ASTs bytes measured during planning for `package kettle.emitted; class Bar`. */
         val GOLDEN_ASTS: ByteArray = byteArrayOf(

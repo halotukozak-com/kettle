@@ -14,6 +14,8 @@ import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
 import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
 import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
 import dev.kettle.emitter.asm.Type
+import dev.kettle.emitter.support.instructionsOf
+import dev.kettle.emitter.support.isStaticMethod
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -239,52 +241,6 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         toByteArray()
     }
 
-    private fun instructionsOf(
-        classBytes: ByteArray,
-        methodName: String,
-        methodDescriptor: String,
-    ): List<String> {
-        val insns = mutableListOf<String>()
-        ClassReader(classBytes).accept(
-            object : ClassVisitor(APIVersion.ASM9) {
-                override fun visitMethod(
-                    access: AccessFlag,
-                    name: NonEmptyString,
-                    descriptor: NonEmptyString,
-                    signature: String?,
-                    exceptions: List<NonEmptyString>,
-                ): MethodVisitor? =
-                    ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
-                        object : MethodVisitor(APIVersion.ASM9) {
-                            override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
-                                insns += "VAR_$opcode $varIndex"
-                            }
-
-                            override fun visitInsn(opcode: Opcode) {
-                                insns += "INSN_$opcode"
-                            }
-
-                            override fun visitMethodInsn(
-                                opcode: Opcode,
-                                owner: NonEmptyString,
-                                name: NonEmptyString,
-                                descriptor: NonEmptyString,
-                                isInterface: Boolean,
-                            ) {
-                                val op = when (opcode) {
-                                    Opcode.INVOKESTATIC -> "INVOKESTATIC"
-                                    Opcode.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
-                                    else -> "OP_$opcode"
-                                }
-                                insns += "$op $owner.$name$descriptor"
-                            }
-                        }
-                    }
-            },
-        )
-        return insns
-    }
-
     /** [name]+[descriptor]'s own real ASM access flags, or null when no such method is declared. */
     private fun accessFlagsOf(
         classBytes: ByteArray,
@@ -308,35 +264,6 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
         )
         return found
-    }
-
-    private fun isStaticMethod(
-        classBytes: ByteArray,
-        methodName: String,
-        methodDescriptor: String,
-    ): Boolean {
-        var static = false
-        var found = false
-        ClassReader(classBytes).accept(
-            object : ClassVisitor(APIVersion.ASM9) {
-                override fun visitMethod(
-                    access: AccessFlag,
-                    name: NonEmptyString,
-                    descriptor: NonEmptyString,
-                    signature: String?,
-                    exceptions: List<NonEmptyString>,
-                ): MethodVisitor? {
-                    if (name.toString() == methodName && descriptor.toString() == methodDescriptor) {
-                        found = true
-                        static = access.isStatic
-                    }
-                    return null
-                }
-            },
-            SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
-        )
-        check(found) { "method $methodName$methodDescriptor not found in patched class" }
-        return static
     }
 
     @Test

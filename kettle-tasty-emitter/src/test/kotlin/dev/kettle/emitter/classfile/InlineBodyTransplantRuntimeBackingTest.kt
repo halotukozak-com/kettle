@@ -7,7 +7,7 @@ import dev.kettle.emitter.asm.MethodVisitor
 import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Ok
 import dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Skip
-import dev.kettle.emitter.support.InMemoryClassLoader
+import dev.kettle.emitter.support.platformClassLoaderOf
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,9 +25,6 @@ import java.lang.reflect.Modifier
  * stripping the transplanted body's own trailing return and requiring exactly one).
  */
 class InlineBodyTransplantRuntimeBackingTest {
-    private fun classLoader(vararg classes: Pair<String, ByteArray>): ClassLoader =
-        InMemoryClassLoader(*classes, parent = ClassLoader.getPlatformClassLoader())
-
     /** `kettle/sample/MathHelper`: `public static final int doubleIt(int)` returning `arg * 2`. */
     private fun stubMathHelperBytes(): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
@@ -186,7 +183,7 @@ class InlineBodyTransplantRuntimeBackingTest {
             visitEnd()
         }
 
-        val loader = classLoader(
+        val loader = platformClassLoaderOf(
             "kettle/sample/MathHelper" to hostBytes(NES("kettle/sample/MathHelper"))!!,
             "kettle/sample/Transplanted" to cw.toByteArray(),
         )

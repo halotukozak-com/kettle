@@ -5,8 +5,7 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CaseClassRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
-import dev.kettle.emitter.support.InMemoryClassLoader
-import dev.kettle.emitter.support.scalaRuntimeClasspath
+import dev.kettle.emitter.support.scalaRuntimeClassLoaderOf
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.util.NES
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -161,9 +160,6 @@ class CaseClassRuntimeBackingTest {
             toByteArray()
         }
 
-    private fun classLoader(vararg classes: Pair<String, ByteArray>): ClassLoader =
-        InMemoryClassLoader(*classes, parent = scalaRuntimeClasspath())
-
     /** A `java.lang.reflect.Proxy` implementing the REAL loaded `scala.Product` interface. */
     private fun productProxy(loader: ClassLoader, elements: List<Any>): Any {
         val productInterface = loader.loadClass("scala.Product")
@@ -238,7 +234,7 @@ class CaseClassRuntimeBackingTest {
 
     @Test
     fun `apply constructs a Point with the given fields`() {
-        val loader = classLoader(
+        val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Point" to stubPointBytes(),
             "kettle/sample/Point$" to CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor),
         )
@@ -256,7 +252,7 @@ class CaseClassRuntimeBackingTest {
 
     @Test
     fun `unapply returns the very same instance`() {
-        val loader = classLoader(
+        val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Point" to stubPointBytes(),
             "kettle/sample/Point$" to CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor),
         )
@@ -277,7 +273,7 @@ class CaseClassRuntimeBackingTest {
 
     @Test
     fun `toString returns the simple name`() {
-        val loader = classLoader(
+        val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Point" to stubPointBytes(),
             "kettle/sample/Point$" to CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor),
         )
@@ -290,7 +286,7 @@ class CaseClassRuntimeBackingTest {
 
     @Test
     fun `fromProduct unboxes primitive elements and constructs a Point`() {
-        val loader = classLoader(
+        val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Point" to stubPointBytes(),
             "kettle/sample/Point$" to CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor),
         )
@@ -309,7 +305,7 @@ class CaseClassRuntimeBackingTest {
 
     @Test
     fun `fromProduct on a reference-typed accessor uses CHECKCAST not BoxesRunTime`() {
-        val loader = classLoader(
+        val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Named" to stubNamedBytes(),
             "kettle/sample/Named$" to CaseClassRuntimeBacking.moduleClass(namedSpec, namedCtorDescriptor),
         )
@@ -333,7 +329,7 @@ class CaseClassRuntimeBackingTest {
     private fun backedFixture(): BackedFixture {
         val result = CaseClassRuntimeBacking.apply(pointSpec, stubPointBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        val loader = classLoader(
+        val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Point" to result.value.rootBytes,
             "kettle/sample/Point$" to result.value.moduleBytes,
         )
@@ -402,7 +398,7 @@ class CaseClassRuntimeBackingTest {
         )
         val result = CaseClassRuntimeBacking.apply(spec, stubPointBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        val pointClass = classLoader(
+        val pointClass = scalaRuntimeClassLoaderOf(
             "kettle/sample/Point" to result.value.rootBytes,
             "kettle/sample/Point$" to result.value.moduleBytes,
         ).loadClass("kettle.sample.Point")
