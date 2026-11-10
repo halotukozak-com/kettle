@@ -1241,9 +1241,9 @@ before Phase 145 plan 01, which also edits `.github/workflows/ci.yml` (see 147-R
      and ci.yml is unchanged. The job count per Scala leg (Phase 145) is stated for any adopted layout.
 **Plans**: 6 plans (147-05 and 147-06 conditional on measured evidence)
 Plans:
-- [ ] 147-01-PLAN.md -- wave 1: lint + build + test-kt matrix + collect-reports (old job shrinks to test-default)
-- [ ] 147-02-PLAN.md -- wave 2: split showcase out of test-default
-- [ ] 147-03-PLAN.md -- measure from CI, document the layout (its fork-lever trial is superseded by 147-04..06)
+- [x] 147-01-PLAN.md -- wave 1: lint + build + test-kt matrix + collect-reports (old job shrinks to test-default)
+- [x] 147-02-PLAN.md -- wave 2: split showcase out of test-default
+- [x] 147-03-PLAN.md -- measure from CI, document the layout (its fork-lever trial is superseded by 147-04..06)
 - [ ] 147-04-PLAN.md -- wave 4: dispatch-only experiment harness (ci-experiments.yml, scripts/ci_timing.py, runbook)
 - [ ] 147-05-PLAN.md -- wave 5: 147-EXPERIMENTS.md, rule-based decision, conditional ci.yml split, confirmation runs
 - [ ] 147-06-PLAN.md -- wave 6 (conditional): kettle.fixtureShard flag, E5 measurement, conditional sharding
