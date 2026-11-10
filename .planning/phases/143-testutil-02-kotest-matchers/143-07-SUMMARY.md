@@ -74,6 +74,10 @@ tests after it.
 - Only the `before`-baseline and compile-log steps used HEAD instead of the plan's `master` literal (identical here).
 - The plan's `files_modified` lists only the `.before` baselines; the `.after` artifacts were committed too.
 
+## Commits
+
+- 97b56927 test(143-07): migrate kettle-mapper batch 1 of 3 to Kotest matchers (sources, build file, baselines, this summary)
+
 ## Kept-sites ledger
 
 None. `git grep -E 'assert(True|False)\(' ` over the 12 files returns 0 and no `assertTrue`/`assertFalse` imports remain.
