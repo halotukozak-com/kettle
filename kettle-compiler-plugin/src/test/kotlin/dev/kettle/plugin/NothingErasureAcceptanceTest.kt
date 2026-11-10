@@ -1,7 +1,6 @@
 package dev.kettle.plugin
 
 import dev.kettle.consumer.DerivedJarAssembler
-import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
@@ -18,7 +17,7 @@ import java.nio.file.Paths
 /**
  * A real kotlinc fixture whose signatures carry `Nothing` -- a top-level function, an extension function, an
  * object member, and a `Nothing?` parameter -- links and executes from a real `-Werror` Scala 3 consumer on
- * a real JVM: the facade keeps scalac's own `Nothing$` erasure (what the consumer's compiled call site
+ * a real JVM (the executing runs live in the `nothingerasure-*` fixture folders): the facade keeps scalac's own `Nothing$` erasure (what the consumer's compiled call site
  * links against) while the real kotlinc host declares `Void`, bridged by a `CHECKCAST` in the forwarder.
  */
 class NothingErasureAcceptanceTest {
@@ -126,13 +125,6 @@ class NothingErasureAcceptanceTest {
         )
         assertTrue(compiled.success, "consumer must compile under -Werror:\n" + compiled.output)
 
-        val result = ScalaOracle.invokeObjectMethod(
-            [consumerOut, derived.jar, kotlinStdlibJar],
-            "kettle.consumer.nothing.NothingConsumer",
-            "run",
-        )
-        assertEquals("top-level|ext:receiver|object", result)
-
         val consumerRefs = ClassFileFacts.referencesFrom(consumerOut, "kettle/nothing/")
         val boomRef = consumerRefs.singleOrNull { it.name == "boom" }
         assertEquals(
@@ -209,34 +201,5 @@ class NothingErasureAcceptanceTest {
         } finally {
             loader.close()
         }
-    }
-
-    @Test
-    fun `Nothing-returning top-level, extension and object members execute from Scala on the IR plugin path`(
-        @TempDir tmp: Path,
-    ) {
-        val out = KettleEmittedClasspath.from(tmp, "NothingShapes.kt" to NOTHING_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-        assertTrue(
-            out.attribution.runtimeBacking.skipped
-                .isEmpty(),
-            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
-        )
-
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled = ScalaOracle.compile(
-            mapOf("NothingConsumer.scala" to NOTHING_CONSUMER.trimIndent()),
-            consumerOut,
-            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            options = listOf("-Werror"),
-        )
-        assertTrue(compiled.success, "consumer must compile under -Werror:\n" + compiled.output)
-
-        val result = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-            "kettle.consumer.nothing.NothingConsumer",
-            "run",
-        )
-        assertEquals("top-level|ext:receiver|object", result)
     }
 }
