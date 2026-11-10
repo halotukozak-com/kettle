@@ -8,7 +8,7 @@ provides: [lint, build, test-kt matrix, test-default, collect-reports jobs]
 key-files:
   modified: [.github/workflows/ci.yml]
 requirements: [CI-PAR-01]
-status: tasks 1-2 complete; task 3 pending CI run
+status: complete (gate PASS, 147-01-GATE-EVIDENCE.md)
 ---
 
 # Phase 147 Plan 01: split ci.yml into parallel jobs Summary
@@ -24,7 +24,8 @@ Jobs: `matrix` (unchanged), `lint` (the four assertion steps verbatim, read-only
 The arrow-showcase step was already removed in f4725a92, so only the feature-showcase remains in test-default.
 Validated: YAML parses, six jobs, needs/artifact names consistent, `--continue` in 3 Gradle test steps, exactly one upload named `test-reports-scala-`, `git diff --stat` touches only ci.yml. Not run: any Gradle or CI.
 
-## Task 3: PENDING CI RUN (not faked, nothing pushed)
+## Task 3: gate closed, VERDICT PASS (see 147-01-GATE-EVIDENCE.md; CI run 42853684303 vs 42812021957)
+Structure identical, 8 of 12 modules identical, every remaining case difference traced to test-source changes between the shas (0 unexplained), fixture count reconciles exactly (261 -> 417 PluginDeriveFixtureFactoryTest cases = 261 -> 417 fixture dirs). setup-gradle docs conclusion is now confirmed from logs: read-only jobs restore from restore-key hits. The original steps are kept below for reference.
 After the orchestrator pushes the commit containing ci.yml and the run completes:
 1. `gh run list --workflow CI --branch master --json databaseId,headSha,status,conclusion --limit 20` -> NEW = newest completed run whose headSha contains the ci.yml commit; OLD = newest completed run before it with the single old `build` job (artifact of the same name).
 2. `gh run view <NEW> --json jobs`: confirm lint, build, test-kt x6, test-default, collect-reports exist, ran concurrently, and collect-reports succeeded.
