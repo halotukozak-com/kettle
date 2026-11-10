@@ -1,0 +1,38 @@
+old_test	disposition	folders	expects	checks	extra_cases	notes
+FBoundAcceptanceTest#a class-level applied bound that is one of several bounds is refused with a located diagnostic	stays-derive-only	-	-	-	-	-
+FBoundAcceptanceTest#a class-level multi-bound of PLAIN (non-applied) traits is unaffected	stays-derive-only	-	-	-	-	-
+FBoundAcceptanceTest#a CRTP class-level f-bound Builder compiles, derives and executes from real Scala 3	migrate	fbound-a-crtp-class-level-f-bound-builder-compiles	success	S+files+wm	-	-
+FBoundAcceptanceTest#a class-level f-bounded Sorter compiles, derives and executes from real Scala 3	migrate	fbound-a-class-level-f-bounded-sorter-compiles-derives	success	files+wm	-	-
+FBoundAcceptanceTest#a non-self-referential class-level applied bound compiles, derives and executes from real Scala 3	migrate	fbound-a-non-self-referential-class-level-applied	success	files+wm	-	-
+FBoundAcceptanceTest#a single-bound f-bounded method type parameter compiles and executes from real Scala 3	migrate	fbound-a-single-bound-f-bounded-method-type-parameter	success	S+files+wm	-	-
+GenericOverrideBoxingAcceptanceTest#a multi-level interface hierarchy binds the override-boxing signal through the intermediate interface's fake override	migrate	genboxing-a-multi-level-interface-hierarchy-binds-the	success	files+wm	-	-
+ReifiedTypeParameterAcceptanceTest#every reified function is refused with a located, categorised warning naming FUTURE-01	stays-derive-only	-	-	-	-	-
+ReifiedTypeParameterAcceptanceTest#a reified function is genuinely ABSENT from Kettle-emitted TASTY, not merely warned about	migrate	reified-a-reified-function-is-genuinely-absent-from	compile-error	-	-	-
+ReifiedTypeParameterAcceptanceTest#an ordinary function in the SAME module as a refused reified one still works end to end	migrate	reified-an-ordinary-function-in-the-same-module-as-a	success	-	-	-
+GenericConstructorInferenceAcceptanceTest#an explicit type argument always works -- regression control, and every other test's own workaround	migrate	genctor-an-explicit-type-argument-always-works	success	W	-	-
+GenericConstructorInferenceAcceptanceTest#an inferred type argument via new resolves T (row 27 fixed)	migrate	genctor-an-inferred-type-argument-via-new-resolves-t	success	W	-	-
+GenericConstructorInferenceAcceptanceTest#bare construction with no new also resolves T (Creator Applications, row 27 fixed)	migrate	genctor-bare-construction-with-no-new-also-resolves-t	success	W	-	-
+GenericConstructorInferenceAcceptanceTest#a two-type-parameter generic class infers both type arguments	migrate	genctor-a-two-type-parameter-generic-class-infers-both	success	W	-	-
+GenericSignatureAcceptanceTest#an applied parameter type typechecks and executes	migrate	gensig-an-applied-parameter-type-typechecks-and	success	W	-	-
+GenericSignatureAcceptanceTest#declaration-site variance survives to the use site	migrate	gensig-declaration-site-variance-survives-to-the-use-a,gensig-declaration-site-variance-survives-to-the-use-b	?,?	-	-	-
+GenericSignatureAcceptanceTest#a generic extension function with its own type parameter executes	migrate	gensig-a-generic-extension-function-with-its-own-type	success	-	-	-
+GenericSignatureAcceptanceTest#a generic top-level function with an applied parameter executes	migrate	gensig-a-generic-top-level-function-with-an-applied	success	-	-	-
+GenericSignatureAcceptanceTest#a reified declaration is refused with a diagnosable warning, not a crash	migrate	gensig-a-reified-declaration-is-refused-with-a	success	W+wm	-	-
+GenericSignatureAcceptanceTest#a declaration with a multi-upper-bound type parameter is now emitted, not refused	migrate	gensig-a-declaration-with-a-multi-upper-bound-type	compile-success	W	-	-
+InheritanceAndVarianceAcceptanceTest#a multi-level Kotlin interface hierarchy is consumable from Scala 3	split	variance-a-multi-level-kotlin-interface-hierarchy-is	compile-success	W+files	-	-
+InheritanceAndVarianceAcceptanceTest#the supertype direction is enforced, not merely present	migrate	variance-the-supertype-direction-is-enforced-not-merely	compile-error	-	-	-
+InheritanceAndVarianceAcceptanceTest#a Kotlin class with a superclass and an interface is usable as both	migrate	variance-a-kotlin-class-with-a-superclass-and-an	compile-success	W	-	-
+InheritanceAndVarianceAcceptanceTest#Cov widen - covariant Cov of String widens to Cov of Any	migrate	variance-cov-widen-covariant-cov-of-string-widens-to-cov	compile-success	-	-	-
+InheritanceAndVarianceAcceptanceTest#Cov narrow - covariant Cov of Any does not narrow to Cov of String	migrate	variance-cov-narrow-covariant-cov-of-any-does-not-narrow	compile-error	-	-	-
+InheritanceAndVarianceAcceptanceTest#Con widen - contravariant Con of String does not widen to Con of Any	migrate	variance-con-widen-contravariant-con-of-string-does-not	compile-error	-	-	-
+InheritanceAndVarianceAcceptanceTest#Con narrow - contravariant Con of Any narrows to Con of String	migrate	variance-con-narrow-contravariant-con-of-any-narrows-to	compile-success	-	-	-
+InheritanceAndVarianceAcceptanceTest#Inv widen - invariant Inv of String does not widen to Inv of Any	migrate	variance-inv-widen-invariant-inv-of-string-does-not	compile-error	-	-	-
+InheritanceAndVarianceAcceptanceTest#Inv narrow - invariant Inv of Any does not narrow to Inv of String	migrate	variance-inv-narrow-invariant-inv-of-any-does-not-narrow	compile-error	-	-	-
+IntersectionBoundDispatchAcceptanceTest#a Kotlin-built all-interface intersection-bound value dispatches through T from Scala	migrate	intersect-a-kotlin-built-all-interface-intersection-bound	success	-	-	-
+IntersectionBoundDispatchAcceptanceTest#a Scala call into an all-interface method bound executes when declaration order matches dotc's choice	migrate	intersect-a-scala-call-into-an-all-interface-method-bound	success	-	-	-
+IntersectionBoundDispatchAcceptanceTest#a Scala call into a mixed class and interface method bound declared interface-first executes	migrate	intersect-a-scala-call-into-a-mixed-class-and-interface	success	-	-	-
+IntersectionBoundDispatchAcceptanceTest#emits every intersection-bound declaration with no warnings or runtime-backing skips	stays-derive-only	-	-	-	-	-
+IntersectionBoundDispatchAcceptanceTest#known limitation - a Scala-side call or construction whose interface order differs from dotc's choice fails to link	migrate	intersect-known-limitation-a-scala-side-call-or-a,intersect-known-limitation-a-scala-side-call-or-b	runtime-error,runtime-error	-	-	-
+StdlibComparableAcceptanceTest#real stdlib sorted, maxOf and minOf execute from Scala through F-bounded Kettle methods	migrate	stdlibcmp-real-stdlib-sorted-maxof-and-minof-execute-from	success	S+wm	-	-
+StdlibComparableAcceptanceTest#the stdlib-shaped Iterable extension sorts from Scala with dot syntax	migrate	stdlibcmp-the-stdlib-shaped-iterable-extension-sorts-from	?	-	-	DUAL-OUTCOME original: measure the real outcome once, pin strictly, disclose as stricter
+StdlibComparableAcceptanceTest#the stdlib's own multi-file facade statics are not reachable from Scala directly	migrate	stdlibcmp-the-stdlib-s-own-multi-file-facade-statics-are-a,stdlibcmp-the-stdlib-s-own-multi-file-facade-statics-are-b,stdlibcmp-the-stdlib-s-own-multi-file-facade-statics-are-c	success,success,success	-	-	DUAL-OUTCOME original: measure the real outcome once, pin strictly, disclose as stricter

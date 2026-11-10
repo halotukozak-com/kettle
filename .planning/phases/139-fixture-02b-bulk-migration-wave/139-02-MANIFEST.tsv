@@ -1,0 +1,39 @@
+old_test	disposition	folders	expects	checks	extra_cases	notes
+DefaultArgumentAcceptanceTest#a top-level function with one trailing default parameter is callable without it	migrate	defarg-a-top-level-function-with-one-trailing-default	success	W+S	-	-
+DefaultArgumentAcceptanceTest#the same function called with the argument explicitly still works unchanged -- regression	migrate	defarg-the-same-function-called-with-the-argument	success	W+S	-	-
+DefaultArgumentAcceptanceTest#a function with two trailing defaults is callable with zero, one, and two of them supplied	migrate	defarg-a-function-with-two-trailing-defaults-is	success	W+S	-	-
+DefaultArgumentAcceptanceTest#an instance method with a trailing default parameter is callable on a real instance without it	migrate	defarg-an-instance-method-with-a-trailing-default	success	W+S	-	-
+DefaultArgumentAcceptanceTest#constructor properties and a defaulted member method on the SAME class both work together -- sidecar-collision bug fixed 2026-08-29	migrate	defarg-constructor-properties-and-a-defaulted-member	success	W+S	-	-
+DefaultArgumentAcceptanceTest#a full-arity call with a non-trailing default still works unchanged -- regression	migrate	defarg-a-full-arity-call-with-a-non-trailing-default	success	W	-	-
+DefaultArgumentAcceptanceTest#a non-trailing defaulted parameter can be omitted POSITIONALLY	migrate	defarg-a-non-trailing-defaulted-parameter-can-be	success	W+S	-	-
+DefaultArgumentAcceptanceTest#a non-trailing defaulted parameter can be omitted BY NAME	migrate	defarg-a-non-trailing-defaulted-parameter-can-be-2	success	W+S	-	-
+DefaultArgumentAcceptanceTest#the interleaved dummy lands at the dropped parameter's original position -- non-commutative proof	migrate	defarg-the-interleaved-dummy-lands-at-the-dropped	success	W+S	-	-
+DefaultArgumentAcceptanceTest#the full-arity call for the new fixture still works	migrate	defarg-the-full-arity-call-for-the-new-fixture-still	success	W+S	-	-
+DefaultArgumentAcceptanceTest#a leading defaulted parameter before a function-typed parameter can be omitted	migrate	defarg-a-leading-defaulted-parameter-before-a-function	success	W+S	-	-
+DefaultArgumentAcceptanceTest#a leading defaulted function-typed parameter can be omitted	migrate	defarg-a-leading-defaulted-function-typed-parameter	success	W+S	-	-
+DefaultArgumentAcceptanceTest#a middle defaulted parameter between differently-typed parameters can be omitted	migrate	defarg-a-middle-defaulted-parameter-between	success	W+S	-	-
+DefaultArgumentAcceptanceTest#an instance method's leading defaulted parameter of a different type than the kept one can be omitted	migrate	defarg-an-instance-method-s-leading-defaulted	success	W+S	-	-
+DefaultArgumentAcceptanceTest#the full-arity call on the mixed-type fixture still works	migrate	defarg-the-full-arity-call-on-the-mixed-type-fixture	success	W+S	-	-
+DefaultArgumentAcceptanceTest#two non-adjacent non-trailing defaults can be omitted together by name	migrate	defarg-two-non-adjacent-non-trailing-defaults-can-be	success	W+S	-	-
+DefaultArgumentAcceptanceTest#two non-adjacent non-trailing defaults can be omitted together positionally	migrate	defarg-two-non-adjacent-non-trailing-defaults-can-be-2	success	W+S	-	-
+DefaultArgumentAcceptanceTest#a non-trailing and a trailing default can be omitted in the same call	migrate	defarg-a-non-trailing-and-a-trailing-default-can-be-a,defarg-a-non-trailing-and-a-trailing-default-can-be-b	success,success	W+S	-	-
+DefaultArgumentAcceptanceTest#three non-trailing defaults can be omitted together, and any two of them	migrate	defarg-three-non-trailing-defaults-can-be-omitted-a,defarg-three-non-trailing-defaults-can-be-omitted-b	success,success	W+S	-	-
+DefaultArgumentAcceptanceTest#an instance method omits two non-adjacent defaults by name on a real instance	migrate	defarg-an-instance-method-omits-two-non-adjacent	success	W+S	-	-
+DefaultArgumentAcceptanceTest#the full-arity call on the multi-drop fixture still works	migrate	defarg-the-full-arity-call-on-the-multi-drop-fixture	success	W+S	-	-
+DefaultArgumentCollisionAcceptanceTest#a colliding non-trailing default overload is refused with a located diagnostic	stays-derive-only	-	-	-	-	-
+DefaultArgumentCollisionAcceptanceTest#the module still compiles and the surviving overloads execute -- skip with warning, never abort	migrate	defargclash-the-module-still-compiles-and-the-surviving	success	-	-	-
+DefaultArgumentCollisionAcceptanceTest#an unrelated function in the same file is unaffected	migrate	defargclash-an-unrelated-function-in-the-same-file-is	success	-	-	-
+ConstructorDefaultGroundTruthTest#a defaulted primary constructor compiles a SECOND marker plus mask init overload	stays-derive-only	-	-	-	-	-
+ConstructorDefaultGroundTruthTest#no static init dollar-default method exists for a constructor	stays-derive-only	-	-	-	-	-
+ConstructorDefaultGroundTruthTest#the mask plus marker constructor really computes the Kotlin default — proven by reflective execution	stays-derive-only	-	-	-	-	-
+ConstructorDefaultGroundTruthTest#a secondary constructor with a default compiles its own marker plus mask init	stays-derive-only	-	-	-	-	-
+ConstructorDefaultGroundTruthTest#a data class with a defaulted primary-constructor parameter has the same ABI shape	stays-derive-only	-	-	-	-	-
+ConstructorDefaultGroundTruthTest#a NON-trailing defaulted primary-constructor parameter has the same ABI	stays-derive-only	-	-	-	-	-
+ConstructorDefaultGroundTruthTest#TODAY a primary-constructor parameter's hasDefault IS already populated at extraction	stays-derive-only	-	-	-	-	-
+ConstructorDefaultGroundTruthTest#TODAY a secondary constructor is entirely absent from the extracted model	stays-derive-only	-	-	-	-	-
+ConstructorDefaultGroundTruthTest#a Scala consumer CAN omit a defaulted constructor parameter -- DEFARG-03, inverted by 14-04	migrate	ctordefgt-a-scala-consumer-can-omit-a-defaulted-a,ctordefgt-a-scala-consumer-can-omit-a-defaulted-b	success,success	-	-	-
+ConstructorDefaultGroundTruthTest#a Scala consumer can partially apply copy -- DEFARG-01 landed in 14-03	migrate	ctordefgt-a-scala-consumer-can-partially-apply-copy-a,ctordefgt-a-scala-consumer-can-partially-apply-copy-b	success,success	-	-	-
+NamedArgumentAcceptanceTest#a top-level function is callable with named arguments, out of source order	migrate	namedarg-a-top-level-function-is-callable-with-named	success	W+S	-	-
+NamedArgumentAcceptanceTest#an instance method is callable with named arguments, out of source order	migrate	namedarg-an-instance-method-is-callable-with-named	success	W+S	-	-
+NamedArgumentAcceptanceTest#a case-class constructor is callable with named arguments, out of source order	migrate	namedarg-a-case-class-constructor-is-callable-with-named	success	W+S	-	-
+NamedArgumentAcceptanceTest#a mix of named and positional arguments works	migrate	namedarg-a-mix-of-named-and-positional-arguments-works	success	W+S	-	-
