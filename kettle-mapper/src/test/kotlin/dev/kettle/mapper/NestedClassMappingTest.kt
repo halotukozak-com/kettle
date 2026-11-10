@@ -1,11 +1,10 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
-import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
-import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KSealedSubclass
@@ -36,9 +35,6 @@ private val PKG = NES("arrow.core")
  * pipeline from real Kotlin source.
  */
 class NestedClassMappingTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
-
     @Test
     fun `a nested public class becomes a companion nestedClasses entry`() {
         val inner = KClassDecl(
@@ -55,7 +51,7 @@ class NestedClassMappingTest {
             nested = [inner],
         )
 
-        val result = fileWith(outer).mapped()
+        val result = fileWith(PKG, outer).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
@@ -85,7 +81,7 @@ class NestedClassMappingTest {
             nested = [left],
         )
 
-        val result = fileWith(either).mapped()
+        val result = fileWith(PKG, either).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
@@ -116,7 +112,7 @@ class NestedClassMappingTest {
             nested = [left],
         )
 
-        val result = fileWith(either).mapped()
+        val result = fileWith(PKG, either).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
@@ -148,7 +144,7 @@ class NestedClassMappingTest {
             nested = [companion],
         )
 
-        val result = fileWith(widget).mapped()
+        val result = fileWith(PKG, widget).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
@@ -173,7 +169,7 @@ class NestedClassMappingTest {
             functions = [fn],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val method = result.units
@@ -217,7 +213,7 @@ class NestedClassMappingTest {
             nested = [left, right],
         )
 
-        val result = fileWith(either).mapped()
+        val result = fileWith(PKG, either).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val classDef = result.units.single().unit.classDef!!
@@ -249,7 +245,7 @@ class NestedClassMappingTest {
             nested = [left],
         )
 
-        val result = fileWith(outcome).mapped()
+        val result = fileWith(PKG, outcome).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val unit = result.units.single().unit
@@ -286,7 +282,7 @@ class NestedClassMappingTest {
             nested = [badLeft],
         )
 
-        val result = fileWith(either).mapped()
+        val result = fileWith(PKG, either).mapped()
         val classDef = result.units.single().unit.classDef!!
         assertFalse(classDef.isSealed)
         assertTrue(classDef.annotations.isEmpty())
@@ -311,7 +307,7 @@ class NestedClassMappingTest {
             nested = [suit],
         )
 
-        val result = fileWith(card).mapped()
+        val result = fileWith(PKG, card).mapped()
 
         assertEquals(1, result.units.size)
         assertTrue(

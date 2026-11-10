@@ -1,5 +1,7 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
+import dev.kettle.mapper.support.mapOne
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
@@ -29,15 +31,6 @@ import org.junit.jupiter.api.Test
 private val PKG = NES("com.x")
 
 class KotlinToScala3MapperTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
-
-    private fun mapOne(vararg classes: KClassDecl): Scala3SourceUnit {
-        val result = fileWith(*classes).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        return result.units.single().unit
-    }
-
     // -- empty module ---------------------------------------------------------------------------
 
     @Test
@@ -57,7 +50,7 @@ class KotlinToScala3MapperTest {
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val classDef = unit.classDef!!
         assertFalse(classDef.isTrait)
         assertEquals(NES("java.lang.Object"), classDef.classParent!!.dottedName)
@@ -74,7 +67,7 @@ class KotlinToScala3MapperTest {
             superClass = null,
             superInterfaces = [bar],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val classDef = unit.classDef!!
         assertEquals(NES("java.lang.Object"), classDef.classParent!!.dottedName)
         assertEquals(listOf(Scala3TypeRef(PKG, NES("Bar"))), classDef.traitParents)
@@ -88,7 +81,7 @@ class KotlinToScala3MapperTest {
             shape = KInterface(),
             superInterfaces = [],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val classDef = unit.classDef!!
         assertTrue(classDef.isTrait)
         assertNull(classDef.classParent)
@@ -106,7 +99,7 @@ class KotlinToScala3MapperTest {
             shape = KInterface(),
             superInterfaces = [shape],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val classDef = unit.classDef!!
         assertEquals(listOf(Scala3TypeRef.OBJECT, Scala3TypeRef(PKG, NES("Shape"))), classDef.traitParents)
     }
@@ -126,7 +119,7 @@ class KotlinToScala3MapperTest {
                 KTypeParam(NES("C"), KVariance.INVARIANT),
             ],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val params = unit.classDef!!.typeParams
         assertEquals(Scala3Variance.COVARIANT, params.single { it.name == NES("A") }.variance)
         assertEquals(Scala3Variance.CONTRAVARIANT, params.single { it.name == NES("B") }.variance)
@@ -142,7 +135,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             typeParameters = [KTypeParam(NES("A"), KVariance.INVARIANT, upperBounds = [KTypeRef.ANY])],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         assertEquals(
             Scala3TypeRef.ANY,
             unit.classDef!!
@@ -162,7 +155,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             typeParameters = [KTypeParam(NES("A"), KVariance.INVARIANT, upperBounds = [bound])],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         assertEquals(
             Scala3TypeRef(PKG, NES("Bar")),
             unit.classDef!!
@@ -190,7 +183,7 @@ class KotlinToScala3MapperTest {
                 ),
             ],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val tp = unit.classDef!!.typeParams.single()
         assertEquals(Scala3TypeRef(PKG, NES("Bar")), tp.upperBound)
         assertEquals(listOf(Scala3TypeRef(PKG, NES("Baz"))), tp.additionalUpperBounds)
@@ -218,7 +211,7 @@ class KotlinToScala3MapperTest {
                 ),
             ],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val tp = unit.classDef!!.typeParams.single()
         assertEquals(Scala3TypeRef(PKG, NES("Baz")), tp.upperBound)
         assertEquals(listOf(Scala3TypeRef(PKG, NES("Bar"))), tp.additionalUpperBounds)
@@ -242,7 +235,7 @@ class KotlinToScala3MapperTest {
                 ),
             ],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(
             result.diagnostics.any { "A" in it && "nested-class reference" in it },
@@ -255,7 +248,7 @@ class KotlinToScala3MapperTest {
     @Test
     fun `standalone object maps to a non-synthetic Scala3ObjectDef`() {
         val decl = KClassDecl(packageName = PKG, simpleName = NES("Solo"), shape = KObject())
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         assertNull(unit.classDef)
         assertEquals(NES("Solo"), unit.objectDef!!.simpleName)
         assertFalse(unit.objectDef!!.isSynthetic)
@@ -277,7 +270,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             nested = [companion],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val unit = result.units.single().unit
         assertEquals(NES("Pair"), unit.rootName)
@@ -310,7 +303,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             nested = [nested],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         assertEquals(1, result.units.size)
         assertTrue(
@@ -349,7 +342,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             nested = [boxed],
         )
-        val result = fileWith(container).mapped()
+        val result = fileWith(PKG, container).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val unit = result.units.single().unit
 
@@ -445,7 +438,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             visibility = KVisibility.INTERNAL,
         )
-        val module = fileWith(privateClass)
+        val module = fileWith(PKG, privateClass)
         val result = module.mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(result.diagnostics.isEmpty())
@@ -467,7 +460,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(result.diagnostics.isEmpty(), "diagnostics: ${result.diagnostics}")
         val method = result.units
             .single()
@@ -487,7 +480,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(
             result.diagnostics.any { "ext" in it && "ExtensionReceiver" in it },
             "diagnostics: ${result.diagnostics}",
@@ -507,7 +500,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(result.diagnostics.isEmpty(), "diagnostics: ${result.diagnostics}")
         val method = result.units
             .single()
@@ -530,7 +523,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(
             result.diagnostics.any { "things" in it && "nested-class reference" in it },
             "diagnostics: ${result.diagnostics}",
@@ -548,7 +541,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             properties = [prop],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(
             result.diagnostics.any { "thing" in it && "nested-class reference" in it },
             "diagnostics: ${result.diagnostics}",
@@ -565,7 +558,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(
             result.diagnostics.any { "not a plain identifier" in it },
             "diagnostics: ${result.diagnostics}",
@@ -584,7 +577,7 @@ class KotlinToScala3MapperTest {
             shape = KPlainClass(),
             superClass = nestedSuper,
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(
             result.diagnostics.any { "Widget" in it },
@@ -602,7 +595,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             superInterfaces = [nestedInterface],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(result.diagnostics.isNotEmpty())
     }
@@ -619,7 +612,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             properties = [prop],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val valDef = unit.classDef!!.values.single()
         assertEquals("count", valDef.name.toString())
         assertEquals(Scala3TypeRef.INT, valDef.type)
@@ -638,7 +631,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val method = unit.classDef!!.methods.single { it.name == NES("render") }
         assertTrue(method.isAbstract)
     }
@@ -653,7 +646,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val method = unit.classDef!!.methods.single { it.name == NES("render") }
         assertFalse(method.isAbstract)
     }
@@ -669,7 +662,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             properties = [prop],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val valDef = unit.classDef!!.values.single { it.name == NES("tag") }
         assertTrue(valDef.isAbstract)
     }
@@ -684,7 +677,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             properties = [prop],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val valDef = unit.classDef!!.values.single { it.name == NES("tag") }
         assertFalse(valDef.isAbstract)
     }
@@ -723,7 +716,7 @@ class KotlinToScala3MapperTest {
             superClass = KTypeRef.ANY,
             functions = [abstractDefaulted, abstractOperator],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val withDefaultOverloads = unit.classDef!!.methods.filter { it.name == NES("withDefault") }
         assertEquals(2, withDefaultOverloads.size)
         val fullArity = withDefaultOverloads.single { it.params.size == 2 }
@@ -760,7 +753,7 @@ class KotlinToScala3MapperTest {
             functions = [fn],
             primaryConstructorParams = [KValueParam(NES("x"), KTypeRef.INT, hasDefault = true)],
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         // the default-argument forwarder (the reduced-arity overload of withDefault)
         val forwarders = unit.classDef!!.methods.filter {
             it.name == NES("withDefault") &&

@@ -1,11 +1,10 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
-import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
-import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -23,13 +22,10 @@ private val PKG = NES("kettle.fx")
  * intermediate representation only; `ExposedCoreRealLibraryConsumerProofTest` proves the same shape against
  * a real library.
  *
- * This file is a parallel, independent fixture to [NestedClassMappingTest] -- it copies that file's own
- * `fileWith`/constant idiom rather than importing it, so the two stay independently readable.
+ * This file is a parallel, independent fixture to [NestedClassMappingTest] -- it keeps its own
+ * package constant rather than importing it, so the two stay independently readable.
  */
 class NestedTypeReferenceRefusalAcceptanceTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
-
     @Test
     fun `a sibling function referencing a refused nested enum is refused whole, while an unrelated sibling function stays mapped`() {
         val e = KClassDecl(
@@ -56,7 +52,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             functions = [f, g],
         )
 
-        val result = fileWith(outer).mapped()
+        val result = fileWith(PKG, outer).mapped()
         val classDef = result.units
             .single()
             .unit.classDef!!
@@ -109,7 +105,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             functions = [h],
         )
 
-        val result = fileWith(outer2).mapped()
+        val result = fileWith(PKG, outer2).mapped()
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         assertTrue(
@@ -154,7 +150,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             functions = [crossFn],
         )
 
-        val result = fileWith(a, b).mapped()
+        val result = fileWith(PKG, a, b).mapped()
         val bClassDef = result.units
             .single { it.unit.rootName == NES("B") }
             .unit.classDef!!

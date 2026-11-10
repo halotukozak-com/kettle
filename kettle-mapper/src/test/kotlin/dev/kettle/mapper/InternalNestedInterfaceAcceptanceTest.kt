@@ -1,9 +1,8 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KInterface
-import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
@@ -13,9 +12,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.ib")
-
-private fun fileWith(vararg classes: KClassDecl): KModule =
-    KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
 
 /**
  * A nested `CLASS`/`INTERFACE` declared Kotlin-`internal` is still JVM-public bytecode -- Kotlin's
@@ -52,7 +48,7 @@ class InternalNestedInterfaceAcceptanceTest {
             superClass = KTypeRef.ANY,
             superInterfaces = [KTypeRef(PKG, NES("Op.OpBoolean"))],
         )
-        return fileWith(op, comparisonOp).mapped()
+        return fileWith(PKG, op, comparisonOp).mapped()
     }
 
     @Test
@@ -113,7 +109,7 @@ class InternalNestedInterfaceAcceptanceTest {
             superInterfaces = listOf(KTypeRef(PKG, NES("Owner.PublicMarker"))),
         )
 
-        val result = fileWith(owner, sibling).mapped()
+        val result = fileWith(PKG, owner, sibling).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         assertTrue(
             result.units

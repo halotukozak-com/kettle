@@ -2,8 +2,7 @@ package dev.kettle.mapper
 
 import dev.kettle.mapper.Scala3TypeMapping.toScala3
 import dev.kettle.mapper.Scala3TypeMapping.unrepresentableReason
-import dev.kettle.model.intermediate.KFileDecl
-import dev.kettle.model.intermediate.KModule
+import dev.kettle.mapper.support.mapAlias
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAbbreviation
 import dev.kettle.model.intermediate.KTypeAliasDecl
@@ -26,16 +25,6 @@ import org.junit.jupiter.api.Test
 class PlatformTypeAliasMappingTest {
     private val loc = KSourceLocation(NES("Tops.kt"), 7)
     private val typeParamT = KTypeRef.typeParameter(NES("T"))
-
-    private fun mapAlias(vararg aliases: KTypeAliasDecl) = KModule(
-        files = [
-            KFileDecl(
-                packageName = NES("kettle.sample"),
-                fileName = NES("Tops.kt"),
-                topLevelTypeAliases = aliases.toList(),
-            ),
-        ],
-    ).mapped()
 
     @Test
     fun `a use site written through a platform-class alias maps to the alias name, carrying its expansion`() {

@@ -1,8 +1,7 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KFileDecl
-import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
@@ -20,9 +19,6 @@ private val PKG = NES("dev.kettle.mapper.classfbound")
  * refused.
  */
 class ClassLevelFBoundNarrowingTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
-
     private fun classRefusals(result: MappedModule) = result.unsupported.filter {
         it.construct == UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND
     }
@@ -43,7 +39,7 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [KTypeParam(NES("T"), upperBounds = [comparableOfT])],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             classRefusals(result).isEmpty(),
@@ -65,7 +61,7 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [KTypeParam(NES("T"), upperBounds = [builderOfT])],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             classRefusals(result).isEmpty(),
@@ -91,7 +87,7 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [KTypeParam(NES("T"), upperBounds = [enumOfT])],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             classRefusals(result).isEmpty(),
@@ -118,7 +114,7 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [KTypeParam(NES("T"), upperBounds = [comparableOfString])],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             classRefusals(result).isEmpty(),
@@ -140,7 +136,7 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [KTypeParam(NES("T"), upperBounds = [charSequence])],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             classRefusals(result).isEmpty(),
@@ -168,7 +164,7 @@ class ClassLevelFBoundNarrowingTest {
             typeParameters = [KTypeParam(NES("T"), upperBounds = [comparableOfT, serializable])],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         val refusals = classRefusals(result)
         assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
@@ -194,7 +190,7 @@ class ClassLevelFBoundNarrowingTest {
             ],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         val refusals = classRefusals(result)
         assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
@@ -223,7 +219,7 @@ class ClassLevelFBoundNarrowingTest {
             ],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         val refusals = classRefusals(result)
         assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")

@@ -1,16 +1,15 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
+import dev.kettle.mapper.support.mapOne
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KInterface
-import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3Annotation
-import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.TermPackageArg
 import dev.kettle.model.scala3.TypeArg
@@ -23,15 +22,6 @@ import org.junit.jupiter.api.Test
 private val PKG = NES("kettle.sample")
 
 class SealedMappingTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
-
-    private fun mapOne(vararg classes: KClassDecl): Scala3SourceUnit {
-        val result = fileWith(*classes).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        return result.units.single().unit
-    }
-
     // --- sealed root/intermediate mapping ---
 
     @Test
@@ -59,7 +49,7 @@ class SealedMappingTest {
                 ],
             ),
         )
-        val result = fileWith(shape, circle, square).mapped()
+        val result = fileWith(PKG, shape, circle, square).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val classDef = result.units
             .first { it.unit.rootName == NES("Shape") }
@@ -93,7 +83,7 @@ class SealedMappingTest {
             ),
             isAbstract = true,
         )
-        val result = fileWith(expr, num).mapped()
+        val result = fileWith(PKG, expr, num).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val classDef = result.units
             .first { it.unit.rootName == NES("Expr") }
@@ -124,7 +114,7 @@ class SealedMappingTest {
                 sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, NES("Loading")), isObject = true)],
             ),
         )
-        val result = fileWith(result_, loading).mapped()
+        val result = fileWith(PKG, result_, loading).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val classDef = result.units
             .first { it.unit.rootName == NES("Result") }
@@ -158,7 +148,7 @@ class SealedMappingTest {
                 sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, NES("Nested")))],
             ),
         )
-        val result = fileWith(root, nested, leaf).mapped()
+        val result = fileWith(PKG, root, nested, leaf).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val rootDef = result.units
             .first { it.unit.rootName == NES("Root") }
@@ -185,7 +175,7 @@ class SealedMappingTest {
             simpleName = NES("Shape"),
             shape = KInterface(isSealed = true, sealedSubclasses = []),
         )
-        val result = fileWith(shape).mapped()
+        val result = fileWith(PKG, shape).mapped()
         val unit = result.units.single().unit
         assertFalse(unit.classDef!!.isSealed)
         assertTrue(unit.classDef!!.annotations.isEmpty())
@@ -202,7 +192,7 @@ class SealedMappingTest {
                 sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, NES("Circle")), isTopLevel = false)],
             ),
         )
-        val result = fileWith(shape).mapped()
+        val result = fileWith(PKG, shape).mapped()
         val unit = result.units.single().unit
         assertFalse(unit.classDef!!.isSealed)
         assertTrue(unit.classDef!!.annotations.isEmpty())
@@ -212,7 +202,7 @@ class SealedMappingTest {
     @Test
     fun `a non-sealed class maps exactly as before Phase 5`() {
         val plain = KClassDecl(packageName = PKG, simpleName = NES("Plain"), shape = KPlainClass())
-        val unit = mapOne(plain)
+        val unit = mapOne(PKG, plain)
         assertFalse(unit.classDef!!.isSealed)
         assertTrue(unit.classDef!!.annotations.isEmpty())
     }
@@ -225,12 +215,12 @@ class SealedMappingTest {
             shape = KPlainClass(),
             isAbstract = true,
         )
-        val abstractUnit = mapOne(abstractThing)
+        val abstractUnit = mapOne(PKG, abstractThing)
         assertFalse(abstractUnit.classDef!!.isTrait)
         assertTrue(abstractUnit.classDef!!.isAbstract)
 
         val plainInterface = KClassDecl(packageName = PKG, simpleName = NES("PlainInterface"), shape = KInterface())
-        val interfaceUnit = mapOne(plainInterface)
+        val interfaceUnit = mapOne(PKG, plainInterface)
         assertTrue(interfaceUnit.classDef!!.isTrait)
         assertFalse(interfaceUnit.classDef!!.isAbstract)
     }
@@ -256,7 +246,7 @@ class SealedMappingTest {
                 sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, NES("Circle")))],
             ),
         )
-        val result = fileWith(shape, badChild).mapped()
+        val result = fileWith(PKG, shape, badChild).mapped()
         val shapeUnit = result.units.first { it.unit.rootName == NES("Shape") }.unit
         assertFalse(shapeUnit.classDef!!.isSealed)
         assertTrue(shapeUnit.classDef!!.annotations.isEmpty())
@@ -276,7 +266,7 @@ class SealedMappingTest {
                 sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, NES("Ghost")))],
             ),
         )
-        val result = fileWith(shape).mapped()
+        val result = fileWith(PKG, shape).mapped()
         val unit = result.units.single().unit
         assertFalse(unit.classDef!!.isSealed)
         assertTrue(
@@ -296,7 +286,7 @@ class SealedMappingTest {
             shape = KObject(),
             superInterfaces = [KTypeRef(PKG, NES("Result"))],
         )
-        val mapped = fileWith(resultIface, loading).mapped()
+        val mapped = fileWith(PKG, resultIface, loading).mapped()
         assertTrue(mapped.diagnostics.isEmpty(), "unexpected diagnostics: " + mapped.diagnostics)
         val loadingUnit = mapped.units.first { it.unit.rootName == NES("Loading") }.unit
         assertEquals(Scala3TypeRef.OBJECT, loadingUnit.objectDef!!.classParent)
@@ -312,7 +302,7 @@ class SealedMappingTest {
             shape = KObject(),
             superClass = KTypeRef(PKG, NES("Expr")),
         )
-        val mapped = fileWith(expr, zero).mapped()
+        val mapped = fileWith(PKG, expr, zero).mapped()
         assertTrue(mapped.diagnostics.isEmpty(), "unexpected diagnostics: " + mapped.diagnostics)
         val zeroUnit = mapped.units.first { it.unit.rootName == NES("Zero") }.unit
         assertEquals(Scala3TypeRef(PKG, NES("Expr")), zeroUnit.objectDef!!.classParent)
@@ -322,7 +312,7 @@ class SealedMappingTest {
     @Test
     fun `a plain object with no supertypes still maps classParent to java lang Object`() {
         val solo = KClassDecl(packageName = PKG, simpleName = NES("Solo"), shape = KObject())
-        val unit = mapOne(solo)
+        val unit = mapOne(PKG, solo)
         assertEquals(Scala3TypeRef.OBJECT, unit.objectDef!!.classParent)
     }
 
@@ -337,7 +327,7 @@ class SealedMappingTest {
             superClass = KTypeRef(PKG, NES("SomeBase")),
             nested = listOf(companion),
         )
-        val mapped = fileWith(foo).mapped()
+        val mapped = fileWith(PKG, foo).mapped()
         assertTrue(mapped.diagnostics.isEmpty(), "unexpected diagnostics: " + mapped.diagnostics)
         val fooUnit = mapped.units.single().unit
         assertEquals(Scala3TypeRef(PKG, NES("SomeBase")), fooUnit.classDef!!.classParent)
@@ -356,7 +346,7 @@ class SealedMappingTest {
             shape = KObject(),
             superClass = badSuper,
         )
-        val result = fileWith(badObj).mapped()
+        val result = fileWith(PKG, badObj).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(
             result.diagnostics.any { "nested-class reference" in it },

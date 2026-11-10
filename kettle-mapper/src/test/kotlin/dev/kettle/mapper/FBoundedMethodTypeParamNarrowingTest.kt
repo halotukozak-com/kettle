@@ -1,7 +1,7 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPlainClass
@@ -35,9 +35,6 @@ private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(NES(name))
  * mapper's own narrow-shape proof.
  */
 class FBoundedMethodTypeParamNarrowingTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
-
     private fun fboundRefusals(result: dev.kettle.mapper.MappedModule) = result.unsupported.filter {
         it.construct == UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER
     }
@@ -59,7 +56,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             functions = [fn],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             fboundRefusals(result).isEmpty(),
@@ -90,7 +87,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             functions = [fn],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         val refusals = fboundRefusals(result)
         assertEquals(
@@ -128,7 +125,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             functions = [fn],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             fboundRefusals(result).isEmpty(),
@@ -167,7 +164,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             functions = listOf(fn),
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             fboundRefusals(result).isEmpty(),

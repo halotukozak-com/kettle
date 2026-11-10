@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
@@ -30,9 +31,6 @@ private val PKG = NES("com.x")
  * covers that.
  */
 class UnsupportedFeatureRegistryTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
-
     // A function's own type parameters are representable -- mapFunction reuses mapTypeParam, matching the
     // DEFDEF-level TYPEPARAM shape.
     @Test
@@ -49,7 +47,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
     }
 
@@ -74,7 +72,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE, unsupported.construct)
         assertTrue(unsupported.render().contains("which Kettle cannot represent"), "reason: ${unsupported.render()}")
@@ -93,7 +91,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
     }
 
@@ -114,7 +112,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             functions = [fn],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertEquals(UnsupportedConstruct.HIGHER_KINDED_TYPE, result.unsupported.single().construct)
     }
 
@@ -132,7 +130,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             properties = [prop],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, result.unsupported.single().construct)
     }
 
@@ -154,7 +152,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             nested = [nested],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
     }
 
@@ -204,7 +202,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             functions = listOf(fn),
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertEquals(location, result.unsupported.single().location)
         assertTrue(
@@ -223,7 +221,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             functions = listOf(fn),
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(
             result.diagnostics.single().startsWith("function $PKG.Widget.render: "),
             "diagnostics: ${result.diagnostics}",
@@ -239,7 +237,7 @@ class UnsupportedFeatureRegistryTest {
             superClass = KTypeRef.ANY,
             visibility = KVisibility.INTERNAL,
         )
-        val result = fileWith(privateClass).mapped()
+        val result = fileWith(PKG, privateClass).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(result.unsupported.isEmpty())
     }

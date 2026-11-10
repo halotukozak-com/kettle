@@ -1,9 +1,9 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
+import dev.kettle.mapper.support.mapOne
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
-import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
@@ -11,7 +11,6 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3CopyOverload
 import dev.kettle.model.scala3.Scala3Param
-import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
@@ -25,15 +24,6 @@ import org.junit.jupiter.api.Test
 private val PKG = NES("kettle.sample")
 
 class DataClassMappingTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
-
-    private fun mapOne(vararg classes: KClassDecl): Scala3SourceUnit {
-        val result = fileWith(*classes).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        return result.units.single().unit
-    }
-
     private fun pointDecl(superClass: KTypeRef? = null): KClassDecl = KClassDecl(
         packageName = PKG,
         simpleName = NES("Point"),
@@ -50,7 +40,7 @@ class DataClassMappingTest {
 
     @Test
     fun `data class maps to a Scala3ClassDef with isCase and Product Serializable traitParents`() {
-        val unit = mapOne(pointDecl())
+        val unit = mapOne(PKG, pointDecl())
         val classDef = unit.classDef!!
         assertTrue(classDef.isCase)
         assertEquals(
@@ -70,7 +60,7 @@ class DataClassMappingTest {
 
     @Test
     fun `data class method list is the ten synthesized case-class members plus the DEFARG-01 copy overloads`() {
-        val unit = mapOne(pointDecl())
+        val unit = mapOne(PKG, pointDecl())
         // Point(x: Int, y: Int): the copy-overload candidates are the trailing drops [0] and [], then the
         // single non-final drop [1] -- whose erased key copy(I) duplicates [0]'s and is SILENTLY DROPPED
         // (both fields are Int; the first-seen-wins rule keeps only the trailing-suffix drop). So `copy`
@@ -97,7 +87,7 @@ class DataClassMappingTest {
 
     @Test
     fun `synthesized member signatures match spec`() {
-        val unit = mapOne(pointDecl())
+        val unit = mapOne(PKG, pointDecl())
         val methods = unit.classDef!!.methods
         // `associateBy { it.name }` would silently keep only the LAST `copy`; assert every `copy` overload
         // explicitly instead.
@@ -142,7 +132,7 @@ class DataClassMappingTest {
                 KValueParam(NES("age"), KTypeRef.INT),
             ],
         )
-        val unit = mapOne(personDecl)
+        val unit = mapOne(PKG, personDecl)
         val copies = unit.classDef!!.methods.filter { it.name == NES("copy") }
         assertEquals(
             listOf(null, [0], emptyList<Int>(), [1]),
@@ -161,7 +151,7 @@ class DataClassMappingTest {
 
     @Test
     fun `companion carries apply and unapply with identity shape unapply`() {
-        val unit = mapOne(pointDecl())
+        val unit = mapOne(PKG, pointDecl())
         val objectDef = unit.objectDef
         assertNotNull(objectDef)
         val names = objectDef!!.methods.map { it.name }
@@ -176,7 +166,7 @@ class DataClassMappingTest {
     @Test
     fun `data class with a kotlin superclass maps classParent and still appends Product Serializable`() {
         val superRef = KTypeRef(PKG, NES("Base"))
-        val unit = mapOne(pointDecl(superClass = superRef))
+        val unit = mapOne(PKG, pointDecl(superClass = superRef))
         val classDef = unit.classDef!!
         assertEquals(Scala3TypeRef(PKG, NES("Base")), classDef.classParent)
         assertTrue(Scala3TypeRef.PRODUCT in classDef.traitParents)
@@ -195,7 +185,7 @@ class DataClassMappingTest {
             shape = KPlainClass(isData = true),
             primaryConstructorParams = [KValueParam(NES("things"), nestedType)],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(result.units.isEmpty())
         assertEquals(1, result.diagnostics.size)
         assertTrue("nested-class reference" in result.diagnostics.single())
@@ -212,7 +202,7 @@ class DataClassMappingTest {
             functions = [create],
         )
         val decl = pointDecl().copy(nested = [companion])
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val names = unit.objectDef!!.methods.map { it.name }
         assertTrue(NES("create") in names)
         assertTrue(NES("apply") in names)
@@ -229,7 +219,7 @@ class DataClassMappingTest {
             functions = listOf(userApply),
         )
         val decl = pointDecl().copy(nested = listOf(companion))
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         val unit = result.units.single().unit
         assertEquals(1, unit.objectDef!!.methods.count { it.name == NES("apply") })
         assertTrue(
@@ -247,7 +237,7 @@ class DataClassMappingTest {
             shape = KObject(isCompanion = true),
             functions = [userApply],
         )
-        val result = fileWith(pointDecl().copy(nested = [companion])).mapped()
+        val result = fileWith(PKG, pointDecl().copy(nested = [companion])).mapped()
         val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
         assertEquals(NES("data class"), collision.declarationKind)
         assertEquals(NES("kettle.sample.Point"), collision.declarationName)
@@ -265,7 +255,7 @@ class DataClassMappingTest {
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val classDef = unit.classDef!!
         assertFalse(classDef.isCase)
         assertTrue(classDef.caseAccessors.isEmpty())
@@ -275,14 +265,14 @@ class DataClassMappingTest {
 
     @Test
     fun `data class companion carries the Mirror Product trait parent`() {
-        val unit = mapOne(pointDecl())
+        val unit = mapOne(PKG, pointDecl())
         val objectDef = unit.objectDef!!
         assertTrue(Scala3TypeRef.MIRROR_PRODUCT in objectDef.traitParents)
     }
 
     @Test
     fun `data class companion carries a MirroredMonoType alias to the class`() {
-        val unit = mapOne(pointDecl())
+        val unit = mapOne(PKG, pointDecl())
         val objectDef = unit.objectDef!!
         val pointRef = Scala3TypeRef(PKG, NES("Point"))
         assertTrue(Scala3TypeAlias(NES("MirroredMonoType"), pointRef) in objectDef.typeAliases)
@@ -290,7 +280,7 @@ class DataClassMappingTest {
 
     @Test
     fun `data class companion carries fromProduct`() {
-        val unit = mapOne(pointDecl())
+        val unit = mapOne(PKG, pointDecl())
         val objectDef = unit.objectDef!!
         val pointRef = Scala3TypeRef(PKG, NES("Point"))
         val fromProduct = objectDef.methods.single { it.name == NES("fromProduct") }
@@ -307,7 +297,7 @@ class DataClassMappingTest {
             shape = KObject(isCompanion = true),
             functions = [create],
         )
-        val unit = mapOne(pointDecl().copy(nested = [companion]))
+        val unit = mapOne(PKG, pointDecl().copy(nested = [companion]))
         val objectDef = unit.objectDef!!
         assertTrue(Scala3TypeRef.MIRROR_PRODUCT in objectDef.traitParents)
         assertTrue(
@@ -336,7 +326,7 @@ class DataClassMappingTest {
             superClass = KTypeRef.ANY,
             nested = listOf(companion),
         )
-        val unit = mapOne(decl)
+        val unit = mapOne(PKG, decl)
         val objectDef = unit.objectDef!!
         assertFalse(Scala3TypeRef.MIRROR_PRODUCT in objectDef.traitParents)
         assertTrue(objectDef.typeAliases.none { it.name == NES("MirroredMonoType") })
