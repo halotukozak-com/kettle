@@ -1,0 +1,39 @@
+old_test	disposition	folders	expects	checks	extra_cases	notes
+InnerClassAcceptanceTest#a Scala consumer constructs a Kotlin inner class with the outer instance and reads BOTH outer and inner state	migrate	inner-a-scala-consumer-constructs-a-kotlin-inner	success	W+S	-	-
+InnerClassAcceptanceTest#two inner instances of two different outers do not share an outer	migrate	inner-two-inner-instances-of-two-different-outers-do	success	W+S	-	-
+InnerClassAcceptanceTest#omitting the outer instance is a compile-time error, not a runtime NoSuchMethodError	migrate	inner-omitting-the-outer-instance-is-a-compile-time	compile-error	W+S	-	-
+InnerClassAcceptanceTest#a sibling declaration in the same file is unaffected	migrate	inner-a-sibling-declaration-in-the-same-file-is	success	W+S	-	-
+NullableTypeAcceptanceTest#passing null where Kotlin expects a nullable String already works and executes correctly	migrate	nullable-passing-null-where-kotlin-expects-a-nullable	success	W+S	-	-
+NullableTypeAcceptanceTest#a Kotlin function returning a nullable type returns a real usable null to Scala	migrate	nullable-a-kotlin-function-returning-a-nullable-type	success	W+S	-	-
+NullableTypeAcceptanceTest#a nullable Int return boxes to a real java lang Integer at the JVM boundary	migrate	nullable-a-nullable-int-return-boxes-to-a-real-java-lang	success	W+S	-	-
+NullableTypeAcceptanceTest#passing null where Kotlin expects a NON-nullable String is rejected at runtime by Kotlin's own null-check	migrate	nullable-passing-null-where-kotlin-expects-a-non	runtime-error	W+S	-	-
+TypeAliasAcceptanceTest#a monomorphic typealias is nameable in a consumer signature and executes	migrate	typealias-a-monomorphic-typealias-is-nameable-in-a	success	W+S	-	-
+TypeAliasAcceptanceTest#Mirror derivation resolves through the alias	migrate	typealias-mirror-derivation-resolves-through-the-alias	success	W+S	-	-
+TypeAliasAcceptanceTest#pattern matching resolves through the alias	migrate	typealias-pattern-matching-resolves-through-the-alias	success	W+S	-	-
+TypeAliasAcceptanceTest#a function-type alias is usable from Scala as an ordinary function value	migrate	typealias-a-function-type-alias-is-usable-from-scala-as	success	W+S	-	-
+FunInterfaceAcceptanceTest#a top-level function taking a fun interface is called with a real Scala lambda literal	migrate	funiface-a-top-level-function-taking-a-fun-interface-is	success	W+S	-	-
+FunInterfaceAcceptanceTest#an instance method taking a fun interface is called with a real Scala lambda literal	migrate	funiface-an-instance-method-taking-a-fun-interface-is	success	W+S	-	-
+FunInterfaceAcceptanceTest#an explicit anonymous class instance of the fun interface also works, not just SAM conversion	migrate	funiface-an-explicit-anonymous-class-instance-of-the-fun	success	W+S	-	-
+FunctionLiteralWithReceiverAcceptanceTest#a Kotlin function taking a receiver-scoped Unit-returning function type is called with an ordinary Scala lambda	migrate	funreceiver-a-kotlin-function-taking-a-receiver-scoped-unit	success	W+S	-	-
+FunctionLiteralWithReceiverAcceptanceTest#a Kotlin function taking a receiver-scoped value-returning function type is called with an ordinary Scala lambda	migrate	funreceiver-a-kotlin-function-taking-a-receiver-scoped	success	W+S	-	-
+FunctionTypeAcceptanceTest#a top-level function taking a Kotlin function type is called with a real Scala lambda literal	migrate	functype-a-top-level-function-taking-a-kotlin-function	success	W	-	-
+FunctionTypeAcceptanceTest#a top-level function returning a List after mapping with a Kotlin function type works	migrate	functype-a-top-level-function-returning-a-list-after	success	W	-	-
+FunctionTypeAcceptanceTest#an instance method taking a Kotlin function type is called with a real Scala lambda literal	migrate	functype-an-instance-method-taking-a-kotlin-function	success	W	-	-
+FunctionTypeAcceptanceTest#a function returning a Kotlin function type is called from Scala via invoke	migrate	functype-a-function-returning-a-kotlin-function-type-is	success	W	-	-
+MethodBodyAcceptanceTest#a Kotlin class with a control-flow method body compiles through the real plugin with no Kettle diagnostics	stays-derive-only	-	-	-	-	-
+MethodBodyAcceptanceTest#a Scala 3 consumer of the control-flow method typechecks cleanly under -Werror	migrate	methodbody-a-scala-3-consumer-of-the-control-flow-method	compile-success	-	-	-
+MethodBodyAcceptanceTest#the Scala 3 caller EXECUTES the Kotlin if-call control flow and gets the correct runtime result	migrate	methodbody-the-scala-3-caller-executes-the-kotlin-if-call	success	-	-	-
+MethodBodyAcceptanceTest#the Scala 3 caller genuinely reads classify's return type from Kettle TASTY	migrate	methodbody-the-scala-3-caller-genuinely-reads-classify-s	compile-error	-	-	-
+MethodBodyAcceptanceTest#a method Kettle never emitted is genuinely not callable	migrate	methodbody-a-method-kettle-never-emitted-is-genuinely-not	compile-error	-	-	-
+UnsupportedFeatureSkipAcceptanceTest#the module compiles and the supported declaration still emits tasty	stays-derive-only	-	-	-	-	-
+UnsupportedFeatureSkipAcceptanceTest#the unsupported declaration produces a located, categorised warning	stays-derive-only	-	-	-	-	-
+UnsupportedFeatureSkipAcceptanceTest#a real scala 3 consumer can still use the supported declaration	migrate	unsupportedskip-a-real-scala-3-consumer-can-still-use-the	success	-	-	-
+TopLevelAndObjectAcceptanceTest#a Kotlin top-level function and property are callable from Scala 3 with no wrapper class named	migrate	toplevel-a-kotlin-top-level-function-and-property-are	compile-success	W+files	-	-
+TopLevelAndObjectAcceptanceTest#a function the dollar-package facade never declared does not resolve through the wildcard import	migrate	toplevel-a-function-the-dollar-package-facade-never	compile-error	files	-	-
+TopLevelAndObjectAcceptanceTest#a Kotlin object is a Scala 3 object	split	toplevel-a-kotlin-object-is-a-scala-3-object	compile-success	W+files	-	-
+TopLevelAndObjectAcceptanceTest#a Kotlin companion object is the companion of its class	migrate	toplevel-a-kotlin-companion-object-is-the-companion-of	compile-success	files	-	-
+TopLevelAndObjectAcceptanceTest#the generated tasty is really read, not silently ignored	migrate	toplevel-the-generated-tasty-is-really-read-not-silently	compile-error	-	-	-
+InternalVisibilityAcceptanceTest#a public top-level function and an internal top-level function both compile through Kettle without warnings, and the public one is callable	migrate	internalvis-a-public-top-level-function-and-an-internal-top	success	-	-	-
+InternalVisibilityAcceptanceTest#a Scala consumer cannot reference the internal top-level function by name -- it is genuinely absent from the emitted TASTY surface	migrate	internalvis-a-scala-consumer-cannot-reference-the-internal	?	W+S	-	-
+InternalVisibilityAcceptanceTest#an internal top-level class is genuinely absent from the emitted TASTY surface	migrate	internalvis-an-internal-top-level-class-is-genuinely-absent	?	W+S	-	-
+InternalVisibilityAcceptanceTest#an internal member of a public class is genuinely absent, but the public member of the same class works	migrate	internalvis-an-internal-member-of-a-public-class-is-a,internalvis-an-internal-member-of-a-public-class-is-b	?,?	W+S	-	-

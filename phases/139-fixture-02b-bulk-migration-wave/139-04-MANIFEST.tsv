@@ -1,0 +1,44 @@
+old_test	disposition	folders	expects	checks	extra_cases	notes
+DataClassAcceptanceTest#a Kotlin data class emits a tasty beside the class with no diagnostics	stays-derive-only	-	-	-	-	-
+DataClassAcceptanceTest#a Scala 3 consumer constructs the data class and reads its fields	migrate	dataclass-a-scala-3-consumer-constructs-the-data-class	compile-success	-	-	-
+DataClassAcceptanceTest#every synthesized case-class member is callable	migrate	dataclass-every-synthesized-case-class-member-is-callable	compile-success	-	-	-
+DataClassAcceptanceTest#the Mirror Product surface resolves	migrate	dataclass-the-mirror-product-surface-resolves	compile-success	-	-	-
+DataClassAcceptanceTest#Kotlin's own synthetic members are NOT exposed	migrate	dataclass-kotlin-s-own-synthetic-members-are-not-exposed	compile-error	-	-	-
+DataClassAcceptanceTest#the TASTY is really read	migrate	dataclass-the-tasty-is-really-read	compile-error	-	-	-
+DataClassAcceptanceTest#tasty-query sees the case-class protocol surface	split	dataclass-tasty-query-sees-the-case-class-protocol-surface	compile-success	-	-	-
+DataClassAcceptanceTest#a data class with a String field and a Kotlin interface parent works	migrate	dataclass-a-data-class-with-a-string-field-and-a-kotlin	compile-success	W	-	-
+DataClassRuntimeRoundTripTest#a real Scala 3 consumer of a Kettle-emitted case class compiles and executes correctly	migrate	dataclassrt-a-real-scala-3-consumer-of-a-kettle-emitted	success	-	-	-
+DataClassRuntimeRoundTripTest#the round trip is deterministic across fresh temp dirs	stays-residue	-	-	files	-	residue candidate: byte compare of two consumer compiles cannot be a folder
+DataClassRuntimeRoundTripTest#RuntimeContract missingFrom is empty for the Point-owned contract after this round trip	split	dataclassrt-runtimecontract-missingfrom-is-empty-for-the	success	-	-	-
+DataClassUnapplyAcceptanceTest#a val destructuring binds both fields	migrate	dcunapply-a-val-destructuring-binds-both-fields	compile-success	-	-	-
+DataClassUnapplyAcceptanceTest#a pattern match destructures the data class	migrate	dcunapply-a-pattern-match-destructures-the-data-class	compile-success	-	-	-
+DataClassUnapplyAcceptanceTest#unapply is callable directly and returns the class itself	migrate	dcunapply-unapply-is-callable-directly-and-returns-the	compile-success	-	-	-
+DataClassUnapplyAcceptanceTest#nested destructuring works	migrate	dcunapply-nested-destructuring-works	compile-success	files	-	-
+EnumClassCaseAcceptanceTest#an enum with constructor arguments emits a tasty and exposes its properties	migrate	enumcase-an-enum-with-constructor-arguments-emits-a	compile-success	W+files	-	-
+EnumClassCaseAcceptanceTest#a match over a parameterised enum is exhaustive	migrate	enumcase-a-match-over-a-parameterised-enum-is-exhaustive-a,enumcase-a-match-over-a-parameterised-enum-is-exhaustive-b	?,?	-	-	-
+EnumClassCaseAcceptanceTest#an enum with a per-entry body override still emits, and reports a diagnostic	stays-derive-only	-	-	-	-	-
+EnumClassCaseAcceptanceTest#the overriding enum's cases are still nameable and matchable from Scala 3	migrate	enumcase-the-overriding-enum-s-cases-are-still-nameable	compile-success	-	-	-
+EnumClassCaseAcceptanceTest#the enum's abstract member is still declared	migrate	enumcase-the-enum-s-abstract-member-is-still-declared	compile-success	-	-	-
+EnumClassCaseAcceptanceTest#no nested case-class type is emitted for any entry	split	enumcase-no-nested-case-class-type-is-emitted-for-any	compile-error	files	-	-
+EnumClassCaseAcceptanceTest#an enum with a single entry works	migrate	enumcase-an-enum-with-a-single-entry-works	compile-success	W	-	-
+EnumRuntimeRoundTripTest#a real Scala 3 consumer of a Kettle-emitted enum compiles and executes correctly	migrate	enumrt-a-real-scala-3-consumer-of-a-kettle-emitted-a,enumrt-a-real-scala-3-consumer-of-a-kettle-emitted-b	success,success	-	-	-
+EnumRuntimeRoundTripTest#the exhaustive match over Color compiles with -Werror and no exhaustivity warning	migrate	enumrt-the-exhaustive-match-over-color-compiles-with	compile-success	-	-	-
+EnumRuntimeRoundTripTest#RuntimeContract missingFrom is empty for the Color-owned contract after this round trip	stays-derive-only	-	-	-	-	-
+SimpleEnumAcceptanceTest#a Kotlin enum class compiles without crashing the build and emits a tasty	stays-derive-only	-	-	-	-	-
+SimpleEnumAcceptanceTest#a Scala 3 consumer names every case with Kotlin's own spelling	migrate	simpleenum-a-scala-3-consumer-names-every-case-with-kotlin-a,simpleenum-a-scala-3-consumer-names-every-case-with-kotlin-b	?,?	-	-	-
+SimpleEnumAcceptanceTest#the companion scaffolding is callable	migrate	simpleenum-the-companion-scaffolding-is-callable	compile-success	-	-	-
+SimpleEnumAcceptanceTest#an exhaustive match compiles clean under -Werror	migrate	simpleenum-an-exhaustive-match-compiles-clean-under-werror	compile-success	blank	-	-
+SimpleEnumAcceptanceTest#a non-exhaustive match is diagnosed	migrate	simpleenum-a-non-exhaustive-match-is-diagnosed	compile-error	-	-	-
+SimpleEnumAcceptanceTest#the TASTY is really read	migrate	simpleenum-the-tasty-is-really-read	compile-error	-	-	-
+SimpleEnumAcceptanceTest#tasty-query sees the enum shape	split	simpleenum-tasty-query-sees-the-enum-shape	compile-success	-	-	-
+SimpleEnumAcceptanceTest#Kotlin's own enum statics are not exposed through the TASTY	migrate	simpleenum-kotlin-s-own-enum-statics-are-not-exposed	compile-error	-	-	-
+SimpleEnumAcceptanceTest#a mixed module of a data class, an enum, an object, a top-level function and an interface builds cleanly	stays-derive-only	-	-	-	-	-
+MirrorAcceptanceTest#a Kettle-emitted data class has a real Mirror_Product whose element labels and real field values are read at runtime	migrate	mirror-a-kettle-emitted-data-class-has-a-real-mirror	success	W	-	-
+MirrorAcceptanceTest#a GENERIC Kettle-emitted data class has a real Mirror_Product with correct labels and real field values	migrate	mirror-a-generic-kettle-emitted-data-class-has-a-real	success	W	-	-
+MirrorAcceptanceTest#the data class fixture compiles through the real Kettle plugin with zero Kettle diagnostics	stays-derive-only	-	-	-	-	-
+MirrorAcceptanceTest#a Kettle-emitted sealed hierarchy has a real Mirror_Sum whose case labels and runtime ordinals are correct	migrate	mirror-a-kettle-emitted-sealed-hierarchy-has-a-real	success	W	-	-
+MirrorAcceptanceTest#a NESTED Kettle-emitted sealed hierarchy has a real Mirror_Sum at the ROOT listing the intermediate node	migrate	mirror-a-nested-kettle-emitted-sealed-hierarchy-has-a	success	W	-	-
+MirrorAcceptanceTest#the INTERMEDIATE node of a nested Kettle-emitted sealed hierarchy has its own real Mirror_Sum	migrate	mirror-the-intermediate-node-of-a-nested-kettle	success	W	-	-
+MirrorAcceptanceTest#both sealed fixtures compile through the real Kettle plugin with zero Kettle diagnostics	stays-derive-only	-	-	-	-	-
+MirrorAcceptanceTest#a Mirror-driven Show typeclass derivation for a Kettle-emitted product type executes, alongside a derives-clause-native control	migrate	mirror-a-mirror-driven-show-typeclass-derivation-for-a	success	W	-	-
+MirrorAcceptanceTest#a Mirror-driven ShowSum typeclass derivation for a Kettle-emitted sum type executes	migrate	mirror-a-mirror-driven-showsum-typeclass-derivation	success	W	-	-

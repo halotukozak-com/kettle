@@ -1,0 +1,32 @@
+old_test	disposition	folders	expects	checks	extra_cases	notes
+CopyPartialApplicationAcceptanceTest#a trailing field can be omitted from copy and keeps its current value	migrate	copypartial-a-trailing-field-can-be-omitted-from-copy-and	success	W+S	-	-
+CopyPartialApplicationAcceptanceTest#a LEADING field can be omitted when the fields have distinct JVM types	migrate	copypartial-a-leading-field-can-be-omitted-when-the-fields	success	W+S	-	-
+CopyPartialApplicationAcceptanceTest#a zero-argument copy returns an equal value	migrate	copypartial-a-zero-argument-copy-returns-an-equal-value	success	W+S	-	-
+CopyPartialApplicationAcceptanceTest#the full-arity copy still works unchanged -- regression	migrate	copypartial-the-full-arity-copy-still-works-unchanged	success	W+S	-	-
+CopyPartialApplicationAcceptanceTest#a three-field data class supports every shipped omission shape	migrate	copypartial-a-three-field-data-class-supports-every-shipped	success	W+S	-	-
+CopyPartialApplicationAcceptanceTest#a same-JVM-type data class keeps the documented partial -- trailing works, leading does not	migrate	copypartial-a-same-jvm-type-data-class-keeps-the-documented-a,copypartial-a-same-jvm-type-data-class-keeps-the-documented-b	?,?	W+S	-	-
+CopyPartialApplicationAcceptanceTest#no Kettle warning and no runtime-backing skip is produced for any of these fixtures	stays-derive-only	-	-	-	-	-
+CompanionFactoryAcceptanceTest#a companion object with operator fun invoke is callable as a bare factory call, Foo(args)	migrate	compfactory-a-companion-object-with-operator-fun-invoke-is	success	W+S	-	-
+CompanionFactoryAcceptanceTest#a companion object with a plain non-operator factory method works via ordinary named dispatch	migrate	compfactory-a-companion-object-with-a-plain-non-operator	success	W+S	-	-
+CompanionFactoryRelocationAcceptanceTest#a bare qualified reference to the companion named like the factory resolves and returns the real singleton	migrate	compreloc-a-bare-qualified-reference-to-the-companion	success	W+S	-	-
+CompanionFactoryRelocationAcceptanceTest#an explicit import of the companion resolves	migrate	compreloc-an-explicit-import-of-the-companion-resolves	success	W+S	-	-
+CompanionFactoryRelocationAcceptanceTest#the reduced-arity factory still drops both the non-trailing and trailing defaults	migrate	compreloc-the-reduced-arity-factory-still-drops-both-the	success	W+S	-	-
+CompanionFactoryRelocationAcceptanceTest#the full-arity factory still executes	migrate	compreloc-the-full-arity-factory-still-executes	success	W+S	-	-
+CompanionFactoryRelocationAcceptanceTest#the full-arity factory accepts the companion singleton itself	migrate	compreloc-the-full-arity-factory-accepts-the-companion	success	W+S	-	-
+CompanionFactoryRelocationAcceptanceTest#the companion handle's own static type exposes the companion's real supertype members	migrate	compreloc-the-companion-handle-s-own-static-type-exposes	success	W+S	-	-
+CompanionFactoryRelocationAcceptanceTest#an enum with a same-named factory keeps today's behaviour	migrate	compreloc-an-enum-with-a-same-named-factory-keeps-today-s	success	W+S	-	-
+CompanionFactoryRelocationAcceptanceTest#a class without a companion keeps its same-named package-level factory	migrate	compreloc-a-class-without-a-companion-keeps-its-same	success	W+S	-	-
+CallableReferenceAcceptanceTest#a Kotlin function taking a function type is called with an ordinary Scala lambda equivalent to a callable reference	migrate	callableref-a-kotlin-function-taking-a-function-type-is	success	W+S	-	-
+CallableReferenceAcceptanceTest#a Kotlin function-typed parameter built internally from a top-level function reference executes correctly	migrate	callableref-a-kotlin-function-typed-parameter-built	success	W+S	-	-
+ExpectActualDefaultAcceptanceTest#greet is callable with and without the expect-only default	migrate	expectactual-greet-is-callable-with-and-without-the-expect-a,expectactual-greet-is-callable-with-and-without-the-expect-b	success,success	W+S	-	-
+ExpectActualDefaultAcceptanceTest#Greeter's constructor and hello() are both callable with and without their expect-only defaults	migrate	expectactual-greeter-s-constructor-and-hello-are-both-a,expectactual-greeter-s-constructor-and-hello-are-both-b	success,success	W+S	-	-
+ExpectActualDefaultAcceptanceTest#sum3 is callable with zero, one, and two of its trailing expect-only defaults supplied	migrate	expectactual-sum3-is-callable-with-zero-one-and-two-of-its	success	W+S	-	-
+ExpectActualDefaultAcceptanceTest#middle's non-trailing expect-only default can be omitted POSITIONALLY and BY NAME	migrate	expectactual-middle-s-non-trailing-expect-only-default-can-a,expectactual-middle-s-non-trailing-expect-only-default-can-b,expectactual-middle-s-non-trailing-expect-only-default-can-c	success,success,success	W+S	-	-
+ActualTypeAliasAcceptanceTest#a monomorphic actual typealias is nameable and executable from Scala	migrate	actualalias-a-monomorphic-actual-typealias-is-nameable-and	success	W+S	-	-
+ActualTypeAliasAcceptanceTest#an actual typealias produces no classfile of its own	stays-derive-only	-	-	-	-	-
+ActualTypeAliasAcceptanceTest#the actual typealias derives the same tasty set as an ordinary typealias	stays-derive-only	-	-	-	-	-
+DottedSourceFileFacadeAcceptanceTest#a dotted source file derives a legal facade module	stays-derive-only	-	-	-	-	-
+DottedSourceFileFacadeAcceptanceTest#top-level members and the alias of a dotted file are usable from Scala	migrate	dottedfacade-top-level-members-and-the-alias-of-a-dotted	success	W+S	-	-
+AbstractMemberDefaultArgumentAcceptanceTest#Scala calls interface and abstract-class default-valued members without the omitted argument	split	abstractdefault-scala-calls-interface-and-abstract-class-a,abstractdefault-scala-calls-interface-and-abstract-class-b	success,success	W+S+files+jt	[1] 1.8;[2] 21	-
+AbstractMemberDefaultArgumentAcceptanceTest#-Xjvm-default=disable still resolves via the Svc DefaultImpls fallback	migrate	abstractdefault-xjvm-default-disable-still-resolves-via-the-svc	compile-success	W+S+xa+jt	-	-
+AbstractMemberDefaultArgumentAcceptanceTest#a Scala class implementing the interface calls the defaulted overload	migrate	abstractdefault-a-scala-class-implementing-the-interface-calls-a,abstractdefault-a-scala-class-implementing-the-interface-calls-b	runtime-error,runtime-error	W+S+jt	-	-

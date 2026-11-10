@@ -1,0 +1,34 @@
+old_test	disposition	folders	expects	checks	extra_cases	notes
+SealedHierarchyAcceptanceTest#a Kotlin sealed interface compiles without crashing the build and emits a tasty for the root and each subclass	stays-derive-only	-	-	-	-	-
+SealedHierarchyAcceptanceTest#a Scala 3 consumer sees a sealed trait, not an enum	split	sealed-a-scala-3-consumer-sees-a-sealed-trait-not-an	compile-success	-	-	-
+SealedHierarchyAcceptanceTest#an exhaustive match over a Kotlin sealed interface compiles clean under -Werror	migrate	sealed-an-exhaustive-match-over-a-kotlin-sealed	compile-success	blank	-	-
+SealedHierarchyAcceptanceTest#a non-exhaustive match over a Kotlin sealed interface is diagnosed	migrate	sealed-a-non-exhaustive-match-over-a-kotlin-sealed	compile-error	-	-	-
+SealedHierarchyAcceptanceTest#a Kotlin sealed class maps to a sealed abstract class and is exhaustiveness-checked	migrate	sealed-a-kotlin-sealed-class-maps-to-a-sealed-abstract-a,sealed-a-kotlin-sealed-class-maps-to-a-sealed-abstract-b,sealed-a-kotlin-sealed-class-maps-to-a-sealed-abstract-c	?,?,?	blank	-	-
+SealedHierarchyAcceptanceTest#a Kotlin object subtype participates in exhaustiveness	migrate	sealed-a-kotlin-object-subtype-participates-in-a,sealed-a-kotlin-object-subtype-participates-in-b	?,?	blank	-	-
+SealedHierarchyAcceptanceTest#a hierarchy with a nested subclass is emitted OPEN with a diagnostic, never falsely sealed	migrate	sealed-a-hierarchy-with-a-nested-subclass-is-emitted	compile-error	wm	-	-
+SealedHierarchyAcceptanceTest#the TASTY is really read, not silently ignored	migrate	sealed-the-tasty-is-really-read-not-silently-ignored	compile-error	-	-	-
+MultiFileSealedHierarchyAcceptanceTest#subclasses declared in separate files are all discovered	migrate	sealedmulti-subclasses-declared-in-separate-files-are-all	compile-success	W+files+blank	-	-
+MultiFileSealedHierarchyAcceptanceTest#a non-exhaustive match over a multi-file hierarchy is still diagnosed	migrate	sealedmulti-a-non-exhaustive-match-over-a-multi-file	compile-error	-	-	-
+MultiFileSealedHierarchyAcceptanceTest#discovery does not depend on source file order	migrate	sealedmulti-discovery-does-not-depend-on-source-file-order-a,sealedmulti-discovery-does-not-depend-on-source-file-order-b	?,?	W+blank	-	-
+MultiFileSealedHierarchyAcceptanceTest#a subclass added in a fourth file is also discovered	migrate	sealedmulti-a-subclass-added-in-a-fourth-file-is-also-a,sealedmulti-a-subclass-added-in-a-fourth-file-is-also-b	?,?	W+files+blank	-	-
+MultiFileSealedHierarchyAcceptanceTest#the TASTY is really read, not silently ignored	migrate	sealedmulti-the-tasty-is-really-read-not-silently-ignored	compile-error	-	-	-
+NestedSealedHierarchyAcceptanceTest#a root match covering only the intermediate node is exhaustive	migrate	sealednested-a-root-match-covering-only-the-intermediate	compile-success	W+blank	-	-
+NestedSealedHierarchyAcceptanceTest#a root match expanded into the intermediate node's own leaves is exhaustive	migrate	sealednested-a-root-match-expanded-into-the-intermediate	compile-success	blank	-	-
+NestedSealedHierarchyAcceptanceTest#a root match expanded but missing one leaf is diagnosed	migrate	sealednested-a-root-match-expanded-but-missing-one-leaf-is	compile-error	-	-	-
+NestedSealedHierarchyAcceptanceTest#a match over the intermediate node itself is exhaustiveness-checked	migrate	sealednested-a-match-over-the-intermediate-node-itself-is-a,sealednested-a-match-over-the-intermediate-node-itself-is-b	?,?	blank	-	-
+NestedSealedHierarchyAcceptanceTest#the intermediate node does not claim its parent's other children	migrate	sealednested-the-intermediate-node-does-not-claim-its-parent	compile-error	-	-	-
+NestedSealedHierarchyAcceptanceTest#the TASTY is really read, not silently ignored	migrate	sealednested-the-tasty-is-really-read-not-silently-ignored	compile-error	-	-	-
+NestedSubtypeAcceptanceTest#a nested subtype tasty is emitted	stays-derive-only	-	-	-	-	-
+NestedSubtypeAcceptanceTest#a scala 3 consumer constructs a nested subtype and executes	migrate	nestedsubtype-a-scala-3-consumer-constructs-a-nested-subtype	success	-	-	-
+NestedSubtypeAcceptanceTest#an exhaustive match over all three nested cases compiles under -Werror and executes	migrate	nestedsubtype-an-exhaustive-match-over-all-three-nested-cases	success	-	-	-
+NestedSubtypeAcceptanceTest#a match missing one nested case is genuinely diagnosed	migrate	nestedsubtype-a-match-missing-one-nested-case-is-genuinely	compile-error	-	-	-
+NestedSubtypeAcceptanceTest#applied type arguments on a nested subtype reach scalac	migrate	nestedsubtype-applied-type-arguments-on-a-nested-subtype	compile-error	-	-	-
+SealedObjectIdentityAcceptanceTest#a singleton case returned by a real Kotlin function pattern-matches correctly	migrate	sealedobjid-a-singleton-case-returned-by-a-real-kotlin	success	W	-	-
+SealedObjectJvm17AcceptanceTest#a Kotlin object child of a JVM 17+ sealed class is loadable and usable from Scala	migrate	sealedjvm17-a-kotlin-object-child-of-a-jvm-17-sealed-class	success	W+jt	-	-
+SealedObjectJvm17AcceptanceTest#an exhaustive match over the JVM 17+ sealed hierarchy executes both branches	migrate	sealedjvm17-an-exhaustive-match-over-the-jvm-17-sealed	success	W+jt	-	-
+WhenOverSealedAcceptanceTest#a Kotlin when-over-sealed dispatch method compiles through the real plugin with no Kettle diagnostics	stays-derive-only	-	-	-	-	-
+WhenOverSealedAcceptanceTest#a Scala 3 consumer of the when-dispatching method typechecks cleanly under -Werror	migrate	whensealed-a-scala-3-consumer-of-the-when-dispatching	compile-success	-	-	-
+WhenOverSealedAcceptanceTest#the Scala 3 caller EXECUTES the Kotlin when-over-sealed dispatch and gets the correct runtime result per branch	migrate	whensealed-the-scala-3-caller-executes-the-kotlin-when	success	-	-	-
+WhenOverSealedAcceptanceTest#a Scala 3 consumer's own exhaustive match over the Kotlin-derived sealed hierarchy compiles clean under -Werror	migrate	whensealed-a-scala-3-consumer-s-own-exhaustive-match-over	compile-success	-	-	-
+WhenOverSealedAcceptanceTest#the same match minus the Square case is genuinely diagnosed	migrate	whensealed-the-same-match-minus-the-square-case-is	compile-error	-	-	-
+WhenOverSealedAcceptanceTest#the Scala 3 consumer's own exhaustive match EXECUTES correctly against Kettle-emitted case classes	migrate	whensealed-the-scala-3-consumer-s-own-exhaustive-match	success	-	-	-
