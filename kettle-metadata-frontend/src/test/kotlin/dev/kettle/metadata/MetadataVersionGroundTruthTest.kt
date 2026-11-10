@@ -1,5 +1,6 @@
 package dev.kettle.metadata
 
+import dev.kettle.util.classBytesFromJar
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe

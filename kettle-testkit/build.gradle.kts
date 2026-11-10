@@ -961,6 +961,7 @@ dependencies {
     implementation(libs.asm)
 
     testImplementation(libs.junit.jupiter)
+    testImplementation(testFixtures(project(":kettle-util")))
     testRuntimeOnly(libs.junit.platform.launcher)
     // DataEnumSealedFixtureHygieneTest: ClassNode-level InnerClasses/SourceFile reads
     // (same asm-tree recipe kettle-metadata-frontend/src/main already uses).

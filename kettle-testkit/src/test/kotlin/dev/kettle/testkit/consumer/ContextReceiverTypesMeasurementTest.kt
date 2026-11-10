@@ -2,6 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.metadata.METADATA_DESC
 import dev.kettle.metadata.value
+import dev.kettle.util.classBytesFromJar
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

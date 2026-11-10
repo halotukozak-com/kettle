@@ -28,6 +28,7 @@ dependencies {
     implementation(libs.asm.tree)
 
     testImplementation(libs.junit.jupiter)
+    testImplementation(testFixtures(project(":kettle-util")))
     testImplementation(libs.kotest.assertions.core)
     testRuntimeOnly(libs.junit.platform.launcher)
 }

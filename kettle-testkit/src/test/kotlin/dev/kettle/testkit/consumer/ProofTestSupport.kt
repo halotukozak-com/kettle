@@ -29,9 +29,6 @@ internal fun declarationMemberNameOf(message: String): String {
 
 internal fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).getBytes(name)
 
-internal fun classBytesFromJar(jar: Path, entry: String): ByteArray =
-    ZipFile(jar.toFile()).getBytes(entry) ?: error("no entry '$entry' in $jar")
-
 internal fun deriveReachFixture(
     reachFixtureJar: Path,
     kotlinStdlibJar: Path,
