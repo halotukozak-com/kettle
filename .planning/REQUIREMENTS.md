@@ -189,6 +189,10 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   No check is dropped, `GRADLE_OPTS`, the concurrency group, `--continue`, the `gradle.properties`-generated Scala
   matrix and the single-LTS-leg design stay, and the artifact `test-reports-scala-<ver>` keeps its content and
   layout via a `collect-reports` job so the Phase 139/140 gate scripts need no change.
+  Measured-speedup clause (added 2026-11-10): the `test-default` wall time is reduced only by a variant that wins a
+  rule-based measurement (>= 3 runs against a same-window baseline: median whole-run wall down >= 20 percent,
+  billable minutes up < 30 percent or user-accepted, identical rendered case list, artifact contract intact);
+  otherwise the negative result is recorded and CI is left unchanged (see 147-EXPERIMENTS.md).
 
 
 - [ ] **LINT-01** (added 2026-11-10, user-initiated): The CI `lint` job runs a real ktlint check (`ktlintCheck` on the
