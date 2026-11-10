@@ -22,6 +22,7 @@ import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.model.scala3.ScalaRuntimeMemberNames
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.dot
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.replace
@@ -120,7 +121,7 @@ internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullab
                 mapper.refuse(
                     UnsupportedConstruct.OTHER,
                     "enum entry",
-                    NES("$fullName.$name"),
+                    fullName dot name,
                     "its anonymous-class body is dropped; Scala 3 enum cases carry no per-entry members",
                 )
             }

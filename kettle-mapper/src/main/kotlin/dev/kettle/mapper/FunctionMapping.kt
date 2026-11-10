@@ -24,6 +24,7 @@ import dev.kettle.util.BreakContext
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.assume
+import dev.kettle.util.dot
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.toNonEmpty
@@ -59,7 +60,7 @@ internal fun KFunctionDecl.toScala3(
     ownerIsValueClass: Boolean = false,
 ): List<Scala3DefDef> = nullable {
     context(location) {
-        val fullName = NES("$ownerFullName.$name")
+        val fullName = ownerFullName dot name
 
         val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass)
 
@@ -641,7 +642,7 @@ internal fun KPropertyDecl.toScala3(
         // kotlinc erases a table-stakes value class at a class property's field and accessors.
         val erased = ifOrNull(eraseValueClass) { Scala3TypeMapping.tableStakesValueClassUnderlying(type) }
         if (erased == null) {
-            mapper.refuseAndAbortIfUnrepresentable(type, "property", NES("$ownerFullName.$name"))
+            mapper.refuseAndAbortIfUnrepresentable(type, "property", ownerFullName dot name)
         }
         // Mirrors KFunctionDecl.map's own `valueClassMemberBridge` computation -- a property getter
         // has no params/receiver/suspend shape to gap-check (unlike a method), so this is simply
@@ -687,7 +688,7 @@ internal fun KTypeParam.toScala3(
     // bound forward; interface-only or class-only bound lists are unaffected.
     val remainingBounds = upperBounds
         .filter { bound ->
-            mapper.refuseAndAbortIfUnrepresentable(bound, "type parameter", NES("$ownerFullName.$name"))
+            mapper.refuseAndAbortIfUnrepresentable(bound, "type parameter", ownerFullName dot name)
             bound.toScala3().dottedName != NES("java.lang.Object")
         }.sortedBy { it.isInterface }
 
@@ -706,7 +707,7 @@ internal fun KTypeParam.toScala3(
             mapper.refuseAndAbort(
                 UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND,
                 "type parameter",
-                NES("$ownerFullName.$name"),
+                ownerFullName dot name,
                 "class-level bound '$appliedBound' is one of several bounds or references another type parameter; " +
                     "Kettle cannot yet emit this shape for a real Scala consumer",
             )
@@ -734,7 +735,7 @@ internal fun KTypeParam.toScala3(
         mapper.refuseAndAbort(
             UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER,
             "type parameter",
-            NES("$ownerFullName.$name"),
+            ownerFullName dot name,
             "the method type parameter has MULTIPLE upper bounds and one of them references itself; " +
                 "Kotlin erases a multi-bound to its FIRST bound while Scala's TypeErasure.erasedGlb " +
                 "uses a lexicographic tie-break, so Kettle's forwarder descriptor cannot match " +

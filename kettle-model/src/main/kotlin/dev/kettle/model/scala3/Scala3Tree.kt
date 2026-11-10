@@ -3,6 +3,7 @@ package dev.kettle.model.scala3
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyList
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.dot
 import dev.kettle.util.qualifiedName
 
 /**
@@ -103,7 +104,7 @@ sealed class Scala3TypeRef {
 
     val dottedName: NonEmptyString
         get() = when (this) {
-            is Nested -> NES("${owner.dottedName}.$simpleName")
+            is Nested -> owner.dottedName dot simpleName
             is TopLevel -> qualifiedName(packageName, simpleName)
             is Alias -> qualifiedName(packageName, simpleName)
             is TypeParam -> simpleName
