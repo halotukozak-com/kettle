@@ -369,3 +369,14 @@ Ordering constraints:
 - D-7: remove vs retain the enum constants whose categories end fully supported (changes the enum, tests and fixtures)?
 - D-8: should the milestone gate every phase on a real-library re-sweep (cost: sweep time) or only on the
   affected libraries?
+
+## Decyzje usera (2026-11-10, po raporcie planisty)
+
+- **D-1 TAK:** luka front-endu dla extension property wchodzi do milestone'u jako osobna grupa (blokuje Ktor 31, clikt 7, Okio 9, arrow-fx 1).
+- **D-2 OK:** kolejność: najpierw suspend (A), potem vararg (B).
+- **D-3 BADANIE:** kodowanie varargu nie na końcu wymaga najpierw researchu (notatka `2026-11-10-non-last-vararg-research.md`); do czasu wyniku zostaje odrzucane.
+- **D-4 ZOSTAWIĆ:** reified zostaje w DEFER, bez decyzji o ścieżce (a) ani (b).
+- **D-5 OTWARTE:** user potrzebuje więcej informacji (wyjaśnienie w rozmowie, trzy opcje i ich skutki dla `match`); do tego czasu obowiązuje dzisiejsze zachowanie (klasa zostaje otwartym typem).
+- **D-6 TAK:** generyczna value class jest warta nakładu L (ostatni krok fazy D, z możliwym zmierzonym "stays refused").
+- **D-7 TAK:** stałe enuma dla kategorii, które skończą w pełni wspierane, są usuwane razem z testami, fixture'ami i dokumentami (jedna zmiana na kategorię przy zamknięciu jej fazy).
+- **D-8 TYLKO DOTKNIĘTE:** bramka fazy wymaga ponownego przeglądu tylko dotkniętych bibliotek, nie pełnego sweepu.
