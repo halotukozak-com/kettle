@@ -611,6 +611,9 @@ milestone's scoping.
   `collect-reports` job keeps the `test-reports-scala-<ver>` artifact the Phase 139/140 gate scripts read.
 - [ ] **Phase 148: LINT-01 — Real ktlint in CI (NEW, added 2026-11-10)** - A Gradle `ktlintCheck` on the existing
   `.editorconfig`, run by the `lint` job; measure the violation count before changing any source.
+- [ ] **Phase 149: DEEPREC-01 — Every Recursive Method on DeepRecursiveFunction (NEW, added 2026-11-10)** - Census every
+  self-recursive function in Kettle, convert each to `DeepRecursiveFunction` with the `kettle-util` `DeepRecursive.kt`
+  helpers, and prove behavior unchanged.
 
 **Grouping rationale:** Thread A (Phases 131-134) mirrors v2.6's own Foundation → sweep-waves → Closing
 shape verbatim — Phase 131 locks the candidate list and reuses the harness before any wave starts, the 8
@@ -1266,6 +1269,31 @@ there is not reformatted twice.
      contributor notes).
 **Plans**: TBD
 
+### Phase 149: DEEPREC-01 — Every Recursive Method on DeepRecursiveFunction
+
+**Goal**: No Kettle function recurses on the JVM call stack; every self-recursive function runs as a
+`DeepRecursiveFunction` built on the `kettle-util` `DeepRecursive.kt` helpers, so no input shape can overflow the stack.
+**Added 2026-11-10** by user decision, reversing c7e303e4 (which had replaced five `DeepRecursiveFunction` sites with
+plain recursion on the evidence of one 2000-deep test). `DeepRecursive.kt` stays and is the only helper source
+(`DeepRecursiveFunction2/3`, `callRecursive` overloads, `asExtension`); do not add a second copy.
+**Depends on**: none (independent of Phases 140-148; touches production code in kettle-model, kettle-mapper,
+kettle-tasty-emitter, kettle-metadata-frontend, kettle-compiler-plugin, kettle-consumer).
+**Requirements**: DEEPREC-01
+**Success Criteria** (what must be TRUE):
+  1. A census lists every directly or mutually recursive function in `src/main` (and shared test support), with
+     its recursion axis (type arguments, owner chain, dotted name, tree children) and a keep/convert verdict;
+     mutual recursion and recursion through lambdas are named explicitly, nothing is found by grep alone.
+  2. Every converted function keeps its public call syntax (`ref.toScala3()`, `JvmErasure.internalNameOf(ref)`,
+     `names.qualified(n)`) through `asExtension` or a thin wrapper; extra arguments use the 2/3-arity aliases,
+     not hand-rolled `Pair`/`Triple`.
+  3. Tests first: each converted axis gets a depth test at a nesting that overflows plain recursion on the
+     test thread's stack; it is RED against the plain version and GREEN after conversion.
+  4. Zero behavior change: the per-testcase before/after comparison of the touched modules is identical apart
+     from the added depth tests, and CI is green.
+  5. A function the census marks "keep" (e.g. recursion that is provably bounded and not on a Kettle-controlled
+     axis) carries a one-line reason in the phase evidence, not a code comment.
+**Plans**: TBD
+
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
@@ -1288,3 +1316,4 @@ there is not reformatted twice.
 | 146. TESTFMT-01 -- Braces Syntax for Scala Embedded in Test Strings | 0/? | Not started | - |
 | 147. CI-PAR-01 -- Split the Single CI Job into Parallel Jobs | 1/6 | In progress | - |
 | 148. LINT-01 -- Real ktlint in CI | 0/? | Not started | - |
+| 149. DEEPREC-01 -- Every Recursive Method on DeepRecursiveFunction | 0/? | Not started | - |

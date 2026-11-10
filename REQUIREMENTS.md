@@ -198,6 +198,10 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
 - [ ] **LINT-01** (added 2026-11-10, user-initiated): The CI `lint` job runs a real ktlint check (`ktlintCheck` on the
   repo's `.editorconfig`), the violation count is measured before any source change, and the check is green on
   master without mass-reformat noise in feature commits.
+- [ ] **DEEPREC-01** (added 2026-11-10, user decision): Every self-recursive function in Kettle runs as a
+  `DeepRecursiveFunction` built on `kettle-util` `DeepRecursive.kt`, with unchanged call syntax and a depth test per
+  recursion axis; behavior identical per testcase.
+
 ### Comment-Citation Re-sweep (COMMENT)
 
 - [ ] **COMMENT-02** [REOPENED 2026-11-10, plan 141-04]: Comment-citation residuals outside v2.11 COMMENT-01's 15 cited sites — requirement
@@ -350,6 +354,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TESTFMT-01 | 146 | Pending |
 | CI-PAR-01 | 147 | Pending |
 | LINT-01 | 148 | Pending |
+| DEEPREC-01 | 149 | Pending |
 
 **Coverage:**
 - v1 requirements: 26 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b + DEDUP-11 +
