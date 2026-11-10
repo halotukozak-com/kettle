@@ -1,15 +1,14 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
+import dev.kettle.mapper.support.mapOne
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
-import dev.kettle.model.intermediate.KFileDecl
-import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3EnumCase
-import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.TermOwnerArg
@@ -23,15 +22,6 @@ private val PKG = NES("kettle.sample")
 private val colorRef = Scala3TypeRef(PKG, NES("Color"))
 
 class EnumMappingTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
-
-    private fun mapOne(vararg classes: KClassDecl): Scala3SourceUnit {
-        val result = fileWith(*classes).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        return result.units.single().unit
-    }
-
     private fun colorDecl(
         entries: List<KEnumEntry> = [
             KEnumEntry(
@@ -51,7 +41,7 @@ class EnumMappingTest {
 
     @Test
     fun `enum class maps to an enum root with ENUM SEALED ABSTRACT and scala reflect Enum parent`() {
-        val unit = mapOne(colorDecl())
+        val unit = mapOne(PKG, colorDecl())
         val classDef = unit.classDef!!
         assertTrue(classDef.isEnum)
         assertTrue(classDef.isSealed)
@@ -62,7 +52,7 @@ class EnumMappingTest {
 
     @Test
     fun `enum root carries one Child annotation per entry in ordinal order`() {
-        val unit = mapOne(colorDecl())
+        val unit = mapOne(PKG, colorDecl())
         val annotations = unit.classDef!!.annotations
         assertEquals(3, annotations.size)
         annotations.forEach { assertEquals(Scala3TypeRef.CHILD_ANNOTATION, it.type) }
@@ -74,7 +64,7 @@ class EnumMappingTest {
 
     @Test
     fun `enum companion enumCases match entries with 0-based ordinals`() {
-        val unit = mapOne(colorDecl())
+        val unit = mapOne(PKG, colorDecl())
         assertEquals(
             listOf(
                 Scala3EnumCase(NES("RED"), 0, colorRef),
@@ -87,7 +77,7 @@ class EnumMappingTest {
 
     @Test
     fun `enum companion carries values valueOf fromOrdinal ordinal scaffolding`() {
-        val unit = mapOne(colorDecl())
+        val unit = mapOne(PKG, colorDecl())
         val methods = unit.objectDef!!.methods.associateBy { it.name }
         assertTrue(
             methods.keys.containsAll(
@@ -109,7 +99,7 @@ class EnumMappingTest {
 
     @Test
     fun `enum companion has Mirror Sum traitParent and MirroredMonoType alias`() {
-        val unit = mapOne(colorDecl())
+        val unit = mapOne(PKG, colorDecl())
         val objectDef = unit.objectDef!!
         assertTrue(Scala3TypeRef.MIRROR_SUM in objectDef.traitParents)
         assertTrue(Scala3TypeAlias(NES("MirroredMonoType"), colorRef) in objectDef.typeAliases)
@@ -118,6 +108,7 @@ class EnumMappingTest {
     @Test
     fun `enum with a constructor parameter maps ctorParams and properties, caseAccessors stay empty`() {
         val unit = mapOne(
+            PKG,
             colorDecl(
                 primaryConstructorParams = [KValueParam(NES("rgb"), KTypeRef.INT)],
                 properties = [KPropertyDecl(NES("rgb"), KTypeRef.INT)],
@@ -139,7 +130,7 @@ class EnumMappingTest {
                 KEnumEntry(NES("GREEN"), hasBodyOverride = true),
             ],
         )
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         val unit = result.units.single().unit
         assertEquals(2, unit.objectDef!!.enumCases.size)
         assertTrue(
@@ -151,7 +142,7 @@ class EnumMappingTest {
     @Test
     fun `enum with zero entries produces no unit and a has-no-entries diagnostic`() {
         val decl = colorDecl(entries = [])
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(result.units.isEmpty())
         assertTrue(
             result.diagnostics.any { "has no entries" in it },
@@ -166,7 +157,7 @@ class EnumMappingTest {
         // segment instead, still genuinely unrepresentable in v1.
         val nestedType = KTypeRef(PKG, NES("Outer.9Inner"))
         val decl = colorDecl(primaryConstructorParams = [KValueParam(NES("things"), nestedType)])
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
         assertTrue(result.units.isEmpty())
         assertEquals(1, result.diagnostics.size)
     }

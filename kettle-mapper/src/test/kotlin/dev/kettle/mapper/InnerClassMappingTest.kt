@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
@@ -28,9 +29,6 @@ private val PKG = NES("kettle.sample")
 class InnerClassMappingTest {
     private val loc = KSourceLocation(NES("Inner.kt"), 5)
 
-    private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, NES("Inner.kt"), classes = classes.toList())])
-
     @Test
     fun `a single-level non-generic-outer inner class flows through the existing companion routing with no refusal`() {
         val inner = KClassDecl(
@@ -50,7 +48,7 @@ class InnerClassMappingTest {
             nested = [inner],
         )
 
-        val result = fileWith(outer).mapped()
+        val result = fileWith(PKG, outer).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
 
         val nestedInner = result.units
@@ -85,7 +83,7 @@ class InnerClassMappingTest {
             nested = [ginner],
         )
 
-        val result = fileWith(gouter).mapped()
+        val result = fileWith(PKG, gouter).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
 
         val mappedInner = result.units
@@ -136,7 +134,7 @@ class InnerClassMappingTest {
             nested = [sinner],
         )
 
-        val result = fileWith(souter).mapped()
+        val result = fileWith(PKG, souter).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
 
         val mappedInner = result.units
@@ -189,7 +187,7 @@ class InnerClassMappingTest {
             nested = [innerData],
         )
 
-        val result = fileWith(outer).mapped()
+        val result = fileWith(PKG, outer).mapped()
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
         assertEquals(NES("kettle.sample.InnerData"), refusal.declarationName)
@@ -224,7 +222,7 @@ class InnerClassMappingTest {
             nested = [middle],
         )
 
-        val result = fileWith(outer).mapped()
+        val result = fileWith(PKG, outer).mapped()
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
         assertEquals(NES("kettle.sample.Middle"), refusal.declarationName)
@@ -251,7 +249,7 @@ class InnerClassMappingTest {
             nested = [plain],
         )
 
-        val result = fileWith(holder).mapped()
+        val result = fileWith(PKG, holder).mapped()
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
         assertTrue(
             result.units
@@ -284,7 +282,7 @@ class InnerClassMappingTest {
             nested = [badInner, siblingPlain],
         )
 
-        val result = fileWith(outer).mapped()
+        val result = fileWith(PKG, outer).mapped()
         assertEquals(1, result.unsupported.size)
         assertEquals(
             1,

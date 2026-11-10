@@ -1,10 +1,9 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
 import dev.kettle.model.intermediate.KClassDecl
-import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KInterface
-import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
@@ -25,9 +24,6 @@ private val PKG = NES("arrow.core")
  * `Owner.Companion` resolves both as a type and as a value.
  */
 class CompanionHandleMappingTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
-
     @Test
     fun `a plain class with a companion gets a nested handle class and a field-backed val`() {
         val make = KFunctionDecl(NES("make"), KTypeRef.STRING)
@@ -45,7 +41,7 @@ class CompanionHandleMappingTest {
             nested = [companion],
         )
 
-        val result = fileWith(widget).mapped()
+        val result = fileWith(PKG, widget).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val objectDef = result.units
@@ -79,7 +75,7 @@ class CompanionHandleMappingTest {
             nested = [companion],
         )
 
-        val result = fileWith(body).mapped()
+        val result = fileWith(PKG, body).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val objectDef = result.units.single().unit.objectDef!!
@@ -99,7 +95,7 @@ class CompanionHandleMappingTest {
             nested = [companion],
         )
 
-        val result = fileWith(point).mapped()
+        val result = fileWith(PKG, point).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val objectDef = result.units.single().unit.objectDef!!
@@ -127,7 +123,7 @@ class CompanionHandleMappingTest {
             nested = [inner, companion],
         )
 
-        val result = fileWith(widget).mapped()
+        val result = fileWith(PKG, widget).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val objectDef = result.units
@@ -150,7 +146,7 @@ class CompanionHandleMappingTest {
             nested = [companion],
         )
 
-        val result = fileWith(widget).mapped()
+        val result = fileWith(PKG, widget).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val objectDef = result.units.single().unit.objectDef!!
@@ -182,7 +178,7 @@ class CompanionHandleMappingTest {
             nested = [companion],
         )
 
-        val result = fileWith(widget).mapped()
+        val result = fileWith(PKG, widget).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val objectDef = result.units.single().unit.objectDef!!
@@ -199,7 +195,7 @@ class CompanionHandleMappingTest {
             superClass = KTypeRef.ANY,
         )
 
-        val result = fileWith(widget).mapped()
+        val result = fileWith(PKG, widget).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val objectDef = result.units.single().unit.objectDef
@@ -222,7 +218,7 @@ class CompanionHandleMappingTest {
             nested = [inner],
         )
 
-        val result = fileWith(widget).mapped()
+        val result = fileWith(PKG, widget).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val objectDef = result.units.single().unit.objectDef!!

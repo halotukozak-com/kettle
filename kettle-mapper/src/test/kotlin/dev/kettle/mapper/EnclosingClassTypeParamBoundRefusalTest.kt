@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
@@ -51,9 +52,6 @@ private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(NES(name))
  * resulting real-jar behaviour.
  */
 class EnclosingClassTypeParamBoundRefusalTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
-
     private fun topLevelFileWith(fn: KFunctionDecl): KModule = KModule(
         [
             KFileDecl(
@@ -90,7 +88,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = [fn],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             encRefusals(result).isEmpty(),
@@ -123,7 +121,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = [invokeFn],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             encRefusals(result).isEmpty(),
@@ -158,7 +156,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = [fn],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             encRefusals(result).isEmpty(),
@@ -194,7 +192,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = [fn],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(encRefusals(result).isEmpty(), "unexpected refusal: ${result.unsupported}")
         val classDef = result.units.single().unit.classDef!!
@@ -223,7 +221,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = [fn],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             encRefusals(result).isEmpty(),
@@ -254,7 +252,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = [fn],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(encRefusals(result).isEmpty(), "unexpected refusal: ${result.unsupported}")
         val classDef = result.units.single().unit.classDef!!
@@ -272,7 +270,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             typeParameters = [KTypeParam(NES("T"), upperBounds = [KTypeRef.CHAR_SEQUENCE])],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(encRefusals(result).isEmpty(), "unexpected refusal: ${result.unsupported}")
         assertNotNull(
@@ -323,7 +321,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = [fn],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             encRefusals(result).isEmpty(),
@@ -352,7 +350,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             functions = [fn],
         )
 
-        val result = fileWith(decl).mapped()
+        val result = fileWith(PKG, decl).mapped()
 
         assertTrue(
             encRefusals(result).isEmpty(),

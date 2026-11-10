@@ -1,6 +1,6 @@
 package dev.kettle.mapper
 
-import dev.kettle.model.intermediate.KFileDecl
+import dev.kettle.mapper.support.mapAlias
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
@@ -28,16 +28,6 @@ import org.junit.jupiter.api.Test
  */
 class TypeAliasMappingTest {
     private val loc = KSourceLocation(NES("Tops.kt"), 7)
-
-    private fun mapAlias(vararg aliases: KTypeAliasDecl) = KModule(
-        files = [
-            KFileDecl(
-                packageName = NES("kettle.sample"),
-                fileName = NES("Tops.kt"),
-                topLevelTypeAliases = aliases.toList(),
-            ),
-        ],
-    ).mapped()
 
     @Test
     fun `a monomorphic alias becomes a Scala3TypeAlias in the package module`() {

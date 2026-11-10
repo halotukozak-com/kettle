@@ -1,10 +1,9 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.support.fileWith
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
-import dev.kettle.model.intermediate.KFileDecl
-import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KSealedSubclass
@@ -30,9 +29,6 @@ private val PKG = NES("kettle.dataobj")
  * resulting TASTY shape and real-JVM execution.
  */
 class NestedObjectSealedChildTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule =
-        KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = classes.toList())])
-
     private fun sealedBody2(memIsData: Boolean = false): KClassDecl {
         val mem = KClassDecl(
             packageName = PKG,
@@ -63,7 +59,7 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `a nested object sealed child is routed into the parent's companion with a bare name and owner-qualified JVM facade`() {
-        val result = fileWith(sealedBody2(memIsData = false)).mapped()
+        val result = fileWith(PKG, sealedBody2(memIsData = false)).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val objectDef = result.units
@@ -80,7 +76,7 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `a nested data object sealed child is routed identically to a plain nested object sealed child`() {
-        val result = fileWith(sealedBody2(memIsData = true)).mapped()
+        val result = fileWith(PKG, sealedBody2(memIsData = true)).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val objectDef = result.units
@@ -94,7 +90,7 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `the sealed parent's Child annotations are owner-qualified TERM arguments with bare names`() {
-        val result = fileWith(sealedBody2()).mapped()
+        val result = fileWith(PKG, sealedBody2()).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val classDef = result.units
@@ -112,7 +108,7 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `no NESTED_CLASS or SEALED_HIERARCHY_NOT_EMITTABLE diagnostic is produced for the sealed-child module`() {
-        val result = fileWith(sealedBody2()).mapped()
+        val result = fileWith(PKG, sealedBody2()).mapped()
         assertTrue(
             result.unsupported.none {
                 it.construct == UnsupportedConstruct.NESTED_CLASS ||
@@ -135,7 +131,7 @@ class NestedObjectSealedChildTest {
             nested = [inner],
         )
 
-        val result = fileWith(outer).mapped()
+        val result = fileWith(PKG, outer).mapped()
 
         val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
         assertTrue(
@@ -170,7 +166,7 @@ class NestedObjectSealedChildTest {
             nested = [mem, notAChild],
         )
 
-        val result = fileWith(body2).mapped()
+        val result = fileWith(PKG, body2).mapped()
 
         val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
         assertTrue(
@@ -208,7 +204,7 @@ class NestedObjectSealedChildTest {
             nested = [suit],
         )
 
-        val result = fileWith(card).mapped()
+        val result = fileWith(PKG, card).mapped()
 
         assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
         val objectDef = result.units
@@ -219,7 +215,7 @@ class NestedObjectSealedChildTest {
 
     @Test
     fun `a nested sealed-child object never carries apply, unapply, copy, or componentN`() {
-        val result = fileWith(sealedBody2(memIsData = true)).mapped()
+        val result = fileWith(PKG, sealedBody2(memIsData = true)).mapped()
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
         val mem = result.units
