@@ -2,16 +2,13 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
-import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.ScalaVersions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -52,7 +49,7 @@ import java.nio.file.Path
  * (`git merge-base --is-ancestor 9464bf0086 3.3.8` fails; the same check against `3.8.4` succeeds). This is a
  * firm, permanent, architectural fact about the 3.3.x line, not a transient "still evolving" situation.
  *
- * Consequently, the core ambiguity-resolution assertions below ([SIP54_SKIP_REASON]) run and assert
+ * Consequently, the core ambiguity-resolution assertions (the consumer-side fixture folders) run and assert
  * REAL multi-source resolution ONLY on Scala >= 3.4.0 (the project's `-PscalaTestVersion=3.8.4` "Next" CI
  * matrix leg). On the 3.3.8 LTS leg they are explicitly, visibly SKIPPED via a JUnit5 `Assumption` carrying
  * this exact reason string — never silently skipped, never asserted against a false uniform expectation. This
@@ -85,28 +82,6 @@ import java.nio.file.Path
  *    around
  */
 class ExtensionAmbiguityAcceptanceTest {
-    private fun consumerResult(
-        out: KettleEmittedOutput,
-        tmp: Path,
-        source: String,
-    ): ScalaCompileResult = ScalaOracle.compile(
-        mapOf("C.scala" to source),
-        Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = [out.classesDir],
-        options = ["-Werror"],
-    )
-
-    /** For the pure-rejection leg: an error is expected, not a warning, so `-Werror` is not needed. */
-    private fun consumerResultWithoutWerror(
-        out: KettleEmittedOutput,
-        tmp: Path,
-        source: String,
-    ): ScalaCompileResult = ScalaOracle.compile(
-        mapOf("D.scala" to source),
-        Files.createTempDirectory(tmp, "scala-out"),
-        extraClasspath = [out.classesDir],
-    )
-
     private fun packageLevelFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
         tmp,
         "BoxExt.kt" to
@@ -130,21 +105,6 @@ class ExtensionAmbiguityAcceptanceTest {
                 object MoneyExt {
                     fun Money.describe(): Int = cents
                 }
-            """.trimIndent(),
-    )
-
-    private fun objectLevelFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
-        tmp,
-        "Exts.kt" to
-            //language=kotlin
-            """
-                package kettle.sample
-
-                class A(val x: Int)
-                class B(val y: Int)
-
-                object AExt { fun A.show(): Int = x }
-                object BExt { fun B.show(): Int = y }
             """.trimIndent(),
     )
 
@@ -187,84 +147,6 @@ class ExtensionAmbiguityAcceptanceTest {
         )
     }
 
-    @Test
-    fun `two same-named extensions from different files are importable together and both resolve`(
-        @TempDir tmp: Path,
-    ) {
-        assumeTrue(currentScalaHasSip54(), SIP54_SKIP_REASON)
-        val out = packageLevelFixture(tmp)
-        //language=Scala
-        val consumer = """
-            package kettle.consumer
-
-            import kettle.sample.BoxExt.*
-            import kettle.sample.MoneyExt.*
-
-            object C {
-              def a(b: kettle.sample.Box): Int = b.describe()
-              def m(x: kettle.sample.Money): Int = x.describe()
-            }
-        """.trimIndent()
-        val ok = consumerResult(out, tmp, consumer)
-        assertTrue(
-            ok.success,
-            "scalac rejected importing two same-named extensions from different files:\n" + ok.output,
-        )
-        assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
-        assertFalse("Ambiguous" in ok.output, "expected no ambiguity, got:\n" + ok.output)
-    }
-
-    @Test
-    fun `two same-named extensions in different Kotlin objects are wildcard-importable together`(
-        @TempDir tmp: Path,
-    ) {
-        assumeTrue(currentScalaHasSip54(), SIP54_SKIP_REASON)
-        val out = objectLevelFixture(tmp)
-        //language=Scala
-        val consumer = """
-            package kettle.consumer
-
-            import kettle.sample.AExt.*
-            import kettle.sample.BExt.*
-
-            object E {
-              def one(a: kettle.sample.A): Int = a.show()
-              def two(b: kettle.sample.B): Int = b.show()
-            }
-        """.trimIndent()
-        val ok = consumerResult(out, tmp, consumer)
-        assertTrue(
-            ok.success,
-            "scalac rejected wildcard-importing two same-named extensions from different objects:\n" + ok.output,
-        )
-        assertFalse("Ambiguous" in ok.output, "expected no ambiguity, got:\n" + ok.output)
-    }
-
-    @Test
-    fun `the receiver type genuinely discriminates so the wrong result type is rejected`(
-        @TempDir tmp: Path,
-    ) {
-        assumeTrue(currentScalaHasSip54(), SIP54_SKIP_REASON)
-        val out = packageLevelFixture(tmp)
-        //language=Scala
-        val consumer = """
-            package kettle.consumer
-
-            import kettle.sample.BoxExt.*
-            import kettle.sample.MoneyExt.*
-
-            object D {
-              def bad(b: kettle.sample.Box): String = b.describe()
-            }
-        """.trimIndent()
-        val ok = consumerResultWithoutWerror(out, tmp, consumer)
-        assertFalse(
-            ok.success,
-            "expected describe() on a Box (returns Int) to be rejected as a String, proving the compiler " +
-                "really resolved the Box-receiver overload specifically:\n" + ok.output,
-        )
-    }
-
     companion {
         /**
          * Real dotty commit `9464bf0086` ("Make SIP 54 (Multi-Source Extension Overloads) a standard
@@ -276,20 +158,6 @@ class ExtensionAmbiguityAcceptanceTest {
          * source set, so the constant is duplicated by value, not by reference.
          */
         val MEASURED_SIP54_MINIMUM_SCALA_MINOR: Pair<Int, Int> = 3 to 4
-
-        /**
-         * Grep-findable, permanent explanation for why three of this class's four tests report SKIPPED
-         * (never silently) whenever the resolved Scala 3 version is below 3.4.0 — today, the
-         * `kettleScalaLtsVersion=3.3.8` matrix leg. This is a version-conditional skip, NOT a
-         * hardcoded "3.3.8 always skips" condition; bumping `kettleScalaLtsVersion` in `gradle.properties` to
-         * any Scala 3 >= 3.4.0 (RELEASES.md names 3.9 as the next LTS line) un-skips these three tests
-         * automatically, with zero changes to this file.
-         */
-        const val SIP54_SKIP_REASON: String =
-            "EXT-02 multi-source extension resolution (SIP-54, dotty commit 9464bf0086) is architecturally " +
-                "absent below Scala 3.4.0 (first shipped 3.4.0, never backported to 3.3.x). Skipped because " +
-                "the RESOLVED Scala version is below that floor -- bump kettleScalaLtsVersion in " +
-                "gradle.properties to >= 3.4.0 to un-skip with no test-code change (VERSCFG-04)"
 
         /**
          * True when the Scala 3 version the oracle ACTUALLY resolved (`-PscalaTestVersion`, defaulting to
