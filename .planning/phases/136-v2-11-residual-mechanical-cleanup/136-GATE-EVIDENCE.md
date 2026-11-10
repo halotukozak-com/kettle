@@ -120,3 +120,10 @@ $ git worktree list
 ```
 
 `$WT`, `$WB` and `$WH` removed with `git worktree remove --force`; only the main tree remains.
+
+## Addendum 136-04/136-05
+
+- DEDUP-09 grep `git grep -nE 'URLClassLoader\(' -- '*.kt' ':!.planning'`: only `kettle-util/.../ClassLoading.kt:8` and the KDoc mention at `DerivedStdlibSelfConsistencyTest.kt:57`.
+- DEDUP-10 grep `git grep -nE 'fun (ClassNode\.)?(classNodeOf|metadataAnnotation|reconstructMetadataAnnotation)\(' -- '*.kt' ':!.planning'`: only `MetadataReader.kt:33,59` and the `MetadataFixtures.kt:20,30` delegates.
+- Compile gate: `:kettle-metadata-frontend:compileTestKotlin :kettle-testkit:compileTestKotlin` BUILD SUCCESSFUL, zero `e:` lines.
+- CI per-testcase comparison: 136-04 files covered by run 42900239944 (head 07c85d9e, green); 136-05 files: PENDING (no run yet).
