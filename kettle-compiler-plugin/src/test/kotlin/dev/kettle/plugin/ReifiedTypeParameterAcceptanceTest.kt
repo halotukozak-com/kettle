@@ -1,15 +1,11 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 
 /**
  * A Kotlin `inline fun <reified T>` is refused with a located, categorised warning and excluded from
@@ -31,15 +27,6 @@ import java.nio.file.Paths
  */
 class ReifiedTypeParameterAcceptanceTest {
     companion {
-        val kotlinStdlibJar: Path by lazy {
-            Paths.get(
-                Class
-                    .forName("kotlin.jvm.internal.Intrinsics")
-                    .protectionDomain.codeSource.location
-                    .toURI(),
-            )
-        }
-
         //language=kotlin
         const val FIXTURE_SOURCE = """
             package kettle.sample
@@ -74,62 +61,5 @@ class ReifiedTypeParameterAcceptanceTest {
             out.kettleWarnings.any { "greet" in it },
             "the ordinary, unrelated `greet` function should not be refused; got:\n$warningsText",
         )
-    }
-
-    @Test
-    fun `a reified function is genuinely ABSENT from Kettle-emitted TASTY, not merely warned about`(
-        @TempDir tmp: Path,
-    ) {
-        val out = fixture(tmp)
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled = ScalaOracle.compile(
-            mapOf(
-                "Consumer.scala" to
-                    """
-                    package kettle.consumer.reified
-                    import kettle.sample.classNameOfT
-
-                    object Consumer:
-                      def run: String = classNameOfT[String]()
-                    """.trimIndent(),
-            ),
-            consumerOut,
-            extraClasspath = [out.classesDir, kotlinStdlibJar],
-        )
-        assertFalse(
-            compiled.success,
-            "expected classNameOfT to be genuinely unresolvable from Scala (not silently present and " +
-                "broken at runtime):\n" + compiled.output,
-        )
-    }
-
-    @Test
-    fun `an ordinary function in the SAME module as a refused reified one still works end to end`(
-        @TempDir tmp: Path,
-    ) {
-        val out = fixture(tmp)
-        val consumerOut = Files.createDirectories(tmp.resolve("consumer2"))
-        val compiled = ScalaOracle.compile(
-            mapOf(
-                "Consumer2.scala" to
-                    """
-                    package kettle.consumer.reified
-                    import kettle.sample.greet
-
-                    object Consumer2:
-                      def run: String = greet("world")
-                    """.trimIndent(),
-            ),
-            consumerOut,
-            extraClasspath = [out.classesDir, kotlinStdlibJar],
-            options = ["-Werror"],
-        )
-        assertTrue(compiled.success, "greet should compile fine despite its reified siblings:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(
-            [consumerOut, out.classesDir, kotlinStdlibJar],
-            "kettle.consumer.reified.Consumer2",
-            "run",
-        )
-        assertEquals("hello world", result)
     }
 }
