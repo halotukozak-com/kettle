@@ -1,20 +1,14 @@
 package dev.kettle.plugin
 
-import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.compiledMembers
+import dev.kettle.plugin.support.maskFor
 import dev.kettle.util.urlClassLoaderOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.FieldVisitor
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
-import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.name
 
 /**
  * MEASUREMENT test, against the real pinned kotlinc 2.4.0 — changes NO production code. Mirrors
@@ -31,84 +25,6 @@ import kotlin.io.path.name
  * `KotlinToScala3Mapper`'s trailing-suffix overloads and `kettle-tasty-emitter`'s runtime backing rely on.
  */
 class DefaultArgumentGroundTruthTest {
-    /** One class's declared members, read back from real, kotlinc-emitted bytecode via ASM. */
-    private data class ClassMembers(
-        val methods: List<String>,
-        val fields: List<String>,
-        val staticMethods: List<String>,
-    )
-
-    /**
-     * Compiles [sources] with the real Kettle-attached kotlinc, asserts success, then reads back EVERY
-     * `.class` file kotlinc wrote under [tmp]'s output directory with ASM (`SKIP_CODE or SKIP_DEBUG or
-     * SKIP_FRAMES`, the same idiom `ClassFileEditor.declaredMembersOf`/`FacadeJvmGroundTruthTest` use),
-     * keyed by '/'-separated internal class name. Also returns the output directory so a caller can load
-     * the real classes for reflective execution.
-     */
-    private fun compiledMembers(
-        tmp: Path,
-        vararg sources: Pair<String, String>,
-    ): Pair<Path, Map<String, ClassMembers>> {
-        val out = Files.createDirectories(tmp.resolve("classes"))
-        val result = KettleCompilation.compile(
-            *sources,
-            workingDir = tmp.toFile(),
-            outputDir = out.toFile(),
-        )
-        assertTrue(result.success, "reference compile failed:\n" + result.messages)
-
-        val members = Files
-            .walk(out)
-            .use { paths -> paths.filter { it.name.endsWith(".class") }.toList() }
-            .associate { classFile ->
-                val methods = mutableListOf<String>()
-                val fields = mutableListOf<String>()
-                val staticMethods = mutableListOf<String>()
-                var internalName = ""
-                ClassReader(Files.readAllBytes(classFile)).accept(
-                    object : ClassVisitor(Opcodes.ASM9) {
-                        override fun visit(
-                            version: Int,
-                            access: Int,
-                            name: String,
-                            signature: String?,
-                            superName: String?,
-                            interfaces: Array<out String>?,
-                        ) {
-                            internalName = name
-                        }
-
-                        override fun visitMethod(
-                            access: Int,
-                            name: String,
-                            descriptor: String,
-                            signature: String?,
-                            exceptions: Array<out String>?,
-                        ): MethodVisitor? {
-                            val entry = "$name $descriptor"
-                            methods += entry
-                            if (access and Opcodes.ACC_STATIC != 0) staticMethods += entry
-                            return null
-                        }
-
-                        override fun visitField(
-                            access: Int,
-                            name: String,
-                            descriptor: String,
-                            signature: String?,
-                            value: Any?,
-                        ): FieldVisitor? {
-                            fields += "$name $descriptor"
-                            return null
-                        }
-                    },
-                    ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-                )
-                internalName to ClassMembers(methods, fields, staticMethods)
-            }
-        return out to members
-    }
-
     companion {
         //language=kotlin
         private val FIXTURE_SOURCE = """
@@ -144,9 +60,6 @@ class DefaultArgumentGroundTruthTest {
 
         /** MEASURED: every `$default` method kotlinc generates is `ACC_STATIC`, even for an instance method. */
         const val DEFAULT_METHOD_IS_ALWAYS_STATIC: Boolean = true
-
-        /** MEASURED: the mask bit for value-parameter index `i` (0-indexed among VALUE PARAMETERS ONLY, receiver excluded) is `1 shl i`. */
-        fun maskFor(vararg droppedZeroBasedIndices: Int): Int = droppedZeroBasedIndices.sumOf { 1 shl it }
     }
 
     @Test

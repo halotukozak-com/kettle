@@ -2,23 +2,20 @@ package dev.kettle.plugin
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.KettleEmittedClasspath
+import dev.kettle.plugin.support.readMethodStaticness
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.util.ZipFile
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
-import dev.kettle.util.ZipFile
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -80,28 +77,6 @@ class ValueClassMemberBridgeAcceptanceTest {
             "unaryMinus()J",
             "compareTo(J)I",
         ]
-    }
-
-    /** Reads a real class file's own declared methods as `"name+descriptor" -> isStatic`, code/debug/frames
-     *  skipped -- these tests only need shape (static vs. instance), never bytecode content. */
-    private fun readMethodStaticness(bytes: ByteArray): Map<String, Boolean> {
-        val methods = mutableMapOf<String, Boolean>()
-        ClassReader(bytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    methods["$name$descriptor"] = (access and Opcodes.ACC_STATIC) != 0
-                    return null
-                }
-            },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-        )
-        return methods
     }
 
     private fun readMethodStaticness(classFile: Path): Map<String, Boolean> =
