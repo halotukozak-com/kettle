@@ -613,7 +613,7 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   sibling (`clikt-jvm.jar`), not in the headline `clikt-mordant-jvm.jar`, so they stay plain Java-classfile statics
   (`ArgumentKt.argument`, `OptionWithValuesKt.option`, `CoreCliktCommandKt.parse`). The headline derives with 0
   `skipped`, 7 `frontEndDiagnostics` (all the extension properties `terminal`/`theme` in the Mordant context files)
-  and 8 `mapperUnsupported` entries across 3 declarations (`CliktTesting.test`, `PromptOptions.prompt`,
+  and `mapperUnsupported` of 8 entries across 3 declarations (`CliktTesting.test`, `PromptOptions.prompt`,
   `SuspendingCliktCommand.test`; `CliktTesting.test` alone accounts for several overloads), none on the call path. A Scala subclass of the derived `CliktCommand` registers an argument and an option, parses
   `Array("kettle", "--greeting", "hi")` and reads back `kettle|hi|smoke`. The `provideDelegate`/`getValue` calls need
   a real `KProperty` (built with `Reflection.property1`); Clikt null-checks it and `null` throws. The extension
