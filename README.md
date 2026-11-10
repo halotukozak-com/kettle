@@ -32,6 +32,8 @@ benefits both. Full explanation: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
   delivery path.
 - [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) — what's shipped, what's deferred, what's in progress,
   and known gaps, for every delivery mechanism and Kotlin language construct.
+- [`docs/UNSUPPORTED_CONSTRUCTS.md`](docs/UNSUPPORTED_CONSTRUCTS.md) — every refusal diagnostic: a Kotlin example,
+  why it is refused, and what it would take to support it.
 
 ## Modules
 

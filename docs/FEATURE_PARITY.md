@@ -233,6 +233,9 @@ third-party library rather than a synthetic fixture alone.
 Constructs Kettle does not support, split by whether the boundary is permanent or a candidate for future
 work. Each row cites where the reason is recorded.
 
+For every refusal diagnostic Kettle can emit, with a Kotlin example, the root cause and what it would take
+to lift, see [`UNSUPPORTED_CONSTRUCTS.md`](UNSUPPORTED_CONSTRUCTS.md).
+
 ### Out-of-scope (permanent)
 
 | Construct                                                                                                         | Reason                                                                                                                                                                                                                                                                                                                                                                                                                  |
