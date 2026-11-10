@@ -2,9 +2,10 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -26,7 +27,7 @@ class ValueClassMetadataExtractionTest {
         val decl = extractor.extractClass(resolved.classFile, resolved.kmClass)
 
         requireNotNull(decl) { "Duration must no longer be dropped at extraction" }
-        assertTrue(decl.isValueClass, "Duration's own KClassDecl must carry isValueClass=true")
+        withClue("Duration's own KClassDecl must carry isValueClass=true") { decl.isValueClass.shouldBeTrue() }
         assertEquals(
             KVisibility.INTERNAL,
             decl.primaryConstructorVisibility,
@@ -34,24 +35,23 @@ class ValueClassMetadataExtractionTest {
         )
 
         val compareTo = decl.functions.single { it.name == NES("compareTo") }
-        assertTrue(
-            compareTo.hasDispatchableTwin,
-            "compareTo (a real declared Comparable override) must carry hasDispatchableTwin=true",
-        )
+        withClue("compareTo (a real declared Comparable override) must carry hasDispatchableTwin=true") {
+            compareTo.hasDispatchableTwin.shouldBeTrue()
+        }
 
         val plus = decl.functions.single { it.name == NES("plus") }
-        assertFalse(
-            plus.hasDispatchableTwin,
-            "plus (an ordinary arithmetic member) must carry hasDispatchableTwin=false",
-        )
+        withClue("plus (an ordinary arithmetic member) must carry hasDispatchableTwin=false") {
+            plus.hasDispatchableTwin.shouldBeFalse()
+        }
 
         val equals = decl.functions.single { it.name == NES("equals") }
-        assertTrue(
-            equals.hasDispatchableTwin,
+        withClue(
             "equals' real jvmMethodName points at its own unrelated static \"-impl\" companion " +
                 "function (measured: \"equals-impl\"), which is itself static -- hasDispatchableTwin must " +
                 "still resolve true by also checking the bare declared name, under which the real " +
                 "instance equals(Object) genuinely exists; jvmMethodName=${equals.jvmMethodName}",
-        )
+        ) {
+            equals.hasDispatchableTwin.shouldBeTrue()
+        }
     }
 }

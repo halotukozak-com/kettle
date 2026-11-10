@@ -3,8 +3,9 @@ package dev.kettle.metadata
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
@@ -48,10 +49,7 @@ class CollectionSupertypeClassifierExtractionTest {
             ),
             decl.superInterfaces,
         )
-        assertTrue(
-            diagnostics.all.none { it.reason == "unresolved supertype classifier on the classpath" },
-            "expected zero unresolved-supertype-classifier diagnostics, got: ${diagnostics.all}",
-        )
+        diagnostics.all.filter { it.reason == "unresolved supertype classifier on the classpath" }.shouldBeEmpty()
     }
 
     @Test
@@ -69,10 +67,7 @@ class CollectionSupertypeClassifierExtractionTest {
             ),
             decl.superInterfaces,
         )
-        assertTrue(
-            diagnostics.all.none { it.reason == "unresolved supertype classifier on the classpath" },
-            "expected zero unresolved-supertype-classifier diagnostics, got: ${diagnostics.all}",
-        )
+        diagnostics.all.filter { it.reason == "unresolved supertype classifier on the classpath" }.shouldBeEmpty()
     }
 
     @Test
@@ -85,9 +80,6 @@ class CollectionSupertypeClassifierExtractionTest {
             sizeProperties.size,
             "expected exactly one 'size' property, got: ${decl.properties.map { it.name }}",
         )
-        assertTrue(
-            sizeProperties.single().isOverride,
-            "expected the explicitly declared 'size' to be flagged as an override",
-        )
+        sizeProperties.single().isOverride.shouldBeTrue()
     }
 }

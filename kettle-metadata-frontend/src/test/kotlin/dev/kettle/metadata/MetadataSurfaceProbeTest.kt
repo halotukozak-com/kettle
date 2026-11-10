@@ -1,9 +1,12 @@
 package dev.kettle.metadata
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.declaresDefaultValue
@@ -31,7 +34,7 @@ class MetadataSurfaceProbeTest {
     @Test
     fun `data class synthesized members in KmClass functions`() {
         val pair2 = readClass("kettle/sample/Pair2.class").kmClass
-        assertTrue(pair2.isData, "expected kettle.sample.Pair2 to be a data class")
+        withClue("expected kettle.sample.Pair2 to be a data class") { pair2.isData.shouldBeTrue() }
 
         val functionNames = pair2.functions.map { it.name }
         // OBSERVED (2026-09-04, kotlin-metadata-jvm 2.4.0): ALL SIX synthesized data-class members are
@@ -52,11 +55,9 @@ class MetadataSurfaceProbeTest {
         val ctor = pair2.constructors.single()
         val params = ctor.valueParameters
         assertEquals(listOf("a", "b"), params.map { it.name }, "OBSERVED primary-constructor parameter names for Pair2")
-        assertTrue(
-            params.none { it.declaresDefaultValue },
-            "OBSERVED: expected no primary-constructor parameter of Pair2 to declare a default value, got " +
-                params.map { it.name to it.declaresDefaultValue },
-        )
+        withClue("OBSERVED: expected no primary-constructor parameter of Pair2 to declare a default value") {
+            params.filter { it.declaresDefaultValue }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -67,14 +68,12 @@ class MetadataSurfaceProbeTest {
 
         assertEquals("name", nameParam.name)
         assertEquals("n", nParam.name)
-        assertFalse(
-            nameParam.type.isNullable,
-            "OBSERVED: describe's first value parameter (name: Name) must be non-nullable, isNullable=${nameParam.type.isNullable}",
-        )
-        assertTrue(
-            nParam.type.isNullable,
-            "OBSERVED: describe's second value parameter (n: Int?) must be nullable, isNullable=${nParam.type.isNullable}",
-        )
+        withClue("OBSERVED: describe's first value parameter (name: Name) must be non-nullable") {
+            nameParam.type.isNullable.shouldBeFalse()
+        }
+        withClue("OBSERVED: describe's second value parameter (n: Int?) must be nullable") {
+            nParam.type.isNullable.shouldBeTrue()
+        }
     }
 
     @Test
@@ -141,11 +140,12 @@ class MetadataSurfaceProbeTest {
         // an anonymous body) from RED — KmClass.nestedClasses is EMPTY and KmClass.functions carries only
         // the base declared `label`, never a per-entry override. This pins KEnumEntry.hasBodyOverride as
         // needing the ASM nested-class fallback (KotlinDecls.kt's own documented needs-fallback verdict).
-        assertTrue(
-            color.nestedClasses.isEmpty(),
+        withClue(
             "OBSERVED: expected KmClass.nestedClasses to be EMPTY for Color (metadata carries no per-entry " +
-                "body marker), got ${color.nestedClasses}",
-        )
+                "body marker)",
+        ) {
+            color.nestedClasses.shouldBeEmpty()
+        }
         assertEquals(
             listOf("label"),
             color.functions.map { it.name },
@@ -160,11 +160,12 @@ class MetadataSurfaceProbeTest {
         // subclass, `Color$GREEN` — this is the mechanical signal to use instead.
         val colorNode = classNodeOf(classBytesFromJar(PINNED_TOY_JAR, "kettle/sample/Color.class"))
         val innerClassNames = colorNode.innerClasses.map { it.name }
-        assertTrue(
-            $$"kettle/sample/Color$GREEN" in innerClassNames,
+        withClue(
             $$"OBSERVED: expected the ASM InnerClasses attribute of Color.class to list kettle/sample/Color$GREEN " +
-                "(the bodied entry's anonymous subclass), got $innerClassNames — this is the needs-fallback mechanism",
-        )
+                "(the bodied entry's anonymous subclass) — this is the needs-fallback mechanism",
+        ) {
+            innerClassNames shouldContain $$"kettle/sample/Color$GREEN"
+        }
     }
 
     @Test

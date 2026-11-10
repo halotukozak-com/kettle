@@ -5,10 +5,10 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
@@ -35,8 +35,8 @@ class MetadataTypeMappingTest {
         val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { x.type.toKotlin() } }
 
         assertEquals(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int")), ref)
-        assertFalse(ref.isNullable)
-        assertFalse(ref.isTypeParameterRef)
+        ref.isNullable.shouldBeFalse()
+        ref.isTypeParameterRef.shouldBeFalse()
     }
 
     @Test
@@ -67,7 +67,7 @@ class MetadataTypeMappingTest {
         val ref = context(KSourceLocation.UNKNOWN, scope) { mapper.run { item.type.toKotlin() } }
 
         assertEquals(KTypeRef.typeParameter(NES("T")), ref)
-        assertTrue(ref.isTypeParameterRef)
+        ref.isTypeParameterRef.shouldBeTrue()
     }
 
     @Test
@@ -170,24 +170,24 @@ class MetadataTypeMappingTest {
         ) { mapper.run { classType(name).toKotlin() } }.isInterface
 
         // Kotlin interface / class on the real core fixture jar.
-        assertTrue(isInterfaceOf("kettle/core/Greeter"))
-        assertFalse(isInterfaceOf("kettle/core/Point"))
+        isInterfaceOf("kettle/core/Greeter").shouldBeTrue()
+        isInterfaceOf("kettle/core/Point").shouldBeFalse()
 
         // JDK: an interface, an abstract class, and an annotation (annotations carry ACC_INTERFACE but are
         // not interfaces here, matching IR's ANNOTATION_CLASS kind).
-        assertTrue(isInterfaceOf("java/io/Serializable"))
-        assertFalse(isInterfaceOf("java/lang/Number"))
-        assertFalse(isInterfaceOf("java/lang/Deprecated"))
+        isInterfaceOf("java/io/Serializable").shouldBeTrue()
+        isInterfaceOf("java/lang/Number").shouldBeFalse()
+        isInterfaceOf("java/lang/Deprecated").shouldBeFalse()
 
         // Kotlin built-in interfaces, never resolved (no physical .class file).
-        assertTrue(isInterfaceOf("kotlin/Comparable"))
-        assertTrue(isInterfaceOf("kotlin/collections/List"))
-        assertTrue(isInterfaceOf("kotlin/Function1"))
+        isInterfaceOf("kotlin/Comparable").shouldBeTrue()
+        isInterfaceOf("kotlin/collections/List").shouldBeTrue()
+        isInterfaceOf("kotlin/Function1").shouldBeTrue()
 
         // Kotlin built-in non-interfaces.
-        assertFalse(isInterfaceOf("kotlin/Any"))
-        assertFalse(isInterfaceOf("kotlin/String"))
-        assertFalse(isInterfaceOf("kotlin/Int"))
+        isInterfaceOf("kotlin/Any").shouldBeFalse()
+        isInterfaceOf("kotlin/String").shouldBeFalse()
+        isInterfaceOf("kotlin/Int").shouldBeFalse()
     }
 
     @Test

@@ -2,9 +2,11 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.metadata.jvm.KotlinClassMetadata
 
@@ -13,25 +15,21 @@ class MetadataReaderTest {
     fun `reads an ordinary class through the single call site`() {
         val file = MetadataReader.read(coreEntry("kettle/core/Point.class"))
         assertEquals("kettle/core/Point", file.internalName)
-        assertTrue(file.metadata is KotlinClassMetadata.Class, "expected a Class metadata, got ${file.metadata}")
+        file.metadata.shouldBeInstanceOf<KotlinClassMetadata.Class>()
     }
 
     @Test
     fun `reads a multifile facade and its parts with the right KotlinClassMetadata subtype`() {
         val facade = MetadataReader.read(coreEntry("kettle/core/Utils.class"))
-        assertTrue(
-            facade.metadata is KotlinClassMetadata.MultiFileClassFacade,
-            "expected a MultiFileClassFacade, got ${facade.metadata}",
-        )
+        facade.metadata.shouldBeInstanceOf<KotlinClassMetadata.MultiFileClassFacade>()
 
         val partNames = coreEntryNames().filter { it.startsWith("kettle/core/Utils__") }
-        assertTrue(partNames.isNotEmpty(), "expected at least one Utils__* part class in the fixture jar")
+        withClue("expected at least one Utils__* part class in the fixture jar") { partNames.shouldNotBeEmpty() }
         for (name in partNames) {
             val part = MetadataReader.read(coreEntry(name))
-            assertTrue(
-                part.metadata is KotlinClassMetadata.MultiFileClassPart,
-                "expected $name to read as a MultiFileClassPart, got ${part.metadata}",
-            )
+            withClue("expected $name to read as a MultiFileClassPart") {
+                part.metadata.shouldBeInstanceOf<KotlinClassMetadata.MultiFileClassPart>()
+            }
         }
     }
 

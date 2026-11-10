@@ -1,8 +1,10 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotContain
 import org.junit.jupiter.api.Test
 import kotlin.metadata.ClassKind
 import kotlin.metadata.KmClass
@@ -39,11 +41,12 @@ class OverrideBoxingMetadataExtractionTest {
         val decl = extractor.extractClass(resolved.classFile, resolved.kmClass)!!
 
         val of = decl.functions.single { it.name == NES("of") }
-        assertTrue(
-            of.returnType.overridesPrimitiveGenericSupertypeMember,
+        withClue(
             "AppliedIntRepo.of() overrides GRepo<T>.of()'s bare T, resolved off the real classpath and " +
                 "bound to Int -- expected the flag set",
-        )
+        ) {
+            of.returnType.overridesPrimitiveGenericSupertypeMember.shouldBeTrue()
+        }
     }
 
     /** `interfaceKm.of(): T`, `T` at index 0 -- mirrors `kettle.reach.GRepo<T>`'s own real shape. */
@@ -71,10 +74,9 @@ class OverrideBoxingMetadataExtractionTest {
 
         val positions = extractor.run { interfaceKm.primitiveBoundOverridePositions(appliedType) }
 
-        assertTrue(
-            positions.isEmpty(),
-            "a REFERENCE type argument (kotlin/String) needs no boxing conversion -- expected no flagged position",
-        )
+        withClue("a REFERENCE type argument (kotlin/String) needs no boxing conversion -- expected no flagged position") {
+            positions.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -92,9 +94,8 @@ class OverrideBoxingMetadataExtractionTest {
 
         val positions = extractor.run { interfaceKm.primitiveBoundOverridePositions(appliedType) }
 
-        assertFalse(
-            ("size" to 0) in positions,
-            "size(): Int is an ordinary, non-generic-override return -- expected no flagged position",
-        )
+        withClue("size(): Int is an ordinary, non-generic-override return -- expected no flagged position") {
+            positions shouldNotContain ("size" to 0)
+        }
     }
 }

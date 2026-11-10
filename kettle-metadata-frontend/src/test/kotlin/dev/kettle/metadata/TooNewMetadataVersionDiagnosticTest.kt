@@ -3,8 +3,11 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.BufferedOutputStream
@@ -75,15 +78,14 @@ class TooNewMetadataVersionDiagnosticTest {
             "expected EXACTLY ONE '<module>' diagnostic regardless of how many classes trip it, got: ${result.diagnostics}",
         )
         val reason = moduleDiagnostics.single().reason
-        assertTrue("99.0.0" in reason, "reason must name the too-new version: $reason")
-        assertTrue(
-            JvmMetadataVersion.LATEST_STABLE_SUPPORTED.toString() in reason,
-            "reason must name the pinned reader ceiling: $reason",
-        )
-        assertTrue(
-            result.diagnostics.none { it.subject.startsWith("kettle/core/") && "metadata version" in it.reason },
-            "the too-new-mv diagnostic must never be emitted per-class, got: ${result.diagnostics}",
-        )
+        withClue("reason must name the too-new version") { reason shouldContain "99.0.0" }
+        withClue("reason must name the pinned reader ceiling") {
+            reason shouldContain JvmMetadataVersion.LATEST_STABLE_SUPPORTED.toString()
+        }
+        withClue("the too-new-mv diagnostic must never be emitted per-class") {
+            result.diagnostics.filter { it.subject.startsWith("kettle/core/") && "metadata version" in it.reason }
+                .shouldBeEmpty()
+        }
     }
 
     @Test
@@ -138,23 +140,20 @@ class TooNewMetadataVersionDiagnosticTest {
             strippedDiagnostics.size,
             "expected the shipped per-class stripped-@Metadata refusal (MetadataModuleExtractor.kt:132), got: ${result.diagnostics}",
         )
-        assertTrue(
-            "no @kotlin.Metadata" in strippedDiagnostics.single().reason,
-            "the stripped-class reason text must be unchanged by this plan: ${strippedDiagnostics.single().reason}",
-        )
-        assertTrue(
-            moduleDiagnostics.single().subject != strippedDiagnostics.single().subject,
-            "the two diagnostic kinds must stay distinguishable -- '<module>' vs. the class's own internal name",
-        )
+        withClue("the stripped-class reason text must be unchanged by this plan") {
+            strippedDiagnostics.single().reason shouldContain "no @kotlin.Metadata"
+        }
+        withClue("the two diagnostic kinds must stay distinguishable -- '<module>' vs. the class's own internal name") {
+            moduleDiagnostics.single().subject shouldNotBe strippedDiagnostics.single().subject
+        }
     }
 
     @Test
     fun `the original pinned fixture produces zero too-new-mv diagnostics`() {
         val result = extract(coreFixtureJar)
 
-        assertTrue(
-            result.diagnostics.none { it.subject == moduleSubject },
-            "the un-patched pinned fixture must produce NO too-new-mv diagnostic, got: ${result.diagnostics}",
-        )
+        withClue("the un-patched pinned fixture must produce NO too-new-mv diagnostic") {
+            result.diagnostics.filter { it.subject == moduleSubject }.shouldBeEmpty()
+        }
     }
 }

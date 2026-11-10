@@ -1,9 +1,12 @@
 package dev.kettle.metadata
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
 import kotlin.metadata.jvm.JvmMetadataVersion
@@ -28,10 +31,7 @@ class MetadataVersionGroundTruthTest {
 
     @Test
     fun `the reader ceiling of the pinned kotlin-metadata-jvm is 2,5,0`() {
-        assertTrue(
-            ceiling.isNotEmpty(),
-            "JvmMetadataVersion.LATEST_STABLE_SUPPORTED must not be empty",
-        )
+        withClue("JvmMetadataVersion.LATEST_STABLE_SUPPORTED must not be empty") { ceiling.shouldNotBeEmpty() }
         assertEquals(
             listOf(2, 5, 0),
             ceiling,
@@ -50,17 +50,14 @@ class MetadataVersionGroundTruthTest {
         val node = classNodeOf(bytes)
         val mv = node.metadataVersion()
         assertNotNull(mv, "expected an @Metadata annotation on the older-metadata toy's Point.class")
-        assertTrue(
-            mv!!.take(2) == [2, 0],
-            "expected the older-metadata toy's mv to start with [2, 0], observed mv=$mv",
-        )
+        withClue("expected the older-metadata toy's mv to start with [2, 0]") {
+            mv!!.take(2) shouldBe listOf(2, 0)
+        }
 
         val metadata = node.readMetadataLenient()
-        assertTrue(
-            metadata is KotlinClassMetadata.Class,
-            "expected KotlinClassMetadata.Class for kettle/sample/Point.class, observed=$metadata, mv=$mv",
-        )
-        val kmClass = (metadata as KotlinClassMetadata.Class).kmClass
+        val kmClass = withClue("expected KotlinClassMetadata.Class for kettle/sample/Point.class, mv=$mv") {
+            metadata.shouldBeInstanceOf<KotlinClassMetadata.Class>()
+        }.kmClass
         assertEquals(
             "kettle/sample/Point",
             kmClass.name,
@@ -127,12 +124,12 @@ class MetadataVersionGroundTruthTest {
         }
         outcome.fold(
             onSuccess = { metadata ->
-                assertTrue(
-                    metadata is KotlinClassMetadata.Class,
+                val kmClass = withClue(
                     "OBSERVED: readLenient on mv=$tooNewMv (ceiling=$ceiling) " +
-                        "returned $metadata instead of a usable KotlinClassMetadata.Class",
-                )
-                val kmClass = (metadata as KotlinClassMetadata.Class).kmClass
+                        "must return a usable KotlinClassMetadata.Class",
+                ) {
+                    metadata.shouldBeInstanceOf<KotlinClassMetadata.Class>()
+                }.kmClass
                 assertEquals(
                     "kettle/sample/Point",
                     kmClass.name,

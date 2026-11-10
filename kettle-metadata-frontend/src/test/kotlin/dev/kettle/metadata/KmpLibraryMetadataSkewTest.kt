@@ -1,10 +1,11 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -143,11 +144,12 @@ class KmpLibraryMetadataSkewTest {
     @MethodSource("labels")
     fun `every jar carries at least one @Metadata-bearing class`(label: String) {
         val summary = summaries.getValue(label)
-        assertTrue(
-            summary.withMetadataCount > 0,
+        withClue(
             "expected $label (${summary.coordinate}) to carry at least one @Metadata class, " +
                 "observed ${summary.classCount} total classes",
-        )
+        ) {
+            summary.withMetadataCount shouldBeGreaterThan 0
+        }
     }
 
     @ParameterizedTest

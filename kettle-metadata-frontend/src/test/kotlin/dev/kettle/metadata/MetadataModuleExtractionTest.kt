@@ -2,10 +2,12 @@ package dev.kettle.metadata
 
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -63,10 +65,10 @@ class MetadataModuleExtractionTest {
         // A DECLARATION's own simpleName is the BARE relative name ("Companion", never "Widget.Companion") --
         // the differential test caught the pre-fix dot-qualified value as a genuine divergence from the IR
         // oracle.
-        assertTrue(NES("Companion") !in allTopLevelSimpleNames)
+        allTopLevelSimpleNames shouldNotContain NES("Companion")
         val registryFile = result.module.files.single { it.fileName == NES("Registry.kt") }
         val widget = registryFile.classes.single { it.simpleName == NES("Widget") }
-        assertTrue(widget.nested.any { it.simpleName == NES("Companion") && it.isCompanion })
+        widget.nested.shouldExist { it.simpleName == NES("Companion") && it.isCompanion }
     }
 
     /**
@@ -107,8 +109,8 @@ class MetadataModuleExtractionTest {
         for (name in ["Shapes.kt", "Variance.kt", "Registry.kt"]) {
             val file = result.module.files.single { it.fileName == NES(name) }
             assertNull(file.jvmFacadeInternalName)
-            assertTrue(file.topLevelFunctions.isEmpty())
-            assertTrue(file.topLevelProperties.isEmpty())
+            file.topLevelFunctions.shouldBeEmpty()
+            file.topLevelProperties.shouldBeEmpty()
         }
     }
 
@@ -161,7 +163,7 @@ class MetadataModuleExtractionTest {
 
         val shapes = result.module.files.single { it.fileName == NES("Shapes.kt") }
         assertEquals(setOf("Greeter", "EnglishGreeter"), shapes.classes.map { it.simpleName.toString() }.toSet())
-        assertTrue(result.diagnostics.any { it.subject == "kettle/core/Point" })
+        result.diagnostics.shouldExist { it.subject == "kettle/core/Point" }
         assertNotNull(result.module.files.single { it.fileName == NES("Variance.kt") })
     }
 }

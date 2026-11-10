@@ -3,10 +3,11 @@ package dev.kettle.metadata
 import dev.kettle.model.intermediate.KTypeAbbreviation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
@@ -135,9 +136,9 @@ class AbbreviatedTypeAliasTest {
         val label = commonFile.topLevelTypeAliases.single { it.name == NES("Label") }
 
         assertEquals(listOf("T"), atomicRef.typeParameterNames)
-        assertTrue(atomicRef.expandsToPlatformClass)
-        assertTrue(lock.expandsToPlatformClass)
-        assertFalse(label.expandsToPlatformClass)
+        atomicRef.expandsToPlatformClass.shouldBeTrue()
+        lock.expandsToPlatformClass.shouldBeTrue()
+        label.expandsToPlatformClass.shouldBeFalse()
     }
 
     @Test
@@ -148,6 +149,6 @@ class AbbreviatedTypeAliasTest {
             "unresolved classifier" in it.reason &&
                 ("AtomicReference" in it.subject || "ReentrantLock" in it.subject)
         }
-        assertTrue(offenders.isEmpty(), "unexpected unresolved-classifier diagnostics: $offenders")
+        offenders.shouldBeEmpty()
     }
 }

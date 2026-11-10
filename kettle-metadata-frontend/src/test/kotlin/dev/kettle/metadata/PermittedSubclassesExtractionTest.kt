@@ -5,8 +5,11 @@ import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.util.NES
 import dev.kettle.util.replace
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -24,11 +27,10 @@ class PermittedSubclassesExtractionTest {
         val node = classNodeOf(dataEnumEntry("kettle/dataenum/Shape.class"))
         val majorVersion = node.version and 0xFFFF
 
-        assertTrue(majorVersion >= 61, "expected class major version >= 61 (JVM 17+), got $majorVersion")
-        assertTrue(
-            node.permittedSubclasses.orEmpty().isNotEmpty(),
-            "expected a non-empty raw PermittedSubclasses attribute on Shape.class",
-        )
+        withClue("expected class major version >= 61 (JVM 17+)") { majorVersion shouldBeGreaterThanOrEqual 61 }
+        withClue("expected a non-empty raw PermittedSubclasses attribute on Shape.class") {
+            node.permittedSubclasses.orEmpty().shouldNotBeEmpty()
+        }
     }
 
     @Test
@@ -57,10 +59,7 @@ class PermittedSubclassesExtractionTest {
         val result = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, [kotlinStdlibJar])
         val money = classNamed(result, "Money")
 
-        assertTrue(
-            money.permittedSubclasses.isEmpty(),
-            "expected Money.permittedSubclasses empty, got ${money.permittedSubclasses}",
-        )
+        money.permittedSubclasses.shouldBeEmpty()
     }
 
     @Test
