@@ -1,0 +1,1 @@
+java.lang.NullPointerException: Parameter specified as non-null is null: method kettle.sample.NullableKt.greetNonNull
