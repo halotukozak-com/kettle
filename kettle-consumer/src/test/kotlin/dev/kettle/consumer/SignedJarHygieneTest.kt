@@ -1,8 +1,14 @@
 package dev.kettle.consumer
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.maps.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
 import java.util.jar.Manifest
@@ -16,21 +22,21 @@ import java.util.jar.Manifest
 class SignedJarHygieneTest {
     @Test
     fun `isSignatureFile matches every META-INF signature file, any alias, case-sensitive extension`() {
-        assertTrue(SignedJarHygiene.isSignatureFile("META-INF/KETTLE-T.SF"))
-        assertTrue(SignedJarHygiene.isSignatureFile("META-INF/KETTLE-T.RSA"))
-        assertTrue(SignedJarHygiene.isSignatureFile("META-INF/SOMEONE.DSA"))
-        assertTrue(SignedJarHygiene.isSignatureFile("META-INF/OTHER.EC"))
-        assertTrue(SignedJarHygiene.isSignatureFile("META-INF/a.b.c.SF"))
+        SignedJarHygiene.isSignatureFile("META-INF/KETTLE-T.SF").shouldBeTrue()
+        SignedJarHygiene.isSignatureFile("META-INF/KETTLE-T.RSA").shouldBeTrue()
+        SignedJarHygiene.isSignatureFile("META-INF/SOMEONE.DSA").shouldBeTrue()
+        SignedJarHygiene.isSignatureFile("META-INF/OTHER.EC").shouldBeTrue()
+        SignedJarHygiene.isSignatureFile("META-INF/a.b.c.SF").shouldBeTrue()
     }
 
     @Test
     fun `isSignatureFile rejects the manifest, non-META-INF entries, nested paths, and lowercase extensions`() {
-        assertFalse(SignedJarHygiene.isSignatureFile("META-INF/MANIFEST.MF"))
-        assertFalse(SignedJarHygiene.isSignatureFile("META-INF/kettle.kotlin_module"))
-        assertFalse(SignedJarHygiene.isSignatureFile("kettle/signed/Ticket.SF"))
-        assertFalse(SignedJarHygiene.isSignatureFile("META-INF/services/foo.RSA"))
-        assertFalse(SignedJarHygiene.isSignatureFile("META-INF/kettle.sf"))
-        assertFalse(SignedJarHygiene.isSignatureFile("META-INF/KETTLE-T.SFX"))
+        SignedJarHygiene.isSignatureFile("META-INF/MANIFEST.MF").shouldBeFalse()
+        SignedJarHygiene.isSignatureFile("META-INF/kettle.kotlin_module").shouldBeFalse()
+        SignedJarHygiene.isSignatureFile("kettle/signed/Ticket.SF").shouldBeFalse()
+        SignedJarHygiene.isSignatureFile("META-INF/services/foo.RSA").shouldBeFalse()
+        SignedJarHygiene.isSignatureFile("META-INF/kettle.sf").shouldBeFalse()
+        SignedJarHygiene.isSignatureFile("META-INF/KETTLE-T.SFX").shouldBeFalse()
     }
 
     private fun manifest(text: String): ByteArray = text.trimIndent().replace("\n", "\r\n").toByteArray()
@@ -55,17 +61,16 @@ class SignedJarHygieneTest {
 
         assertEquals("1.0", parsed.mainAttributes.getValue("Manifest-Version"))
         assertEquals("true", parsed.mainAttributes.getValue("Multi-Release"))
-        assertFalse(parsed.mainAttributes.keys.any { it.toString().equals("Sealed", ignoreCase = true) })
+        parsed.mainAttributes.keys
+            .filter { it.toString().equals("Sealed", ignoreCase = true) }
+            .shouldBeEmpty()
 
         val text = out.toString(Charsets.UTF_8)
-        assertFalse("Digest" in text, "regenerated manifest still carries a digest attribute:\n$text")
-        assertFalse("Sealed" in text, "regenerated manifest still carries a Sealed attribute:\n$text")
+        withClue("regenerated manifest still carries a digest attribute") { text shouldNotContain "Digest" }
+        withClue("regenerated manifest still carries a Sealed attribute") { text shouldNotContain "Sealed" }
 
         // Both per-entry sections held ONLY strippable attributes -> both dropped entirely.
-        assertTrue(
-            parsed.entries.isEmpty(),
-            "expected all now-empty per-entry sections dropped, got: ${parsed.entries.keys}",
-        )
+        withClue("expected all now-empty per-entry sections dropped") { parsed.entries.shouldBeEmpty() }
     }
 
     @Test
@@ -83,10 +88,11 @@ class SignedJarHygieneTest {
         val out = SignedJarHygiene.stripSignature(input)
         val parsed = Manifest(ByteArrayInputStream(out))
 
-        val kept = parsed.entries["kettle/signed/Ticket.class"]
-        assertTrue(kept != null, "expected the section to survive because Content-Type remains")
-        assertEquals("application/x-kettle", kept!!.getValue("Content-Type"))
-        assertFalse(kept.keys.any { it.toString().endsWith("-Digest") })
+        val kept = withClue("expected the section to survive because Content-Type remains") {
+            parsed.entries["kettle/signed/Ticket.class"].shouldNotBeNull()
+        }
+        assertEquals("application/x-kettle", kept.getValue("Content-Type"))
+        kept.keys.filter { it.toString().endsWith("-Digest") }.shouldBeEmpty()
     }
 
     @Test
@@ -113,6 +119,6 @@ class SignedJarHygieneTest {
         )
         val once = SignedJarHygiene.stripSignature(input)
         val twice = SignedJarHygiene.stripSignature(once)
-        assertTrue(once.contentEquals(twice), "stripSignature must be idempotent once the manifest is clean")
+        withClue("stripSignature must be idempotent once the manifest is clean") { once shouldBe twice }
     }
 }

@@ -5,10 +5,16 @@ import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -80,14 +86,18 @@ class MultiReleaseJarSupportTest {
 
         assertEquals(listOf(versioned), report.patched, "expected exactly the versioned copy patched")
         val patchedBytes = Files.readAllBytes(versioned)
-        assertTrue(patchedBytes.hasTasty(), "versioned copy must carry a TASTY attribute after patching")
+        withClue("versioned copy must carry a TASTY attribute after patching") {
+            patchedBytes.hasTasty().shouldBeTrue()
+        }
 
         // The 16 UUID bytes must appear verbatim in the patched class.
         val uuidList = uuidA.toList()
         val found = (0..patchedBytes.size - uuidList.size).any { s ->
             patchedBytes.toList().subList(s, s + uuidList.size) == uuidList
         }
-        assertTrue(found, "expected the base .tasty's 16 UUID bytes verbatim in the patched versioned copy")
+        withClue("expected the base .tasty's 16 UUID bytes verbatim in the patched versioned copy") {
+            found.shouldBeTrue()
+        }
     }
 
     // ---- behaviour 2: idempotency -----------------------------------------------------------------
@@ -115,7 +125,7 @@ class MultiReleaseJarSupportTest {
             report.alreadyAttributed,
             "expected the versioned copy recorded as already-attributed",
         )
-        assertTrue(report.patched.isEmpty(), "an already-attributed copy must never be re-patched")
+        withClue("an already-attributed copy must never be re-patched") { report.patched.shouldBeEmpty() }
         assertArrayEquals(
             before,
             Files.readAllBytes(versioned),
@@ -134,7 +144,7 @@ class MultiReleaseJarSupportTest {
 
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)
 
-        assertTrue(report.patched.isEmpty(), "no base .tasty -> nothing patched")
+        withClue("no base .tasty -> nothing patched") { report.patched.shouldBeEmpty() }
         assertEquals(
             listOf(versioned),
             report.skippedNoBaseTasty,
@@ -145,7 +155,7 @@ class MultiReleaseJarSupportTest {
             Files.readAllBytes(versioned),
             "a versioned copy with no base .tasty must be untouched",
         )
-        assertFalse(Files.readAllBytes(versioned).hasTasty(), "must not have added a TASTY attribute")
+        withClue("must not have added a TASTY attribute") { Files.readAllBytes(versioned).hasTasty().shouldBeFalse() }
     }
 
     // ---- behaviour 4: no META-INF/versions -> pure no-op -----------------------------------------
@@ -183,17 +193,21 @@ class MultiReleaseJarSupportTest {
             workRoot = tmp,
             outJar = tmp.resolve("mrjar-derived.jar"),
         )
-        assertTrue(d.frontEndDiagnostics.isEmpty(), "front-end diagnostics: ${d.frontEndDiagnostics}")
-        assertTrue(d.skipped.isEmpty(), "runtime-backing skips: ${d.skipped}")
+        d.frontEndDiagnostics.shouldBeEmpty()
+        d.skipped.shouldBeEmpty()
 
         val work = tmp.resolve("derived-work")
         val baseClass = work.resolve("kettle/mrjar/Coupon.class")
         val versionedClass = work.resolve("META-INF/versions/9/kettle/mrjar/Coupon.class")
         val baseTasty = work.resolve("kettle/mrjar/Coupon.tasty")
 
-        assertTrue(Files.exists(baseTasty), "expected an emitted base Coupon.tasty in the work dir")
-        assertTrue(Files.readAllBytes(baseClass).hasTasty(), "base Coupon.class must carry a TASTY attribute")
-        assertTrue(Files.readAllBytes(versionedClass).hasTasty(), "versioned Coupon.class must carry a TASTY attribute")
+        baseTasty.shouldExist()
+        withClue("base Coupon.class must carry a TASTY attribute") {
+            Files.readAllBytes(baseClass).hasTasty().shouldBeTrue()
+        }
+        withClue("versioned Coupon.class must carry a TASTY attribute") {
+            Files.readAllBytes(versionedClass).hasTasty().shouldBeTrue()
+        }
 
         val wantUuid = TastyAttributionPass.uuidOf(Files.readAllBytes(baseTasty)).toList()
         for ([label, bytes] in [
@@ -201,13 +215,14 @@ class MultiReleaseJarSupportTest {
             "versioned" to Files.readAllBytes(versionedClass),
         ]) {
             val found = (0..bytes.size - 16).any { s -> bytes.toList().subList(s, s + 16) == wantUuid }
-            assertTrue(found, "expected the base .tasty's 16 UUID bytes verbatim in the $label Coupon.class")
+            withClue("expected the base .tasty's 16 UUID bytes verbatim in the $label Coupon.class") {
+                found.shouldBeTrue()
+            }
         }
 
-        assertTrue(
-            d.multiReleaseVersionedCopies.patched.any { it.endsWith("META-INF/versions/9/kettle/mrjar/Coupon.class") },
-            "expected the versioned Coupon.class recorded as patched, got: ${d.multiReleaseVersionedCopies}",
-        )
+        d.multiReleaseVersionedCopies.patched.shouldExist {
+            it.endsWith("META-INF/versions/9/kettle/mrjar/Coupon.class")
+        }
         println("[MultiReleaseJarSupportTest] base Coupon.tasty UUID bytes    = $wantUuid")
         println("[MultiReleaseJarSupportTest] multiReleaseVersionedCopies     = ${d.multiReleaseVersionedCopies}")
     }
@@ -224,16 +239,10 @@ class MultiReleaseJarSupportTest {
         )
         ZipFile(d.jar.toFile()).use { zip ->
             val names = zip.names
-            assertTrue("kettle/mrjar/Coupon.class" in names, "missing base class entry: $names")
-            assertTrue(
-                "META-INF/versions/9/kettle/mrjar/Coupon.class" in names,
-                "missing versioned class entry: $names",
-            )
+            names shouldContain "kettle/mrjar/Coupon.class"
+            names shouldContain "META-INF/versions/9/kettle/mrjar/Coupon.class"
             val manifest = zip.getBytes("META-INF/MANIFEST.MF")!!.toString(Charsets.UTF_8)
-            assertTrue(
-                Regex("""(?im)^Multi-Release:\s*true\s*$""").containsMatchIn(manifest),
-                "expected Multi-Release: true to survive assembly:\n$manifest",
-            )
+            manifest shouldContain Regex("""(?im)^Multi-Release:\s*true\s*$""")
         }
     }
 }

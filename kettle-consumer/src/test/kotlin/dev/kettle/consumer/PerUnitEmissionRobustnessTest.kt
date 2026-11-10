@@ -6,9 +6,14 @@ import dev.kettle.metadata.MetadataReader
 import dev.kettle.metadata.metadataAnnotation
 import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
@@ -136,14 +141,11 @@ class PerUnitEmissionRobustnessTest {
         val names = ZipFile(compileFixtureJar(tmp).toFile()).use { zip ->
             zip.files().names
         }
-        assertTrue("kettle/robustness/GoodOne.class" in names, "missing GoodOne.class: $names")
-        assertTrue("kettle/robustness/GoodTwo.class" in names, "missing GoodTwo.class: $names")
-        assertTrue("kettle/robustness/GoodThree.class" in names, "missing GoodThree.class: $names")
-        assertTrue("kettle/robustness/LensInjector.class" in names, "missing LensInjector.class: $names")
-        assertTrue(
-            names.any { it.startsWith("META-INF/") && it.endsWith(".kotlin_module") },
-            "missing a META-INF/*.kotlin_module entry: $names",
-        )
+        names shouldContain "kettle/robustness/GoodOne.class"
+        names shouldContain "kettle/robustness/GoodTwo.class"
+        names shouldContain "kettle/robustness/GoodThree.class"
+        names shouldContain "kettle/robustness/LensInjector.class"
+        names.shouldExist { it.startsWith("META-INF/") && it.endsWith(".kotlin_module") }
     }
 
     @Test
@@ -151,7 +153,7 @@ class PerUnitEmissionRobustnessTest {
         @TempDir tmp: Path,
     ) {
         val result = derive(tmp) // if this throws, per-unit isolation is broken
-        assertTrue(Files.exists(result.jar), "expected assembly to complete and produce a derived jar at ${result.jar}")
+        result.jar.shouldExist()
         assertEquals(1, result.skipped.size, "expected exactly one located skip, got: ${result.skipped}")
     }
 
@@ -163,18 +165,16 @@ class PerUnitEmissionRobustnessTest {
         val out = ZipFile(result.jar.toFile()).use { zip ->
             zip.files().names
         }
-        assertTrue("kettle/robustness/GoodOne.tasty" in out, "GoodOne lost its .tasty: $out")
-        assertTrue("kettle/robustness/GoodTwo.tasty" in out, "GoodTwo lost its .tasty: $out")
-        assertTrue("kettle/robustness/GoodThree.tasty" in out, "GoodThree lost its .tasty: $out")
-        assertFalse(
-            "kettle/robustness/LensInjector.tasty" in out,
-            "the skipped unit must not have emitted a .tasty",
-        )
-        assertTrue("kettle/robustness/GoodOne.class" in out, "derived jar dropped an input .class entry")
-        assertTrue(
-            "kettle/robustness/LensInjector.class" in out,
-            "the skipped unit's ORIGINAL .class must still ship",
-        )
+        out shouldContain "kettle/robustness/GoodOne.tasty"
+        out shouldContain "kettle/robustness/GoodTwo.tasty"
+        out shouldContain "kettle/robustness/GoodThree.tasty"
+        withClue("the skipped unit must not have emitted a .tasty") {
+            out shouldNotContain "kettle/robustness/LensInjector.tasty"
+        }
+        withClue("derived jar dropped an input .class entry") { out shouldContain "kettle/robustness/GoodOne.class" }
+        withClue("the skipped unit's ORIGINAL .class must still ship") {
+            out shouldContain "kettle/robustness/LensInjector.class"
+        }
     }
 
     @Test
@@ -182,15 +182,11 @@ class PerUnitEmissionRobustnessTest {
         @TempDir tmp: Path,
     ) {
         val skip = derive(tmp).skipped.single()
-        assertTrue(
-            skip.startsWith("kettle: "),
-            "skip message must match RuntimeBackingPass's 'kettle: ' convention: $skip",
-        )
-        assertTrue("kettle.robustness.LensInjector" in skip, "skip message must NAME the failed unit: $skip")
-        assertTrue(
-            "IllegalArgumentException" in skip,
-            "skip message must name the causing exception type: $skip",
-        )
+        withClue("skip message must match RuntimeBackingPass's 'kettle: ' convention") {
+            skip shouldStartWith "kettle: "
+        }
+        withClue("skip message must NAME the failed unit") { skip shouldContain "kettle.robustness.LensInjector" }
+        withClue("skip message must name the causing exception type") { skip shouldContain "IllegalArgumentException" }
     }
 }
 
