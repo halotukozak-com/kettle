@@ -1,7 +1,7 @@
 package dev.kettle.consumer.support
 
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -37,10 +37,9 @@ class KotlinJarClassifierTest {
         ]
         ) {
             val jar = writeJar(dir, name, emptyMap())
-            assertTrue(
-                KotlinJarClassifier.isKotlinRuntimeJar(jar),
-                "expected isKotlinRuntimeJar($name) true on the filename-prefix signal alone",
-            )
+            withClue("expected isKotlinRuntimeJar($name) true on the filename-prefix signal alone") {
+                KotlinJarClassifier.isKotlinRuntimeJar(jar) shouldBe true
+            }
             Files.delete(jar.toPath())
         }
     }
@@ -63,7 +62,7 @@ class KotlinJarClassifierTest {
                     ).toByteArray(Charsets.UTF_8),
             ),
         )
-        assertTrue(KotlinJarClassifier.isKotlinRuntimeJar(jar))
+        KotlinJarClassifier.isKotlinRuntimeJar(jar) shouldBe true
     }
 
     // --- isKotlinRuntimeJar: signal 3, kotlin_module entry alone ---------------------------------
@@ -77,7 +76,7 @@ class KotlinJarClassifierTest {
             "whatever.jar",
             mapOf("META-INF/kotlin-stdlib-jdk8.kotlin_module" to ByteArray(0)),
         )
-        assertTrue(KotlinJarClassifier.isKotlinRuntimeJar(jar))
+        KotlinJarClassifier.isKotlinRuntimeJar(jar) shouldBe true
     }
 
     // --- isKotlinRuntimeJar: negative cases ------------------------------------------------------
@@ -91,10 +90,9 @@ class KotlinJarClassifierTest {
             "arrow-core-jvm-2.2.3.jar",
             mapOf("arrow/core/Foo.class" to metadataCarryingClassBytes()),
         )
-        assertFalse(
-            KotlinJarClassifier.isKotlinRuntimeJar(jar),
-            "name/manifest/module signals all miss -- @Metadata presence is irrelevant to isKotlinRuntimeJar",
-        )
+        withClue("name/manifest/module signals all miss -- @Metadata presence is irrelevant to isKotlinRuntimeJar") {
+            KotlinJarClassifier.isKotlinRuntimeJar(jar) shouldBe false
+        }
     }
 
     @Test
@@ -102,7 +100,7 @@ class KotlinJarClassifierTest {
         @TempDir dir: Path,
     ) {
         val jar = writeJar(dir, "scala3-library_3-3.3.8.jar", emptyMap())
-        assertFalse(KotlinJarClassifier.isKotlinRuntimeJar(jar))
+        KotlinJarClassifier.isKotlinRuntimeJar(jar) shouldBe false
     }
 
     // kotlinx-coroutines-core was listed in the filename-prefix denylist pre-v1.7, when suspend fun/
@@ -116,12 +114,12 @@ class KotlinJarClassifierTest {
         @TempDir dir: Path,
     ) {
         val jar = writeJar(dir, "kotlinx-coroutines-core-1.8.0.jar", emptyMap())
-        assertFalse(KotlinJarClassifier.isKotlinRuntimeJar(jar))
+        KotlinJarClassifier.isKotlinRuntimeJar(jar) shouldBe false
     }
 
     @Test
     fun `isKotlinRuntimeJar false for a non-existent file`() {
-        assertFalse(KotlinJarClassifier.isKotlinRuntimeJar(File("/no/such.jar")))
+        KotlinJarClassifier.isKotlinRuntimeJar(File("/no/such.jar")) shouldBe false
     }
 
     // --- carriesKotlinMetadata ----------------------------------------------------------------------
@@ -135,7 +133,7 @@ class KotlinJarClassifierTest {
             "widget-lib-1.0.jar",
             mapOf("pkg/Widget.class" to metadataCarryingClassBytes()),
         )
-        assertTrue(KotlinJarClassifier.carriesKotlinMetadata(jar))
+        KotlinJarClassifier.carriesKotlinMetadata(jar) shouldBe true
     }
 
     @Test
@@ -147,7 +145,7 @@ class KotlinJarClassifierTest {
             "plain-java-1.0.jar",
             mapOf("pkg/Plain.class" to "no marker here, just plain bytes".toByteArray(Charsets.UTF_8)),
         )
-        assertFalse(KotlinJarClassifier.carriesKotlinMetadata(jar))
+        KotlinJarClassifier.carriesKotlinMetadata(jar) shouldBe false
     }
 
     @Test
@@ -159,12 +157,12 @@ class KotlinJarClassifierTest {
             "docs-only-1.0.jar",
             mapOf("README.txt" to "kotlin/Metadata mentioned only in prose".toByteArray(Charsets.UTF_8)),
         )
-        assertFalse(KotlinJarClassifier.carriesKotlinMetadata(jar))
+        KotlinJarClassifier.carriesKotlinMetadata(jar) shouldBe false
     }
 
     @Test
     fun `carriesKotlinMetadata false for a non-existent file`() {
-        assertFalse(KotlinJarClassifier.carriesKotlinMetadata(File("/no/such.jar")))
+        KotlinJarClassifier.carriesKotlinMetadata(File("/no/such.jar")) shouldBe false
     }
 
     @Test
@@ -179,7 +177,7 @@ class KotlinJarClassifierTest {
                 "pkg/Plain.class" to "plain non-Kotlin class bytes".toByteArray(Charsets.UTF_8),
             ),
         )
-        assertFalse(KotlinJarClassifier.carriesKotlinMetadata(jar))
+        KotlinJarClassifier.carriesKotlinMetadata(jar) shouldBe false
     }
 
     // --- helpers ----------------------------------------------------------------------------------

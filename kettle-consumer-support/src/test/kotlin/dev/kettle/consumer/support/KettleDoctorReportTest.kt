@@ -1,8 +1,10 @@
 package dev.kettle.consumer.support
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldMatch
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -37,10 +39,7 @@ class KettleDoctorReportTest {
         val entry = entries[0]
         assertEquals(DoctorDecision.WOULD_SUBSTITUTE, entry.decision)
         assertEquals(DoctorCacheStatus.MISS, entry.cacheStatus)
-        assertTrue(
-            "$hash-$kettleVersion-$scalaVersion" in entry.reason,
-            "reason must name the cache key, was: ${entry.reason}",
-        )
+        entry.reason shouldContain "$hash-$kettleVersion-$scalaVersion"
     }
 
     // --- WOULD_SUBSTITUTE / HIT -------------------------------------------------------------------
@@ -60,10 +59,7 @@ class KettleDoctorReportTest {
         val entry = entries[0]
         assertEquals(DoctorDecision.WOULD_SUBSTITUTE, entry.decision)
         assertEquals(DoctorCacheStatus.HIT, entry.cacheStatus)
-        assertTrue(
-            stored.name in entry.reason,
-            "reason must name the cached file, was: ${entry.reason}",
-        )
+        entry.reason shouldContain stored.name
     }
 
     // --- WOULD_SUBSTITUTE / TOOL_MANAGED ------------------------------------------------------------
@@ -140,7 +136,9 @@ class KettleDoctorReportTest {
         @TempDir parent: File,
     ) {
         val cacheRoot = File(parent, "never-created")
-        assertFalse(cacheRoot.exists(), "precondition: cache root absent before")
+        withClue("precondition: cache root absent before") {
+            cacheRoot.exists() shouldBe false
+        }
         val cache = DerivedJarCache(cacheRoot)
 
         val stdlibJar = writeJar(dir, "kotlin-stdlib-2.4.0.jar", emptyMap())
@@ -153,7 +151,9 @@ class KettleDoctorReportTest {
             listOf("kotlin-stdlib-2.4.0.jar", "widget-lib-1.0.jar", "plain-java-1.0.jar"),
             entries.map { it.fileName },
         )
-        assertFalse(cacheRoot.exists(), "of() must never create or write under the cache root")
+        withClue("of() must never create or write under the cache root") {
+            cacheRoot.exists() shouldBe false
+        }
     }
 
     // --- render: fixed line format -------------------------------------------------------------------
@@ -170,17 +170,12 @@ class KettleDoctorReportTest {
         val lines = rendered.lines()
 
         assertEquals(3, lines.size, "one header + one row per entry, was:\n$rendered")
-        assertTrue(
-            lines[0].matches(
-                Regex(
-                    "^kettle-doctor: tool=(gradle|sbt|mill) scope=(compile|runtime) entries=\\d+ substitute=\\d+ skip=\\d+$",
-                ),
-            ),
-            "header did not match, was: ${lines[0]}",
+        lines[0] shouldMatch Regex(
+            "^kettle-doctor: tool=(gradle|sbt|mill) scope=(compile|runtime) entries=\\d+ substitute=\\d+ skip=\\d+$",
         )
         val rowPattern = Regex(KettleDoctorReport.ROW_PATTERN)
         for (row in lines.drop(1)) {
-            assertTrue(row.matches(rowPattern), "row did not match ROW_PATTERN, was: $row")
+            row shouldMatch rowPattern
         }
         assertEquals("kettle-doctor: tool=sbt scope=compile entries=2 substitute=1 skip=1", lines[0])
     }
