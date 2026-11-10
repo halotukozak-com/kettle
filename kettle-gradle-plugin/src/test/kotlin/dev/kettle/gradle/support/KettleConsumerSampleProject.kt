@@ -56,7 +56,7 @@ object KettleConsumerSampleProject {
         val libsDir = Files.createDirectories(projectDir.resolve("libs"))
         Files.copy(fixtureJar, libsDir.resolve("$FIXTURE_NAME-$FIXTURE_VERSION.jar"))
 
-        write(
+        writeFile(
             projectDir.resolve("settings.gradle.kts"),
             //language=kotlin
             """
@@ -90,7 +90,7 @@ object KettleConsumerSampleProject {
 
         val dependencyCoordinate = "$FIXTURE_GROUP:$FIXTURE_NAME:$FIXTURE_VERSION"
         val extraDependencyLines = extraImplementationCoordinates.joinToString("\n") { "    implementation(\"$it\")" }
-        write(
+        writeFile(
             projectDir.resolve("build.gradle.kts"),
             //language=kotlin
             """
@@ -139,7 +139,7 @@ object KettleConsumerSampleProject {
             """.trimIndent(),
         )
 
-        write(
+        writeFile(
             projectDir.resolve("src/main/scala/kettle/consumer/transform/TransformConsumer.scala"),
             transformConsumerSource,
         )
@@ -227,7 +227,7 @@ object KettleConsumerSampleProject {
         val libsDir = Files.createDirectories(projectDir.resolve("libs"))
         Files.copy(arrowGlueFixtureJar, libsDir.resolve("$ARROW_GLUE_NAME-$ARROW_GLUE_VERSION.jar"))
 
-        write(
+        writeFile(
             projectDir.resolve("settings.gradle.kts"),
             //language=kotlin
             """
@@ -248,7 +248,7 @@ object KettleConsumerSampleProject {
             """.trimIndent(),
         )
 
-        write(
+        writeFile(
             projectDir.resolve("build.gradle.kts"),
             //language=kotlin
             """
@@ -288,7 +288,7 @@ object KettleConsumerSampleProject {
             """.trimIndent(),
         )
 
-        write(
+        writeFile(
             projectDir.resolve("src/main/scala/kettle/consumer/arrow/ArrowTransformConsumer.scala"),
             arrowTransformConsumerSource,
         )
@@ -300,9 +300,4 @@ object KettleConsumerSampleProject {
     fun resolvedRuntimeClasspathDir(projectDir: Path): Path = projectDir.resolve("build/kettle-resolved/runtime")
 
     fun scalaClassesDir(projectDir: Path): Path = projectDir.resolve("build/classes/scala/main")
-
-    private fun write(file: Path, content: String) {
-        Files.createDirectories(file.parent)
-        Files.writeString(file, content)
-    }
 }
