@@ -13,9 +13,13 @@ import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -43,10 +47,10 @@ class EnumMappingTest {
     fun `enum class maps to an enum root with ENUM SEALED ABSTRACT and scala reflect Enum parent`() {
         val unit = mapOne(PKG, colorDecl())
         val classDef = unit.classDef!!
-        assertTrue(classDef.isEnum)
-        assertTrue(classDef.isSealed)
-        assertTrue(classDef.isAbstract)
-        assertFalse(classDef.isCase)
+        classDef.isEnum.shouldBeTrue()
+        classDef.isSealed.shouldBeTrue()
+        classDef.isAbstract.shouldBeTrue()
+        classDef.isCase.shouldBeFalse()
         assertEquals(listOf(Scala3TypeRef.REFLECT_ENUM), classDef.traitParents)
     }
 
@@ -79,18 +83,9 @@ class EnumMappingTest {
     fun `enum companion carries values valueOf fromOrdinal ordinal scaffolding`() {
         val unit = mapOne(PKG, colorDecl())
         val methods = unit.objectDef!!.methods.associateBy { it.name }
-        assertTrue(
-            methods.keys.containsAll(
-                [
-                    NES(
-                        "values",
-                    ),
-                    NES("valueOf"), NES("fromOrdinal"), NES("ordinal"),
-                ],
-            ),
-        )
+        methods.keys.shouldContainAll(NES("values"), NES("valueOf"), NES("fromOrdinal"), NES("ordinal"))
         val values = methods.getValue(NES("values"))
-        assertFalse(values.hasParamClause)
+        values.hasParamClause.shouldBeFalse()
         assertEquals(Scala3TypeRef.array(colorRef), values.returnType)
         val fromOrdinal = methods.getValue(NES("fromOrdinal"))
         assertEquals(1, fromOrdinal.params.size)
@@ -101,8 +96,8 @@ class EnumMappingTest {
     fun `enum companion has Mirror Sum traitParent and MirroredMonoType alias`() {
         val unit = mapOne(PKG, colorDecl())
         val objectDef = unit.objectDef!!
-        assertTrue(Scala3TypeRef.MIRROR_SUM in objectDef.traitParents)
-        assertTrue(Scala3TypeAlias(NES("MirroredMonoType"), colorRef) in objectDef.typeAliases)
+        objectDef.traitParents shouldContain Scala3TypeRef.MIRROR_SUM
+        objectDef.typeAliases shouldContain Scala3TypeAlias(NES("MirroredMonoType"), colorRef)
     }
 
     @Test
@@ -116,8 +111,8 @@ class EnumMappingTest {
         )
         val classDef = unit.classDef!!
         assertEquals(listOf("rgb"), classDef.ctorParams.map { it.name.toString() })
-        assertTrue(classDef.values.any { it.name == NES("rgb") })
-        assertTrue(classDef.caseAccessors.isEmpty())
+        classDef.values.shouldExist { it.name == NES("rgb") }
+        classDef.caseAccessors.shouldBeEmpty()
     }
 
     @Test
@@ -133,21 +128,15 @@ class EnumMappingTest {
         val result = fileWith(PKG, decl).mapped()
         val unit = result.units.single().unit
         assertEquals(2, unit.objectDef!!.enumCases.size)
-        assertTrue(
-            result.diagnostics.any { "anonymous-class body is dropped" in it },
-            "diagnostics: ${result.diagnostics}",
-        )
+        result.diagnostics.shouldExist { "anonymous-class body is dropped" in it }
     }
 
     @Test
     fun `enum with zero entries produces no unit and a has-no-entries diagnostic`() {
         val decl = colorDecl(entries = [])
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(result.units.isEmpty())
-        assertTrue(
-            result.diagnostics.any { "has no entries" in it },
-            "diagnostics: ${result.diagnostics}",
-        )
+        result.units.shouldBeEmpty()
+        result.diagnostics.shouldExist { "has no entries" in it }
     }
 
     @Test
@@ -158,7 +147,7 @@ class EnumMappingTest {
         val nestedType = KTypeRef(PKG, NES("Outer.9Inner"))
         val decl = colorDecl(primaryConstructorParams = [KValueParam(NES("things"), nestedType)])
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(result.units.isEmpty())
+        result.units.shouldBeEmpty()
         assertEquals(1, result.diagnostics.size)
     }
 }

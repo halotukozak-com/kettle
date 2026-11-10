@@ -14,8 +14,13 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -85,7 +90,7 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("sum3") }
         assertEquals(
             [["a", "b", "c"], ["a", "b"], ["a"]],
@@ -107,7 +112,7 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("middleDefault") }
         assertEquals(
             [["a", "b", "c"], ["a", "c"]],
@@ -133,10 +138,9 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(
-            result.methods().none { (it.synthesis as? Scala3DefaultForward)?.mask == 2 },
-            "no drop-b-only overload may be synthesized",
-        )
+        withClue("no drop-b-only overload may be synthesized") {
+            result.methods().filter { (it.synthesis as? Scala3DefaultForward)?.mask == 2 }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -156,7 +160,7 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("two") }
         assertEquals(
             [["a", "b", "c", "d"], ["a", "c", "d"], ["a", "b", "d"], ["a", "d"]],
@@ -189,7 +193,7 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("three") }
         val allNames = ["a", "b", "c", "d", "e", "f", "g"]
         assertEquals(
@@ -237,7 +241,7 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("mixed") }
         assertEquals(
             [
@@ -271,7 +275,7 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.facadeMethods().filter { it.name == NES("bridged") }
         val full = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "b", "c", "r", "e"] }
         assertEquals(setOf(3), full.directBridgeParamIndices)
@@ -314,17 +318,16 @@ class DefaultArgumentMappingTest {
 
         val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         val rendered = refusal.render()
-        assertTrue("kettle.sample.Holder.pick" in rendered, "render was: $rendered")
+        rendered shouldContain "kettle.sample.Holder.pick"
 
         val overloads = result.methods().filter { it.name == NES("pick") }
         assertEquals(
             [["x", "y"], ["a", "b", "c", "d"], ["a", "c", "d"], ["a", "b", "d"]],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
-        assertTrue(
-            overloads.none { it.params.map { p -> p.name.toString() } == ["a", "d"] },
-            "the colliding [a, d] sibling must be refused",
-        )
+        withClue("the colliding [a, d] sibling must be refused") {
+            overloads.filter { it.params.map { p -> p.name.toString() } == ["a", "d"] }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -351,7 +354,7 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("wide") }
         assertEquals(8, overloads.size, "over budget: only the suffix drop plus the six singletons may be emitted")
         overloads.mapNotNull { (it.synthesis as? Scala3DefaultForward)?.mask }.forEach { mask ->
@@ -382,7 +385,7 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("atBudget") }
         assertEquals(
             64,
@@ -417,9 +420,9 @@ class DefaultArgumentMappingTest {
 
         val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         val rendered = refusal.render()
-        assertTrue("kettle.sample.Clash.clash" in rendered, "render was: $rendered")
-        assertTrue("[default argument; tracked as FIDELITY-01]" in rendered, "render was: $rendered")
-        assertTrue("Clash.kt:3" in rendered, "render was: $rendered")
+        rendered shouldContain "kettle.sample.Clash.clash"
+        rendered shouldContain "[default argument; tracked as FIDELITY-01]"
+        rendered shouldContain "Clash.kt:3"
 
         val overloads = result.methods().filter { it.name == NES("clash") }
         assertEquals(
@@ -447,7 +450,7 @@ class DefaultArgumentMappingTest {
                 extensionReceiver = KValueParam(NES("self"), KTypeRef.INT),
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         assertEquals(1, result.methods().count { it.name == NES("ext") })
     }
 
@@ -463,17 +466,21 @@ class DefaultArgumentMappingTest {
             KInterface(),
             holderName = "Svc",
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("bar") }
         assertEquals(
             [["x"], []],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
         val full = overloads.single { it.params.map { p -> p.name.toString() } == ["x"] }
-        assertTrue(full.isAbstract, "the full-arity def must stay deferred")
+        withClue("the full-arity def must stay deferred") {
+            full.isAbstract.shouldBeTrue()
+        }
         assertEquals(null, (full.synthesis as? Scala3DefaultForward))
         val reduced = overloads.single { it.params.isEmpty() }
-        assertTrue(!reduced.isAbstract, "the reduced-arity def must be concrete")
+        withClue("the reduced-arity def must be concrete") {
+            reduced.isAbstract.shouldBeFalse()
+        }
         assertEquals(1, (reduced.synthesis as? Scala3DefaultForward)?.mask)
         assertEquals(
             ["x"],
@@ -493,17 +500,21 @@ class DefaultArgumentMappingTest {
             KPlainClass(),
             holderName = "Base",
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("baz") }
         assertEquals(
             [["x"], []],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
         val full = overloads.single { it.params.map { p -> p.name.toString() } == ["x"] }
-        assertTrue(full.isAbstract, "the full-arity def must stay deferred")
+        withClue("the full-arity def must stay deferred") {
+            full.isAbstract.shouldBeTrue()
+        }
         assertEquals(null, (full.synthesis as? Scala3DefaultForward))
         val reduced = overloads.single { it.params.isEmpty() }
-        assertTrue(!reduced.isAbstract, "the reduced-arity def must be concrete")
+        withClue("the reduced-arity def must be concrete") {
+            reduced.isAbstract.shouldBeFalse()
+        }
         assertEquals(1, (reduced.synthesis as? Scala3DefaultForward)?.mask)
         assertEquals(
             ["x"],
@@ -524,7 +535,7 @@ class DefaultArgumentMappingTest {
             KInterface(),
             holderName = "CtxSvc",
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         assertEquals(1, result.methods().count { it.name == NES("ctxDefault") })
     }
 
@@ -544,7 +555,7 @@ class DefaultArgumentMappingTest {
                 extensionReceiver = KValueParam(NES("self"), KTypeRef.INT),
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.facadeMethods().filter { it.name == NES("describe") }
         assertEquals(
             [["prefix", "marker"], ["prefix"]],
@@ -570,7 +581,7 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("tag") }
         // Kotlin's trailing-lambda call passes a positional prefix plus the block.
         assertEquals(
@@ -598,7 +609,7 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("build") }
         assertEquals(
             [
@@ -638,7 +649,7 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("f") }
         assertEquals(
             [["x", "classes", "block"], ["x", "classes"], ["x"], ["x", "block"]],
@@ -646,10 +657,9 @@ class DefaultArgumentMappingTest {
         )
         val xBlock = overloads.single { it.params.map { p -> p.name.toString() } == ["x", "block"] }
         assertEquals(2, (xBlock.synthesis as? Scala3DefaultForward)?.mask)
-        assertTrue(
-            overloads.none { it.params.map { p -> p.name.toString() } == ["block"] },
-            "a required leading parameter can never be dropped from the trailing-block overload",
-        )
+        withClue("a required leading parameter can never be dropped from the trailing-block overload") {
+            overloads.filter { it.params.map { p -> p.name.toString() } == ["block"] }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -665,10 +675,12 @@ class DefaultArgumentMappingTest {
                 extensionReceiver = KValueParam(NES("self"), MARKER_REF),
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.facadeMethods().filter { it.name == NES("tag") }
         val blockOnly = overloads.single { it.params.map { p -> p.name.toString() } == ["block"] }
-        assertTrue(blockOnly.receiverParam != null, "the receiver must survive the trailing-block overload")
+        withClue("the receiver must survive the trailing-block overload") {
+            blockOnly.receiverParam.shouldNotBeNull()
+        }
         assertEquals(1, (blockOnly.synthesis as? Scala3DefaultForward)?.mask)
     }
 
@@ -684,17 +696,16 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("g") }
         assertEquals(
             [["onError", "block"], ["onError"], []],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
-        assertTrue(
-            result.unsupported.none { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT },
-            // The [block]-only candidate erases the same as the already-present [onError] single-drop sibling.
-            "a same-erasure trailing-block candidate must be dropped with no new diagnostic: ${result.unsupported}",
-        )
+        // The [block]-only candidate erases the same as the already-present [onError] single-drop sibling.
+        withClue("a same-erasure trailing-block candidate must be dropped with no new diagnostic") {
+            result.unsupported.filter { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -709,7 +720,7 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("h") }
         assertEquals(
             [["x", "block"], ["x"]],
@@ -730,18 +741,17 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("k") }
         assertEquals(
             [["a", "b", "c"], ["a", "b"], ["a"]],
             overloads.map { m -> m.params.map { it.name.toString() } },
         )
-        assertTrue(
-            overloads.none {
-                (it.synthesis as? Scala3DefaultForward)?.mask == 2
-            },
-            "no trailing-block overload may be synthesized",
-        )
+        withClue("no trailing-block overload may be synthesized") {
+            overloads.filter {
+            (it.synthesis as? Scala3DefaultForward)?.mask == 2
+        }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -778,10 +788,7 @@ class DefaultArgumentMappingTest {
             refusals.size,
             "the synthesized run(label) overload must be refused, not kept beside the declared one",
         )
-        assertTrue(
-            "kettle.sample.Holder.run" in refusals.single().render(),
-            "render was: ${refusals.single().render()}",
-        )
+        refusals.single().render() shouldContain "kettle.sample.Holder.run"
 
         // Same precedence, trailing-block shape: run2(label = default, block = default) synthesizes a
         // block-only candidate that erases the same as the real run2(block) declared after it.

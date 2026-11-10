@@ -10,10 +10,10 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("arrow.core")
@@ -42,7 +42,7 @@ class CompanionHandleMappingTest {
         )
 
         val result = fileWith(PKG, widget).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units
             .single()
@@ -51,9 +51,9 @@ class CompanionHandleMappingTest {
 
         val handleClass = objectDef.nestedClasses.single { it.simpleName == NES("Companion") }
         assertEquals(owner, handleClass.owner)
-        assertTrue(handleClass.methods.isEmpty())
-        assertTrue(handleClass.values.isEmpty())
-        assertTrue(handleClass.ctorParams.isEmpty())
+        handleClass.methods.shouldBeEmpty()
+        handleClass.values.shouldBeEmpty()
+        handleClass.ctorParams.shouldBeEmpty()
 
         val handleVal = objectDef.values.single { it.name == NES("Companion") }
         assertEquals(Scala3TypeRef(null, NES("Companion"), owner = owner), handleVal.type)
@@ -61,7 +61,7 @@ class CompanionHandleMappingTest {
         assertNull(handleVal.jvmGetterName)
         assertEquals(NES($$"arrow/core/Widget$Companion"), handleVal.jvmOwnerInternalName)
 
-        assertTrue(objectDef.methods.any { it.name == NES("make") })
+        objectDef.methods.shouldExist { it.name == NES("make") }
     }
 
     @Test
@@ -76,11 +76,11 @@ class CompanionHandleMappingTest {
         )
 
         val result = fileWith(PKG, body).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units.single().unit.objectDef!!
-        assertTrue(objectDef.nestedClasses.any { it.simpleName == NES("Companion") })
-        assertTrue(objectDef.values.any { it.name == NES("Companion") })
+        objectDef.nestedClasses.shouldExist { it.simpleName == NES("Companion") }
+        objectDef.values.shouldExist { it.name == NES("Companion") }
     }
 
     @Test
@@ -96,13 +96,13 @@ class CompanionHandleMappingTest {
         )
 
         val result = fileWith(PKG, point).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units.single().unit.objectDef!!
-        assertTrue(objectDef.nestedClasses.any { it.simpleName == NES("Companion") })
-        assertTrue(objectDef.values.any { it.name == NES("Companion") })
-        assertTrue(objectDef.methods.any { it.name == NES("apply") })
-        assertTrue(objectDef.methods.any { it.name == NES("unapply") })
+        objectDef.nestedClasses.shouldExist { it.simpleName == NES("Companion") }
+        objectDef.values.shouldExist { it.name == NES("Companion") }
+        objectDef.methods.shouldExist { it.name == NES("apply") }
+        objectDef.methods.shouldExist { it.name == NES("unapply") }
     }
 
     @Test
@@ -124,7 +124,7 @@ class CompanionHandleMappingTest {
         )
 
         val result = fileWith(PKG, widget).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units
             .single()
@@ -147,12 +147,12 @@ class CompanionHandleMappingTest {
         )
 
         val result = fileWith(PKG, widget).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units.single().unit.objectDef!!
         val owner = Scala3TypeRef(PKG, NES("Widget"))
 
-        assertTrue(objectDef.nestedClasses.any { it.simpleName == NES("Factory") })
+        objectDef.nestedClasses.shouldExist { it.simpleName == NES("Factory") }
         val handleVal = objectDef.values.single { it.name == NES("Factory") }
         assertEquals(Scala3TypeRef(null, NES("Factory"), owner = owner), handleVal.type)
         assertEquals(NES("Factory"), handleVal.jvmFieldName)
@@ -179,7 +179,7 @@ class CompanionHandleMappingTest {
         )
 
         val result = fileWith(PKG, widget).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units.single().unit.objectDef!!
         val handleClass = objectDef.nestedClasses.single { it.simpleName == NES("Default") }
@@ -196,7 +196,7 @@ class CompanionHandleMappingTest {
         )
 
         val result = fileWith(PKG, widget).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units.single().unit.objectDef
         assertNull(objectDef)
@@ -219,10 +219,10 @@ class CompanionHandleMappingTest {
         )
 
         val result = fileWith(PKG, widget).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units.single().unit.objectDef!!
         assertEquals([NES("Inner")], objectDef.nestedClasses.map { it.simpleName })
-        assertFalse(objectDef.values.any { it.name == NES("Companion") })
+        objectDef.values.filter { it.name == NES("Companion") }.shouldBeEmpty()
     }
 }

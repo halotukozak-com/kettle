@@ -12,8 +12,11 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNotNull
 
@@ -72,18 +75,16 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            result.unsupported.isEmpty(),
-            "no refusal expected: ${result.unsupported}",
-        )
+        withClue("no refusal expected") {
+            result.unsupported.shouldBeEmpty()
+        }
         val classDef = result.units.single().unit.classDef!!
         val method = classDef.methods.single { it.name == NES("f") }
         val typeParam = method.typeParams.single()
         assertEquals(NES("OUT"), typeParam.upperBound.simpleName)
-        assertTrue(
-            typeParam.upperBound.isTypeParamRef,
-            "the upper bound must be a type-parameter reference to the enclosing class's OUT",
-        )
+        withClue("the upper bound must be a type-parameter reference to the enclosing class's OUT") {
+            typeParam.upperBound.isTypeParamRef.shouldBeTrue()
+        }
     }
 
     @Test
@@ -105,19 +106,17 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            result.unsupported.isEmpty(),
-            "no refusal expected: ${result.unsupported}",
-        )
+        withClue("no refusal expected") {
+            result.unsupported.shouldBeEmpty()
+        }
         val classDef = result.units.single().unit.classDef!!
-        assertTrue(classDef.isTrait)
+        classDef.isTrait.shouldBeTrue()
         val method = classDef.methods.single { it.name == NES("invoke") }
         val typeParam = method.typeParams.single()
         assertEquals(NES("OUT"), typeParam.upperBound.simpleName)
-        assertTrue(
-            typeParam.upperBound.isTypeParamRef,
-            "the upper bound must be a type-parameter reference to the enclosing interface's OUT",
-        )
+        withClue("the upper bound must be a type-parameter reference to the enclosing interface's OUT") {
+            typeParam.upperBound.isTypeParamRef.shouldBeTrue()
+        }
     }
 
     @Test
@@ -140,17 +139,20 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            result.unsupported.isEmpty(),
-            "a bound referencing OUT nested inside List<OUT> must not be refused: ${result.unsupported}",
-        )
+        withClue("a bound referencing OUT nested inside List<OUT> must not be refused") {
+            result.unsupported.shouldBeEmpty()
+        }
         val classDef = result.units.single().unit.classDef!!
         val method = classDef.methods.single { it.name == NES("f") }
         val typeParam = method.typeParams.single()
-        assertTrue(typeParam.upperBound.isApplied, "the upper bound must be the applied List[OUT] shape")
+        withClue("the upper bound must be the applied List[OUT] shape") {
+            typeParam.upperBound.isApplied.shouldBeTrue()
+        }
         val typeArg = typeParam.upperBound.typeArguments.single()
         assertEquals(NES("OUT"), typeArg.simpleName)
-        assertTrue(typeArg.isTypeParamRef, "the nested type argument must resolve to the enclosing class's own OUT")
+        withClue("the nested type argument must resolve to the enclosing class's own OUT") {
+            typeArg.isTypeParamRef.shouldBeTrue()
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------
@@ -176,9 +178,13 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
+        withClue("unexpected refusal") {
+            result.unsupported.shouldBeEmpty()
+        }
         val classDef = result.units.single().unit.classDef!!
-        assertTrue(classDef.methods.any { it.name == NES("f") }, "the ordinary-bounded method must survive")
+        withClue("the ordinary-bounded method must survive") {
+            classDef.methods.shouldExist { it.name == NES("f") }
+        }
     }
 
     @Test
@@ -205,16 +211,18 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            result.unsupported.isEmpty(),
-            "Arrow's sibling-bound shape must not be refused: ${result.unsupported}",
-        )
-        assertTrue(
-            result.unsupported.none { it.construct == UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER },
-            "the sibling bound must not be misclassified as self-referential either: ${result.unsupported}",
-        )
+        withClue("Arrow's sibling-bound shape must not be refused") {
+            result.unsupported.shouldBeEmpty()
+        }
+        withClue("the sibling bound must not be misclassified as self-referential either") {
+            result.unsupported
+                .filter { it.construct == UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER }
+                .shouldBeEmpty()
+        }
         val classDef = result.units.single().unit.classDef!!
-        assertTrue(classDef.methods.any { it.name == NES("update") }, "Atomic.update must survive")
+        withClue("Atomic.update must survive") {
+            classDef.methods.shouldExist { it.name == NES("update") }
+        }
     }
 
     @Test
@@ -236,9 +244,11 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
+        withClue("unexpected refusal") {
+            result.unsupported.shouldBeEmpty()
+        }
         val classDef = result.units.single().unit.classDef!!
-        assertTrue(classDef.methods.any { it.name == NES("f") })
+        classDef.methods.shouldExist { it.name == NES("f") }
     }
 
     @Test
@@ -254,7 +264,9 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
+        withClue("unexpected refusal") {
+            result.unsupported.shouldBeEmpty()
+        }
         assertNotNull(
             result.units.single().unit.classDef,
             "the class itself must still map",
@@ -277,10 +289,9 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = topLevelFileWith(fn).mapped()
 
-        assertTrue(
-            result.unsupported.isEmpty(),
-            "a top-level function must never be refused by this guard: ${result.unsupported}",
-        )
+        withClue("a top-level function must never be refused by this guard") {
+            result.unsupported.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -305,12 +316,13 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            result.unsupported.isEmpty(),
-            "a shadowing method type parameter must not misfire the guard: ${result.unsupported}",
-        )
+        withClue("a shadowing method type parameter must not misfire the guard") {
+            result.unsupported.shouldBeEmpty()
+        }
         val classDef = result.units.single().unit.classDef!!
-        assertTrue(classDef.methods.any { it.name == NES("f") }, "the shadowing method must survive")
+        withClue("the shadowing method must survive") {
+            classDef.methods.shouldExist { it.name == NES("f") }
+        }
     }
 
     @Test
@@ -334,17 +346,15 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            result.unsupported.isEmpty(),
-            "the reference to the enclosing class's un-shadowed 'IN' must not be refused: ${result.unsupported}",
-        )
+        withClue("the reference to the enclosing class's un-shadowed 'IN' must not be refused") {
+            result.unsupported.shouldBeEmpty()
+        }
         val classDef = result.units.single().unit.classDef!!
         val method = classDef.methods.single { it.name == NES("f") }
         val typeParam = method.typeParams.single()
         assertEquals(NES("IN"), typeParam.upperBound.simpleName)
-        assertTrue(
-            typeParam.upperBound.isTypeParamRef,
-            "the upper bound must be a type-parameter reference to the enclosing class's IN",
-        )
+        withClue("the upper bound must be a type-parameter reference to the enclosing class's IN") {
+            typeParam.upperBound.isTypeParamRef.shouldBeTrue()
+        }
     }
 }
