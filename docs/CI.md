@@ -1,0 +1,35 @@
+# CI layout
+
+`.github/workflows/ci.yml` runs on every push to `master`/`main` and on every pull request. One run per ref is in flight at a time (a new pull-request push cancels the older run; pushes to `master`/`main` are not cancelled). The Gradle JVM runs with `-Xmx4g` and no daemon (`GRADLE_OPTS`).
+
+## Scala matrix
+
+The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` from `gradle.properties` and emits the list of Scala 3 versions (a single version when they are equal, two otherwise). Every other job fans out over that list, so each job below exists once per Scala version. Nothing in the workflow hard-codes a Kotlin or Scala version.
+
+## Jobs
+
+All jobs except `matrix` and `collect-reports` start together as soon as `matrix` finishes and run concurrently.
+
+| job | what it runs | cache role |
+|-----|--------------|------------|
+| `matrix` | generates the Scala version list | none |
+| `lint` | the guard steps: no Kotlin or Scala version literal outside `gradle.properties`, `COMPATIBILITY.md` lists every tested version, the requested Scala 3 version and the requested Kotlin version are actually resolved (Gradle dependency reports). No tests. | read-only |
+| `build` | `./gradlew assemble testClasses` plus `testKt19Classes` to `testKt24Classes` of `:kettle-compiler-plugin`, `--continue`. A fast compile signal; no tests run. | writer on `master`/`main` |
+| `test-kt` | one leg per frozen Kotlin line (19 to 24): `./gradlew :kettle-compiler-plugin:testKt<N> --continue`. Runs the compiler-plugin suite against that older Kotlin compiler; CI-only, not part of `check`. Uploads `reports-test-kt<N>-scala-<ver>`. | read-only |
+| `test-default` | `./gradlew build --continue`: assemble, `test` and `check` of every module on the default Kotlin line. Uploads `reports-test-default-scala-<ver>`. Usually the longest job. | writer on `master`/`main` |
+| `showcase` | publishes the plugin modules to the job-local test repository (`build/kettle-test-repo`), then builds `examples/feature-showcase/kotlin-lib` and runs the Scala consumer with `scala-cli`. Uploads nothing. | read-only |
+| `collect-reports` | waits for `test-default` and `test-kt` (runs even if they failed), merges all `reports-*-scala-<ver>` artifacts and re-uploads them as `test-reports-scala-<ver>`. | none |
+
+Every Gradle test invocation passes `--continue` (one failing module does not hide the others) and `-PscalaTestVersion=<ver>`.
+
+Setup-gradle caching: a job restores the cache through restore keys that fall back from the job to the workflow level, so read-only jobs restore what the writer jobs saved on `master`/`main`. On pull requests no job writes the cache.
+
+## The report artifact contract
+
+`collect-reports` produces the artifact `test-reports-scala-<ver>` with the layout `<module>/build/reports/tests/<task>/...` (for example `kettle-compiler-plugin/build/reports/tests/test` and `kettle-compiler-plugin/build/reports/tests/testKt21`). It is the same name and layout the single-job workflow used to upload, and local analysis scripts that download it with `gh run download` (for example scripts that render the case list from the HTML reports) depend on it. The job fails if `kettle-compiler-plugin/build/reports/tests/test` is missing after the merge, so a lost module prefix is loud. Do not upload any other artifact under that name: `upload-artifact@v4` cannot hold two artifacts with one name, which is why the per-job uploads use the `reports-<job>-scala-<ver>` names.
+
+## Adding a task
+
+A Gradle task that runs tests belongs in exactly one job: either `test-default` (through `build`/`check`) or its own leg like `test-kt`. If it produces test reports, upload them from that job as `reports-<something>-scala-<ver>` so `collect-reports` picks them up; a task that runs in two jobs is paid for twice.
+
+The workflow runs no ktlint: there is no ktlint Gradle task in the build, so `lint` consists only of the guard steps above.
