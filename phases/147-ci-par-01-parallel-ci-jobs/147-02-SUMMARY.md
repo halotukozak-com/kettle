@@ -8,7 +8,7 @@ provides: [showcase job]
 key-files:
   modified: [.github/workflows/ci.yml]
 requirements: [CI-PAR-01]
-status: task 1 complete; task 2 (CI confirmation) pending push
+status: complete (147-02-EVIDENCE.md VERDICT PASS, run 42853684303)
 ---
 
 # Phase 147 Plan 02: showcase job Summary
@@ -38,3 +38,6 @@ Validated: YAML parses, jobs are matrix, lint, build, test-kt, test-default, sho
 - Showcase now needs its own runner; shared runner quota may queue it with the six test-kt legs.
 - A pre-existing showcase failure would surface as a distinct `showcase` check; branch protection needs the new check name if it should be required.
 - `scala-cli-setup@main` stays unpinned (pre-existing, accepted).
+
+## Verification result
+Run 42853684303: showcase success (155 s), concurrent with test-default, test-default has no scala-cli step, collect-reports success, `test-reports-scala-3.9.0` present. 147-01 gate is now closed with PASS. The showcase publishes nine modules after fix 7991b99e (not five as written above). Earlier runs 42829971951 and 42832492884 failed in showcase; the fix is 7991b99e.
