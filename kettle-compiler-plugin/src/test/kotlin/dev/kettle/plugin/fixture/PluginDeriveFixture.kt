@@ -3,6 +3,7 @@ package dev.kettle.plugin.fixture
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.ArrowEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedClasspath
+import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.FixtureDescription
@@ -53,21 +54,30 @@ data class PluginDeriveFixtureSpec(
      *  fixture folder would make the slowest operation in the test suite scale per-folder. */
     val arrowCore: Boolean,
     val description: String,
+    val emitChecks: EmitChecks,
 ) {
     companion {
+        private val KNOWN_KEYS = [
+            "mode", "expect", "entryPoint", "scalaOptions", "arrowCore", "description",
+            "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
+        ]
+
         /** Parses a fixture folder's `setup.properties`. Required keys: `mode`
          *  (`new-plugin-derive`/`new-plugin-derive(derived-jar-mode)`), `expect`
          *  (`success`/`compile-error`/`crash`/`runtime-error`, case-insensitive). `entryPoint`
          *  (`fully.qualified.Object.method` -- split at the LAST `.`) is required unless `expect` is
          *  `compile-error`/`crash`. Optional: `scalaOptions` (space-separated, defaults to `-Werror`; a
          *  present-but-blank value parses to an empty list), `arrowCore` (`true`/`false`, defaults false).
-         *  Also required: `description` (free text, one line). */
+         *  Also required: `description` (free text, one line). Optional emit-time checks: see [EmitChecks]. */
         fun parse(setupFile: Path): PluginDeriveFixtureSpec {
             val props = Properties()
             Files.newBufferedReader(setupFile).use(props::load)
 
             fun require(key: String): String = props.getProperty(key)?.trim()?.ifBlank { null }
                 ?: error("$setupFile is missing required key '$key'")
+
+            val unknownKeys = props.stringPropertyNames() - KNOWN_KEYS.toSet()
+            check(unknownKeys.isEmpty()) { "$setupFile has unknown key(s) $unknownKeys; known keys: $KNOWN_KEYS" }
 
             val mode = when (require("mode")) {
                 "new-plugin-derive" -> PluginDeriveMode.IR_PLUGIN
@@ -107,6 +117,128 @@ data class PluginDeriveFixtureSpec(
                     ?.filter { it.isNotBlank() } ?: ["-Werror"],
                 arrowCore = props.getProperty("arrowCore")?.trim()?.toBoolean() ?: false,
                 description = FixtureDescription.parse(props, setupFile),
+                emitChecks = EmitChecks.parse(props, setupFile),
+            )
+        }
+    }
+}
+
+/** What a derivation produced, as far as emit-time checks can observe it; a `null` channel is not observable
+ *  in that mode and any check that needs it fails loudly instead of passing vacuously. */
+data class EmitObservation(
+    /** Kettle's own diagnostics (compiler messages containing `Kettle:`). */
+    val kettleWarnings: List<String>?,
+    /** Runtime-backing skip entries from the attribution pass. */
+    val runtimeBackingSkips: List<String>,
+    /** Relative paths of every emitted file, e.g. `p/Anno.class`. */
+    val files: List<String>?,
+)
+
+/**
+ * The opt-in, per-fixture emit-time checks a `setup.properties` can declare (plus an optional
+ * `expected.warnings` sibling file), restoring the assertions on the derivation step itself that a
+ * hand-written acceptance test made right after emitting and before compiling any consumer.
+ */
+data class EmitChecks(
+    val noKettleWarnings: Boolean,
+    val noRuntimeBackingSkips: Boolean,
+    /** When set, [noRuntimeBackingSkips] only considers skip entries containing this text. */
+    val runtimeBackingSkipScope: String?,
+    /** No Kettle warning may contain any of these texts. */
+    val noWarningsMentioning: List<String>,
+    /** Fully-qualified class names whose `.class` must be emitted and whose `.tasty` must not. */
+    val classesWithoutTasty: List<String>,
+    /** One entry per expected Kettle warning; every text in an entry must appear in exactly one distinct warning. */
+    val expectedWarnings: List<List<String>>,
+) {
+    fun violations(observation: EmitObservation): List<String> {
+        val found = mutableListOf<String>()
+        val needsWarnings = noKettleWarnings || noWarningsMentioning.isNotEmpty() || expectedWarnings.isNotEmpty()
+        val warnings = if (needsWarnings) {
+            checkNotNull(observation.kettleWarnings) { "this fixture's mode does not expose Kettle warnings" }
+        } else {
+            []
+        }
+        if (noKettleWarnings && warnings.isNotEmpty()) {
+            found += "expected no Kettle warnings; got: $warnings"
+        }
+        if (noRuntimeBackingSkips) {
+            val skips = observation.runtimeBackingSkips.filter { runtimeBackingSkipScope == null || runtimeBackingSkipScope in it }
+            if (skips.isNotEmpty()) found += "expected no runtime-backing skips; got: $skips"
+        }
+        for (text in noWarningsMentioning) {
+            val mentioning = warnings.filter { text in it }
+            if (mentioning.isNotEmpty()) found += "'$text' must not be mentioned by a Kettle warning; got: $mentioning"
+        }
+        if (classesWithoutTasty.isNotEmpty()) {
+            val files = checkNotNull(observation.files) { "this fixture's mode does not expose emitted files" }
+            for (fqn in classesWithoutTasty) {
+                val path = fqn.replace('.', '/')
+                if ("$path.class" !in files) found += "expected $path.class to be emitted; got: $files"
+                if ("$path.tasty" in files) found += "expected no $path.tasty; got: $files"
+            }
+        }
+        if (expectedWarnings.isNotEmpty()) {
+            if (warnings.size != expectedWarnings.size) {
+                found += "expected exactly ${expectedWarnings.size} Kettle warning(s); got ${warnings.size}: $warnings"
+            }
+            val matchedIndices = mutableSetOf<Int>()
+            for (expected in expectedWarnings) {
+                val matches = warnings.indices.filter { index -> expected.all { it in warnings[index] } }
+                if (matches.size == 1) {
+                    matchedIndices += matches.single()
+                } else {
+                    found += "expected exactly one Kettle warning containing all of $expected; ${matches.size} matched in: $warnings"
+                }
+            }
+            if (matchedIndices.size != expectedWarnings.size && found.none { "exactly one Kettle warning containing" in it }) {
+                found += "two expected-warning entries matched the same Kettle warning: $warnings"
+            }
+        }
+        return found
+    }
+
+    companion {
+        val NONE = EmitChecks(false, false, null, [], [], [])
+
+        private val CHECK_TOKENS = ["no-kettle-warnings", "no-runtime-backing-skips"]
+
+        /** Parses the optional emit keys of [props] (read from [setupFile]) and the sibling `expected.warnings`
+         *  file, if present (blank-line separated paragraphs, one per expected warning, one required text per
+         *  line). Unknown `emitChecks` tokens fail fast. */
+        fun parse(props: Properties, setupFile: Path): EmitChecks {
+            fun list(key: String): List<String> = props.getProperty(key)
+                ?.split(',')
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() } ?: []
+
+            val tokens = list("emitChecks")
+            val unknown = tokens - CHECK_TOKENS.toSet()
+            check(unknown.isEmpty()) { "$setupFile's emitChecks has unknown token(s) $unknown; known: $CHECK_TOKENS" }
+            val scope = props.getProperty("runtimeBackingSkipScope")?.trim()?.ifBlank { null }
+            check(scope == null || "no-runtime-backing-skips" in tokens) {
+                "$setupFile sets runtimeBackingSkipScope without emitChecks=no-runtime-backing-skips"
+            }
+            val warningsFile = setupFile.resolveSibling("expected.warnings")
+            val expectedWarnings = if (Files.exists(warningsFile)) {
+                warningsFile
+                    .readText()
+                    .split(Regex("\\R\\s*\\R"))
+                    .map { paragraph -> paragraph.lines().map { it.trim() }.filter { it.isNotEmpty() } }
+                    .filter { it.isNotEmpty() }
+            } else {
+                []
+            }
+            check(expectedWarnings.isEmpty() || "no-kettle-warnings" !in tokens) {
+                "$setupFile combines emitChecks=no-kettle-warnings with an expected.warnings file"
+            }
+            return EmitChecks(
+                noKettleWarnings = "no-kettle-warnings" in tokens,
+                noRuntimeBackingSkips = "no-runtime-backing-skips" in tokens,
+                runtimeBackingSkipScope = scope,
+                noWarningsMentioning = list("noWarningsMentioning"),
+                classesWithoutTasty = list("expectClassWithoutTasty"),
+                expectedWarnings = expectedWarnings,
             )
         }
     }
@@ -127,9 +259,14 @@ object PluginDeriveFixtureRunner {
      * `classesDir` for [PluginDeriveMode.IR_PLUGIN]/[arrowCore], a jar for [PluginDeriveMode.DERIVED_JAR]) a
      * real `scalac` can consume.
      */
-    private fun deriveFor(dir: Path, spec: PluginDeriveFixtureSpec, tmp: Path): Path {
+    private data class Derivation(val classpathEntry: Path, val observation: EmitObservation)
+
+    private fun KettleEmittedOutput.observe() = EmitObservation(kettleWarnings, attribution.runtimeBacking.skipped, files)
+
+    private fun deriveFor(dir: Path, spec: PluginDeriveFixtureSpec, tmp: Path): Derivation {
         if (spec.arrowCore) {
-            return ArrowEmittedClasspath.output.classesDir
+            val output = ArrowEmittedClasspath.output
+            return Derivation(output.classesDir, output.observe())
         }
         val ktFiles = Files.list(dir).use { stream ->
             stream.filter { it.extension == "kt" }.sorted(compareBy { it.name }).toList()
@@ -148,7 +285,7 @@ object PluginDeriveFixtureRunner {
                     }
                     KettleEmittedClasspath.fromFiles(tmp, written)
                 }
-                out.classesDir
+                Derivation(out.classesDir, out.observe())
             }
 
             PluginDeriveMode.DERIVED_JAR -> {
@@ -163,7 +300,7 @@ object PluginDeriveFixtureRunner {
                     workRoot = tmp.resolve("derive"),
                     outJar = tmp.resolve("derived.jar"),
                 )
-                derived.jar
+                Derivation(derived.jar, EmitObservation(null, derived.report.runtimeBacking.skipped, null))
             }
         }
     }
@@ -189,8 +326,10 @@ object PluginDeriveFixtureRunner {
         }
         log("[${dir.name}] description: ${spec.description}")
 
-        val derivedMain = deriveFor(dir, spec, tmp)
+        val derivation = deriveFor(dir, spec, tmp)
+        val derivedMain = derivation.classpathEntry
         log("[${dir.name}] derived classpath entry: $derivedMain")
+        val emitViolations = spec.emitChecks.violations(derivation.observation)
         // Every pilot site needs real kotlin-stdlib on the classpath -- dotc forces full completion of a
         // referenced Kotlin stdlib type even without a direct call.
         val classpath = [derivedMain, ConsumerJarOracle.kotlinStdlibJar]
@@ -199,6 +338,10 @@ object PluginDeriveFixtureRunner {
         fun fail(message: String) = PluginDeriveFixtureResult(false, message, diagnostics.toString())
 
         fun pass() = PluginDeriveFixtureResult(true, "", diagnostics.toString())
+
+        if (emitViolations.isNotEmpty()) {
+            return fail("emit-time checks failed:\n" + emitViolations.joinToString("\n"))
+        }
 
         return when (spec.expect) {
             PluginDeriveExpect.SUCCESS -> {

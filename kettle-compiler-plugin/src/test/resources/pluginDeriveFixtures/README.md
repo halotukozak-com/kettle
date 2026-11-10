@@ -43,6 +43,24 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
       JVM-lifetime-cached real vendored-arrow derivation) instead of deriving fresh. Compiling real
       arrow-core source is, by far, the slowest operation in this repository's test suite -- every
       arrow-tagged fixture folder must share the one cached derivation, never trigger its own.
+    - Emit-time checks (all optional, opt-in per fixture; an unknown key or token fails fast). They run on the
+      derivation step itself, before any Scala consumer is compiled, so a fixture can keep asserting what a
+      hand-written acceptance test asserted right after emitting:
+        - `emitChecks` -- comma-separated, any of `no-kettle-warnings` (Kettle emitted no diagnostics; not
+          available in derived-jar mode) and `no-runtime-backing-skips` (the attribution pass skipped no
+          runtime-backing entry).
+        - `runtimeBackingSkipScope` -- only with `no-runtime-backing-skips`: restricts that check to skip
+          entries containing this text (e.g. `kettle/jvmstatic/Registry`).
+        - `noWarningsMentioning` -- comma-separated; no Kettle warning may contain any of these texts. For a
+          fixture that is allowed other warnings but must not refuse one specific symbol.
+        - `expectClassWithoutTasty` -- comma-separated fully-qualified class names whose `.class` file must be
+          emitted while no `.tasty` is (e.g. annotation classes, which Kettle does not derive). Not available
+          in derived-jar mode.
+        - `expected.warnings` (a sibling file, not a property) -- the exact refusal contract for a fixture
+          that is supposed to emit warnings: blank-line separated paragraphs, one per expected Kettle
+          warning; every line of a paragraph must be a substring of exactly one distinct warning, and the
+          number of warnings must equal the number of paragraphs. Cannot be combined with
+          `no-kettle-warnings`.
     - `description` (required, free text, one line) -- what this fixture proves, replacing the KDoc a
       hand-written `@Test` method used to carry. Shown in the test's own display name and printed in
       diagnostics.
