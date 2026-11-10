@@ -33,6 +33,10 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
           rendered as `"<class>: <message>"` entries joined by `" <- "`. Distinct from `crash`, which is
           scalac itself throwing during compilation.
 
+        - `compile-success` -- the Scala consumer must compile under its `scalaOptions`; nothing is executed. No
+          `entryPoint` and no `expected.check` may exist (both fail fast). For originals that only asserted a
+          clean compile.
+
       `runtime-error` is exercised by `runtime-error-consumer-throws`. `crash` is implemented but not yet
       exercised by any folder in this repo: no existing test expects a real scalac internal-assertion crash,
       and a contrived one would prove nothing about the product.
@@ -62,6 +66,33 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
           warning; every line of a paragraph must be a substring of exactly one distinct warning, and the
           number of warnings must equal the number of paragraphs. Cannot be combined with
           `no-kettle-warnings`.
+    - Derivation and classpath keys (all optional; an unknown token or an unsupported combination fails fast):
+        - `kotlincArgs` -- space-separated extra kotlinc arguments for the fixture's own compilation; the token
+          `@context-parameters` expands to the Test task's context-parameters flag (empty on lines where the
+          feature is stable). `jvmTarget` -- `-jvm-target` for the same compilation (for example `1.8`, `17`).
+          Both need `mode=new-plugin-derive`, no `arrowCore`, and exactly one `.kt` file.
+        - `consumerClasspath` -- comma-separated tokens added to the scalac compile classpath and the invoke
+          classpath: `kettle-runtime`, `kettle-runtime-derived-stdlib` (needs the `kettle.runtime.derivedStdlibJar`
+          system property, which the Test task sets). For consumers that call the Kettle runtime.
+        - `invokeClasspath` -- comma-separated tokens added to the invoke classpath only: `kotlin-reflect`
+          (the `kettle.kotlinReflect.jar` system property). For consumers that reach kotlin-reflect reflectively
+          at run time.
+        - `expectConsumerOutputBlank` -- `true` requires the scalac output of a successful compile to be blank
+          (`expect` is `success`, `compile-success` or `runtime-error`). Pair it with `scalaOptions=` or an
+          explicit warning flag; it is the shape of an original that asserted no scalac diagnostics at all.
+    - More emit-time checks (same rules as above):
+        - `emitChecks=no-derived-skips` -- the derived-jar assembler skipped no unit. Derived-jar mode only;
+          fails loudly in IR-plugin and `arrowCore` mode, where the channel does not exist.
+        - `expectFiles` / `expectNoFiles` -- comma-separated relative emitted paths (for example
+          `kettle/sample/Point.tasty`) that must / must not be present, matched exactly against the emitted
+          file list. IR-plugin and `arrowCore` only; fail loudly in derived-jar mode.
+        - `expectWarningCount` -- semicolon-separated `min..max=text` entries (either bound may be empty, for
+          example `2..=anonymous-class body is dropped`): the number of Kettle warnings containing `text` must
+          lie in the range. IR-plugin only. A malformed entry fails fast.
+        - `expected.warnings` lines beginning `re:` are regular expressions searched (find semantics) in the
+          warning; all other lines stay plain substrings. The one-distinct-warning-per-paragraph rule is unchanged.
+        - `runtimeBackingSkipScope` accepts a comma-separated list; a skip entry counts when it contains any of
+          the scopes.
     - `description` (required, free text, one line) -- what this fixture proves, replacing the KDoc a
       hand-written `@Test` method used to carry. Shown in the test's own display name and printed in
       diagnostics.

@@ -5,11 +5,13 @@ import dev.kettle.plugin.support.ArrowEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.plugin.support.compilePlainFixtureJar
+import dev.kettle.plugin.support.contextParametersFlagArgs
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.ScalaOracle
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.Paths
 import java.util.Properties
 import kotlin.io.path.extension
 import kotlin.io.path.name
@@ -41,6 +43,10 @@ enum class PluginDeriveExpect {
      *  substring of the thrown exception's own full cause chain, rendered as `"<class>: <message>"` entries
      *  joined by `" <- "`. Distinct from [CRASH], which is scalac itself throwing during compilation. */
     RUNTIME_ERROR,
+
+    /** The consumer must compile (under its `scalaOptions`); nothing is executed, so no `entryPoint` and no
+     *  `expected.check` exist for it. */
+    COMPILE_SUCCESS,
 }
 
 data class PluginDeriveFixtureSpec(
@@ -55,19 +61,38 @@ data class PluginDeriveFixtureSpec(
     val arrowCore: Boolean,
     val description: String,
     val emitChecks: EmitChecks,
+    /** Extra kotlinc arguments for the fixture's own compilation (IR-plugin mode, one `.kt` file only). */
+    val kotlincArgs: List<String> = [],
+    /** `-jvm-target` for the fixture's own compilation (IR-plugin mode, one `.kt` file only). */
+    val jvmTarget: String? = null,
+    /** Tokens naming jars added to the scalac compile classpath and the invoke classpath. */
+    val consumerClasspath: List<String> = [],
+    /** Tokens naming jars added to the invoke classpath only. */
+    val invokeClasspath: List<String> = [],
+    /** After a successful consumer compile the scalac output must be blank. */
+    val expectConsumerOutputBlank: Boolean = false,
 ) {
     companion {
         private val KNOWN_KEYS = [
             "mode", "expect", "entryPoint", "scalaOptions", "arrowCore", "description",
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
+            "kotlincArgs", "jvmTarget", "consumerClasspath", "invokeClasspath", "expectFiles",
+            "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank",
         ]
+
+        private const val CONTEXT_PARAMETERS_TOKEN = "@context-parameters"
+        internal val CONSUMER_CLASSPATH_TOKENS = ["kettle-runtime", "kettle-runtime-derived-stdlib"]
+        internal val INVOKE_CLASSPATH_TOKENS = ["kotlin-reflect"]
 
         /** Parses a fixture folder's `setup.properties`. Required keys: `mode`
          *  (`new-plugin-derive`/`new-plugin-derive(derived-jar-mode)`), `expect`
-         *  (`success`/`compile-error`/`crash`/`runtime-error`, case-insensitive). `entryPoint`
+         *  (`success`/`compile-error`/`crash`/`runtime-error`/`compile-success`, case-insensitive). `entryPoint`
          *  (`fully.qualified.Object.method` -- split at the LAST `.`) is required unless `expect` is
-         *  `compile-error`/`crash`. Optional: `scalaOptions` (space-separated, defaults to `-Werror`; a
+         *  `compile-error`/`crash`/`compile-success` (which must not have one). Optional: `scalaOptions` (space-separated, defaults to `-Werror`; a
          *  present-but-blank value parses to an empty list), `arrowCore` (`true`/`false`, defaults false).
+         *  Also optional: `kotlincArgs` (space-separated; `@context-parameters` expands to the Test task's
+         *  context-parameters flag), `jvmTarget`, `consumerClasspath` (`kettle-runtime`,
+         *  `kettle-runtime-derived-stdlib`), `invokeClasspath` (`kotlin-reflect`) and `expectConsumerOutputBlank`.
          *  Also required: `description` (free text, one line). Optional emit-time checks: see [EmitChecks]. */
         fun parse(setupFile: Path): PluginDeriveFixtureSpec {
             val props = Properties()
@@ -91,18 +116,48 @@ data class PluginDeriveFixtureSpec(
                 "compile-error" -> PluginDeriveExpect.COMPILE_ERROR
                 "crash" -> PluginDeriveExpect.CRASH
                 "runtime-error" -> PluginDeriveExpect.RUNTIME_ERROR
-                else -> error("$setupFile's expect must be success|compile-error|crash|runtime-error")
+                "compile-success" -> PluginDeriveExpect.COMPILE_SUCCESS
+                else -> error("$setupFile's expect must be success|compile-error|crash|runtime-error|compile-success")
             }
             val entryPoint = props.getProperty("entryPoint")?.trim()?.ifBlank { null }
+            check(expect != PluginDeriveExpect.COMPILE_SUCCESS || entryPoint == null) {
+                "$setupFile sets entryPoint but expect=compile-success executes nothing"
+            }
+            check(expect != PluginDeriveExpect.COMPILE_SUCCESS || !Files.exists(setupFile.resolveSibling("expected.check"))) {
+                "$setupFile has an expected.check but expect=compile-success compares nothing"
+            }
             val [entryPointFqn, entryPointMethod] = if (entryPoint != null) {
                 val lastDot = entryPoint.lastIndexOf('.')
                 check(lastDot > 0) { "$setupFile's entryPoint '$entryPoint' must be 'fully.qualified.Object.method'" }
                 entryPoint.substring(0, lastDot) to entryPoint.substring(lastDot + 1)
             } else {
-                check(expect == PluginDeriveExpect.COMPILE_ERROR || expect == PluginDeriveExpect.CRASH) {
-                    "$setupFile is missing required key 'entryPoint' (only optional when expect is compile-error/crash)"
+                check(expect in ENTRY_POINT_OPTIONAL) {
+                    "$setupFile is missing required key 'entryPoint' (only optional when expect is compile-error/crash/compile-success)"
                 }
                 null to null
+            }
+
+            fun tokens(key: String, known: List<String>): List<String> {
+                val values = props.getProperty(key)?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: []
+                val unknown = values - known.toSet()
+                check(unknown.isEmpty()) { "$setupFile's $key has unknown token(s) $unknown; known: $known" }
+                return values
+            }
+
+            val arrowCore = props.getProperty("arrowCore")?.trim()?.toBoolean() ?: false
+            val kotlincArgs = props
+                .getProperty("kotlincArgs")
+                ?.trim()
+                ?.split(Regex("\\s+"))
+                ?.filter { it.isNotBlank() }
+                ?.flatMap { if (it == CONTEXT_PARAMETERS_TOKEN) contextParametersFlagArgs() else listOf(it) } ?: []
+            val jvmTarget = props.getProperty("jvmTarget")?.trim()?.ifBlank { null }
+            check((kotlincArgs.isEmpty() && jvmTarget == null) || (mode == PluginDeriveMode.IR_PLUGIN && !arrowCore)) {
+                "$setupFile sets kotlincArgs/jvmTarget, which only apply to a freshly derived new-plugin-derive fixture"
+            }
+            val expectBlank = props.getProperty("expectConsumerOutputBlank")?.trim()?.toBoolean() ?: false
+            check(!expectBlank || expect in BLANK_CHECKABLE) {
+                "$setupFile sets expectConsumerOutputBlank, which needs expect=success|compile-success|runtime-error"
             }
 
             return PluginDeriveFixtureSpec(
@@ -115,11 +170,21 @@ data class PluginDeriveFixtureSpec(
                     ?.trim()
                     ?.split(Regex("\\s+"))
                     ?.filter { it.isNotBlank() } ?: ["-Werror"],
-                arrowCore = props.getProperty("arrowCore")?.trim()?.toBoolean() ?: false,
+                arrowCore = arrowCore,
                 description = FixtureDescription.parse(props, setupFile),
                 emitChecks = EmitChecks.parse(props, setupFile),
+                kotlincArgs = kotlincArgs,
+                jvmTarget = jvmTarget,
+                consumerClasspath = tokens("consumerClasspath", CONSUMER_CLASSPATH_TOKENS),
+                invokeClasspath = tokens("invokeClasspath", INVOKE_CLASSPATH_TOKENS),
+                expectConsumerOutputBlank = expectBlank,
             )
         }
+
+        private val ENTRY_POINT_OPTIONAL =
+            [PluginDeriveExpect.COMPILE_ERROR, PluginDeriveExpect.CRASH, PluginDeriveExpect.COMPILE_SUCCESS]
+        private val BLANK_CHECKABLE =
+            [PluginDeriveExpect.SUCCESS, PluginDeriveExpect.COMPILE_SUCCESS, PluginDeriveExpect.RUNTIME_ERROR]
     }
 }
 
@@ -132,7 +197,38 @@ data class EmitObservation(
     val runtimeBackingSkips: List<String>,
     /** Relative paths of every emitted file, e.g. `p/Anno.class`. */
     val files: List<String>?,
+    /** `DerivedJar.skipped` entries; `null` outside derived-jar mode. */
+    val derivedSkips: List<String>? = null,
 )
+
+/** One `expectWarningCount` entry: the number of Kettle warnings containing [text] must lie in [min]..[max]. */
+data class WarningCount(val min: Int?, val max: Int?, val text: String) {
+    fun violation(warnings: List<String>): String? {
+        val count = warnings.count { text in it }
+        val low = min != null && count < min
+        val high = max != null && count > max
+        return if (low || high) {
+            "expected ${min ?: ""}..${max ?: ""} Kettle warning(s) containing '$text'; got $count in: $warnings"
+        } else {
+            null
+        }
+    }
+
+    companion {
+        private val ENTRY = Regex("(\\d*)\\.\\.(\\d*)=(.+)")
+
+        fun parse(entry: String, setupFile: Path): WarningCount {
+            val match = checkNotNull(ENTRY.matchEntire(entry.trim())) {
+                "$setupFile's expectWarningCount entry '$entry' must look like 'min..max=text' (either bound may be empty)"
+            }
+            val min = match.groupValues[1].toIntOrNull()
+            val max = match.groupValues[2].toIntOrNull()
+            check(min != null || max != null) { "$setupFile's expectWarningCount entry '$entry' has no bound" }
+            check(min == null || max == null || min <= max) { "$setupFile's expectWarningCount entry '$entry' has min > max" }
+            return WarningCount(min, max, match.groupValues[3].trim())
+        }
+    }
+}
 
 /**
  * The opt-in, per-fixture emit-time checks a `setup.properties` can declare (plus an optional
@@ -150,10 +246,18 @@ data class EmitChecks(
     val classesWithoutTasty: List<String>,
     /** One entry per expected Kettle warning; every text in an entry must appear in exactly one distinct warning. */
     val expectedWarnings: List<List<String>>,
+    /** The derived-jar assembler must have skipped nothing. */
+    val noDerivedSkips: Boolean = false,
+    /** Relative emitted paths that must be present. */
+    val expectFiles: List<String> = [],
+    /** Relative emitted paths that must be absent. */
+    val expectNoFiles: List<String> = [],
+    val warningCounts: List<WarningCount> = [],
 ) {
     fun violations(observation: EmitObservation): List<String> {
         val found = mutableListOf<String>()
-        val needsWarnings = noKettleWarnings || noWarningsMentioning.isNotEmpty() || expectedWarnings.isNotEmpty()
+        val needsWarnings = noKettleWarnings || noWarningsMentioning.isNotEmpty() || expectedWarnings.isNotEmpty() ||
+            warningCounts.isNotEmpty()
         val warnings = if (needsWarnings) {
             checkNotNull(observation.kettleWarnings) { "this fixture's mode does not expose Kettle warnings" }
         } else {
@@ -163,9 +267,20 @@ data class EmitChecks(
             found += "expected no Kettle warnings; got: $warnings"
         }
         if (noRuntimeBackingSkips) {
-            val skips = observation.runtimeBackingSkips.filter { runtimeBackingSkipScope == null || runtimeBackingSkipScope in it }
+            val scopes = runtimeBackingSkipScope?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: []
+            val skips = observation.runtimeBackingSkips.filter { skip -> scopes.isEmpty() || scopes.any { it in skip } }
             if (skips.isNotEmpty()) found += "expected no runtime-backing skips; got: $skips"
         }
+        if (noDerivedSkips) {
+            val skipped = checkNotNull(observation.derivedSkips) { "this fixture's mode does not expose derived-jar skips" }
+            if (skipped.isNotEmpty()) found += "expected no derived-jar skips; got: $skipped"
+        }
+        if (expectFiles.isNotEmpty() || expectNoFiles.isNotEmpty()) {
+            val files = checkNotNull(observation.files) { "this fixture's mode does not expose emitted files" }
+            for (path in expectFiles) if (path !in files) found += "expected $path to be emitted; got: $files"
+            for (path in expectNoFiles) if (path in files) found += "expected $path not to be emitted; got: $files"
+        }
+        for (count in warningCounts) count.violation(warnings)?.let { found += it }
         for (text in noWarningsMentioning) {
             val mentioning = warnings.filter { text in it }
             if (mentioning.isNotEmpty()) found += "'$text' must not be mentioned by a Kettle warning; got: $mentioning"
@@ -184,7 +299,7 @@ data class EmitChecks(
             }
             val matchedIndices = mutableSetOf<Int>()
             for (expected in expectedWarnings) {
-                val matches = warnings.indices.filter { index -> expected.all { it in warnings[index] } }
+                val matches = warnings.indices.filter { index -> expected.all { line -> lineMatches(line, warnings[index]) } }
                 if (matches.size == 1) {
                     matchedIndices += matches.single()
                 } else {
@@ -201,7 +316,13 @@ data class EmitChecks(
     companion {
         val NONE = EmitChecks(false, false, null, [], [], [])
 
-        private val CHECK_TOKENS = ["no-kettle-warnings", "no-runtime-backing-skips"]
+        private const val REGEX_PREFIX = "re:"
+        private val CHECK_TOKENS = ["no-kettle-warnings", "no-runtime-backing-skips", "no-derived-skips"]
+
+        /** A line starting with `re:` is a regular expression searched (find semantics) in the warning; any
+         *  other line is a plain substring. */
+        private fun lineMatches(line: String, warning: String): Boolean =
+            if (line.startsWith(REGEX_PREFIX)) Regex(line.removePrefix(REGEX_PREFIX)).containsMatchIn(warning) else line in warning
 
         /** Parses the optional emit keys of [props] (read from [setupFile]) and the sibling `expected.warnings`
          *  file, if present (blank-line separated paragraphs, one per expected warning, one required text per
@@ -232,6 +353,7 @@ data class EmitChecks(
             check(expectedWarnings.isEmpty() || "no-kettle-warnings" !in tokens) {
                 "$setupFile combines emitChecks=no-kettle-warnings with an expected.warnings file"
             }
+            expectedWarnings.flatten().filter { it.startsWith(REGEX_PREFIX) }.forEach { Regex(it.removePrefix(REGEX_PREFIX)) }
             return EmitChecks(
                 noKettleWarnings = "no-kettle-warnings" in tokens,
                 noRuntimeBackingSkips = "no-runtime-backing-skips" in tokens,
@@ -239,6 +361,14 @@ data class EmitChecks(
                 noWarningsMentioning = list("noWarningsMentioning"),
                 classesWithoutTasty = list("expectClassWithoutTasty"),
                 expectedWarnings = expectedWarnings,
+                noDerivedSkips = "no-derived-skips" in tokens,
+                expectFiles = list("expectFiles"),
+                expectNoFiles = list("expectNoFiles"),
+                warningCounts = props.getProperty("expectWarningCount")
+                    ?.split(';')
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    ?.map { WarningCount.parse(it, setupFile) } ?: [],
             )
         }
     }
@@ -263,6 +393,28 @@ object PluginDeriveFixtureRunner {
 
     private fun KettleEmittedOutput.observe() = EmitObservation(kettleWarnings, attribution.runtimeBacking.skipped, files)
 
+    private fun consumerJars(tokens: List<String>): List<Path> = tokens.flatMap { token ->
+        when (token) {
+            "kettle-runtime" -> listOf(
+                Paths.get(
+                    Class
+                        .forName("dev.kettle.runtime.FutureContinuation")
+                        .protectionDomain.codeSource.location
+                        .toURI(),
+                ),
+            )
+
+            "kettle-runtime-derived-stdlib" -> pathsOfProperty("kettle.runtime.derivedStdlibJar")
+            "kotlin-reflect" -> pathsOfProperty("kettle.kotlinReflect.jar")
+            else -> error("unknown classpath token '$token'")
+        }
+    }
+
+    private fun pathsOfProperty(name: String): List<Path> {
+        val value = checkNotNull(System.getProperty(name)?.ifBlank { null }) { "system property '$name' is not set" }
+        return value.split(java.io.File.pathSeparator).filter { it.isNotBlank() }.map(Paths::get)
+    }
+
     private fun deriveFor(dir: Path, spec: PluginDeriveFixtureSpec, tmp: Path): Derivation {
         if (spec.arrowCore) {
             val output = ArrowEmittedClasspath.output
@@ -276,8 +428,16 @@ object PluginDeriveFixtureRunner {
             PluginDeriveMode.IR_PLUGIN -> {
                 val out = if (ktFiles.size == 1) {
                     val only = ktFiles.single()
-                    KettleEmittedClasspath.from(tmp, only.name to only.readText())
+                    KettleEmittedClasspath.from(
+                        tmp,
+                        only.name to only.readText(),
+                        jvmTarget = spec.jvmTarget,
+                        extraArgs = spec.kotlincArgs,
+                    )
                 } else {
+                    check(spec.kotlincArgs.isEmpty() && spec.jvmTarget == null) {
+                        "$dir: kotlincArgs/jvmTarget need a single .kt file, found ${ktFiles.map { it.name }}"
+                    }
                     val written = ktFiles.map { file ->
                         val dest = tmp.resolve(file.name)
                         Files.writeString(dest, file.readText())
@@ -300,7 +460,10 @@ object PluginDeriveFixtureRunner {
                     workRoot = tmp.resolve("derive"),
                     outJar = tmp.resolve("derived.jar"),
                 )
-                Derivation(derived.jar, EmitObservation(null, derived.report.runtimeBacking.skipped, null))
+                Derivation(
+                    derived.jar,
+                    EmitObservation(null, derived.report.runtimeBacking.skipped, null, derived.skipped),
+                )
             }
         }
     }
@@ -313,7 +476,8 @@ object PluginDeriveFixtureRunner {
      */
     fun run(dir: Path, tmp: Path): PluginDeriveFixtureResult {
         val spec = PluginDeriveFixtureSpec.parse(dir.resolve("setup.properties"))
-        val expectedCheck = dir.resolve("expected.check").readText().trim()
+        val checkFile = dir.resolve("expected.check")
+        val expectedCheck = if (spec.expect == PluginDeriveExpect.COMPILE_SUCCESS) "" else checkFile.readText().trim()
         val scalaSources = Files.list(dir).use { stream ->
             stream.filter { it.extension == "scala" }.toList().associate { it.name to it.readText() }
         }
@@ -332,7 +496,8 @@ object PluginDeriveFixtureRunner {
         val emitViolations = spec.emitChecks.violations(derivation.observation)
         // Every pilot site needs real kotlin-stdlib on the classpath -- dotc forces full completion of a
         // referenced Kotlin stdlib type even without a direct call.
-        val classpath = [derivedMain, ConsumerJarOracle.kotlinStdlibJar]
+        val classpath = [derivedMain, ConsumerJarOracle.kotlinStdlibJar] + consumerJars(spec.consumerClasspath)
+        val invokeClasspath = classpath + consumerJars(spec.invokeClasspath)
         val outDir = tmp.resolve("out")
 
         fun fail(message: String) = PluginDeriveFixtureResult(false, message, diagnostics.toString())
@@ -343,7 +508,21 @@ object PluginDeriveFixtureRunner {
             return fail("emit-time checks failed:\n" + emitViolations.joinToString("\n"))
         }
 
+        fun blankViolation(output: String): String? =
+            if (spec.expectConsumerOutputBlank && output.isNotBlank()) "expected a blank consumer compile output but got:\n$output" else null
+
         return when (spec.expect) {
+            PluginDeriveExpect.COMPILE_SUCCESS -> {
+                val compiled = ScalaOracle.compile(scalaSources, outDir, classpath, spec.scalaOptions)
+                log("[${dir.name}] compile success=${compiled.success}")
+                log("[${dir.name}] compile output:\n${compiled.output}")
+                if (!compiled.success) {
+                    fail("expected compilation to succeed but it failed:\n${compiled.output}")
+                } else {
+                    blankViolation(compiled.output)?.let(::fail) ?: pass()
+                }
+            }
+
             PluginDeriveExpect.SUCCESS -> {
                 val compiled = ScalaOracle.compile(scalaSources, outDir, classpath, spec.scalaOptions)
                 log("[${dir.name}] compile success=${compiled.success}")
@@ -351,9 +530,10 @@ object PluginDeriveFixtureRunner {
                 if (!compiled.success) {
                     return fail("expected compilation to succeed but it failed:\n${compiled.output}")
                 }
+                blankViolation(compiled.output)?.let { return fail(it) }
                 val actual = ScalaOracle
                     .invokeObjectMethod(
-                        [outDir] + classpath,
+                        [outDir] + invokeClasspath,
                         requireNotNull(spec.entryPointFqn),
                         requireNotNull(spec.entryPointMethod),
                     ).toString()
@@ -412,9 +592,10 @@ object PluginDeriveFixtureRunner {
                 if (!compiled.success) {
                     return fail("expected compilation to succeed but it failed:\n${compiled.output}")
                 }
+                blankViolation(compiled.output)?.let { return fail(it) }
                 val thrown = runCatching {
                     ScalaOracle.invokeObjectMethod(
-                        [outDir] + classpath,
+                        [outDir] + invokeClasspath,
                         requireNotNull(spec.entryPointFqn),
                         requireNotNull(spec.entryPointMethod),
                     )

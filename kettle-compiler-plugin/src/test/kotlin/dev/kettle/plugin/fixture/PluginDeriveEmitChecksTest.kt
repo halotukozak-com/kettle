@@ -241,7 +241,7 @@ class PluginDeriveEmitChecksTest {
         val spec = PluginDeriveFixtureSpec.parse(setup(dir, "kotlincArgs=-Xfoo @context-parameters", "jvmTarget=1.8"))
         assertEquals(["-Xfoo"] + contextParametersFlagArgs(), spec.kotlincArgs)
         assertEquals("1.8", spec.jvmTarget)
-        assertEquals([], PluginDeriveFixtureSpec.parse(setup(dir)).kotlincArgs)
+        assertEquals(emptyList<String>(), PluginDeriveFixtureSpec.parse(setup(dir)).kotlincArgs)
         assertEquals(null, PluginDeriveFixtureSpec.parse(setup(dir)).jvmTarget)
     }
 
@@ -287,7 +287,7 @@ class PluginDeriveEmitChecksTest {
             package kettle.consumer.checks
 
             object Run {
-              def run: String = classOf[dev.kettle.runtime.FutureContinuation].getSimpleName
+              def run: String = classOf[dev.kettle.runtime.FutureContinuation[?]].getSimpleName
             }
         """.trimIndent()
         val withToken = fixtureDir(
