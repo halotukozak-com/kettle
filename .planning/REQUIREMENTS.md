@@ -263,7 +263,7 @@ real split is NOT a simple fits/doesn't-fit binary — it's ~6 structural cluste
   137-TRIAGE.md): 127 files / 292 sites fully triaged — C1=79f/156s, C2=12f/27s, C3=24f/91s, C4=8f/11s,
   C5=3f/4s, C6=1f/3s (verdict totals: a=88f/168s, b=35f/117s, c=4f/7s); independently re-verified by
   `137-check.sh` (TRIAGE COMPLETE).
-- [ ] **FIXTURE-02a** (NEW, added 2026-11-07 per user decision): A new `ConsumerFixture`-family folder
+- [x] **FIXTURE-02a** (NEW, added 2026-11-07 per user decision): A new `ConsumerFixture`-family folder
   mechanism is built and proven for Cluster 1's shape — deriving a literal inline Kotlin source string
   through the real compiler-plugin pipeline (not a pre-built jar), with the same `setup.properties` +
   real-source + `expected.check` contract the existing families use. Proven on a pilot batch (not the full
@@ -315,7 +315,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DEDUP-10 | 136 | Partial |
 | TESTUTIL-01 | 136 | Complete |
 | FIXTURE-01 | 137 | Complete |
-| FIXTURE-02a | 138 | Pending |
+| FIXTURE-02a | 138 | Complete |
 | FIXTURE-02b | 139 | Pending |
 | FIXTURE-03 | 140 | Pending |
 | COMMENT-02 | 141 | Complete |
