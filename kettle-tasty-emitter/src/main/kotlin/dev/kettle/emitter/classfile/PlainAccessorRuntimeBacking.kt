@@ -36,16 +36,6 @@ import dev.kettle.util.substring
  * `RuntimeBackingSpecTest` documents ("of returns null only for a plain class with a companion").
  */
 internal object PlainAccessorRuntimeBacking {
-    /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName] -- a
-     *  deliberate duplicate of [RuntimeBackingSpec]'s own private `kotlinGetterName`, per this file set's
-     *  established small-helper-duplication convention (see this file's own class KDoc). A name already
-     *  shaped like `isValid` (its 3rd char not lowercase) keeps its own name verbatim, no `get` prefix. */
-    private fun kotlinGetterName(propertyName: NonEmptyString): NonEmptyString = if (startsWithIsPrefix(propertyName)) {
-        propertyName
-    } else {
-        NES("get") + propertyName.replaceFirstChar { it.uppercaseChar() }
-    }
-
     /** Kotlin's own JavaBean-style SETTER-method convention for a property named [propertyName] -- the
      *  write-side mirror of [kotlinGetterName]. `isValid`'s setter is `setValid`, dropping the `is`. */
     private fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString =
@@ -54,9 +44,6 @@ internal object PlainAccessorRuntimeBacking {
         } else {
             propertyName.replaceFirstChar { it.uppercaseChar() }
         }
-
-    private fun startsWithIsPrefix(name: NonEmptyString): Boolean =
-        name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
 
     private val OBJECT_INTERNAL_NAME = NES("java/lang/Object")
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16

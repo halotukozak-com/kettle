@@ -150,18 +150,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         val ready = spec.valueClassMemberBridges
             .asSequence()
             .filterNot { NES("${it.name}${it.descriptor}") in table.methods }
-            .mapNotNull { bridge ->
-                when (val result = resolve(bridge, table)) {
-                    is BackingResult.Backed -> {
-                        bridge to result.value
-                    }
-
-                    is BackingResult.Skipped -> {
-                        skipped += result.reason
-                        null
-                    }
-                }
-            }.toList()
+            .resolveBacked(skipped) { resolve(it, table) }
         if (ready.isEmpty()) {
             return BackingResult.Skipped(
                 skipped.firstOrNull()

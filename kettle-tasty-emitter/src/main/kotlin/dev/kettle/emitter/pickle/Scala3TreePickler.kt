@@ -1657,32 +1657,6 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         return concatPicked([selfRef, thisTag, classSymbolRef(owner, classLabel)])
     }
 
-    // ---- buffer plumbing (same idiom as ClassPickler) --------------------------------
-
-    private fun concat(parts: List<ByteArray>): ByteArray {
-        if (parts.isEmpty()) return ByteArray(0)
-        val out = ByteArray(parts.sumOf { it.size })
-
-        var offset = 0
-        for (part in parts) {
-            part.copyInto(out, offset)
-            offset += part.size
-        }
-        return out
-    }
-
-    private fun lengthFramed(tag: Int, content: ByteArray): ByteArray = buffer {
-        writeByte(tag)
-        writeNat(content.size)
-        writeBytes(content, content.size)
-    }
-
-    private inline fun buffer(write: TastyBuffer.() -> Unit): ByteArray {
-        val buf = TastyBuffer(64)
-        buf.write()
-        return buf.bytes().copyOf(buf.length())
-    }
-
     companion {
         const val CONSTRUCTOR_NAME = "<init>"
         const val SELF_NAME = "_"

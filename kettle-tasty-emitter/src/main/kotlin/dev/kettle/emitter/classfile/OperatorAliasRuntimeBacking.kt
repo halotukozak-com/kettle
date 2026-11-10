@@ -137,13 +137,7 @@ internal object OperatorAliasRuntimeBacking {
         rootClassBytes: ByteArray,
     ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
-        val ok = spec.operatorAliases.filter { alias ->
-            val reason = verify(alias, rootClassBytes)
-            if (reason != null) {
-                skipped += reason
-            }
-            reason == null
-        }
+        val ok = spec.operatorAliases.filterVerified(skipped) { verify(it, rootClassBytes) }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
                 skipped.firstOrNull()

@@ -103,21 +103,21 @@ class ClassPickler(private val names: NameTableWriter) {
         return lengthFramed(TastyFormat.PACKAGE(), packageContent)
     }
 
-    private fun lengthFramed(tag: Int, content: ByteArray): ByteArray = buffer {
-        writeByte(tag)
-        writeNat(content.size)
-        writeBytes(content, content.size)
-    }
-
-    private inline fun buffer(write: TastyBuffer.() -> Unit): ByteArray {
-        val buf = TastyBuffer(64)
-        buf.write()
-        return buf.bytes().copyOf(buf.length())
-    }
-
     companion {
         const val CONSTRUCTOR_NAME = "<init>"
         const val UNIT_SIMPLE_NAME = "Unit"
         const val SCALA_PACKAGE_NAME = "scala"
     }
+}
+
+internal fun lengthFramed(tag: Int, content: ByteArray): ByteArray = buffer {
+    writeByte(tag)
+    writeNat(content.size)
+    writeBytes(content, content.size)
+}
+
+internal inline fun buffer(write: TastyBuffer.() -> Unit): ByteArray {
+    val buf = TastyBuffer(64)
+    buf.write()
+    return buf.bytes().copyOf(buf.length())
 }
