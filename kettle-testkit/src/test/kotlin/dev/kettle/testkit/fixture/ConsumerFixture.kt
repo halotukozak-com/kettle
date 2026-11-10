@@ -4,10 +4,11 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.FixtureDescription
+import dev.kettle.testkit.SetupProperties
+import dev.kettle.testkit.discoverFixtureDirs
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.Properties
 import kotlin.io.path.extension
 import kotlin.io.path.name
 import kotlin.io.path.readText
@@ -82,18 +83,15 @@ data class ConsumerFixtureSpec(
          *  (`true`/`false`, defaults false), `secondaryLibraries` (chained multi-stage derive, see its
          *  own property KDoc). Also required: `description` (free text, one line). */
         fun parse(setupFile: Path): ConsumerFixtureSpec {
-            val props = Properties()
-            Files.newBufferedReader(setupFile).use(props::load)
+            val setup = SetupProperties(setupFile)
+            val props = setup.properties
 
-            fun require(key: String): String = props.getProperty(key)?.trim()?.ifBlank { null }
-                ?: error("$setupFile is missing required key '$key'")
-
-            val entryPoint = require("entryPoint")
+            val entryPoint = setup.require("entryPoint")
             val lastDot = entryPoint.lastIndexOf('.')
             check(lastDot > 0) { "$setupFile's entryPoint '$entryPoint' must be 'fully.qualified.Object.method'" }
 
             return ConsumerFixtureSpec(
-                library = require("library"),
+                library = setup.require("library"),
                 mainJar = props.getProperty("mainJar")?.trim()?.ifBlank { null },
                 secondaryLibraries = props
                     .getProperty("secondaryLibraries")
@@ -112,7 +110,7 @@ data class ConsumerFixtureSpec(
                     ?.filter { it.isNotBlank() }
                     .orEmpty(),
                 includeKotlinStdlib = props.getProperty("includeKotlinStdlib")?.trim()?.toBoolean() ?: false,
-                expect = when (require("expect").lowercase()) {
+                expect = when (setup.require("expect").lowercase()) {
                     "success" -> Expect.SUCCESS
                     "compile-error" -> Expect.COMPILE_ERROR
                     "crash" -> Expect.CRASH
@@ -359,14 +357,5 @@ object ConsumerFixtureRunner {
         }
     }
 
-    /** Lists every fixture subdirectory directly under [root] (one level, each containing its own
-     *  `setup.properties`), sorted by name for stable test-report ordering. */
-    fun discover(root: Path): List<Path> =
-        if (!Files.isDirectory(root)) []
-        else Files.list(root).use { stream ->
-            stream
-                .filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
-                .sorted(compareBy { it.name })
-                .toList()
-        }
+    fun discover(root: Path): List<Path> = discoverFixtureDirs(root)
 }
