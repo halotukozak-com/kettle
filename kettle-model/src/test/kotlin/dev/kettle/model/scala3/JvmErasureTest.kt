@@ -136,4 +136,11 @@ class JvmErasureTest {
     fun `descriptor for scala Array keeps its element type as an array descriptor`() {
         assertEquals(NES("[I"), Scala3TypeRef.array(Scala3TypeRef.INT).descriptor())
     }
+
+    @Test
+    fun `an array nested two thousand levels deep still erases`() {
+        val depth = 2_000
+        val nested = (1..depth).fold(Scala3TypeRef.INT) { element, _ -> Scala3TypeRef.array(element) }
+        assertEquals(NES("[".repeat(depth) + "I"), nested.descriptor())
+    }
 }

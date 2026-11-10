@@ -3,10 +3,8 @@ package dev.kettle.util
 typealias DeepRecursiveFunction2<A, B, R> = DeepRecursiveFunction<Pair<A, B>, R>
 typealias DeepRecursiveFunction3<A, B, C, R> = DeepRecursiveFunction<Triple<A, B, C>, R>
 
-
 typealias DeepRecursiveScope2<A, B, R> = DeepRecursiveScope<Pair<A, B>, R>
 typealias DeepRecursiveScope3<A, B, C, R> = DeepRecursiveScope<Triple<A, B, C>, R>
-
 
 suspend fun <A, B, R> DeepRecursiveScope2<A, B, R>.callRecursive(a: A, b: B): R = callRecursive(Pair(a, b))
 
@@ -46,3 +44,7 @@ operator fun <A, B, C, R> DeepRecursiveFunction3<A, B, C, R>.invoke(
     b: B,
     c: C,
 ): R = invoke(Triple(a, b, c))
+
+fun <T, R> DeepRecursiveFunction<T, R>.asExtension(): (T.() -> R) = {
+    this@asExtension(this)
+}

@@ -36,17 +36,15 @@ class NameTableWriter {
      * Interns a dotted name, recursively. `"a.b.c"` becomes QUALIFIED(QUALIFIED(a, b), c).
      * A name with no dot degrades to [utf8].
      */
-    val qualified = DeepRecursiveFunction<NonEmptyString?, Int> { dottedName ->
-        when {
-            dottedName == null -> utf8("")
-            '.' !in dottedName -> utf8(dottedName.toString())
-            else -> {
-                val qualifierRef = callRecursive(NES(dottedName.toString().substringBeforeLast('.')))
-                val selectorRef = utf8(dottedName.toString().substringAfterLast('.'))
-                intern(Key.Qualified(dottedName), QUALIFIED) {
-                    it.writeNat(qualifierRef)
-                    it.writeNat(selectorRef)
-                }
+    fun qualified(dottedName: NonEmptyString?): Int = when {
+        dottedName == null -> utf8("")
+        '.' !in dottedName -> utf8(dottedName.toString())
+        else -> {
+            val qualifierRef = qualified(NES(dottedName.toString().substringBeforeLast('.')))
+            val selectorRef = utf8(dottedName.toString().substringAfterLast('.'))
+            intern(Key.Qualified(dottedName), QUALIFIED) {
+                it.writeNat(qualifierRef)
+                it.writeNat(selectorRef)
             }
         }
     }
