@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Measures the real Kotlin IR shape of a CONTEXT PARAMETER (`context(name: Type)`) against the pinned
- * `kotlin-compiler:2.4.0`, mirroring `ExtensionReceiverIrProbeTest`'s (06-01) "probe real IR facts through
+ * `kotlin-compiler:2.4.0`, mirroring `ExtensionReceiverIrProbeTest`'s "probe real IR facts through
  * `onIrModule`, freeze them as constants" template.
  *
  * **Terminology correction, stated explicitly:** Kotlin 2.4.0 ships **context PARAMETERS**

@@ -62,7 +62,7 @@ class SuspendOverloadRuntimeRoundTripTest {
         }
 
         // FIXTURE_SOURCE must produce ZERO Kettle warnings and ZERO runtime-backing skips -- reusing the
-        // real fixture shapes 54-01 measured (load/tally pairs), plus class/interface member pairs.
+        // real fixture shapes measured earlier (load/tally pairs), plus class/interface member pairs.
         //language=kotlin
         const val FIXTURE_SOURCE = """
             package kettle.sample

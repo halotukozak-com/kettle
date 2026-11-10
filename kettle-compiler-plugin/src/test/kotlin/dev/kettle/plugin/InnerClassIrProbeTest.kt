@@ -221,9 +221,9 @@ class InnerClassIrProbeTest {
 
         /**
          * The extractor's `primaryConstructorParams` name list for `kettle.sample.Inner` (reached via
-         * `Outer.nested`), AFTER 13-02's fix: the outer instance is folded in as the LEADING parameter,
+         * `Outer.nested`), AFTER the outer-parameter fix: the outer instance is folded in as the LEADING parameter,
          * synthesized as `"outer"` (`IrModuleExtractor.OUTER_BASE_NAME`), followed by the declared `n`
-         * parameter. Before 13-02 this list was `["n"]` — the outer silently ABSENT, no diagnostic anywhere.
+         * parameter. Before the fix this list was `["n"]` — the outer silently ABSENT, no diagnostic anywhere.
          * This inversion IS the visible diff proving the silent drop is gone.
          */
         val TODAY_INNER_CTOR_PARAM_NAMES: List<NonEmptyString> = [NES("outer"), NES("n")]
@@ -232,7 +232,7 @@ class InnerClassIrProbeTest {
          * The extractor's `primaryConstructorParams` name list for the static-nested control,
          * `kettle.sample.Plain` — identical shape to [TODAY_INNER_CTOR_PARAM_NAMES] today (both are `["n"]`,
          * since neither carries an outer parameter through the CURRENT buggy extraction), but unlike
-         * `Inner`'s entry, THIS assertion must survive 13-02 COMPLETELY UNCHANGED — it is the
+         * `Inner`'s entry, THIS assertion must survive the fix COMPLETELY UNCHANGED — it is the
          * extraction-level twin of `NestedClassShapeAcceptanceTest`'s `NESTED_CLASS_TYPEDEF_TAGS` tripwire.
          */
         val PLAIN_CTOR_PARAM_NAMES: List<NonEmptyString> = [NES("n")]
@@ -241,8 +241,8 @@ class InnerClassIrProbeTest {
          * The measured `typeParameters` name list of the extracted `kettle.sample.GInner` model. ASSERT WHAT
          * YOU MEASURE: `["Q"]` means the captured outer `P` is invisible at extraction level (a plain
          * `KTypeParam` list carries only `GInner`'s own declared type parameter); `["Q", "P"]` or
-         * `["P", "Q"]` would mean the capture IS visible. This single fact decides HOW 13-02 detects the
-         * refused generic-outer sub-case — see `13-INNER-VERDICT.md`.
+         * `["P", "Q"]` would mean the capture IS visible. This single fact decides HOW the extractor detects the
+         * refused generic-outer sub-case.
          */
         val GINNER_TYPE_PARAM_NAMES: List<String> = ["Q"]
     }
@@ -349,7 +349,7 @@ class InnerClassIrProbeTest {
     fun `the static nested control extracts identically to today`(
         @TempDir tmp: Path,
     ) {
-        // Unlike the previous test, THIS assertion must survive 13-02 COMPLETELY UNCHANGED — it is the
+        // Unlike the previous test, THIS assertion must survive the fix COMPLETELY UNCHANGED — it is the
         // extraction-level twin of NestedClassShapeAcceptanceTest's NESTED_CLASS_TYPEDEF_TAGS tripwire: a
         // static-nested (non-`inner`) class must never be touched by the `inner`-class fix.
         val [_, modules] = compileFixtures(tmp)
@@ -446,7 +446,7 @@ class InnerClassIrProbeTest {
         @TempDir tmp: Path,
     ) {
         // The extracted KClassDecl model cannot see the IR parameter name directly (KValueParam.name for a
-        // to-be-folded-in outer parameter is a 13-02 concern, not measurable from today's extraction). What
+        // to-be-folded-in outer parameter is a fix-time concern, not measurable from today's extraction). What
         // IS measured here, indirectly: Outer$Inner's <init> descriptor (asserted above, in the FIRST test)
         // confirms the outer occupies constructor-argument position 0 with type Lkettle/sample/Outer; -- the
         // JVM-level fact a real IR DispatchReceiver parameter must correspond to.

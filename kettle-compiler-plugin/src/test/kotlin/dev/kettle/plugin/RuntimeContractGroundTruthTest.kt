@@ -16,9 +16,9 @@ import java.nio.file.Path
 
 /**
  * Freezes the exact JVM member set real scalac requires from Kettle-emitted `Point`/`Color`, and proves the
- * gap 04-VERIFICATION.md found (`KettleClassFileWriter.emptyClass()` hard-codes zero methods/fields) is real
- * and non-empty today. 04-11/04-12/04-13 drive [RuntimeContract.missingFrom] to empty; this plan supplies
- * the target and today's baseline only -- it emits zero production bytecode.
+ * gap a hard-coded empty class (`KettleClassFileWriter.emptyClass()` with zero methods/fields) leaves is real
+ * and non-empty; [RuntimeContract.missingFrom] is the probe that runtime backing drives to empty. This
+ * test supplies the target only and emits zero production bytecode.
  */
 class RuntimeContractGroundTruthTest {
     companion {
@@ -63,9 +63,9 @@ class RuntimeContractGroundTruthTest {
     }
 
     /**
-     * Runtime backing (04-11 for case classes, 04-12 for enums) now provides every contract entry:
+     * Runtime backing (for case classes and for enums) now provides every contract entry:
      * `RuntimeContract.missingFrom()` is EMPTY for Point+Color together — the whole gap
-     * 04-VERIFICATION.md found is closed at the reflection-execution level, and 04-13's real-scalac
+     * is closed at the reflection-execution level, and the real-scalac
      * round trip (`DataClassRuntimeRoundTripTest`/`EnumRuntimeRoundTripTest`) proves the same contract
      * holds when a real Scala 3 consumer is compiled and EXECUTED, not just reflectively probed.
      *
@@ -112,8 +112,8 @@ class RuntimeContractGroundTruthTest {
     }
 
     /**
-     * UPDATED by 04-12: neither companion class file is an empty carrier any more — `Point$` since 04-11
-     * (case-class runtime backing), `Color$` since this plan (enum runtime backing).
+     * Neither companion class file is an empty carrier any more — `Point$` carries case-class runtime
+     * backing, `Color$` carries enum runtime backing.
      */
     @Test
     fun `neither companion class file is an empty carrier any more`(

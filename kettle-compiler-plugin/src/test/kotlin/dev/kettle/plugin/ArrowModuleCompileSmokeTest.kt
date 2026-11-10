@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
  * **What this test is NOT: evidence that Arrow works with Kettle.** It asserts only that the whole vendored
  * arrow-core module processes without aborting and that every gap Kettle could not represent is accounted
  * for by a categorised, located registry entry — a binary "it compiled" sweep proves nothing about
- * behaviour (`.planning/research/PITFALLS.md` Pitfall 10). Behavioural
+ * behaviour. Behavioural
  * evidence — real construction, exhaustive matching, and EXECUTION with exact runtime values — lives in
  * `ArrowEitherAcceptanceTest`, `ArrowOptionAcceptanceTest`, `ArrowIorAcceptanceTest` and
  * `ArrowExtensionFunctionAcceptanceTest`. This class's whole job is to turn "what does Kettle not

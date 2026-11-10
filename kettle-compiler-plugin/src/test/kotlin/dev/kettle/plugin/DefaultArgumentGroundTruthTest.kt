@@ -12,12 +12,12 @@ import java.nio.file.Path
 
 /**
  * MEASUREMENT test, against the real pinned kotlinc 2.4.0 — changes NO production code. Mirrors
- * `FacadeJvmGroundTruthTest`'s (08-05) own template: measure once against a real compiler, freeze the
+ * `FacadeJvmGroundTruthTest`'s own template: measure once against a real compiler, freeze the
  * result as named `companion object` constants, and where a measurement is load-bearing for runtime
  * bytecode (like an invoke opcode/argument shape), prove it by REAL REFLECTIVE EXECUTION, not just by
  * reading the descriptor back with ASM.
  *
- * This is the permanent ground-truth record for the default-VALUE half (`.planning/FEATURE-PARITY.md`):
+ * This is the permanent ground-truth record for the default-VALUE half (`docs/FEATURE_PARITY.md`):
  * for a Kotlin function/method with a default-valued parameter, kotlinc ALWAYS additionally compiles a
  * synthetic STATIC `<name>$default(<receiver?>, <all original value-parameter types>, int mask, Object
  * marker)` method, `INVOKESTATIC`-callable even when the original is an instance method (the receiver is

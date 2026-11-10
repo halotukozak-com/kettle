@@ -45,7 +45,7 @@ import java.nio.file.Path
  * ASSERT WHAT YOU MEASURE: every test method embeds the raw measured value in its assertion message so
  * a future kotlinc bump that moves these bytes can be re-measured straight off a failure. If a measured
  * descriptor differs from a frozen constant here, the constant — never the expectation — is what gets
- * corrected, loudly, here and in `14-DEFARG-VERDICT.md`.
+ * corrected, loudly.
  *
  * The `ClassMembers`/`compiledMembers` ASM read-back idiom is copied verbatim from
  * `DefaultArgumentGroundTruthTest`.

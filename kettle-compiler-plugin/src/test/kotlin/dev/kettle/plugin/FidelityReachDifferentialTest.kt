@@ -83,7 +83,7 @@ class FidelityReachDifferentialTest {
             "every metadata-path diagnostic must be located: ${metadata.diagnostics}",
         )
         // Expected, benign, located diagnostics only: the `@JvmInline value class` DECLARATION skip
-        // (24-06: `UserId` / `Slug` in `InnerAndValue.kt`) -- the front-end's out-of-scope guard, mirroring
+        // (`UserId` / `Slug` in `InnerAndValue.kt`) -- the front-end's out-of-scope guard, mirroring
         // `IrModuleExtractor`'s own value-class early-return (which emits nothing at all); the value-class
         // TYPE positions still map + ship.
         val unexpected = metadata.diagnostics.filterNot {

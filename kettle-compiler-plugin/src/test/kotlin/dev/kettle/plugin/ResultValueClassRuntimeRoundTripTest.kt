@@ -16,7 +16,7 @@ import java.nio.file.Path
  * `box-impl`s the raw return / `unbox-impl`s the incoming argument, not merely typechecks.
  *
  * `kotlin.Result` has no INSTANCE-dispatchable `isSuccess`/`getOrThrow` (real kotlinc compiles those
- * `-impl`-suffixed and STATIC-only -- see evidence/62.2-05); its own instance-overridden `toString()` IS
+ * `-impl`-suffixed and STATIC-only); its own instance-overridden `toString()` IS
  * real and dispatchable (`Success(42)`/`Failure(<exception>)`, ground-truth measured), so THAT is what a
  * genuine Scala consumer -- unaware of Kotlin's own synthetic instance-dispatch conventions -- can actually
  * call to inspect a returned `Result` instance.

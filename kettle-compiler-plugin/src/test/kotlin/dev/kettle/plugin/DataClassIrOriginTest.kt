@@ -34,7 +34,7 @@ class DataClassIrOriginTest {
         try {
             KettleCompilation.compile(fileName to source, onIrModule = { captured = it })
         } catch (_: Throwable) {
-            // IrModuleExtractor may still throw for ClassKind.ENUM_CLASS (04-03 Task 2 fixes this); the
+            // IrModuleExtractor may still throw for ClassKind.ENUM_CLASS; the
             // onIrModule callback above already fired with the raw IR before that throw could happen.
         }
         return captured
@@ -101,7 +101,7 @@ class DataClassIrOriginTest {
                 },
             )
         } catch (_: Throwable) {
-            // IrModuleExtractor may still throw for ClassKind.ENUM_CLASS (04-03 Task 2 fixes this); the
+            // IrModuleExtractor may still throw for ClassKind.ENUM_CLASS; the
             // onIrModule callback above already fired and captured the snapshot before that throw could
             // happen.
         }

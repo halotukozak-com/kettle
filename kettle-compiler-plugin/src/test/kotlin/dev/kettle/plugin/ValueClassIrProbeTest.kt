@@ -505,7 +505,7 @@ class ValueClassIrProbeTest {
             stretch.returnType.isValueClass,
             "expected stretch's extracted returnType.isValueClass == true",
         )
-        // 17-02 added KTypeRef.valueClassUnderlying: KTypeRef? -- confirm the field exists (by reflection,
+        // KTypeRef carries valueClassUnderlying: KTypeRef? -- confirm the field exists (by reflection,
         // not assumption) and the extractor fills it from the value class's primary constructor.
         val fieldNames = KTypeRef::class.java.declaredFields.map { it.name }
         assertTrue(
@@ -567,7 +567,7 @@ class ValueClassIrProbeTest {
         )
         assertEquals(SOURCE_VC_UNDERLYING, "kotlin.Double", "recorded SOURCE_VC_UNDERLYING drifted")
 
-        // SINCE 17-02: the extracted model carries the underlying directly on the KTypeRef, from IR, with
+        // The extracted model carries the underlying directly on the KTypeRef, from IR, with
         // no need to re-read the compiled .class.
         assertEquals(
             NES("kotlin.Double"),
@@ -593,7 +593,7 @@ class ValueClassIrProbeTest {
             "Name -> kotlin.String",
         )
 
-        // kotlin.UInt reality (17-01 recorded UINT_IR_MATCHES_SOURCE_VC = true): the extractor reads the
+        // kotlin.UInt reality (UINT_IR_MATCHES_SOURCE_VC = true): the extractor reads the
         // stdlib unsigned class's own primary constructor the same way it reads a source value class.
         val addU = fns.first { it.name == NES("addU") }
         assertTrue(
@@ -887,7 +887,7 @@ class ValueClassIrProbeTest {
         }
 
         // The real IR-level visibility must differ across the three source-level modifiers -- this is the
-        // actual signal 62-05's construction-refuse boundary needs.
+        // actual signal the construction-refuse boundary needs.
         assertEquals("public", irVis["PubId"], "measured constructor-visibility signals:\n$summary")
         assertEquals("internal", irVis["InternalId"], "measured constructor-visibility signals:\n$summary")
         assertEquals("private", irVis["PrivateId"], "measured constructor-visibility signals:\n$summary")

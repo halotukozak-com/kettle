@@ -33,9 +33,9 @@ data class KettleEmittedOutput(
  *     maps and writes `.tasty` files, plus the class files kotlinc will never produce
  *  2. kotlinc finishes and writes its own `.class` files
  *  3. [TastyAttributionPass] patches those class files with the `TASTY`+`Scala` attributes — it cannot run
- *     earlier, because at step 1 no `.class` file exists yet (03-07 `<pipeline_facts>`)
+ *     earlier, because at step 1 no `.class` file exists yet
  *
- * Without step 3 the emitted `.tasty` is silently ignored by scalac 3.3.8 (02-01 ground truth) and every
+ * Without step 3 the emitted `.tasty` is silently ignored by scalac 3.3.8 and every
  * acceptance test below would pass for entirely the wrong reason.
  */
 object KettleEmittedClasspath {
