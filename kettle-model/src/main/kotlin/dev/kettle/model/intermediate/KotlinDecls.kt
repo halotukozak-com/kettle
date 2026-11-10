@@ -489,7 +489,7 @@ data class KObject(val isCompanion: Boolean = false, val isData: Boolean = false
 
 /** A Kotlin `enum class`. [entries] mirrors [dev.kettle.model.scala3.Scala3CaseClass.caseAccessors]'s
  *  "payload only this variant carries" shape. */
-class KEnumClass(val entries: List<KEnumEntry> = []) : KClassShape
+data class KEnumClass(val entries: List<KEnumEntry> = []) : KClassShape
 
 /**
  * A class, interface, object or enum class.
