@@ -2,10 +2,14 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.pickle.Scala3TreePickler
-import dev.kettle.emitter.pickle.TastyFileWriter
 import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
-import dev.kettle.emitter.support.TastyDump
+import dev.kettle.emitter.support.child
+import dev.kettle.emitter.support.clauseTags
+import dev.kettle.emitter.support.flatTags
+import dev.kettle.emitter.support.hasFlag
+import dev.kettle.emitter.support.paramFlagTags
+import dev.kettle.emitter.support.pickled
 import dev.kettle.model.scala3.Scala3Annotation
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
@@ -185,17 +189,6 @@ class Scala3TreePicklerTest {
      * PARAM clause) and its own flag shape must match `constructorLevelTypeParam`'s exactly -- if this
      * test ever fails after a `defDef()` edit, the pickler drifted from the measured shape, not this test.
      */
-    private fun flatTags(node: AstNode): List<Int> {
-        val into = mutableListOf<Int>()
-
-        fun visit(n: AstNode) {
-            into += n.tag
-            n.children.forEach { visit(it) }
-        }
-        visit(node)
-        return into
-    }
-
     @Test
     fun `a method-level TYPEPARAM matches ArrowShapeGroundTruthTest's measured shape and is the first DEFDEF child`() {
         val method = Scala3DefDef(
@@ -306,13 +299,6 @@ class Scala3TreePicklerTest {
         val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() }
         return moduleClass.child(TastyFormat.TEMPLATE())!!
     }
-
-    /** The parameter-clause marker tags of a DEFDEF, in written order: PARAM, EMPTYCLAUSE, SPLITCLAUSE only. */
-    private fun AstNode.clauseTags(): List<Int> = children
-        .map { it.tag }
-        .filter {
-            it == TastyFormat.PARAM() || it == TastyFormat.EMPTYCLAUSE() || it == TastyFormat.SPLITCLAUSE()
-        }
 
     @Test
     fun `an extension with a receiver and no own params pickles the zero-own-params clause shape with EXTENSION last`() {
@@ -425,9 +411,6 @@ class Scala3TreePicklerTest {
     }
 
     // ---- contextual (using) clauses -----------------------------------------------------------
-
-    /** The flag tag bytes a PARAM node carries as trailing children (GIVEN, etc.), in written order. */
-    private fun AstNode.paramFlagTags(): List<Int> = children.map { it.tag }.filter { it == TastyFormat.GIVEN() }
 
     @Test
     fun `a using-only method pickles PARAM EMPTYCLAUSE with GIVEN on the sole PARAM`() {
@@ -1065,17 +1048,6 @@ class Scala3TreePicklerTest {
     // ---- rejections --------------------------------------------------------------------------
 
     // ---- objects, companions and the $package facade ----------------------------------------
-
-    private fun pickled(unit: Scala3SourceUnit): Pair<ByteArray, List<String>> {
-        val names = NameTableWriter()
-        val asts = Scala3TreePickler(names).pickle(unit)
-        val layout = TastyDump.parse(TastyFileWriter.assemble(names, asts))
-        return asts to layout.names
-    }
-
-    private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
-
-    private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
 
     /** Direct-child flag tags: single-byte category-0 tags, same definition `EnumGroundTruthTest` uses. */
     private fun AstNode.measuredFlagTags(): List<Int> = children

@@ -3,6 +3,8 @@ package dev.kettle.emitter
 import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
+import dev.kettle.emitter.support.clauseTags
+import dev.kettle.emitter.support.paramFlagTags
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
@@ -44,15 +46,6 @@ class SuspendOverloadShapeAcceptanceTest {
         roots.forEach(::visit)
         return found
     }
-
-    /** The parameter-clause marker tags of a DEFDEF, in written order. */
-    private fun AstNode.clauseTags(): List<Int> = children
-        .map { it.tag }
-        .filter {
-            it == TastyFormat.PARAM() || it == TastyFormat.EMPTYCLAUSE() || it == TastyFormat.SPLITCLAUSE()
-        }
-
-    private fun AstNode.paramFlagTags(): List<Int> = children.map { it.tag }.filter { it == TastyFormat.GIVEN() }
 
     private fun AstNode.hasGivenParam(): Boolean = children
         .filter {

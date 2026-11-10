@@ -4,6 +4,7 @@ import dev.kettle.emitter.support.AstAddress
 import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
+import dev.kettle.emitter.support.flatTags
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
@@ -33,17 +34,6 @@ class ClassLevelFBoundShapeAcceptanceTest {
     }
 
     private fun descendants(root: AstNode): List<AstNode> = listOf(root) + root.children.flatMap { descendants(it) }
-
-    private fun flatTags(node: AstNode): List<Int> {
-        val into = mutableListOf<Int>()
-
-        fun visit(n: AstNode) {
-            into += n.tag
-            n.children.forEach { visit(it) }
-        }
-        visit(node)
-        return into
-    }
 
     private fun render(node: AstNode, depth: Int = 0): String = buildString {
         append("  ".repeat(depth))
