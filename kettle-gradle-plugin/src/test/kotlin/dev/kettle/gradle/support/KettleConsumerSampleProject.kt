@@ -46,7 +46,7 @@ object KettleConsumerSampleProject {
         /** 23-02's negative control: after the plugin applies, re-request `false` on runtimeClasspath --
          *  proves the mechanism is genuinely attribute-driven substitution, not a fluke of ordering. */
         overrideRuntimeClasspathAttribute: Boolean = false,
-        /** 24-03 / StdlibPassThroughTest: extra Maven coordinates (resolved from mavenCentral(), already
+        /** Extra Maven coordinates (resolved from mavenCentral(), already
          *  declared below) added as ordinary `implementation(...)` dependencies alongside the flatDir
          *  fixture -- e.g. a real `org.jetbrains.kotlin:kotlin-stdlib:<version>` to prove the transform's
          *  Kotlin-runtime-jar denylist passes it through byte-unchanged inside a real nested build. */
@@ -146,7 +146,7 @@ object KettleConsumerSampleProject {
         return projectDir
     }
 
-    /** 24-03 / ArrowTransformAcceptanceTest: the flatDir coordinate for the copied `arrowGlueFixture` jar. */
+    /** The flatDir coordinate for the copied `arrowGlueFixture` jar. */
     const val ARROW_GLUE_NAME: String = "arrow-glue-fixture"
     const val ARROW_GLUE_VERSION: String = "1.0"
     const val ARROW_CORE_COORDINATE: String = "io.arrow-kt:arrow-core:2.2.3"
@@ -207,10 +207,10 @@ object KettleConsumerSampleProject {
         "99"
 
     /**
-     * 24-03 / ArrowTransformAcceptanceTest: a Scala 3 consumer project applying `dev.kettle.consumer` +
+     * A Scala 3 consumer project applying `dev.kettle.consumer` +
      * a NORMAL `implementation("io.arrow-kt:arrow-core:2.2.3")` (a real Maven Central dependency, NOT a
-     * local fixture jar) + the `arrowGlueFixture` glue jar copied into a flatDir repo. CVALID-01's literal
-     * "consumed as a dependency" shape.
+     * local fixture jar) + the `arrowGlueFixture` glue jar copied into a flatDir repo: the
+     * "consumed as a dependency" shape. (proof: ArrowTransformAcceptanceTest)
      */
     fun writeArrow(
         projectDir: Path,
