@@ -17,6 +17,7 @@ import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.urlClassLoaderOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -45,7 +46,7 @@ class ClassFileEditorTest {
         val classFile = tmp.resolve("$internalName.class")
         Files.createDirectories(classFile.parent)
         Files.write(classFile, bytes)
-        val loader = URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader())
+        val loader = urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader())
         return Class.forName(internalName.replace('/', '.'), true, loader)
     }
 
@@ -109,7 +110,7 @@ class ClassFileEditorTest {
             Files.createDirectories(classFile.parent)
             Files.write(classFile, bytes)
         }
-        val loader = URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader())
+        val loader = urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader())
         return Class.forName(targetInternalName.replace('/', '.'), true, loader)
     }
 
