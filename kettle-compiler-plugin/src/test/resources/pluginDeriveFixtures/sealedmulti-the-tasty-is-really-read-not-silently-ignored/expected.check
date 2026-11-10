@@ -1,0 +1,1 @@
+type NeverDeclaredShape is not a member of kettle.sample
