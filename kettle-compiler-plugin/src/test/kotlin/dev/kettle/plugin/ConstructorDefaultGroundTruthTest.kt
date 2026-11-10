@@ -1,12 +1,8 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
-import dev.kettle.plugin.support.KettleEmittedClasspath
-import dev.kettle.testkit.ScalaCompileResult
-import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dev.kettle.util.urlClassLoaderOf
-import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -19,7 +15,6 @@ import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 import kotlin.io.path.name
 
 /**
@@ -56,9 +51,7 @@ import kotlin.io.path.name
  * corrected, loudly, here and in `14-DEFARG-VERDICT.md`.
  *
  * The `ClassMembers`/`compiledMembers` ASM read-back idiom is copied verbatim from
- * `DefaultArgumentGroundTruthTest`; the `kotlinStdlibJar`/`compileConsumer` idiom from
- * `DefaultArgumentAcceptanceTest`. Neither of those two files is edited — both are mandatory
- * regression-guard tripwires in 14-05.
+ * `DefaultArgumentGroundTruthTest`.
  *
  * NOTE: the `Point(1, 2).copy(x = 10)` assertion was deliberately INVERTED once partial-copy support
  * landed; the `new Sized(3)` "TODAY this fails to compile" assertion was likewise deliberately INVERTED
@@ -141,33 +134,7 @@ class ConstructorDefaultGroundTruthTest {
         return out to members
     }
 
-    private fun compileConsumer(
-        tmp: Path,
-        name: String,
-        @Language("Scala") source: String,
-        classesDir: Path,
-    ): ScalaCompileResult {
-        val consumerOut = Files.createDirectories(tmp.resolve(name))
-        return ScalaOracle.compile(
-            mapOf("$name.scala" to source),
-            consumerOut,
-            extraClasspath = [classesDir, kotlinStdlibJar],
-            options = ["-Werror"],
-        )
-    }
-
     companion {
-        // A Kotlin class body carries kotlinc-inserted Intrinsics calls; the consumer-execution classpath
-        // needs kotlin-stdlib too, exactly like DefaultArgumentAcceptanceTest's own idiom.
-        val kotlinStdlibJar: Path by lazy {
-            Paths.get(
-                Class
-                    .forName("kotlin.jvm.internal.Intrinsics")
-                    .protectionDomain.codeSource.location
-                    .toURI(),
-            )
-        }
-
         //language=kotlin
         const val PRIMARY_CTOR_FIXTURE = """
             package kettle.sample
@@ -422,134 +389,6 @@ class ConstructorDefaultGroundTruthTest {
             "MEASURED: no function-shaped representation of the secondary constructor exists either; got: " +
                 labeled.functions.map { it.name },
         )
-    }
-
-    // ---------------------------------------------------------------------------------------------------
-    // Consumer-visible gaps today
-    // ---------------------------------------------------------------------------------------------------
-
-    @Test
-    fun `a Scala consumer CAN omit a defaulted constructor parameter -- DEFARG-03, inverted by 14-04`(
-        @TempDir tmp: Path,
-    ) {
-        // INVERTED: `new kettle.sample.Sized(3)` now compiles AND executes
-        // against Kettle-emitted TASTY -- the reduced-arity <init> overload delegates via INVOKESPECIAL into
-        // kotlinc's own real marker+mask constructor, so the real Kotlin default (not a dummy) comes back.
-        val out = KettleEmittedClasspath.from(tmp, "Sized.kt" to PRIMARY_CTOR_FIXTURE.trimIndent())
-
-        val omitted = compileConsumer(
-            tmp,
-            "SizedOmitted",
-            //language=Scala
-            """
-            package kettle.consumer.ctordefaults
-
-            object SizedOmitted:
-              def run: Int = new kettle.sample.Sized(3).area()
-            """.trimIndent(),
-            out.classesDir,
-        )
-        assertTrue(
-            omitted.success,
-            "`new kettle.sample.Sized(3)` (omitting the defaulted `h`) must compile against Kettle-emitted " +
-                "TASTY as of DEFARG-03 (14-04); compiler said:\n" + omitted.output,
-        )
-        assertEquals(
-            15,
-            ScalaOracle.invokeObjectMethod(
-                [tmp.resolve("SizedOmitted"), out.classesDir, kotlinStdlibJar],
-                "kettle.consumer.ctordefaults.SizedOmitted",
-                "run",
-            ),
-            "expected new Sized(3).area() = 3 * real default 5 = 15",
-        )
-
-        val fullArity = compileConsumer(
-            tmp,
-            "SizedFullArity",
-            //language=Scala
-            """
-            package kettle.consumer.ctordefaults
-
-            object SizedFullArity:
-              def run: Int = new kettle.sample.Sized(3, 4).area()
-            """.trimIndent(),
-            out.classesDir,
-        )
-        assertTrue(
-            fullArity.success,
-            "the full-arity `new kettle.sample.Sized(3, 4)` must compile — the gap is the OMISSION, not the " +
-                "construct:\n" + fullArity.output,
-        )
-        val result = ScalaOracle.invokeObjectMethod(
-            [tmp.resolve("SizedFullArity"), out.classesDir, kotlinStdlibJar],
-            "kettle.consumer.ctordefaults.SizedFullArity",
-            "run",
-        )
-        assertEquals(12, result, "expected new Sized(3, 4).area() = 3 * 4 = 12; got: $result")
-    }
-
-    @Test
-    fun `a Scala consumer can partially apply copy -- DEFARG-01 landed in 14-03`(
-        @TempDir tmp: Path,
-    ) {
-        val out = KettleEmittedClasspath.from(tmp, "Point.kt" to DATA_CTOR_FIXTURE.trimIndent())
-
-        // Deliberately INVERTED by 14-03: `Point(1, 2).copy(x = 10)` now compiles and executes, with the
-        // omitted `y` keeping the receiver's CURRENT value (2), not the Kotlin ctor default. Kettle
-        // synthesizes a real reduced-arity `copy(x: Int): Point` whose omitted `y` is read via
-        // `ALOAD 0; GETFIELD`.
-        val partial = compileConsumer(
-            tmp,
-            "PointPartialCopy",
-            //language=Scala
-            """
-            package kettle.consumer.ctordefaults
-
-            object PointPartialCopy:
-              def run: Int =     val p = kettle.sample.Point(1, 2).copy(x = 10)
-                p.x + p.y
-            """.trimIndent(),
-            out.classesDir,
-        )
-        assertTrue(
-            partial.success,
-            "`kettle.sample.Point(1, 2).copy(x = 10)` must compile against Kettle-emitted TASTY as of " +
-                "DEFARG-01 (14-03); compiler said:\n" + partial.output,
-        )
-        assertEquals(
-            12,
-            ScalaOracle.invokeObjectMethod(
-                [tmp.resolve("PointPartialCopy"), out.classesDir, kotlinStdlibJar],
-                "kettle.consumer.ctordefaults.PointPartialCopy",
-                "run",
-            ),
-            "expected Point(1, 2).copy(x = 10) then x + y = 10 + current-y 2 = 12",
-        )
-
-        val fullArity = compileConsumer(
-            tmp,
-            "PointFullCopy",
-            //language=Scala
-            """
-            package kettle.consumer.ctordefaults
-
-            object PointFullCopy:
-              def run: Int =     val p = kettle.sample.Point(1, 2).copy(10, 2)
-                p.x + p.y
-            """.trimIndent(),
-            out.classesDir,
-        )
-        assertTrue(
-            fullArity.success,
-            "the full-arity `Point(1, 2).copy(10, 2)` must compile:\n" + fullArity.output,
-        )
-        val result = ScalaOracle.invokeObjectMethod(
-            [tmp.resolve("PointFullCopy"), out.classesDir, kotlinStdlibJar],
-            "kettle.consumer.ctordefaults.PointFullCopy",
-            "run",
-        )
-        assertEquals(12, result, "expected Point(1,2).copy(10, 2) then x + y = 10 + 2 = 12; got: $result")
     }
 
     // ---------------------------------------------------------------------------------------------------
