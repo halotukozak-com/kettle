@@ -18,6 +18,7 @@ kotlin {
 dependencies {
     implementation(project(":kettle-util"))
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotest.assertions.core)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

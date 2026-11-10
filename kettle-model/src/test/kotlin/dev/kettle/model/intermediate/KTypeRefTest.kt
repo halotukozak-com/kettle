@@ -2,11 +2,11 @@ package dev.kettle.model.intermediate
 
 import dev.kettle.model.intermediate.KTypeRef.starProjectionSubstitute
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -118,7 +118,7 @@ class KTypeRefTest {
     fun `a flat named ref exposes its package and is not a type-parameter ref`() {
         val ref = KTypeRef(NES("com.example"), NES("Widget"))
         assertEquals(NES("com.example"), ref.packageName)
-        assertFalse(ref.isTypeParameterRef)
+        ref.isTypeParameterRef.shouldBeFalse()
         assertEquals(NES("com.example.Widget"), ref.dottedName)
         assertEquals("com.example.Widget", ref.toString())
     }
@@ -127,7 +127,7 @@ class KTypeRefTest {
     fun `typeParameter builds a package-less type-parameter ref`() {
         val ref = KTypeRef.typeParameter(NES("T"))
         assertNull(ref.packageName)
-        assertTrue(ref.isTypeParameterRef)
+        ref.isTypeParameterRef.shouldBeTrue()
         assertEquals("T", ref.toString())
     }
 
@@ -166,9 +166,9 @@ class KTypeRefTest {
     @Test
     fun `copying a non-invariant field keeps a type-parameter ref package-less`() {
         val ref = KTypeRef.typeParameter(NES("R")).copy(isNullable = true)
-        assertTrue(ref.isTypeParameterRef)
+        ref.isTypeParameterRef.shouldBeTrue()
         assertNull(ref.packageName)
-        assertTrue(ref.isNullable)
+        ref.isNullable.shouldBeTrue()
         assertEquals(KTypeRef(null, NES("R"), isTypeParameterRef = true, isNullable = true), ref)
     }
 
@@ -176,7 +176,7 @@ class KTypeRefTest {
     fun `copying a non-invariant field keeps a named ref package`() {
         val ref = KTypeRef.INT.copy(overridesPrimitiveGenericSupertypeMember = true)
         assertEquals(NES("kotlin"), ref.packageName)
-        assertFalse(ref.isTypeParameterRef)
+        ref.isTypeParameterRef.shouldBeFalse()
         assertNotEquals(KTypeRef.INT, ref)
     }
 
@@ -184,7 +184,7 @@ class KTypeRefTest {
     fun `a type-parameter ref can carry type arguments`() {
         val ref = KTypeRef.typeParameter(NES("F")).copy(typeArguments = [KTypeRef.INT])
         assertEquals("F<kotlin.Int>", ref.toString())
-        assertTrue(ref.isTypeParameterRef)
+        ref.isTypeParameterRef.shouldBeTrue()
     }
 
     @Test
@@ -198,7 +198,7 @@ class KTypeRefTest {
     fun `the TypeParam shape builds the same ref as typeParameter`() {
         val ref = KTypeRef(KTypeRef.TypeParam, NES("T"))
         assertEquals(KTypeRef.typeParameter(NES("T")), ref)
-        assertTrue(ref.isTypeParameterRef)
+        ref.isTypeParameterRef.shouldBeTrue()
     }
 
     @Test

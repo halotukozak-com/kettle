@@ -1,9 +1,12 @@
 package dev.kettle.model.intermediate
 
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotBeBlank
+import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -37,8 +40,8 @@ class UnsupportedFeatureTest {
     @Test
     fun `every UnsupportedConstruct entry has a non-blank label and trackedAs`() {
         for (construct in UnsupportedConstruct.entries) {
-            assertTrue(construct.label.isNotBlank()) { "${construct.name} has a blank label" }
-            assertTrue(construct.trackedAs.isNotBlank()) { "${construct.name} has a blank trackedAs" }
+            withClue("${construct.name} has a blank label") { construct.label.shouldNotBeBlank() }
+            withClue("${construct.name} has a blank trackedAs") { construct.trackedAs.shouldNotBeBlank() }
         }
     }
 
@@ -50,7 +53,7 @@ class UnsupportedFeatureTest {
             declarationName = NES("kettle.sample.foo"),
             reason = NES("some reason"),
         )
-        assertTrue(feature.render().startsWith("function kettle.sample.foo: some reason"))
+        feature.render() shouldStartWith "function kettle.sample.foo: some reason"
     }
 
     @Test
@@ -62,7 +65,7 @@ class UnsupportedFeatureTest {
             reason = NES("some reason"),
             location = KSourceLocation(NES("Either.kt"), 488),
         )
-        assertTrue("[at Either.kt:488]" in feature.render())
+        feature.render() shouldContain "[at Either.kt:488]"
     }
 
     @Test
@@ -73,7 +76,7 @@ class UnsupportedFeatureTest {
             declarationName = NES("kettle.sample.foo"),
             reason = NES("some reason"),
         )
-        assertFalse("[at " in feature.render())
+        feature.render() shouldNotContain "[at "
     }
 
     @Test
