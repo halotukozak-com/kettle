@@ -6,7 +6,7 @@
 Lists `path:line: <call text>` for every `.shouldXxx(<one argument>)` or `?.shouldXxx(<one argument>)` call in tracked
 .kt files outside .planning, where the call has exactly one top-level argument (parenthesis/brace/bracket/string aware).
 Zero-argument calls (`.shouldBeEmpty()`), two-argument calls (`.shouldHaveMethod(name, descriptor)`) and generic
-zero-argument calls (`.shouldBeInstanceOf<T>()`) are never listed. A listed call is a candidate for infix form
+zero-argument calls (`.shouldBeInstanceOf<T>()`) are never listed. Declarations (`fun Recv.shouldXxx(arg: T)`) are skipped. A listed call is a candidate for infix form
 (`a shouldContain b`); the reviewer decides per site (vararg matchers such as shouldContainAll with several values are
 not listed because they carry several arguments; a single-element vararg call is listed and may stay dotted when the
 matcher has no infix overload). Lines inside multi-line Scala/Kotlin source strings that compile Kotest as input are
@@ -17,6 +17,7 @@ import subprocess
 import sys
 
 START = re.compile(r"(\?)?\.(should\w+)\(")
+DECL = re.compile(r"\bfun\b[^=]*$")
 
 
 def split_top_level(text, open_idx):
@@ -80,6 +81,9 @@ def main(argv):
             continue
         s = read(p)
         for m in START.finditer(s):
+            line_start = s.rfind("\n", 0, m.start()) + 1
+            if DECL.search(s[line_start:m.start()]):
+                continue
             n, end = split_top_level(s, m.end() - 1)
             if n == 1:
                 line = s.count("\n", 0, m.start()) + 1
