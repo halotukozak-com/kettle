@@ -1,6 +1,7 @@
 package dev.kettle.plugin.fixture
 
 import dev.kettle.testkit.FixtureDescription
+import dev.kettle.testkit.discoverFixtureDirs
 import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
@@ -25,7 +26,7 @@ class PluginDeriveFixtureFactoryTest {
             .getResource("pluginDeriveFixtures")
             ?.let { Path.of(it.toURI()) }
             ?: error("pluginDeriveFixtures resource directory not found on the test runtime classpath")
-        val fixtures = PluginDeriveFixtureRunner.discover(root)
+        val fixtures = discoverFixtureDirs(root)
         check(fixtures.isNotEmpty()) { "no fixture folders found under $root" }
         return fixtures.map { dir ->
             val spec = PluginDeriveFixtureSpec.parse(dir.resolve("setup.properties"))

@@ -13,7 +13,8 @@ import dev.kettle.util.substringBeforeLast
  * `TERMREFpkg` naming the package — so both halves are needed separately, which is why they
  * are split here rather than carried as one dotted string.
  */
-class QualifiedRef(val dottedName: NonEmptyString) {
+@JvmInline
+value class QualifiedRef(val dottedName: NonEmptyString) {
     init {
         require('.' in dottedName) { "QualifiedRef needs a package-qualified name, got: $dottedName" }
         require(!dottedName.startsWith(".") && !dottedName.endsWith(".")) { "malformed dotted name: $dottedName" }
