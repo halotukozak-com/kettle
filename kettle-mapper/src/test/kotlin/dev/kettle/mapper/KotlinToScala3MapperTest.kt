@@ -21,11 +21,16 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("com.x")
@@ -36,8 +41,8 @@ class KotlinToScala3MapperTest {
     @Test
     fun `empty module maps to no units and no diagnostics`() {
         val result = KModule([]).mapped()
-        assertTrue(result.units.isEmpty())
-        assertTrue(result.diagnostics.isEmpty())
+        result.units.shouldBeEmpty()
+        result.diagnostics.shouldBeEmpty()
     }
 
     // -- classes / interfaces / inheritance ------------------------------------------------------
@@ -52,9 +57,9 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(PKG, decl)
         val classDef = unit.classDef!!
-        assertFalse(classDef.isTrait)
+        classDef.isTrait.shouldBeFalse()
         assertEquals(NES("java.lang.Object"), classDef.classParent!!.dottedName)
-        assertTrue(classDef.traitParents.isEmpty())
+        classDef.traitParents.shouldBeEmpty()
     }
 
     @Test
@@ -83,7 +88,7 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(PKG, decl)
         val classDef = unit.classDef!!
-        assertTrue(classDef.isTrait)
+        classDef.isTrait.shouldBeTrue()
         assertNull(classDef.classParent)
         assertEquals(listOf(Scala3TypeRef.OBJECT), classDef.traitParents)
     }
@@ -236,11 +241,8 @@ class KotlinToScala3MapperTest {
             ],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(result.units.isEmpty())
-        assertTrue(
-            result.diagnostics.any { "A" in it && "nested-class reference" in it },
-            "diagnostics: ${result.diagnostics}",
-        )
+        result.units.shouldBeEmpty()
+        result.diagnostics.shouldExist { "A" in it && "nested-class reference" in it }
     }
 
     // -- objects / companions -----------------------------------------------------------------
@@ -251,7 +253,7 @@ class KotlinToScala3MapperTest {
         val unit = mapOne(PKG, decl)
         assertNull(unit.classDef)
         assertEquals(NES("Solo"), unit.objectDef!!.simpleName)
-        assertFalse(unit.objectDef!!.isSynthetic)
+        unit.objectDef!!.isSynthetic.shouldBeFalse()
     }
 
     @Test
@@ -271,10 +273,10 @@ class KotlinToScala3MapperTest {
             nested = [companion],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val unit = result.units.single().unit
         assertEquals(NES("Pair"), unit.rootName)
-        assertTrue(unit.classDef != null)
+        unit.classDef.shouldNotBeNull()
         val objectDef = unit.objectDef!!
         assertEquals(NES("Pair"), objectDef.simpleName)
         assertNotEquals(
@@ -282,7 +284,7 @@ class KotlinToScala3MapperTest {
             objectDef.simpleName,
             "the emitted object must carry the owner's name, not Kotlin's Companion",
         )
-        assertTrue(objectDef.methods.any { it.name == NES("make") })
+        objectDef.methods.shouldExist { it.name == NES("make") }
     }
 
     // A nested public non-companion CLASS is not refused -- it becomes a nestedClasses entry of the
@@ -304,16 +306,14 @@ class KotlinToScala3MapperTest {
             nested = [nested],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         assertEquals(1, result.units.size)
-        assertTrue(
-            result.units
-                .single()
-                .unit.objectDef!!
-                .nestedClasses
-                .any { it.simpleName == NES("Inner") },
-        )
-        assertTrue(result.units.none { it.unit.rootName == NES("Inner") })
+        result.units
+            .single()
+            .unit.objectDef!!
+            .nestedClasses
+            .shouldExist { it.simpleName == NES("Inner") }
+        result.units.filter { it.unit.rootName == NES("Inner") }.shouldBeEmpty()
     }
 
     // nestedCaseCompanion mirrors mapDataClassCompanion's own isGeneric gating exactly -- the Mirror.Product
@@ -343,24 +343,24 @@ class KotlinToScala3MapperTest {
             nested = [boxed],
         )
         val result = fileWith(PKG, container).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val unit = result.units.single().unit
 
         val nestedClass = unit.objectDef!!.nestedClasses.single { it.simpleName == NES("Box") }
         assertEquals(1, nestedClass.typeParams.size)
 
         val nestedCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == NES("Box") }
-        assertTrue(nestedCompanion.traitParents.isEmpty(), "a generic nested companion must not extend Mirror.Product")
-        assertTrue(
-            nestedCompanion.typeAliases.isEmpty(),
-            "a generic nested companion must not declare MirroredMonoType",
-        )
-        assertTrue(
-            nestedCompanion.methods.none { it.name == NES("fromProduct") },
-            "a generic nested companion must not synthesize fromProduct",
-        )
-        assertTrue(nestedCompanion.methods.any { it.name == NES("apply") })
-        assertTrue(nestedCompanion.methods.any { it.name == NES("unapply") })
+        withClue("a generic nested companion must not extend Mirror.Product") {
+            nestedCompanion.traitParents.shouldBeEmpty()
+        }
+        withClue("a generic nested companion must not declare MirroredMonoType") {
+            nestedCompanion.typeAliases.shouldBeEmpty()
+        }
+        withClue("a generic nested companion must not synthesize fromProduct") {
+            nestedCompanion.methods.filter { it.name == NES("fromProduct") }.shouldBeEmpty()
+        }
+        nestedCompanion.methods.shouldExist { it.name == NES("apply") }
+        nestedCompanion.methods.shouldExist { it.name == NES("unapply") }
     }
 
     // -- top-level facade -----------------------------------------------------------------------
@@ -380,14 +380,14 @@ class KotlinToScala3MapperTest {
             ],
         )
         val result = module.mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val mapped = result.units.single()
         val unit = mapped.unit
         assertEquals(NES($$"Tops$package"), unit.rootName)
         assertNull(unit.classDef)
-        assertTrue(unit.objectDef!!.isSynthetic)
-        assertTrue(unit.objectDef!!.methods.any { it.name == NES("topFun") })
-        assertTrue(unit.objectDef!!.values.any { it.name == NES("topVal") })
+        unit.objectDef!!.isSynthetic.shouldBeTrue()
+        unit.objectDef!!.methods.shouldExist { it.name == NES("topFun") }
+        unit.objectDef!!.values.shouldExist { it.name == NES("topVal") }
     }
 
     @Test
@@ -403,7 +403,7 @@ class KotlinToScala3MapperTest {
             [KFileDecl(PKG, NES("Tops.kt"), classes = [decl], topLevelFunctions = [topFun])],
         )
         val result = module.mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val facadeUnits = result.units.filter {
             it.unit.rootName
                 .toString()
@@ -414,9 +414,9 @@ class KotlinToScala3MapperTest {
                 .toString()
                 .endsWith($$"$package")
         }
-        assertTrue(facadeUnits.isNotEmpty())
-        facadeUnits.forEach { assertTrue(it.kettleMustCreateRootClassFile) }
-        nonFacadeUnits.forEach { assertFalse(it.kettleMustCreateRootClassFile) }
+        facadeUnits.shouldNotBeEmpty()
+        facadeUnits.forEach { it.kettleMustCreateRootClassFile.shouldBeTrue() }
+        nonFacadeUnits.forEach { it.kettleMustCreateRootClassFile.shouldBeFalse() }
     }
 
     @Test
@@ -424,7 +424,7 @@ class KotlinToScala3MapperTest {
         val privateFun = KFunctionDecl(NES("hidden"), KTypeRef.INT, visibility = KVisibility.PRIVATE)
         val module = KModule([KFileDecl(PKG, NES("Tops.kt"), topLevelFunctions = [privateFun])])
         val result = module.mapped()
-        assertTrue(result.units.isEmpty())
+        result.units.shouldBeEmpty()
     }
 
     // -- skip rules --------------------------------------------------------------------------
@@ -440,8 +440,8 @@ class KotlinToScala3MapperTest {
         )
         val module = fileWith(PKG, privateClass)
         val result = module.mapped()
-        assertTrue(result.units.isEmpty())
-        assertTrue(result.diagnostics.isEmpty())
+        result.units.shouldBeEmpty()
+        result.diagnostics.shouldBeEmpty()
     }
 
     // A function's own type parameters are representable -- mapFunction reuses mapTypeParam, matching the
@@ -461,7 +461,7 @@ class KotlinToScala3MapperTest {
             functions = [fn],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.classDef!!
@@ -484,7 +484,7 @@ class KotlinToScala3MapperTest {
             functions = [fn],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.classDef!!
@@ -507,10 +507,7 @@ class KotlinToScala3MapperTest {
             functions = [fn],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(
-            result.diagnostics.any { "things" in it && "nested-class reference" in it },
-            "diagnostics: ${result.diagnostics}",
-        )
+        result.diagnostics.shouldExist { "things" in it && "nested-class reference" in it }
     }
 
     @Test
@@ -525,10 +522,7 @@ class KotlinToScala3MapperTest {
             properties = [prop],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(
-            result.diagnostics.any { "thing" in it && "nested-class reference" in it },
-            "diagnostics: ${result.diagnostics}",
-        )
+        result.diagnostics.shouldExist { "thing" in it && "nested-class reference" in it }
     }
 
     @Test
@@ -542,10 +536,7 @@ class KotlinToScala3MapperTest {
             functions = [fn],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(
-            result.diagnostics.any { "not a plain identifier" in it },
-            "diagnostics: ${result.diagnostics}",
-        )
+        result.diagnostics.shouldExist { "not a plain identifier" in it }
     }
 
     // An applied superClass/superInterface (Base<Int>) and an ordinary dotted nested-class reference are
@@ -561,11 +552,8 @@ class KotlinToScala3MapperTest {
             superClass = nestedSuper,
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(result.units.isEmpty())
-        assertTrue(
-            result.diagnostics.any { "Widget" in it },
-            "diagnostics: ${result.diagnostics}",
-        )
+        result.units.shouldBeEmpty()
+        result.diagnostics.shouldExist { "Widget" in it }
     }
 
     @Test
@@ -579,8 +567,8 @@ class KotlinToScala3MapperTest {
             superInterfaces = [nestedInterface],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(result.units.isEmpty())
-        assertTrue(result.diagnostics.isNotEmpty())
+        result.units.shouldBeEmpty()
+        result.diagnostics.shouldNotBeEmpty()
     }
 
     // -- properties -------------------------------------------------------------------------
@@ -616,7 +604,7 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(PKG, decl)
         val method = unit.classDef!!.methods.single { it.name == NES("render") }
-        assertTrue(method.isAbstract)
+        method.isAbstract.shouldBeTrue()
     }
 
     @Test
@@ -631,7 +619,7 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(PKG, decl)
         val method = unit.classDef!!.methods.single { it.name == NES("render") }
-        assertFalse(method.isAbstract)
+        method.isAbstract.shouldBeFalse()
     }
 
     @Test
@@ -647,7 +635,7 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(PKG, decl)
         val valDef = unit.classDef!!.values.single { it.name == NES("tag") }
-        assertTrue(valDef.isAbstract)
+        valDef.isAbstract.shouldBeTrue()
     }
 
     @Test
@@ -662,7 +650,7 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(PKG, decl)
         val valDef = unit.classDef!!.values.single { it.name == NES("tag") }
-        assertFalse(valDef.isAbstract)
+        valDef.isAbstract.shouldBeFalse()
     }
 
     @Test
@@ -703,15 +691,19 @@ class KotlinToScala3MapperTest {
         val withDefaultOverloads = unit.classDef!!.methods.filter { it.name == NES("withDefault") }
         assertEquals(2, withDefaultOverloads.size)
         val fullArity = withDefaultOverloads.single { it.params.size == 2 }
-        assertTrue(fullArity.isAbstract, "the full-arity def must stay deferred")
+        withClue("the full-arity def must stay deferred") {
+            fullArity.isAbstract.shouldBeTrue()
+        }
         val reduced = withDefaultOverloads.single { it.params.size == 1 }
-        assertFalse(reduced.isAbstract, "the reduced-arity forwarder must be concrete")
+        withClue("the reduced-arity forwarder must be concrete") {
+            reduced.isAbstract.shouldBeFalse()
+        }
         val plusMethods = unit.classDef!!.methods.filter {
             it.name == NES("plus") ||
                 (it.synthesis as? Scala3OperatorAlias)?.realMethodName == NES("plus")
         }
         assertEquals(1, plusMethods.size, "an abstract operator function must get no extra symbolic alias")
-        assertTrue(plusMethods.single().isAbstract)
+        plusMethods.single().isAbstract.shouldBeTrue()
     }
 
     @Test
@@ -742,14 +734,18 @@ class KotlinToScala3MapperTest {
             it.name == NES("withDefault") &&
                 it.synthesis is Scala3DefaultForward
         }
-        assertTrue(forwarders.isNotEmpty(), "expected at least one synthesized default-argument forwarder")
-        assertTrue(forwarders.all { !it.isAbstract })
+        withClue("expected at least one synthesized default-argument forwarder") {
+            forwarders.shouldNotBeEmpty()
+        }
+        forwarders.filter { it.isAbstract }.shouldBeEmpty()
         // the synthesized constructor overload (dropping the trailing defaulted ctor param)
         val ctorOverloads = unit.classDef!!.methods.filter {
             it.name == NES("<init>") && it.synthesis is Scala3DefaultForward
         }
-        assertTrue(ctorOverloads.isNotEmpty(), "expected at least one synthesized constructor overload")
-        assertTrue(ctorOverloads.all { !it.isAbstract })
+        withClue("expected at least one synthesized constructor overload") {
+            ctorOverloads.shouldNotBeEmpty()
+        }
+        ctorOverloads.filter { it.isAbstract }.shouldBeEmpty()
     }
 
     // -- invariants -------------------------------------------------------------------------
@@ -785,6 +781,6 @@ class KotlinToScala3MapperTest {
         )
         // No exception means every Scala3ClassDef/Scala3ObjectDef/Scala3SourceUnit require() passed.
         val result = module.mapped()
-        assertTrue(result.units.isNotEmpty())
+        result.units.shouldNotBeEmpty()
     }
 }

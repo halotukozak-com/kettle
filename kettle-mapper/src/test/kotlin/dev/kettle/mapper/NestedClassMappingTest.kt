@@ -16,10 +16,13 @@ import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("arrow.core")
@@ -52,16 +55,19 @@ class NestedClassMappingTest {
         )
 
         val result = fileWith(PKG, outer).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val unit = result.units.single().unit
         // The placement assertion: Inner lives in the companion's nestedClasses, never as a
         // class-body-nested member of classDef itself.
-        assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == NES("Inner") })
-        assertTrue(unit.classDef!!.methods.none { it.name.toString().contains("Inner") })
+        unit.objectDef!!.nestedClasses.shouldExist { it.simpleName == NES("Inner") }
+        unit.classDef!!
+            .methods
+            .filter { it.name.toString().contains("Inner") }
+            .shouldBeEmpty()
         // No separate unit/tasty for Inner -- exactly one .tasty for the outer plus every nested class
         // and nested companion.
-        assertTrue(result.units.none { it.unit.rootName == NES("Inner") })
+        result.units.filter { it.unit.rootName == NES("Inner") }.shouldBeEmpty()
         assertEquals(1, result.units.size)
     }
 
@@ -82,18 +88,18 @@ class NestedClassMappingTest {
         )
 
         val result = fileWith(PKG, either).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val unit = result.units.single().unit
         val nestedLeft = unit.objectDef!!.nestedClasses.single { it.simpleName == NES("Left") }
-        assertTrue(nestedLeft.isCase)
-        assertTrue(nestedLeft.caseAccessors.isNotEmpty())
-        assertTrue(nestedLeft.methods.any { it.name == NES("copy") })
-        assertTrue(nestedLeft.methods.any { it.name == NES("productArity") })
+        nestedLeft.isCase.shouldBeTrue()
+        nestedLeft.caseAccessors.shouldNotBeEmpty()
+        nestedLeft.methods.shouldExist { it.name == NES("copy") }
+        nestedLeft.methods.shouldExist { it.name == NES("productArity") }
 
         val nestedLeftCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == NES("Left") }
-        assertTrue(nestedLeftCompanion.methods.any { it.name == NES("apply") })
-        assertTrue(nestedLeftCompanion.methods.any { it.name == NES("unapply") })
+        nestedLeftCompanion.methods.shouldExist { it.name == NES("apply") }
+        nestedLeftCompanion.methods.shouldExist { it.name == NES("unapply") }
     }
 
     @Test
@@ -113,7 +119,7 @@ class NestedClassMappingTest {
         )
 
         val result = fileWith(PKG, either).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val unit = result.units.single().unit
         val companion = unit.objectDef!!.nestedObjects.single { it.simpleName == NES("Left") }
@@ -129,7 +135,7 @@ class NestedClassMappingTest {
             ),
             companion.typeAliases,
         )
-        assertTrue(companion.methods.any { it.name == NES("fromProduct") })
+        companion.methods.shouldExist { it.name == NES("fromProduct") }
     }
 
     @Test
@@ -145,7 +151,7 @@ class NestedClassMappingTest {
         )
 
         val result = fileWith(PKG, widget).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val unit = result.units.single().unit
         assertEquals(NES("Widget"), unit.objectDef!!.simpleName)
@@ -153,8 +159,8 @@ class NestedClassMappingTest {
         // member-less type handle that lets `Widget.Companion` resolve as a type.
         val handle = unit.objectDef!!.nestedClasses.single()
         assertEquals(NES("Companion"), handle.simpleName)
-        assertTrue(handle.methods.isEmpty())
-        assertTrue(handle.values.isEmpty())
+        handle.methods.shouldBeEmpty()
+        handle.values.shouldBeEmpty()
     }
 
     @Test
@@ -170,7 +176,7 @@ class NestedClassMappingTest {
         )
 
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val method = result.units
             .single()
@@ -214,15 +220,17 @@ class NestedClassMappingTest {
         )
 
         val result = fileWith(PKG, either).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
-        val classDef = result.units.single().unit.classDef!!
-        assertTrue(classDef.isSealed)
+        val classDef = result.units
+            .single()
+            .unit.classDef!!
+        classDef.isSealed.shouldBeTrue()
         assertEquals(2, classDef.annotations.size)
         classDef.annotations.forEach { annotation ->
             val argument = annotation.argument
             require(argument is TypeArg)
-            assertTrue(argument.type.isNested)
+            argument.type.isNested.shouldBeTrue()
         }
     }
 
@@ -246,12 +254,12 @@ class NestedClassMappingTest {
         )
 
         val result = fileWith(PKG, outcome).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val unit = result.units.single().unit
         requireNotNull(unit.objectDef)
-        assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == NES("Left") })
-        assertTrue(unit.classDef!!.isSealed)
+        unit.objectDef!!.nestedClasses.shouldExist { it.simpleName == NES("Left") }
+        unit.classDef!!.isSealed.shouldBeTrue()
     }
 
     @Test
@@ -278,13 +286,12 @@ class NestedClassMappingTest {
         )
 
         val result = fileWith(PKG, either).mapped()
-        val classDef = result.units.single().unit.classDef!!
-        assertFalse(classDef.isSealed)
-        assertTrue(classDef.annotations.isEmpty())
-        assertTrue(
-            result.diagnostics.any { it.contains("Either") },
-            "diagnostics: ${result.diagnostics}",
-        )
+        val classDef = result.units
+            .single()
+            .unit.classDef!!
+        classDef.isSealed.shouldBeFalse()
+        classDef.annotations.shouldBeEmpty()
+        result.diagnostics.shouldExist { it.contains("Either") }
     }
 
     @Test
@@ -305,16 +312,13 @@ class NestedClassMappingTest {
         val result = fileWith(PKG, card).mapped()
 
         assertEquals(1, result.units.size)
-        assertTrue(
-            result.units
-                .single()
-                .unit.objectDef == null ||
-                result.units
-                    .single()
-                    .unit.objectDef!!
-                    .nestedClasses
-                    .none { it.simpleName == NES("Suit") },
-        )
+        result.units
+            .single()
+            .unit.objectDef
+            ?.nestedClasses
+            .orEmpty()
+            .filter { it.simpleName == NES("Suit") }
+            .shouldBeEmpty()
         assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
         assertNull(result.units.singleOrNull { it.unit.rootName == NES("Suit") })
     }

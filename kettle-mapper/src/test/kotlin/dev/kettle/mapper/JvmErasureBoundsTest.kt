@@ -13,8 +13,9 @@ import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.JvmErasure.descriptor
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
@@ -57,7 +58,7 @@ class JvmErasureBoundsTest {
         expected: String,
     ) {
         val result = mapPickShape(shapeName, bounds)
-        assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
+        result.unsupported.shouldBeEmpty()
         val def = result.units
             .single()
             .unit.classDef!!
@@ -116,7 +117,7 @@ class JvmErasureBoundsTest {
             "MethodMixedInterfaceFirstNoFlags",
             listOf(KTypeRef(NES("bounds"), NES("A")), KTypeRef(NES("bounds"), NES("Base"))),
         )
-        assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
+        result.unsupported.shouldBeEmpty()
         val def = result.units
             .single()
             .unit.classDef!!
@@ -154,14 +155,13 @@ class JvmErasureBoundsTest {
 
         val refusals = result.unsupported.filter { it.construct == UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER }
         assertEquals(1, refusals.size, "expected exactly one refusal: ${result.unsupported}")
-        assertTrue(
+        withClue("the refused method must not survive") {
             result.units
                 .single()
                 .unit.classDef!!
                 .methods
-                .none { it.name == NES("pick") },
-            "the refused method must not survive",
-        )
+                .filter { it.name == NES("pick") }.shouldBeEmpty()
+        }
     }
 
     companion {

@@ -11,11 +11,15 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -38,14 +42,14 @@ class ExtensionMappingTest {
         val file = KFileDecl(PKG, NES("Ext.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val unit = result.units.single().unit
-        assertTrue(unit.objectDef!!.simpleName.toString().endsWith($$"$package"))
+        unit.objectDef!!.simpleName.toString() shouldEndWith $$"$package"
         val method = unit.objectDef!!.methods.single()
         assertEquals("self", method.receiverParam?.name?.toString())
         assertEquals(Scala3TypeRef(PKG, NES("Box")), method.receiverParam?.type)
-        assertTrue(method.params.isEmpty())
-        assertTrue(method.isExtension)
+        method.params.shouldBeEmpty()
+        method.isExtension.shouldBeTrue()
     }
 
     @Test
@@ -59,13 +63,13 @@ class ExtensionMappingTest {
         val file = KFileDecl(PKG, NES("Ext.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
             .single()
-        assertTrue(method.receiverParam != null)
+        method.receiverParam.shouldNotBeNull()
         assertEquals(listOf("n"), method.params.map { it.name.toString() })
     }
 
@@ -80,8 +84,10 @@ class ExtensionMappingTest {
         val file = KFileDecl(PKG, NES("Ext.kt"), classes = [helpers])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val objectDef = result.units.single().unit.objectDef!!
+        result.diagnostics.shouldBeEmpty()
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         assertEquals(
             NES("kettle.sample.Box"),
             objectDef.methods
@@ -108,12 +114,14 @@ class ExtensionMappingTest {
         val file = KFileDecl(PKG, NES("Ext.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val classDef = result.units.single().unit.classDef!!
+        result.diagnostics.shouldBeEmpty()
+        val classDef = result.units
+            .single()
+            .unit.classDef!!
         val method = classDef.methods.single()
-        assertTrue(method.receiverParam != null)
+        method.receiverParam.shouldNotBeNull()
         assertEquals("self", method.receiverParam?.name?.toString())
-        assertTrue(method.params.isEmpty())
+        method.params.shouldBeEmpty()
     }
 
     @Test
@@ -131,13 +139,13 @@ class ExtensionMappingTest {
         val file = KFileDecl(PKG, NES("Ext.kt"), topLevelFunctions = [describeOnBox, describeOnMoney])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
             .unit.objectDef!!
             .methods
         assertEquals(2, methods.size)
-        assertTrue(methods.all { it.name == NES("describe") })
+        methods.filterNot { it.name == NES("describe") }.shouldBeEmpty()
         assertEquals(
             setOf(Scala3TypeRef(PKG, NES("Box")), Scala3TypeRef(PKG, NES("Money"))),
             methods.map { it.receiverParam?.type }.toSet(),
@@ -158,10 +166,10 @@ class ExtensionMappingTest {
         val file = KFileDecl(PKG, NES("Ext.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.units.isEmpty())
+        result.units.shouldBeEmpty()
         assertEquals(1, result.diagnostics.size)
-        assertTrue("nested-class reference" in result.diagnostics.single())
-        assertTrue("double" in result.diagnostics.single())
+        result.diagnostics.single() shouldContain "nested-class reference"
+        result.diagnostics.single() shouldContain "double"
     }
 
     /**
@@ -193,7 +201,7 @@ class ExtensionMappingTest {
                 valueParameters = [KValueParam(NES("self"), KTypeRef.INT)],
             )
         }
-        assertTrue("collides" in thrown.message!!, "message: ${thrown.message}")
+        thrown.message!! shouldContain "collides"
     }
 
     @Test
@@ -202,14 +210,14 @@ class ExtensionMappingTest {
         val file = KFileDecl(PKG, NES("Ext.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
             .single()
         assertNull(method.receiverParam)
-        assertFalse(method.isExtension)
+        method.isExtension.shouldBeFalse()
     }
 
     /**
@@ -223,7 +231,7 @@ class ExtensionMappingTest {
         val file = KFileDecl(PKG, NES("Ext.kt"), topLevelProperties = [prop])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val value = result.units
             .single()
             .unit.objectDef!!

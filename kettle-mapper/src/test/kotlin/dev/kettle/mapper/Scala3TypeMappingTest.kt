@@ -6,10 +6,12 @@ import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.JvmErasure.descriptor
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
@@ -103,7 +105,7 @@ class Scala3TypeMappingTest {
     fun `type parameter reference maps to typeParam`() {
         val result = KTypeRef.typeParameter(NES("T")).toScala3()
         assertEquals(Scala3TypeRef.typeParam(NES("T")), result)
-        assertTrue(result.isTypeParamRef)
+        result.isTypeParamRef.shouldBeTrue()
         assertNull(result.packageName)
     }
 
@@ -143,7 +145,7 @@ class Scala3TypeMappingTest {
         assertEquals(NES("com.example"), result.packageName)
         assertEquals(NES("Box"), result.simpleName)
         assertEquals(listOf(Scala3TypeRef.STRING), result.typeArguments)
-        assertTrue(result.isApplied)
+        result.isApplied.shouldBeTrue()
     }
 
     // kotlin.collections.List erases to the real java.util.List at the JVM level (Kotlin's official
@@ -169,7 +171,7 @@ class Scala3TypeMappingTest {
         assertEquals(NES("Inner"), result.simpleName)
         assertNull(result.packageName)
         assertEquals(Scala3TypeRef(NES("com.example"), NES("Outer")), result.owner)
-        assertTrue(result.isNested)
+        result.isNested.shouldBeTrue()
     }
 
     @Test
@@ -205,7 +207,8 @@ class Scala3TypeMappingTest {
     fun `a nested-class reference with a non-identifier segment stays unrepresentable`() {
         val ref = KTypeRef(NES("com.example"), NES("Outer.9Inner"))
         val reason = Scala3TypeMapping.unrepresentableReason(ref)
-        assertTrue(reason != null && "nested-class reference" in reason)
+        reason.shouldNotBeNull()
+        reason shouldContain "nested-class reference"
         assertThrows<IllegalArgumentException> { ref.toScala3() }
     }
 
@@ -221,7 +224,7 @@ class Scala3TypeMappingTest {
     fun `toScala3 throws for an unrepresentable reference`() {
         val ref = KTypeRef(NES("kotlin"), NES("Array"))
         assertThrows<IllegalArgumentException> { ref.toScala3() }
-        assertFalse(Scala3TypeMapping.unrepresentableReason(ref) == null)
+        Scala3TypeMapping.unrepresentableReason(ref).shouldNotBeNull()
     }
 
     // A Kotlin function type (`kotlin.FunctionN`, the source-level marker IrModuleExtractor reads) maps
@@ -508,7 +511,7 @@ class Scala3TypeMappingTest {
             typeArguments = [KTypeRef.typeParameter(NES("T"))],
             valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
         )
-        assertFalse(Scala3TypeMapping.unrepresentableReason(genericBox) == null)
+        Scala3TypeMapping.unrepresentableReason(genericBox).shouldNotBeNull()
         assertEquals(
             dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS,
             Scala3TypeMapping.unrepresentableConstruct(genericBox),
@@ -640,7 +643,9 @@ class Scala3TypeMappingTest {
             valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
         )
         val reason = Scala3TypeMapping.unrepresentableReason(boxOfInt)
-        assertFalse(reason == null, "a non-Result generic value class must still be refused")
+        withClue("a non-Result generic value class must still be refused") {
+            reason.shouldNotBeNull()
+        }
         assertEquals(
             dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS,
             Scala3TypeMapping.unrepresentableConstruct(boxOfInt),
@@ -672,7 +677,7 @@ class Scala3TypeMappingTest {
         )
         assertEquals(NES("Array"), result.simpleName)
         assertEquals(NES("scala"), result.packageName)
-        assertTrue(result.isApplied)
+        result.isApplied.shouldBeTrue()
         assertEquals(Scala3TypeRef.array(Scala3TypeRef(NES("scala"), NES(elementSimpleName))), result)
     }
 
@@ -778,8 +783,9 @@ class Scala3TypeMappingTest {
     fun `a kotlin Array without exactly one type argument is refused`() {
         val zeroArgs = KTypeRef(NES("kotlin"), NES("Array"))
         val zeroReason = Scala3TypeMapping.unrepresentableReason(zeroArgs)
-        assertTrue(zeroReason != null && "kotlin.Array" in zeroReason, "got: $zeroReason")
-        assertTrue(Scala3TypeMapping.unrepresentableConstruct(zeroArgs) != null)
+        zeroReason.shouldNotBeNull()
+        zeroReason shouldContain "kotlin.Array"
+        Scala3TypeMapping.unrepresentableConstruct(zeroArgs).shouldNotBeNull()
 
         val twoArgs = KTypeRef(
             NES("kotlin"),
@@ -787,8 +793,9 @@ class Scala3TypeMappingTest {
             typeArguments = [KTypeRef.STRING, KTypeRef.INT],
         )
         val twoReason = Scala3TypeMapping.unrepresentableReason(twoArgs)
-        assertTrue(twoReason != null && "kotlin.Array" in twoReason, "got: $twoReason")
-        assertTrue(Scala3TypeMapping.unrepresentableConstruct(twoArgs) != null)
+        twoReason.shouldNotBeNull()
+        twoReason shouldContain "kotlin.Array"
+        Scala3TypeMapping.unrepresentableConstruct(twoArgs).shouldNotBeNull()
     }
 
     @Test
@@ -804,7 +811,7 @@ class Scala3TypeMappingTest {
             valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
         )
         val ref = KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [boxElement])
-        assertFalse(Scala3TypeMapping.unrepresentableReason(ref) == null)
+        Scala3TypeMapping.unrepresentableReason(ref).shouldNotBeNull()
     }
 
     companion {

@@ -10,8 +10,12 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -35,14 +39,19 @@ class OperatorAliasMappingTest {
         val file = KFileDecl(PKG, NES("Vec.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.classDef!!.methods
+        result.diagnostics.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.classDef!!
+            .methods
         assertEquals(listOf("plus", "+"), methods.map { it.name.toString() })
         val alias = methods.single { it.name == NES("+") }
         assertEquals(NES("plus"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
         assertEquals(listOf("other"), alias.params.map { it.name.toString() })
         assertEquals(methods.single { it.name == NES("plus") }.returnType, alias.returnType)
-        assertTrue(alias.hasParamClause, "a binary/infix alias keeps its ordinary () parameter clause")
+        withClue("a binary/infix alias keeps its ordinary () parameter clause") {
+            alias.hasParamClause.shouldBeTrue()
+        }
     }
 
     @Test
@@ -60,16 +69,20 @@ class OperatorAliasMappingTest {
         val file = KFileDecl(PKG, NES("Vec.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.classDef!!.methods
+        result.diagnostics.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.classDef!!
+            .methods
         assertEquals(listOf("unaryMinus", "unary_-"), methods.map { it.name.toString() })
         val alias = methods.single { it.name == NES("unary_-") }
-        assertTrue(!alias.hasParamClause, "a prefix-unary alias must carry NO parameter clause at all")
+        withClue("a prefix-unary alias must carry NO parameter clause at all") {
+            alias.hasParamClause.shouldBeFalse()
+        }
         val primaryMethod = methods.single { it.name == NES("unaryMinus") }
-        assertTrue(
-            primaryMethod.hasParamClause,
-            "the ordinary, plain-named Kotlin method is unaffected -- still callable as unaryMinus()",
-        )
+        withClue("the ordinary, plain-named Kotlin method is unaffected -- still callable as unaryMinus()") {
+            primaryMethod.hasParamClause.shouldBeTrue()
+        }
     }
 
     @Test
@@ -96,7 +109,7 @@ class OperatorAliasMappingTest {
         val file = KFileDecl(PKG, NES("Ops.kt"), classes = [boxHolder, fnHolder])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val units = result.units.associateBy { it.unit.rootName }
         assertEquals(
             listOf("get", "apply"),
@@ -128,7 +141,7 @@ class OperatorAliasMappingTest {
         val file = KFileDecl(PKG, NES("Box.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
             .unit.classDef!!
@@ -162,13 +175,16 @@ class OperatorAliasMappingTest {
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.MEMBER_NAME_COLLISION, unsupported.construct)
-        assertTrue(unsupported.render().contains("apply"))
+        unsupported.render() shouldContain "apply"
 
         // The module still maps EVERY other declaration -- never aborts -- including both real, plain-named
         // methods (get/invoke themselves are unaffected) and the unrelated `plain` method; only the LATER
         // (invoke's) alias is dropped. mapFunction emits [primary, alias?] per Kotlin function in
         // declaration order, so "apply" (get's own alias) lands right after "get", ahead of "invoke".
-        val methods = result.units.single().unit.classDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.classDef!!
+            .methods
         assertEquals(listOf("get", "apply", "invoke", "plain"), methods.map { it.name.toString() })
         val alias = methods.single { it.name == NES("apply") }
         assertEquals(

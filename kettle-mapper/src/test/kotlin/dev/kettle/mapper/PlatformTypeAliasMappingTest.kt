@@ -10,10 +10,11 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -88,8 +89,10 @@ class PlatformTypeAliasMappingTest {
                 expandsToPlatformClass = true,
             ),
         )
-        assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
-        val objectDef = result.units.single().unit.objectDef!!
+        result.unsupported.shouldBeEmpty()
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         assertEquals(NES($$"Tops$package"), objectDef.simpleName)
         val alias = objectDef.typeAliases.single()
         assertEquals(NES("AtomicRef"), alias.name)
@@ -108,10 +111,10 @@ class PlatformTypeAliasMappingTest {
                 expandsToPlatformClass = false,
             ),
         )
-        assertTrue(result.units.isEmpty())
+        result.units.shouldBeEmpty()
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.TYPE_ALIAS, refusal.construct)
-        assertTrue(refusal.reason.contains("type lambda"), "reason: ${refusal.reason}")
+        refusal.reason.toString() shouldContain "type lambda"
     }
 
     @Test

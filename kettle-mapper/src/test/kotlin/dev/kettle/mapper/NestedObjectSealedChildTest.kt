@@ -11,9 +11,15 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldEndWith
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.dataobj")
@@ -60,7 +66,7 @@ class NestedObjectSealedChildTest {
     @Test
     fun `a nested object sealed child is routed into the parent's companion with a bare name and owner-qualified JVM facade`() {
         val result = fileWith(PKG, sealedBody2(memIsData = false)).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units
             .single()
@@ -68,7 +74,7 @@ class NestedObjectSealedChildTest {
         requireNotNull(objectDef)
         val mem = objectDef.nestedObjects.single { it.simpleName == NES("Mem") }
         val str = objectDef.nestedObjects.single { it.simpleName == NES("Str") }
-        assertFalse('.' in mem.simpleName.toString(), "simpleName must be bare, got ${mem.simpleName}")
+        mem.simpleName.toString() shouldNotContain "."
         assertEquals(NES("Body2"), mem.classParent.simpleName)
         assertEquals(NES("kettle/dataobj/Body2\$Mem"), mem.jvmFacadeInternalName)
         assertEquals(NES("kettle/dataobj/Body2\$Str"), str.jvmFacadeInternalName)
@@ -77,7 +83,7 @@ class NestedObjectSealedChildTest {
     @Test
     fun `a nested data object sealed child is routed identically to a plain nested object sealed child`() {
         val result = fileWith(PKG, sealedBody2(memIsData = true)).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units
             .single()
@@ -91,33 +97,35 @@ class NestedObjectSealedChildTest {
     @Test
     fun `the sealed parent's Child annotations are owner-qualified TERM arguments with bare names`() {
         val result = fileWith(PKG, sealedBody2()).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val classDef = result.units
             .single()
             .unit.classDef!!
-        assertTrue(classDef.isSealed, "hierarchy should stay sealed")
+        withClue("hierarchy should stay sealed") {
+            classDef.isSealed.shouldBeTrue()
+        }
         assertEquals(2, classDef.annotations.size)
         classDef.annotations.forEach { annotation ->
             val argument = annotation.argument
             require(argument is TermOwnerArg) { "expected an owner-qualified TERM argument, got $annotation" }
-            assertTrue(argument.name == NES("Mem") || argument.name == NES("Str"))
-            assertFalse('.' in argument.name)
+            (argument.name == NES("Mem") || argument.name == NES("Str")).shouldBeTrue()
+            argument.name.toString() shouldNotContain "."
         }
     }
 
     @Test
     fun `no NESTED_CLASS or SEALED_HIERARCHY_NOT_EMITTABLE diagnostic is produced for the sealed-child module`() {
         val result = fileWith(PKG, sealedBody2()).mapped()
-        assertTrue(
-            result.unsupported.none {
+        result.unsupported
+            .filter {
                 it.construct == UnsupportedConstruct.NESTED_CLASS ||
                     it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
-            },
-            "unexpected unsupported entries: ${result.unsupported}",
-        )
-        val classDef = result.units.single().unit.classDef!!
-        assertTrue(classDef.isSealed)
+            }.shouldBeEmpty()
+        val classDef = result.units
+            .single()
+            .unit.classDef!!
+        classDef.isSealed.shouldBeTrue()
     }
 
     @Test
@@ -134,14 +142,17 @@ class NestedObjectSealedChildTest {
         val result = fileWith(PKG, outer).mapped()
 
         val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
-        assertTrue(
-            "not representable" in entry.reason,
-            "expected the pre-existing NESTED_CLASS message, got: ${entry.reason}",
-        )
+        withClue("expected the pre-existing NESTED_CLASS message") {
+            entry.reason.toString() shouldContain "not representable"
+        }
         val objectDef = result.units
             .single()
             .unit.objectDef
-        assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == NES("Inner") })
+        objectDef
+            ?.nestedObjects
+            .orEmpty()
+            .filter { it.simpleName == NES("Inner") }
+            .shouldBeEmpty()
     }
 
     @Test
@@ -169,24 +180,20 @@ class NestedObjectSealedChildTest {
         val result = fileWith(PKG, body2).mapped()
 
         val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
-        assertTrue(
-            entry.declarationName.toString().endsWith("Extra"),
-            "expected the refusal to name Extra, got: ${entry.declarationName}",
-        )
-        assertTrue(
-            result.units
-                .single()
-                .unit.objectDef!!
-                .nestedObjects
-                .none { it.simpleName == NES("Extra") },
-        )
-        assertTrue(
-            result.units
-                .single()
-                .unit.objectDef!!
-                .nestedObjects
-                .any { it.simpleName == NES("Mem") },
-        )
+        withClue("expected the refusal to name Extra") {
+            entry.declarationName.toString() shouldEndWith "Extra"
+        }
+        result.units
+            .single()
+            .unit.objectDef!!
+            .nestedObjects
+            .filter { it.simpleName == NES("Extra") }
+            .shouldBeEmpty()
+        result.units
+            .single()
+            .unit.objectDef!!
+            .nestedObjects
+            .shouldExist { it.simpleName == NES("Mem") }
     }
 
     @Test
@@ -210,13 +217,17 @@ class NestedObjectSealedChildTest {
         val objectDef = result.units
             .single()
             .unit.objectDef
-        assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == NES("Suit") })
+        objectDef
+            ?.nestedObjects
+            .orEmpty()
+            .filter { it.simpleName == NES("Suit") }
+            .shouldBeEmpty()
     }
 
     @Test
     fun `a nested sealed-child object never carries apply, unapply, copy, or componentN`() {
         val result = fileWith(PKG, sealedBody2(memIsData = true)).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
 
         val mem = result.units
             .single()
@@ -224,11 +235,9 @@ class NestedObjectSealedChildTest {
             .nestedObjects
             .single { it.simpleName == NES("Mem") }
         val names = mem.methods.map { it.name }
-        assertTrue(
-            names.none {
+        names
+            .filter {
                 it == NES("apply") || it == NES("unapply") || it == NES("copy") || it.startsWith("_")
-            },
-            "unexpected synthesized members: $names",
-        )
+            }.shouldBeEmpty()
     }
 }

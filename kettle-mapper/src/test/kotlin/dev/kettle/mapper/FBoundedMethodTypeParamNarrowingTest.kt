@@ -10,8 +10,10 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("dev.kettle.mapper.fbound")
@@ -58,11 +60,12 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            fboundRefusals(result).isEmpty(),
-            "a single-bound self-referencing type parameter must not be refused: ${result.unsupported}",
-        )
-        val classDef = result.units.single().unit.classDef
+        withClue("a single-bound self-referencing type parameter must not be refused") {
+            fboundRefusals(result).shouldBeEmpty()
+        }
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         val method = classDef.methods.single { it.name == NES("maxOf") }
         val typeParam = method.typeParams.single()
@@ -100,12 +103,12 @@ class FBoundedMethodTypeParamNarrowingTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        assertTrue(
-            classDef.methods.none {
-                it.name == NES("pick")
-            },
-            "the multi-bound self-referencing method must NOT survive",
-        )
+        withClue("the multi-bound self-referencing method must NOT survive") {
+            classDef.methods
+                .filter {
+                    it.name == NES("pick")
+                }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -127,18 +130,16 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            fboundRefusals(result).isEmpty(),
-            "an ordinary non-self-referencing bound must not be refused: ${result.unsupported}",
-        )
+        withClue("an ordinary non-self-referencing bound must not be refused") {
+            fboundRefusals(result).shouldBeEmpty()
+        }
         val classDef = result.units
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        assertTrue(
-            classDef.methods.any { it.name == NES("greet") },
-            "the ordinary-bounded method must survive",
-        )
+        withClue("the ordinary-bounded method must survive") {
+            classDef.methods.shouldExist { it.name == NES("greet") }
+        }
     }
 
     @Test
@@ -166,14 +167,15 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        assertTrue(
-            fboundRefusals(result).isEmpty(),
-            "Arrow's sibling-bound shape must not be refused: ${result.unsupported}",
-        )
+        withClue("Arrow's sibling-bound shape must not be refused") {
+            fboundRefusals(result).shouldBeEmpty()
+        }
         val classDef = result.units
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        assertTrue(classDef.methods.any { it.name == NES("update") }, "Atomic.update must survive")
+        withClue("Atomic.update must survive") {
+            classDef.methods.shouldExist { it.name == NES("update") }
+        }
     }
 }
