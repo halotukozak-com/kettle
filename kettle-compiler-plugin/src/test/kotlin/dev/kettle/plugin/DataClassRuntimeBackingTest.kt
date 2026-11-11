@@ -4,10 +4,15 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.RuntimeContract
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.haveField
+import dev.kettle.testkit.haveMethod
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.should
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -26,15 +31,10 @@ class DataClassRuntimeBackingTest {
     ) {
         val out = pointOutput(tmp)
 
-        assertTrue(
-            out.attribution.runtimeBacking.skipped
-                .isEmpty(),
-            "unexpected skips: ${out.attribution.runtimeBacking.skipped}",
-        )
-        assertTrue(
-            out.files.none { it.endsWith(".kettle-backing") },
-            "a .kettle-backing sidecar survived into the output: ${out.files}",
-        )
+        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
+        withClue("a .kettle-backing sidecar survived into the output") {
+            out.files.filter { it.endsWith(".kettle-backing") }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -44,18 +44,18 @@ class DataClassRuntimeBackingTest {
         val out = pointOutput(tmp)
 
         val module = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Point$.class"))
-        assertTrue(module.hasField("MODULE$", "Lkettle/sample/Point$;"), "module facts: $module")
-        assertTrue(module.hasMethod("apply", "(II)Lkettle/sample/Point;"), "module facts: $module")
-        assertTrue(module.hasMethod("unapply", "(Lkettle/sample/Point;)Lkettle/sample/Point;"), "module facts: $module")
-        assertTrue(module.hasMethod("fromProduct", "(Lscala/Product;)Lkettle/sample/Point;"), "module facts: $module")
-        assertTrue(module.hasMethod("fromProduct", "(Lscala/Product;)Ljava/lang/Object;"), "module facts: $module")
+        module should haveField("MODULE$", "Lkettle/sample/Point$;")
+        module should haveMethod("apply", "(II)Lkettle/sample/Point;")
+        module should haveMethod("unapply", "(Lkettle/sample/Point;)Lkettle/sample/Point;")
+        module should haveMethod("fromProduct", "(Lscala/Product;)Lkettle/sample/Point;")
+        module should haveMethod("fromProduct", "(Lscala/Product;)Ljava/lang/Object;")
 
         val root = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Point.class"))
-        assertTrue(root.hasMethod("x", "()I"), "root facts: $root")
-        assertTrue(root.hasMethod("_1", "()I"), "root facts: $root")
-        assertTrue(root.hasMethod("copy", "(II)Lkettle/sample/Point;"), "root facts: $root")
-        assertTrue(root.hasMethod("productElement", "(I)Ljava/lang/Object;"), "root facts: $root")
-        assertTrue("scala/Product" in root.interfaces, "root interfaces: ${root.interfaces}")
+        root should haveMethod("x", "()I")
+        root should haveMethod("_1", "()I")
+        root should haveMethod("copy", "(II)Lkettle/sample/Point;")
+        root should haveMethod("productElement", "(I)Ljava/lang/Object;")
+        root.interfaces shouldContain "scala/Product"
     }
 
     @Test
@@ -104,6 +104,6 @@ class DataClassRuntimeBackingTest {
             .missingFrom(out.classesDir)
             .filter { it.ownerInternalName.startsWith("kettle/sample/Point") }
 
-        assertTrue(missing.isEmpty(), "Point-owned members still missing: $missing")
+        withClue("Point-owned members still missing") { missing.shouldBeEmpty() }
     }
 }

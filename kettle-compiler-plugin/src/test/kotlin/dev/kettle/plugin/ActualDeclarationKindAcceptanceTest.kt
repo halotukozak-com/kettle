@@ -2,8 +2,9 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -85,11 +86,8 @@ class ActualDeclarationKindAcceptanceTest {
         Files.writeString(jvm, JVM_SOURCE.trimIndent())
 
         val out = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-        assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
-            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
-        )
+        out.kettleWarnings.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
         return out
     }
 
@@ -98,10 +96,7 @@ class ActualDeclarationKindAcceptanceTest {
         val plainJvm = Files.createDirectories(tmp.resolve("src")).resolve("ApiJvm.kt")
         Files.writeString(plainJvm, JVM_SOURCE.trimIndent().replace("actual ", ""))
         val out = KettleEmittedClasspath.fromFiles(tmp, [plainJvm])
-        assertTrue(
-            out.kettleWarnings.isEmpty(),
-            "expected no Kettle warnings on the plain control; got: ${out.kettleWarnings}",
-        )
+        withClue("expected no Kettle warnings on the plain control") { out.kettleWarnings.shouldBeEmpty() }
         return out
     }
 

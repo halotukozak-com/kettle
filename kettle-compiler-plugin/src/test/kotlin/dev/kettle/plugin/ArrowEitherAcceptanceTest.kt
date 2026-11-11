@@ -1,8 +1,9 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.ArrowEmittedClasspath
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -17,22 +18,25 @@ class ArrowEitherAcceptanceTest {
     @Test
     fun `what kettle emitted for arrow Either`() {
         val warnings = ArrowEmittedClasspath.warningsMentioning("Either")
-        assertTrue(
-            ArrowEmittedClasspath.emittedTasty("Either"),
+        withClue(
             "expected arrow/core/Either.tasty to be emitted; warnings mentioning Either: $warnings; " +
                 "files: " + ArrowEmittedClasspath.output.files,
-        )
+        ) {
+            ArrowEmittedClasspath.emittedTasty("Either").shouldBeTrue()
+        }
         // Left/Right live inside Either's own .tasty file, never their own, under the companion-object-
         // member model (see NestedSubtypeAcceptanceTest).
-        assertFalse(
-            ArrowEmittedClasspath.emittedTasty("Left"),
+        withClue(
             "expected NO separate Left.tasty (08-07 companion-member model); files: " +
                 ArrowEmittedClasspath.output.files,
-        )
-        assertFalse(
-            ArrowEmittedClasspath.emittedTasty("Right"),
+        ) {
+            ArrowEmittedClasspath.emittedTasty("Left").shouldBeFalse()
+        }
+        withClue(
             "expected NO separate Right.tasty (08-07 companion-member model); files: " +
                 ArrowEmittedClasspath.output.files,
-        )
+        ) {
+            ArrowEmittedClasspath.emittedTasty("Right").shouldBeFalse()
+        }
     }
 }

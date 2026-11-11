@@ -1,6 +1,9 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
@@ -9,9 +12,7 @@ import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -128,7 +129,9 @@ class DataClassIrOriginTest {
         )
         val point = module.findClass("Point")
 
-        assertTrue(point.isData, "Point.isData was false; declarations were:\n" + point.describeDeclarations())
+        withClue("Point.isData was false; declarations were:\n" + point.describeDeclarations()) {
+            point.isData.shouldBeTrue()
+        }
         // Presence alone proves these exist as real IrSimpleFunction declarations, independent of origin.
         point.member("equals")
         point.member("hashCode")
@@ -255,11 +258,10 @@ class DataClassIrOriginTest {
             "enum entries were not RED, GREEN in that order; captured entries were:\n$entries",
         )
         for (entry in entries) {
-            assertTrue(entry.hasInitializer, "${entry.name}.initializerExpression was null")
-            assertFalse(
-                entry.hasCorrespondingClass,
-                "${entry.name}.correspondingClass was non-null for an entry with no anonymous body",
-            )
+            withClue("${entry.name}.initializerExpression was null") { entry.hasInitializer.shouldBeTrue() }
+            withClue("${entry.name}.correspondingClass was non-null for an entry with no anonymous body") {
+                entry.hasCorrespondingClass.shouldBeFalse()
+            }
         }
     }
 
@@ -278,10 +280,9 @@ class DataClassIrOriginTest {
         assertEquals(listOf("WAITING", "TALKING"), entries.map { it.name })
 
         for (entry in entries) {
-            assertTrue(
-                entry.hasCorrespondingClass,
-                "${entry.name}.correspondingClass was null for an entry with an anonymous body override",
-            )
+            withClue("${entry.name}.correspondingClass was null for an entry with an anonymous body override") {
+                entry.hasCorrespondingClass.shouldBeTrue()
+            }
         }
     }
 
@@ -297,7 +298,9 @@ class DataClassIrOriginTest {
             data class Empty()
         """.trimIndent()
         val result = KettleCompilation.compile("Empty.kt" to emptySource)
-        assertFalse(result.success, "Kotlin was expected to reject a zero-parameter data class primary constructor")
+        withClue("Kotlin was expected to reject a zero-parameter data class primary constructor") {
+            result.success.shouldBeFalse()
+        }
     }
 }
 

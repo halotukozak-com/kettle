@@ -1,7 +1,8 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.ArrowEmittedClasspath
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -29,18 +30,17 @@ class ArrowOptionAcceptanceTest {
     @Test
     fun `what kettle emitted for arrow Option`() {
         val warnings = ArrowEmittedClasspath.warningsMentioning("Option")
-        assertTrue(
-            ArrowEmittedClasspath.emittedTasty("Option"),
+        withClue(
             "expected arrow/core/Option.tasty to be emitted; warnings mentioning Option: $warnings; " +
                 "files: " + ArrowEmittedClasspath.output.files,
-        )
-        assertTrue(
-            ArrowEmittedClasspath.emittedTasty("Some"),
-            "expected arrow/core/Some.tasty (Some is TOP-LEVEL in Option.kt); warnings: $warnings",
-        )
-        assertTrue(
-            ArrowEmittedClasspath.emittedTasty("None"),
-            "expected arrow/core/None.tasty (None is TOP-LEVEL in Option.kt); warnings: $warnings",
-        )
+        ) {
+            ArrowEmittedClasspath.emittedTasty("Option").shouldBeTrue()
+        }
+        withClue("expected arrow/core/Some.tasty (Some is TOP-LEVEL in Option.kt); warnings: $warnings") {
+            ArrowEmittedClasspath.emittedTasty("Some").shouldBeTrue()
+        }
+        withClue("expected arrow/core/None.tasty (None is TOP-LEVEL in Option.kt); warnings: $warnings") {
+            ArrowEmittedClasspath.emittedTasty("None").shouldBeTrue()
+        }
     }
 }

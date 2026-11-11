@@ -6,8 +6,10 @@ import dev.kettle.plugin.support.KModuleNormalizer
 import dev.kettle.plugin.support.assertClassesEqual
 import dev.kettle.plugin.support.compileDifferentialFixture
 import dev.kettle.plugin.support.renameFunction
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -60,11 +62,12 @@ class DataEnumSealedDifferentialTest {
 
     @Test
     fun `the metadata path reports zero diagnostics on the clean dataEnumSealed fixture`() {
-        assertTrue(
-            metadata.diagnostics.isEmpty(),
+        withClue(
             "expected zero diagnostics on the clean fixture (a non-empty list means a construct was silently " +
-                "skipped rather than genuinely matching the oracle): ${metadata.diagnostics}",
-        )
+                "skipped rather than genuinely matching the oracle)",
+        ) {
+            metadata.diagnostics.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -104,9 +107,8 @@ class DataEnumSealedDifferentialTest {
             diff.size,
             "expected exactly one line naming the perturbed construct, got: $diff",
         )
-        assertTrue(
-            "Palette.label" in diff.single(),
-            "expected the single divergence line to name Palette.label, got: ${diff.single()}",
-        )
+        withClue("expected the single divergence line to name Palette.label") {
+            diff.single() shouldContain "Palette.label"
+        }
     }
 }

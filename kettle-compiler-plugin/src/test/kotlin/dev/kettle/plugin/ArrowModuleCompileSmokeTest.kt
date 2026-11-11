@@ -2,8 +2,16 @@ package dev.kettle.plugin
 
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.plugin.support.ArrowEmittedClasspath
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -28,13 +36,14 @@ class ArrowModuleCompileSmokeTest {
             .sources()
             .size
         val emittedClassFileCount = out.files.count { it.endsWith(".class") }
-        assertTrue(
-            emittedClassFileCount > vendoredKotlinFileCount,
-            "expected kotlinc's own .class output ($emittedClassFileCount files) to exceed the vendored .kt " +
-                "file count ($vendoredKotlinFileCount) -- Kettle's own architectural promise is that nothing " +
+        withClue(
+            "expected kotlinc's own .class output to exceed the vendored .kt " +
+                "file count -- Kettle's own architectural promise is that nothing " +
                 "it does can or should alter kotlinc's .class output, so a healthy compile emits at least " +
                 "one .class per source file plus every synthetic class (companions, module facades, ...)",
-        )
+        ) {
+            emittedClassFileCount shouldBeGreaterThan vendoredKotlinFileCount
+        }
     }
 
     @Test
@@ -42,21 +51,18 @@ class ArrowModuleCompileSmokeTest {
         val out = ArrowEmittedClasspath.output
         val knownLabels = UnsupportedConstruct.entries.map { it.label }
         for (warning in out.kettleWarnings) {
-            assertTrue(
-                "[at " in warning,
-                "expected every warning to carry a real source location (\"[at <file>:<line>]\"); " +
-                    "warning was: $warning",
-            )
-            assertTrue(
-                Regex("; tracked as [^\\]]+]$").containsMatchIn(warning),
-                "expected every warning to end with '; tracked as <requirement>]'; warning was: $warning",
-            )
-            val matchedLabel = knownLabels.any { "[$it; tracked as" in warning }
-            assertTrue(
-                matchedLabel,
-                "expected the warning's construct label to be one of $knownLabels; warning was: $warning " +
+            withClue("expected every warning to carry a real source location (\"[at <file>:<line>]\")") {
+                warning shouldContain "[at "
+            }
+            withClue("expected every warning to end with '; tracked as <requirement>]'") {
+                warning shouldContain Regex("; tracked as [^\\]]+]$")
+            }
+            withClue(
+                "expected the warning's construct label to be a known one; warning was: $warning " +
                     "-- a free-text warning that escaped the registry must fail here",
-            )
+            ) {
+                knownLabels.shouldExist { "[$it; tracked as" in warning }
+            }
         }
     }
 
@@ -64,12 +70,13 @@ class ArrowModuleCompileSmokeTest {
     fun `no kettle-backing sidecar survived into the output`() {
         val out = ArrowEmittedClasspath.output
         val leakedSidecars = out.files.filter { it.endsWith(".kettle-backing") }
-        assertTrue(
-            leakedSidecars.isEmpty(),
+        withClue(
             "expected zero leaked .kettle-backing sidecars (RuntimeBackingPass's own " +
                 "`finally { Files.deleteIfExists(sidecar) }` promise) -- at real-library scale, with many " +
-                "sidecars, a leak here would ship inside a jar; leaked files: $leakedSidecars",
-        )
+                "sidecars, a leak here would ship inside a jar",
+        ) {
+            leakedSidecars.shouldBeEmpty()
+        }
     }
 
     /**
@@ -83,11 +90,12 @@ class ArrowModuleCompileSmokeTest {
     fun `arrow raise source is compiled by kotlinc but accounted for in the tasty output`() {
         val out = ArrowEmittedClasspath.output
         val raiseClassFiles = out.files.filter { it.startsWith("arrow/core/raise/") && it.endsWith(".class") }
-        assertTrue(
-            raiseClassFiles.isNotEmpty(),
+        withClue(
             "expected kotlinc to compile arrow.core.raise (Either.kt imports Raise/either/fold directly, " +
                 "08-01's finding) -- found no arrow/core/raise/*.class; files: ${out.files}",
-        )
+        ) {
+            raiseClassFiles.shouldNotBeEmpty()
+        }
         // MEASURED (real run, not a hand-built expectation): the raise package is NOT wholesale absent from
         // TASTY. Some of its declarations have no function-typed member of their own -- the bare `Raise`
         // interface itself, and several $package facades whose non-function-typed members survive -- and
@@ -98,18 +106,20 @@ class ArrowModuleCompileSmokeTest {
         // `ResultRaise.invoke`) is refused via the registry -- proven below by a real, located warning
         // naming one -- rather than pickled as broken TASTY.
         val raiseTastyFiles = out.files.filter { it.startsWith("arrow/core/raise/") && it.endsWith(".tasty") }
-        assertTrue(
-            raiseTastyFiles.isNotEmpty(),
+        withClue(
             "expected SOME arrow/core/raise/*.tasty (plain, function-type-free raise declarations, e.g. the " +
                 "bare Raise interface, are representable); files: ${out.files}",
-        )
+        ) {
+            raiseTastyFiles.shouldNotBeEmpty()
+        }
         val raiseWarnings = out.kettleWarnings.filter { ".raise." in it || "/raise/" in it }
-        assertTrue(
-            raiseWarnings.isNotEmpty(),
+        withClue(
             "expected at least one located, categorised warning naming an arrow.core.raise declaration " +
                 "Kettle refused -- the actual mechanism ARROW-02's 'excluding Raise' rests on; found none. " +
                 "warnings were: ${out.kettleWarnings}",
-        )
+        ) {
+            raiseWarnings.shouldNotBeEmpty()
+        }
     }
 
     /**
@@ -126,24 +136,24 @@ class ArrowModuleCompileSmokeTest {
         val out = ArrowEmittedClasspath.output
         val baseline = ArrowCoverageBaseline.load()
         val emittedTastyCount = out.files.count { it.endsWith(".tasty") }
-        assertTrue(
-            emittedTastyCount >= baseline.emittedTastyCount,
-            "emitted-TASTY count REGRESSED: baseline was ${baseline.emittedTastyCount}, now " +
-                "$emittedTastyCount. If this drop is intended (e.g. a stricter, more correct refusal), " +
-                "update ARROW-COVERAGE-BASELINE.md deliberately. Otherwise investigate the regression -- " +
-                "Arrow declarations that used to emit usable TASTY silently stopped.",
-        )
-        assertTrue(
-            out.kettleWarnings.size <= baseline.unsupportedCount,
-            "unsupported-construct warning count REGRESSED (rose): baseline was ${baseline.unsupportedCount}, " +
-                "now ${out.kettleWarnings.size}. If this rise is intended (e.g. a newly-added, correctly " +
-                "diagnosing refusal), update ARROW-COVERAGE-BASELINE.md deliberately. Otherwise investigate " +
-                "-- Kettle started refusing more of real Arrow than before.",
-        )
+        withClue(
+            "emitted-TASTY count REGRESSED below the baseline. If this drop is intended (e.g. a stricter, " +
+                "more correct refusal), update ARROW-COVERAGE-BASELINE.md deliberately. Otherwise investigate " +
+                "the regression -- Arrow declarations that used to emit usable TASTY silently stopped.",
+        ) {
+            emittedTastyCount shouldBeGreaterThanOrEqualTo baseline.emittedTastyCount
+        }
+        withClue(
+            "unsupported-construct warning count REGRESSED (rose) above the baseline. If this rise is intended " +
+                "(e.g. a newly-added, correctly diagnosing refusal), update ARROW-COVERAGE-BASELINE.md " +
+                "deliberately. Otherwise investigate -- Kettle started refusing more of real Arrow than before.",
+        ) {
+            out.kettleWarnings.size shouldBeLessThanOrEqualTo baseline.unsupportedCount
+        }
 
         val knownLabels = UnsupportedConstruct.entries.map { it.label }.toSet()
         for (label in baseline.perConstructCounts.keys) {
-            assertTrue(label in knownLabels, "baseline names unknown construct label '$label'; known: $knownLabels")
+            withClue("baseline names unknown construct label '$label'") { knownLabels shouldContain label }
         }
         assertEquals(
             baseline.unsupportedCount,

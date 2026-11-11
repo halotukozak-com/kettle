@@ -4,8 +4,10 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.testkit.toKotlinList
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldHaveAtLeastSize
+import io.kotest.matchers.collections.shouldHaveAtMostSize
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -48,24 +50,25 @@ class ConstructorDefaultAcceptanceTest {
                 .toKotlinList()
                 .filter { it.name().toString() == "<init>" }
                 .map { it.asTerm() }
-            assertTrue(
-                ctors.size >= 2,
-                "$fqn must declare at least the primary <init> plus one reduced-arity overload; declared: ${ctors.size}",
-            )
+            withClue("$fqn must declare at least the primary <init> plus one reduced-arity overload") {
+                ctors shouldHaveAtLeastSize 2
+            }
             ctors.forEach { ctor ->
                 val signature = ctor.signature(inspector.context)
                 val rendered = signature.toDebugString()
-                assertFalse(
-                    "DefaultConstructorMarker" in rendered,
+                withClue(
                     "$fqn's <init> must not carry a DefaultConstructorMarker parameter -- that would mean " +
-                        "Kettle's OWN emitted TASTY leaked kotlinc's marker+mask ABI; decoded signature: $rendered",
-                )
-                assertTrue(
-                    signature.paramsSig().toKotlinList().size <= primaryArity,
+                        "Kettle's OWN emitted TASTY leaked kotlinc's marker+mask ABI",
+                ) {
+                    rendered shouldNotContain "DefaultConstructorMarker"
+                }
+                withClue(
                     "$fqn's <init> must never declare more parameters than the primary constructor's own " +
                         "arity ($primaryArity) -- an extra trailing int mask would mean the marker+mask shape " +
                         "leaked into Kettle's own TASTY; decoded signature: $rendered",
-                )
+                ) {
+                    signature.paramsSig().toKotlinList() shouldHaveAtMostSize primaryArity
+                }
             }
         }
     }

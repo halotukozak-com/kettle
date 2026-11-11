@@ -6,9 +6,13 @@ import dev.kettle.plugin.support.compiledMembers
 import dev.kettle.plugin.support.maskFor
 import dev.kettle.util.NES
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -155,10 +159,10 @@ class ConstructorDefaultGroundTruthTest {
             "kettle/sample/Sized's <init> descriptor set drifted; MEASURED: ${sized.initDescriptors}",
         )
         val markerOverload = sized.initDescriptors.single { "DefaultConstructorMarker" in it }
-        assertTrue(
-            markerOverload.endsWith("L$MARKER_INTERNAL_NAME;)V") && "II" in markerOverload,
-            "expected the synthetic <init> to end with an int mask + L$MARKER_INTERNAL_NAME; MEASURED: $markerOverload",
-        )
+        withClue("expected the synthetic <init> to end with an int mask + L$MARKER_INTERNAL_NAME;") {
+            markerOverload shouldEndWith "L$MARKER_INTERNAL_NAME;)V"
+            markerOverload shouldContain "II"
+        }
     }
 
     @Test
@@ -167,16 +171,18 @@ class ConstructorDefaultGroundTruthTest {
     ) {
         val [_, members] = compileFour(tmp)
         val sized = members.getValue("kettle/sample/Sized")
-        assertFalse(
-            sized.staticMethods.any { it.startsWith($$"<init>$default") || it.startsWith($$"<init>$default ") },
+        withClue(
             $$"a JVM <init> can never be INVOKESTATIC'd, so no <init>$default may exist — this is why a " +
                 "constructor's runtime backing is structurally different from DefaultForwarderRuntimeBacking's " +
-                $$"INVOKESTATIC ...$default shape; MEASURED static methods on kettle/sample/Sized: $${sized.staticMethods}",
-        )
-        assertFalse(
-            sized.methods.any { it.startsWith($$"<init>$default") },
-            $$"MEASURED: no member named <init>$default at all on kettle/sample/Sized: $${sized.methods}",
-        )
+                $$"INVOKESTATIC ...$default shape; MEASURED static methods on kettle/sample/Sized",
+        ) {
+            sized.staticMethods
+                .filter { it.startsWith($$"<init>$default") || it.startsWith($$"<init>$default ") }
+                .shouldBeEmpty()
+        }
+        withClue($$"MEASURED: no member named <init>$default at all on kettle/sample/Sized") {
+            sized.methods.filter { it.startsWith($$"<init>$default") }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -241,11 +247,12 @@ class ConstructorDefaultGroundTruthTest {
         )
         // kotlinc-side counterpart of the partial-copy question — informational, NOT a target (Kettle never
         // forwards copy() to kotlinc's own copy).
-        assertTrue(
-            POINT_COPY_DEFAULT_MEMBER in point.staticMethods,
+        withClue(
             $$"MEASURED: kotlinc's static copy$default for a data class drifted; expected " +
-                "'$POINT_COPY_DEFAULT_MEMBER'; MEASURED static methods: ${point.staticMethods}",
-        )
+                "'$POINT_COPY_DEFAULT_MEMBER'",
+        ) {
+            point.staticMethods shouldContain POINT_COPY_DEFAULT_MEMBER
+        }
     }
 
     @Test
@@ -303,11 +310,9 @@ class ConstructorDefaultGroundTruthTest {
             "MEASURED: only the PRIMARY constructor's params are extracted for kettle.sample.Labeled; got: " +
                 labeled.primaryConstructorParams.map { it.name },
         )
-        assertTrue(
-            labeled.functions.none { it.name == NES("<init>") || it.name == NES("constructor") },
-            "MEASURED: no function-shaped representation of the secondary constructor exists either; got: " +
-                labeled.functions.map { it.name },
-        )
+        withClue("MEASURED: no function-shaped representation of the secondary constructor exists either") {
+            labeled.functions.filter { it.name == NES("<init>") || it.name == NES("constructor") }.shouldBeEmpty()
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------
@@ -330,7 +335,7 @@ class ConstructorDefaultGroundTruthTest {
             workingDir = tmp.toFile(),
             outputDir = outDir.toFile(),
         )
-        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
         return outDir to result.extractedModules
     }
 }
