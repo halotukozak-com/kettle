@@ -9,15 +9,21 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
+import dev.kettle.util.ZipFile
 import dev.kettle.util.catchToNull
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import dev.kettle.util.ZipFile
 import kotlin.metadata.jvm.KotlinClassMetadata
 
 private fun multifileClassEntries(jar: Path): List<Pair<String, ByteArray>> = ZipFile(jar.toFile()).use { zip ->
@@ -145,12 +151,13 @@ class MultiFileFacadeFixtureTest {
                 parts.map { it.first }
             }\n\n$content",
         )
-        assertTrue(
-            parts.all { it.first.startsWith("kettle/multifile/Merged__") },
+        withClue(
             "every part's own classfile name must start with kettle/multifile/Merged__; observed=${
                 parts.map { it.first }
             }",
-        )
+        ) {
+            parts.forAll { it.first shouldStartWith "kettle/multifile/Merged__" }
+        }
         for ([name, facadeName] in partFacadeNames) {
             assertEquals("kettle/multifile/Merged", facadeName, "$name's facadeClassName (xs) must name the facade")
         }
@@ -343,15 +350,20 @@ class MultiFileFacadeFixtureTest {
         }
         MultiFileEvidence.record("33-02-rung3", content)
 
-        assertTrue("Merged" !in src, "the consumer must not name Kotlin's own multifile facade class")
-        assertTrue($$"$package" !in src, "the consumer must not name Scala's synthesized module")
+        withClue("the consumer must not name Kotlin's own multifile facade class") {
+            src shouldNotContain "Merged"
+        }
+        withClue("the consumer must not name Scala's synthesized module") {
+            src shouldNotContain $$"$package"
+        }
 
-        assertTrue(
-            result.success,
+        withClue(
             "expected the Scala consumer to compile -Werror on Scala ${ScalaOracle.scalaVersion}. Before the " +
                 "fix this is the required RED, with the real dotc `Toplevel definition render` diagnostic " +
                 "(present=$toplevelPresent).\n\n${result.output}",
-        )
+        ) {
+            result.success.shouldBeTrue()
+        }
         assertEquals(
             "int:1|str:x|common|jvm",
             ConsumerJarOracle.run(
@@ -395,13 +407,11 @@ class MultiFileFacadeFixtureTest {
         }
         MultiFileEvidence.record("33-02-derivation-health", content)
 
-        assertTrue(
-            multifileTastyEntries.isNotEmpty(),
-            "expected at least one .tasty entry under kettle/multifile/; entries=$tastyEntries",
-        )
-        assertTrue(
-            multifileSkipped.isEmpty(),
-            "expected no kettle/multifile/ entry in `skipped`; skipped=${d.skipped}",
-        )
+        withClue("expected at least one .tasty entry under kettle/multifile/; entries=$tastyEntries") {
+            multifileTastyEntries.shouldNotBeEmpty()
+        }
+        withClue("expected no kettle/multifile/ entry in `skipped`; skipped=${d.skipped}") {
+            multifileSkipped.shouldBeEmpty()
+        }
     }
 }

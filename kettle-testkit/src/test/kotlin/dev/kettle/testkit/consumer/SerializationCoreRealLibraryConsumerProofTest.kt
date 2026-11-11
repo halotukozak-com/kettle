@@ -2,7 +2,9 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -81,11 +83,12 @@ class SerializationCoreRealLibraryConsumerProofTest {
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
         val mergedFacadeKey = $$"kotlinx/serialization/SerializersKt$package.tasty"
         println("KMP-06-SERIALIZATION-MULTIFILE-TASTY: $mergedFacadeKey")
-        assertTrue(
-            mergedFacadeKey in tastyKeys,
+        withClue(
             "expected exactly one merged $mergedFacadeKey entry (both multifile halves merged); " +
                 "all tasty keys=$tastyKeys",
-        )
+        ) {
+            tastyKeys shouldContain mergedFacadeKey
+        }
 
         // Scoped to each entry's OWN fully-qualified owner.member declaration (not a bare member-name
         // match): the real jar genuinely has an UNRELATED `serializer` family on a different facade
@@ -103,14 +106,8 @@ class SerializationCoreRealLibraryConsumerProofTest {
         println("KMP-06-SERIALIZATION-UNSUPPORTED: ${d.mapperUnsupported.size}")
         mapperUnsupportedText.forEach { println("  $it") }
         forbiddenDeclarations.forEach { fqn ->
-            assertTrue(
-                d.skipped.none { declarationNameOf(it) == fqn },
-                "a skip entry's own declaration is '$fqn': ${d.skipped}",
-            )
-            assertTrue(
-                mapperUnsupportedText.none { declarationNameOf(it) == fqn },
-                "an unsupported entry's own declaration is '$fqn': $mapperUnsupportedText",
-            )
+            d.skipped.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
+            mapperUnsupportedText.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
         }
     }
 }

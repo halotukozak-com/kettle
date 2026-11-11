@@ -3,10 +3,15 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.ZipFile
 import dev.kettle.util.classBytesFromJar
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -137,22 +142,15 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         // unrelated member could legitimately mention one of these words as part of ITS OWN description
         // without that member itself being the forbidden declaration.
         noSkip.forEach { term ->
-            assertTrue(
-                d.skipped.none { htmlDeclarationNameOf(it).equals(term, ignoreCase = false) },
-                "expected '$term' to carry no skip entry, but one is named '$term': ${d.skipped}",
-            )
+            d.skipped.filter { htmlDeclarationNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
         }
         noUnsupported.forEach { term ->
-            assertTrue(
-                mapperUnsupportedText.none { htmlDeclarationNameOf(it).equals(term, ignoreCase = false) },
-                "expected '$term' to carry no mapperUnsupported entry, but one is named '$term': $mapperUnsupportedText",
-            )
+            mapperUnsupportedText.filter { htmlDeclarationNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
         }
         val defaultSkips = d.skipped.filter { "kotlinx/html/" in it && $$"$default(" in it }
-        assertTrue(
-            defaultSkips.isEmpty(),
-            $$"expected no kotlinx/html $default skip at all, found: $$defaultSkips",
-        )
+        withClue($$"expected no kotlinx/html $default skip at all, found: $$defaultSkips") {
+            defaultSkips.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -165,23 +163,22 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
 
         // Anti-vacuity: a "no hyphen" check over an empty set would pass for the wrong reason.
         val kotlinxHtmlTastyKeys = tastyKeys.filter { it.startsWith("kotlinx/html/") }
-        assertTrue(
-            kotlinxHtmlTastyKeys.isNotEmpty(),
-            "expected at least one kotlinx/html .tasty entry, found none in: $tastyKeys",
-        )
-        assertTrue(
-            kotlinxHtmlTastyKeys.none { '-' in it },
+        withClue("expected at least one kotlinx/html .tasty entry, found none in: $tastyKeys") {
+            kotlinxHtmlTastyKeys.shouldNotBeEmpty()
+        }
+        withClue(
             "expected every kotlinx/html .tasty entry sanitized like kotlinc names a hyphenated file, " +
                 "found: ${kotlinxHtmlTastyKeys.filter { '-' in it }}",
-        )
-        assertTrue(
-            $$"kotlinx/html/Gen_consumer_tags$package.tasty" in tastyKeys,
-            "expected the hyphenated gen-consumer-tags.kt source to back a sanitized package unit, found: $tastyKeys",
-        )
+        ) {
+            kotlinxHtmlTastyKeys.filter { '-' in it }.shouldBeEmpty()
+        }
+        tastyKeys shouldContain $$"kotlinx/html/Gen_consumer_tags$package.tasty"
 
         val hostEntry = $$"kotlinx/html/Gen_consumer_tags$package$.class"
         ZipFile(d.jar.toFile()).use { zip ->
-            assertTrue(zip.getEntry(hostEntry) != null, "expected jar entry '$hostEntry' to exist in ${d.jar}")
+            withClue("expected jar entry '$hostEntry' to exist in ${d.jar}") {
+                zip.getEntry(hostEntry).shouldNotBeNull()
+            }
         }
 
         val packageObjectPattern = Regex($$"""kotlinx/html/[^/]*\$package\$\.class""")
@@ -193,10 +190,9 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
                 .filter { packageObjectPattern.matches(it) }
                 .toList()
         }
-        assertTrue(
-            packageObjectEntries.isNotEmpty(),
-            "expected at least one kotlinx/html package-object class entry, found none in the derived jar",
-        )
+        withClue("expected at least one kotlinx/html package-object class entry, found none in the derived jar") {
+            packageObjectEntries.shouldNotBeEmpty()
+        }
 
         fun hostsOf(methodName: String): List<String> = packageObjectEntries.filter { entry ->
             ClassFileFacts.read(classBytesFromJar(d.jar, entry)).methodSignatures.any { it.startsWith("$methodName(") }
@@ -212,80 +208,41 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         }
 
         val hostFacts = ClassFileFacts.read(classBytesFromJar(d.jar, hostEntry))
-        assertTrue(
-            hostFacts.hasMethod(
-                "body",
-                "(Lkotlinx/html/TagConsumer;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
-            ),
-            "expected the generic TagConsumer-receiver body overload, declared: ${hostFacts.methodSignatures}",
+        hostFacts.shouldHaveMethod(
+            "body",
+            "(Lkotlinx/html/TagConsumer;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
         )
-        assertTrue(
-            hostFacts.hasMethod(
-                "body",
-                "(Lkotlinx/html/HTML;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V",
-            ),
-            "expected the concrete HTML-receiver body overload, declared: ${hostFacts.methodSignatures}",
+        hostFacts.shouldHaveMethod(
+            "body",
+            "(Lkotlinx/html/HTML;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V",
         )
 
         // Positive control: the generic TagConsumer-receiver omitted-default overloads of body/div/p are
         // emitted with the receiver erased to its TagConsumer bound, not Object, so the negative skip
         // assertions above cannot pass vacuously.
-        assertTrue(
-            hostFacts.hasMethod("body", "(Lkotlinx/html/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;"),
-            "expected the omitted-block body overload, declared: ${hostFacts.methodSignatures}",
-        )
-        assertTrue(
-            hostFacts.hasMethod("body", "(Lkotlinx/html/TagConsumer;)Ljava/lang/Object;"),
-            "expected the omitted-classes-and-block body overload, declared: ${hostFacts.methodSignatures}",
-        )
-        assertTrue(
-            hostFacts.hasMethod("div", "(Lkotlinx/html/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;"),
-            "expected the omitted-block div overload, declared: ${hostFacts.methodSignatures}",
-        )
-        assertTrue(
-            hostFacts.hasMethod("div", "(Lkotlinx/html/TagConsumer;)Ljava/lang/Object;"),
-            "expected the omitted-classes-and-block div overload, declared: ${hostFacts.methodSignatures}",
-        )
-        assertTrue(
-            hostFacts.hasMethod("p", "(Lkotlinx/html/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;"),
-            "expected the omitted-block p overload, declared: ${hostFacts.methodSignatures}",
-        )
-        assertTrue(
-            hostFacts.hasMethod("p", "(Lkotlinx/html/TagConsumer;)Ljava/lang/Object;"),
-            "expected the omitted-classes-and-block p overload, declared: ${hostFacts.methodSignatures}",
-        )
+        hostFacts.shouldHaveMethod("body", "(Lkotlinx/html/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;")
+        hostFacts.shouldHaveMethod("body", "(Lkotlinx/html/TagConsumer;)Ljava/lang/Object;")
+        hostFacts.shouldHaveMethod("div", "(Lkotlinx/html/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;")
+        hostFacts.shouldHaveMethod("div", "(Lkotlinx/html/TagConsumer;)Ljava/lang/Object;")
+        hostFacts.shouldHaveMethod("p", "(Lkotlinx/html/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;")
+        hostFacts.shouldHaveMethod("p", "(Lkotlinx/html/TagConsumer;)Ljava/lang/Object;")
 
         // Kotlin's trailing-lambda call omits the leading defaults and passes only the block; Scala needs a
         // real overload of that shape.
-        assertTrue(
-            hostFacts.hasMethod(
-                "body",
-                "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
-            ),
-            "expected the omitted-classes body overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
+        hostFacts.shouldHaveMethod(
+            "body",
+            "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
         )
-        assertTrue(
-            hostFacts.hasMethod(
-                "div",
-                "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
-            ),
-            "expected the omitted-classes div overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
+        hostFacts.shouldHaveMethod(
+            "div",
+            "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
         )
-        assertTrue(
-            hostFacts.hasMethod("p", "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"),
-            "expected the omitted-classes p overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
+        hostFacts.shouldHaveMethod("p", "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;")
+        hostFacts.shouldHaveMethod(
+            "html",
+            "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
         )
-        assertTrue(
-            hostFacts.hasMethod(
-                "html",
-                "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
-            ),
-            "expected the omitted-classes html overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
-        )
-        assertTrue(
-            hostFacts.hasMethod("body", "(Lkotlinx/html/HTML;Lkotlin/jvm/functions/Function1;)V"),
-            "expected the omitted-classes concrete-receiver body overload that keeps only the block, declared: ${hostFacts.methodSignatures}",
-        )
+        hostFacts.shouldHaveMethod("body", "(Lkotlinx/html/HTML;Lkotlin/jvm/functions/Function1;)V")
 
         // html's block-only overload sits beside, not instead of, the two still-refused colliding reduced forms.
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }

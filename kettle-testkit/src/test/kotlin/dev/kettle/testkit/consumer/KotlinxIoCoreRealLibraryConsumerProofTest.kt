@@ -4,8 +4,10 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -95,29 +97,20 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
         println("KOTLINX-IO-UNSUPPORTED: ${d.mapperUnsupported.size}")
         mapperUnsupportedText.forEach { println("  $it") }
         forbiddenDeclarations.forEach { fqn ->
-            assertTrue(
-                d.skipped.none { declarationNameOf(it) == fqn },
-                "a skip entry's own declaration is '$fqn': ${d.skipped}",
-            )
+            d.skipped.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
         }
 
         // Skip entries of a whole class are class-qualified, so they are gated per owner as well.
         val forbiddenSkipOwners = ["kotlinx/io/Buffer", "kotlinx/io/Utf8Kt"]
         forbiddenSkipOwners.forEach { owner ->
-            assertTrue(
-                d.skipped.none { declarationNameOf(it) == owner },
-                "a skip entry's own declaration is '$owner': ${d.skipped}",
-            )
+            d.skipped.filter { declarationNameOf(it) == owner }.shouldBeEmpty()
         }
 
         // Unsupported entries carry Kettle's dotted declaration name; the class-level sealed-hierarchy
         // entries are named for the sealed type itself.
         val forbiddenOwners = ["kotlinx.io.Buffer", "kotlinx.io.Utf8Kt"]
         forbiddenOwners.forEach { owner ->
-            assertTrue(
-                mapperUnsupportedNames.none { it == owner || it.startsWith("$owner.") },
-                "an unsupported entry names '$owner': $mapperUnsupportedNames",
-            )
+            mapperUnsupportedNames.filter { it == owner || it.startsWith("$owner.") }.shouldBeEmpty()
         }
         // Positive control: the three known refusals are still reported, so the check above can fail.
         assertEquals(
@@ -150,7 +143,9 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
         val outDir = tmp.resolve("out-byte")
         val result = ConsumerJarOracle.compileAgainst(mapOf("ByteProbe.scala" to src), outDir, listOf(d.jar) + siblings)
         println("[KotlinxIoCoreRealLibraryConsumerProofTest] ByteProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, extraRuntimeJars = siblings),
@@ -194,7 +189,9 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
         val outDir = tmp.resolve("out-index")
         val result = ConsumerJarOracle.compileAgainst(mapOf("IndexProbe.scala" to src), outDir, listOf(d.jar) + siblings)
         println("[KotlinxIoCoreRealLibraryConsumerProofTest] IndexProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, extraRuntimeJars = siblings),
@@ -236,7 +233,9 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
         val outDir = tmp.resolve("out-utf8")
         val result = ConsumerJarOracle.compileAgainst(mapOf("Utf8Probe.scala" to src), outDir, listOf(d.jar) + siblings)
         println("[KotlinxIoCoreRealLibraryConsumerProofTest] Utf8Probe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, extraRuntimeJars = siblings),

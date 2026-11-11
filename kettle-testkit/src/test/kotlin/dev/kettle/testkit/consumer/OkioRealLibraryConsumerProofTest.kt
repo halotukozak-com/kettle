@@ -4,9 +4,14 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -86,10 +91,7 @@ class OkioRealLibraryConsumerProofTest {
         // ByteString's own entry is deliberately absent: it concerns the runtime backing of its `size`
         // property, which the byte-string probes below read back and assert directly.
         for (owner in ["okio/Buffer", "okio/Okio__OkioKt"]) {
-            assertTrue(
-                d.skipped.none { declarationNameOf(it) == owner },
-                "a skip entry's own declaration is '$owner': ${d.skipped}",
-            )
+            d.skipped.filter { declarationNameOf(it) == owner }.shouldBeEmpty()
         }
 
         // mapperUnsupported entries carry the declaration name in Kettle's own dotted form; the
@@ -107,29 +109,24 @@ class OkioRealLibraryConsumerProofTest {
             "Okio.use",
         ]
         for (name in forbiddenMapperNames) {
-            assertTrue(
-                name !in mapperUnsupportedNames,
-                "an unsupported entry's own declaration is '$name': $mapperUnsupportedText",
-            )
+            withClue("an unsupported entry's own declaration is '$name': $mapperUnsupportedText") {
+                mapperUnsupportedNames shouldNotContain name
+            }
         }
 
         // Known gap: the mapper refuses a vararg whose element type is a JVM primitive, so the
         // `of(vararg data: Byte)` factory is never emitted and the vararg probe below cannot compile.
-        assertTrue(
-            d.mapperUnsupported.any {
+        withClue("expected the primitive-vararg refusal of okio.Companion.of to still be present: $mapperUnsupportedText") {
+            d.mapperUnsupported.shouldExist {
                 it.declarationName.toString() == "okio.Companion.of" &&
                     "vararg parameter 'data' has a JVM-primitive element type" in it.reason.toString()
-            },
-            "expected the primitive-vararg refusal of okio.Companion.of to still be present: $mapperUnsupportedText",
-        )
+            }
+        }
 
         // frontEndDiagnostics entries are matched by their own `subject` field, a bare member name.
         val forbiddenMemberNames = forbiddenMapperNames.map { it.substringAfterLast('.') }.distinct()
         forbiddenMemberNames.forEach { name ->
-            assertTrue(
-                d.frontEndDiagnostics.none { diag -> diag.subject == name },
-                "a frontEndDiagnostics entry's own subject is named '$name': ${d.frontEndDiagnostics}",
-            )
+            d.frontEndDiagnostics.filter { diag -> diag.subject == name }.shouldBeEmpty()
         }
     }
 
@@ -160,7 +157,9 @@ class OkioRealLibraryConsumerProofTest {
             listOf(d.jar) + siblings,
         )
         println("[OkioRealLibraryConsumerProofTest] BufferProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
@@ -200,7 +199,9 @@ class OkioRealLibraryConsumerProofTest {
             listOf(d.jar) + siblings,
         )
         println("[OkioRealLibraryConsumerProofTest] ByteProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
@@ -241,11 +242,12 @@ class OkioRealLibraryConsumerProofTest {
         // Known gap: the primitive-element vararg `of(vararg data: Byte)` is refused by the mapper and never
         // emitted, so only the non-vararg `of` overloads exist on the derived object and this call cannot
         // resolve. Pinned in place of the planned "HI" / 2 value assertions until the refusal is lifted.
-        assertFalse(result.success, "the vararg call compiled; replace this tripwire with the value assertions")
-        assertTrue(
-            result.output.contains("None of the overloaded alternatives of method of in object ByteString"),
-            "expected the missing-vararg-overload error\n\n${result.output}",
-        )
+        withClue("the vararg call compiled; replace this tripwire with the value assertions") {
+            result.success.shouldBeFalse()
+        }
+        withClue("expected the missing-vararg-overload error\n\n${result.output}") {
+            result.output shouldContain "None of the overloaded alternatives of method of in object ByteString"
+        }
     }
 
     @Test
@@ -272,7 +274,9 @@ class OkioRealLibraryConsumerProofTest {
             listOf(d.jar) + siblings,
         )
         println("[OkioRealLibraryConsumerProofTest] EncodeProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
@@ -312,7 +316,9 @@ class OkioRealLibraryConsumerProofTest {
             listOf(d.jar) + siblings,
         )
         println("[OkioRealLibraryConsumerProofTest] UseProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),

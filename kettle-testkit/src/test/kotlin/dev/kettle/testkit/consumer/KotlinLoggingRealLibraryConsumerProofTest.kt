@@ -4,8 +4,10 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -96,27 +98,18 @@ class KotlinLoggingRealLibraryConsumerProofTest {
             "isInfoEnabled",
         ]
         forbidden.forEach { term ->
-            assertTrue(
-                d.skipped.none { declarationMemberNameOf(it).equals(term, ignoreCase = false) },
-                "a skip entry's own declaration is named '$term': ${d.skipped}",
-            )
-            assertTrue(
-                mapperUnsupportedText.none { declarationMemberNameOf(it).equals(term, ignoreCase = false) },
-                "an unsupported entry's own declaration is named '$term': $mapperUnsupportedText",
-            )
+            d.skipped.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
+            mapperUnsupportedText.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
             // frontEndDiagnostics entries are matched by their OWN `subject` field, excluding the
             // out-of-scope SLF4J/Logback bridge classes (per the milestone's locked Scope Decision): those
             // bridge classes' own members can share a bare name with KLogger's accessors (e.g.
             // `Slf4jMarker.getName`), so the location field tells them apart.
-            assertTrue(
-                d.frontEndDiagnostics.none { diag ->
-                    diag.subject == term &&
-                        "Slf4j" !in diag.location.toString() &&
-                        "Logback" !in diag.location.toString() &&
-                        "Jul" !in diag.location.toString()
-                },
-                "a frontEndDiagnostics entry's own subject is named '$term' (in-scope location): ${d.frontEndDiagnostics}",
-            )
+            d.frontEndDiagnostics.filter { diag ->
+                diag.subject == term &&
+                    "Slf4j" !in diag.location.toString() &&
+                    "Logback" !in diag.location.toString() &&
+                    "Jul" !in diag.location.toString()
+            }.shouldBeEmpty()
         }
     }
 
@@ -163,7 +156,9 @@ class KotlinLoggingRealLibraryConsumerProofTest {
             listOf(d.jar) + siblings,
         )
         println("[KotlinLoggingRealLibraryConsumerProofTest] SetterProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, extraRuntimeJars = siblings),

@@ -4,8 +4,10 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -104,10 +106,7 @@ class KtorServerCoreRealLibraryConsumerProofTest {
         println("KTOR-SERVER-CORE-UNSUPPORTED: ${d.mapperUnsupported.size}")
         println("KTOR-SERVER-CORE-FRONTEND-DIAGNOSTICS: ${d.frontEndDiagnostics.size}")
 
-        assertTrue(
-            d.skipped.none { "RoutingBuilder" in it || "RoutingRoot" in it },
-            "a skip entry mentions RoutingBuilder/RoutingRoot: ${d.skipped}",
-        )
+        d.skipped.filter { "RoutingBuilder" in it || "RoutingRoot" in it }.shouldBeEmpty()
 
         // The report names a top-level member by its source file stem ("RoutingBuilder.post"), not by the
         // JVM facade class ("RoutingBuilderKt"). Other RoutingBuilder members (the vararg-not-last
@@ -117,22 +116,20 @@ class KtorServerCoreRealLibraryConsumerProofTest {
             .map { it.declarationName.toString() }
             .filter { it.startsWith("RoutingBuilder.") }
         println("KTOR-SERVER-CORE-ROUTINGBUILDER-REFUSALS: $routingBuilderRefusals")
-        assertTrue(routingBuilderRefusals.isNotEmpty(), "expected the RoutingBuilder.* refusal key format to match")
-        assertTrue(
-            d.mapperUnsupported.none {
+        withClue("expected the RoutingBuilder.* refusal key format to match") {
+            routingBuilderRefusals.shouldNotBeEmpty()
+        }
+        withClue("a mapperUnsupported entry names route/routing exactly: ${d.mapperUnsupported.map { it.render() }}") {
+            d.mapperUnsupported.filter {
                 it.declarationName.toString() in listOf("RoutingBuilder.route", "RoutingRoot.routing")
-            },
-            "a mapperUnsupported entry names route/routing exactly: ${d.mapperUnsupported.map { it.render() }}",
-        )
+            }.shouldBeEmpty()
+        }
 
         // A front-end diagnostic's subject is the refused member's simple name; its file is the location.
-        assertTrue(
-            d.frontEndDiagnostics.none {
-                it.location.fileName.toString() == "RoutingBuilder.kt" ||
-                    (it.location.fileName.toString() == "RoutingRoot.kt" && it.subject == "routing")
-            },
-            "a frontEndDiagnostics entry refuses part of the route/routing surface: ${d.frontEndDiagnostics}",
-        )
+        d.frontEndDiagnostics.filter {
+            it.location.fileName.toString() == "RoutingBuilder.kt" ||
+                (it.location.fileName.toString() == "RoutingRoot.kt" && it.subject == "routing")
+        }.shouldBeEmpty()
     }
 
     /**

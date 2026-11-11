@@ -2,7 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -113,18 +113,9 @@ class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
         println("KOTLINX-COLLECTIONS-IMMUTABLE-OWN-FRONT-END-DIAGNOSTICS: ${ownFrontEndDiagnostics.size}")
         ownFrontEndDiagnostics.forEach { println("  $it") }
         forbidden.forEach { term ->
-            assertTrue(
-                d.skipped.none { declarationMemberNameOf(it).equals(term, ignoreCase = false) },
-                "a skip entry's own declaration is named '$term': ${d.skipped}",
-            )
-            assertTrue(
-                mapperUnsupportedText.none { declarationMemberNameOf(it).equals(term, ignoreCase = false) },
-                "an unsupported entry's own declaration is named '$term': $mapperUnsupportedText",
-            )
-            assertTrue(
-                ownFrontEndDiagnostics.none { it.subject.equals(term, ignoreCase = false) },
-                "a front-end diagnostic on one of this probe's own declaring files is named '$term': $ownFrontEndDiagnostics",
-            )
+            d.skipped.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
+            mapperUnsupportedText.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
+            ownFrontEndDiagnostics.filter { it.subject.equals(term, ignoreCase = false) }.shouldBeEmpty()
         }
     }
 }

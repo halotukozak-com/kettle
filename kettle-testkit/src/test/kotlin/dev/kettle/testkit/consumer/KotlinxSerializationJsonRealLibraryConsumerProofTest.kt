@@ -4,8 +4,10 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -125,14 +127,8 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
             }.forEach { println("KOTLINX-SERIALIZATION-JSON-REIFIED: $it") }
 
         forbiddenDeclarations.forEach { fqn ->
-            assertTrue(
-                d.skipped.none { declarationNameOf(it) == fqn },
-                "a skip entry's own declaration is '$fqn': ${d.skipped}",
-            )
-            assertTrue(
-                mapperUnsupportedText.none { declarationNameOf(it) == fqn },
-                "an unsupported entry's own declaration is '$fqn': $mapperUnsupportedText",
-            )
+            d.skipped.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
+            mapperUnsupportedText.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
         }
     }
 
@@ -169,7 +165,9 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
                 "result.success=${result.success}",
         )
         println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),
@@ -179,13 +177,7 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
         )
         println("KOTLINX-SERIALIZATION-JSON-OBJECT-MAP-ACCESS: $value")
         assertEquals("3|true|false|2|false|2", value)
-        assertTrue(
-            d.frontEndDiagnostics.none { "MemberKind.DELEGATION" in it.reason },
-            "expected zero DELEGATION-member front-end diagnostics: ${d.frontEndDiagnostics}",
-        )
-        assertTrue(
-            d.frontEndDiagnostics.none { "ListIterator" in it.subject || "ListIterator" in it.reason },
-            "expected zero ListIterator-mentioning front-end diagnostics: ${d.frontEndDiagnostics}",
-        )
+        d.frontEndDiagnostics.filter { "MemberKind.DELEGATION" in it.reason }.shouldBeEmpty()
+        d.frontEndDiagnostics.filter { "ListIterator" in it.subject || "ListIterator" in it.reason }.shouldBeEmpty()
     }
 }

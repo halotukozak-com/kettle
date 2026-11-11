@@ -10,8 +10,17 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
 import dev.kettle.util.catchToNull
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.maps.shouldBeEmpty
+import io.kotest.matchers.maps.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.string.shouldNotBeEmpty
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.objectweb.asm.ClassReader
@@ -200,7 +209,9 @@ class MultiFileClassGroundTruthTest {
         val content = sb.toString()
         MultiFileEvidence.record("33-01-kotlinx-datetime-metadata-shape", content)
 
-        assertTrue(facades.isNotEmpty(), "expected at least one k=4 MultiFileClassFacade in the real jar")
+        withClue("expected at least one k=4 MultiFileClassFacade in the real jar") {
+            facades.shouldNotBeEmpty()
+        }
         val ldt = facades.singleOrNull { it.internalName == "kotlinx/datetime/LocalDateTimeKt" }
             ?: error(
                 "expected kotlinx/datetime/LocalDateTimeKt among the measured facades: ${
@@ -216,11 +227,14 @@ class MultiFileClassGroundTruthTest {
             ldtParts,
             "LocalDateTimeKt's own d1 part list must equal the parts actually observed sharing its xs",
         )
-        assertTrue(
-            parts.all { (it.decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName.isNotEmpty() },
-            "every k=5 part's xs must be non-empty",
-        )
-        assertTrue(differing.isNotEmpty(), "expected at least one facade with two parts differing in SourceFile")
+        withClue("every k=5 part's xs must be non-empty") {
+            parts.forAll {
+                (it.decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName.shouldNotBeEmpty()
+            }
+        }
+        withClue("expected at least one facade with two parts differing in SourceFile") {
+            differing.shouldNotBeEmpty()
+        }
     }
 
     /**
@@ -264,16 +278,18 @@ class MultiFileClassGroundTruthTest {
         val content = sb.toString()
         MultiFileEvidence.record("33-01-localdate-shape-b", content)
 
-        assertTrue(
-            localDateKt.decoded is KotlinClassMetadata.FileFacade,
-            "expected LocalDateKt to decode as FileFacade (k=2), observed=${localDateKt.decoded}",
-        )
-        assertTrue(
-            localDateJvmKt.decoded is KotlinClassMetadata.FileFacade,
-            "expected LocalDateJvmKt to decode as FileFacade (k=2), observed=${localDateJvmKt.decoded}",
-        )
-        assertTrue(localDateKt.xs == null, "expected LocalDateKt to carry no xs, observed=${localDateKt.xs}")
-        assertTrue(localDateJvmKt.xs == null, "expected LocalDateJvmKt to carry no xs, observed=${localDateJvmKt.xs}")
+        withClue("expected LocalDateKt to decode as FileFacade (k=2), observed=${localDateKt.decoded}") {
+            localDateKt.decoded.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>()
+        }
+        withClue("expected LocalDateJvmKt to decode as FileFacade (k=2), observed=${localDateJvmKt.decoded}") {
+            localDateJvmKt.decoded.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>()
+        }
+        withClue("expected LocalDateKt to carry no xs, observed=${localDateKt.xs}") {
+            localDateKt.xs.shouldBeNull()
+        }
+        withClue("expected LocalDateJvmKt to carry no xs, observed=${localDateJvmKt.xs}") {
+            localDateJvmKt.xs.shouldBeNull()
+        }
     }
 
     /**
@@ -312,10 +328,9 @@ class MultiFileClassGroundTruthTest {
         val content = sb.toString()
         MultiFileEvidence.record("33-01-facade-forwarding", content)
 
-        assertTrue(
-            forwardsToOwnPart,
-            "expected at least one facade method to forward via INVOKESTATIC to one of its own d1 parts: $partNames",
-        )
+        withClue("expected at least one facade method to forward via INVOKESTATIC to one of its own d1 parts: $partNames") {
+            forwardsToOwnPart.shouldBeTrue()
+        }
     }
 
     /**
@@ -394,14 +409,15 @@ class MultiFileClassGroundTruthTest {
 
         // UtilsA.kt/UtilsB.kt merge into ONE KFileDecl named "Utils.kt": MetadataModuleExtractor's
         // MultiFileClassPart branch groups by facadeClassName ("kettle/core/Utils" -> "Utils.kt", see `groupKey`).
-        assertTrue(
-            fixture.module.files.none {
-                it.fileName == NES("UtilsA.kt") ||
-                    it.fileName == NES("UtilsB.kt")
-            },
+        withClue(
             "expected NO separate UtilsA.kt/UtilsB.kt KFileDecls after the merge, found: " +
                 fixture.module.files.map { it.fileName },
-        )
+        ) {
+            fixture.module.files.filter {
+                it.fileName == NES("UtilsA.kt") ||
+                    it.fileName == NES("UtilsB.kt")
+            }.shouldBeEmpty()
+        }
         val mergedUtils = fixture.module.files.singleOrNull { it.fileName == NES("Utils.kt") }
             ?: error(
                 "expected ONE merged Utils.kt KFileDecl, found: ${
@@ -424,10 +440,11 @@ class MultiFileClassGroundTruthTest {
             .filter { it.jvmFacadeInternalName != null }
             .groupBy { it.jvmFacadeInternalName }
             .filterValues { it.size >= 2 }
-        assertTrue(
-            realSplitGroups.isEmpty(),
+        withClue(
             "expected NO split groups left in the real jar's grouping, found: " +
                 realSplitGroups.mapValues { [_, files] -> files.map { it.fileName } },
-        )
+        ) {
+            realSplitGroups.shouldBeEmpty()
+        }
     }
 }

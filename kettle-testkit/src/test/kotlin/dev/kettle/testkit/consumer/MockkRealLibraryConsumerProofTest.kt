@@ -5,8 +5,13 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -90,14 +95,18 @@ class MockkRealLibraryConsumerProofTest {
         println("MOCKK-DSL-UNSUPPORTED: ${dsl.mapperUnsupported.size}")
         println("MOCKK-DSL-FRONTEND-DIAGNOSTICS: ${dsl.frontEndDiagnostics.size}")
 
-        assertTrue(headline.skipped.isEmpty(), "the headline jar skipped entries: ${headline.skipped}")
+        headline.skipped.shouldBeEmpty()
 
         // The headline's top-level functions are reported under their source file stem. mockk and mockkClass
         // really are refused, so a non-empty MockK.* set proves the exact-name check below can match.
         val headlineRefusals = refusedNames(headline).filter { it.startsWith("MockK.") }.distinct()
         println("MOCKK-HEADLINE-REFUSALS: $headlineRefusals")
-        assertTrue(headlineRefusals.isNotEmpty(), "expected the MockK.* refusal key format to match")
-        assertTrue("MockK.every" !in refusedNames(headline), "the headline every is refused")
+        withClue("expected the MockK.* refusal key format to match") {
+            headlineRefusals.shouldNotBeEmpty()
+        }
+        withClue("the headline every is refused") {
+            refusedNames(headline) shouldNotContain "MockK.every"
+        }
         val headlineVerifyConstructs = headline.mapperUnsupported
             .filter { it.declarationName.toString() == "MockK.verify" }
             .map { it.construct }
@@ -105,10 +114,9 @@ class MockkRealLibraryConsumerProofTest {
         println("MOCKK-HEADLINE-VERIFY-REFUSAL-CONSTRUCTS: $headlineVerifyConstructs")
         // Only the default-omitting overloads whose JVM signature collides with another overload are refused;
         // the full-arity verify this test calls is still emitted.
-        assertTrue(
-            headlineVerifyConstructs.all { it == UnsupportedConstruct.DEFAULT_ARGUMENT },
-            "verify is refused for something other than a colliding default-omitting overload: $headlineVerifyConstructs",
-        )
+        withClue("verify is refused for something other than a colliding default-omitting overload: $headlineVerifyConstructs") {
+            headlineVerifyConstructs.forAll { it shouldBe UnsupportedConstruct.DEFAULT_ARGUMENT }
+        }
         val headlineConstruction = headline.mapperUnsupported
             .filter { it.declarationName.toString() in listOf("MockK.mockk", "MockK.mockkClass") }
             .map { "${it.declarationName}=${it.construct}" }
@@ -118,27 +126,26 @@ class MockkRealLibraryConsumerProofTest {
         // Class members are reported under their fully qualified owner.
         val dslRefusals = refusedNames(dsl).filter { it.startsWith("io.mockk.MockKDsl.") }.distinct()
         println("MOCKK-DSL-MOCKKDSL-REFUSALS: $dslRefusals")
-        assertTrue(dslRefusals.isNotEmpty(), "expected the io.mockk.MockKDsl.* refusal key format to match")
-        assertTrue(
-            refusedNames(dsl).none {
+        withClue("expected the io.mockk.MockKDsl.* refusal key format to match") {
+            dslRefusals.shouldNotBeEmpty()
+        }
+        withClue("internalMockkClass or internalEvery is refused: ${dsl.mapperUnsupported.map { it.render() }}") {
+            refusedNames(dsl).filter {
                 it in listOf("io.mockk.MockKDsl.internalMockkClass", "io.mockk.MockKDsl.internalEvery")
-            },
-            "internalMockkClass or internalEvery is refused: ${dsl.mapperUnsupported.map { it.render() }}",
-        )
+            }.shouldBeEmpty()
+        }
         val internalVerifyConstructs = dsl.mapperUnsupported
             .filter { it.declarationName.toString() == "io.mockk.MockKDsl.internalVerify" }
             .map { it.construct }
             .toSet()
         println("MOCKK-DSL-INTERNALVERIFY-REFUSAL-CONSTRUCTS: $internalVerifyConstructs")
-        assertTrue(
-            internalVerifyConstructs.all { it == UnsupportedConstruct.DEFAULT_ARGUMENT },
+        withClue(
             "internalVerify is refused for something other than a colliding default-omitting overload: " +
                 "$internalVerifyConstructs",
-        )
-        assertTrue(
-            dsl.skipped.none { "io/mockk/MockKDsl." in it },
-            "a mockk-dsl skip entry touches MockKDsl itself: ${dsl.skipped}",
-        )
+        ) {
+            internalVerifyConstructs.forAll { it shouldBe UnsupportedConstruct.DEFAULT_ARGUMENT }
+        }
+        dsl.skipped.filter { "io/mockk/MockKDsl." in it }.shouldBeEmpty()
 
         val internalMockkRefusal = dsl.mapperUnsupported.filter {
             it.declarationName.toString() == "io.mockk.MockKDsl.internalMockk" &&
