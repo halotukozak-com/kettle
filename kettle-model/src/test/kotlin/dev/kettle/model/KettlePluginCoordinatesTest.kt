@@ -1,18 +1,18 @@
 package dev.kettle.model
 
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Test
 
 class KettlePluginCoordinatesTest {
     @Test
     fun `coordinates are the exact strings the Gradle plugin and the compiler plugin both hardcode`() {
-        assertEquals("dev.kettle.kettle-compiler-plugin", KettlePluginCoordinates.PLUGIN_ID)
-        assertEquals("dev.kettle", KettlePluginCoordinates.GROUP_ID)
-        assertEquals("kettle-compiler-plugin", KettlePluginCoordinates.ARTIFACT_ID)
-        assertEquals("kettle-tasty-emitter", KettlePluginCoordinates.EMITTER_ARTIFACT_ID)
-        assertEquals("dev.kettle", KettlePluginCoordinates.GRADLE_PLUGIN_ID)
-        assertEquals("outputDir", KettlePluginCoordinates.OUTPUT_DIR_OPTION)
+        KettlePluginCoordinates.PLUGIN_ID shouldBe "dev.kettle.kettle-compiler-plugin"
+        KettlePluginCoordinates.GROUP_ID shouldBe "dev.kettle"
+        KettlePluginCoordinates.ARTIFACT_ID shouldBe "kettle-compiler-plugin"
+        KettlePluginCoordinates.EMITTER_ARTIFACT_ID shouldBe "kettle-tasty-emitter"
+        KettlePluginCoordinates.GRADLE_PLUGIN_ID shouldBe "dev.kettle"
+        KettlePluginCoordinates.OUTPUT_DIR_OPTION shouldBe "outputDir"
     }
 
     @Test

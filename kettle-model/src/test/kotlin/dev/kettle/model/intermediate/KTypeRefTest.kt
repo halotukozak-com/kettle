@@ -2,13 +2,13 @@ package dev.kettle.model.intermediate
 
 import dev.kettle.model.intermediate.KTypeRef.starProjectionSubstitute
 import dev.kettle.util.NES
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 
 /**
  * `KTypeRef.valueClassUnderlying` is an additive, defaulted-null field carrying a `@JvmInline value
@@ -26,7 +26,7 @@ class KTypeRefTest {
             isValueClass = true,
             valueClassUnderlying = KTypeRef.DOUBLE,
         )
-        assertEquals(NES("kotlin.Double"), meters.valueClassUnderlying?.dottedName)
+        meters.valueClassUnderlying?.dottedName shouldBe NES("kotlin.Double")
     }
 
     @Test
@@ -37,13 +37,13 @@ class KTypeRefTest {
             isValueClass = true,
             valueClassUnderlying = KTypeRef.STRING,
         )
-        assertEquals(NES("kotlin.String"), name.valueClassUnderlying?.dottedName)
+        name.valueClassUnderlying?.dottedName shouldBe NES("kotlin.String")
     }
 
     @Test
     fun `an ordinary ref has a null valueClassUnderlying by default`() {
-        assertNull(KTypeRef.STRING.valueClassUnderlying)
-        assertNull(KTypeRef.typeParameter(NES("T")).valueClassUnderlying)
+        KTypeRef.STRING.valueClassUnderlying.shouldBeNull()
+        KTypeRef.typeParameter(NES("T")).valueClassUnderlying.shouldBeNull()
     }
 
     @Test
@@ -66,131 +66,115 @@ class KTypeRefTest {
             isValueClass = true,
             valueClassUnderlying = KTypeRef.STRING,
         )
-        assertEquals(a, b)
+        b shouldBe a
         assert(a != c) { "a different underlying makes two otherwise-equal refs unequal" }
     }
 
     @Test
     fun `a covariant star bounded only by Any stands for Any`() {
-        assertEquals(
-            starProjectionSubstitute(NES("kotlinx.html"), KVariance.OUT, boundedOnlyByAny = true),
-            KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")),
-        )
+        KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")) shouldBe
+            starProjectionSubstitute(NES("kotlinx.html"), KVariance.OUT, boundedOnlyByAny = true)
     }
 
     @Test
     fun `a contravariant star stands for Nothing regardless of its bound`() {
-        assertEquals(
-            starProjectionSubstitute(NES("kettle.core"), KVariance.IN, boundedOnlyByAny = false),
-            KTypeRef(packageName = NES("kotlin"), simpleName = NES("Nothing")),
-        )
+        KTypeRef(packageName = NES("kotlin"), simpleName = NES("Nothing")) shouldBe
+            starProjectionSubstitute(NES("kettle.core"), KVariance.IN, boundedOnlyByAny = false)
     }
 
     @Test
     fun `a covariant star with a real bound has no substitute`() {
-        assertNull(starProjectionSubstitute(NES("kettle.core"), KVariance.OUT, boundedOnlyByAny = false))
+        starProjectionSubstitute(NES("kettle.core"), KVariance.OUT, boundedOnlyByAny = false).shouldBeNull()
     }
 
     @Test
     fun `an invariant star has no substitute`() {
-        assertNull(
-            starProjectionSubstitute(NES("kettle.core"), KVariance.INVARIANT, boundedOnlyByAny = true),
-        )
+        starProjectionSubstitute(NES("kettle.core"), KVariance.INVARIANT, boundedOnlyByAny = true).shouldBeNull()
     }
 
     @Test
     fun `a star against a kotlin dot prefixed target has no substitute even when otherwise eligible`() {
-        assertNull(
-            starProjectionSubstitute(NES("kotlin.collections"), KVariance.OUT, boundedOnlyByAny = true),
-        )
-        assertNull(starProjectionSubstitute(NES("kotlin"), KVariance.IN, boundedOnlyByAny = true))
+        starProjectionSubstitute(NES("kotlin.collections"), KVariance.OUT, boundedOnlyByAny = true).shouldBeNull()
+        starProjectionSubstitute(NES("kotlin"), KVariance.IN, boundedOnlyByAny = true).shouldBeNull()
     }
 
     @Test
     fun `the kotlin dot prefix check does not exclude a package that merely starts with the letters kotlin`() {
-        assertEquals(
-            starProjectionSubstitute(NES("kotlinx.html"), KVariance.OUT, boundedOnlyByAny = true),
-            KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")),
-        )
+        KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")) shouldBe
+            starProjectionSubstitute(NES("kotlinx.html"), KVariance.OUT, boundedOnlyByAny = true)
     }
 
     @Test
     fun `a flat named ref exposes its package and is not a type-parameter ref`() {
         val ref = KTypeRef(NES("com.example"), NES("Widget"))
-        assertEquals(NES("com.example"), ref.packageName)
+        ref.packageName shouldBe NES("com.example")
         ref.isTypeParameterRef.shouldBeFalse()
-        assertEquals(NES("com.example.Widget"), ref.dottedName)
-        assertEquals("com.example.Widget", ref.toString())
+        ref.dottedName shouldBe NES("com.example.Widget")
+        ref.toString() shouldBe "com.example.Widget"
     }
 
     @Test
     fun `typeParameter builds a package-less type-parameter ref`() {
         val ref = KTypeRef.typeParameter(NES("T"))
-        assertNull(ref.packageName)
+        ref.packageName.shouldBeNull()
         ref.isTypeParameterRef.shouldBeTrue()
-        assertEquals("T", ref.toString())
+        ref.toString() shouldBe "T"
     }
 
     @Test
     fun `a flat type-parameter ref equals the typeParameter factory result`() {
         val flat = KTypeRef(null, NES("T"), isTypeParameterRef = true)
         val factory = KTypeRef.typeParameter(NES("T"))
-        assertEquals(factory, flat)
-        assertEquals(factory.hashCode(), flat.hashCode())
+        flat shouldBe factory
+        flat.hashCode() shouldBe factory.hashCode()
     }
 
     @Test
     fun `a type-parameter ref with a package is rejected with the invariant message`() {
-        val error = assertThrows<IllegalArgumentException> {
+        val error = shouldThrow<IllegalArgumentException> {
             KTypeRef(NES("kotlin"), NES("T"), isTypeParameterRef = true)
         }
-        assertEquals(
+        error.message shouldBe
             "a type-parameter ref must have an empty package and a named type must have one; got " +
-                "packageName='kotlin', isTypeParameterRef=true",
-            error.message,
-        )
+                "packageName='kotlin', isTypeParameterRef=true"
     }
 
     @Test
     fun `a named ref without a package is rejected with the invariant message`() {
-        val error = assertThrows<IllegalArgumentException> {
+        val error = shouldThrow<IllegalArgumentException> {
             KTypeRef(null, NES("T"))
         }
-        assertEquals(
+        error.message shouldBe
             "a type-parameter ref must have an empty package and a named type must have one; got " +
-                "packageName='null', isTypeParameterRef=false",
-            error.message,
-        )
+                "packageName='null', isTypeParameterRef=false"
     }
 
     @Test
     fun `copying a non-invariant field keeps a type-parameter ref package-less`() {
         val ref = KTypeRef.typeParameter(NES("R")).copy(isNullable = true)
         ref.isTypeParameterRef.shouldBeTrue()
-        assertNull(ref.packageName)
+        ref.packageName.shouldBeNull()
         ref.isNullable.shouldBeTrue()
-        assertEquals(KTypeRef(null, NES("R"), isTypeParameterRef = true, isNullable = true), ref)
+        ref shouldBe KTypeRef(null, NES("R"), isTypeParameterRef = true, isNullable = true)
     }
 
     @Test
     fun `copying a non-invariant field keeps a named ref package`() {
         val ref = KTypeRef.INT.copy(overridesPrimitiveGenericSupertypeMember = true)
-        assertEquals(NES("kotlin"), ref.packageName)
+        ref.packageName shouldBe NES("kotlin")
         ref.isTypeParameterRef.shouldBeFalse()
-        assertNotEquals(KTypeRef.INT, ref)
+        ref shouldNotBe KTypeRef.INT
     }
 
     @Test
     fun `a type-parameter ref with type arguments is rejected as higher-kinded`() {
-        val error = assertThrows<IllegalArgumentException> {
+        val error = shouldThrow<IllegalArgumentException> {
             KTypeRef(null, NES("F"), typeArguments = [KTypeRef.INT], isTypeParameterRef = true)
         }
-        assertEquals(
+        error.message shouldBe
             "a type-parameter reference cannot carry type arguments (Kotlin has no higher-kinded types); got " +
-                "F with 1 type argument(s)",
-            error.message,
-        )
-        assertThrows<IllegalArgumentException> {
+                "F with 1 type argument(s)"
+        shouldThrow<IllegalArgumentException> {
             KTypeRef.typeParameter(NES("F")).copy(typeArguments = [KTypeRef.INT])
         }
     }
@@ -198,20 +182,20 @@ class KTypeRefTest {
     @Test
     fun `a Named shape builds the same ref as the flat bridge`() {
         val ref = KTypeRef(KTypeRef.Named(NES("com.example")), NES("Widget"))
-        assertEquals(KTypeRef(NES("com.example"), NES("Widget")), ref)
-        assertEquals(NES("com.example"), ref.packageName)
+        ref shouldBe KTypeRef(NES("com.example"), NES("Widget"))
+        ref.packageName shouldBe NES("com.example")
     }
 
     @Test
     fun `the TypeParam shape builds the same ref as typeParameter`() {
         val ref = KTypeRef(KTypeRef.TypeParam, NES("T"))
-        assertEquals(KTypeRef.typeParameter(NES("T")), ref)
+        ref shouldBe KTypeRef.typeParameter(NES("T"))
         ref.isTypeParameterRef.shouldBeTrue()
     }
 
     @Test
     fun `the flat bridge picks the Named shape for a packaged ref`() {
-        assertEquals(KTypeRef.Named(NES("kotlin")), KTypeRef(NES("kotlin"), NES("Int")).shape)
-        assertEquals(KTypeRef.TypeParam, KTypeRef.typeParameter(NES("T")).shape)
+        KTypeRef(NES("kotlin"), NES("Int")).shape shouldBe KTypeRef.Named(NES("kotlin"))
+        KTypeRef.typeParameter(NES("T")).shape shouldBe KTypeRef.TypeParam
     }
 }

@@ -1,15 +1,16 @@
 package dev.kettle.model.intermediate
 
+import dev.kettle.model.testing.shouldHaveKind
 import dev.kettle.util.NES
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 
 /**
  * Pins both directions of `KClassDecl.init`'s data-class guards. A Kotlin `data object` (1.9+) legitimately
@@ -36,18 +37,18 @@ class DataObjectRequireTest {
     fun `isData OBJECT with zero primary-constructor params constructs -- a real Kotlin data object`() {
         val decl = decl(KObject(isData = true))
         decl.isData.shouldBeTrue()
-        assertEquals(KDeclKind.OBJECT, decl.kind)
+        decl shouldHaveKind KDeclKind.OBJECT
         decl.primaryConstructorParams.shouldBeEmpty()
     }
 
     @Test
     fun `isData CLASS with zero primary-constructor params still throws -- a data class needs at least one param`() {
-        val exception = assertThrows<IllegalArgumentException> { decl(KPlainClass(isData = true)) }
-        assertNotNull(exception.message)
+        val exception = shouldThrow<IllegalArgumentException> { decl(KPlainClass(isData = true)) }
+        val message = exception.message.shouldNotBeNull()
         withClue(
             "expected the :404 message, got: ${exception.message}",
         ) {
-            exception.message!! shouldContain "has no primary-constructor parameters"
+            message shouldContain "has no primary-constructor parameters"
         }
     }
 
@@ -64,7 +65,10 @@ class DataObjectRequireTest {
             decl(KObject(isData = true), params = [KValueParam(NES("x"), KTypeRef.INT)])
         }
         outcome.fold(
-            onSuccess = { d -> assertEquals([NES("x")], d.primaryConstructorParams.map { it.name }) },
+            onSuccess = { d ->
+                d.primaryConstructorParams.map { it.name } shouldBe [NES("x")]
+                Unit
+            },
             onFailure = { e ->
                 withClue("expected IllegalArgumentException, got $e") { e.shouldBeInstanceOf<IllegalArgumentException>() }
                 Unit

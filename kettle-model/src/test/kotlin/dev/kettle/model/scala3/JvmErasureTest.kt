@@ -4,7 +4,7 @@ import dev.kettle.model.scala3.JvmErasure.descriptor
 import dev.kettle.model.scala3.JvmErasure.internalNameOf
 import dev.kettle.util.NES
 import dev.kettle.util.onSmallStack
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -19,46 +19,28 @@ import org.junit.jupiter.api.Test
 class JvmErasureTest {
     @Test
     fun `hostAliases overrides the ordinary reference-alias table`() {
-        assertEquals(
-            NES("Lscala/runtime/Nothing$;"),
-            Scala3TypeRef.NOTHING.descriptor(),
-        )
-        assertEquals(
-            NES("Ljava/lang/Void;"),
-            Scala3TypeRef.NOTHING.descriptor(
-                emptyMap(),
-                mapOf(NES("scala.Nothing") to NES("Ljava/lang/Void;")),
-            ),
-        )
+        Scala3TypeRef.NOTHING.descriptor() shouldBe NES("Lscala/runtime/Nothing$;")
+        Scala3TypeRef.NOTHING.descriptor(emptyMap(), mapOf(NES("scala.Nothing") to NES("Ljava/lang/Void;"))) shouldBe
+            NES("Ljava/lang/Void;")
     }
 
     @Test
     fun `hostAliases is forwarded through alias expansion`() {
         val aliasToNothing = Scala3TypeRef(NES("p"), NES("Never"), aliasExpansion = Scala3TypeRef.NOTHING)
-        assertEquals(
-            NES("Ljava/lang/Void;"),
-            aliasToNothing.descriptor(
-                emptyMap(),
-                mapOf(NES("scala.Nothing") to NES("Ljava/lang/Void;")),
-            ),
-        )
+        aliasToNothing.descriptor(emptyMap(), mapOf(NES("scala.Nothing") to NES("Ljava/lang/Void;"))) shouldBe
+            NES("Ljava/lang/Void;")
     }
 
     @Test
     fun `a row hostAliases does not name falls through to the ordinary tables unchanged`() {
-        assertEquals(
-            NES("Lscala/runtime/Null$;"),
-            Scala3TypeRef.NULL.descriptor(
-                emptyMap(),
-                mapOf(NES("scala.Nothing") to NES("Ljava/lang/Void;")),
-            ),
-        )
+        Scala3TypeRef.NULL.descriptor(emptyMap(), mapOf(NES("scala.Nothing") to NES("Ljava/lang/Void;"))) shouldBe
+            NES("Lscala/runtime/Null$;")
     }
 
     @Test
     fun `a type named Array outside package scala erases to its own class descriptor`() {
         val userArray = Scala3TypeRef(NES("com.example"), NES("Array"), typeArguments = [Scala3TypeRef.INT])
-        assertEquals(NES("Lcom/example/Array;"), userArray.descriptor())
+        userArray.descriptor() shouldBe NES("Lcom/example/Array;")
     }
 
     // --- internalNameOf, every Scala3TypeRef shape ---
@@ -66,7 +48,7 @@ class JvmErasureTest {
     @Test
     fun `internalNameOf for a top-level ref is the slash-joined package and simple name`() {
         val ref = Scala3TypeRef(NES("java.util"), NES("List"))
-        assertEquals(NES("java/util/List"), JvmErasure.internalNameOf(ref))
+        JvmErasure.internalNameOf(ref) shouldBe NES("java/util/List")
     }
 
     @Test
@@ -74,30 +56,30 @@ class JvmErasureTest {
         val root = Scala3TypeRef(NES("a.b"), NES("Root"))
         val mid = Scala3TypeRef(null, NES("Mid"), owner = root)
         val leaf = Scala3TypeRef(null, NES("Leaf"), owner = mid)
-        assertEquals(NES($$"a/b/Root$Mid$Leaf"), JvmErasure.internalNameOf(leaf))
+        JvmErasure.internalNameOf(leaf) shouldBe NES($$"a/b/Root$Mid$Leaf")
     }
 
     @Test
     fun `internalNameOf for an alias ref is its expansion's internal name`() {
         val alias = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
-        assertEquals(NES("java/lang/String"), JvmErasure.internalNameOf(alias))
+        JvmErasure.internalNameOf(alias) shouldBe NES("java/lang/String")
     }
 
     @Test
     fun `internalNameOf for a type-param ref is the bare name`() {
-        assertEquals(NES("T"), JvmErasure.internalNameOf(Scala3TypeRef.typeParam(NES("T"))))
+        JvmErasure.internalNameOf(Scala3TypeRef.typeParam(NES("T"))) shouldBe NES("T")
     }
 
     // --- descriptor, every Scala3TypeRef shape ---
 
     @Test
     fun `descriptor for a top-level reference type is its class descriptor`() {
-        assertEquals(NES("Ljava/lang/String;"), Scala3TypeRef.STRING.descriptor())
+        Scala3TypeRef.STRING.descriptor() shouldBe NES("Ljava/lang/String;")
     }
 
     @Test
     fun `descriptor for a top-level primitive type is its one-letter code`() {
-        assertEquals(NES("I"), Scala3TypeRef.INT.descriptor())
+        Scala3TypeRef.INT.descriptor() shouldBe NES("I")
     }
 
     @Test
@@ -105,45 +87,42 @@ class JvmErasureTest {
         val root = Scala3TypeRef(NES("a.b"), NES("Root"))
         val mid = Scala3TypeRef(null, NES("Mid"), owner = root)
         val leaf = Scala3TypeRef(null, NES("Leaf"), owner = mid)
-        assertEquals(NES($$"La/b/Root$Mid$Leaf;"), leaf.descriptor())
+        leaf.descriptor() shouldBe NES($$"La/b/Root$Mid$Leaf;")
     }
 
     @Test
     fun `descriptor for an alias ref is its expansion's descriptor`() {
         val alias = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
-        assertEquals(NES("Ljava/lang/String;"), alias.descriptor())
+        alias.descriptor() shouldBe NES("Ljava/lang/String;")
     }
 
     @Test
     fun `descriptor for an unbounded type-param ref falls back to Object`() {
-        assertEquals(NES("Ljava/lang/Object;"), Scala3TypeRef.typeParam(NES("T")).descriptor())
+        Scala3TypeRef.typeParam(NES("T")).descriptor() shouldBe NES("Ljava/lang/Object;")
     }
 
     @Test
     fun `descriptor for a bounded type-param ref is the bound's descriptor`() {
         val ref = Scala3TypeRef.typeParam(NES("T"))
-        assertEquals(
-            NES("Ljava/lang/String;"),
-            ref.descriptor(typeParamBounds = mapOf(NES("T") to Scala3TypeRef.STRING)),
-        )
+        ref.descriptor(typeParamBounds = mapOf(NES("T") to Scala3TypeRef.STRING)) shouldBe NES("Ljava/lang/String;")
     }
 
     @Test
     fun `descriptor for an applied non-array ref drops its type arguments`() {
         val ref = Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = [Scala3TypeRef.STRING])
-        assertEquals(NES("Ljava/util/List;"), ref.descriptor())
+        ref.descriptor() shouldBe NES("Ljava/util/List;")
     }
 
     @Test
     fun `descriptor for scala Array keeps its element type as an array descriptor`() {
-        assertEquals(NES("[I"), Scala3TypeRef.array(Scala3TypeRef.INT).descriptor())
+        Scala3TypeRef.array(Scala3TypeRef.INT).descriptor() shouldBe NES("[I")
     }
 
     @Test
     fun `an array nested two thousand levels deep still erases`() {
         val depth = 2_000
         val nested = (1..depth).fold(Scala3TypeRef.INT) { element, _ -> Scala3TypeRef.array(element) }
-        assertEquals(NES("[".repeat(depth) + "I"), nested.descriptor())
+        nested.descriptor() shouldBe NES("[".repeat(depth) + "I")
     }
 
     @Test
@@ -152,7 +131,7 @@ class JvmErasureTest {
             Scala3TypeRef(NES("scala"), NES("Array"), typeArguments = [element])
         }
         onSmallStack(STACK_BYTES) {
-            assertEquals("[".repeat(DEPTH) + "I", ref.descriptor().toString())
+            ref.descriptor().toString() shouldBe "[".repeat(DEPTH) + "I"
         }
     }
 
@@ -162,7 +141,7 @@ class JvmErasureTest {
             Scala3TypeRef.Nested(owner, NES("a"))
         }
         onSmallStack(STACK_BYTES) {
-            assertEquals("p/Root" + "\$a".repeat(DEPTH), internalNameOf(ref).toString())
+            internalNameOf(ref).toString() shouldBe "p/Root" + "\$a".repeat(DEPTH)
         }
     }
 }
