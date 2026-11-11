@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [ master, main ]
+    # Planning-only commits change no code; skip the 14-job run (Actions minutes are metered).
+    paths-ignore: [ '.planning/**' ]
   pull_request: { }
 
 env:
