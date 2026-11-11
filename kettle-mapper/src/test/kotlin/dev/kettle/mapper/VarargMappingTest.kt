@@ -14,8 +14,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -70,7 +71,7 @@ class VarargMappingTest {
             .params
             .single()
         param.isVararg.shouldBeTrue()
-        assertEquals(Scala3TypeRef.array(Scala3TypeRef.STRING), param.type)
+        param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.STRING)
     }
 
     @Test
@@ -94,12 +95,7 @@ class VarargMappingTest {
             .params
             .single()
         param.isVararg.shouldBeTrue()
-        assertEquals(
-            NES("Pair"),
-            param.type.typeArguments
-                .single()
-                .simpleName,
-        )
+        param.type.typeArguments.single().simpleName shouldBe NES("Pair")
     }
 
     @Test
@@ -117,7 +113,7 @@ class VarargMappingTest {
             .params
             .single()
         param.isVararg.shouldBeFalse()
-        assertEquals(Scala3TypeRef.array(Scala3TypeRef.STRING), param.type)
+        param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.STRING)
     }
 
     @Test
@@ -134,7 +130,7 @@ class VarargMappingTest {
         withClue("leadingVararg must not be mapped") {
             result.methods().filter { it.name == NES("leadingVararg") }.shouldBeEmpty()
         }
-        assertEquals(1, result.unsupported.size)
+        result.unsupported shouldHaveSize 1
         val diagnostic = result.diagnostics.single()
         diagnostic shouldContain "leadingVararg"
         diagnostic shouldContain "not the last parameter"
@@ -151,7 +147,7 @@ class VarargMappingTest {
         withClue("sum must not be mapped") {
             result.methods().filter { it.name == NES("sum") }.shouldBeEmpty()
         }
-        assertEquals(1, result.unsupported.size)
+        result.unsupported shouldHaveSize 1
         val diagnostic = result.diagnostics.single()
         diagnostic shouldContain "sum"
         diagnostic shouldContain "JVM-primitive element type"

@@ -13,12 +13,15 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.testing.shouldBeLocatedAt
+import dev.kettle.model.testing.shouldHaveConstruct
 import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldStartWith
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("com.x")
@@ -85,7 +88,7 @@ class UnsupportedFeatureRegistryTest {
             properties = [prop],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, result.unsupported.single().construct)
+        result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.NESTED_TYPE_REFERENCE
     }
 
     // A nested public non-companion CLASS/INTERFACE is not refused -- it becomes a nestedClasses entry of
@@ -107,7 +110,7 @@ class UnsupportedFeatureRegistryTest {
             nested = [nested],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
+        result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.NESTED_CLASS
     }
 
     @Test
@@ -115,7 +118,7 @@ class UnsupportedFeatureRegistryTest {
         val topFun = KFunctionDecl(NES("topFun"), KTypeRef.INT)
         val module = KModule([KFileDecl(null, NES("Tops.kt"), topLevelFunctions = [topFun])])
         val result = module.mapped()
-        assertEquals(UnsupportedConstruct.UNNAMED_PACKAGE, result.unsupported.single().construct)
+        result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.UNNAMED_PACKAGE
     }
 
     @Test
@@ -125,13 +128,13 @@ class UnsupportedFeatureRegistryTest {
         val module = KModule([KFileDecl(PKG, NES("Fixture.kt"), topLevelFunctions = [ok, bad])])
         val result = module.mapped()
 
-        assertEquals(1, result.units.size)
+        result.units shouldHaveSize 1
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertEquals(listOf("ok"), objectDef.methods.map { it.name.toString() })
+        objectDef.methods.map { it.name.toString() } shouldBe listOf("ok")
 
-        assertEquals(1, result.unsupported.size)
+        result.unsupported shouldHaveSize 1
         result.unsupported
             .single()
             .declarationName
@@ -155,7 +158,7 @@ class UnsupportedFeatureRegistryTest {
         )
         val result = fileWith(PKG, decl).mapped()
 
-        assertEquals(location, result.unsupported.single().location)
+        result.unsupported.single() shouldBeLocatedAt location
         result.diagnostics.single() shouldContain "[at Sample.kt:42]"
     }
 
