@@ -2,8 +2,9 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -45,19 +46,12 @@ class DefaultArgumentCollisionAcceptanceTest {
         val out = fixture(tmp)
         assertEquals(1, out.kettleWarnings.size, "warnings were: ${out.kettleWarnings}")
         val warning = out.kettleWarnings.single()
-        assertTrue("clash" in warning, "warning was: $warning")
-        assertTrue("Clash.kt" in warning, "warning was: $warning")
-        assertTrue(Regex("Clash\\.kt:\\d+").containsMatchIn(warning), "warning was: $warning")
-        assertTrue(
-            "[default argument; tracked as FIDELITY-01]" in warning,
-            "warning was: $warning",
-        )
+        warning shouldContain "clash"
+        warning shouldContain "Clash.kt"
+        warning shouldContain Regex("Clash\\.kt:\\d+")
+        warning shouldContain "[default argument; tracked as FIDELITY-01]"
         // A refused overload must never be emitted-then-skipped at runtime-backing time; it must never be
         // emitted at all.
-        assertTrue(
-            out.attribution.runtimeBacking.skipped
-                .isEmpty(),
-            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
-        )
+        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
     }
 }

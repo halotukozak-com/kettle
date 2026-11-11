@@ -1,9 +1,15 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.maps.shouldContainKey
+import io.kotest.matchers.maps.shouldNotContainKey
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -48,7 +54,7 @@ class FacadeJvmGroundTruthTest {
             workingDir = tmp.toFile(),
             outputDir = out.toFile(),
         )
-        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
 
         return Files
             .walk(out)
@@ -186,11 +192,8 @@ class FacadeJvmGroundTruthTest {
 
         val members = compiledMembers(tmp, "Tops.kt" to source)
 
-        assertTrue(members.containsKey(PLAIN_FACADE_CLASS_NAME), "measured: $members")
-        assertTrue(
-            PLAIN_FACADE_GREET_MEMBER in members.getValue(PLAIN_FACADE_CLASS_NAME).staticMethods,
-            "measured: $members",
-        )
+        members shouldContainKey PLAIN_FACADE_CLASS_NAME
+        members.getValue(PLAIN_FACADE_CLASS_NAME).staticMethods shouldContain PLAIN_FACADE_GREET_MEMBER
     }
 
     @Test
@@ -210,11 +213,10 @@ class FacadeJvmGroundTruthTest {
 
         val members = compiledMembers(tmp, "Tops.kt" to source)
 
-        assertTrue(members.containsKey(JVMNAME_FACADE_CLASS_NAME), "measured: $members")
-        assertFalse(
-            members.containsKey("kettle/sample/TopsKt"),
-            "a naive <FileBase>Kt derivation would wrongly still see TopsKt; measured: $members",
-        )
+        members shouldContainKey JVMNAME_FACADE_CLASS_NAME
+        withClue("a naive <FileBase>Kt derivation would wrongly still see TopsKt") {
+            members shouldNotContainKey "kettle/sample/TopsKt"
+        }
     }
 
     @Test
@@ -249,14 +251,14 @@ class FacadeJvmGroundTruthTest {
 
         val members = compiledMembers(tmp, "EitherA.kt" to a, "EitherB.kt" to b)
 
-        assertTrue(members.containsKey(MULTIFILE_FACADE_CLASS_NAME), "measured: $members")
+        members shouldContainKey MULTIFILE_FACADE_CLASS_NAME
         val facadeStatics = members.getValue(MULTIFILE_FACADE_CLASS_NAME).staticMethods
         MULTIFILE_FACADE_STATIC_MEMBERS.forEach {
-            assertTrue(it in facadeStatics, "expected '$it' on the facade; measured: $members")
+            facadeStatics shouldContain it
         }
 
         val partClassKeys = members.keys.filter { it.startsWith(MULTIFILE_PART_CLASS_NAME_PREFIX) }
-        assertTrue(partClassKeys.isNotEmpty(), "expected at least one part class; measured: $members")
+        withClue("expected at least one part class") { partClassKeys.shouldNotBeEmpty() }
         assertEquals(MULTIFILE_PART_CLASS_NAMES.toSet(), partClassKeys.toSet(), "measured: $members")
     }
 
@@ -275,10 +277,10 @@ class FacadeJvmGroundTruthTest {
 
         val members = compiledMembers(tmp, "Ext.kt" to source)
 
-        assertTrue(members.containsKey(EXTENSION_FACADE_CLASS_NAME), "measured: $members")
+        members shouldContainKey EXTENSION_FACADE_CLASS_NAME
         val statics = members.getValue(EXTENSION_FACADE_CLASS_NAME).staticMethods
-        assertTrue(EXTENSION_NO_ARG_MEMBER in statics, "measured: $members")
-        assertTrue(EXTENSION_ONE_ARG_MEMBER in statics, "measured: $members")
+        statics shouldContain EXTENSION_NO_ARG_MEMBER
+        statics shouldContain EXTENSION_ONE_ARG_MEMBER
     }
 
     @Test
@@ -296,21 +298,20 @@ class FacadeJvmGroundTruthTest {
 
         val members = compiledMembers(tmp, "Solo.kt" to source)
 
-        assertTrue(members.containsKey(OBJECT_CLASS_NAME), "measured: $members")
+        members shouldContainKey OBJECT_CLASS_NAME
         val solo = members.getValue(OBJECT_CLASS_NAME)
-        assertTrue(OBJECT_INSTANCE_FIELD_MEMBER in solo.fields, "measured: $members")
-        assertTrue(OBJECT_METHOD_MEMBER in solo.methods, "measured: $members")
-        assertFalse(
-            OBJECT_METHOD_MEMBER in solo.staticMethods,
-            "hi() must be an INSTANCE method, not static; measured: $members",
-        )
-        assertTrue(OBJECT_METHOD_IS_INSTANCE_NOT_STATIC)
+        solo.fields shouldContain OBJECT_INSTANCE_FIELD_MEMBER
+        solo.methods shouldContain OBJECT_METHOD_MEMBER
+        withClue("hi() must be an INSTANCE method, not static") {
+            solo.staticMethods shouldNotContain OBJECT_METHOD_MEMBER
+        }
+        OBJECT_METHOD_IS_INSTANCE_NOT_STATIC.shouldBeTrue()
 
         // kotlinc itself never authors Solo$: the class present at that key (written by Kettle's own
         // plugin, not kotlinc) carries exactly zero methods and zero fields today.
-        assertTrue(members.containsKey(OBJECT_MODULE_FACADE_CLASS_NAME), "measured: $members")
+        members shouldContainKey OBJECT_MODULE_FACADE_CLASS_NAME
         val soloModule = members.getValue(OBJECT_MODULE_FACADE_CLASS_NAME)
-        assertTrue(soloModule.methods.isEmpty(), "measured: $members")
-        assertTrue(soloModule.fields.isEmpty(), "measured: $members")
+        soloModule.methods.shouldBeEmpty()
+        soloModule.fields.shouldBeEmpty()
     }
 }

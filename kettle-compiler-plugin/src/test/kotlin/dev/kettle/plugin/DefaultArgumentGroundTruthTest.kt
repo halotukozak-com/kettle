@@ -3,9 +3,12 @@ package dev.kettle.plugin
 import dev.kettle.plugin.support.compiledMembers
 import dev.kettle.plugin.support.maskFor
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.maps.shouldContainKey
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -68,17 +71,11 @@ class DefaultArgumentGroundTruthTest {
     ) {
         val [_, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
 
-        assertTrue(members.containsKey(FACADE_CLASS_NAME), "measured: $members")
+        members shouldContainKey FACADE_CLASS_NAME
         val facadeStatics = members.getValue(FACADE_CLASS_NAME).staticMethods
-        assertTrue(
-            GREET_DEFAULT_MEMBER in facadeStatics,
-            "expected '$GREET_DEFAULT_MEMBER' on $FACADE_CLASS_NAME; measured statics: $facadeStatics",
-        )
-        assertTrue(
-            THREE_DEFAULTS_DEFAULT_MEMBER in facadeStatics,
-            "expected '$THREE_DEFAULTS_DEFAULT_MEMBER' on $FACADE_CLASS_NAME; measured statics: $facadeStatics",
-        )
-        assertTrue(DEFAULT_METHOD_IS_ALWAYS_STATIC)
+        facadeStatics shouldContain GREET_DEFAULT_MEMBER
+        facadeStatics shouldContain THREE_DEFAULTS_DEFAULT_MEMBER
+        DEFAULT_METHOD_IS_ALWAYS_STATIC.shouldBeTrue()
     }
 
     @Test
@@ -87,22 +84,22 @@ class DefaultArgumentGroundTruthTest {
     ) {
         val [_, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
 
-        assertTrue(members.containsKey(BOX_CLASS_NAME), "measured: $members")
+        members shouldContainKey BOX_CLASS_NAME
         val boxStatics = members.getValue(BOX_CLASS_NAME).staticMethods
-        assertTrue(
-            RESIZE_DEFAULT_MEMBER in boxStatics,
+        withClue(
             "expected '$RESIZE_DEFAULT_MEMBER' on $BOX_CLASS_NAME (Box as leading receiver param, INVOKESTATIC-callable " +
-                "even though resize() itself is an instance method); measured statics: $boxStatics",
-        )
-        assertFalse(
+                "even though resize() itself is an instance method)",
+        ) {
+            boxStatics shouldContain RESIZE_DEFAULT_MEMBER
+        }
+        withClue($$"resize$default must be STATIC, not an instance method") {
             members
                 .getValue(BOX_CLASS_NAME)
                 .methods
-                .filter {
-                    it !in boxStatics
-                }.any { it.startsWith($$"resize$default ") },
-            $$"resize$default must be STATIC, not an instance method; measured: $$members",
-        )
+                .filter { it !in boxStatics }
+                .filter { it.startsWith($$"resize$default ") }
+                .shouldBeEmpty()
+        }
     }
 
     @Test
@@ -110,7 +107,7 @@ class DefaultArgumentGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val [out, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
-        assertTrue(GREET_DEFAULT_MEMBER in members.getValue(FACADE_CLASS_NAME).staticMethods)
+        members.getValue(FACADE_CLASS_NAME).staticMethods shouldContain GREET_DEFAULT_MEMBER
 
         urlClassLoaderOf(listOf(out), javaClass.classLoader).use { loader ->
             val topsKt = loader.loadClass("kettle.sample.TopsKt")
@@ -138,7 +135,7 @@ class DefaultArgumentGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val [out, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
-        assertTrue(RESIZE_DEFAULT_MEMBER in members.getValue(BOX_CLASS_NAME).staticMethods)
+        members.getValue(BOX_CLASS_NAME).staticMethods shouldContain RESIZE_DEFAULT_MEMBER
 
         urlClassLoaderOf(listOf(out), javaClass.classLoader).use { loader ->
             val boxClass = loader.loadClass("kettle.sample.Box")
@@ -164,7 +161,7 @@ class DefaultArgumentGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val [out, members] = compiledMembers(tmp, "Tops.kt" to FIXTURE_SOURCE)
-        assertTrue(THREE_DEFAULTS_DEFAULT_MEMBER in members.getValue(FACADE_CLASS_NAME).staticMethods)
+        members.getValue(FACADE_CLASS_NAME).staticMethods shouldContain THREE_DEFAULTS_DEFAULT_MEMBER
 
         urlClassLoaderOf(listOf(out), javaClass.classLoader).use { loader ->
             val topsKt = loader.loadClass("kettle.sample.TopsKt")

@@ -1,7 +1,8 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -53,35 +54,21 @@ class GenericOverrideBoxingGroundTruthTest {
         // bridge does the unboxing itself (checkcast to Number, then Number.intValue()) before delegating to
         // the primitive-taking specialized method. Parameter position does NOT need the same boxing
         // treatment as return position.
-        assertTrue(
-            PARAM_SPECIALIZED_DESCRIPTOR in comparatorOutput,
-            "expected the specialized cmp override to keep descriptor $PARAM_SPECIALIZED_DESCRIPTOR; " +
-                "real javap:\n$comparatorOutput",
-        )
-        assertTrue(
-            PARAM_BRIDGE_DESCRIPTOR in comparatorOutput,
-            "expected the synthetic bridge to carry descriptor $PARAM_BRIDGE_DESCRIPTOR; real javap:\n$comparatorOutput",
-        )
-        assertTrue(
-            "Number.intValue" in comparatorOutput,
+        comparatorOutput shouldContain PARAM_SPECIALIZED_DESCRIPTOR
+        comparatorOutput shouldContain PARAM_BRIDGE_DESCRIPTOR
+        withClue(
             "expected the bridge to unbox via Number.intValue, proving the boxing/unboxing conversion lives " +
-                "entirely in the bridge, never in the specialized method's own descriptor; real javap:\n$comparatorOutput",
-        )
+                "entirely in the bridge, never in the specialized method's own descriptor",
+        ) {
+            comparatorOutput shouldContain "Number.intValue"
+        }
 
         // MEASURED: the nullable-interaction shape's specialized override is ALREADY boxed to Integer --
         // driven entirely by the EXISTING NULLABLE_PRIMITIVE_BOXES trigger (Int? boxes regardless of
         // override status), independent of any new override-aware trigger. The two triggers do not conflict
         // because, for this shape, the nullable trigger alone already produces the correct descriptor.
-        assertTrue(
-            NULLABLE_OVERRIDE_SPECIALIZED_DESCRIPTOR in boxOutput,
-            "expected the specialized getOrNull override to carry descriptor " +
-                "$NULLABLE_OVERRIDE_SPECIALIZED_DESCRIPTOR; real javap:\n$boxOutput",
-        )
-        assertTrue(
-            NULLABLE_OVERRIDE_BRIDGE_DESCRIPTOR in boxOutput,
-            "expected the synthetic bridge to carry descriptor $NULLABLE_OVERRIDE_BRIDGE_DESCRIPTOR; " +
-                "real javap:\n$boxOutput",
-        )
+        boxOutput shouldContain NULLABLE_OVERRIDE_SPECIALIZED_DESCRIPTOR
+        boxOutput shouldContain NULLABLE_OVERRIDE_BRIDGE_DESCRIPTOR
     }
 
     companion {

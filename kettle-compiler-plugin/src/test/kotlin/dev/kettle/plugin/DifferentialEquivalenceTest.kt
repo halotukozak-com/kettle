@@ -11,8 +11,10 @@ import dev.kettle.plugin.support.renameFunction
 import dev.kettle.util.NES
 import dev.kettle.util.plus
 import dev.kettle.util.substringAfterLast
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -80,11 +82,12 @@ class DifferentialEquivalenceTest {
 
     @Test
     fun `the metadata path reports zero diagnostics on the clean core fixture`() {
-        assertTrue(
-            metadata.diagnostics.isEmpty(),
+        withClue(
             "expected zero diagnostics on the clean fixture (a non-empty list means a construct was silently " +
-                "skipped rather than genuinely matching the oracle): ${metadata.diagnostics}",
-        )
+                "skipped rather than genuinely matching the oracle)",
+        ) {
+            metadata.diagnostics.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -144,10 +147,7 @@ class DifferentialEquivalenceTest {
             diff.size,
             "expected exactly one line naming the perturbed construct, got: $diff",
         )
-        assertTrue(
-            "Point.sum" in diff.single(),
-            "expected the single divergence line to name Point.sum, got: ${diff.single()}",
-        )
+        diff.single() shouldContain "Point.sum"
     }
 
     // --- helpers -------------------------------------------------------------------------------------
