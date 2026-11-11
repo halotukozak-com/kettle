@@ -12,12 +12,14 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.render
 import dev.kettle.emitter.support.platformClassLoaderOf
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -191,7 +193,7 @@ class OperatorAliasRuntimeBackingTest {
         val hostBytes = stubBoxBytes()
         val result = OperatorAliasRuntimeBacking.apply(spec, hostBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
+        result.value.skipped.shouldBeEmpty()
 
         val loader = platformClassLoaderOf("kettle/sample/Box" to result.value.rootBytes)
         val boxClass = loader.loadClass("kettle.sample.Box")
@@ -219,7 +221,7 @@ class OperatorAliasRuntimeBackingTest {
         )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue("invoke" in result.reason, "reason was: ${result.reason}")
+        result.reason shouldContain "invoke"
     }
 
     @Test
@@ -241,9 +243,7 @@ class OperatorAliasRuntimeBackingTest {
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.value.skipped.size, "skips were: ${result.value.skipped}")
-        assertTrue(
-            "doesNotExist" in result.value.skipped.single(),
-        )
+        result.value.skipped.single() shouldContain "doesNotExist"
 
         val loader = platformClassLoaderOf("kettle/sample/Box" to result.value.rootBytes)
         val boxClass = loader.loadClass("kettle.sample.Box")
@@ -279,7 +279,7 @@ class OperatorAliasRuntimeBackingTest {
         )
         val reason = OperatorAliasRuntimeBacking.verify(alias, null)
         assertNotNull(reason)
-        assertTrue("no compiled class file" in reason!!, "reason was: $reason")
+        reason!! shouldContain "no compiled class file"
     }
 
     @Test
@@ -293,7 +293,7 @@ class OperatorAliasRuntimeBackingTest {
         )
         val reason = OperatorAliasRuntimeBacking.verify(alias, stubBoxStaticGetBytes())
         assertNotNull(reason)
-        assertTrue("instance method" in reason!!, "reason was: $reason")
+        reason!! shouldContain "instance method"
     }
 
     // ---- Facade case: a plain Kotlin object's own operator member (GETSTATIC_INSTANCE) ----
@@ -325,7 +325,7 @@ class OperatorAliasRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         val loader = platformClassLoaderOf(
             "kettle/sample/OpsHost" to hostBytes,
@@ -443,8 +443,10 @@ class OperatorAliasRuntimeBackingTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
-        assertTrue(report.verified.isEmpty(), "unexpected verified entries: ${report.verified}")
+        withClue("the sidecar must be deleted after the pass runs") {
+            sidecar.shouldNotExist()
+        }
+        report.verified.shouldBeEmpty()
         assertEquals(listOf(classFile), report.backed)
         assertEquals(expected.value.skipped, report.skipped)
         assertArrayEquals(expected.value.rootBytes, Files.readAllBytes(classFile))

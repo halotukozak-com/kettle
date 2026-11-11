@@ -13,8 +13,12 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.string.shouldBeBlank
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -62,11 +66,10 @@ class NestedSealedExhaustivenessAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(
-            ok.success,
-            "scalac rejected a root match covering only the intermediate node under -Werror:\n" + ok.output,
-        )
-        assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
+        withClue("scalac rejected a root match covering only the intermediate node under -Werror:\n" + ok.output) {
+            ok.success.shouldBeTrue()
+        }
+        ok.output.shouldBeBlank()
     }
 
     @Test
@@ -98,12 +101,13 @@ class NestedSealedExhaustivenessAcceptanceTest {
         // Nested to {LeafA, LeafB} runs through NestedChild's own sealed metadata. If NestedChild were
         // emitted unsealed, or with an empty/missing @Child list, this exact match would be genuinely
         // non-exhaustive and -Werror would fail it.
-        assertTrue(
-            ok.success,
+        withClue(
             "scalac rejected a root match that expands the intermediate node into its own leaves under -Werror:\n" +
                 ok.output,
-        )
-        assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
+        ) {
+            ok.success.shouldBeTrue()
+        }
+        ok.output.shouldBeBlank()
     }
 
     @Test
@@ -131,15 +135,13 @@ class NestedSealedExhaustivenessAcceptanceTest {
         // If this ever measures success == true, that is a REAL FINDING about the emitted @Child metadata
         // (it would mean the intermediate node's own descent silently didn't fire) -- never a reason to
         // weaken this assertion.
-        assertFalse(
-            ok.success,
-            "expected a root match expanding the intermediate node but omitting LeafB to fail under -Werror:\n" +
-                ok.output,
-        )
-        assertTrue(
-            ok.output.contains("exhaustiv", ignoreCase = true) || ok.output.contains("match", ignoreCase = true),
-            "expected the diagnostic to mention exhaustiveness or the match itself:\n" + ok.output,
-        )
+        withClue("expected a root match expanding the intermediate node but omitting LeafB to fail under -Werror:\n" +
+                ok.output) {
+            ok.success.shouldBeFalse()
+        }
+        withClue("expected the diagnostic to mention exhaustiveness or the match itself") {
+            ok.output shouldContain Regex("exhaustiv|match", RegexOption.IGNORE_CASE)
+        }
     }
 
     @Test
@@ -164,8 +166,10 @@ class NestedSealedExhaustivenessAcceptanceTest {
             tmp.resolve("out4"),
             extraClasspath = [dep],
         )
-        assertFalse(bad.success, "a leaf the TASTY never declared must not resolve:\n" + bad.output)
-        assertTrue(bad.errorCount >= 1)
+        withClue("a leaf the TASTY never declared must not resolve:\n" + bad.output) {
+            bad.success.shouldBeFalse()
+        }
+        bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
     @Test
@@ -190,11 +194,10 @@ class NestedSealedExhaustivenessAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(
-            ok.success,
-            "scalac rejected an exhaustive match over the intermediate node itself under -Werror:\n" + ok.output,
-        )
-        assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
+        withClue("scalac rejected an exhaustive match over the intermediate node itself under -Werror:\n" + ok.output) {
+            ok.success.shouldBeTrue()
+        }
+        ok.output.shouldBeBlank()
     }
 
     @Test
@@ -220,15 +223,13 @@ class NestedSealedExhaustivenessAcceptanceTest {
         )
         // Tests 5 and 6 are a pair; neither is meaningful alone -- 5 proves NestedChild is
         // exhaustiveness-checked in its own right, 6 proves that check is genuinely live, not vacuous.
-        assertFalse(
-            ok.success,
-            "expected a match over the intermediate node missing the LeafB branch to fail under -Werror:\n" +
-                ok.output,
-        )
-        assertTrue(
-            ok.output.contains("exhaustiv", ignoreCase = true) || ok.output.contains("match", ignoreCase = true),
-            "expected the diagnostic to mention exhaustiveness or the match itself:\n" + ok.output,
-        )
+        withClue("expected a match over the intermediate node missing the LeafB branch to fail under -Werror:\n" +
+                ok.output) {
+            ok.success.shouldBeFalse()
+        }
+        withClue("expected the diagnostic to mention exhaustiveness or the match itself") {
+            ok.output shouldContain Regex("exhaustiv|match", RegexOption.IGNORE_CASE)
+        }
     }
 
     /**
@@ -263,11 +264,10 @@ class NestedSealedExhaustivenessAcceptanceTest {
         // Fully expanded, no intermediate-type branches: this can only hold if BOTH L2's and L3's own
         // @Child lists were read while checking a match typed over L1, two and three levels up
         // respectively.
-        assertTrue(
-            ok.success,
-            "scalac rejected a fully-expanded three-level-deep match under -Werror:\n" + ok.output,
-        )
-        assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
+        withClue("scalac rejected a fully-expanded three-level-deep match under -Werror:\n" + ok.output) {
+            ok.success.shouldBeTrue()
+        }
+        ok.output.shouldBeBlank()
     }
 
     @Test
@@ -294,14 +294,12 @@ class NestedSealedExhaustivenessAcceptanceTest {
         )
         // If this ever measures success == true, that is a REAL FINDING about the emitted metadata --
         // never a reason to weaken this assertion.
-        assertFalse(
-            ok.success,
-            "expected a match omitting the deepest leaf (ZLeaf) to fail under -Werror:\n" + ok.output,
-        )
-        assertTrue(
-            ok.output.contains("exhaustiv", ignoreCase = true) || ok.output.contains("match", ignoreCase = true),
-            "expected the diagnostic to mention exhaustiveness or the match itself:\n" + ok.output,
-        )
+        withClue("expected a match omitting the deepest leaf (ZLeaf) to fail under -Werror:\n" + ok.output) {
+            ok.success.shouldBeFalse()
+        }
+        withClue("expected the diagnostic to mention exhaustiveness or the match itself") {
+            ok.output shouldContain Regex("exhaustiv|match", RegexOption.IGNORE_CASE)
+        }
     }
 
     /**

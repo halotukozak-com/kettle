@@ -3,8 +3,9 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.util.NES
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.nio.ByteBuffer
@@ -68,8 +69,8 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `emptyClass accepts a name containing a dollar sign and a name with no package`() {
-        assertTrue(KettleClassFileWriter.emptyClass(NES($$"kettle/emitted/Tops$package$")).isNotEmpty())
-        assertTrue(KettleClassFileWriter.emptyClass(NES("NoPackage")).isNotEmpty())
+        KettleClassFileWriter.emptyClass(NES($$"kettle/emitted/Tops$package$")).shouldNotBeEmpty()
+        KettleClassFileWriter.emptyClass(NES("NoPackage")).shouldNotBeEmpty()
     }
 
     @Test
@@ -85,8 +86,8 @@ class KettleClassFileWriterTest {
         val uuid = ByteArray(16) { it.toByte() }
         val result = CompanionClassWriter.addTastyAttributes(bytes, uuid)
         val text = result.toString(Charsets.ISO_8859_1)
-        assertTrue("TASTY" in text)
-        assertTrue("Scala" in text)
+        text shouldContain "TASTY"
+        text shouldContain "Scala"
     }
 
     @Test

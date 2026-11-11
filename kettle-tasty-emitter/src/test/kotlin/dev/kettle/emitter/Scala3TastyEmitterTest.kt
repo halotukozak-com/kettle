@@ -9,10 +9,13 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -68,8 +71,8 @@ class Scala3TastyEmitterTest {
     ) {
         val written = Scala3TastyEmitter().writeTo(CLASS_UNIT, tmp, createRootClassFile = false)
 
-        assertTrue(Files.exists(tmp.resolve("kettle/emitted/Widget.tasty")))
-        assertFalse(Files.exists(tmp.resolve("kettle/emitted/Widget.class")))
+        tmp.resolve("kettle/emitted/Widget.tasty").shouldExist()
+        tmp.resolve("kettle/emitted/Widget.class").shouldNotExist()
         assertEquals(listOf(tmp.resolve("kettle/emitted/Widget.tasty")), written)
     }
 
@@ -79,17 +82,16 @@ class Scala3TastyEmitterTest {
     ) {
         val written = Scala3TastyEmitter().writeTo(SOLO, tmp, createRootClassFile = false)
 
-        assertTrue(Files.exists(tmp.resolve("kettle/emitted/Solo.tasty")))
+        tmp.resolve("kettle/emitted/Solo.tasty").shouldExist()
         val moduleClassPath = tmp.resolve($$"kettle/emitted/Solo$.class")
-        assertTrue(Files.exists(moduleClassPath))
-        assertFalse(
-            "TASTY" in Files.readAllBytes(moduleClassPath).toString(Charsets.ISO_8859_1),
-            "the module class file must not carry the TASTY attribute (03-05 measurement)",
-        )
+        moduleClassPath.shouldExist()
+        withClue("the module class file must not carry the TASTY attribute (03-05 measurement)") {
+            Files.readAllBytes(moduleClassPath).toString(Charsets.ISO_8859_1) shouldNotContain "TASTY"
+        }
         // 08-05: RuntimeBackingSpec.of() now returns a MODULE_FACADE spec for a plain object too, so the
         // sidecar RuntimeBackingPass later consumes to build a real MODULE$ is now also written here.
         val sidecarPath = tmp.resolve("kettle/emitted/Solo.module_facade.kettle-backing")
-        assertTrue(Files.exists(sidecarPath))
+        sidecarPath.shouldExist()
         assertEquals(
             listOf(tmp.resolve("kettle/emitted/Solo.tasty"), moduleClassPath, sidecarPath),
             written,
@@ -105,18 +107,22 @@ class Scala3TastyEmitterTest {
         val tastyPath = tmp.resolve($$"kettle/emitted/Tops$package.tasty")
         val classPath = tmp.resolve($$"kettle/emitted/Tops$package.class")
         val moduleClassPath = tmp.resolve($$"kettle/emitted/Tops$package$.class")
-        assertTrue(Files.exists(tastyPath))
-        assertTrue(Files.exists(classPath))
-        assertTrue(Files.exists(moduleClassPath))
+        tastyPath.shouldExist()
+        classPath.shouldExist()
+        moduleClassPath.shouldExist()
 
         val classBytes = Files.readAllBytes(classPath).toString(Charsets.ISO_8859_1)
-        assertTrue("TASTY" in classBytes, "the root class file must carry TASTY")
-        assertTrue("Scala" in classBytes, "the root class file must carry Scala")
+        withClue("the root class file must carry TASTY") {
+            classBytes shouldContain "TASTY"
+        }
+        withClue("the root class file must carry Scala") {
+            classBytes shouldContain "Scala"
+        }
 
         // 08-05: the $package facade now also gets a MODULE_FACADE sidecar (of() no longer returns null
         // for it), which RuntimeBackingPass consumes post-compile to build a real MODULE$ + forwarders.
         val sidecarPath = tmp.resolve($$"kettle/emitted/Tops$package.module_facade.kettle-backing")
-        assertTrue(Files.exists(sidecarPath))
+        sidecarPath.shouldExist()
         assertEquals(listOf(tastyPath, classPath, moduleClassPath, sidecarPath), written)
     }
 
@@ -126,7 +132,7 @@ class Scala3TastyEmitterTest {
     ) {
         val outDir = tmp.resolve("does/not/exist/yet")
         Scala3TastyEmitter().writeTo(CLASS_UNIT, outDir, createRootClassFile = false)
-        assertTrue(Files.exists(outDir.resolve("kettle/emitted/Widget.tasty")))
+        outDir.resolve("kettle/emitted/Widget.tasty").shouldExist()
     }
 
     companion {
