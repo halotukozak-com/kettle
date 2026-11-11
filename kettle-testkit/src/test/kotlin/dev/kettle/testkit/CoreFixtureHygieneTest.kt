@@ -6,11 +6,11 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
@@ -32,7 +32,7 @@ class CoreFixtureHygieneTest {
 
     @Test
     fun `the core fixture jar exists and contains no dev-kettle entry`() {
-        assertNotNull(System.getProperty("kettle.coreFixture.jar"))
+        System.getProperty("kettle.coreFixture.jar").shouldNotBeNull()
         coreFixtureJarPath.shouldExist()
         ZipFile(coreFixtureJarPath.toFile()).use { zip ->
             val names = zip.names

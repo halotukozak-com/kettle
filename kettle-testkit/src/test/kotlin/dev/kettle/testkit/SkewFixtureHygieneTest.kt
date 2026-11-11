@@ -5,13 +5,13 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.tree.AnnotationNode
@@ -171,35 +171,27 @@ class SkewFixtureHygieneTest {
         println("  real K2JVMCompiler 2.0.x    -> mv=$kt20Mv")
         println("  real K2JVMCompiler 1.9.x    -> mv=$kt19Mv")
 
-        assertNotNull(kt24Mv)
-        assertNotNull(kt21Mv)
-        assertNotNull(kt20Mv)
-        assertNotNull(kt19Mv)
-        assertEquals(
-            2,
-            kt24Mv.first(),
-            "expected the pinned kotlinc build's mv to start with major 2, got $kt24Mv",
-        )
-        assertEquals(
-            listOf(2, 1, 0),
-            kt21Mv,
-            "expected the real kotlinc 2.1.x build's mv to be [2, 1, 0], got $kt21Mv",
-        )
-        assertEquals(
-            listOf(2, 0, 0),
-            kt20Mv,
-            "expected the real kotlinc 2.0.x build's mv to be [2, 0, 0], got $kt20Mv",
-        )
-        assertEquals(
-            listOf(1, 9, 0),
-            kt19Mv,
-            "expected the real kotlinc 1.9.x build's mv to be [1, 9, 0], got $kt19Mv",
-        )
-        assertEquals(
-            4,
-            setOf(kt24Mv, kt21Mv, kt20Mv, kt19Mv).size,
+        kt24Mv.shouldNotBeNull()
+        kt21Mv.shouldNotBeNull()
+        kt20Mv.shouldNotBeNull()
+        kt19Mv.shouldNotBeNull()
+        withClue("expected the pinned kotlinc build's mv to start with major 2, got $kt24Mv") {
+            kt24Mv.first() shouldBe 2
+        }
+        withClue("expected the real kotlinc 2.1.x build's mv to be [2, 1, 0], got $kt21Mv") {
+            kt21Mv shouldBe listOf(2, 1, 0)
+        }
+        withClue("expected the real kotlinc 2.0.x build's mv to be [2, 0, 0], got $kt20Mv") {
+            kt20Mv shouldBe listOf(2, 0, 0)
+        }
+        withClue("expected the real kotlinc 1.9.x build's mv to be [1, 9, 0], got $kt19Mv") {
+            kt19Mv shouldBe listOf(1, 9, 0)
+        }
+        withClue(
             "expected all four mv arrays to be pairwise different: kt24=$kt24Mv kt21=$kt21Mv kt20=$kt20Mv kt19=$kt19Mv",
-        )
+        ) {
+            setOf(kt24Mv, kt21Mv, kt20Mv, kt19Mv) shouldHaveSize 4
+        }
         // Every mv must sit at or below the pinned reader ceiling so readLenient reads them cleanly.
         withClue("every mv major must be <= 2 (the pinned reader ceiling)") {
             kt24Mv.first() shouldBeLessThanOrEqual 2

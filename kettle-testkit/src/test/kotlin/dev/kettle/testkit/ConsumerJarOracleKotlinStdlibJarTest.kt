@@ -1,9 +1,10 @@
 package dev.kettle.testkit
 
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.file.Files
@@ -56,15 +57,11 @@ class ConsumerJarOracleKotlinStdlibJarTest {
         println("derivedHash: $derivedHash")
 
         resolved.fileName.toString() shouldMatch realStdlibShape
-        assertEquals(
-            referenceHash,
-            resolvedHash,
-            "expected ${resolved.fileName} to match the real stdlib jar ${reference.fileName} by sha256",
-        )
-        assertNotEquals(
-            derivedHash,
-            resolvedHash,
-            "expected ${resolved.fileName} to differ from kotlin-stdlib-derived.jar by sha256",
-        )
+        withClue("expected ${resolved.fileName} to match the real stdlib jar ${reference.fileName} by sha256") {
+            resolvedHash shouldBe referenceHash
+        }
+        withClue("expected ${resolved.fileName} to differ from kotlin-stdlib-derived.jar by sha256") {
+            resolvedHash shouldNotBe derivedHash
+        }
     }
 }

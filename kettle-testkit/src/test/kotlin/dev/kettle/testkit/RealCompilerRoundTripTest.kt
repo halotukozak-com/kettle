@@ -4,7 +4,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -45,7 +45,7 @@ class RealCompilerRoundTripTest {
             objectFqn = ConsumerFixtures.CONSUMER_OBJECT,
             methodName = ConsumerFixtures.CONSUMER_METHOD,
         )
-        assertEquals(ConsumerFixtures.EXPECTED_RESULT, value)
+        value shouldBe ConsumerFixtures.EXPECTED_RESULT
     }
 
     @Test

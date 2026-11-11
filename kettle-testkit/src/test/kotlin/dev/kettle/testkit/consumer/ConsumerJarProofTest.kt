@@ -8,9 +8,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.BufferedOutputStream
@@ -116,7 +116,9 @@ class ConsumerJarProofTest {
                 e,
             )
         }
-        assertEquals(44, value, "expected 1 + 3 + 40 == 44 on Scala ${ScalaOracle.scalaVersion}")
+        withClue("expected 1 + 3 + 40 == 44 on Scala ${ScalaOracle.scalaVersion}") {
+            value shouldBe 44
+        }
     }
 
     @Test
@@ -153,7 +155,7 @@ class ConsumerJarProofTest {
             "run",
             7,
         )
-        assertEquals(7, value)
+        value shouldBe 7
     }
 
     private val fieldShapeSrc = """

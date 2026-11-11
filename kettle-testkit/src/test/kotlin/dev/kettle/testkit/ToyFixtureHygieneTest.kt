@@ -4,9 +4,9 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -25,7 +25,7 @@ class ToyFixtureHygieneTest {
 
     @Test
     fun `the toy fixture jar exists and contains the plain Kotlin classes`() {
-        assertNotNull(System.getProperty("kettle.toyFixture.jar"))
+        System.getProperty("kettle.toyFixture.jar").shouldNotBeNull()
         toyFixtureJarPath.shouldExist()
         ZipFile(toyFixtureJarPath.toFile()).use { zip ->
             val names = zip.names

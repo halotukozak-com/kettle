@@ -7,7 +7,8 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.metadata.KmClassifier
@@ -89,12 +90,12 @@ class ActualTypeAliasFixtureHygieneTest {
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED Lock.expandedType=${lock.expandedType.render()}")
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED Label.expandedType=${label.expandedType.render()}")
 
-        assertEquals(
-            KmClassifier.Class("java/util/concurrent/atomic/AtomicReference"),
-            atomicRef.expandedType.classifier,
-            "AtomicRef's expandedType.classifier must be the real java.util.concurrent.atomic.AtomicReference",
-        )
-        assertEquals(1, atomicRef.typeParameters.size, "AtomicRef must declare exactly one type parameter")
+        withClue("AtomicRef's expandedType.classifier must be the real java.util.concurrent.atomic.AtomicReference") {
+            atomicRef.expandedType.classifier shouldBe KmClassifier.Class("java/util/concurrent/atomic/AtomicReference")
+        }
+        withClue("AtomicRef must declare exactly one type parameter") {
+            atomicRef.typeParameters shouldHaveSize 1
+        }
     }
 
     @Test
@@ -124,11 +125,11 @@ class ActualTypeAliasFixtureHygieneTest {
             "[ActualTypeAliasFixtureHygieneTest] FIX-COMMON-USE-SITE-ABBREVIATED candidate=$commonUseSiteAbbreviated",
         )
 
-        assertEquals(
-            KmClassifier.TypeAlias("kettle/aliasfix/AtomicRef"),
-            jvmRefReturn.abbreviatedType?.classifier,
+        withClue(
             "the jvm-file jvmRef return type must carry abbreviatedType.classifier == TypeAlias(kettle/aliasfix/AtomicRef)",
-        )
+        ) {
+            jvmRefReturn.abbreviatedType?.classifier shouldBe KmClassifier.TypeAlias("kettle/aliasfix/AtomicRef")
+        }
     }
 
     @Test
@@ -150,30 +151,24 @@ class ActualTypeAliasFixtureHygieneTest {
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED labelOf.returnType=${labelOfReturn.render()}")
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED names.returnType=${namesReturn.render()}")
 
-        assertEquals(
-            KmClassifier.TypeAlias("kettle/aliasfix/Lock"),
-            newLockReturn.abbreviatedType?.classifier,
-            "newLock's return type must carry abbreviatedType.classifier == TypeAlias(kettle/aliasfix/Lock)",
-        )
-        assertEquals(
-            KmClassifier.TypeAlias("kettle/aliasfix/Label"),
-            labelOfReturn.abbreviatedType?.classifier,
-            "labelOf's return type must carry abbreviatedType.classifier == TypeAlias(kettle/aliasfix/Label)",
-        )
-        assertEquals(
-            KmClassifier.Class("kotlin/String"),
-            labelOfReturn.classifier,
-            "labelOf's return type must stay expanded to kotlin/String underneath the Label abbreviation",
-        )
+        withClue("newLock's return type must carry abbreviatedType.classifier == TypeAlias(kettle/aliasfix/Lock)") {
+            newLockReturn.abbreviatedType?.classifier shouldBe KmClassifier.TypeAlias("kettle/aliasfix/Lock")
+        }
+        withClue("labelOf's return type must carry abbreviatedType.classifier == TypeAlias(kettle/aliasfix/Label)") {
+            labelOfReturn.abbreviatedType?.classifier shouldBe KmClassifier.TypeAlias("kettle/aliasfix/Label")
+        }
+        withClue("labelOf's return type must stay expanded to kotlin/String underneath the Label abbreviation") {
+            labelOfReturn.classifier shouldBe KmClassifier.Class("kotlin/String")
+        }
 
         println(
             "[ActualTypeAliasFixtureHygieneTest] FIX-STDLIB-ARRAYLIST candidate classifier=" +
                 "${namesReturn.classifier.render()} abbreviation=${namesReturn.abbreviatedType?.classifier?.render()}",
         )
-        assertEquals(
-            KmClassifier.TypeAlias("kotlin/collections/ArrayList"),
-            namesReturn.abbreviatedType?.classifier,
+        withClue(
             "the stdlib ArrayList alias (declared OUTSIDE this jar) must still abbreviate to kotlin/collections/ArrayList",
-        )
+        ) {
+            namesReturn.abbreviatedType?.classifier shouldBe KmClassifier.TypeAlias("kotlin/collections/ArrayList")
+        }
     }
 }

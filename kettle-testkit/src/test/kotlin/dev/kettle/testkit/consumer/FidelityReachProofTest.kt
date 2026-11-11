@@ -14,7 +14,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.lang.reflect.InvocationTargetException
@@ -86,7 +85,9 @@ class FidelityReachProofTest {
                 )
             }
             val value = ConsumerJarOracle.run(derived, out, objectFqn, "run")
-            assertEquals(expected, value, "$label expected $expected on Scala ${ScalaOracle.scalaVersion}")
+            withClue("$label expected $expected on Scala ${ScalaOracle.scalaVersion}") {
+                value shouldBe expected
+            }
             println("[FidelityReachProofTest] $label SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
         } else {
             val allLocated = diag.all { it.location.fileName != NES("<unknown>") } &&
@@ -286,11 +287,9 @@ class FidelityReachProofTest {
             )
         }
         val value = ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.DelegConsumer", "run")
-        assertEquals(
-            5,
-            value,
-            "expected new CachingRepo(InMemory).get(\"hello\") == 5 on Scala ${ScalaOracle.scalaVersion}",
-        )
+        withClue("expected new CachingRepo(InMemory).get(\"hello\") == 5 on Scala ${ScalaOracle.scalaVersion}") {
+            value shouldBe 5
+        }
         println(
             "[FidelityReachProofTest] CachingRepo (interface delegation) SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value",
         )
@@ -620,10 +619,8 @@ class FidelityReachProofTest {
         withClue("full-arity new DefaultsOuter.Nested(5, 7) must compile:\n${fullRes.output}") {
             fullRes.success.shouldBeTrue()
         }
-        assertEquals(
-            "kettle.reach.DefaultsOuter\$Nested",
-            ConsumerJarOracle.run(derived, fullOut, "kettle.consumer.reach.NestedFullConsumer", "run"),
-        )
+        ConsumerJarOracle.run(derived, fullOut, "kettle.consumer.reach.NestedFullConsumer", "run") shouldBe
+            "kettle.reach.DefaultsOuter\$Nested"
 
         // Omitting the defaulted `w` is REFUSED -- no reduced-arity overload was synthesized for the nested class.
         val omitSrc = """

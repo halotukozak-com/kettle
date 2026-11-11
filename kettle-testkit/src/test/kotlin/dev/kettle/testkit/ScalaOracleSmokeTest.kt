@@ -5,7 +5,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.paths.shouldExist
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -15,9 +15,11 @@ class ScalaOracleSmokeTest {
     @Test
     fun `oracle jars match the requested scala 3 version`() {
         val version = ScalaOracle.scalaVersion
-        assertEquals("3.9.0", version, "unexpected -PscalaTestVersion: $version")
-        assertEquals("scala3-compiler_3-$version.jar", ScalaOracle.scala3CompilerJar.fileName.toString())
-        assertEquals("scala3-library_3-$version.jar", ScalaOracle.scala3LibraryJar.fileName.toString())
+        withClue("unexpected -PscalaTestVersion: $version") {
+            version shouldBe "3.9.0"
+        }
+        ScalaOracle.scala3CompilerJar.fileName.toString() shouldBe "scala3-compiler_3-$version.jar"
+        ScalaOracle.scala3LibraryJar.fileName.toString() shouldBe "scala3-library_3-$version.jar"
     }
 
     @Test
@@ -30,7 +32,7 @@ class ScalaOracleSmokeTest {
         withClue("fixture compilation failed:\n" + result.output) {
             result.success.shouldBeTrue()
         }
-        assertEquals(0, result.errorCount)
+        result.errorCount shouldBe 0
         withClue("missing .tasty output") {
             outDir.resolve(ScalaFixtures.PLACEHOLDER_TASTY_PATH).shouldExist()
         }

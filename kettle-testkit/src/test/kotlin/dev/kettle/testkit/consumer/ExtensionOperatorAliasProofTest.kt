@@ -11,7 +11,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -88,7 +88,9 @@ class ExtensionOperatorAliasProofTest {
                 e,
             )
         }
-        assertEquals(3, value, "expected (Point(1, 1) + Point(2, 2)).x == 3 on Scala ${ScalaOracle.scalaVersion}")
+        withClue("expected (Point(1, 1) + Point(2, 2)).x == 3 on Scala ${ScalaOracle.scalaVersion}") {
+            value shouldBe 3
+        }
         println(
             "[ExtensionOperatorAliasProofTest] leg=${ScalaOracle.scalaVersion} " +
                 "(Point(1,1) + Point(2,2)).x = $value, derived.skipped=${derivedResult.skipped}",
@@ -120,11 +122,11 @@ class ExtensionOperatorAliasProofTest {
                 requireNotNull(entryBytes(derivedResult.derivedJar, name)) { "$name missing from the derived jar" }
             val beforeDigest = sha256(before)
             val afterDigest = sha256(after)
-            assertEquals(
-                beforeDigest,
-                afterDigest,
+            withClue(
                 "$name must be byte-unchanged (SHA-256) -- the operator alias must never mutate the real host class",
-            )
+            ) {
+                afterDigest shouldBe beforeDigest
+            }
             println(
                 "[ExtensionOperatorAliasProofTest] leg=${ScalaOracle.scalaVersion} $name SHA-256 before=$beforeDigest after=$afterDigest",
             )

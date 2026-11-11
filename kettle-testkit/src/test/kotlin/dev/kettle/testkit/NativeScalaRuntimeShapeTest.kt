@@ -4,10 +4,10 @@ import dev.kettle.testkit.shouldHaveField
 import dev.kettle.testkit.shouldHaveMethod
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.string.shouldStartWith
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -204,12 +204,12 @@ class NativeScalaRuntimeShapeTest {
 
         val actual = ClassFileFacts.referencesFrom(consumerOut, "kettle/gt/")
 
-        assertEquals(
-            FROZEN_CONSUMER_REFS.sortedBy { it.toString() },
-            actual.sortedBy { it.toString() },
+        withClue(
             "expected:\n" + FROZEN_CONSUMER_REFS.sortedBy { it.toString() }.joinToString("\n") +
                 "\nactual:\n" + actual.sortedBy { it.toString() }.joinToString("\n"),
-        )
+        ) {
+            actual.sortedBy { it.toString() } shouldBe FROZEN_CONSUMER_REFS.sortedBy { it.toString() }
+        }
     }
 
     @Test

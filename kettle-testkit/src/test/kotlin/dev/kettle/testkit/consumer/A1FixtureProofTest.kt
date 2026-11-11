@@ -11,9 +11,9 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.shouldNotBe
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -159,16 +159,14 @@ class A1FixtureProofTest {
         ) {
             result.success.shouldBeTrue()
         }
-        assertEquals(
-            3,
+        withClue("expected real JVM execution of Concrete(List(\"a\",\"b\",\"c\")).count() to return 3") {
             ConsumerJarOracle.run(
                 DerivedJarResult(d.jar, d.skipped),
                 tmp.resolve("out-concrete"),
                 "kettle.consumer.a1.ConcreteConsumer",
                 "run",
-            ),
-            "expected real JVM execution of Concrete(List(\"a\",\"b\",\"c\")).count() to return 3",
-        )
+            ) shouldBe 3
+        }
     }
 
     // The Wildcard mechanism (identTpt, applied trait-parent position), verified at compile level. JVM

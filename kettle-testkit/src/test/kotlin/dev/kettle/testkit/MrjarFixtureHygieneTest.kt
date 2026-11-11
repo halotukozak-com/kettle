@@ -3,11 +3,11 @@ package dev.kettle.testkit
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.charset.StandardCharsets.UTF_8
@@ -34,7 +34,7 @@ class MrjarFixtureHygieneTest {
 
     @Test
     fun `the fixture jar exists and no class in it was produced by Kettle`() {
-        assertNotNull(System.getProperty("kettle.mrjarFixture.jar"))
+        System.getProperty("kettle.mrjarFixture.jar").shouldNotBeNull()
         mrjarFixtureJarPath.shouldExist()
         ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
             for (entry in zip.classFiles()) {
@@ -68,10 +68,8 @@ class MrjarFixtureHygieneTest {
         val versioned = ZipFile(mrjarFixtureJarPath.toFile()).getBytes(versionedEntry)!!
         // The fixture-generation task duplicates the same compiled bytes.
         println("[MrjarFixtureHygieneTest] Coupon.class base size=${base.size}, versions/9 size=${versioned.size}")
-        assertArrayEquals(
-            base,
-            versioned,
-            "the META-INF/versions/9 copy of Coupon.class must be byte-for-byte identical to the base copy",
-        )
+        withClue("the META-INF/versions/9 copy of Coupon.class must be byte-for-byte identical to the base copy") {
+            versioned shouldBe base
+        }
     }
 }

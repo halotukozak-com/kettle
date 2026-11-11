@@ -8,7 +8,6 @@ import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -51,8 +50,8 @@ class SignedFixtureHygieneTest {
 
     @Test
     fun `both fixture jars exist and carry no dev-kettle or TASTY bytes`() {
-        assertNotNull(System.getProperty("kettle.signedFixture.jar"))
-        assertNotNull(System.getProperty("kettle.signedFixture.signedJar.jar"))
+        System.getProperty("kettle.signedFixture.jar").shouldNotBeNull()
+        System.getProperty("kettle.signedFixture.signedJar.jar").shouldNotBeNull()
         unsignedJar.shouldExist()
         signedJar.shouldExist()
         for (jar in [unsignedJar, signedJar]) {

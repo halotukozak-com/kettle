@@ -16,7 +16,6 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -291,9 +290,15 @@ class CompanionFixtureTest {
         withClue("expected -Werror compile to succeed\n\n${result.output}") {
             result.success.shouldBeTrue()
         }
-        assertEquals(1, executionOutcomes.getValue("readyCode").getOrThrow(), "Signal.READY.code")
-        assertEquals(2, executionOutcomes.getValue("doneCode").getOrThrow(), "Signal.DONE.code")
-        assertEquals(3, executionOutcomes.getValue("plainCode").getOrThrow(), "Signal.PLAIN.code -- negative control")
+        withClue("Signal.READY.code") {
+            executionOutcomes.getValue("readyCode").getOrThrow() shouldBe 1
+        }
+        withClue("Signal.DONE.code") {
+            executionOutcomes.getValue("doneCode").getOrThrow() shouldBe 2
+        }
+        withClue("Signal.PLAIN.code -- negative control") {
+            executionOutcomes.getValue("plainCode").getOrThrow() shouldBe 3
+        }
 
         // Anti-vacuity.
         withClue("expected the compiled source to reference Signal.READY") {
@@ -389,11 +394,9 @@ class CompanionFixtureTest {
         withClue("expected the Witness.Companion consumer to compile -Werror\n\n${result.output}") {
             result.success.shouldBeTrue()
         }
-        assertEquals(
-            "took:true|took-string:s|witness-tag",
-            outcome?.getOrNull(),
-            "WitnessProbe outcome: $outcome",
-        )
+        withClue("WitnessProbe outcome: $outcome") {
+            outcome?.getOrNull() shouldBe "took:true|took-string:s|witness-tag"
+        }
         withClue("anti-vacuity: must reference Witness.Companion") {
             src shouldContain "Witness.Companion"
         }
@@ -480,14 +483,14 @@ class CompanionFixtureTest {
         withClue("expected -Werror compile to succeed\n\n${result.output}") {
             result.success.shouldBeTrue()
         }
-        assertEquals("a", executionOutcomes.getValue("viaInvokeSugar").getOrThrow())
-        assertEquals("b", executionOutcomes.getValue("viaRealJvmName").getOrThrow())
-        assertEquals(
-            "c",
-            executionOutcomes.getValue("viaPlainFactory").getOrThrow(),
+        executionOutcomes.getValue("viaInvokeSugar").getOrThrow() shouldBe "a"
+        executionOutcomes.getValue("viaRealJvmName").getOrThrow() shouldBe "b"
+        withClue(
             "viaPlainFactory is the NEGATIVE CONTROL -- a companion function with no @JvmName divergence " +
                 "must keep resolving under its own unchanged name",
-        )
+        ) {
+            executionOutcomes.getValue("viaPlainFactory").getOrThrow() shouldBe "c"
+        }
 
         // Anti-vacuity.
         withClue("expected the compiled source to reference Envelope(\"a\", 1)") {

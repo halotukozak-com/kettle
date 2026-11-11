@@ -10,8 +10,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -153,15 +153,13 @@ class DataObjectFixtureTest {
         ) {
             result.success.shouldBeTrue()
         }
-        assertEquals(
-            "mem|str",
+        withClue("expected real JVM execution of the Body2 match to return \"mem|str\"") {
             ConsumerJarOracle.run(
                 DerivedJarResult(d.jar, d.skipped),
                 tmp.resolve("out-nested"),
                 "kettle.consumer.dataobj.Body2Consumer",
                 "run",
-            ),
-            "expected real JVM execution of the Body2 match to return \"mem|str\"",
-        )
+            ) shouldBe "mem|str"
+        }
     }
 }

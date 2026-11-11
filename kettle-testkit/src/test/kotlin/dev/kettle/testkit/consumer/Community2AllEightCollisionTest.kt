@@ -6,8 +6,8 @@ import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -270,13 +270,12 @@ class Community2AllEightCollisionTest {
             "run",
         )
         println("COMMUNITY2-COMBINED-E2E: $value")
-        assertEquals(
-            "admin|hello, kettle||stubbed-value|verifyFailed=false|wrongCountFailed=true||kettle|hi|smoke||" +
-                $$"ExitCase$Completed$,Cancelled,Failure,Failure|" +
-                "Cancelled(exception=java.util.concurrent.CancellationException: c)|2,1,0||" +
-                "alpha,alpha|5,hello|Hearts,Spades|65,true",
-            value,
-            "the concatenation of each library's own already-passing call, run together on one shared classpath",
-        )
+        withClue("the concatenation of each library's own already-passing call, run together on one shared classpath") {
+            value shouldBe
+                "admin|hello, kettle||stubbed-value|verifyFailed=false|wrongCountFailed=true||kettle|hi|smoke||" +
+                    $$"ExitCase$Completed$,Cancelled,Failure,Failure|" +
+                    "Cancelled(exception=java.util.concurrent.CancellationException: c)|2,1,0||" +
+                    "alpha,alpha|5,hello|Hearts,Spades|65,true"
+        }
     }
 }

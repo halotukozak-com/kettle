@@ -6,7 +6,7 @@ import dev.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -130,6 +130,6 @@ class DerivedStdlibSelfConsistencyTest {
             "kettle.consumer.stdlibpair.ArrayDequeThroughSupertype",
             "run",
         )
-        assertEquals("3:zac", result)
+        result shouldBe "3:zac"
     }
 }

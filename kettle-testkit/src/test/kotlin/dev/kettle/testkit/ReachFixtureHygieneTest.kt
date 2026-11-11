@@ -5,9 +5,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -27,7 +27,7 @@ class ReachFixtureHygieneTest {
 
     @Test
     fun `the fixture jar exists and contains no dev-kettle entry`() {
-        assertNotNull(System.getProperty("kettle.reachFixture.jar"))
+        System.getProperty("kettle.reachFixture.jar").shouldNotBeNull()
         reachFixtureJarPath.shouldExist()
         val names = ZipFile(reachFixtureJarPath.toFile()).names
         names.filter { "dev/kettle" in it }.shouldBeEmpty()

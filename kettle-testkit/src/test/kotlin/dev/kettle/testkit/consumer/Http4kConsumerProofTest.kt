@@ -18,12 +18,12 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
@@ -211,13 +211,13 @@ class Http4kConsumerProofTest {
                     .substringBeforeLast('.')
                     .substringBeforeLast('.')
             }.toSet()
-        assertEquals(
-            emptySet<NonEmptyString>(),
-            actualEnclosingBoundRefusals,
+        withClue(
             "no enclosing-class type-parameter-bound refusal may remain; " +
                 "enclosing-bound lens types: $enclosingBoundLensTypes. Full mapperUnsupported: " +
                 "${d.mapperUnsupported.map { it.render() }}",
-        )
+        ) {
+            actualEnclosingBoundRefusals shouldBe emptySet<NonEmptyString>()
+        }
 
         // Anti-vacuity: an empty refusal set could pass vacuously if these three types stopped being
         // derived at all -- prove each of them still emits a real .tasty entry (same accessor pattern as
@@ -508,13 +508,13 @@ class Http4kConsumerProofTest {
         )
 
         // ---- Hard assertions, in order. ----
-        assertEquals(
-            "org/http4k/lens/BiDiLensSpec",
-            facts.superName,
+        withClue(
             "expected the derived org/http4k/lens/Query$.class to declare super_class " +
                 "org/http4k/lens/BiDiLensSpec (37-04's own pre-fix baseline recorded java/lang/Object -- " +
                 "see evidence/37-04-lens-rung3-scala-3.8.4.txt); measured: ${facts.superName}",
-        )
+        ) {
+            facts.superName shouldBe "org/http4k/lens/BiDiLensSpec"
+        }
         withClue(
             "expected the QueryFacadeProbe consumer to compile -Werror on Scala " +
                 "${ScalaOracle.scalaVersion}\n\n${result.output}",
@@ -522,12 +522,12 @@ class Http4kConsumerProofTest {
             result.success.shouldBeTrue()
         }
         val executedValue = executionOutcome?.getOrNull()
-        assertEquals(
-            "query",
-            executedValue,
+        withClue(
             "expected real JVM execution of LensSpecKt.string(Query).required(...) to return the real, " +
                 "kotlinc-baked location \"query\"; outcome: $executionOutcome",
-        )
+        ) {
+            executedValue shouldBe "query"
+        }
 
         val executionFailureMessage =
             executionOutcome?.exceptionOrNull()?.let { e -> e.cause?.message ?: e.message }.orEmpty()
@@ -714,19 +714,19 @@ class Http4kConsumerProofTest {
                 appendLine(asts.joinToString(" ") { "%02x".format(it) })
             },
         )
-        assertEquals(
-            2,
-            appliedTypeCount,
+        withClue(
             "expected classParentApply's own two doubled-typeTree occurrences (constructorApply's " +
                 "'typeTree + typeTree') in RoutingHttpHandler.tasty's ASTs section to carry the semantic " +
                 "APPLIEDtype(161) tag; found $appliedTypeCount",
-        )
-        assertEquals(
-            0,
-            appliedTptCount,
+        ) {
+            appliedTypeCount shouldBe 2
+        }
+        withClue(
             "expected ZERO occurrences of the pre-fix APPLIEDtpt(162) tag at classParentApply's own " +
                 "position in RoutingHttpHandler.tasty; found $appliedTptCount",
-        )
+        ) {
+            appliedTptCount shouldBe 0
+        }
 
         // Separate, honest, recorded-not-asserted evidence: the literal DSL-import shape an earlier
         // first-attempt narrative names. Real measurement found this snippet's compile outcome is IDENTICAL

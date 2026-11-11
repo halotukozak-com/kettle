@@ -7,7 +7,7 @@ import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -104,11 +104,9 @@ class DerivedJarSubstitutionTest {
                 e,
             )
         }
-        assertEquals(
-            5,
-            value,
-            "expected Money(3, \"EUR\").copy(amount = 5).amount == 5 on Scala ${ScalaOracle.scalaVersion}",
-        )
+        withClue("expected Money(3, \"EUR\").copy(amount = 5).amount == 5 on Scala ${ScalaOracle.scalaVersion}") {
+            value shouldBe 5
+        }
     }
 
     @Test
@@ -156,11 +154,11 @@ class DerivedJarSubstitutionTest {
             objectFqn = "kettle.consumer.MoneySubstitutionConsumer",
             methodName = "run",
         )
-        assertEquals(
-            5,
-            value,
+        withClue(
             "expected real JVM execution (derived jar's TASTY-attributed classes resolving even with the " +
                 "original transitively present) to return 5 on Scala ${ScalaOracle.scalaVersion}, got: $value",
-        )
+        ) {
+            value shouldBe 5
+        }
     }
 }

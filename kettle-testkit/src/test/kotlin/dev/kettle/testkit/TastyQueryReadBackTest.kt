@@ -1,14 +1,14 @@
 package dev.kettle.testkit
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -32,7 +32,7 @@ class TastyQueryReadBackTest {
     @Test
     fun `resolves the emitted class symbol`() {
         val cls = inspector.topLevelClass(ScalaFixtures.PLACEHOLDER_CLASS)
-        assertEquals("Placeholder", cls.name().toString())
+        cls.name().toString() shouldBe "Placeholder"
     }
 
     @Test
@@ -65,7 +65,7 @@ class TastyQueryReadBackTest {
 
     @Test
     fun `fails loudly for a class that was never emitted`() {
-        assertThrows<Exception> {
+        shouldThrow<Exception> {
             inspector.topLevelClass("kettle.fixture.DoesNotExist")
         }
     }

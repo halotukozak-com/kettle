@@ -13,8 +13,8 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldEndWith
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -395,12 +395,12 @@ class ArrowConsumerProofTest {
                 e,
             )
         }
-        assertEquals(
-            "raised: boom",
-            value,
+        withClue(
             "expected the real context raise to throw IllegalStateException(\"raised: boom\") on Scala " +
                 ScalaOracle.scalaVersion,
-        )
+        ) {
+            value shouldBe "raised: boom"
+        }
 
         // The compiled call resolves to the package-facade raise, never to the Raise interface's own
         // abstract member (the out-of-scope interface-member gap).
@@ -460,12 +460,12 @@ class ArrowConsumerProofTest {
                 e,
             )
         }
-        assertEquals(
-            expected,
-            value,
+        withClue(
             "expected positive(5)/positive(-5)/positive(13) to produce Right/Left/Left on Scala " +
                 ScalaOracle.scalaVersion,
-        )
+        ) {
+            value shouldBe expected
+        }
 
         val eitherRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-either"), "arrow/core/raise/").filter {
             it.name == "either" || it.name == "ensure" || it.name == "raise"
@@ -529,12 +529,12 @@ class ArrowConsumerProofTest {
                 e,
             )
         }
-        assertEquals(
-            expected,
-            value,
+        withClue(
             "expected the raised error's length to recover to 4 and the untouched block to return 7 on " +
                 "Scala ${ScalaOracle.scalaVersion}",
-        )
+        ) {
+            value shouldBe expected
+        }
 
         val recoverRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-recover"), "arrow/core/raise/").filter {
             it.name == "recover" || it.name == "ensure"
@@ -592,13 +592,13 @@ class ArrowConsumerProofTest {
                 e,
             )
         }
-        assertEquals(
-            expected,
-            value,
+        withClue(
             "expected result[Int](...) and context.result[Int](...) to both return a genuine boxed " +
                 "kotlin.Result, and a thrown exception inside the block to surface as Failure, on Scala " +
                 ScalaOracle.scalaVersion,
-        )
+        ) {
+            value shouldBe expected
+        }
 
         val resultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-result"), "arrow/core/raise/").filter {
             it.name == "result"
@@ -683,12 +683,12 @@ class ArrowConsumerProofTest {
                 e,
             )
         }
-        assertEquals(
-            expected,
-            value,
+        withClue(
             "expected toResult() to wrap 5 as Success(5) and toResult(recover) to apply the recover lambda " +
                 "to the raised error's length (3) on Scala ${ScalaOracle.scalaVersion}",
-        )
+        ) {
+            value shouldBe expected
+        }
 
         val toResultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-toresult"), "arrow/core/raise/").filter {
             it.name == "toResult" || it.name == "eagerEffect"
@@ -762,12 +762,12 @@ class ArrowConsumerProofTest {
                 e,
             )
         }
-        assertEquals(
-            expected,
-            value,
+        withClue(
             "expected the context bind to add 20's unwrapped value (20) plus 1 and rewrap to Success(21) " +
                 "on Scala ${ScalaOracle.scalaVersion}",
-        )
+        ) {
+            value shouldBe expected
+        }
 
         val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-bind"), "arrow/core/raise/").filter {
             it.name == "bind"
@@ -820,12 +820,12 @@ class ArrowConsumerProofTest {
                 e,
             )
         }
-        assertEquals(
-            expected,
-            value,
+        withClue(
             "expected the ResultRaise member bind to add 20's unwrapped value (20) plus 2 and rewrap to " +
                 "Success(22) on Scala ${ScalaOracle.scalaVersion}",
-        )
+        ) {
+            value shouldBe expected
+        }
 
         val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-member-bind"), "arrow/core/raise/").filter {
             it.name == "bind"
