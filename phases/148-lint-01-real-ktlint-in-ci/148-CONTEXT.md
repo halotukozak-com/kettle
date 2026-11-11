@@ -79,3 +79,8 @@ untracked `.planning/phases/149-*` and `150-*` content.
 | 148-07 | 5 | Closing: foreign-dirty retry, baseline reduction, whole-repo javap parity, clean-checkout ktlintCheck, CI hand-off |
 
 Waves 3 holds exactly three parallel executors; 03/04/05 touch disjoint modules. 06 and 07 are sequential.
+
+## User confirmations (2026-11-11)
+
+- D-02 confirmed: src/test/resources fixtures are excluded from ktlint via .editorconfig `ktlint = disabled` sections.
+- D-03 confirmed: unparseable Kotlin 2.5 files are listed in config/ktlint/unparseable.txt, excluded and counted; roadmap criterion 1 is stated as partial coverage.
