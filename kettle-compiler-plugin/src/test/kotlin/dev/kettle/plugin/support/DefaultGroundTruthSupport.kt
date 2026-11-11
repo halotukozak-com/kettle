@@ -1,7 +1,5 @@
 package dev.kettle.plugin.support
 
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -38,7 +36,7 @@ fun compiledMembers(
         workingDir = tmp.toFile(),
         outputDir = out.toFile(),
     )
-    withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+    result.shouldCompile()
 
     val members = Files
         .walk(out)

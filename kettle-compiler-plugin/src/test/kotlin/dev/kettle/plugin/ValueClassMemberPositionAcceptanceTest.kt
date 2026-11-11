@@ -2,10 +2,9 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import dev.kettle.plugin.support.shouldCompile
+import dev.kettle.plugin.testing.shouldHaveAllAccessBits
+import dev.kettle.plugin.testing.shouldHaveNoAccessBits
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -69,9 +68,7 @@ class ValueClassMemberPositionAcceptanceTest {
             "Ctor.kt" to CTOR_FIXTURE.trimIndent(),
             workingDir = tmp.toFile(),
         )
-        withClue("the CTOR_FIXTURE must compile under plain kotlinc:\n" + result.messages) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         val out = result.outputDirectory.toPath()
 
         val boxClass = out.resolve("kettle/sample/Box.class")
@@ -79,20 +76,14 @@ class ValueClassMemberPositionAcceptanceTest {
         val markerCtor = accessFlagsOf(boxClass, "<init>", "(DLkotlin/jvm/internal/DefaultConstructorMarker;)V")
         checkNotNull(privateCtor) { "Box must declare <init>(D)V on kotlinc 2.4.20" }
         checkNotNull(markerCtor) { "Box must declare the public marker-twin constructor on kotlinc 2.4.20" }
-        withClue("measured: Box.<init>(D)V must be ACC_PRIVATE") {
-            (privateCtor and Opcodes.ACC_PRIVATE) shouldNotBe 0
-        }
-        withClue("measured: Box.<init>(D,DefaultConstructorMarker)V must be ACC_PUBLIC|ACC_SYNTHETIC") {
-            (markerCtor and Opcodes.ACC_PUBLIC) shouldNotBe 0
-            (markerCtor and Opcodes.ACC_SYNTHETIC) shouldNotBe 0
-        }
+        privateCtor.shouldHaveAllAccessBits(Opcodes.ACC_PRIVATE)
+        markerCtor.shouldHaveAllAccessBits(Opcodes.ACC_PUBLIC)
+        markerCtor.shouldHaveAllAccessBits(Opcodes.ACC_SYNTHETIC)
 
         val pointyClass = out.resolve("kettle/sample/Pointy.class")
         val pointyPrivateCtor = accessFlagsOf(pointyClass, "<init>", "(D)V")
         checkNotNull(pointyPrivateCtor) { "Pointy must declare <init>(D)V on kotlinc 2.4.20" }
-        withClue("measured: Pointy.<init>(D)V must be ACC_PRIVATE -- the same hidden-ctor shape as Box") {
-            (pointyPrivateCtor and Opcodes.ACC_PRIVATE) shouldNotBe 0
-        }
+        pointyPrivateCtor.shouldHaveAllAccessBits(Opcodes.ACC_PRIVATE)
     }
 
     // ---- construction / delegated-property round trips ----
@@ -104,11 +95,7 @@ class ValueClassMemberPositionAcceptanceTest {
         val out = KettleEmittedClasspath.from(tmp, "Ctor.kt" to CTOR_FIXTURE.trimIndent())
         val plainCtorAccess = accessFlagsOf(out.classesDir.resolve("kettle/sample/Plain.class"), "<init>", "(I)V")
         checkNotNull(plainCtorAccess) { "Plain must declare <init>(I)V" }
-        withClue("Plain's own real public constructor must stay untouched by the erased-ctor widening logic") {
-            (plainCtorAccess and Opcodes.ACC_PUBLIC) shouldNotBe 0
-        }
-        withClue("Plain's constructor was never private to begin with and must not become private") {
-            (plainCtorAccess and Opcodes.ACC_PRIVATE) shouldBe 0
-        }
+        plainCtorAccess.shouldHaveAllAccessBits(Opcodes.ACC_PUBLIC)
+        plainCtorAccess.shouldHaveNoAccessBits(Opcodes.ACC_PRIVATE)
     }
 }

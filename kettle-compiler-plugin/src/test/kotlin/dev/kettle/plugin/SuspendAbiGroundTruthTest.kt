@@ -1,9 +1,11 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.shouldCompile
+import dev.kettle.plugin.testing.shouldHaveAllAccessBits
+import dev.kettle.plugin.testing.shouldHaveNoAccessBits
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -41,7 +43,7 @@ class SuspendAbiGroundTruthTest {
     private fun descriptorsOf(tmp: Path, vararg sources: Pair<String, String>): Map<String, String> {
         val out = Files.createDirectories(tmp.resolve("classes"))
         val result = KettleCompilation.compile(*sources, workingDir = tmp.toFile(), outputDir = out.toFile())
-        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         val found = mutableMapOf<String, String>()
         Files.walk(out).use { paths ->
             paths.filter { it.name.endsWith(".class") }.forEach { classFile ->
@@ -175,9 +177,7 @@ class SuspendAbiGroundTruthTest {
     @Test
     fun `SC2 -- the public facade IntrinsicsKt does not declare the accessor, it inherits it from a package-private class`() {
         val facade = classFacts("kotlin.coroutines.intrinsics.IntrinsicsKt")
-        withClue("IntrinsicsKt must be public -- it is the name a caller writes") {
-            (facade.access and Opcodes.ACC_PUBLIC != 0).shouldBeTrue()
-        }
+        facade.access.shouldHaveAllAccessBits(Opcodes.ACC_PUBLIC)
         facade.superName shouldBe "kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt"
         withClue(
             "measured 2026-09-23: the multifile facade declares only a private ctor and INHERITS the " +
@@ -188,16 +188,12 @@ class SuspendAbiGroundTruthTest {
         }
 
         val impl = classFacts("kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt")
-        withClue("the DECLARING class is package-private -- this is exactly why a caller must name the facade") {
-            (impl.access and Opcodes.ACC_PUBLIC == 0).shouldBeTrue()
-        }
+        impl.access.shouldHaveNoAccessBits(Opcodes.ACC_PUBLIC)
         val accessor = impl.methods.single { it.first == "getCOROUTINE_SUSPENDED" }
         accessor.second shouldBe "()Ljava/lang/Object;"
-        (accessor.third and Opcodes.ACC_PUBLIC != 0).shouldBeTrue()
-        (accessor.third and Opcodes.ACC_STATIC != 0).shouldBeTrue()
-        withClue("measured: accessor.third=${accessor.third}") {
-            (accessor.third and Opcodes.ACC_FINAL != 0).shouldBeTrue()
-        }
+        accessor.third.shouldHaveAllAccessBits(Opcodes.ACC_PUBLIC)
+        accessor.third.shouldHaveAllAccessBits(Opcodes.ACC_STATIC)
+        accessor.third.shouldHaveAllAccessBits(Opcodes.ACC_FINAL)
     }
 
     @Test
@@ -208,18 +204,14 @@ class SuspendAbiGroundTruthTest {
             .findStatic(facadeClass, "getCOROUTINE_SUSPENDED", MethodType.methodType(Any::class.java))
         val first = handle.invoke() as Any
         val second = handle.invoke() as Any
-        withClue("the sentinel must be a stable singleton -- SUSPEND-07's reference-identity check depends on it") {
-            second shouldBeSameInstanceAs first
-        }
+        second shouldBeSameInstanceAs first
         first.javaClass.name shouldBe "kotlin.coroutines.intrinsics.CoroutineSingletons"
         first.toString() shouldBe "COROUTINE_SUSPENDED"
         val enumConstant = Class
             .forName("kotlin.coroutines.intrinsics.CoroutineSingletons")
             .getField("COROUTINE_SUSPENDED")
             .get(null)
-        withClue("the accessor must return the real enum constant, not a copy") {
-            first shouldBeSameInstanceAs enumConstant
-        }
+        first shouldBeSameInstanceAs enumConstant
     }
 
     /**

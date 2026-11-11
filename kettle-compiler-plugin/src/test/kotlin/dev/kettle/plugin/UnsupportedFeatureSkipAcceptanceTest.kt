@@ -59,7 +59,7 @@ class UnsupportedFeatureSkipAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = mixedFixture(tmp)
-        withClue("warnings were: " + out.kettleWarnings) { out.kettleWarnings shouldHaveSize 1 }
+        out.kettleWarnings shouldHaveSize 1
         val warning = out.kettleWarnings.single()
         warning shouldContain "kettle.sample.Unsupported.nameOf"
         warning shouldContain "[at Mixed.kt:"

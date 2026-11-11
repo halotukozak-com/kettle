@@ -55,7 +55,7 @@ class TypeAliasExtractionTest {
         alias.target.dottedName shouldBe NES("kettle.sample.Box")
         alias.typeParameterNames.shouldBeEmpty()
         alias.location.fileName shouldBe NES("Aliases.kt")
-        withClue("a real source alias must carry a non-zero line") { alias.location.line shouldNotBe 0 }
+        alias.location.line shouldNotBe 0
     }
 
     @Test
@@ -141,9 +141,7 @@ class TypeAliasExtractionTest {
                 typealias B = A
                 """.trimIndent(),
         )
-        withClue("kotlinc must reject a top-level alias cycle at the frontend") { result.success.shouldBeFalse() }
-        withClue("expected kotlinc's own recursive-typealias diagnostic") {
-            result.messages shouldContainIgnoringCase "recursive"
-        }
+        result.success.shouldBeFalse()
+        result.messages shouldContainIgnoringCase "recursive"
     }
 }

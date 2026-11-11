@@ -3,9 +3,9 @@ package dev.kettle.plugin
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.plugin.support.contextParametersFlagArgs
-import io.kotest.assertions.withClue
+import dev.kettle.plugin.testing.shouldHaveValueFor
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.intellij.lang.annotations.Language
@@ -147,19 +147,11 @@ class SuspendExtensionRuntimeRoundTripTest {
             "echoLater (Ljava/lang/String;Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         )
 
-        val kotlincHost = withClue("expected kotlinc's own host class; classes were: ${members.keys}") {
-            members["kettle/sample/SuspendExtensionKt"].shouldNotBeNull()
-        }
-        expectedDescriptors.forEach { entry ->
-            withClue("expected kotlinc host to contain '$entry'") { kotlincHost shouldContain entry }
-        }
+        val kotlincHost = members.shouldHaveValueFor("kettle/sample/SuspendExtensionKt")
+        kotlincHost shouldContainAll expectedDescriptors
 
-        val kettleFacade = withClue("expected the Kettle facade module class; classes were: ${members.keys}") {
-            members[$$"kettle/sample/SuspendExtension$package$"].shouldNotBeNull()
-        }
-        expectedDescriptors.forEach { entry ->
-            withClue("expected the Kettle facade to contain '$entry'") { kettleFacade shouldContain entry }
-        }
+        val kettleFacade = members.shouldHaveValueFor($$"kettle/sample/SuspendExtension$package$")
+        kettleFacade shouldContainAll expectedDescriptors
     }
 
     /**
@@ -179,11 +171,7 @@ class SuspendExtensionRuntimeRoundTripTest {
 
         val facadeMembers = compiledMembers(out.classesDir)[$$"kettle/sample/SuspendExtension$package$"]
         facadeMembers.shouldNotBeNull()
-        withClue("expected plusOne present in the derived facade") {
-            facadeMembers shouldExist { it.startsWith("plusOne ") }
-        }
-        withClue("expected plusOneSuspend entirely ABSENT from the derived facade") {
-            facadeMembers.filter { it.startsWith("plusOneSuspend") }.shouldBeEmpty()
-        }
+        facadeMembers shouldExist { it.startsWith("plusOne ") }
+        facadeMembers.filter { it.startsWith("plusOneSuspend") }.shouldBeEmpty()
     }
 }

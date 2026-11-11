@@ -7,8 +7,11 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
+import dev.kettle.plugin.support.shouldCompile
+import dev.kettle.plugin.testing.shouldHaveNoEntryContaining
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -127,7 +130,7 @@ class ValueClassIrProbeTest {
             workingDir = tmp.toFile(),
             outputDir = out.toFile(),
         )
-        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         val classes = Files
             .walk(out)
             .use { paths -> paths.filter { it.name.endsWith(".class") }.toList() }
@@ -391,28 +394,15 @@ class ValueClassIrProbeTest {
     ) {
         val [_, classes, _] = compileFixtures(tmp)
         val meters = classes.getValue("kettle/sample/Meters")
-        withClue(
-            "kettle/sample/Meters's full method set drifted from the pinned kotlinc 2.4.0 measurement; " +
-                "measured: ${meters.methods.map { it.nameDescriptor }.sorted()}",
-        ) {
-            meters.methods.map { it.nameDescriptor }.sorted() shouldBe METERS_METHOD_SET
-        }
+        meters.methods.map { it.nameDescriptor }.sorted() shouldBe METERS_METHOD_SET
         val init = meters.methods.single { it.name == "<init>" }
-        withClue("Meters's real <init> access flags drifted; measured: 0x${init.access.toString(16)}") {
-            init.access shouldBe METERS_INIT_ACCESS
-        }
+        init.access shouldBe METERS_INIT_ACCESS
         val constructorImpl = meters.methods.single { it.name == "constructor-impl" }
-        withClue("Meters's constructor-impl access flags drifted; measured: 0x${constructorImpl.access.toString(16)}") {
-            constructorImpl.access shouldBe METERS_CONSTRUCTOR_IMPL_ACCESS
-        }
+        constructorImpl.access shouldBe METERS_CONSTRUCTOR_IMPL_ACCESS
         val boxImpl = meters.methods.single { it.name == "box-impl" }
-        withClue("Meters's box-impl access flags drifted; measured: 0x${boxImpl.access.toString(16)}") {
-            boxImpl.access shouldBe METERS_BOX_IMPL_ACCESS
-        }
+        boxImpl.access shouldBe METERS_BOX_IMPL_ACCESS
         val unboxImpl = meters.methods.single { it.name == "unbox-impl" }
-        withClue("Meters's unbox-impl access flags drifted; measured: 0x${unboxImpl.access.toString(16)}") {
-            unboxImpl.access shouldBe METERS_UNBOX_IMPL_ACCESS
-        }
+        unboxImpl.access shouldBe METERS_UNBOX_IMPL_ACCESS
     }
 
     @Test
@@ -442,9 +432,7 @@ class ValueClassIrProbeTest {
             ),
         ].joinToString("\n")
 
-        withClue("kettle/sample/VCKt's box-vs-erase matrix drifted from the pinned kotlinc 2.4.0 measurement") {
-            measured shouldBe BOX_VS_ERASE_MATRIX
-        }
+        measured shouldBe BOX_VS_ERASE_MATRIX
     }
 
     @Test
@@ -470,22 +458,13 @@ class ValueClassIrProbeTest {
     ) {
         val [_, classes, _] = compileFixtures(tmp)
         val name = classes.getValue("kettle/sample/Name")
-        withClue(
-            "kettle/sample/Name's method set drifted from the expected same-shape-as-Meters measurement; " +
-                "measured: ${name.methods.map { it.nameDescriptor }.sorted()}",
-        ) {
-            name.methods.map { it.nameDescriptor }.sorted() shouldBe NAME_METHOD_SET
-        }
+        name.methods.map { it.nameDescriptor }.sorted() shouldBe NAME_METHOD_SET
 
         val host = classes.getValue("kettle/sample/NameKt")
         val greet = realMember(host, "greet")
         val label = realMember(host, "label")
-        withClue("greet's real mangled name drifted; measured: ${greet.nameDescriptor}") {
-            greet.nameDescriptor shouldBe GREET_MEMBER
-        }
-        withClue("label's real mangled name drifted; measured: ${label.nameDescriptor}") {
-            label.nameDescriptor shouldBe LABEL_MEMBER
-        }
+        greet.nameDescriptor shouldBe GREET_MEMBER
+        label.nameDescriptor shouldBe LABEL_MEMBER
     }
 
     @Test
@@ -495,21 +474,13 @@ class ValueClassIrProbeTest {
         val [_, _, modules] = compileFixtures(tmp)
         val fns = allTopLevelFunctions(modules)
         val stretch = fns.first { it.name == NES("stretch") }
-        withClue("expected stretch's extracted returnType.isValueClass == true") {
-            stretch.returnType.isValueClass.shouldBeTrue()
-        }
+        stretch.returnType.isValueClass.shouldBeTrue()
         // KTypeRef carries valueClassUnderlying: KTypeRef? -- confirm the field exists (by reflection,
         // not assumption) and the extractor fills it from the value class's primary constructor.
         val fieldNames = KTypeRef::class.java.declaredFields.map { it.name }
-        withClue("SINCE 17-02 KTypeRef must carry valueClassUnderlying") {
-            fieldNames shouldContain "valueClassUnderlying"
-        }
-        withClue("stretch's Meters return must carry valueClassUnderlying == kotlin.Double") {
-            stretch.returnType.valueClassUnderlying?.dottedName shouldBe NES("kotlin.Double")
-        }
-        withClue("stretch's Meters parameter must carry valueClassUnderlying == kotlin.Double") {
-            stretch.valueParameters.single().type.valueClassUnderlying?.dottedName shouldBe NES("kotlin.Double")
-        }
+        fieldNames shouldContain "valueClassUnderlying"
+        stretch.returnType.valueClassUnderlying?.dottedName shouldBe NES("kotlin.Double")
+        stretch.valueParameters.single().type.valueClassUnderlying?.dottedName shouldBe NES("kotlin.Double")
     }
 
     @Test
@@ -530,54 +501,38 @@ class ValueClassIrProbeTest {
         val fns = allTopLevelFunctions(modules)
         val stretch = fns.first { it.name == NES("stretch") }
         val raw = fns.first { it.name == NES("raw") }
-        withClue("stretch's extracted param+return must both carry isValueClass=true") {
-            stretch.returnType.isValueClass.shouldBeTrue()
-            stretch.valueParameters
-                .single()
-                .type.isValueClass
-                .shouldBeTrue()
-        }
-        withClue("raw's extracted param must carry isValueClass=true") {
-            raw.valueParameters
-                .single()
-                .type.isValueClass
-                .shouldBeTrue()
-        }
+        stretch.returnType.isValueClass.shouldBeTrue()
+        stretch.valueParameters
+            .single()
+            .type.isValueClass
+            .shouldBeTrue()
+        raw.valueParameters
+            .single()
+            .type.isValueClass
+            .shouldBeTrue()
 
         // The underlying IS recoverable, from the compiled .class even though the decl is dropped:
         val constructorImpl = classes.getValue("kettle/sample/Meters").methods.single { it.name == "constructor-impl" }
         val returnDescriptor = constructorImpl.descriptor.substringAfter(')')
-        withClue("Meters's constructor-impl return descriptor drifted; measured: ${constructorImpl.descriptor}") {
-            returnDescriptor shouldBe "D"
-        }
-        withClue("recorded SOURCE_VC_UNDERLYING drifted") { "kotlin.Double" shouldBe SOURCE_VC_UNDERLYING }
+        returnDescriptor shouldBe "D"
+        "kotlin.Double" shouldBe SOURCE_VC_UNDERLYING
 
         // The extracted model carries the underlying directly on the KTypeRef, from IR, with
         // no need to re-read the compiled .class.
-        withClue("Meters -> kotlin.Double") {
-            stretch.returnType.valueClassUnderlying?.dottedName shouldBe NES("kotlin.Double")
-        }
-        withClue("raw's Meters param -> kotlin.Double") {
-            raw.valueParameters.single().type.valueClassUnderlying?.dottedName shouldBe NES("kotlin.Double")
-        }
+        stretch.returnType.valueClassUnderlying?.dottedName shouldBe NES("kotlin.Double")
+        raw.valueParameters.single().type.valueClassUnderlying?.dottedName shouldBe NES("kotlin.Double")
 
         val greet = fns.first { it.name == NES("greet") }
-        withClue("Name -> kotlin.String") {
-            greet.valueParameters.single().type.valueClassUnderlying?.dottedName shouldBe NES("kotlin.String")
-        }
+        greet.valueParameters.single().type.valueClassUnderlying?.dottedName shouldBe NES("kotlin.String")
 
         // kotlin.UInt reality (UINT_IR_MATCHES_SOURCE_VC = true): the extractor reads the
         // stdlib unsigned class's own primary constructor the same way it reads a source value class.
         val addU = fns.first { it.name == NES("addU") }
-        withClue("kotlin.UInt is a value class in IR") {
-            addU.valueParameters
-                .first()
-                .type.isValueClass
-                .shouldBeTrue()
-        }
-        withClue("kotlin.UInt -> kotlin.Int via primaryConstructor (17-01: UINT_IR_MATCHES_SOURCE_VC = true)") {
-            addU.valueParameters.first().type.valueClassUnderlying?.dottedName shouldBe NES(UINT_UNDERLYING)
-        }
+        addU.valueParameters
+            .first()
+            .type.isValueClass
+            .shouldBeTrue()
+        addU.valueParameters.first().type.valueClassUnderlying?.dottedName shouldBe NES(UINT_UNDERLYING)
     }
 
     @Test
@@ -624,18 +579,10 @@ class ValueClassIrProbeTest {
         val wideU = realMember(host, "wideU")
         val byteU = realMember(host, "byteU")
         val shortU = realMember(host, "shortU")
-        withClue("addU's real mangled name/descriptor drifted; measured: ${addU.nameDescriptor}") {
-            addU.nameDescriptor shouldBe ADDU_MEMBER
-        }
-        withClue("wideU's real mangled name/descriptor drifted; measured: ${wideU.nameDescriptor}") {
-            wideU.nameDescriptor shouldBe WIDEU_MEMBER
-        }
-        withClue("byteU's real mangled name/descriptor drifted; measured: ${byteU.nameDescriptor}") {
-            byteU.nameDescriptor shouldBe BYTEU_MEMBER
-        }
-        withClue("shortU's real mangled name/descriptor drifted; measured: ${shortU.nameDescriptor}") {
-            shortU.nameDescriptor shouldBe SHORTU_MEMBER
-        }
+        addU.nameDescriptor shouldBe ADDU_MEMBER
+        wideU.nameDescriptor shouldBe WIDEU_MEMBER
+        byteU.nameDescriptor shouldBe BYTEU_MEMBER
+        shortU.nameDescriptor shouldBe SHORTU_MEMBER
         withClue(
             "measured: addU/wideU/byteU/shortU all mangle+erase exactly like a source value class's own functions",
         ) {
@@ -649,9 +596,7 @@ class ValueClassIrProbeTest {
     ) {
         val [_, classes, _] = compileFixtures(tmp)
         val ordinal = classes.getValue("kettle/sample/Ordinal")
-        withClue("kettle/sample/Ordinal's compiled interfaces list drifted; measured: ${ordinal.interfaces}") {
-            ordinal.interfaces.map { it.replace('/', '.') } shouldBe IFACE_VC_SUPERTYPES
-        }
+        ordinal.interfaces.map { it.replace('/', '.') } shouldBe IFACE_VC_SUPERTYPES
         withClue(
             "the compiled .class always carries the interface list -- see this constant's KDoc for the IR-level (toKTypeRef) reachability argument",
         ) {
@@ -681,13 +626,8 @@ class ValueClassIrProbeTest {
             "VC.kt" to PRIMITIVE_VC_FIXTURE.trimIndent(),
             "Sanity.kt" to "package kettle.sample\n\nfun sanity2(x: Int): Int = x\n",
         )
-        val warningsText = out.kettleWarnings.joinToString("\n")
-        withClue("first (Names, non-primitive List<String> underlying) must NOT be refused; got:\n$warningsText") {
-            out.kettleWarnings.filter { ".first:" in it }.shouldBeEmpty()
-        }
-        withClue("asAny (Any-return value-class fun) must NOT be refused; got:\n$warningsText") {
-            out.kettleWarnings.filter { ".asAny:" in it }.shouldBeEmpty()
-        }
+        out.kettleWarnings.shouldHaveNoEntryContaining(".first:")
+        out.kettleWarnings.shouldHaveNoEntryContaining(".asAny:")
     }
 
     // --- Wave-0 ground truth: member-dispatch signal + constructor-visibility signal, real-measured ---
@@ -707,7 +647,7 @@ class ValueClassIrProbeTest {
                     .associate { it.name.asString() to it.overriddenSymbols.isNotEmpty() }
             },
         )
-        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         val byName = signals ?: error("onIrModule never fired")
 
         withClue(
@@ -718,10 +658,8 @@ class ValueClassIrProbeTest {
         withClue("plus (an ordinary, non-overriding member) must carry an EMPTY overriddenSymbols; measured: $byName") {
             byName["plus"].shouldBeFalse()
         }
-        for (anyMember in listOf("equals", "hashCode", "toString")) {
-            withClue("$anyMember must exist as a real, pre-lowering IrSimpleFunction declaration on Speed") {
-                byName shouldContainKey anyMember
-            }
+        listOf("equals", "hashCode", "toString").forAll { anyMember ->
+            byName shouldContainKey anyMember
             withClue(
                 "$anyMember must ALSO carry a non-empty overriddenSymbols (it overrides Any's own member); measured: $byName",
             ) {
@@ -740,7 +678,7 @@ class ValueClassIrProbeTest {
             workingDir = tmp.toFile(),
             outputDir = out.toFile(),
         )
-        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         val classes = Files
             .walk(out)
             .use { paths -> paths.filter { it.name.endsWith(".class") }.toList() }
@@ -769,14 +707,10 @@ class ValueClassIrProbeTest {
 
         val plusInstance = speed.methods.filter { it.name.startsWith("plus-") && it.access and Opcodes.ACC_STATIC == 0 }
         val plusStatic = speed.methods.filter { it.name.startsWith("plus-") && it.access and Opcodes.ACC_STATIC != 0 }
-        withClue(
-            "plus (ordinary, non-overriding member) must have NO instance-dispatchable twin; measured: $allMembers",
-        ) {
-            plusInstance.shouldBeEmpty()
-        }
+        plusInstance.shouldBeEmpty()
         withClue("plus must be static-only; measured: $allMembers") { plusStatic.shouldNotBeEmpty() }
 
-        for (base in listOf("equals", "hashCode", "toString")) {
+        listOf("equals", "hashCode", "toString").forAll { base ->
             val instanceMember = speed.methods.filter { it.name == base && it.access and Opcodes.ACC_STATIC == 0 }
             withClue(
                 "$base must be a real, callable INSTANCE method on Speed (not just a static -impl sibling); measured: $allMembers",
@@ -806,7 +740,7 @@ class ValueClassIrProbeTest {
                 }
             },
         )
-        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         val irVis = irVisibilities ?: error("onIrModule never fired")
 
         val metaVis = mutableMapOf<String, String>()
@@ -898,32 +832,24 @@ class ValueClassIrProbeTest {
         @TempDir tmp: Path,
     ) {
         val result = KettleCompilation.compile("Speed.kt" to DISPATCH_VC_FIXTURE, workingDir = tmp.toFile())
-        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
 
         val speedDecl = result.extractedModules
             .flatMap { it.files }
             .flatMap { it.classes }
             .single { it.fullName == NES("kettle.sample.Speed") }
 
-        withClue("Speed's own KClassDecl must carry isValueClass=true") { speedDecl.isValueClass.shouldBeTrue() }
-        withClue("Speed's implicit public primary constructor must carry KVisibility.PUBLIC") {
-            speedDecl.primaryConstructorVisibility shouldBe KVisibility.PUBLIC
-        }
+        speedDecl.isValueClass.shouldBeTrue()
+        speedDecl.primaryConstructorVisibility shouldBe KVisibility.PUBLIC
 
         val compareTo = speedDecl.functions.single { it.name == NES("compareTo") }
         val plus = speedDecl.functions.single { it.name == NES("plus") }
-        withClue("compareTo (a real declared interface override) must carry hasDispatchableTwin=true") {
-            compareTo.hasDispatchableTwin.shouldBeTrue()
-        }
-        withClue("plus (an ordinary, non-overriding member) must carry hasDispatchableTwin=false") {
-            plus.hasDispatchableTwin.shouldBeFalse()
-        }
+        compareTo.hasDispatchableTwin.shouldBeTrue()
+        plus.hasDispatchableTwin.shouldBeFalse()
 
-        for (anyMember in listOf("equals", "hashCode", "toString")) {
+        listOf("equals", "hashCode", "toString").forAll { anyMember ->
             val fn = speedDecl.functions.single { it.name == NES(anyMember) }
-            withClue("$anyMember must carry hasDispatchableTwin=true (an Any override is free)") {
-                fn.hasDispatchableTwin.shouldBeTrue()
-            }
+            fn.hasDispatchableTwin.shouldBeTrue()
         }
     }
 }

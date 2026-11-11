@@ -1,5 +1,6 @@
 package dev.kettle.plugin
 
+import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.KClassDecl
@@ -10,18 +11,18 @@ import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.plugin.support.callSites
+import dev.kettle.plugin.testing.shouldHaveEntryEndingWith
+import dev.kettle.plugin.testing.shouldHaveSingleEntryContaining
+import dev.kettle.plugin.testing.shouldHaveValueFor
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldContainKey
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.intellij.lang.annotations.Language
@@ -221,19 +222,15 @@ class SuspendOverloadRuntimeRoundTripTest {
 
         /** Asserts exactly one suspend/one non-suspend [KFunctionDecl] named [name], returns them. */
         fun assertIrPair(decls: List<KFunctionDecl>, name: String) {
-            withClue("expected exactly two '$name' declarations, got: $decls") { decls shouldHaveSize 2 }
-            withClue("expected isSuspend {true, false} for '$name', got: ${decls.map { it.isSuspend }}") {
-                decls.map { it.isSuspend }.toSet() shouldBe setOf(true, false)
-            }
+            decls shouldHaveSize 2
+            decls.map { it.isSuspend }.toSet() shouldBe setOf(true, false)
         }
 
         /** Asserts exactly one suspend/one non-suspend [Scala3DefDef] named [name] survived mapping. */
         fun assertMappedPair(methods: List<Scala3DefDef>, name: String) {
             val matches = methods.filter { it.name == NES(name) }
-            withClue("expected exactly two mapped members named '$name', got: $matches") { matches shouldHaveSize 2 }
-            withClue("expected exactly one suspend member named '$name', got: $matches") {
-                matches.count { it.suspendClause != null } shouldBe 1
-            }
+            matches shouldHaveSize 2
+            matches.count { it.suspendClause != null } shouldBe 1
         }
 
         fun topLevelFunctionsNamed(module: KModule, name: String): List<KFunctionDecl> =
@@ -274,12 +271,8 @@ class SuspendOverloadRuntimeRoundTripTest {
             outputDir = tmp.resolve("classes").toFile(),
         )
         println("conflicting-overloads compile messages:\n${result.messages}")
-        withClue("expected kotlinc to reject an identical-own-params suspend/non-suspend pair") {
-            result.success.shouldBeFalse()
-        }
-        withClue("expected a conflicting-overloads diagnostic") {
-            result.messages shouldContain "onflicting overloads"
-        }
+        result.success.shouldBeFalse()
+        result.messages shouldContain "onflicting overloads"
     }
 
     @Test
@@ -293,24 +286,18 @@ class SuspendOverloadRuntimeRoundTripTest {
 
         val classes = compiledClasses(out.classesDir)
         println("classes: ${classes.keys}")
-        val facade = withClue("expected facade kettle/sample/SuspendOverloadsKt; classes were: ${classes.keys}") {
-            classes["kettle/sample/SuspendOverloadsKt"].shouldNotBeNull()
-        }
+        val facade = classes.shouldHaveValueFor("kettle/sample/SuspendOverloadsKt")
         println("facade methods: ${facade.methods.keys}")
-        for (nameDesc in [
+        facade.methods.keys shouldContainAll listOf(
             "load (I)Ljava/lang/String;",
             "load (ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "tally (Ljava/util/List;)I",
             "tally (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "fetch (I)Ljava/lang/String;",
             "fetch (ILkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-        ]) {
-            facade.methods shouldContainKey nameDesc
-        }
+        )
 
-        val svc = withClue("expected class kettle/sample/Svc; classes were: ${classes.keys}") {
-            classes["kettle/sample/Svc"].shouldNotBeNull()
-        }
+        val svc = classes.shouldHaveValueFor("kettle/sample/Svc")
         println("Svc methods: ${svc.methods.keys}")
         svc.methods shouldContainKey "get ()I"
         svc.methods shouldContainKey "get (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"
@@ -329,52 +316,29 @@ class SuspendOverloadRuntimeRoundTripTest {
         for (name in ["load", "tally", "fetch"]) {
             val signed = inspector.signedNamesOf(facade, name)
             println("signedNamesOf(facade, \"$name\") = $signed")
-            withClue("expected two signed names for '$name'; got: $signed") { signed shouldHaveSize 2 }
-            withClue("expected two DISTINCT signed names for '$name'; got: $signed") { signed.toSet() shouldHaveSize 2 }
-            val suspendOne = signed.singleOrNull { "kotlin.coroutines.Continuation" in it }
-            withClue("expected exactly one '$name' signed name to carry kotlin.coroutines.Continuation; got: $signed") {
-                suspendOne.shouldNotBeNull()
-            }
-            withClue("expected the suspend '$name' signed name to end in java.lang.Object") {
-                suspendOne shouldContain "java.lang.Object"
-            }
+            signed shouldHaveSize 2
+            signed.toSet() shouldHaveSize 2
+            val suspendOne = signed.shouldHaveSingleEntryContaining("kotlin.coroutines.Continuation")
+            suspendOne shouldContain "java.lang.Object"
         }
 
         val svc = inspector.topLevelClass("kettle.sample.Svc")
         for (name in ["get", "describe"]) {
             val signed = inspector.signedNamesOf(svc, name)
             println("signedNamesOf(Svc, \"$name\") = $signed")
-            withClue("expected two signed names for Svc.'$name'; got: $signed") { signed shouldHaveSize 2 }
-            withClue("expected two DISTINCT signed names for Svc.'$name'; got: $signed") {
-                signed.toSet() shouldHaveSize 2
-            }
-            val suspendOne = signed.singleOrNull { "kotlin.coroutines.Continuation" in it }
-            withClue(
-                "expected exactly one Svc.'$name' signed name to carry kotlin.coroutines.Continuation; got: $signed",
-            ) {
-                suspendOne.shouldNotBeNull()
-            }
-            withClue("expected the suspend Svc.'$name' signed name to end in java.lang.Object") {
-                suspendOne shouldContain "java.lang.Object"
-            }
+            signed shouldHaveSize 2
+            signed.toSet() shouldHaveSize 2
+            val suspendOne = signed.shouldHaveSingleEntryContaining("kotlin.coroutines.Continuation")
+            suspendOne shouldContain "java.lang.Object"
         }
 
         val api = inspector.topLevelClass("kettle.sample.Api")
         val pingSigned = inspector.signedNamesOf(api, "ping")
         println("signedNamesOf(Api, \"ping\") = $pingSigned")
-        withClue("expected two signed names for Api.ping; got: $pingSigned") { pingSigned shouldHaveSize 2 }
-        withClue("expected two DISTINCT signed names for Api.ping; got: $pingSigned") {
-            pingSigned.toSet() shouldHaveSize 2
-        }
-        val pingSuspend = pingSigned.singleOrNull { "kotlin.coroutines.Continuation" in it }
-        withClue(
-            "expected exactly one Api.ping signed name to carry kotlin.coroutines.Continuation; got: $pingSigned",
-        ) {
-            pingSuspend.shouldNotBeNull()
-        }
-        withClue("expected the suspend Api.ping signed name to end in java.lang.Object") {
-            pingSuspend shouldContain "java.lang.Object"
-        }
+        pingSigned shouldHaveSize 2
+        pingSigned.toSet() shouldHaveSize 2
+        val pingSuspend = pingSigned.shouldHaveSingleEntryContaining("kotlin.coroutines.Continuation")
+        pingSuspend shouldContain "java.lang.Object"
     }
 
     @Test
@@ -418,24 +382,18 @@ class SuspendOverloadRuntimeRoundTripTest {
             .filter { "edge" in it }
 
         val classes = compiledClasses(out.classesDir)
-        val facadeClass = withClue("expected facade kettle/sample/SuspendOverloadsKt; classes were: ${classes.keys}") {
-            classes["kettle/sample/SuspendOverloadsKt"].shouldNotBeNull()
-        }
+        val facadeClass = classes.shouldHaveValueFor("kettle/sample/SuspendOverloadsKt")
         val edgeDescriptors = facadeClass.methods.keys.filter { it.startsWith("edge ") }
-        withClue("expected two real kotlinc 'edge' descriptors; got: $edgeDescriptors") {
-            edgeDescriptors shouldHaveSize 2
-        }
+        edgeDescriptors shouldHaveSize 2
 
         val facadeFqn = facadeModuleFqn(out)
         val inspector = openInspector(out)
         val edgeSignedNames = inspector.signedNamesOf(inspector.moduleClass(facadeFqn), "edge")
 
-        withClue("the edge case measured NOT clean (skips=$edgeSkips, signedNames=$edgeSignedNames)") {
-            edgeWarnings.shouldBeEmpty()
-            edgeSkips.shouldBeEmpty()
-            edgeSignedNames shouldHaveSize 2
-            edgeSignedNames.toSet() shouldHaveSize 2
-        }
+        edgeWarnings.shouldBeEmpty()
+        edgeSkips.shouldBeEmpty()
+        edgeSignedNames shouldHaveSize 2
+        edgeSignedNames.toSet() shouldHaveSize 2
     }
 
     @Test
@@ -460,19 +418,13 @@ class SuspendOverloadRuntimeRoundTripTest {
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
         """.trimIndent()
         val loadCompiled = compileConsumer(tmp, "Load", loadSource, out.classesDir)
-        withClue("Load consumer failed:\n" + loadCompiled.output) { loadCompiled.success.shouldBeTrue() }
+        loadCompiled.shouldCompile()
         val loadSites = callSites(loadCompiled.outDir)
         println("Load call sites: $loadSites")
-        withClue("expected a plain load call site; sites were: $loadSites") {
-            loadSites shouldExist { it.endsWith(".load (I)Ljava/lang/String;") }
-        }
-        withClue("expected a suspend load call site; sites were: $loadSites") {
-            loadSites shouldExist {
-                it.endsWith(
-                    ".load (ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-                )
-            }
-        }
+        loadSites.shouldHaveEntryEndingWith(".load (I)Ljava/lang/String;")
+        loadSites.shouldHaveEntryEndingWith(
+            ".load (ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+        )
 
         //language=Scala
         val svcGetSource = $$"""
@@ -490,14 +442,10 @@ class SuspendOverloadRuntimeRoundTripTest {
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
         """.trimIndent()
         val svcGetCompiled = compileConsumer(tmp, "SvcGet", svcGetSource, out.classesDir)
-        withClue("SvcGet consumer failed:\n" + svcGetCompiled.output) { svcGetCompiled.success.shouldBeTrue() }
+        svcGetCompiled.shouldCompile()
         val svcGetSites = callSites(svcGetCompiled.outDir)
         println("SvcGet call sites: $svcGetSites")
-        withClue("expected a plain Svc.get call site; sites were: $svcGetSites") {
-            svcGetSites shouldExist { it.endsWith(".get ()I") }
-        }
-        withClue("expected a suspend Svc.get call site; sites were: $svcGetSites") {
-            svcGetSites shouldExist { it.endsWith(".get (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;") }
-        }
+        svcGetSites.shouldHaveEntryEndingWith(".get ()I")
+        svcGetSites.shouldHaveEntryEndingWith(".get (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
     }
 }

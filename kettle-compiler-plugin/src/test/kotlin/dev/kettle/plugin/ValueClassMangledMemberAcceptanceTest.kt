@@ -66,15 +66,9 @@ class ValueClassMangledMemberAcceptanceTest {
         val out = KettleEmittedClasspath.from(tmp, "Ruler.kt" to RULER_FIXTURE.trimIndent())
         val signatures = methodSignatures(Files.readAllBytes(out.classesDir.resolve("kettle/sample/Ruler.class")))
 
-        withClue("expected a real, untouched kotlinc-mangled lengthPlusOne-<hash>(D)D") {
-            signatures.shouldExist { it.startsWith("lengthPlusOne-") && it.endsWith("(D)D") }
-        }
-        withClue("expected the new patched plain-named forwarder lengthPlusOne(D)D") {
-            signatures shouldContain "lengthPlusOne(D)D"
-        }
-        withClue("plain has no value-class erasure and must get no mangled sibling") {
-            signatures.filter { it.startsWith("plain-") }.shouldBeEmpty()
-        }
+        signatures.shouldExist { it.startsWith("lengthPlusOne-") && it.endsWith("(D)D") }
+        signatures shouldContain "lengthPlusOne(D)D"
+        signatures.filter { it.startsWith("plain-") }.shouldBeEmpty()
         withClue("plain(I)I must stay the single, real, unpatched control method; got: ${signatures.sorted()}") {
             signatures.count { it == "plain(I)I" } shouldBe 1
         }

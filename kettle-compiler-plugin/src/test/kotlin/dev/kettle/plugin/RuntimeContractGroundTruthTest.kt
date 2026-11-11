@@ -1,16 +1,15 @@
 package dev.kettle.plugin
 
+import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.RuntimeContract
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.MemberRef
 import dev.kettle.testkit.RefKind
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
-import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -54,14 +53,10 @@ class RuntimeContractGroundTruthTest {
             consumerOut,
             extraClasspath = [out.classesDir],
         )
-        withClue("consumer compilation against Kettle TASTY failed:\n" + ok.output) { ok.success.shouldBeTrue() }
+        ok.shouldCompile()
 
         val actual = ClassFileFacts.referencesFrom(consumerOut, RuntimeContract.PACKAGE_PREFIX) - UNSTABLE_REFS
-        val message = "expected:\n" + RuntimeContract.REQUIRED.sortedBy { it.toString() }.joinToString("\n") +
-            "\nactual (unstable refs filtered):\n" + actual.sortedBy { it.toString() }.joinToString("\n")
-        withClue(message) {
-            actual.sortedBy { it.toString() } shouldBe RuntimeContract.REQUIRED.sortedBy { it.toString() }
-        }
+        actual.sortedBy { it.toString() } shouldBe RuntimeContract.REQUIRED.sortedBy { it.toString() }
     }
 
     /**
@@ -83,17 +78,12 @@ class RuntimeContractGroundTruthTest {
         val missing = RuntimeContract.missingFrom(out.classesDir)
 
         missing.shouldBeEmpty()
-        [
+        missing.map { "${it.ownerInternalName}.${it.name}" } shouldNotContainAnyOf listOf(
             "kettle/sample/Color$.MODULE$",
             "kettle/sample/Color$.values",
             "kettle/sample/Point$.apply",
             "kettle/sample/Point.canEqual",
-        ].forEach { label ->
-            val (owner, name) = label.split(".", limit = 2)
-            withClue("expected $label to be PROVIDED by runtime backing, missing was: $missing") {
-                missing.filter { it.ownerInternalName == owner && it.name == name }.shouldBeEmpty()
-            }
-        }
+        )
     }
 
     @Test
@@ -107,9 +97,7 @@ class RuntimeContractGroundTruthTest {
             (ref.ownerInternalName == "kettle/sample/Point" || ref.ownerInternalName == "kettle/sample/Color") &&
                 ref.name in ["equals", "hashCode", "toString"]
         }
-        provided.forEach { ref ->
-            missing shouldNotContain ref
-        }
+        missing shouldNotContainAnyOf provided
     }
 
     /**

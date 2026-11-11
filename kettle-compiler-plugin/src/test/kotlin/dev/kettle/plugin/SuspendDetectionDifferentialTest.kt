@@ -61,32 +61,20 @@ class SuspendDetectionDifferentialTest {
 
     @Test
     fun `SC3 -- both front-ends report isSuspend true for a real top-level suspend fun`() {
-        withClue("IR oracle must read IrSimpleFunction.isSuspend") {
-            functionNamed(oracle, "plainSuspend").isSuspend.shouldBeTrue()
-        }
-        withClue("metadata path must read KmFunction.isSuspend") {
-            functionNamed(metadata.module, "plainSuspend").isSuspend.shouldBeTrue()
-        }
+        functionNamed(oracle, "plainSuspend").isSuspend.shouldBeTrue()
+        functionNamed(metadata.module, "plainSuspend").isSuspend.shouldBeTrue()
     }
 
     @Test
     fun `SC3 falsifiability control -- both front-ends report isSuspend false for an ordinary fun`() {
-        withClue("IR oracle must read IrSimpleFunction.isSuspend") {
-            functionNamed(oracle, "plainOrdinary").isSuspend.shouldBeFalse()
-        }
-        withClue("metadata path must read KmFunction.isSuspend") {
-            functionNamed(metadata.module, "plainOrdinary").isSuspend.shouldBeFalse()
-        }
+        functionNamed(oracle, "plainOrdinary").isSuspend.shouldBeFalse()
+        functionNamed(metadata.module, "plainOrdinary").isSuspend.shouldBeFalse()
     }
 
     @Test
     fun `SC3 -- a suspend member function is detected on both paths too`() {
-        withClue("IR oracle must read IrSimpleFunction.isSuspend for a member") {
-            functionNamed(oracle, "memberSuspend").isSuspend.shouldBeTrue()
-        }
-        withClue("metadata path must read KmFunction.isSuspend for a member") {
-            functionNamed(metadata.module, "memberSuspend").isSuspend.shouldBeTrue()
-        }
+        functionNamed(oracle, "memberSuspend").isSuspend.shouldBeTrue()
+        functionNamed(metadata.module, "memberSuspend").isSuspend.shouldBeTrue()
         functionNamed(oracle, "memberOrdinary").isSuspend.shouldBeFalse()
         functionNamed(metadata.module, "memberOrdinary").isSuspend.shouldBeFalse()
     }
@@ -125,9 +113,7 @@ class SuspendDetectionDifferentialTest {
         t.packageName shouldBe NES("kotlin")
         t.simpleName shouldBe NES("Function2")
         t.typeArguments shouldHaveSize 3
-        withClue("expected one of $t's type arguments to be a Continuation, per the measured probe output") {
-            t.typeArguments shouldExist { it.simpleName == NES("Continuation") }
-        }
+        t.typeArguments shouldExist { it.simpleName == NES("Continuation") }
     }
 
     @Test

@@ -8,7 +8,6 @@ import dev.kettle.plugin.support.captureIrModule
 import dev.kettle.plugin.support.named
 import dev.kettle.plugin.support.qualifiedName
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -47,9 +46,7 @@ class VarargIrProbeTest {
             .named("echo")
             .regularParameters()
             .single { it.name.asString() == "parts" }
-        val elementType = withClue("echo's vararg parameter must carry a non-null varargElementType") {
-            param.varargElementType.shouldNotBeNull()
-        }
+        val elementType = param.varargElementType.shouldNotBeNull()
         // MEASURED against the pinned kotlin-compiler:2.4.0.
         elementType.qualifiedName() shouldBe "kotlin.String"
         param.type.qualifiedName() shouldBe "kotlin.Array"
@@ -63,9 +60,7 @@ class VarargIrProbeTest {
             .named("echoPairs")
             .regularParameters()
             .single { it.name.asString() == "pairs" }
-        val elementType = withClue("echoPairs's vararg parameter must carry a non-null varargElementType") {
-            param.varargElementType.shouldNotBeNull()
-        }
+        val elementType = param.varargElementType.shouldNotBeNull()
         // MEASURED: kotlin.Pair, not kotlin.Pair<String, Int> -- IrType itself still carries the generic
         // arguments (unread here), matching KmValueParameter's own documented "Type of the vararg value
         // parameter" contract.
@@ -81,9 +76,7 @@ class VarargIrProbeTest {
             .named("echoInts")
             .regularParameters()
             .single { it.name.asString() == "ns" }
-        val elementType = withClue("echoInts's vararg parameter must carry a non-null varargElementType") {
-            param.varargElementType.shouldNotBeNull()
-        }
+        val elementType = param.varargElementType.shouldNotBeNull()
         // MEASURED: the element type IR reports is kotlin.Int -- the parameter's own `type` is the
         // primitive-specialized kotlin.IntArray (not kotlin.Array<Int>), a JVM-ABI concern of `type`
         // alone, orthogonal to `varargElementType`.

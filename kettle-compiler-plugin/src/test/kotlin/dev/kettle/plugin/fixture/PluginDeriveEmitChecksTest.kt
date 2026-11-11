@@ -2,7 +2,7 @@ package dev.kettle.plugin.fixture
 
 import dev.kettle.plugin.support.contextParametersFlagArgs
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -164,14 +164,12 @@ class PluginDeriveEmitChecksTest {
             fixture("negative", "emitChecks=no-kettle-warnings"),
             Files.createDirectories(tmp.resolve("negative-tmp")),
         )
-        withClue("a fixture that emits a Kettle warning must fail no-kettle-warnings") {
-            negative.passed.shouldBeFalse()
-        }
+        negative.passed.shouldBeFalse()
 
         val positiveDir = fixture("positive")
         Files.writeString(positiveDir.resolve("expected.warnings"), "Labeled")
         val positive = PluginDeriveFixtureRunner.run(positiveDir, Files.createDirectories(tmp.resolve("positive-tmp")))
-        withClue(positive.failureMessage) { positive.passed.shouldBeTrue() }
+        positive.shouldHavePassed()
     }
 
     private fun rawSetup(dir: Path, vararg lines: String): Path {
@@ -253,11 +251,11 @@ class PluginDeriveEmitChecksTest {
 
     @Test
     fun `kotlincArgs and jvmTarget are rejected in derived-jar and arrowCore modes`(@TempDir dir: Path) {
-        for (extra in [
+        [
             ["mode=new-plugin-derive(derived-jar-mode)", "jvmTarget=17"],
             ["mode=new-plugin-derive(derived-jar-mode)", "kotlincArgs=-Xfoo"],
             ["arrowCore=true", "jvmTarget=17"],
-        ]) {
+        ].forAll { extra ->
             shouldThrow<IllegalStateException> { PluginDeriveFixtureSpec.parse(setup(dir, *extra.toTypedArray())) }
         }
     }
@@ -273,7 +271,7 @@ class PluginDeriveEmitChecksTest {
     fun `a fixture compiled for jvmTarget 1_8 still derives and runs`(@TempDir tmp: Path) {
         val dir = fixtureDir(tmp, "jvm8", okScala, "expect=success", "entryPoint=kettle.consumer.checks.Run.run", "jvmTarget=1.8")
         val result = runFixture(dir, tmp)
-        withClue(result.failureMessage) { result.passed.shouldBeTrue() }
+        result.shouldHavePassed()
     }
 
     @Test
@@ -303,7 +301,7 @@ class PluginDeriveEmitChecksTest {
             "consumerClasspath=kettle-runtime", check = "FutureContinuation",
         )
         val result = runFixture(withToken, tmp)
-        withClue(result.failureMessage) { result.passed.shouldBeTrue() }
+        result.shouldHavePassed()
         val without = fixtureDir(
             tmp, "cp-neg", scala, "expect=success", "entryPoint=kettle.consumer.checks.Run.run", check = "FutureContinuation",
         )
@@ -324,7 +322,7 @@ class PluginDeriveEmitChecksTest {
             "invokeClasspath=kotlin-reflect", check = "KClasses",
         )
         val result = runFixture(withToken, tmp)
-        withClue(result.failureMessage) { result.passed.shouldBeTrue() }
+        result.shouldHavePassed()
         val without = fixtureDir(
             tmp, "ir-neg", scala, "expect=success", "entryPoint=kettle.consumer.checks.Run.run", check = "KClasses",
         )
@@ -363,7 +361,7 @@ class PluginDeriveEmitChecksTest {
 
     @Test
     fun `a malformed expectWarningCount entry fails fast`(@TempDir dir: Path) {
-        for (bad in ["2=text", "a..b=text", "1..2", "3..1=text", "..="]) {
+        ["2=text", "a..b=text", "1..2", "3..1=text", "..="].forAll { bad ->
             shouldThrow<IllegalStateException> {
                 PluginDeriveFixtureSpec.parse(setup(dir, "expectWarningCount=$bad"))
             }
@@ -396,7 +394,7 @@ class PluginDeriveEmitChecksTest {
             "scalaOptions=", "expectConsumerOutputBlank=true",
         )
         val result = runFixture(clean, tmp)
-        withClue(result.failureMessage) { result.passed.shouldBeTrue() }
+        result.shouldHavePassed()
         val noisy = """
             package kettle.consumer.checks
 
