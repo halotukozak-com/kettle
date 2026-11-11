@@ -12,9 +12,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -84,7 +83,7 @@ class MultiReleaseJarSupportTest {
 
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)
 
-        assertEquals(listOf(versioned), report.patched, "expected exactly the versioned copy patched")
+        report.patched shouldBe listOf(versioned)
         val patchedBytes = Files.readAllBytes(versioned)
         withClue("versioned copy must carry a TASTY attribute after patching") {
             patchedBytes.hasTasty().shouldBeTrue()
@@ -120,17 +119,9 @@ class MultiReleaseJarSupportTest {
 
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)
 
-        assertEquals(
-            listOf(versioned),
-            report.alreadyAttributed,
-            "expected the versioned copy recorded as already-attributed",
-        )
+        report.alreadyAttributed shouldBe listOf(versioned)
         withClue("an already-attributed copy must never be re-patched") { report.patched.shouldBeEmpty() }
-        assertArrayEquals(
-            before,
-            Files.readAllBytes(versioned),
-            "an already-attributed versioned copy must be byte-for-byte unchanged",
-        )
+        Files.readAllBytes(versioned) shouldBe before
     }
 
     // ---- behaviour 3: no base .tasty -> versioned copy left alone ---------------------------------
@@ -145,16 +136,8 @@ class MultiReleaseJarSupportTest {
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)
 
         withClue("no base .tasty -> nothing patched") { report.patched.shouldBeEmpty() }
-        assertEquals(
-            listOf(versioned),
-            report.skippedNoBaseTasty,
-            "expected the versioned copy recorded as skipped (no base .tasty)",
-        )
-        assertArrayEquals(
-            before,
-            Files.readAllBytes(versioned),
-            "a versioned copy with no base .tasty must be untouched",
-        )
+        report.skippedNoBaseTasty shouldBe listOf(versioned)
+        Files.readAllBytes(versioned) shouldBe before
         withClue("must not have added a TASTY attribute") { Files.readAllBytes(versioned).hasTasty().shouldBeFalse() }
     }
 
@@ -169,7 +152,7 @@ class MultiReleaseJarSupportTest {
 
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)
 
-        assertEquals(0, report.total, "expected an empty report for a jar with no META-INF/versions/ entries")
+        report.total shouldBe 0
     }
 
     // ---- behaviour 5: end-to-end through the REAL assembler over the toy MRJAR fixture ------------

@@ -1,9 +1,10 @@
 package dev.kettle.util
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertSame
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
 import org.opentest4j.AssertionFailedError
 
@@ -11,7 +12,7 @@ class AssertThrowsTest {
     @Test
     fun `returns the thrown exception instance`() {
         val boom = IllegalStateException("boom")
-        assertSame(boom, assertThrows<IllegalStateException> { throw boom })
+        assertThrows<IllegalStateException> { throw boom } shouldBeSameInstanceAs boom
     }
 
     @Test
@@ -23,19 +24,19 @@ class AssertThrowsTest {
 
     @Test
     fun `fails when nothing is thrown`() {
-        val failure = assertThrows<AssertionFailedError> {
+        val failure = shouldThrow<AssertionFailedError> {
             assertThrows<IllegalStateException> { 42 }
         }
-        failure.message.orEmpty() shouldContain "nothing was thrown"
+        failure.message.orEmpty() shouldContain "no exception was thrown"
     }
 
     @Test
     fun `fails when a different type is thrown`() {
         val boom = IllegalArgumentException("wrong")
-        val failure = assertThrows<AssertionFailedError> {
+        val failure = shouldThrow<AssertionFailedError> {
             assertThrows<IllegalStateException> { throw boom }
         }
-        assertSame(boom, failure.cause)
+        failure.cause shouldBeSameInstanceAs boom
     }
 
     @Test

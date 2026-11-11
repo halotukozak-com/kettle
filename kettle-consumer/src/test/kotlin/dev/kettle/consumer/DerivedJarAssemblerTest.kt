@@ -7,9 +7,9 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -135,11 +135,7 @@ class DerivedJarAssemblerTest {
             outJar = tmp.resolve("derived-no-classpath.jar"),
         )
 
-        assertEquals(
-            expected,
-            result.frontEndDiagnostics,
-            "diagnostics must pass through unaltered, not be hidden or re-derived",
-        )
+        result.frontEndDiagnostics shouldBe expected
     }
 
     @Test

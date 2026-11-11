@@ -1,0 +1,15 @@
+dev.kettle.util.AssertThrowsTest#accepts a lambda ending in a non-Unit expression() PASS
+dev.kettle.util.AssertThrowsTest#accepts a subtype of the expected type() PASS
+dev.kettle.util.AssertThrowsTest#fails when a different type is thrown() PASS
+dev.kettle.util.AssertThrowsTest#fails when nothing is thrown() PASS
+dev.kettle.util.AssertThrowsTest#returns the thrown exception instance() PASS
+dev.kettle.util.ClassLoadingTest#a null parent means the bootstrap loader(Path) PASS
+dev.kettle.util.ClassLoadingTest#a resource in a listed directory is visible(Path) PASS
+dev.kettle.util.ClassLoadingTest#the given parent is used as is(Path) PASS
+dev.kettle.util.ClassLoadingTest#urls follow the given path order(Path) PASS
+dev.kettle.util.FreshNamesTest#OUTER_BASE_NAME is the literal outer() PASS
+dev.kettle.util.FreshNamesTest#one underscore is appended when the base alone is taken() PASS
+dev.kettle.util.FreshNamesTest#only the exact base being taken forces a suffix() PASS
+dev.kettle.util.FreshNamesTest#the base itself is returned when nothing collides() PASS
+dev.kettle.util.FreshNamesTest#two underscores are appended when the base and its single suffix are both taken() PASS
+dev.kettle.util.PowerAssertWiringTest#a plain assert failure reports the actual sub-expression values() PASS

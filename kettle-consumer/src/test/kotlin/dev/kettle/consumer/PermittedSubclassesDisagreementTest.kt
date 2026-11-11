@@ -9,9 +9,10 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -108,11 +109,7 @@ class PermittedSubclassesDisagreementTest {
         withClue("expected Shape to stay sealed") { shapeClassDef.isSealed.shouldBeTrue() }
         withClue("expected Polygon to stay sealed") { polygonClassDef.isSealed.shouldBeTrue() }
 
-        assertEquals(
-            originalHashBefore,
-            sha256(dataEnumSealedFixtureJar),
-            "the original fixture jar must never be mutated by this test",
-        )
+        sha256(dataEnumSealedFixtureJar) shouldBe originalHashBefore
     }
 
     @Test
@@ -130,7 +127,7 @@ class PermittedSubclassesDisagreementTest {
         val refusals = mapped.unsupported.filter {
             it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE && "Shape" in it.declarationName
         }
-        assertEquals(1, refusals.size, "expected exactly one Shape refusal, got: ${mapped.unsupported}")
+        withClue("expected exactly one Shape refusal, got: ${mapped.unsupported}") { refusals shouldHaveSize 1 }
         val reason = refusals.single().reason.toString()
         reason shouldContain "PermittedSubclasses"
         withClue("expected reason to name the removed entry") { reason shouldContain removed }
@@ -140,11 +137,7 @@ class PermittedSubclassesDisagreementTest {
             .unit.classDef!!
         withClue("expected Shape to be emitted unsealed") { shapeClassDef.isSealed.shouldBeFalse() }
 
-        assertEquals(
-            originalHashBefore,
-            sha256(dataEnumSealedFixtureJar),
-            "the original fixture jar must never be mutated",
-        )
+        sha256(dataEnumSealedFixtureJar) shouldBe originalHashBefore
     }
 
     @Test
@@ -161,7 +154,7 @@ class PermittedSubclassesDisagreementTest {
         val refusals = mapped.unsupported.filter {
             it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE && "Shape" in it.declarationName
         }
-        assertEquals(1, refusals.size, "expected exactly one Shape refusal, got: ${mapped.unsupported}")
+        withClue("expected exactly one Shape refusal, got: ${mapped.unsupported}") { refusals shouldHaveSize 1 }
         val reason = refusals.single().reason.toString()
         reason shouldContain "kettle/dataenum/Phantom"
 
@@ -170,10 +163,6 @@ class PermittedSubclassesDisagreementTest {
             .unit.classDef!!
         withClue("expected Shape to be emitted unsealed") { shapeClassDef.isSealed.shouldBeFalse() }
 
-        assertEquals(
-            originalHashBefore,
-            sha256(dataEnumSealedFixtureJar),
-            "the original fixture jar must never be mutated",
-        )
+        sha256(dataEnumSealedFixtureJar) shouldBe originalHashBefore
     }
 }
