@@ -8,8 +8,12 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.string.shouldBeBlank
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -57,7 +61,11 @@ class ExtensionShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected dot-syntax resolution of the emitted extension method:\n" + ok.output)
+        withClue(
+            "scalac rejected dot-syntax resolution of the emitted extension method:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -81,11 +89,12 @@ class ExtensionShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(
-            ok.success,
+        withClue(
             "scalac rejected dot-syntax resolution of the emitted extension method with its own parameter:\n" +
                 ok.output,
-        )
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -100,11 +109,12 @@ class ExtensionShapeAcceptanceTest {
               def use(b: kettle.emitted.Box): Int = b.double()
             }
         """.trimIndent()
-        assertFalse(
-            "BoxExt.double" in consumer,
+        withClue(
             "the consumer must call double() via dot-syntax on the receiver, not a qualified static call " +
                 "that would pass even without the EXTENSION tag",
-        )
+        ) {
+            consumer shouldNotContain "BoxExt.double"
+        }
     }
 
     @Test
@@ -127,15 +137,13 @@ class ExtensionShapeAcceptanceTest {
             tmp.resolve("out3"),
             extraClasspath = [dep],
         )
-        assertFalse(
-            ok.success,
+        withClue(
             "expected the untagged receiver-as-first-parameter method to be rejected as NOT dot-callable, " +
                 "but it compiled:\n" + ok.output,
-        )
-        assertTrue(
-            "doubled" in ok.output,
-            "expected the diagnostic to mention the missing member 'doubled':\n" + ok.output,
-        )
+        ) {
+            ok.success.shouldBeFalse()
+        }
+        ok.output shouldContain "doubled"
     }
 
     /**
@@ -173,23 +181,22 @@ class ExtensionShapeAcceptanceTest {
             options = ["-Werror"],
         )
         if (currentScalaHasSip54()) {
-            assertTrue(
-                ok.success,
+            withClue(
                 "scalac rejected importing two same-named extension methods on different receiver types:\n" + ok.output,
-            )
-            assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
-            assertFalse("Ambiguous" in ok.output, "expected no ambiguity, got:\n" + ok.output)
+            ) {
+                ok.success.shouldBeTrue()
+            }
+            ok.output.shouldBeBlank()
+            ok.output shouldNotContain "Ambiguous"
         } else {
-            assertFalse(
-                ok.success,
+            withClue(
                 "expected pre-SIP-54 Scala ${ScalaOracle.scalaVersion} to still reject multi-source extension " +
                     "resolution (architecturally absent below 3.4.0, per ExtensionGroundTruthTest), but it compiled:\n" +
                     ok.output,
-            )
-            assertTrue(
-                "Reference to describe is ambiguous" in ok.output,
-                "expected dotc's pre-SIP-54 plain import-ambiguity diagnostic, got:\n" + ok.output,
-            )
+            ) {
+                ok.success.shouldBeFalse()
+            }
+            ok.output shouldContain "Reference to describe is ambiguous"
         }
     }
 

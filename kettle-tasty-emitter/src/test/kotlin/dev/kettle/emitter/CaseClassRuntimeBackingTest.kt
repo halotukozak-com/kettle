@@ -7,11 +7,17 @@ import dev.kettle.emitter.classfile.CaseClassRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.support.scalaRuntimeClassLoaderOf
 import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.testkit.shouldHaveField
+import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.objectweb.asm.ClassWriter
@@ -188,14 +194,14 @@ class CaseClassRuntimeBackingTest {
         val facts = ClassFileFacts.read(bytes)
 
         assertEquals("kettle/sample/Point$", facts.internalName)
-        assertTrue($$"scala/deriving/Mirror$Product" in facts.interfaces)
-        assertTrue("java/io/Serializable" in facts.interfaces)
-        assertTrue(facts.hasField("MODULE$", "Lkettle/sample/Point$;"))
-        assertTrue(facts.hasMethod("apply", "(II)Lkettle/sample/Point;"))
-        assertTrue(facts.hasMethod("unapply", "(Lkettle/sample/Point;)Lkettle/sample/Point;"))
-        assertTrue(facts.hasMethod("toString", "()Ljava/lang/String;"))
-        assertTrue(facts.hasMethod("fromProduct", "(Lscala/Product;)Lkettle/sample/Point;"))
-        assertTrue(facts.hasMethod("fromProduct", "(Lscala/Product;)Ljava/lang/Object;"))
+        facts.interfaces shouldContain $$"scala/deriving/Mirror$Product"
+        facts.interfaces shouldContain "java/io/Serializable"
+        facts shouldHaveField ("MODULE$" to "Lkettle/sample/Point$;")
+        facts shouldHaveMethod ("apply" to "(II)Lkettle/sample/Point;")
+        facts shouldHaveMethod ("unapply" to "(Lkettle/sample/Point;)Lkettle/sample/Point;")
+        facts shouldHaveMethod ("toString" to "()Ljava/lang/String;")
+        facts shouldHaveMethod ("fromProduct" to "(Lscala/Product;)Lkettle/sample/Point;")
+        facts shouldHaveMethod ("fromProduct" to "(Lscala/Product;)Ljava/lang/Object;")
     }
 
     @Test
@@ -224,12 +230,9 @@ class CaseClassRuntimeBackingTest {
             },
             skippedForwarders = skipped,
         )
-        assertTrue(skipped.isEmpty(), "unexpected skips: $skipped")
+        skipped.shouldBeEmpty()
         val facts = ClassFileFacts.read(bytes)
-        assertTrue(
-            facts.hasMethod("Companion", $$"()Lkettle/sample/Point$Companion;"),
-            $$"module class did not declare a Companion()Lkettle/sample/Point$Companion; forwarder",
-        )
+        facts shouldHaveMethod ("Companion" to $$"()Lkettle/sample/Point$Companion;")
     }
 
     @Test
@@ -342,8 +345,8 @@ class CaseClassRuntimeBackingTest {
     fun `apply augments the root class with the full case-class protocol`() {
         (val pointClass) = backedFixture()
         val interfaceNames = pointClass.interfaces.map { it.name }
-        assertTrue("scala.Product" in interfaceNames)
-        assertTrue("java.io.Serializable" in interfaceNames)
+        interfaceNames shouldContain "scala.Product"
+        interfaceNames shouldContain "java.io.Serializable"
 
         assertNotNull(pointClass.getMethod("x"))
         assertNotNull(pointClass.getMethod("y"))
@@ -438,7 +441,7 @@ class CaseClassRuntimeBackingTest {
         val method = pointClass.getMethod("productElement", Int::class.javaPrimitiveType)
 
         val ex = assertThrows<InvocationTargetException> { method.invoke(instance, 5) }
-        assertTrue(ex.cause is IndexOutOfBoundsException, "cause was ${ex.cause}")
+        ex.cause.shouldBeInstanceOf<IndexOutOfBoundsException>()
     }
 
     @Test
@@ -452,7 +455,7 @@ class CaseClassRuntimeBackingTest {
         val method = pointClass.getMethod("productElementName", Int::class.javaPrimitiveType)
 
         val ex = assertThrows<InvocationTargetException> { method.invoke(instance, -1) }
-        assertTrue(ex.cause is IndexOutOfBoundsException, "cause was ${ex.cause}")
+        ex.cause.shouldBeInstanceOf<IndexOutOfBoundsException>()
     }
 
     @Test
@@ -521,7 +524,7 @@ class CaseClassRuntimeBackingTest {
         val result = CaseClassRuntimeBacking.apply(pointSpec, cw.toByteArray())
 
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue("has no field 'y'" in result.reason, "reason was: ${result.reason}")
+        result.reason shouldContain "has no field 'y'"
     }
 
     @Test
@@ -553,6 +556,6 @@ class CaseClassRuntimeBackingTest {
         val result = CaseClassRuntimeBacking.apply(pointSpec, cw.toByteArray())
 
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue("no constructor" in result.reason, "reason was: ${result.reason}")
+        result.reason shouldContain "no constructor"
     }
 }

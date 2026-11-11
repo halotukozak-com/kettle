@@ -14,9 +14,11 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -129,18 +131,13 @@ class ClassLevelFBoundShapeAcceptanceTest {
         )
         println("[ClassLevelFBoundShapeAcceptanceTest] Sorter consumer compiler output:\n$result")
 
-        assertTrue(
-            result.success,
+        withClue(
             "real scalac rejected a consumer of Kettle's class-level f-bounded Sorter:\n" + result.output,
-        )
-        assertFalse(
-            "Cyclic reference" in result.output,
-            "expected no cyclic-reference diagnostic:\n" + result.output,
-        )
-        assertFalse(
-            "scala.MatchError: 162" in result.output,
-            "expected no MatchError: 162 diagnostic:\n" + result.output,
-        )
+        ) {
+            result.success.shouldBeTrue()
+        }
+        result.output shouldNotContain "Cyclic reference"
+        result.output shouldNotContain "scala.MatchError: 162"
     }
 
     @Test
@@ -165,18 +162,13 @@ class ClassLevelFBoundShapeAcceptanceTest {
         )
         println("[ClassLevelFBoundShapeAcceptanceTest] Builder consumer compiler output:\n$result")
 
-        assertTrue(
-            result.success,
+        withClue(
             "real scalac rejected a subclass/consumer of Kettle's CRTP Builder:\n" + result.output,
-        )
-        assertFalse(
-            "Cyclic reference" in result.output,
-            "expected no cyclic-reference diagnostic:\n" + result.output,
-        )
-        assertFalse(
-            "scala.MatchError: 162" in result.output,
-            "expected no MatchError: 162 diagnostic:\n" + result.output,
-        )
+        ) {
+            result.success.shouldBeTrue()
+        }
+        result.output shouldNotContain "Cyclic reference"
+        result.output shouldNotContain "scala.MatchError: 162"
     }
 
     @Test
@@ -186,10 +178,11 @@ class ClassLevelFBoundShapeAcceptanceTest {
         val asts = layout.section("ASTs")!!.bytes
         val root = AstDecoder.decode(asts, layout.names).single()
 
-        assertFalse(
-            TastyFormat.TYPEREFsymbol() in flatTags(root),
+        withClue(
             "a non-self-referential class-level applied bound must not write any TYPEREFsymbol:\n" + render(root),
-        )
+        ) {
+            flatTags(root) shouldNotContain TastyFormat.TYPEREFsymbol()
+        }
     }
 
     private fun writeUnit(

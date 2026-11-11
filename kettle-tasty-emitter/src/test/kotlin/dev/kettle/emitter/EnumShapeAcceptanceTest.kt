@@ -15,8 +15,14 @@ import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.string.shouldBeBlank
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -60,7 +66,7 @@ class EnumShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected the emitted enum:\n" + ok.output)
+        withClue("scalac rejected the emitted enum:\n" + ok.output) { ok.success.shouldBeTrue() }
     }
 
     @Test
@@ -86,7 +92,11 @@ class EnumShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected a consumer calling the companion scaffolding:\n" + ok.output)
+        withClue(
+            "scalac rejected a consumer calling the companion scaffolding:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -116,8 +126,8 @@ class EnumShapeAcceptanceTest {
         // This is the assertion that proves the @Child metadata is live: under -Werror a non-exhaustivity
         // warning becomes a hard error, so a clean, zero-output pass IS the proof it was both written and
         // interpreted.
-        assertTrue(ok.success, "scalac rejected an exhaustive match under -Werror:\n" + ok.output)
-        assertTrue(ok.output.isBlank(), "expected zero warnings on an exhaustive match, got:\n" + ok.output)
+        withClue("scalac rejected an exhaustive match under -Werror:\n" + ok.output) { ok.success.shouldBeTrue() }
+        ok.output.shouldBeBlank()
     }
 
     @Test
@@ -146,11 +156,8 @@ class EnumShapeAcceptanceTest {
         // If this ever measures success == true, that is a REAL FINDING about the emitted @Child metadata
         // (it would mean the exhaustivity check silently didn't fire) — not something to weaken the
         // assertion for. See this plan's own SUMMARY for what was actually measured.
-        assertFalse(ok.success, "expected a non-exhaustive match to fail under -Werror:\n" + ok.output)
-        assertTrue(
-            ok.output.contains("exhaustiv", ignoreCase = true) || ok.output.contains("match", ignoreCase = true),
-            "expected the diagnostic to mention exhaustiveness or the match itself:\n" + ok.output,
-        )
+        withClue("expected a non-exhaustive match to fail under -Werror:\n" + ok.output) { ok.success.shouldBeFalse() }
+        ok.output shouldContain Regex("exhaustiv|match", RegexOption.IGNORE_CASE)
     }
 
     @Test
@@ -173,8 +180,8 @@ class EnumShapeAcceptanceTest {
             tmp.resolve("out5"),
             extraClasspath = [dep],
         )
-        assertFalse(bad.success, "a case the TASTY never declared must not resolve:\n" + bad.output)
-        assertTrue(bad.errorCount >= 1)
+        withClue("a case the TASTY never declared must not resolve:\n" + bad.output) { bad.success.shouldBeFalse() }
+        bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
     @Test
@@ -186,12 +193,12 @@ class EnumShapeAcceptanceTest {
         val cls = inspector.topLevelClass("kettle.emitted.Color")
 
         val parents = inspector.parentNames(cls)
-        assertTrue(parents.any { it.contains("Enum") }, "parents were: $parents")
+        parents.shouldExist { it.contains("Enum") }
 
         val moduleClass = inspector.moduleClass("kettle.emitted.Color")
         val declared = inspector.declaredNames(moduleClass)
         ["RED", "GREEN", "BLUE", "values", "valueOf", "fromOrdinal"].forEach {
-            assertTrue(it in declared, "missing declared member $it, declared were: $declared")
+            declared shouldContain it
         }
     }
 

@@ -12,8 +12,13 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -56,7 +61,7 @@ class CaseClassShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected the emitted case class:\n" + ok.output)
+        withClue("scalac rejected the emitted case class:\n" + ok.output) { ok.success.shouldBeTrue() }
     }
 
     @Test
@@ -90,7 +95,11 @@ class CaseClassShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected a consumer calling every synthesized member:\n" + ok.output)
+        withClue(
+            "scalac rejected a consumer calling every synthesized member:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -116,7 +125,7 @@ class CaseClassShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected destructuring the emitted case class:\n" + ok.output)
+        withClue("scalac rejected destructuring the emitted case class:\n" + ok.output) { ok.success.shouldBeTrue() }
     }
 
     @Test
@@ -140,8 +149,8 @@ class CaseClassShapeAcceptanceTest {
             tmp.resolve("out4"),
             extraClasspath = [dep],
         )
-        assertFalse(bad.success, "a member the TASTY never declared must not resolve:\n" + bad.output)
-        assertTrue(bad.errorCount >= 1)
+        withClue("a member the TASTY never declared must not resolve:\n" + bad.output) { bad.success.shouldBeFalse() }
+        bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
     @Test
@@ -153,8 +162,8 @@ class CaseClassShapeAcceptanceTest {
         val cls = inspector.topLevelClass("kettle.emitted.Point")
 
         val parents = inspector.parentNames(cls)
-        assertTrue(parents.any { it.contains("Product") }, "parents were: $parents")
-        assertTrue(parents.any { it.contains("Serializable") }, "parents were: $parents")
+        parents.shouldExist { it.contains("Product") }
+        parents.shouldExist { it.contains("Serializable") }
 
         val declared = inspector.declaredNames(cls)
         [
@@ -167,7 +176,7 @@ class CaseClassShapeAcceptanceTest {
             "_1",
             "_2",
         ].forEach {
-            assertTrue(it in declared, "missing declared member $it, declared were: $declared")
+            declared shouldContain it
         }
     }
 
@@ -179,19 +188,12 @@ class CaseClassShapeAcceptanceTest {
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
         val moduleClass = inspector.moduleClass("kettle.emitted.Point")
         val declared = inspector.declaredNames(moduleClass)
-        assertTrue("apply" in declared, "missing companion member apply, declared were: $declared")
-        assertTrue("unapply" in declared, "missing companion member unapply, declared were: $declared")
+        declared shouldContain "apply"
+        declared shouldContain "unapply"
         // unapply is the Scala 3 identity shape (T => T, an irrefutable product match), never
         // Option-wrapping — CaseClassGroundTruthTest confirms this is what real scalac itself emits
         // for a case class's default unapply.
-        assertFalse(
-            UNIT.objectDef!!
-                .methods
-                .single { it.name == NES("unapply") }
-                .returnType
-                .toString()
-                .contains("Option"),
-        )
+        UNIT.objectDef!!.methods.single { it.name == NES("unapply") }.returnType.toString() shouldNotContain "Option"
     }
 
     companion {

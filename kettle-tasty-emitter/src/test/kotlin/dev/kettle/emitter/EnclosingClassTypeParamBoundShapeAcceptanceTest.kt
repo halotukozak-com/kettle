@@ -8,9 +8,12 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import org.junit.jupiter.api.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
@@ -49,11 +52,12 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
             tmp.resolve("out1"),
             extraClasspath = listOf(dep),
         )
-        assertTrue(
-            ok.success,
+        withClue(
             "scalac rejected a method type parameter `R <: OUT` bounded by the enclosing class's own " +
                 "type parameter:\n" + ok.output,
-        )
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -74,11 +78,12 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
             tmp.resolve("out2"),
             extraClasspath = listOf(dep),
         )
-        assertTrue(
-            ok.success,
+        withClue(
             "scalac rejected a method type parameter `R <: List[OUT]` bounded by an applied type over the " +
                 "enclosing class's own type parameter:\n" + ok.output,
-        )
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -86,10 +91,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
         val error = assertThrows<IllegalArgumentException> {
             Scala3TastyEmitter().emit(DANGLING_CLASS_BOUND_UNIT)
         }
-        assertTrue(
-            error.message!!.contains("has no enclosing class to qualify it"),
-            "expected the class-level dangling-bound guard to still fire; message was: " + error.message,
-        )
+        error.message.shouldNotBeNull() shouldContain "has no enclosing class to qualify it"
     }
 
     private fun writeUnits(tmp: Path, units: List<Scala3SourceUnit>): Path {

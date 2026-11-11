@@ -1,8 +1,9 @@
 package dev.kettle.emitter
 
 import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
@@ -70,7 +71,7 @@ class IntersectionBoundGroundTruthTest {
     fun `scalac ACCEPTS the dumped intersection bound — a consumer module resolves it`() {
         val dep = Files.createTempDirectory("kettle-intersectionbound-dep")
         val depResult = ScalaOracle.compile(mapOf("Dep.scala" to DEP_SOURCE), dep, options = ["-Werror"])
-        assertTrue(depResult.success, "dep compile failed:\n" + depResult.output)
+        withClue("dep compile failed:\n" + depResult.output) { depResult.success.shouldBeTrue() }
 
         val okOut = Files.createTempDirectory("kettle-intersectionbound-consumer-ok")
         val ok = ScalaOracle.compile(
@@ -79,11 +80,12 @@ class IntersectionBoundGroundTruthTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(
-            ok.success,
+        withClue(
             "a consumer module could not resolve `Bounds.pick` / `Holder` from the dumped TASTY — scalac " +
                 "failed to unpickle its own intersection bound:\n" + ok.output,
-        )
+        ) {
+            ok.success.shouldBeTrue()
+        }
 
         val badOut = Files.createTempDirectory("kettle-intersectionbound-consumer-bad")
         val bad = ScalaOracle.compile(
@@ -92,10 +94,11 @@ class IntersectionBoundGroundTruthTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertFalse(
-            bad.success,
+        withClue(
             "a type satisfying only bound `A` (not `B`) must be REJECTED at scalac compile time — the " +
                 "negative control that makes the acceptance meaningful:\n" + bad.output,
-        )
+        ) {
+            bad.success.shouldBeFalse()
+        }
     }
 }

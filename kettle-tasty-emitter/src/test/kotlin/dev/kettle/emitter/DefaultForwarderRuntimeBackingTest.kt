@@ -19,12 +19,17 @@ import dev.kettle.emitter.classfile.render
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -379,8 +384,10 @@ class DefaultForwarderRuntimeBackingTest {
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
         val bar = facts.methods.single { it.name == "bar" && it.descriptor == "()Ljava/lang/String;" }
-        assertTrue(bar.access and AccessFlag.PUBLIC.underlying != 0, "expected ACC_PUBLIC")
-        assertFalse(bar.access and AccessFlag.ABSTRACT.underlying != 0, "expected a concrete (non-abstract) method")
+        withClue("expected ACC_PUBLIC") { (bar.access and AccessFlag.PUBLIC.underlying) shouldNotBe 0 }
+        withClue("expected a concrete (non-abstract) method") {
+            (bar.access and AccessFlag.ABSTRACT.underlying) shouldBe 0
+        }
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
         assertEquals(true, itf, "expected an interface-flagged INVOKESTATIC on an interface host")
@@ -502,7 +509,7 @@ class DefaultForwarderRuntimeBackingTest {
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
         val applyMethod = facts.methods.single { it.name == "apply" && it.descriptor == "(I)Lkettle/sample/Cfg;" }
-        assertTrue(applyMethod.access and AccessFlag.PUBLIC.underlying != 0, "expected ACC_PUBLIC")
+        withClue("expected ACC_PUBLIC") { (applyMethod.access and AccessFlag.PUBLIC.underlying) shouldNotBe 0 }
 
         val target = singleInvokestaticTarget(backed.value.rootBytes, "apply", "(I)Lkettle/sample/Cfg;")
         assertEquals(root.toString() to $$"Cfg$default", target)
@@ -534,7 +541,7 @@ class DefaultForwarderRuntimeBackingTest {
         )
         val reason = DefaultForwarderRuntimeBacking.verify(forwarder, wrongHostBytes)
         assertNotNull(reason)
-        assertTrue(reason!!.contains($$"Cfg$default"), "reason was: $reason")
+        reason.shouldNotBeNull() shouldContain $$"Cfg$default"
     }
 
     @Test
@@ -558,8 +565,8 @@ class DefaultForwarderRuntimeBackingTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
-        assertTrue(report.verified.isEmpty(), "unexpected verified entries: ${report.verified}")
+        withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
+        report.verified.shouldBeEmpty()
         assertEquals(listOf(classFile), report.backed)
         assertEquals(expected.value.skipped, report.skipped)
         assertArrayEquals(expected.value.rootBytes, Files.readAllBytes(classFile))

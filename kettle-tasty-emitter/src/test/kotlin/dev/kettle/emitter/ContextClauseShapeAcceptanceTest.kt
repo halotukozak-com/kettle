@@ -9,8 +9,10 @@ import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -50,7 +52,11 @@ class ContextClauseShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected given-resolution of the emitted contextual method:\n" + ok.output)
+        withClue(
+            "scalac rejected given-resolution of the emitted contextual method:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -72,10 +78,11 @@ class ContextClauseShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(
-            ok.success,
+        withClue(
             "scalac rejected explicit using-application of the emitted contextual method:\n" + ok.output,
-        )
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -97,10 +104,11 @@ class ContextClauseShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(
-            ok.success,
+        withClue(
             "scalac rejected the mixed using-plus-regular-param clause of the emitted contextual method:\n" + ok.output,
-        )
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -120,15 +128,14 @@ class ContextClauseShapeAcceptanceTest {
             tmp.resolve("out4"),
             extraClasspath = [dep],
         )
-        assertFalse(
-            ok.success,
+        withClue(
             "expected the call to be rejected for lack of a given Logger in scope, but it compiled:\n" + ok.output,
-        )
+        ) {
+            ok.success.shouldBeFalse()
+        }
         val lower = ok.output.lowercase()
-        assertTrue(
-            lower.contains("logger") && (lower.contains("given") || lower.contains("implicit")),
-            "expected the diagnostic to mention the missing Logger given/implicit:\n" + ok.output,
-        )
+        lower shouldContain "logger"
+        lower shouldContain Regex("given|implicit")
     }
 
     @Test
@@ -151,10 +158,11 @@ class ContextClauseShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(
-            ok.success,
+        withClue(
             "scalac rejected given-resolution of an emitted method with two context parameters:\n" + ok.output,
-        )
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     private fun writeUnits(tmp: Path): Path {

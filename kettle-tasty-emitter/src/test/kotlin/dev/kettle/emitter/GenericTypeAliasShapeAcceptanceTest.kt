@@ -13,8 +13,11 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.testkit.toKotlinList
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import tastyquery.Symbols
@@ -44,7 +47,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac could not resolve the emitted generic type alias:\n" + ok.output)
+        withClue("scalac could not resolve the emitted generic type alias:\n" + ok.output) { ok.success.shouldBeTrue() }
     }
 
     @Test
@@ -65,7 +68,11 @@ class GenericTypeAliasShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac could not resolve the same-package generic-alias reference:\n" + ok.output)
+        withClue(
+            "scalac could not resolve the same-package generic-alias reference:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -86,7 +93,11 @@ class GenericTypeAliasShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac could not resolve the cross-package generic-alias reference:\n" + ok.output)
+        withClue(
+            "scalac could not resolve the cross-package generic-alias reference:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -107,7 +118,11 @@ class GenericTypeAliasShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac could not resolve the alias-named monomorphic-alias reference:\n" + ok.output)
+        withClue(
+            "scalac could not resolve the alias-named monomorphic-alias reference:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -130,19 +145,17 @@ class GenericTypeAliasShapeAcceptanceTest {
         val dep = EmittedDependency.write([ATOMICS_UNIT, USE_UNIT], tmp.resolve("dep"))
         val inspector = TastyInspector.open(listOf(dep, kotlinStdlibJar) + ScalaOracle.classpathEntries)
         val module = inspector.moduleClass($$"kettle.emitted.Use$package")
-        assertTrue(
-            inspector.declaredNames(module).contains("newRef"),
-            "module declarations were: " + inspector.declaredNames(module),
-        )
+        inspector.declaredNames(module) shouldContain "newRef"
 
         val newRef = module.declarations(inspector.context).toKotlinList()
             .filterIsInstance<Symbols.TermSymbol>()
             .first { it.name().toString() == "newRef" }
         val declaredType = newRef.declaredType().toString()
-        assertTrue(
-            declaredType.contains("AtomicRef"),
+        withClue(
             "newRef's declared type must still name the alias, not just its expansion: $declaredType",
-        )
+        ) {
+            declaredType shouldContain "AtomicRef"
+        }
     }
 
     companion {
