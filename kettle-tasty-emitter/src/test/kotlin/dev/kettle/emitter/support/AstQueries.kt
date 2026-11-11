@@ -33,9 +33,9 @@ fun AstNode.paramFlagTags(): List<Int> = children.map { it.tag }.filter { it == 
 fun flatTags(node: AstNode): List<Int> {
     val into = mutableListOf<Int>()
 
-    fun visit(n: AstNode) {
+    val visit = DeepRecursiveFunction<AstNode, Unit> { n ->
         into += n.tag
-        n.children.forEach { visit(it) }
+        n.children.forEach { callRecursive(it) }
     }
     visit(node)
     return into
