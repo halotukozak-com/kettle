@@ -1,8 +1,12 @@
 package dev.kettle.gradle.spike
 
-import org.junit.jupiter.api.Assertions.assertFalse
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotBeBlank
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -59,10 +63,9 @@ class SpikeHarnessSmokeTest {
         val result = ExternalLauncher.runSbt(projectDir, isolation, ["export Compile / fullClasspath"])
         result.requireSuccess("sbt export Compile / fullClasspath")
 
-        assertTrue(
-            result.output.contains("kettle-dataenum-fixture-1.0.jar"),
-            "expected the fixture jar on Compile/fullClasspath, output:\n${result.output}",
-        )
+        withClue("expected the fixture jar on Compile/fullClasspath") {
+            result.output shouldContain "kettle-dataenum-fixture-1.0.jar"
+        }
 
         ExternalLauncher.recordEvidence("26-01-sbt-harness-smoke.txt", result.output)
     }
@@ -78,10 +81,9 @@ class SpikeHarnessSmokeTest {
         val result = ExternalLauncher.runMill(projectDir, isolation, ["--version"])
         result.requireSuccess("mill --version")
 
-        assertTrue(
-            Regex("""\d+\.\d+\.\d+""").containsMatchIn(result.output),
-            "expected a x.y.z version string in mill --version output:\n${result.output}",
-        )
+        withClue("expected a x.y.z version string in mill --version output") {
+            result.output shouldContain Regex("""\d+\.\d+\.\d+""")
+        }
 
         ExternalLauncher.recordEvidence("26-01-mill-version.txt", result.output)
     }
@@ -107,11 +109,12 @@ class SpikeHarnessSmokeTest {
         val originalSha1 = LocalMavenRepoFixture.sha1(originalJar)
         val shadowBytesSha1 = LocalMavenRepoFixture.sha1(shadowJar)
 
-        assertTrue(publishedSha1 == originalSha1, "expected the published .sha1 to equal the ORIGINAL jar's sha1")
-        assertFalse(
-            publishedSha1 == shadowBytesSha1,
-            "the published .sha1 must NOT equal the actually-published (SHADOW) bytes' own sha1",
-        )
+        withClue("expected the published .sha1 to equal the ORIGINAL jar's sha1") {
+            publishedSha1 shouldBe originalSha1
+        }
+        withClue("the published .sha1 must NOT equal the actually-published (SHADOW) bytes' own sha1") {
+            publishedSha1 shouldNotBe shadowBytesSha1
+        }
     }
 
     @Test
@@ -129,11 +132,10 @@ class SpikeHarnessSmokeTest {
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
         val result = ExternalLauncher.runSbt(emptyProjectDir, isolation, listOf("thisCommandDoesNotExist"))
 
-        assertFalse(result.succeeded, "a bogus sbt command must NOT be reported as success")
-        assertTrue(
-            result.output.isNotBlank(),
-            "a failing launcher run must still carry captured output, never swallowed",
-        )
+        withClue("a bogus sbt command must NOT be reported as success") { result.succeeded.shouldBeFalse() }
+        withClue("a failing launcher run must still carry captured output, never swallowed") {
+            result.output.shouldNotBeBlank()
+        }
 
         ExternalLauncher.recordEvidence("26-01-loud-failure-control.txt", result.output)
     }

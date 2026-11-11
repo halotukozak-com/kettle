@@ -1,8 +1,11 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -81,22 +84,23 @@ class SbtToolClasspathIsolationProbeTest {
             )
         }
 
-        assertTrue(
-            compileCp.any { "kettle-dataenum-fixture-1.0.jar" in it },
-            "fixture jar missing from Compile/fullClasspath -- 0 TOOL_LEAK_DENYLIST hits would be vacuous, not isolation. entries: $compileCp",
-        )
+        withClue(
+            "fixture jar missing from Compile/fullClasspath -- 0 TOOL_LEAK_DENYLIST hits would be vacuous, not isolation",
+        ) {
+            compileCp shouldExist { "kettle-dataenum-fixture-1.0.jar" in it }
+        }
 
         val tastyCoreObserved = compileCp.filter { "tasty" in it }
 
         val toolCpOutput = toolCpResolution.showOutput
-        assertTrue(
-            "asm" in toolCpOutput,
-            "show kettleToolClasspath did not list asm -- the isolated scope may not have genuinely resolved. output:\n$toolCpOutput",
-        )
-        assertTrue(
-            "kotlin-metadata" in toolCpOutput,
-            "show kettleToolClasspath did not list kotlin-metadata -- the isolated scope may not have genuinely resolved. output:\n$toolCpOutput",
-        )
+        withClue("show kettleToolClasspath did not list asm -- the isolated scope may not have genuinely resolved") {
+            toolCpOutput shouldContain "asm"
+        }
+        withClue(
+            "show kettleToolClasspath did not list kotlin-metadata -- the isolated scope may not have genuinely resolved",
+        ) {
+            toolCpOutput shouldContain "kotlin-metadata"
+        }
 
         val header =
             "sbt=${SbtScratchProject.DEFAULT_SBT_1X} scala=$scalaVersion usedFallback=${toolCpResolution.usedFallback}\n\n"
@@ -168,23 +172,22 @@ class SbtToolClasspathIsolationProbeTest {
         } else {
             "(directory does not exist: $derivedJarDir)"
         }
-        assertTrue(
-            Files.exists(derivedJar),
-            "derived jar not found at $derivedJar. directory listing:\n$derivedJarDirListing",
-        )
+        withClue("derived jar not found at $derivedJar. directory listing:\n$derivedJarDirListing") {
+            derivedJar.shouldExist()
+        }
 
         val entries = ZipFile(derivedJar.toFile()).names
-        assertTrue(
-            entries.any { it.endsWith(".tasty") },
-            "derived jar has no .tasty entry -- ConsumerMain did not run for real. entries: $entries",
-        )
-        assertTrue(entries.any { it == "kettle/dataenum/Money.class" }, "derived jar entries: $entries")
+        withClue("derived jar has no .tasty entry -- ConsumerMain did not run for real") {
+            entries shouldExist { it.endsWith(".tasty") }
+        }
+        entries shouldExist { it == "kettle/dataenum/Money.class" }
 
-        assertTrue(
-            "Kettle: derived " in deriveResult.output,
+        withClue(
             "expected ConsumerMain's own banner line prefix 'Kettle: derived ' in the sbt kettleDerive output -- " +
-                "direct proof the FORKED process, not something else, produced the jar. output:\n${deriveResult.output}",
-        )
+                "direct proof the FORKED process, not something else, produced the jar",
+        ) {
+            deriveResult.output shouldContain "Kettle: derived "
+        }
         val skipLines = deriveResult.output.lines().filter { "Kettle: skipped " in it }
 
         val sha256 = LocalMavenRepoFixture.sha256(derivedJar)

@@ -1,7 +1,12 @@
 package dev.kettle.gradle.spike
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -46,22 +51,22 @@ class SbtPluginPurityTest {
         } else {
             []
         }
-        assertTrue(
-            jars.isNotEmpty(),
+        withClue(
             "no *.jar at the cross-versioned coordinate ${SbtPluginFixture.publishedCoordinate} " +
                 "(expected under $artifactDir)\n--- recursive listing of ${repo.resolve("dev/kettle")} ---\n" +
                 SbtPluginFixture.devKettleListing(repo),
-        )
+        ) {
+            jars.shouldNotBeEmpty()
+        }
 
         // 4. the published descriptor: kettle-consumer-support yes, kettle-consumer / tool transitives no
         val descriptor = SbtPluginFixture.publishedPomOrIvy(repo)
         val descriptorKind = if (descriptor.name.endsWith(".pom")) "Maven-POM" else "Ivy-XML"
         val descriptorText = Files.readString(descriptor)
 
-        assertTrue(
-            "kettle-consumer-support" in descriptorText,
-            "published $descriptorKind ($descriptor) does not declare kettle-consumer-support:\n$descriptorText",
-        )
+        withClue("published $descriptorKind ($descriptor) does not declare kettle-consumer-support") {
+            descriptorText shouldContain "kettle-consumer-support"
+        }
         val consumerLines = descriptorText
             .lines()
             .withIndex()
@@ -136,18 +141,20 @@ class SbtPluginPurityTest {
         )
 
         // Assertions AFTER the evidence write, so a REFUTED measurement is still recorded verbatim.
-        assertTrue(
-            leakFindings.isEmpty(),
-            "TOOL_LEAK_DENYLIST entries leaked onto kettle-sbt-plugin's own Compile / dependencyClasspath:\n$leakFindings\nfull classpath:\n${
+        withClue(
+            "TOOL_LEAK_DENYLIST entries leaked onto kettle-sbt-plugin's own Compile / dependencyClasspath; full classpath:\n${
                 cp.joinToString("\n")
             }",
-        )
-        assertTrue(
-            supportOnCp,
+        ) {
+            leakFindings.toString().shouldBeEmpty()
+        }
+        withClue(
             "kettle-consumer-support is NOT on kettle-sbt-plugin's own Compile / dependencyClasspath -- 0 denylist hits would be vacuous:\n${
                 cp.joinToString("\n")
             }",
-        )
+        ) {
+            supportOnCp.shouldBeTrue()
+        }
     }
 
     /** Kettle-*plugin*-specific tokens barred from a consumer's own build.sbt (the fixture coordinate
@@ -254,14 +261,14 @@ class SbtPluginPurityTest {
 
         // Assertions AFTER the evidence write.
         showResult.requireSuccess("sbt show kettleToolClasspath from a bare addSbtPlugin consumer")
-        assertTrue(
-            hasAsm,
-            "`show kettleToolClasspath` did not list asm -- the hidden scope did not resolve:\n$toolCpOutput",
-        )
-        assertTrue(
-            hasKotlinMetadata,
+        withClue("`show kettleToolClasspath` did not list asm -- the hidden scope did not resolve:\n$toolCpOutput") {
+            hasAsm.shouldBeTrue()
+        }
+        withClue(
             "`show kettleToolClasspath` did not list kotlin-metadata -- the hidden scope did not resolve:\n$toolCpOutput",
-        )
+        ) {
+            hasKotlinMetadata.shouldBeTrue()
+        }
 
         // The consumer's own build.sbt has NO Kettle-plugin-specific setting. The only
         // case-insensitive "kettle" line is the plain-Kotlin fixture coordinate kettle-dataenum-fixture.
@@ -272,10 +279,9 @@ class SbtPluginPurityTest {
             "consumer build.sbt has a 'kettle' line other than the plain-Kotlin fixture coordinate:\n$buildSbtOnDisk",
         )
         for (token in kettlePluginSettingTokens) {
-            assertTrue(
-                token !in buildSbtOnDisk.lowercase(),
-                "consumer build.sbt contains a Kettle-plugin-specific token '$token' -- SBT-01 bar violated:\n$buildSbtOnDisk",
-            )
+            withClue("consumer build.sbt contains a Kettle-plugin-specific token '$token' -- SBT-01 bar violated") {
+                buildSbtOnDisk.lowercase() shouldNotContain token
+            }
         }
 
         val addSbtPluginLines = pluginsSbtOnDisk.lines().filter { Regex("^addSbtPlugin\\(").containsMatchIn(it) }

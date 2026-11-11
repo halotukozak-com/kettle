@@ -1,7 +1,9 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.util.ZipFile
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.paths.shouldExist
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -66,7 +68,7 @@ class SbtPluginHostileNeighborTest {
             libraryDependencies += "org.ow2.asm" % "asm" % "7.0"
         """.trimIndent() + "\n"
         Files.writeString(hostileSbt, hostileSbtContent)
-        assertTrue(Files.exists(hostileSbt), "hostile.sbt was not written to $hostileSbt")
+        withClue("hostile.sbt was not written to $hostileSbt") { hostileSbt.shouldExist() }
 
         val nameResult = ExternalLauncher.runSbt(projectDir, isolation, ["show name"], extraEnv = env)
         nameResult.requireSuccess("sbt show name (with the hostile global plugin present)")
@@ -78,12 +80,13 @@ class SbtPluginHostileNeighborTest {
             "no asm-7.0 artifact file found under ${isolation.resolve("csr")} -- see hostile.sbt's own " +
                 "libraryDependencies line above and the raw 'show name' output below as the declared-loaded evidence"
         }
-        assertTrue(
-            hostileArtifact != null || nameResult.output.contains("asm", ignoreCase = true),
+        withClue(
             "no evidence the hostile global plugin was actually loaded by sbt (no resolved asm-7.0 artifact " +
                 "under csr, and 'asm' not mentioned anywhere in 'show name' output). A hostile-neighbour test " +
                 "that did not actually install a hostile neighbour proves nothing. output:\n${nameResult.output}",
-        )
+        ) {
+            (hostileArtifact != null || nameResult.output.contains("asm", ignoreCase = true)).shouldBeTrue()
+        }
 
         val compileCpResult = ExternalLauncher
             .runSbt(
@@ -217,10 +220,10 @@ class SbtPluginHostileNeighborTest {
         // to this SAME evidence file.
         ExternalLauncher.recordDeliveryEvidence("27-03-sbt03-hostile-neighbor.txt", evidence.toString())
 
-        assertTrue(
-            purityVerdictYes && tastyVerdictYes,
-            "SBT-03 Test A failed -- see committed evidence for detail:\n$purityFailures\n$tastyFailures",
-        )
+        withClue("SBT-03 Test A failed -- see committed evidence for detail:\n$purityFailures\n$tastyFailures") {
+            purityVerdictYes.shouldBeTrue()
+            tastyVerdictYes.shouldBeTrue()
+        }
     }
 
     @Test
@@ -381,7 +384,9 @@ class SbtPluginHostileNeighborTest {
             existing.trimEnd('\n') + "\n" + section,
         )
 
-        assertTrue(verdictYes, "SBT-03 Test B (out-of-process fork proof) failed -- see committed evidence:\n$failures")
+        withClue("SBT-03 Test B (out-of-process fork proof) failed -- see committed evidence:\n$failures") {
+            verdictYes.shouldBeTrue()
+        }
     }
 }
 
