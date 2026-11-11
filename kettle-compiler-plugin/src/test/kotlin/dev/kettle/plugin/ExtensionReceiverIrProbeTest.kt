@@ -4,7 +4,6 @@ import dev.kettle.plugin.support.allFunctions
 import dev.kettle.plugin.support.captureIrModule
 import dev.kettle.plugin.support.named
 import dev.kettle.plugin.support.qualifiedName
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.collections.shouldHaveSize
@@ -131,9 +130,7 @@ class ExtensionReceiverIrProbeTest {
         val receiverIndex = plus.parameters.indexOfFirst { it.kind == IrParameterKind.ExtensionReceiver }
         val regularIndex = plus.parameters.indexOfFirst { it.kind == IrParameterKind.Regular }
         receiverIndex shouldBe MEASURED_RECEIVER_PARAMETER_INDEX
-        withClue("expected the ExtensionReceiver to precede the Regular parameter") {
-            receiverIndex shouldBeLessThan regularIndex
-        }
+        receiverIndex shouldBeLessThan regularIndex
     }
 
     @Test
