@@ -2,7 +2,8 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -46,7 +47,7 @@ class MethodBodyAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = calcFixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue("kettle/sample/Calc.tasty" in out.files, "files were: " + out.files)
+        out.kettleWarnings.shouldBeEmpty()
+        out.files shouldContain "kettle/sample/Calc.tasty"
     }
 }

@@ -2,7 +2,7 @@ package dev.kettle.plugin
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.compilePlainFixtureJar
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -42,15 +42,9 @@ class KReflectTypeAcceptanceTest {
             workRoot = Files.createDirectories(tmp.resolve("derive")),
             outJar = tmp.resolve("derived.jar"),
         )
-        assertTrue(derived.skipped.isEmpty(), "expected no derived-jar skips; got: ${derived.skipped}")
-        assertTrue(
-            derived.frontEndDiagnostics.isEmpty(),
-            "expected no front-end diagnostics; got: ${derived.frontEndDiagnostics}",
-        )
-        assertTrue(
-            derived.mapperUnsupported.isEmpty(),
-            "expected no mapper-unsupported entries; got: ${derived.mapperUnsupported}",
-        )
+        derived.skipped.shouldBeEmpty()
+        derived.frontEndDiagnostics.shouldBeEmpty()
+        derived.mapperUnsupported.shouldBeEmpty()
     }
 
     @Test

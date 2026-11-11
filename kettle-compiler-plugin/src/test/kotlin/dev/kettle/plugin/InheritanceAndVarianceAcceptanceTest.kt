@@ -3,7 +3,8 @@ package dev.kettle.plugin
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -34,18 +35,12 @@ class InheritanceAndVarianceAcceptanceTest {
                 class Circle : Round
                 """.trimIndent(),
         )
-        assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
+        out.kettleWarnings.shouldBeEmpty()
 
         val inspector = TastyInspector.open(listOf(out.classesDir) + ScalaOracle.classpathEntries)
         val circle = inspector.topLevelClass("kettle.sample.Circle")
-        assertTrue(
-            inspector.parentNames(circle).any { "Round" in it },
-            "Circle's parents were: " + inspector.parentNames(circle),
-        )
+        inspector.parentNames(circle).shouldExist { "Round" in it }
         val round = inspector.topLevelClass("kettle.sample.Round")
-        assertTrue(
-            inspector.parentNames(round).any { "Shape" in it },
-            "Round's parents were: " + inspector.parentNames(round),
-        )
+        inspector.parentNames(round).shouldExist { "Shape" in it }
     }
 }

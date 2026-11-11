@@ -10,8 +10,14 @@ import dev.kettle.plugin.support.assertClassesEqual
 import dev.kettle.plugin.support.classIn
 import dev.kettle.plugin.support.compileDifferentialFixture
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -67,12 +73,16 @@ class InnerClassDifferentialTest {
     fun `the generic-outer inner class maps to byte-for-byte identical promoted shapes on both paths`() {
         val oracleView = classIn(oracle, "View")
         val metadataView = classIn(metadata.module, "View")
-        assertTrue(oracleView.isInner && metadataView.isInner, "View must be isInner on both paths")
-        assertTrue(oracleView.isOuterGeneric, "IR oracle: View.isOuterGeneric must be true")
-        assertTrue(
-            metadataView.isOuterGeneric,
+        withClue("View must be isInner on both paths") {
+            oracleView.isInner.shouldBeTrue()
+            metadataView.isInner.shouldBeTrue()
+        }
+        withClue("IR oracle: View.isOuterGeneric must be true") { oracleView.isOuterGeneric.shouldBeTrue() }
+        withClue(
             "metadata path: View.isOuterGeneric must be true (index.kmClassOf(GenericOuter).typeParameters non-empty)",
-        )
+        ) {
+            metadataView.isOuterGeneric.shouldBeTrue()
+        }
         // GenericOuter's own non-inner shape still matches.
         val oracleGO = classIn(oracle, "GenericOuter")
         val metadataGO = classIn(metadata.module, "GenericOuter")
@@ -103,23 +113,21 @@ class InnerClassDifferentialTest {
         val innerRelated = metadata.diagnostics.filter {
             "Inner" in it.subject || "Outer" in it.subject || "View" in it.subject
         }
-        assertTrue(
-            innerRelated.all { it.location.fileName != NES("<unknown>") },
-            "every inner-class-slice metadata diagnostic must be located: $innerRelated",
-        )
+        withClue("every inner-class-slice metadata diagnostic must be located") {
+            innerRelated.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+        }
     }
 
     @Test
     fun `falsifiability control -- perturbing Inner's describe member surfaces a named divergence`() {
         val perturbed = renameNestedFunction(metadata.module, "Inner", oldName = "describe", newName = "describe2")
         val diff = KModuleNormalizer.describe(oracle, perturbed)
-        assertTrue(diff.isNotEmpty(), "expected at least one divergence line after perturbing Inner.describe, got none")
-        assertTrue(
-            diff.any {
-                "Inner.describe" in it
-            },
-            "expected a divergence line naming Inner.describe, got: $diff",
-        )
+        withClue("expected at least one divergence line after perturbing Inner.describe") {
+            diff.shouldNotBeEmpty()
+        }
+        withClue("expected a divergence line naming Inner.describe") {
+            diff.shouldExist { "Inner.describe" in it }
+        }
     }
 
     // --- helpers -------------------------------------------------------------------------------------
@@ -138,10 +146,9 @@ class InnerClassDifferentialTest {
         val relevant = mapped.unsupported.filter {
             outerSimpleName in it.declarationName.toString() || nestedSimpleName in it.declarationName.toString()
         }
-        assertTrue(
-            relevant.isEmpty(),
-            "unexpected mapper diagnostics for $outerSimpleName.$nestedSimpleName: $relevant",
-        )
+        withClue("unexpected mapper diagnostics for $outerSimpleName.$nestedSimpleName") {
+            relevant.shouldBeEmpty()
+        }
         val objectDef = mapped.units
             .map { it.unit }
             .mapNotNull { it.objectDef }

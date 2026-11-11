@@ -1,7 +1,8 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -67,8 +68,8 @@ class MirrorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = productFixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-        assertTrue("kettle/sample/Point.tasty" in out.files, "files were: " + out.files)
+        out.kettleWarnings.shouldBeEmpty()
+        out.files shouldContain "kettle/sample/Point.tasty"
     }
 
     /**
@@ -83,15 +84,9 @@ class MirrorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val flat = flatSumFixture(tmp)
-        assertTrue(
-            flat.kettleWarnings.isEmpty(),
-            "expected no Kettle warnings for the flat sum fixture; got: ${flat.kettleWarnings}",
-        )
+        flat.kettleWarnings.shouldBeEmpty()
         val nested = nestedSumFixture(tmp)
-        assertTrue(
-            nested.kettleWarnings.isEmpty(),
-            "expected no Kettle warnings for the nested sum fixture; got: ${nested.kettleWarnings}",
-        )
+        nested.kettleWarnings.shouldBeEmpty()
     }
 
     /**

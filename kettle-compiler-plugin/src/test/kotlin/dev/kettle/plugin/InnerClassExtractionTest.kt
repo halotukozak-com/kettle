@@ -4,9 +4,10 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.allClasses
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -31,7 +32,7 @@ class InnerClassExtractionTest {
             "Clash.kt" to CLASH_FIXTURE,
             workingDir = tmp.toFile(),
         )
-        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
         return allClasses(result.extractedModules)
     }
 
@@ -54,7 +55,7 @@ class InnerClassExtractionTest {
     ) {
         val classes = extract(tmp)
         val inner = classes.first { it.fullName == NES("kettle.sample.Inner") }
-        assertTrue(inner.isInner)
+        inner.isInner.shouldBeTrue()
         assertEquals(listOf(NES("outer"), NES("n")), inner.primaryConstructorParams.map { it.name })
     }
 
@@ -67,7 +68,7 @@ class InnerClassExtractionTest {
         val outerParam = inner.primaryConstructorParams.first()
         assertEquals(NES("outer"), outerParam.name)
         assertEquals(NES("kettle.sample.Outer"), outerParam.type.dottedName)
-        assertFalse(outerParam.type.isTypeParameterRef)
+        outerParam.type.isTypeParameterRef.shouldBeFalse()
     }
 
     @Test
@@ -76,7 +77,7 @@ class InnerClassExtractionTest {
     ) {
         val classes = extract(tmp)
         val bare = classes.first { it.fullName == NES("kettle.sample.Bare") }
-        assertTrue(bare.isInner)
+        bare.isInner.shouldBeTrue()
         assertEquals(listOf(NES("outer")), bare.primaryConstructorParams.map { it.name })
     }
 
@@ -86,7 +87,7 @@ class InnerClassExtractionTest {
     ) {
         val classes = extract(tmp)
         val sub = classes.first { it.fullName == NES("kettle.sample.Sub") }
-        assertTrue(sub.isInner)
+        sub.isInner.shouldBeTrue()
         // The declared `outer: Int` parameter keeps its own name; the folded-in outer instance is renamed
         // to "outer_" (the first name the collision walk finds free), and it stays FIRST.
         assertEquals(listOf(NES("outer_"), NES("outer")), sub.primaryConstructorParams.map { it.name })
@@ -98,7 +99,7 @@ class InnerClassExtractionTest {
     ) {
         val classes = extract(tmp)
         val plain = classes.first { it.fullName == NES("kettle.sample.Plain") }
-        assertFalse(plain.isInner)
+        plain.isInner.shouldBeFalse()
         assertEquals(listOf(NES("n")), plain.primaryConstructorParams.map { it.name })
     }
 
@@ -108,10 +109,9 @@ class InnerClassExtractionTest {
     ) {
         val classes = extract(tmp)
         val ginner = classes.first { it.fullName == NES("kettle.sample.GInner") }
-        assertTrue(ginner.isInner)
-        assertTrue(
-            ginner.isOuterGeneric,
-            "GOuter itself declares its own type parameter P, so GInner must be flagged isOuterGeneric",
-        )
+        ginner.isInner.shouldBeTrue()
+        withClue("GOuter itself declares its own type parameter P, so GInner must be flagged isOuterGeneric") {
+            ginner.isOuterGeneric.shouldBeTrue()
+        }
     }
 }
