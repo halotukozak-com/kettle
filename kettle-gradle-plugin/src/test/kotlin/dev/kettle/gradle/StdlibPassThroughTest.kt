@@ -7,11 +7,12 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldBeAFile
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -215,11 +216,9 @@ class StdlibPassThroughTest {
             .forwardOutput()
             .build()
 
-        assertEquals(
-            TaskOutcome.SUCCESS,
-            result.task(":compileScala")?.outcome,
-            "compileScala did not succeed with a real kotlin-stdlib on the classpath\n" + result.output,
-        )
+        withClue("compileScala did not succeed with a real kotlin-stdlib on the classpath\n" + result.output) {
+            result.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS
+        }
 
         val resolved = KettleConsumerSampleProject.resolvedRuntimeClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.sorted().toList() }
@@ -239,18 +238,18 @@ class StdlibPassThroughTest {
             it.fileName.toString().startsWith("kotlin-stdlib-") &&
                 !it.fileName.toString().startsWith("kotlin-stdlib-jdk")
         }
-        assertEquals(
-            1,
-            stdlibJars.size,
+        withClue(
             "expected exactly one resolved kotlin-stdlib-*.jar (the transform's pass-through output), found: $files",
-        )
+        ) {
+            stdlibJars shouldHaveSize 1
+        }
         val resolvedStdlibJar = stdlibJars.single()
 
-        assertEquals(
-            sha256(realKotlinStdlibJar),
-            sha256(resolvedStdlibJar),
+        withClue(
             "the transform-output kotlin-stdlib jar on the resolved runtimeClasspath must be byte-identical " +
                 "(SHA-256) to the original -- outputs.file(input), never javaexec'd",
-        )
+        ) {
+            sha256(resolvedStdlibJar) shouldBe sha256(realKotlinStdlibJar)
+        }
     }
 }

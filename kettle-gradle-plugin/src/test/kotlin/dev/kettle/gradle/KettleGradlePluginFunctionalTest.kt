@@ -4,13 +4,12 @@ import dev.kettle.gradle.support.KettleSampleProject
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.paths.shouldExist
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.charset.StandardCharsets
@@ -35,12 +34,10 @@ class KettleGradlePluginFunctionalTest {
     ) {
         val result = build(projectDir)
 
-        assertEquals(TaskOutcome.SUCCESS, result.task(":compileKotlin")?.outcome, result.output)
-        assertEquals(
-            TaskOutcome.SUCCESS,
-            result.task(":kettleAttachTastyMain")?.outcome,
-            "the attribution task did not run — check compileAllTaskName wiring\n" + result.output,
-        )
+        withClue(result.output) { result.task(":compileKotlin")?.outcome shouldBe TaskOutcome.SUCCESS }
+        withClue("the attribution task did not run — check compileAllTaskName wiring\n" + result.output) {
+            result.task(":kettleAttachTastyMain")?.outcome shouldBe TaskOutcome.SUCCESS
+        }
 
         val produced = outputListing(projectDir)
         // The literal success criterion: the .class and the .tasty, same directory, same build.
@@ -63,11 +60,9 @@ class KettleGradlePluginFunctionalTest {
             .resolve(KettleSampleProject.PACKAGE_DIR)
 
         val tasty = Files.readAllBytes(classesDir.resolve("Widget.tasty"))
-        assertArrayEquals(
-            tastyMagic,
-            tasty.copyOfRange(0, 4),
-            "not a TASTY file — first bytes were " + tasty.take(4).joinToString { "%02X".format(it) },
-        )
+        withClue("not a TASTY file — first bytes were " + tasty.take(4).joinToString { "%02X".format(it) }) {
+            tasty.copyOfRange(0, 4) shouldBe tastyMagic
+        }
 
         val widgetClass = Files.readAllBytes(classesDir.resolve("Widget.class")).toString(StandardCharsets.ISO_8859_1)
         withClue("kotlinc's own Widget.class was never attributed, so scalac would silently ignore Widget.tasty") {
@@ -104,19 +99,17 @@ class KettleGradlePluginFunctionalTest {
 
         val second = runner(projectDir).build()
 
-        assertEquals(TaskOutcome.UP_TO_DATE, second.task(":compileKotlin")?.outcome, second.output)
-        assertEquals(
-            TaskOutcome.SUCCESS,
-            second.task(":kettleAttachTastyMain")?.outcome,
-            "attribution must re-run even when compilation is up to date\n" + second.output,
-        )
-        assertArrayEquals(tastyAfterFirst, Files.readAllBytes(classesDir.resolve("Widget.tasty")))
-        assertArrayEquals(
-            classAfterFirst,
-            Files.readAllBytes(classesDir.resolve("Widget.class")),
+        withClue(second.output) { second.task(":compileKotlin")?.outcome shouldBe TaskOutcome.UP_TO_DATE }
+        withClue("attribution must re-run even when compilation is up to date\n" + second.output) {
+            second.task(":kettleAttachTastyMain")?.outcome shouldBe TaskOutcome.SUCCESS
+        }
+        Files.readAllBytes(classesDir.resolve("Widget.tasty")) shouldBe tastyAfterFirst
+        withClue(
             "the TASTY attributes were appended a second time — TastyAttributionPass is not idempotent " +
                 "across builds",
-        )
+        ) {
+            Files.readAllBytes(classesDir.resolve("Widget.class")) shouldBe classAfterFirst
+        }
     }
 
     @Test

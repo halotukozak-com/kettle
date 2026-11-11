@@ -4,9 +4,10 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -212,33 +213,31 @@ private fun assertSubstitutedClasspath(
                     "kettle/dataenum/Money.class" in names && names.any { it.endsWith(".tasty") }
                 }
         }
-    assertEquals(
-        1,
-        derivedCandidates.size,
+    withClue(
         "[$scopeName] expected exactly one derived (TASTY-carrying) jar on the classpath, found " +
             "${derivedCandidates.size}: ${derivedCandidates.map { it.name }} -- full classpath: $cp",
-    )
+    ) {
+        derivedCandidates shouldHaveSize 1
+    }
     val derivedJar = derivedCandidates.single()
 
     val kotlinStdlibEntries = cp.filter { "kotlin-stdlib" in it }
     withClue("[$scopeName] kotlin-stdlib missing from classpath: $cp") { kotlinStdlibEntries.shouldNotBeEmpty() }
     kotlinStdlibEntries.forEach { entry ->
         val sha = LocalMavenRepoFixture.sha256(Path.of(entry))
-        assertEquals(
-            kotlinStdlibSha256,
-            sha,
+        withClue(
             "[$scopeName] kotlin-stdlib entry $entry is not byte-identical to the probe jar -- " +
                 "KotlinJarClassifier.isKotlinRuntimeJar did not pass it through unchanged",
-        )
+        ) {
+            sha shouldBe kotlinStdlibSha256
+        }
     }
 
     for (denied in TOOL_LEAK_DENYLIST) {
         val hits = cp.filter { denied in it }
-        assertEquals(
-            0,
-            hits.size,
-            "[$scopeName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits",
-        )
+        withClue("[$scopeName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits") {
+            hits shouldHaveSize 0
+        }
     }
 
     return derivedJar

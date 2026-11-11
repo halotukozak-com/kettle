@@ -5,6 +5,7 @@ import dev.kettle.gradle.support.KettleConsumerSampleProject
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -13,7 +14,6 @@ import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.gradle.util.GradleVersion
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -57,11 +57,9 @@ class KettleDoctorCrossToolTest {
             .withArguments("kettleDoctor", "--stacktrace")
             .forwardOutput()
             .build()
-        assertEquals(
-            TaskOutcome.SUCCESS,
-            gradleResult.task(":kettleDoctor")?.outcome,
-            "gradle kettleDoctor did not succeed\n" + gradleResult.output,
-        )
+        withClue("gradle kettleDoctor did not succeed\n" + gradleResult.output) {
+            gradleResult.task(":kettleDoctor")?.outcome shouldBe TaskOutcome.SUCCESS
+        }
         val gradleRun = DoctorRun("gradle", "gradle", gradleResult.output)
 
         // --- sbt --------------------------------------------------------------------------------
@@ -267,11 +265,9 @@ class KettleDoctorCrossToolTest {
     // --- shared assertions ------------------------------------------------------------------------
 
     private fun assertHeaders(run: DoctorRun) {
-        assertEquals(
-            2,
-            run.headers.size,
-            "[${run.label}] expected exactly one header per scope, got:\n${run.output}",
-        )
+        withClue("[${run.label}] expected exactly one header per scope, got:\n${run.output}") {
+            run.headers shouldHaveSize 2
+        }
         for (scope in ["compile", "runtime"]) {
             val header = run.headers.singleOrNull { "scope=$scope" in it }
             withClue("[${run.label}] missing header for scope=$scope, got: ${run.headers}") {

@@ -3,9 +3,9 @@ package dev.kettle.gradle.spike
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -71,17 +71,13 @@ class SbtToolClasspathIsolationProbeTest {
 
         for (denied in TOOL_LEAK_DENYLIST) {
             val compileHits = compileCp.filter { denied in it }
-            assertEquals(
-                0,
-                compileHits.size,
-                "TOOL_LEAK_DENYLIST entry '$denied' leaked onto Compile/fullClasspath: $compileHits",
-            )
+            withClue("TOOL_LEAK_DENYLIST entry '$denied' leaked onto Compile/fullClasspath: $compileHits") {
+                compileHits shouldHaveSize 0
+            }
             val runtimeHits = runtimeCp.filter { denied in it }
-            assertEquals(
-                0,
-                runtimeHits.size,
-                "TOOL_LEAK_DENYLIST entry '$denied' leaked onto Runtime/fullClasspath: $runtimeHits",
-            )
+            withClue("TOOL_LEAK_DENYLIST entry '$denied' leaked onto Runtime/fullClasspath: $runtimeHits") {
+                runtimeHits shouldHaveSize 0
+            }
         }
 
         withClue(

@@ -5,13 +5,14 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.paths.exist
 import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNot
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotStartWith
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -203,12 +204,12 @@ class ScalaCliExportSbtTest {
                         "kettle/dataenum/Money.class" in names && names.any { it.endsWith(".tasty") }
                     }
             }
-        assertEquals(
-            1,
-            derivedCandidates.size,
+        withClue(
             "expected exactly one derived (TASTY-carrying) jar on the Runtime classpath, found " +
                 "${derivedCandidates.size}: ${derivedCandidates.map { it.name }} -- full classpath: $runtimeCp",
-        )
+        ) {
+            derivedCandidates shouldHaveSize 1
+        }
         val derivedJar = derivedCandidates.single()
 
         val kotlinStdlibProbeJar = Path.of(
@@ -219,16 +220,18 @@ class ScalaCliExportSbtTest {
         val kotlinStdlibEntries = runtimeCp.filter { "kotlin-stdlib" in it }
         withClue("kotlin-stdlib missing from the Runtime classpath: $runtimeCp") { kotlinStdlibEntries.shouldNotBeEmpty() }
         kotlinStdlibEntries.forEach { entry ->
-            assertEquals(
-                kotlinStdlibSha256,
-                LocalMavenRepoFixture.sha256(Path.of(entry)),
+            withClue(
                 "kotlin-stdlib entry $entry is not byte-identical to the probe jar -- " +
                     "KotlinJarClassifier.isKotlinRuntimeJar did not pass it through unchanged",
-            )
+            ) {
+                LocalMavenRepoFixture.sha256(Path.of(entry)) shouldBe kotlinStdlibSha256
+            }
         }
         for (denied in TOOL_LEAK_DENYLIST) {
             val hits = runtimeCp.filter { denied in it }
-            assertEquals(0, hits.size, "TOOL_LEAK_DENYLIST entry '$denied' leaked onto the Runtime classpath: $hits")
+            withClue("TOOL_LEAK_DENYLIST entry '$denied' leaked onto the Runtime classpath: $hits") {
+                hits shouldHaveSize 0
+            }
         }
 
         // Step 12: run assertion.

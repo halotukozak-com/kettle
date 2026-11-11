@@ -4,10 +4,11 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -105,11 +106,11 @@ class MillPluginSubstitutionTest {
         }
         val compileStdlibSha = LocalMavenRepoFixture.sha256(Path.of(compileStdlib.single()))
         val runStdlibSha = LocalMavenRepoFixture.sha256(Path.of(runStdlib.single()))
-        assertEquals(
-            compileStdlibSha,
-            runStdlibSha,
+        withClue(
             "kotlin-stdlib on compileClasspath ($compileStdlib) and runClasspath ($runStdlib) are not byte-identical",
-        )
+        ) {
+            runStdlibSha shouldBe compileStdlibSha
+        }
 
         val allOutputs = [compileCpResult.output, runCpResult.output, compileResult.output, runResult.output]
         withClue(
@@ -207,12 +208,12 @@ private fun assertSubstitutedClasspath(
                     "kettle/dataenum/Money.class" in names && names.any { it.endsWith(".tasty") }
                 }
         }
-    assertEquals(
-        1,
-        derivedCandidates.size,
+    withClue(
         "[$targetName] expected exactly one derived (TASTY-carrying) jar on the classpath, found " +
             "${derivedCandidates.size}: ${derivedCandidates.map { it.name }} -- full classpath: $cp",
-    )
+    ) {
+        derivedCandidates shouldHaveSize 1
+    }
     val derivedJar = derivedCandidates.single()
 
     withClue(
@@ -227,17 +228,13 @@ private fun assertSubstitutedClasspath(
         } else {
             cp.filter { denied in it }
         }
-        assertEquals(
-            0,
-            hits.size,
-            "[$targetName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits",
-        )
+        withClue("[$targetName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits") {
+            hits shouldHaveSize 0
+        }
     }
-    assertEquals(
-        0,
-        cp.count { "tasty-core" in it },
-        "[$targetName] tasty-core leaked onto the classpath: ${cp.filter { "tasty-core" in it }}",
-    )
+    withClue("[$targetName] tasty-core leaked onto the classpath: ${cp.filter { "tasty-core" in it }}") {
+        cp.count { "tasty-core" in it } shouldBe 0
+    }
 
     return derivedJar
 }

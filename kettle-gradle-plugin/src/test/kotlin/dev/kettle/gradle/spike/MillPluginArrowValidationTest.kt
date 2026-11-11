@@ -4,10 +4,11 @@ import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -273,12 +274,12 @@ private fun assertMillArrowClasspath(
     val arrowCoreCandidates = jarPaths.filter { f ->
         f.isFile && ZipFile(f).use { zip -> zip.getEntry("arrow/core/Either.class") != null }
     }
-    assertEquals(
-        1,
-        arrowCoreCandidates.size,
+    withClue(
         "[$targetName] expected exactly one entry carrying arrow/core/Either.class, found " +
             "${arrowCoreCandidates.size}: ${arrowCoreCandidates.map { it.name }} -- full classpath: $cp",
-    )
+    ) {
+        arrowCoreCandidates shouldHaveSize 1
+    }
     val derivedArrowCore = arrowCoreCandidates.single()
 
     val eitherClassBytes = ZipFile(derivedArrowCore).getBytes("arrow/core/Either.class")
@@ -317,12 +318,12 @@ private fun assertMillArrowClasspath(
         }
         val sha = LocalMavenRepoFixture.sha256(Path.of(entry))
         if (sha != kotlinStdlibSha256) kotlinStdlibMatch = false
-        assertEquals(
-            kotlinStdlibSha256,
-            sha,
+        withClue(
             "[$targetName] kotlin-stdlib entry $entry is not byte-identical to the probe jar -- " +
                 "KotlinJarClassifier.isKotlinRuntimeJar did not pass it through unchanged",
-        )
+        ) {
+            sha shouldBe kotlinStdlibSha256
+        }
     }
 
     var toolLeakFree = true
@@ -333,11 +334,13 @@ private fun assertMillArrowClasspath(
             cp.filter { denied in it }
         }
         if (hits.isNotEmpty()) toolLeakFree = false
-        assertEquals(0, hits.size, "[$targetName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits")
+        withClue("[$targetName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits") {
+            hits shouldHaveSize 0
+        }
     }
     val tastyCoreHits = cp.filter { "tasty-core" in it }
     if (tastyCoreHits.isNotEmpty()) toolLeakFree = false
-    assertEquals(0, tastyCoreHits.size, "[$targetName] tasty-core leaked onto the classpath: $tastyCoreHits")
+    withClue("[$targetName] tasty-core leaked onto the classpath: $tastyCoreHits") { tastyCoreHits shouldHaveSize 0 }
 
     val siblingOutcome = recordMillArrowSiblingOutcomes(cp)
 

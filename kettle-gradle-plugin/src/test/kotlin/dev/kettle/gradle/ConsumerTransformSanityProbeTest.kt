@@ -5,9 +5,9 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -31,7 +31,7 @@ class ConsumerTransformSanityProbeTest {
             .forwardOutput()
             .build()
 
-        assertEquals(TaskOutcome.SUCCESS, result.task(":compileScala")?.outcome, result.output)
+        withClue(result.output) { result.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS }
 
         val resolved = KettleConsumerSampleProject.resolvedCompileClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.toList() }

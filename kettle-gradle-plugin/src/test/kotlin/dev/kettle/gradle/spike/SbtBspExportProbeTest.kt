@@ -1,7 +1,8 @@
 package dev.kettle.gradle.spike
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -58,11 +59,9 @@ class SbtBspExportProbeTest {
             .requireSuccess("sbt export Compile / fullClasspath")
         val controlCp = extractClasspathLine(controlResult.output)
         val controlVisibility = classifyKettleSubstitution(controlCp)
-        assertEquals(
-            SubstitutionVisibility.VISIBLE,
-            controlVisibility,
-            "positive control (export Compile / fullClasspath) was not VISIBLE -- full classpath: $controlCp",
-        )
+        withClue("positive control (export Compile / fullClasspath) was not VISIBLE -- full classpath: $controlCp") {
+            controlVisibility shouldBe SubstitutionVisibility.VISIBLE
+        }
 
         // (b) sbt native BSP.
         val nativeShowResult = sbt(listOf("show Compile / bspBuildTargetScalacOptionsItem"))
@@ -80,12 +79,12 @@ class SbtBspExportProbeTest {
             nativeVisibility = visibility
             nativeJsonRpcSection = section
         }
-        assertNotEquals(
-            SubstitutionVisibility.ABSENT,
-            nativeVisibility,
+        withClue(
             "sbt native BSP layer: neither the original nor the derived jar appeared anywhere -- the measurement " +
                 "itself is broken, not a NO-GO finding",
-        )
+        ) {
+            nativeVisibility shouldNotBe SubstitutionVisibility.ABSENT
+        }
 
         // (c) sbt-bloop.
         val bloopInstallResult = sbt(listOf("bloopInstall")).requireSuccess("sbt bloopInstall")
@@ -99,12 +98,12 @@ class SbtBspExportProbeTest {
         val bloopJson = Files.readString(bloopJsonFile)
         val bloopClasspath = extractBloopClasspath(bloopJson)
         val bloopVisibility = classifyKettleSubstitution(bloopClasspath)
-        assertNotEquals(
-            SubstitutionVisibility.ABSENT,
-            bloopVisibility,
+        withClue(
             "sbt-bloop layer: neither the original nor the derived jar appeared anywhere -- the measurement " +
                 "itself is broken, not a NO-GO finding",
-        )
+        ) {
+            bloopVisibility shouldNotBe SubstitutionVisibility.ABSENT
+        }
 
         val nativeTreeReaches = treeReachesManagedClasspath(nativeTreeResult)
         val bloopTreeReaches = treeReachesManagedClasspath(bloopTreeResult)

@@ -8,10 +8,10 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.paths.shouldBeADirectory
 import io.kotest.matchers.paths.shouldBeAFile
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -62,11 +62,9 @@ class ArrowTransformAcceptanceTest {
             .forwardOutput()
             .build()
 
-        assertEquals(
-            TaskOutcome.SUCCESS,
-            result.task(":compileScala")?.outcome,
-            "compileScala did not succeed inside the nested Arrow build\n" + result.output,
-        )
+        withClue("compileScala did not succeed inside the nested Arrow build\n" + result.output) {
+            result.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS
+        }
 
         val resolved = KettleConsumerSampleProject.resolvedRuntimeClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.sorted().toList() }
@@ -130,13 +128,13 @@ class ArrowTransformAcceptanceTest {
         println(
             "[ArrowTransformAcceptanceTest] executed ArrowTransformConsumer.run() on Scala ${ScalaOracle.scalaVersion} => $executed",
         )
-        assertEquals(
-            KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT,
-            executed,
+        withClue(
             "a real JVM executed the compiled Scala Arrow consumer against the transform-derived " +
                 "runtimeClasspath but did not return the expected Either/Option/Ior/variance/extension " +
                 "surface output on Scala ${ScalaOracle.scalaVersion}",
-        )
+        ) {
+            executed shouldBe KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT
+        }
 
         // touch derivedGlue so the unused-var lint stays quiet and the assertion above is load-bearing
         derivedGlue.shouldBeAFile()
