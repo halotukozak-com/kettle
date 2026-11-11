@@ -6,9 +6,12 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -48,10 +51,9 @@ class ValueClassConsumerProofTest {
         println("  runtimeBacking.skipped = ${d.skipped}")
         println("  mapperUnsupported = ${d.mapperUnsupported.map { it.render() }}")
         // Every mapper refusal must be located (never a silent, unlocated gap).
-        assertTrue(
-            d.mapperUnsupported.all { it.location.fileName != NES("<unknown>") },
-            "unlocated mapper refusal: ${d.mapperUnsupported.map { it.render() }}",
-        )
+        withClue("unlocated mapper refusal: ${d.mapperUnsupported.map { it.render() }}") {
+            d.mapperUnsupported.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+        }
     }
 
     private fun shipsOrLocatedSkip(
@@ -86,14 +88,12 @@ class ValueClassConsumerProofTest {
             assertEquals(expected, value, "$label expected $expected on Scala ${ScalaOracle.scalaVersion}")
             println("[ValueClassConsumerProofTest] $label SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
         } else {
-            assertTrue(
-                refusals.all { it.location.fileName != NES("<unknown>") },
-                "$label LOCATED SKIP: every refusal must name a real source file: ${refusals.map { it.render() }}",
-            )
-            assertTrue(
-                plainJarHasClass(reachFixtureJar, fallbackClassInternalName),
-                "$label LOCATED SKIP: Java-interop fallback requires $fallbackClassInternalName.class",
-            )
+            withClue("$label LOCATED SKIP: every refusal must name a real source file: ${refusals.map { it.render() }}") {
+                refusals.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+            }
+            withClue("$label LOCATED SKIP: Java-interop fallback requires $fallbackClassInternalName.class") {
+                plainJarHasClass(reachFixtureJar, fallbackClassInternalName).shouldBeTrue()
+            }
             println("[ValueClassConsumerProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}")
         }
     }
@@ -220,16 +220,12 @@ class ValueClassConsumerProofTest {
                     )
                 }
         if (located.isNotEmpty()) {
-            assertTrue(
-                located.all {
-                    it.location.fileName != NES("<unknown>")
-                },
-                "the AppliedIntRepo refusal must be LOCATED: $located",
-            )
-            assertTrue(
-                plainJarHasClass(reachFixtureJar, "kettle/reach/AppliedIntRepo"),
-                "Java-interop fallback: plain jar must carry AppliedIntRepo.class",
-            )
+            withClue("the AppliedIntRepo refusal must be LOCATED: $located") {
+                located.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+            }
+            withClue("Java-interop fallback: plain jar must carry AppliedIntRepo.class") {
+                plainJarHasClass(reachFixtureJar, "kettle/reach/AppliedIntRepo").shouldBeTrue()
+            }
             println(
                 "[ValueClassConsumerProofTest] AppliedIntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )
@@ -246,20 +242,19 @@ class ValueClassConsumerProofTest {
         """.trimIndent()
         val out = tmp.resolve("applied-parent-out")
         val res = ConsumerJarOracle.compile(mapOf("AppliedParentConsumer.scala" to src), out, DerivedJarResult(d.jar))
-        assertTrue(
-            res.success,
+        withClue(
             "MEASURED: class AppliedIntRepo : GRepo<Int> (an APPLIED type in a class's own PARENT position) " +
                 "now compiles -- identTpt writes the semantic APPLIEDtype(161) tag. If this fails again, the " +
                 "tag-selection fix regressed.\n\n${res.output}",
-        )
-        assertFalse(
-            "scala.MatchError: 162" in res.output,
-            "the APPLIEDtpt/162 crash must stay ABSENT.\n\n${res.output}",
-        )
-        assertTrue(
-            plainJarHasClass(reachFixtureJar, "kettle/reach/AppliedIntRepo"),
-            "Java-interop fallback: plain jar must carry AppliedIntRepo.class",
-        )
+        ) {
+            res.success.shouldBeTrue()
+        }
+        withClue("the APPLIEDtpt/162 crash must stay ABSENT.\n\n${res.output}") {
+            res.output shouldNotContain "scala.MatchError: 162"
+        }
+        withClue("Java-interop fallback: plain jar must carry AppliedIntRepo.class") {
+            plainJarHasClass(reachFixtureJar, "kettle/reach/AppliedIntRepo").shouldBeTrue()
+        }
         // Real JVM execution, HARD-asserted: the generic-bridge boxing mismatch between Kettle's emitted
         // TASTY and real kotlinc's bytecode is fixed -- AppliedIntRepo(5).of() now returns 5, no
         // NoSuchMethodError.
@@ -300,14 +295,12 @@ class ValueClassConsumerProofTest {
                     )
                 }
         if (located.isNotEmpty()) {
-            assertTrue(
-                located.all { it.location.fileName != NES("<unknown>") },
-                "the IntComparator refusal must be LOCATED: $located",
-            )
-            assertTrue(
-                plainJarHasClass(reachFixtureJar, "kettle/reach/IntComparator"),
-                "Java-interop fallback: plain jar must carry IntComparator.class",
-            )
+            withClue("the IntComparator refusal must be LOCATED: $located") {
+                located.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+            }
+            withClue("Java-interop fallback: plain jar must carry IntComparator.class") {
+                plainJarHasClass(reachFixtureJar, "kettle/reach/IntComparator").shouldBeTrue()
+            }
             println(
                 "[ValueClassConsumerProofTest] IntComparator REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )
@@ -322,10 +315,9 @@ class ValueClassConsumerProofTest {
         """.trimIndent()
         val out = tmp.resolve("comparator-out")
         val res = ConsumerJarOracle.compile(mapOf("ComparatorConsumer.scala" to src), out, DerivedJarResult(d.jar))
-        assertTrue(
-            res.success,
-            "IntComparator consumer compile failed on Scala ${ScalaOracle.scalaVersion}:\n${res.output}",
-        )
+        withClue("IntComparator consumer compile failed on Scala ${ScalaOracle.scalaVersion}:\n${res.output}") {
+            res.success.shouldBeTrue()
+        }
         val jvmValue = ConsumerJarOracle.run(
             DerivedJarResult(d.jar),
             out,
@@ -360,14 +352,12 @@ class ValueClassConsumerProofTest {
                     )
                 }
         if (located.isNotEmpty()) {
-            assertTrue(
-                located.all { it.location.fileName != NES("<unknown>") },
-                "the IntBox refusal must be LOCATED: $located",
-            )
-            assertTrue(
-                plainJarHasClass(reachFixtureJar, "kettle/reach/IntBox"),
-                "Java-interop fallback: plain jar must carry IntBox.class",
-            )
+            withClue("the IntBox refusal must be LOCATED: $located") {
+                located.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+            }
+            withClue("Java-interop fallback: plain jar must carry IntBox.class") {
+                plainJarHasClass(reachFixtureJar, "kettle/reach/IntBox").shouldBeTrue()
+            }
             println(
                 "[ValueClassConsumerProofTest] IntBox REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )
@@ -382,10 +372,9 @@ class ValueClassConsumerProofTest {
         """.trimIndent()
         val out = tmp.resolve("box-out")
         val res = ConsumerJarOracle.compile(mapOf("BoxConsumer.scala" to src), out, DerivedJarResult(d.jar))
-        assertTrue(
-            res.success,
-            "IntBox consumer compile failed on Scala ${ScalaOracle.scalaVersion}:\n${res.output}",
-        )
+        withClue("IntBox consumer compile failed on Scala ${ScalaOracle.scalaVersion}:\n${res.output}") {
+            res.success.shouldBeTrue()
+        }
         val jvmValue = ConsumerJarOracle.run(
             DerivedJarResult(d.jar),
             out,

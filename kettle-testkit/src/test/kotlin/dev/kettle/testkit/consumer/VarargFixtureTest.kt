@@ -10,8 +10,12 @@ import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.ScalaVersions
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -212,16 +216,18 @@ class VarargFixtureTest {
 
         // ---- Hard assertions: this is the GREEN proof, not a permissive baseline. ----
 
-        assertTrue(unexpectedSkips.isEmpty(), "unexpected skips: $unexpectedSkips (full skipped: ${d.skipped})")
-        assertTrue(
-            unexpectedMapperUnsupported.isEmpty(),
-            "unexpected mapperUnsupported: $unexpectedMapperUnsupported (full: ${d.mapperUnsupported})",
-        )
-        assertTrue(
-            leadingVarargRefused,
-            "expected leadingVararg to stay refused (non-last vararg); mapperUnsupported was: ${d.mapperUnsupported}",
-        )
-        assertTrue(collisionDiagnostics.isEmpty(), "unexpected vararg collision diagnostics: $collisionDiagnostics")
+        withClue("unexpected skips: $unexpectedSkips (full skipped: ${d.skipped})") {
+            unexpectedSkips.shouldBeEmpty()
+        }
+        withClue("unexpected mapperUnsupported: $unexpectedMapperUnsupported (full: ${d.mapperUnsupported})") {
+            unexpectedMapperUnsupported.shouldBeEmpty()
+        }
+        withClue("expected leadingVararg to stay refused (non-last vararg); mapperUnsupported was: ${d.mapperUnsupported}") {
+            leadingVarargRefused.shouldBeTrue()
+        }
+        withClue("unexpected vararg collision diagnostics: $collisionDiagnostics") {
+            collisionDiagnostics.shouldBeEmpty()
+        }
 
         requireNotNull(echoMember) { "expected the facade to declare echo; methods were: ${facts.methodSignatures}" }
         requireNotNull(
@@ -233,36 +239,42 @@ class VarargFixtureTest {
         assertEquals("(Lscala/collection/immutable/Seq;)I", echoMember.descriptor)
         assertEquals("(Lscala/collection/immutable/Seq;)I", echoPairsMember.descriptor)
         assertEquals("([Ljava/lang/String;)I", countArrayMember.descriptor, "countArray is not a vararg -- unchanged")
-        assertTrue(
-            varargsFlaggedMembers.isEmpty(),
-            "no facade method may carry the varargs access flag: $varargsFlaggedMembers",
-        )
+        withClue("no facade method may carry the varargs access flag: $varargsFlaggedMembers") {
+            varargsFlaggedMembers.shouldBeEmpty()
+        }
 
-        assertTrue(directResult.success, "expected the direct T* call to compile\n\n${directResult.output}")
+        withClue("expected the direct T* call to compile\n\n${directResult.output}") {
+            directResult.success.shouldBeTrue()
+        }
         assertEquals(3, directOutcome?.getOrThrow(), "echo(\"a\", \"b\", \"c\")")
 
-        assertTrue(spreadResult.success, "expected the spread call ($spreadCall) to compile\n\n${spreadResult.output}")
+        withClue("expected the spread call ($spreadCall) to compile\n\n${spreadResult.output}") {
+            spreadResult.success.shouldBeTrue()
+        }
         assertEquals(2, spreadOutcome?.getOrThrow(), "$spreadCall over a 2-element array")
 
-        assertTrue(pairResult.success, "expected the parametrized-element T* call to compile\n\n${pairResult.output}")
+        withClue("expected the parametrized-element T* call to compile\n\n${pairResult.output}") {
+            pairResult.success.shouldBeTrue()
+        }
         assertEquals(2, pairOutcome?.getOrThrow(), "echoPairs(Pair(\"a\", 1), Pair(\"b\", 2))")
 
-        assertTrue(
-            controlResult.success,
-            "expected the array-free negative control to compile\n\n${controlResult.output}",
-        )
+        withClue("expected the array-free negative control to compile\n\n${controlResult.output}") {
+            controlResult.success.shouldBeTrue()
+        }
         assertEquals(4, controlOutcome?.getOrThrow(), "plain(\"abcd\") -- the array-free negative control")
 
-        assertTrue(
-            directRefsToSeqEcho.isNotEmpty(),
+        withClue(
             "expected the direct probe's own call site to reach $facadeInternalName.echo" +
                 "(Lscala/collection/immutable/Seq;)I -- dotc's own measured erasure; refs were: $directRefs",
-        )
-        assertTrue(
-            directRefsToEchoKt.isEmpty(),
+        ) {
+            directRefsToSeqEcho.shouldNotBeEmpty()
+        }
+        withClue(
             "the consumer must reach the real method only through Kettle's own facade, never EchoKt directly; " +
                 "refs to EchoKt were: $directRefsToEchoKt",
-        )
+        ) {
+            directRefsToEchoKt.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -412,11 +424,12 @@ class VarargFixtureTest {
 
         // ---- Hard assertions: this is the GREEN proof, not a permissive baseline. ----
 
-        assertTrue(mergeSkips.isEmpty(), "expected no skip mentioning merge -- skipped: ${d.skipped}")
-        assertTrue(
-            declinedDisambiguation.isEmpty(),
-            "expected the disambiguation to SUCCEED for merge, not decline -- skipped: ${d.skipped}",
-        )
+        withClue("expected no skip mentioning merge -- skipped: ${d.skipped}") {
+            mergeSkips.shouldBeEmpty()
+        }
+        withClue("expected the disambiguation to SUCCEED for merge, not decline -- skipped: ${d.skipped}") {
+            declinedDisambiguation.shouldBeEmpty()
+        }
 
         requireNotNull(mergeStringMember) {
             $$"expected the facade to declare merge$vararg$String; methods were: $${facts.methodSignatures}"
@@ -426,46 +439,49 @@ class VarargFixtureTest {
         }
         assertEquals("(Lscala/collection/immutable/Seq;)I", mergeStringMember.descriptor)
         assertEquals("(Lscala/collection/immutable/Seq;)I", mergePairMember.descriptor)
-        assertTrue(
-            bareMergeMembers.isEmpty(),
-            "the facade must never declare a bare, ambiguous 'merge' -- members were: $bareMergeMembers",
-        )
+        withClue("the facade must never declare a bare, ambiguous 'merge' -- members were: $bareMergeMembers") {
+            bareMergeMembers.shouldBeEmpty()
+        }
 
-        assertTrue(
-            mergeStringResult.success,
-            "expected merge(String*) T* call to compile\n\n${mergeStringResult.output}",
-        )
+        withClue("expected merge(String*) T* call to compile\n\n${mergeStringResult.output}") {
+            mergeStringResult.success.shouldBeTrue()
+        }
         assertEquals(3, mergeStringOutcome?.getOrThrow(), "merge(\"a\", \"b\", \"c\")")
 
-        assertTrue(mergePairResult.success, "expected merge(Pair*) T* call to compile\n\n${mergePairResult.output}")
+        withClue("expected merge(Pair*) T* call to compile\n\n${mergePairResult.output}") {
+            mergePairResult.success.shouldBeTrue()
+        }
         assertEquals(10, mergePairOutcome?.getOrThrow(), "merge(Pair(\"a\", 1))")
 
-        assertTrue(
-            mergeSpreadResult.success,
-            "expected the spread call ($mergeSpreadCall) to compile\n\n${mergeSpreadResult.output}",
-        )
+        withClue("expected the spread call ($mergeSpreadCall) to compile\n\n${mergeSpreadResult.output}") {
+            mergeSpreadResult.success.shouldBeTrue()
+        }
         assertEquals(3, mergeSpreadOutcome?.getOrThrow(), "$mergeSpreadCall over a 3-element array")
 
-        assertTrue(
-            mergeStringRefsToFacade.isNotEmpty(),
+        withClue(
             $$"expected the MergeString probe's own call site to reach $$facadeInternalName.merge$vararg$String" +
                 "(Lscala/collection/immutable/Seq;)I -- refs were: $mergeStringRefs",
-        )
-        assertTrue(
-            mergePairRefsToFacade.isNotEmpty(),
+        ) {
+            mergeStringRefsToFacade.shouldNotBeEmpty()
+        }
+        withClue(
             $$"expected the MergePair probe's own call site to reach $$facadeInternalName.merge$vararg$Pair" +
                 "(Lscala/collection/immutable/Seq;)I -- refs were: $mergePairRefs",
-        )
-        assertTrue(
-            mergeStringRefsToEchoKt.isEmpty(),
+        ) {
+            mergePairRefsToFacade.shouldNotBeEmpty()
+        }
+        withClue(
             "the MergeString consumer must reach the real method only through Kettle's own facade, never EchoKt " +
                 "directly; refs to EchoKt were: $mergeStringRefsToEchoKt",
-        )
-        assertTrue(
-            mergePairRefsToEchoKt.isEmpty(),
+        ) {
+            mergeStringRefsToEchoKt.shouldBeEmpty()
+        }
+        withClue(
             "the MergePair consumer must reach the real method only through Kettle's own facade, never EchoKt " +
                 "directly; refs to EchoKt were: $mergePairRefsToEchoKt",
-        )
+        ) {
+            mergePairRefsToEchoKt.shouldBeEmpty()
+        }
     }
 
     /** Reads `kettle/vararg/EchoKt.class` directly out of the plain (pre-derivation) fixture jar -- the real,
@@ -635,11 +651,12 @@ class VarargFixtureTest {
 
         // ---- Hard assertions: this is the GREEN proof, not a permissive baseline. ----
 
-        assertTrue(unexpectedSkips.isEmpty(), "unexpected skips: $unexpectedSkips (full skipped: ${d.skipped})")
-        assertTrue(
-            unexpectedMapperUnsupported.isEmpty(),
-            "unexpected mapperUnsupported: $unexpectedMapperUnsupported (full: ${d.mapperUnsupported})",
-        )
+        withClue("unexpected skips: $unexpectedSkips (full skipped: ${d.skipped})") {
+            unexpectedSkips.shouldBeEmpty()
+        }
+        withClue("unexpected mapperUnsupported: $unexpectedMapperUnsupported (full: ${d.mapperUnsupported})") {
+            unexpectedMapperUnsupported.shouldBeEmpty()
+        }
 
         requireNotNull(
             sortedOfMember,
@@ -650,51 +667,54 @@ class VarargFixtureTest {
         requireNotNull(totalLengthMember) {
             "expected the facade to declare totalLength; methods were: ${facts.methodSignatures}"
         }
-        assertTrue(
-            "Lscala/collection/immutable/Seq;" in sortedOfMember.descriptor,
-            "sortedOf facade descriptor was ${sortedOfMember.descriptor}",
-        )
-        assertTrue(
-            "Lscala/collection/immutable/Seq;" in maxOfAllMember.descriptor,
-            "maxOfAll facade descriptor was ${maxOfAllMember.descriptor}",
-        )
-        assertTrue(
-            "Lscala/collection/immutable/Seq;" in totalLengthMember.descriptor,
-            "totalLength facade descriptor was ${totalLengthMember.descriptor}",
-        )
-        assertTrue(
-            varargsFlaggedMembers.isEmpty(),
-            "no facade method may carry the varargs access flag: $varargsFlaggedMembers",
-        )
+        withClue("sortedOf facade descriptor was ${sortedOfMember.descriptor}") {
+            sortedOfMember.descriptor shouldContain "Lscala/collection/immutable/Seq;"
+        }
+        withClue("maxOfAll facade descriptor was ${maxOfAllMember.descriptor}") {
+            maxOfAllMember.descriptor shouldContain "Lscala/collection/immutable/Seq;"
+        }
+        withClue("totalLength facade descriptor was ${totalLengthMember.descriptor}") {
+            totalLengthMember.descriptor shouldContain "Lscala/collection/immutable/Seq;"
+        }
+        withClue("no facade method may carry the varargs access flag: $varargsFlaggedMembers") {
+            varargsFlaggedMembers.shouldBeEmpty()
+        }
 
-        assertTrue(sortedResult.success, "expected the sortedOf T* call to compile\n\n${sortedResult.output}")
+        withClue("expected the sortedOf T* call to compile\n\n${sortedResult.output}") {
+            sortedResult.success.shouldBeTrue()
+        }
         assertEquals("[a, b, c]", sortedOutcome?.getOrThrow(), "sortedOf(\"c\", \"a\", \"b\").toString")
 
-        assertTrue(maxResult.success, "expected the maxOfAll T* call to compile\n\n${maxResult.output}")
+        withClue("expected the maxOfAll T* call to compile\n\n${maxResult.output}") {
+            maxResult.success.shouldBeTrue()
+        }
         assertEquals("d", maxOutcome?.getOrThrow(), "maxOfAll(\"b\", \"d\", \"a\")")
 
-        assertTrue(
-            maxSpreadResult.success,
-            "expected the spread call ($maxSpreadCall) to compile\n\n${maxSpreadResult.output}",
-        )
+        withClue("expected the spread call ($maxSpreadCall) to compile\n\n${maxSpreadResult.output}") {
+            maxSpreadResult.success.shouldBeTrue()
+        }
         assertEquals(
             "z",
             maxSpreadOutcome?.getOrThrow(),
             "$maxSpreadCall over a 3-element array plus a leading bounded param",
         )
 
-        assertTrue(lengthResult.success, "expected the totalLength T* call to compile\n\n${lengthResult.output}")
+        withClue("expected the totalLength T* call to compile\n\n${lengthResult.output}") {
+            lengthResult.success.shouldBeTrue()
+        }
         assertEquals(5, lengthOutcome?.getOrThrow(), "totalLength(\"ab\", \"cde\")")
 
-        assertTrue(
-            sortedRefsToSeqSortedOf.isNotEmpty(),
+        withClue(
             "expected the Sorted probe's own call site to reach $facadeInternalName.sortedOf with a Seq-shaped " +
                 "descriptor; refs were: $sortedRefs",
-        )
-        assertTrue(
-            sortedRefsToEchoKt.isEmpty(),
+        ) {
+            sortedRefsToSeqSortedOf.shouldNotBeEmpty()
+        }
+        withClue(
             "the consumer must reach the real method only through Kettle's own facade, never EchoKt directly; " +
                 "refs to EchoKt were: $sortedRefsToEchoKt",
-        )
+        ) {
+            sortedRefsToEchoKt.shouldBeEmpty()
+        }
     }
 }

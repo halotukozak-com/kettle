@@ -4,10 +4,18 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.shouldHaveMethod
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.or
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.should
+import io.kotest.matchers.string.containIgnoringCase
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
@@ -204,47 +212,40 @@ class TargetNameSpikeTest {
         VarargEvidence.record("40-08-targetname-spike", report.toString())
 
         // ---- Hard assertions, in arm order. ----
-        assertFalse(
-            arm0.success,
+        withClue(
             "expected Arm 0 (two colliding vararg overloads, no @targetName) to fail to compile -- " +
                 "premise wrong if it succeeds:\n${arm0.output}",
-        )
-        assertTrue(
-            arm0.output.contains("erasure", ignoreCase = true) ||
-                arm0.output.contains("double definition", ignoreCase = true),
-            "expected Arm 0's failure to mention a double-definition/same-type-after-erasure collision:\n${arm0.output}",
-        )
+        ) {
+            arm0.success.shouldBeFalse()
+        }
+        withClue("expected Arm 0's failure to mention a double-definition/same-type-after-erasure collision:\n${arm0.output}") {
+            arm0.output should (containIgnoringCase("erasure") or containIgnoringCase("double definition"))
+        }
 
-        assertTrue(arm1.success, "expected Arm 1 (@targetName) to compile with -Werror:\n${arm1.output}")
+        withClue("expected Arm 1 (@targetName) to compile with -Werror:\n${arm1.output}") {
+            arm1.success.shouldBeTrue()
+        }
         assertEquals(0, arm1.errorCount)
         requireNotNull(arm1Facts) { $$"Lib$.class not found at $$libFacadeFile" }
-        assertTrue(
-            arm1Facts.hasMethod($$"pick$vararg$String", "(Lscala/collection/immutable/Seq;)I"),
-            "measured members: ${arm1Facts.methodSignatures}",
-        )
-        assertTrue(
-            arm1Facts.hasMethod($$"pick$vararg$Integer", "(Lscala/collection/immutable/Seq;)I"),
-            "measured members: ${arm1Facts.methodSignatures}",
-        )
-        assertTrue(
-            arm1Facts.methods.none { it.name == "pick" },
-            $$"no bare 'pick' member may exist on Lib$: $${arm1Facts.methodSignatures}",
-        )
+        arm1Facts.shouldHaveMethod($$"pick$vararg$String", "(Lscala/collection/immutable/Seq;)I")
+        arm1Facts.shouldHaveMethod($$"pick$vararg$Integer", "(Lscala/collection/immutable/Seq;)I")
+        withClue($$"no bare 'pick' member may exist on Lib$: $${arm1Facts.methodSignatures}") {
+            arm1Facts.methods.filter { it.name == "pick" }.shouldBeEmpty()
+        }
 
-        assertTrue(arm2.success, "expected Arm 2 (separate compilation) to compile with -Werror:\n${arm2.output}")
+        withClue("expected Arm 2 (separate compilation) to compile with -Werror:\n${arm2.output}") {
+            arm2.success.shouldBeTrue()
+        }
         assertEquals(0, arm2.errorCount)
-        assertTrue(
-            arm2Refs.any { it.name == $$"pick$vararg$String" },
-            $$"expected the consumer to reference pick$vararg$String: $$arm2Refs",
-        )
-        assertTrue(
-            arm2Refs.any { it.name == $$"pick$vararg$Integer" },
-            $$"expected the consumer to reference pick$vararg$Integer: $$arm2Refs",
-        )
-        assertTrue(
-            arm2Refs.none { it.name == "pick" },
-            "the consumer must not reference a bare 'pick' member: $arm2Refs",
-        )
+        withClue($$"expected the consumer to reference pick$vararg$String: $$arm2Refs") {
+            arm2Refs shouldExist { it.name == $$"pick$vararg$String" }
+        }
+        withClue($$"expected the consumer to reference pick$vararg$Integer: $$arm2Refs") {
+            arm2Refs shouldExist { it.name == $$"pick$vararg$Integer" }
+        }
+        withClue("the consumer must not reference a bare 'pick' member: $arm2Refs") {
+            arm2Refs.filter { it.name == "pick" }.shouldBeEmpty()
+        }
 
         assertEquals(
             12,
@@ -263,7 +264,9 @@ class TargetNameSpikeTest {
         require(arm1.success && arm1.errorCount == 0) { "stage1 compile failed:\n${arm1.output}" }
 
         val tastyFile = stage1Dir.resolve("kettle/spike/Lib.tasty")
-        assertTrue(Files.exists(tastyFile), "expected kettle/spike/Lib.tasty to exist under $stage1Dir")
+        withClue("expected kettle/spike/Lib.tasty to exist under $stage1Dir") {
+            tastyFile.shouldExist()
+        }
 
         val printedOutcome = runCatching { tastySweep.readTasty(tastyFile) }
         val printed = printedOutcome.getOrElse { t ->
@@ -298,13 +301,20 @@ class TargetNameSpikeTest {
         // Record BEFORE any assertion -- a red run must never destroy its own evidence.
         VarargEvidence.record("40-08-targetname-tasty-shape", report)
 
-        assertTrue(printedOutcome.isSuccess, "TastyPrinter invocation failed:\n$printed")
-        assertTrue(hasAnnotation, "expected printed TASTY to contain ANNOTATION:\n$printed")
-        assertTrue(hasTargetName, "expected printed TASTY to contain targetName:\n$printed")
-        assertTrue(hasStringConst, "expected printed TASTY to contain STRINGconst:\n$printed")
-        assertTrue(
-            hasPickString,
-            $$"expected printed TASTY to contain pick$vararg$String as a string constant:\n$$printed",
-        )
+        withClue("TastyPrinter invocation failed:\n$printed") {
+            printedOutcome.isSuccess.shouldBeTrue()
+        }
+        withClue("expected printed TASTY to contain ANNOTATION:\n$printed") {
+            hasAnnotation.shouldBeTrue()
+        }
+        withClue("expected printed TASTY to contain targetName:\n$printed") {
+            hasTargetName.shouldBeTrue()
+        }
+        withClue("expected printed TASTY to contain STRINGconst:\n$printed") {
+            hasStringConst.shouldBeTrue()
+        }
+        withClue($$"expected printed TASTY to contain pick$vararg$String as a string constant:\n$$printed") {
+            hasPickString.shouldBeTrue()
+        }
     }
 }

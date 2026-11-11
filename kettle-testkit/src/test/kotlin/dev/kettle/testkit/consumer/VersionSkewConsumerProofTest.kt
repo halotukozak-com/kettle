@@ -7,8 +7,13 @@ import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -157,11 +162,12 @@ class VersionSkewConsumerProofTest {
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         val offending = (skippedText + otherDiagnosticsText + mapperUnsupportedText)
             .filter { entry -> newConstructNames.any { entry.contains(it) } }
-        assertTrue(
-            offending.isEmpty(),
+        withClue(
             "$label on Scala ${ScalaOracle.scalaVersion}: new skew constructs must never be skipped, " +
                 "diagnosed or refused: $offending",
-        )
+        ) {
+            offending.shouldBeEmpty()
+        }
 
         if (otherDiagnostics.isEmpty() && d.skipped.isEmpty()) {
             // OUTCOME (a): consumed correctly -- compile -Werror (+ options) and EXECUTE a concrete value.
@@ -193,24 +199,25 @@ class VersionSkewConsumerProofTest {
             )
         } else {
             // OUTCOME (b): cleanly skipped-with-diagnostic -- LOCATED + Java-interop fallback, no crash.
-            assertTrue(
-                otherDiagnostics.isNotEmpty() || d.skipped.isNotEmpty(),
-                "$label OUTCOME (b) requires at least one located diagnostic or skip",
-            )
+            withClue("$label OUTCOME (b) requires at least one located diagnostic or skip") {
+                (otherDiagnostics.size + d.skipped.size) shouldBeGreaterThan 0
+            }
             val allLocated = otherDiagnostics.all { it.location.fileName != NES("<unknown>") }
-            assertTrue(
-                allLocated,
+            withClue(
                 "$label OUTCOME (b): every front-end diagnostic must name a real source file (located, never a " +
                     "silent gap): $otherDiagnostics",
-            )
+            ) {
+                allLocated.shouldBeTrue()
+            }
             val plainStillHasClass = ZipFile(plainJar.toFile()).use {
                 it.getEntry("kettle/skew/Pair2.class") != null
             }
-            assertTrue(
-                plainStillHasClass,
+            withClue(
                 "$label OUTCOME (b) Java-interop fallback: the un-derived plain $label jar must still carry " +
                     "kettle/skew/Pair2.class so the consumer can fall back to plain Java interop",
-            )
+            ) {
+                plainStillHasClass.shouldBeTrue()
+            }
             println(
                 "[VersionSkewConsumerProofTest] $label OUTCOME (b) CLEANLY SKIPPED-WITH-DIAGNOSTIC on Scala " +
                     "${ScalaOracle.scalaVersion}: diagnostics=$otherDiagnostics skips=${d.skipped}; Java-interop " +
@@ -255,9 +262,15 @@ class VersionSkewConsumerProofTest {
      */
     @Test
     fun `the real older-line kotlinc routes were used -- the synthetic -Xmetadata-version fallback was not needed`() {
-        assertTrue(Files.exists(kt21Jar), "the real kotlinc 2.1.x skew jar must exist: $kt21Jar")
-        assertTrue(Files.exists(kt20Jar), "the real kotlinc 2.0.x skew jar must exist: $kt20Jar")
-        assertTrue(Files.exists(kt19Jar), "the real kotlinc 1.9.x skew jar must exist: $kt19Jar")
+        withClue("the real kotlinc 2.1.x skew jar must exist: $kt21Jar") {
+            kt21Jar.shouldExist()
+        }
+        withClue("the real kotlinc 2.0.x skew jar must exist: $kt20Jar") {
+            kt20Jar.shouldExist()
+        }
+        withClue("the real kotlinc 1.9.x skew jar must exist: $kt19Jar") {
+            kt19Jar.shouldExist()
+        }
         val kt19Mv = pair2MetadataVersion(kt19Jar)
         val kt20Mv = pair2MetadataVersion(kt20Jar)
         val kt21Mv = pair2MetadataVersion(kt21Jar)
@@ -270,10 +283,18 @@ class VersionSkewConsumerProofTest {
             "the real kotlinc 2.1.x build must carry a genuine mv=[2,1,0]",
         )
         assertEquals(2, kt24Mv.first(), "the pinned kotlinc build must carry a major-2 mv, got $kt24Mv")
-        assertTrue(kt20Mv != kt19Mv, "kt20 and kt19 mv arrays must differ: kt20=$kt20Mv kt19=$kt19Mv")
-        assertTrue(kt20Mv != kt24Mv, "kt20 and kt24 mv arrays must differ: kt20=$kt20Mv kt24=$kt24Mv")
-        assertTrue(kt21Mv != kt20Mv, "kt21 and kt20 mv arrays must differ: kt21=$kt21Mv kt20=$kt20Mv")
-        assertTrue(kt21Mv != kt24Mv, "kt21 and kt24 mv arrays must differ: kt21=$kt21Mv kt24=$kt24Mv")
+        withClue("kt20 and kt19 mv arrays must differ: kt20=$kt20Mv kt19=$kt19Mv") {
+            kt20Mv shouldNotBe kt19Mv
+        }
+        withClue("kt20 and kt24 mv arrays must differ: kt20=$kt20Mv kt24=$kt24Mv") {
+            kt20Mv shouldNotBe kt24Mv
+        }
+        withClue("kt21 and kt20 mv arrays must differ: kt21=$kt21Mv kt20=$kt20Mv") {
+            kt21Mv shouldNotBe kt20Mv
+        }
+        withClue("kt21 and kt24 mv arrays must differ: kt21=$kt21Mv kt24=$kt24Mv") {
+            kt21Mv shouldNotBe kt24Mv
+        }
         // The synthetic technique remains the permanent, documented fallback in kettle-metadata-frontend:
         //   MetadataVersionGroundTruthTest  (-Xmetadata-version / ASM mv-patch, run via
         //   `./gradlew :kettle-metadata-frontend:test --tests "*MetadataVersionGroundTruthTest*"`).
