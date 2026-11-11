@@ -1,5 +1,7 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
@@ -9,8 +11,6 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -61,11 +61,7 @@ class ExtensionShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue(
-            "scalac rejected dot-syntax resolution of the emitted extension method:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -89,12 +85,7 @@ class ExtensionShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue(
-            "scalac rejected dot-syntax resolution of the emitted extension method with its own parameter:\n" +
-                ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -137,12 +128,7 @@ class ExtensionShapeAcceptanceTest {
             tmp.resolve("out3"),
             extraClasspath = [dep],
         )
-        withClue(
-            "expected the untagged receiver-as-first-parameter method to be rejected as NOT dot-callable, " +
-                "but it compiled:\n" + ok.output,
-        ) {
-            ok.success.shouldBeFalse()
-        }
+        ok.shouldNotCompile()
         ok.output shouldContain "doubled"
     }
 
@@ -181,11 +167,7 @@ class ExtensionShapeAcceptanceTest {
             options = ["-Werror"],
         )
         if (currentScalaHasSip54()) {
-            withClue(
-                "scalac rejected importing two same-named extension methods on different receiver types:\n" + ok.output,
-            ) {
-                ok.success.shouldBeTrue()
-            }
+            ok.shouldCompile()
             ok.output.shouldBeBlank()
             ok.output shouldNotContain "Ambiguous"
         } else {
@@ -194,7 +176,7 @@ class ExtensionShapeAcceptanceTest {
                     "resolution (architecturally absent below 3.4.0, per ExtensionGroundTruthTest), but it compiled:\n" +
                     ok.output,
             ) {
-                ok.success.shouldBeFalse()
+                ok.shouldNotCompile()
             }
             ok.output shouldContain "Reference to describe is ambiguous"
         }

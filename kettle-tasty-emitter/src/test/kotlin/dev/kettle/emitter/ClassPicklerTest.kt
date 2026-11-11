@@ -11,7 +11,6 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -153,9 +152,9 @@ class ClassPicklerTest {
         val names = NameTableWriter()
         val asts = ClassPickler(names).pickle(BAR, [stdlib.resolve(QualifiedRef.OBJECT)])
 
-        withClue("ASTs bytes drifted from the planning reference") { asts shouldBe GOLDEN_ASTS }
-        withClue("name table byte length drifted") { names.toByteArray().size shouldBe 85 }
-        withClue("name table entry count drifted") { names.size shouldBe 14 }
+        asts shouldBe GOLDEN_ASTS
+        names.toByteArray().size shouldBe 85
+        names.size shouldBe 14
     }
 
     @Test
@@ -163,7 +162,7 @@ class ClassPicklerTest {
         val asts = ClassPickler(NameTableWriter()).pickle(BAR, [stdlib.resolve(QualifiedRef.OBJECT)])
         (asts[0].toInt() and 0xFF) shouldBe TastyFormat.PACKAGE()
         val declared = asts[1].toInt() and 0x7F
-        withClue("PACKAGE length must cover exactly the remaining bytes") { declared shouldBe asts.size - 2 }
+        declared shouldBe asts.size - 2
     }
 
     @Test
@@ -173,11 +172,7 @@ class ClassPicklerTest {
         val anyNames = NameTableWriter()
         val anyAsts = ClassPickler(anyNames).pickle(BAR, [stdlib.resolve(QualifiedRef.ANY)])
         coreTagSequence(anyAsts) shouldBe coreTagSequence(objectAsts)
-        withClue(
-            "scala.Any has a shorter name table than java.lang.Object",
-        ) {
-            anyNames.toByteArray().size shouldBeLessThan objectNames.toByteArray().size
-        }
+        anyNames.toByteArray().size shouldBeLessThan objectNames.toByteArray().size
     }
 
     @Test
@@ -219,8 +214,6 @@ class ClassPicklerTest {
         // coreTagSequence already normalises away the owner-type node (Kettle's duplicated
         // TYPEREF/TERMREFpkg pair vs. scalac's SHAREDtype back-reference) and any trailing content after
         // the constructor DEFDEF (scalac's @SourceFile ANNOTATION); no further filtering is needed.
-        withClue("Kettle tag sequence: $kettleTags\nscalac tag sequence: $referenceTags") {
-            kettleTags shouldBe referenceTags
-        }
+        kettleTags shouldBe referenceTags
     }
 }

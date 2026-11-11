@@ -2,6 +2,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
+    `java-test-fixtures`
 }
 
 kotlin {
@@ -36,6 +37,8 @@ dependencies {
     implementation(libs.tasty.query) // ch.epfl.scala:tasty-query_3:1.8.0 — stdlib symbol lookup
     implementation(libs.asm) // org.ow2.asm:asm:9.10.1 — ClassFileEditor only (see its file KDoc)
 
+    testFixturesApi(libs.kotest.assertions.core)
+    testFixturesApi(project(":kettle-testkit"))
     testImplementation(project(":kettle-testkit"))
     // OperatorAliasRuntimeBackingSpecTest: TEST SCOPE ONLY, so
     // `RuntimeBackingSpec.allFor` can be driven from a REAL `MappedModule` (extracted +
@@ -130,3 +133,8 @@ tasks.test {
         },
     )
 }
+
+// Test fixtures stay a build-internal source set: kettle-tasty-emitter's published artifact carries no test variant.
+val javaComponent = components["java"] as AdhocComponentWithVariants
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }

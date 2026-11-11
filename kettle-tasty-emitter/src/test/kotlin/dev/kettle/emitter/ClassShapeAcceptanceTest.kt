@@ -1,6 +1,8 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.support.EmittedDependency
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3SourceUnit
@@ -11,9 +13,6 @@ import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import org.junit.jupiter.api.Test
@@ -59,7 +58,7 @@ class ClassShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected the emitted hierarchy:\n" + ok.output) { ok.success.shouldBeTrue() }
+        ok.shouldCompile()
 
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
         val circle = inspector.topLevelClass("kettle.emitted.Circle")
@@ -86,7 +85,7 @@ class ClassShapeAcceptanceTest {
             tmp.resolve("out"),
             extraClasspath = [dep],
         )
-        withClue("a Shape must not be assignable to a Circle:\n" + bad.output) { bad.success.shouldBeFalse() }
+        bad.shouldNotCompile()
         bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
@@ -145,10 +144,10 @@ class ClassShapeAcceptanceTest {
     ) {
         val dep = dependencyWith(tmp, box("Cov", Scala3Variance.COVARIANT))
         val wide = widen(tmp, dep, "Cov")
-        withClue("widening a covariant Box must compile:\n" + wide.output) { wide.success.shouldBeTrue() }
+        wide.shouldCompile()
 
         val narrowed = narrow(tmp, dep, "Cov")
-        withClue("narrowing a covariant Box must be rejected:\n" + narrowed.output) { narrowed.success.shouldBeFalse() }
+        narrowed.shouldNotCompile()
         narrowed.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
@@ -158,11 +157,11 @@ class ClassShapeAcceptanceTest {
     ) {
         val dep = dependencyWith(tmp, box("Contra", Scala3Variance.CONTRAVARIANT))
         val wide = widen(tmp, dep, "Contra")
-        withClue("widening a contravariant Box must be rejected:\n" + wide.output) { wide.success.shouldBeFalse() }
+        wide.shouldNotCompile()
         wide.errorCount shouldBeGreaterThanOrEqualTo 1
 
         val narrowed = narrow(tmp, dep, "Contra")
-        withClue("narrowing a contravariant Box must compile:\n" + narrowed.output) { narrowed.success.shouldBeTrue() }
+        narrowed.shouldCompile()
     }
 
     @Test
@@ -171,15 +170,11 @@ class ClassShapeAcceptanceTest {
     ) {
         val dep = dependencyWith(tmp, box("Inv", Scala3Variance.INVARIANT))
         val wide = widen(tmp, dep, "Inv")
-        withClue("widening an invariant Box must be rejected:\n" + wide.output) { wide.success.shouldBeFalse() }
+        wide.shouldNotCompile()
         wide.errorCount shouldBeGreaterThanOrEqualTo 1
 
         val narrowed = narrow(tmp, dep, "Inv")
-        withClue(
-            "narrowing an invariant Box must be rejected:\n" + narrowed.output,
-        ) {
-            narrowed.success.shouldBeFalse()
-        }
+        narrowed.shouldNotCompile()
         narrowed.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 

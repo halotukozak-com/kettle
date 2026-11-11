@@ -17,15 +17,15 @@ import dev.kettle.emitter.classfile.RuntimeBackingPass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.render
 import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.testkit.shouldHaveAccessFlag
+import dev.kettle.testkit.shouldNotHaveAccessFlag
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -371,13 +371,11 @@ class DefaultForwarderRuntimeBackingTest {
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
         val bar = facts.methods.single { it.name == "bar" && it.descriptor == "()Ljava/lang/String;" }
-        withClue("expected ACC_PUBLIC") { (bar.access and AccessFlag.PUBLIC.underlying) shouldNotBe 0 }
-        withClue("expected a concrete (non-abstract) method") {
-            (bar.access and AccessFlag.ABSTRACT.underlying) shouldBe 0
-        }
+        bar shouldHaveAccessFlag AccessFlag.PUBLIC.underlying
+        bar shouldNotHaveAccessFlag AccessFlag.ABSTRACT.underlying
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
-        withClue("expected an interface-flagged INVOKESTATIC on an interface host") { itf shouldBe true }
+        itf shouldBe true
     }
 
     @Test
@@ -390,7 +388,7 @@ class DefaultForwarderRuntimeBackingTest {
             ?: error("expected Backed, got $result")
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
-        withClue("a class host's INVOKESTATIC must never be interface-flagged") { itf shouldBe false }
+        itf shouldBe false
     }
 
     /** owner+name of the single INVOKESTATIC inside [inMethod], or null when [inMethod] has none. */
@@ -496,7 +494,7 @@ class DefaultForwarderRuntimeBackingTest {
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
         val applyMethod = facts.methods.single { it.name == "apply" && it.descriptor == "(I)Lkettle/sample/Cfg;" }
-        withClue("expected ACC_PUBLIC") { (applyMethod.access and AccessFlag.PUBLIC.underlying) shouldNotBe 0 }
+        applyMethod shouldHaveAccessFlag AccessFlag.PUBLIC.underlying
 
         val target = singleInvokestaticTarget(backed.value.rootBytes, "apply", "(I)Lkettle/sample/Cfg;")
         target shouldBe (root.toString() to $$"Cfg$default")
@@ -551,7 +549,7 @@ class DefaultForwarderRuntimeBackingTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
+        sidecar.shouldNotExist()
         report.verified.shouldBeEmpty()
         report.backed shouldBe listOf(classFile)
         report.skipped shouldBe expected.value.skipped

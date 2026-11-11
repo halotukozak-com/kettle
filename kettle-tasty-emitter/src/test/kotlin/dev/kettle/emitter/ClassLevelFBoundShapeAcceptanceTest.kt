@@ -5,6 +5,7 @@ import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.emitter.support.flatTags
+import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
@@ -15,7 +16,6 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -131,11 +131,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
         )
         println("[ClassLevelFBoundShapeAcceptanceTest] Sorter consumer compiler output:\n$result")
 
-        withClue(
-            "real scalac rejected a consumer of Kettle's class-level f-bounded Sorter:\n" + result.output,
-        ) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         result.output shouldNotContain "Cyclic reference"
         result.output shouldNotContain "scala.MatchError: 162"
     }
@@ -162,11 +158,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
         )
         println("[ClassLevelFBoundShapeAcceptanceTest] Builder consumer compiler output:\n$result")
 
-        withClue(
-            "real scalac rejected a subclass/consumer of Kettle's CRTP Builder:\n" + result.output,
-        ) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         result.output shouldNotContain "Cyclic reference"
         result.output shouldNotContain "scala.MatchError: 162"
     }

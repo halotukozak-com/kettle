@@ -1,5 +1,7 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
@@ -10,9 +12,6 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -57,9 +56,7 @@ class IntersectionBoundShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected a method-level `T <: A & B` bound:\n" + ok.output) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -83,9 +80,7 @@ class IntersectionBoundShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected a class-level `T <: A & B` bound:\n" + ok.output) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -108,12 +103,8 @@ class IntersectionBoundShapeAcceptanceTest {
             tmp.resolve("out3"),
             extraClasspath = [dep],
         )
-        withClue("expected `pick(OnlyA)` to be rejected — OnlyA is not a `B` — but it compiled:\n" + ok.output) {
-            ok.success.shouldBeFalse()
-        }
-        withClue("expected the diagnostic to name the unsatisfied bound B") {
-            ok.output shouldContain "B"
-        }
+        ok.shouldNotCompile()
+        ok.output shouldContain "B"
     }
 
     @Test
@@ -136,11 +127,7 @@ class IntersectionBoundShapeAcceptanceTest {
             tmp.resolve("out4"),
             extraClasspath = [dep],
         )
-        withClue(
-            "expected `Holder[OnlyAh]` to be rejected — OnlyAh is not a `B` — but it compiled:\n" + ok.output,
-        ) {
-            ok.success.shouldBeFalse()
-        }
+        ok.shouldNotCompile()
     }
 
     private fun writeUnits(tmp: Path): Path {

@@ -1,9 +1,9 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
@@ -71,7 +71,7 @@ class IntersectionBoundGroundTruthTest {
     fun `scalac ACCEPTS the dumped intersection bound — a consumer module resolves it`() {
         val dep = Files.createTempDirectory("kettle-intersectionbound-dep")
         val depResult = ScalaOracle.compile(mapOf("Dep.scala" to DEP_SOURCE), dep, options = ["-Werror"])
-        withClue("dep compile failed:\n" + depResult.output) { depResult.success.shouldBeTrue() }
+        depResult.shouldCompile()
 
         val okOut = Files.createTempDirectory("kettle-intersectionbound-consumer-ok")
         val ok = ScalaOracle.compile(
@@ -80,12 +80,7 @@ class IntersectionBoundGroundTruthTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue(
-            "a consumer module could not resolve `Bounds.pick` / `Holder` from the dumped TASTY — scalac " +
-                "failed to unpickle its own intersection bound:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
 
         val badOut = Files.createTempDirectory("kettle-intersectionbound-consumer-bad")
         val bad = ScalaOracle.compile(
@@ -98,7 +93,7 @@ class IntersectionBoundGroundTruthTest {
             "a type satisfying only bound `A` (not `B`) must be REJECTED at scalac compile time — the " +
                 "negative control that makes the acceptance meaningful:\n" + bad.output,
         ) {
-            bad.success.shouldBeFalse()
+            bad.shouldNotCompile()
         }
     }
 }

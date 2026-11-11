@@ -1,5 +1,6 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
@@ -9,8 +10,6 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -52,12 +51,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
             tmp.resolve("out1"),
             extraClasspath = listOf(dep),
         )
-        withClue(
-            "scalac rejected a method type parameter `R <: OUT` bounded by the enclosing class's own " +
-                "type parameter:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -78,12 +72,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
             tmp.resolve("out2"),
             extraClasspath = listOf(dep),
         )
-        withClue(
-            "scalac rejected a method type parameter `R <: List[OUT]` bounded by an applied type over the " +
-                "enclosing class's own type parameter:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test

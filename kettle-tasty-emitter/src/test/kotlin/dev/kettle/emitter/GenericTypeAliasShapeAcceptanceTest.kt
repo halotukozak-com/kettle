@@ -2,6 +2,7 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.JvmDescriptors
 import dev.kettle.emitter.support.EmittedDependency
+import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
@@ -13,8 +14,6 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.testkit.toKotlinList
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -47,7 +46,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        withClue("scalac could not resolve the emitted generic type alias:\n" + ok.output) { ok.success.shouldBeTrue() }
+        ok.shouldCompile()
     }
 
     @Test
@@ -68,11 +67,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        withClue(
-            "scalac could not resolve the same-package generic-alias reference:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -93,11 +88,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        withClue(
-            "scalac could not resolve the cross-package generic-alias reference:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -118,19 +109,13 @@ class GenericTypeAliasShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        withClue(
-            "scalac could not resolve the alias-named monomorphic-alias reference:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
     fun `an alias reference erases through its expansion, never its own name`() {
-        withClue("an alias-named ref must erase through its expansion") {
-            JvmDescriptors.descriptorOf(GENERIC_ALIAS_REF) shouldBe
-                NES("Ljava/util/concurrent/atomic/AtomicReference;")
-        }
+        JvmDescriptors.descriptorOf(GENERIC_ALIAS_REF) shouldBe
+            NES("Ljava/util/concurrent/atomic/AtomicReference;")
         JvmDescriptors.methodDescriptor([Scala3TypeRef.typeParam(NES("T"))], GENERIC_ALIAS_REF) shouldBe
             NES("(Ljava/lang/Object;)Ljava/util/concurrent/atomic/AtomicReference;")
     }
@@ -148,11 +133,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             .filterIsInstance<Symbols.TermSymbol>()
             .first { it.name().toString() == "newRef" }
         val declaredType = newRef.declaredType().toString()
-        withClue(
-            "newRef's declared type must still name the alias, not just its expansion: $declaredType",
-        ) {
-            declaredType shouldContain "AtomicRef"
-        }
+        declaredType shouldContain "AtomicRef"
     }
 
     companion {
