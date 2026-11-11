@@ -592,7 +592,7 @@ milestone's scoping.
   residual on 141-03's closing re-grep; phase-wide gate byte-identical on all 6 Gradle-buildable modules.
   Reopened 2026-11-10: the phase audit found residue (deferred `KettleConsumerSampleProject.kt`, 5 evidence-path
   pointers, ~103 plan-ID comment lines in kettle-compiler-plugin tests); plan 141-04 removes it.
-- [ ] **Phase 142: DEDUP-11 — Repo-Wide Helper Deduplication (NEW, added 2026-11-09)** - Consolidate the
+- [x] **Phase 142: DEDUP-11 — Repo-Wide Helper Deduplication (NEW, added 2026-11-09)** - Consolidate the
   124 measured groups of byte-identical helper functions (254 redundant copies, mostly test sources) into
   shared helpers, or keep each with a recorded reason.
 - [x] **Phase 143: TESTUTIL-02 — Kotest Matchers Instead of assertTrue/assertFalse (NEW, added
@@ -1338,7 +1338,7 @@ runner stays.
 | 139. FIXTURE-02b -- Bulk Migration Wave | 0/8 | Planned | - |
 | 140. FIXTURE-02b Closing & Final Re-grep | 10/10 | Complete | 2026-11-10 |
 | 141. COMMENT-02 -- Comment-Citation Re-sweep | 4/4 | Complete | 2026-11-10 |
-| 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 0/13 | Planned | - |
+| 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 13/13 | Complete | 2026-11-11 |
 | 143. TESTUTIL-02 -- Kotest Matchers Instead of assertTrue/assertFalse | 25/25 | Complete | 2026-11-11 |
 | 144. TESTUTIL-03 -- Uniform Null Unwrapping & Preconditions in Tests | 0/? | Not started | - |
 | 145. SCALA-NIGHTLY-01 -- Scala Test Legs (3.3 floor, 3.9 LTS, 3-next, manual nightlies) | 0/5 | Planned | - |
