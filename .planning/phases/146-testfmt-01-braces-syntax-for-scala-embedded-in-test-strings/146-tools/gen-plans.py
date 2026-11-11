@@ -82,6 +82,7 @@ def main(tsv, phase_dir):
         compile_cmd = " && ".join(f"./gradlew :{m}:compileTestKotlin --console=plain" for m in modules)
         check = (f"cd $SCR/wt-146-{nn}-after && python3 -B -I {P}/146-tools/check-braces.py --balance --tokens $SCR/wt-146-{nn}-before "
                  f"--ledger {P}/146-{nn}-keep.tsv {paths(files)}")
+        wavenote = ("\nWave note: this plan lists only 146-01 in depends_on and has no file overlap with 146-02..04, but it is wave 3 because at most 3 executors run per wave (146-02, 146-03 and 146-04 fill wave 2).\n" if plan == 5 else "")
         check_first = check.replace(paths(files), paths(first))
         text = f"""---
 phase: {PHASE}
@@ -119,7 +120,7 @@ Braces syntax for embedded Scala, batch {nn}: {len(files)} files in {', '.join(m
 
 Purpose: the Scala fixtures survive IntelliJ re-formatting (TESTFMT-01); the real compiler (COMPILED strings) or the same-test equality (TEXT-INPUT strings) proves each rewrite.
 Output: rewritten test sources, the plan's keep file, committed per-plan SUMMARY, class-scoped baseline artifacts under {P}/146-baselines/.
-</objective>
+{wavenote}</objective>
 
 <execution_context>
 @$HOME/.claude/get-shit-done/workflows/execute-plan.md
@@ -180,10 +181,11 @@ Apply D1-style discipline from CONTEXT: braces for every block listed in the map
   <action>
 Rewrite the second half of the file list the same way (same per-file loop: edit, run check-braces on the file, fix, next file):
 {listing(second)}
-Then run the full residual check for all of the plan's files (the verify command). It must exit 0; every row that remains is a legitimate keep and goes into `146-{nn}-keep.tsv` with its reason (the ledger rows are matched by path and string start line, so write them after the final edit). Compile hygiene: {compile_cmd} in the after worktree, `e:` count 0, the multiset of `w:` lines not larger than the pre-edit log. Do not run the class-scoped AFTER test run until the residual check and compile are clean.
+Then run `check-braces.py --selftest` (it must print every form FLAGGED, `0 missed, 0 false positives`; paste the output into the SUMMARY) and the full residual check for all of the plan's files (the verify command). The check also scans escaped one-line strings and `appendLine("...:")` / `def ... =` builder lines (`esc_open`, `esc_eq`): rewrite them in the same braces style (one more `appendLine("}}")` for each block) or ledger them. It must exit 0; every row that remains is a legitimate keep and goes into `146-{nn}-keep.tsv` with its reason (the ledger rows are matched by path and string start line, so write them after the final edit). Compile hygiene: {compile_cmd} in the after worktree, `e:` count 0, the multiset of `w:` lines not larger than the pre-edit log. Do not run the class-scoped AFTER test run until the residual check and compile are clean.
   </action>
   <verify>
     <automated>{check}</automated>
+    <automated>cd $SCR/wt-146-{nn}-after && python3 -B -I {P}/146-tools/check-braces.py --selftest</automated>
     <automated>cd $SCR/wt-146-{nn}-after && {compile_cmd}</automated>
   </verify>
   <acceptance_criteria>

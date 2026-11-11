@@ -1,0 +1,115 @@
+// Detector regression input: every form below is an indentation-significant construct and must be flagged.
+// Each form starts at a line `val sN` and owns the lines up to the next `val sN`.
+
+//language=Scala
+val s1 = """
+    object A:
+      def f = 1
+"""
+//language=Scala
+val s2 = """
+    class B(x: Int):
+      def g = x
+"""
+//language=Scala
+val s3 = """
+    given Ord[Int] with
+      def compare(a: Int, b: Int) = a - b
+"""
+//language=Scala
+val s4 = """
+    extension (x: Int):
+      def twice = x * 2
+"""
+//language=Scala
+val s5 = """
+    enum E:
+      case A, B
+"""
+//language=Scala
+val s6 = """
+    def run: String =
+      val a = 1
+      a.toString
+"""
+//language=Scala
+val s7 = """
+    def h(c: Boolean) = if c then
+      println("a")
+      println("b")
+"""
+//language=Scala
+val s8 = """
+    object L { def x(xs: List[Int]) = {
+      xs.foreach:
+        println(1)
+        println(2)
+    } }
+"""
+//language=Scala
+val s9 = """
+    object M { def y(xs: List[Int]) = {
+      xs.map: x =>
+        val z = x + 1
+        z * 2
+    } }
+"""
+//language=Scala
+val s10 = """
+    object N { def y(xs: Map[Int, Int]) = {
+      xs.foreach: (a, b) =>
+        println(a)
+        println(b)
+    } }
+"""
+//language=Scala
+val s11 = """
+    package p:
+      object Q { def v = 1 }
+"""
+//language=Scala
+val s12 = """
+    object C: def f = 1
+"""
+//language=Scala
+val s13 = """
+    object R { def m(x: Int) = x match
+      case 1 => "a"
+      case _ => "b"
+    }
+"""
+//language=Scala
+val s14 = """
+    object T { def t = try
+      println(1)
+      println(2)
+    catch
+      case e: Exception => ()
+    }
+"""
+//language=Scala
+val s15 = """
+    object U {
+      def u = 1
+    }
+    end U
+"""
+val s16 = "object X:\n  def f = 1"
+val s17 = buildString {
+    appendLine("object Y:")
+    appendLine("  def f = 1")
+}
+val s18 = buildString {
+    appendLine("object Z {")
+    appendLine("  def run: String =")
+    appendLine("    val a = 1")
+    appendLine("}")
+}
+//language=Scala
+val s19 = """
+    object V { def w(xs: List[Int]) = {
+      xs.foreach: x =>
+        println(x)
+        println(x)
+    } }
+"""

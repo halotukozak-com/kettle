@@ -18,6 +18,7 @@ Only SCALA-* strings are measured. Per string:
   with_open          `given ... with` lines
   eq_block           lines ending with `=` whose body on the next lines is a block (>1 body line or a body that starts with a
                      definition)
+  lambda_open        `xs.map: x =>` / `xs.foreach: (a, b) =>` lambda-colon headers with a deeper body
   ctl_block          if/else/while/for/try/finally/match/catch/then/do lines without a brace whose body is a multi-line block
   end_marker         `end X` lines
   braces_tail        lines ending with `{` (already braces; informational)
@@ -63,6 +64,44 @@ HEADER_COLLAPSE = [
 ]
 
 
+LAMBDA_COLON = re.compile(r"\w[\w)\]]*:\s*(?:\w+|\([^)]*\))(?:\s*:\s*[\w\[\], .]+)?\s*=>$")
+ESC_HEADER = re.compile(r"^\s*(?:(?:private|final|sealed|abstract|case|open|inline|transparent|override) )*(?:class|object|trait|enum|extension|given|def|package)\b")
+ESC_LIT = re.compile(r'"((?:\\.|[^"\\\n])*)"')
+
+
+def mask_raw(src):
+    return RAW.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), src)
+
+
+def esc_scan(src):
+    """Regular string literals (outside triple-quoted strings) that carry Scala block headers.
+
+    Returns (line, text, Counter) per candidate. esc_open: a header that opens an indentation block (single-line header ending in
+    `:` or `with`, or a multi-line literal for which measure() finds a construct); esc_eq: a `def ... =` header ending the literal
+    (body on the next appended line, to be braced or ledgered); esc_nl: the literal contains an escaped newline."""
+    out = []
+    masked = mask_raw(src)
+    for m in ESC_LIT.finditer(masked):
+        text = m.group(1)
+        parts = text.split("\\n")
+        if not any(ESC_HEADER.match(x) for x in parts):
+            continue
+        body = "\n".join(parts)
+        c = measure(body)
+        last = parts[-1] if parts[-1].strip() else (parts[-2] if len(parts) > 1 else "")
+        lastcode = code_part(last).strip()
+        open_ = sum(c[k] for k in ("collapsed", "colon_open", "with_open", "eq_block", "ctl_block", "lambda_open", "end_marker"))
+        header = ESC_HEADER.match(last) is not None
+        if header and (lastcode.endswith(":") or re.search(r"\bwith$", lastcode)) and not lastcode.endswith("::"):
+            open_ += 1
+        r = collections.Counter()
+        r["esc_open"] = 1 if open_ else 0
+        r["esc_eq"] = 1 if header and lastcode.endswith("=") and re.match(r"^\s*(?:\w+ )*def\b", last) else 0
+        r["esc_nl"] = 1 if len(parts) > 1 else 0
+        out.append((src.count("\n", 0, m.start()) + 1, text, r))
+    return out
+
+
 def code_part(line):
     i = line.find("//")
     if i >= 0 and line.count('"', 0, i) % 2 == 0:
@@ -106,10 +145,12 @@ def measure(body):
         if code.endswith("{"):
             c["braces_tail"] += 1
             continue
-        if re.search(r"\bgiven\b.*\bwith$", code) or code == "with":
+        if deeper and LAMBDA_COLON.search(code) and "{" not in code and not re.match(r"^(case|catch|val|var|def|type)\b", code):
+            c["lambda_open"] += 1
+        elif re.search(r"\bgiven\b.*\bwith$", code) or code == "with":
             c["with_open"] += 1
         elif code.endswith(":") and not code.endswith("::") and (
-                re.match(r"^(?:(?:private|final|sealed|abstract|case|open|inline|transparent|implicit) )*(class|object|trait|enum|extension|given|new)\b", code)
+                re.match(r"^(?:(?:private|final|sealed|abstract|case|open|inline|transparent|implicit) )*(class|object|trait|enum|extension|given|new|package)\b", code)
                 or re.search(r"\w[\w)\]]*:$", code) and not re.match(r"^(case|val|var|def|type)\b", code)) and deeper:
             c["colon_open"] += 1
         elif code.endswith("=") and deeper:
@@ -135,14 +176,10 @@ def collect(root):
         src = open(os.path.join(root, p), encoding="utf-8").read()
         sink = "COMPILED" if SINKS.search(src) else "TEXT"
         pos = 1 if POS.search(src) else 0
-        raw_spans = [(m.start(), m.end()) for m in RAW.finditer(src)]
-        outside = "".join(src[a:b] for a, b in zip([0] + [e for _, e in raw_spans], [st for st, _ in raw_spans] + [len(src)]))
-        esc_open = len(ESC_OPEN.findall(outside))
-        esc_nl = len(ESC_NL.findall(outside))
-        if esc_open or esc_nl:
-            c = collections.Counter()
-            c["esc_open"] = esc_open
-            c["esc_nl"] = esc_nl
+        c = collections.Counter()
+        for _, _, r in esc_scan(src):
+            c.update(r)
+        if c["esc_open"] or c["esc_eq"] or c["esc_nl"]:
             rows.append((p, 0, "ESCAPED", c, "none", sink, pos))
         for m in RAW.finditer(src):
             body = m.group(1)
@@ -163,7 +200,7 @@ def module_of(p):
     return p.split("/")[0]
 
 
-COUNTERS = ["lines", "collapsed", "colon_open", "with_open", "eq_block", "ctl_block", "end_marker", "braces_tail", "interp", "raw_dollar", "esc_open", "esc_nl"]
+COUNTERS = ["lines", "collapsed", "colon_open", "with_open", "eq_block", "ctl_block", "end_marker", "braces_tail", "interp", "raw_dollar", "esc_open", "esc_eq", "esc_nl", "lambda_open"]
 
 
 def main(argv):
@@ -188,17 +225,17 @@ def main(argv):
     if "--tsv" in argv:
         print("path\tmodule\twork\tstrings\theur\tcompiled\tpos\t" + "\t".join(COUNTERS))
         for p, d in sorted(per.items()):
-            work = d["collapsed"] + d["colon_open"] + d["with_open"] + d["eq_block"] + d["ctl_block"] + d["esc_open"]
+            work = d["collapsed"] + d["colon_open"] + d["with_open"] + d["eq_block"] + d["ctl_block"] + d["lambda_open"] + d["esc_open"] + d["esc_eq"]
             print(f"{p}\t{module_of(p)}\t{work}\t{d['strings']}\t{d['heur']}\t{d['compiled']}\t{d['pos']}\t" + "\t".join(str(d[k]) for k in COUNTERS))
         return
     tot = collections.defaultdict(collections.Counter)
     for p, d in per.items():
         t = tot[module_of(p)]
         t["files"] += 1
-        for k in ["strings", "heur", "collapsed", "colon_open", "with_open", "eq_block", "ctl_block", "end_marker", "esc_open", "esc_nl", "interp", "compiled", "pos"]:
+        for k in ["strings", "heur", "collapsed", "colon_open", "with_open", "eq_block", "ctl_block", "end_marker", "lambda_open", "esc_open", "esc_eq", "esc_nl", "interp", "compiled", "pos"]:
             t[k] += d[k]
-        t["work_files"] += 1 if (d["collapsed"] + d["colon_open"] + d["with_open"] + d["eq_block"] + d["ctl_block"] + d["esc_open"]) else 0
-    keys = ["files", "work_files", "strings", "heur", "collapsed", "colon_open", "with_open", "eq_block", "ctl_block", "end_marker", "esc_open", "esc_nl", "interp", "compiled", "pos"]
+        t["work_files"] += 1 if (d["collapsed"] + d["colon_open"] + d["with_open"] + d["eq_block"] + d["ctl_block"] + d["lambda_open"] + d["esc_open"] + d["esc_eq"]) else 0
+    keys = ["files", "work_files", "strings", "heur", "collapsed", "colon_open", "with_open", "eq_block", "ctl_block", "end_marker", "lambda_open", "esc_open", "esc_eq", "esc_nl", "interp", "compiled", "pos"]
     print("module\t" + "\t".join(keys))
     allt = collections.Counter()
     for m, t in sorted(tot.items()):

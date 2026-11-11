@@ -1,0 +1,21 @@
+xs.map: x =>
+  x + 1
+=====
+xs.map { x =>
+  x + 1
+}
+//--
+xs.foreach: (a, b) =>
+  println(a)
+=====
+xs.foreach { (a, b) =>
+  println(a)
+}
+//--
+object A:
+  def f = 1
+end A
+=====
+object A {
+  def f = 1
+}
