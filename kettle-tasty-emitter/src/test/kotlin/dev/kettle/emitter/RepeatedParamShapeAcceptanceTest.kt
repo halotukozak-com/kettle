@@ -1,5 +1,7 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
@@ -9,8 +11,6 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.ScalaVersions
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -56,9 +56,7 @@ class RepeatedParamShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected echo(\"a\", \"b\", \"c\"):\n" + ok.output) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -85,9 +83,7 @@ class RepeatedParamShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected $spliceCall:\n" + ok.output) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -110,9 +106,7 @@ class RepeatedParamShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected echoLists(a, b):\n" + ok.output) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -135,7 +129,7 @@ class RepeatedParamShapeAcceptanceTest {
         )
         withClue("expected countArray(\"a\", \"b\") to be rejected -- countArray's parts param is NOT " +
                 "repeated -- but it compiled:\n" + ok.output) {
-            ok.success.shouldBeFalse()
+            ok.shouldNotCompile()
         }
     }
 

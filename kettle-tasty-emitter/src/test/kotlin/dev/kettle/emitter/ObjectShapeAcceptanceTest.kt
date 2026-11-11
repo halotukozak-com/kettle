@@ -1,6 +1,8 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.support.EmittedDependency
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
@@ -11,9 +13,6 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.paths.shouldExist
@@ -57,9 +56,7 @@ class ObjectShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected the emitted object:\n" + ok.output) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
 
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
         val module = inspector.moduleClass("kettle.emitted.Solo")
@@ -86,9 +83,7 @@ class ObjectShapeAcceptanceTest {
             tmp.resolve("out"),
             extraClasspath = [dep],
         )
-        withClue("a member the TASTY never declared must not resolve:\n" + bad.output) {
-            bad.success.shouldBeFalse()
-        }
+        bad.shouldNotCompile()
         bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
@@ -114,9 +109,7 @@ class ObjectShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected the companion pair:\n" + ok.output) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
         // One .tasty holds both halves (03-01 Shape 5) — assert the file layout, not just the compile.
         dep.resolve("kettle/emitted/Pair.tasty").shouldExist()
         dep.resolve($$"kettle/emitted/Pair$.tasty").shouldNotExist()
@@ -144,13 +137,9 @@ class ObjectShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac could not resolve top-level defs through the package:\n" + ok.output) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
         // The actual ask: no wrapper class is exposed to the consumer.
-        withClue("the consumer must not name the facade module at all") {
-            consumer shouldNotContain "Tops"
-        }
+        consumer shouldNotContain "Tops"
         dep.resolve($$"kettle/emitted/Tops$package.tasty").shouldExist()
     }
 

@@ -242,9 +242,7 @@ class OperatorAliasRuntimeBackingTest {
         )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        withClue("skips were: ${result.value.skipped}") {
-            result.value.skipped shouldHaveSize 1
-        }
+        result.value.skipped shouldHaveSize 1
         result.value.skipped.single() shouldContain "doesNotExist"
 
         val loader = platformClassLoaderOf("kettle/sample/Box" to result.value.rootBytes)
@@ -447,9 +445,7 @@ class OperatorAliasRuntimeBackingTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        withClue("the sidecar must be deleted after the pass runs") {
-            sidecar.shouldNotExist()
-        }
+        sidecar.shouldNotExist()
         report.verified.shouldBeEmpty()
         report.backed shouldBe listOf(classFile)
         report.skipped shouldBe expected.value.skipped

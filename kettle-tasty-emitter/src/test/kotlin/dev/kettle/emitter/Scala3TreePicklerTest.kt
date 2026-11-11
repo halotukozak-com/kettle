@@ -80,7 +80,7 @@ class Scala3TreePicklerTest {
     fun `pickling the golden Box unit returns exactly the measured 88 ASTs bytes`() {
         val [asts, names] = pickle(BOX_UNIT)
         withClue({ "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }) { asts shouldBe GOLDEN_BOX_ASTS }
-        withClue({ "expected 19 name-table entries, got ${names.size}" }) { names.size shouldBe 19 }
+        names.size shouldBe 19
     }
 
     @Test
@@ -1041,7 +1041,7 @@ class Scala3TreePicklerTest {
         val error = shouldThrow<IllegalArgumentException> {
             Scala3TreePickler(NameTableWriter()).pickle(unit)
         }
-        withClue("unexpected message: ${error.message}") { error.message.shouldNotBeNull() shouldContain "T" }
+        error.message.shouldNotBeNull() shouldContain "T"
     }
 
     // ---- rejections --------------------------------------------------------------------------
@@ -1175,7 +1175,7 @@ class Scala3TreePicklerTest {
         val error = shouldThrow<IllegalArgumentException> {
             Scala3TreePickler(NameTableWriter()).pickle(unit)
         }
-        withClue("unexpected message: ${error.message}") { error.message.shouldNotBeNull() shouldContain "T" }
+        error.message.shouldNotBeNull() shouldContain "T"
     }
 
     // ---- rejections --------------------------------------------------------------------------
