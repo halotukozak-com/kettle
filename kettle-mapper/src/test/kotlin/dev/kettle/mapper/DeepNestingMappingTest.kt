@@ -3,8 +3,8 @@ package dev.kettle.mapper
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.util.NES
 import dev.kettle.util.onSmallStack
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
 
 class DeepNestingMappingTest {
@@ -15,8 +15,8 @@ class DeepNestingMappingTest {
         val ref = deepList(DEPTH, KTypeRef.typeParameter(NES("T")))
         onSmallStack(STACK_BYTES) {
             context(mapper) {
-                assertTrue(ref.referencesTypeParam(NES("T")))
-                assertFalse(ref.referencesTypeParam(NES("U")))
+                ref.referencesTypeParam(NES("T")).shouldBeTrue()
+                ref.referencesTypeParam(NES("U")).shouldBeFalse()
             }
         }
     }
@@ -26,8 +26,8 @@ class DeepNestingMappingTest {
         val ref = deepList(DEPTH, KTypeRef.typeParameter(NES("T")))
         onSmallStack(STACK_BYTES) {
             context(mapper) {
-                assertTrue(ref.referencesOtherTypeParam(NES("U")))
-                assertFalse(ref.referencesOtherTypeParam(NES("T")))
+                ref.referencesOtherTypeParam(NES("U")).shouldBeTrue()
+                ref.referencesOtherTypeParam(NES("T")).shouldBeFalse()
             }
         }
     }

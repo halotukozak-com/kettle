@@ -6,8 +6,8 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.util.NES
 import dev.kettle.util.onSmallStack
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private const val STACK_BYTES = 262144L
@@ -41,7 +41,7 @@ class DeepSupportRecursionTest {
     fun `allClasses flattens a nested class chain 20000 deep on a 256 KiB stack`() {
         val module = chainModule(DEPTH)
         onSmallStack(STACK_BYTES) {
-            assertEquals(DEPTH + 1, allClasses([module]).size)
+            allClasses([module]) shouldHaveSize DEPTH + 1
         }
     }
 
@@ -50,7 +50,7 @@ class DeepSupportRecursionTest {
         val module = chainModule(DEPTH)
         onSmallStack(STACK_BYTES) {
             val normalized = KModuleNormalizer.normalize(module)
-            assertEquals(DEPTH, nestingDepth(normalized.files.single().classes.single()))
+            nestingDepth(normalized.files.single().classes.single()) shouldBe DEPTH
         }
     }
 
@@ -58,7 +58,7 @@ class DeepSupportRecursionTest {
     fun `classIn finds the deepest class of a nested chain 20000 deep on a 256 KiB stack`() {
         val module = chainModule(DEPTH)
         onSmallStack(STACK_BYTES) {
-            assertTrue(classIn(module, "Leaf").simpleName.toString() == "Leaf")
+            classIn(module, "Leaf").simpleName.toString() shouldBe "Leaf"
         }
     }
 }

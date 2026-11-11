@@ -1,0 +1,9 @@
+dev.kettle.emitter.classfile.DeepRuntimeBackingSpecTest#allFor builds a spec per nested case class in a companion chain 20000 deep on a 256 KiB stack() PASS
+dev.kettle.emitter.classfile.DeepRuntimeBackingSpecTest#allFor builds a spec per standalone nested object in a chain 20000 deep on a 256 KiB stack() PASS
+dev.kettle.emitter.pickle.DeepNameTableTest#qualified interns a dotted name 20000 segments deep on a 256 KiB stack() PASS
+dev.kettle.emitter.pickle.DeepTreePicklerTest#decodes and traverses a tree nested 20000 type arguments deep on a 256 KiB stack() PASS
+dev.kettle.emitter.pickle.DeepTreePicklerTest#pickles a method result type nested 20000 type arguments deep on a 256 KiB stack() PASS
+dev.kettle.emitter.pickle.DeepTreePicklerTest#pickles a self-referencing class bound nested 20000 type arguments deep on a 256 KiB stack() PASS
+dev.kettle.emitter.pickle.DeepTreePicklerTest#pickles a value type nested 20000 type arguments deep on a 256 KiB stack() PASS
+dev.kettle.emitter.pickle.DeepTreePicklerTest#pickles a value type under an owner chain 20000 deep on a 256 KiB stack() PASS
+dev.kettle.emitter.pickle.DeepTreePicklerTest#pickles standalone nested objects 20000 deep on a 256 KiB stack() PASS

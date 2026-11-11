@@ -2,7 +2,7 @@ package dev.kettle.model.scala3
 
 import dev.kettle.util.NES
 import dev.kettle.util.onSmallStack
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 class Scala3TypeRefDepthTest {
@@ -12,7 +12,7 @@ class Scala3TypeRefDepthTest {
     fun `dottedName follows an owner chain 5000 deep on a 256 KiB stack`() {
         val ref = (1..DEPTH).fold(root) { owner, _ -> Scala3TypeRef.Nested(owner, NES("a")) }
         onSmallStack(STACK_BYTES) {
-            assertEquals("p.Root" + ".a".repeat(DEPTH), ref.dottedName.toString())
+            ref.dottedName.toString() shouldBe "p.Root" + ".a".repeat(DEPTH)
         }
     }
 
@@ -21,7 +21,7 @@ class Scala3TypeRefDepthTest {
         val leaf = Scala3TypeRef(NES("p"), NES("Leaf"))
         val ref = (1..DEPTH).fold(leaf) { argument, _ -> Scala3TypeRef(NES("p"), NES("A"), typeArguments = [argument]) }
         onSmallStack(STACK_BYTES) {
-            assertEquals("p.A[".repeat(DEPTH) + "p.Leaf" + "]".repeat(DEPTH), ref.toString())
+            ref.toString() shouldBe "p.A[".repeat(DEPTH) + "p.Leaf" + "]".repeat(DEPTH)
         }
     }
 }

@@ -1,0 +1,2 @@
+dev.kettle.metadata.DeepNestedClassExtractionTest#a nested-class chain 2000 deep extracts on a 256 KiB stack(Path) PASS
+dev.kettle.metadata.DeepTypeNestingExtractionTest#a type-argument chain 20000 deep maps on a 256 KiB stack() PASS

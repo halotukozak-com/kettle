@@ -3,7 +3,7 @@ package dev.kettle.metadata
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.util.NES
 import dev.kettle.util.onSmallStack
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
@@ -88,7 +88,7 @@ class DeepNestedClassExtractionTest {
         val root = index.resolve(NES(topLevel)) as ResolvedClassifier.KotlinAuthored
         onSmallStack(stackBytes) {
             val decl = requireNotNull(extractor.extractClass(root.classFile, root.kmClass))
-            assertTrue(chainDepthOf(decl) == depth)
+            chainDepthOf(decl) shouldBe depth
         }
     }
 }
