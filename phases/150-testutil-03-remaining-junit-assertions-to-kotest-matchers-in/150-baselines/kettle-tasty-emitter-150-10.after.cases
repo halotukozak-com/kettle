@@ -1,0 +1,100 @@
+dev.kettle.emitter.classfile.ClassMemberSuspendRuntimeBackingTest#a SUSPEND_FORWARD spec with suspendForwarders round-trips through the sidecar() PASS
+dev.kettle.emitter.classfile.ClassMemberSuspendRuntimeBackingTest#a class with no suspend member gets no SUSPEND_FORWARD spec() PASS
+dev.kettle.emitter.classfile.ClassMemberSuspendRuntimeBackingTest#a descriptor mismatch is a located skip, never a crash, never a write(Path) PASS
+dev.kettle.emitter.classfile.ClassMemberSuspendRuntimeBackingTest#a static host method where an instance member is expected is a located skip(Path) PASS
+dev.kettle.emitter.classfile.ClassMemberSuspendRuntimeBackingTest#a trait's abstract and default suspend members are BOTH included() PASS
+dev.kettle.emitter.classfile.ClassMemberSuspendRuntimeBackingTest#allFor gives a plain class with a concrete suspend member one SUSPEND_FORWARD spec on its own root() PASS
+dev.kettle.emitter.classfile.ClassMemberSuspendRuntimeBackingTest#an abstract interface member is verified from its declaration alone(Path) PASS
+dev.kettle.emitter.classfile.ClassMemberSuspendRuntimeBackingTest#the pass verifies a matching real root class, reports it verified, and leaves the bytes untouched(Path) PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#DirectBoxBridgeRuntimeBacking is skipped, never crashes, when the real host method genuinely does not exist() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#DirectBoxBridgeRuntimeBacking patches a real root class directly, ALOAD_THIS receiver() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#DirectBoxBridgeRuntimeBacking reverse route loads each argument from its real cumulative JVM slot, not its 0-based position() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#ModuleFacadeRuntimeBacking emits the exact box-impl instruction sequence for the return-only case() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#ModuleFacadeRuntimeBacking emits the exact unbox-impl instruction sequence for the parameter-only case() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#ModuleFacadeRuntimeBacking unboxes the receiver slot before the static host call() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#a Result receiver is part of the bridge descriptor and is unboxed() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#a context parameter shifts a bridged value-parameter index() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#a context parameter shifts the bridged receiver index() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#a flagged def whose own descriptor is fundamentally unrepresentable gets neither a bridge nor a forwarder, and never corrupts a sibling() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#a non-Result receiver of a Result-returning function stays in both descriptors() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#a successfully bridged def gets no duplicate ordinary forwarder() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#allFor builds a param-bridged DirectBoxBridge for a direct-position Result parameter() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#allFor builds a return-bridged DirectBoxBridge for a top-level function returning Result directly() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#an ordinary function untouched by Result gets no DirectBoxBridge at all() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#an unbridged ordinary function still gets its forwarder() PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#pass integration -- RuntimeBackingPass dispatches a DIRECT_BOX_BRIDGE sidecar to DirectBoxBridgeRuntimeBacking(Path) PASS
+dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest#suppression is keyed per def -- a sibling with no bridge marker keeps its own forwarder in the same facade() PASS
+dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBackingTest#a private instance method calling a non-public target is rejected, never transplanted() PASS
+dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBackingTest#a private instance method reading slot 0 is rejected, never transplanted() PASS
+dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBackingTest#a private instance method that never touches slot 0 transplants and really executes on a real JVM() PASS
+dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBackingTest#no matching private instance method on the host is a located skip() PASS
+dev.kettle.emitter.classfile.OperatorAliasRuntimeBackingSpecTest#ModuleFacadeRuntimeBacking skips a deliberately mismatched alias descriptor -- DESCRIPTOR SAFETY negative control() PASS
+dev.kettle.emitter.classfile.OperatorAliasRuntimeBackingSpecTest#ModuleFacadeRuntimeBacking verifies and emits the alias forwarder against the REAL compiled host -- DESCRIPTOR SAFETY positive control() PASS
+dev.kettle.emitter.classfile.OperatorAliasRuntimeBackingSpecTest#a companion-object operator member (receiverless, NOT an extension) still builds an OperatorAlias exactly as before -- zero regression() PASS
+dev.kettle.emitter.classfile.OperatorAliasRuntimeBackingSpecTest#allFor produces a Forwarder -- not an OperatorAlias -- for the extension operator, with the real receiver-inclusive descriptor() PASS
+dev.kettle.emitter.classfile.OperatorAliasRuntimeBackingSpecTest#the plain, non-operator extension function doubled needs no operator-alias entry at all -- scope discipline() PASS
+dev.kettle.emitter.classfile.PropertyNameBridgeClassHostTest#a subclass overriding only kindLike or only getKindLike answers through both names() PASS
+dev.kettle.emitter.classfile.PropertyNameBridgeClassHostTest#both bridge directions call the class host with INVOKEVIRTUAL and the getter is no longer abstract() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#PlainAccessor fallback prefers an exact getter over a mangled one() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#PlainAccessor fallback resolves kotlinc's mangled getter when unambiguous() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#PlainAccessor fallback stays unresolved with two mangled getter candidates() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#a VALUE_CLASS_ERASURE_BRIDGE spec round-trips through render and parse() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#a VALUE_CLASS_ERASURE_BRIDGE spec with only erasedCtorDescriptor round-trips through render and parse() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#a member with no value-class erasure gets no VALUE_CLASS_ERASURE_BRIDGE spec() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#a member with no value-class erasure in its signature is unaffected -- control() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#a spec carrying only a ctor descriptor does not hit the no-forwarders skip when widening actually happens() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#allFor builds a VALUE_CLASS_ERASURE_BRIDGE spec carrying erasedCtorDescriptor when the ctor param erased() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#allFor builds no VALUE_CLASS_ERASURE_BRIDGE spec when the ctor param did not erase() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#allFor builds no erasedCtorDescriptor spec for a sealed host() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#allFor builds no erasedCtorDescriptor spec for an abstract host -- nothing a real new could call() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#allFor builds one VALUE_CLASS_ERASURE_BRIDGE spec for a valueClassMangledHost member() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#already declared -- a forwarder whose method the root already declares is dropped silently() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#apply is a silent no-op (not a skip reason) when the erased ctor is already public, but still skips overall with no forwarders() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#apply located-skips a private erased ctor with no marker twin, leaving its flags unchanged() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#apply patches a forwarder with a trailing non-value-class parameter() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#apply patches a plain-named forwarder that INVOKEVIRTUALs the real mangled instance method() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#apply widens the ctor AND patches a forwarder in the same pass() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#apply widens the measured private erased ctor to public when no forwarders are present() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#pass integration -- RuntimeBackingPass dispatches a VALUE_CLASS_ERASURE_BRIDGE sidecar to ValueClassErasureBridgeRuntimeBacking(Path) PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#the same marked member on a value class root gets no VALUE_CLASS_ERASURE_BRIDGE spec() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#two candidates is a located skip naming both() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#widenToPublic is a byte-for-byte no-op when the key is absent() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#widenToPublic rewrites one method's access from private to public, body and other methods untouched() PASS
+dev.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackingTest#zero candidates is a located skip() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#a VALUE_CLASS_MEMBER_BRIDGE spec round-trips through render and parse() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#a public-constructor value class with a marked member gets both VALUE_CLASS and the member-bridge spec() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#a value class with only unmangled dispatchable members gets no VALUE_CLASS_MEMBER_BRIDGE spec() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#allFor builds one root-direct VALUE_CLASS_MEMBER_BRIDGE spec for both bridge shapes() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#already declared -- a bridge whose method the root already declares is dropped silently() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#mixed shapes -- plus (shape 1) and compareTo (shape 2) both patched, no skips() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#partial -- one good and one bad bridge in the same spec() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#pass integration -- RuntimeBackingPass patches a real class from its sidecar(Path) PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#shape 1 -- -impl suffix() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#shape 1 -- different return type() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#shape 1 -- exact body, one value param() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#shape 1 -- overload disambiguation resolves each bridge to its own descriptor() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#shape 1 -- slot math, two double params() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#shape 2 -- both instance and static twins present resolves to the instance one() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#shape 2 -- instance-only() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#shape 2 -- needs no underlying field, even when the field is named differently() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#shape 2 -- reference-typed() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#skip -- missing field on the shape-1 path() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#skip -- two instance candidates() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#skip -- two static candidates() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#skip -- wrong-descriptor instance method only() PASS
+dev.kettle.emitter.classfile.ValueClassMemberBridgeRuntimeBackingTest#skip -- zero candidates() PASS
+dev.kettle.emitter.classfile.ValueClassRuntimeBackingSpecTest#ValueClassRuntimeBacking is skipped, never crashes, when the spec carries the wrong accessor count() PASS
+dev.kettle.emitter.classfile.ValueClassRuntimeBackingSpecTest#ValueClassRuntimeBacking patches a real apply that INVOKESTATICs box-impl and returns directly() PASS
+dev.kettle.emitter.classfile.ValueClassRuntimeBackingSpecTest#a nested value class's VALUE_CLASS spec and patched apply use the chain's flattened root type() PASS
+dev.kettle.emitter.classfile.ValueClassRuntimeBackingSpecTest#a non-public-constructor value class gets no VALUE_CLASS spec at all() PASS
+dev.kettle.emitter.classfile.ValueClassRuntimeBackingSpecTest#allFor builds a VALUE_CLASS spec with the underlying field as its lone accessor() PASS
+dev.kettle.emitter.classfile.ValueClassRuntimeBackingSpecTest#pass integration -- RuntimeBackingPass dispatches a VALUE_CLASS sidecar to ValueClassRuntimeBacking(Path) PASS
+dev.kettle.emitter.classfile.ValueClassRuntimeBackingSpecTest#the companion's own MODULE_FACADE spec carries no ordinary forwarder for the synthesized apply() PASS
+dev.kettle.emitter.stdlib.StdlibSymbolsTest#a truncated classpath resolves Any but not Product, which is why the whole classpath is required() PASS
+dev.kettle.emitter.stdlib.StdlibSymbolsTest#an unknown reference fails loudly instead of producing a plausible wrong one() PASS
+dev.kettle.emitter.stdlib.StdlibSymbolsTest#arity comes from the lookup, not from a guess() PASS
+dev.kettle.emitter.stdlib.StdlibSymbolsTest#java lang Object resolves with the java lang package split() PASS
+dev.kettle.emitter.stdlib.StdlibSymbolsTest#scala Any resolves to a package-owned, non-generic class() PASS
+dev.kettle.emitter.stdlib.StdlibSymbolsTest#scala AnyRef resolves to java lang Object, with the originally requested name preserved() PASS
+dev.kettle.emitter.stdlib.StdlibSymbolsTest#scala Product resolves as a trait, and Unit as a class() PASS
+dev.kettle.emitter.stdlib.StdlibSymbolsTest#the oracle version under test is the single matrix leg() PASS
