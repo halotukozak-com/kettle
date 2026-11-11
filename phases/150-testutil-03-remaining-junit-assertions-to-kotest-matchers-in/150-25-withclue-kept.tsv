@@ -1,0 +1,24 @@
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt:69	withClue("the low half is the xor over the single zero-length padding section") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt:104	withClue("the file must end on writeNat(0)'s single 0x80 byte") { (file.last().toInt() and 0xFF) shouldBe 0x80 }	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt:107	withClue("framing changed, ASTs content did not — the ABSTRACT tag is still the ASTs section's last byte") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt:53	withClue("tooling was " + layout.toolingVersion) { layout.minorVersion shouldBe 9 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt:31	withClue("emitted under oracle " + ScalaOracle.scalaVersion) { layout.minorVersion shouldBe 3 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt:41	withClue("tasty-core_3 and Kettle's target now agree, which makes the hardcoding guard vacuous — " +	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ValueClassGroundTruthTest.kt:66	withClue("Scala3TreePickler must emit no OPAQUE (tag $OPAQUE_FLAG_TAG) node — erase-everywhere means the " +	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/VarargOverloadDisambiguationTest.kt:222	withClue("targets was: $targets") { targets shouldHaveSize 2 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/VarargOverloadDisambiguationTest.kt:391	withClue("targets was: $targets") { targets shouldHaveSize 2 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/VarargOverloadDisambiguationTest.kt:396	withClue("expected one ANNOTATION per overload",	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/VarargOverloadDisambiguationTest.kt:401	withClue("expected one STRINGconst per overload",	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/VarargOverloadDisambiguationTest.kt:412	withClue("'$expectedName' should already be interned by pickling") { names.size shouldBe sizeBefore }	loop
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/DirectBoxBridgeRuntimeBackingSpecTest.kt:527	withClue("f's own Lkotlin/Result;-typed host shape never exists on a kotlinc host -- the bridge already backs it",	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/DirectBoxBridgeRuntimeBackingSpecTest.kt:574	withClue("f's bridge built successfully -- its own forwarder stays suppressed",	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/DirectBoxBridgeRuntimeBackingSpecTest.kt:579	withClue("plain carries no bridge marker at all -- suppression must never reach past f's own def",	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/DirectBoxBridgeRuntimeBackingSpecTest.kt:618	withClue("an unrepresentable def gets no forwarder either -- never a silently wrong one",	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBackingSpecTest.kt:150	withClue("sanity: the real host method takes the receiver as an ordinary leading static parameter") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBackingSpecTest.kt:225	val reason = withClue("a mismatched descriptor must be SKIPPED, never emitted as bytecode that lies") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBackingSpecTest.kt:262	withClue("receiverless: descriptor is params-only, exactly as before this plan") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassErasureBridgeRuntimeBackingTest.kt:446	withClue("an abstract host has no erased ctor-descriptor spec and no forwarders, so no spec at all") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassMemberBridgeRuntimeBackingTest.kt:139	withClue("toString has an unmangled dispatchable twin and must not be bridged: ${spec.valueClassMemberBridges}",	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassRuntimeBackingSpecTest.kt:111	withClue("the synthesized value-class apply must not ALSO be treated as an ordinary companion forwarder",	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/stdlib/StdlibSymbolsTest.kt:53	withClue("Product is a trait; a class cannot use it as its primary parent") { product.isTrait.shouldBeTrue() }	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/stdlib/StdlibSymbolsTest.kt:65	withClue("Function0 declares one type parameter (its result)") { function0.typeParamCount shouldBe 1 }	reason
