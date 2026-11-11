@@ -1,0 +1,34 @@
+dev.kettle.metadata.ClassifierRefNormalizationTest#Tree's sealed subclasses -- Leaf and Branch -- both resolve with the dot-joined nested name intact() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#Wrapper's superClass resolves to the NESTED Node-Impl -- classifierRef's nested-supertype path() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#a genuinely-absent classifier still diagnoses exactly once -- the fix narrows false positives only() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#kotlin reflect KFunctionN classifiers never diagnose -- same no-backing-class treatment as kotlin FunctionN() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#the clean nested-classifier fixture extracts with ZERO diagnostics -- no spurious unresolved-classifier noise() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#toAsmInternalName is package-visible (internal) and still a lossless dot-to-dollar replace() PASS
+dev.kettle.metadata.MetadataClassExtractionTest#Crate carries out-variance T, Sink carries in-variance T() PASS
+dev.kettle.metadata.MetadataClassExtractionTest#EnglishGreeter partitions Greeter as a superInterface and drops the implicit Any() PASS
+dev.kettle.metadata.MetadataClassExtractionTest#Greeter is an INTERFACE with no superClass, is abstract, and declares greet() PASS
+dev.kettle.metadata.MetadataClassExtractionTest#Point maps primary-ctor params, properties, functions, and superClass kotlin Any() PASS
+dev.kettle.metadata.MetadataClassExtractionTest#Registry is an OBJECT with size and greet() PASS
+dev.kettle.metadata.MetadataClassExtractionTest#Widget nested contains exactly the Companion, reachable only through nested() PASS
+dev.kettle.metadata.MetadataClassExtractionTest#an unresolved supertype does not crash -- a conservative superInterfaces plus one located diagnostic(Path) PASS
+dev.kettle.metadata.MetadataClassExtractionTest#secondary constructors extract their params and the class source location() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#Greeter greet is abstract, EnglishGreeter greet is not() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#Point sum extracts with an empty parameter list, kotlin Int return, PUBLIC, not abstract() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#Point x extracts as an immutable kotlin Int property, Registry size confirms isVar false too() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#Sink accept has one value parameter named value typed as the class-level type parameter T() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#a DECLARATION property with a boxed getter descriptor is NOT flagged -- the box rule is DELEGATION-scoped() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#a DELEGATION function whose descriptor boxes a DIFFERENT primitive is not flagged -- own-box precision() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#a FAKE_OVERRIDE function is still skipped with a recorded diagnostic() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#a hand-built DELEGATION property with a boxed getter descriptor is flagged on its own box() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#a hand-built DELEGATION var property is kept with isOverride set, and an unboxed getter is not flagged() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#a non-vararg value parameter carries no element type() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#a real DELEGATION forwarder function is kept as a declared member, with no box flag on an unboxed descriptor() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#a real DELEGATION function with a boxed descriptor return is flagged on its own box() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#a vararg value parameter carries its element type() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#an extension property and a contextual property are both skipped with a recorded diagnostic() PASS
+dev.kettle.metadata.MetadataMemberExtractionTest#location is the caller-supplied SourceFile-backed value, line 0() PASS
+dev.kettle.metadata.TooNewMetadataVersionDiagnosticTest#exactly one module-level diagnostic, never one per class(Path) PASS
+dev.kettle.metadata.TooNewMetadataVersionDiagnosticTest#one too-new class among pinned ones still yields exactly one module-level diagnostic(Path) PASS
+dev.kettle.metadata.TooNewMetadataVersionDiagnosticTest#the already-shipped stripped-class refusal is separate and unaffected(Path) PASS
+dev.kettle.metadata.TooNewMetadataVersionDiagnosticTest#the module stays fully usable -- identical to the un-patched extraction(Path) PASS
+dev.kettle.metadata.TooNewMetadataVersionDiagnosticTest#the original pinned fixture produces zero too-new-mv diagnostics() PASS
