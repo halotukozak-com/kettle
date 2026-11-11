@@ -7,9 +7,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContainIgnoringCase
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 
 /**
@@ -51,11 +51,11 @@ class TypeAliasExtractionTest {
             """.trimIndent(),
         )
         val alias = file.topLevelTypeAliases.single()
-        assertEquals(NES("Name"), alias.name)
-        assertEquals(NES("kettle.sample.Box"), alias.target.dottedName)
+        alias.name shouldBe NES("Name")
+        alias.target.dottedName shouldBe NES("kettle.sample.Box")
         alias.typeParameterNames.shouldBeEmpty()
-        assertEquals(NES("Aliases.kt"), alias.location.fileName)
-        assertNotEquals(0, alias.location.line, "a real source alias must carry a non-zero line")
+        alias.location.fileName shouldBe NES("Aliases.kt")
+        withClue("a real source alias must carry a non-zero line") { alias.location.line shouldNotBe 0 }
     }
 
     @Test
@@ -87,8 +87,8 @@ class TypeAliasExtractionTest {
             """.trimIndent(),
         )
         val alias = file.topLevelTypeAliases.single()
-        assertEquals(NES("Pair2"), alias.name)
-        assertEquals(listOf("T"), alias.typeParameterNames)
+        alias.name shouldBe NES("Pair2")
+        alias.typeParameterNames shouldBe listOf("T")
     }
 
     @Test
@@ -123,18 +123,10 @@ class TypeAliasExtractionTest {
             """.trimIndent(),
         )
         val alias = file.topLevelTypeAliases.single()
-        assertEquals(NES("Handler"), alias.name)
-        assertEquals(NES("kotlin"), alias.target.packageName)
-        assertEquals(NES("Function1"), alias.target.simpleName)
-        assertEquals(
-            listOf(
-                NES("kotlin.Int"),
-                NES("kotlin.String"),
-            ),
-            alias.target.typeArguments.map {
-                it.dottedName
-            },
-        )
+        alias.name shouldBe NES("Handler")
+        alias.target.packageName shouldBe NES("kotlin")
+        alias.target.simpleName shouldBe NES("Function1")
+        alias.target.typeArguments.map { it.dottedName } shouldBe listOf(NES("kotlin.Int"), NES("kotlin.String"))
     }
 
     @Test

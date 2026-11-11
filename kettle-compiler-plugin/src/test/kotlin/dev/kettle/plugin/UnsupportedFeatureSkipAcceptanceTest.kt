@@ -2,9 +2,9 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
-import org.junit.jupiter.api.Assertions.assertEquals
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -59,7 +59,7 @@ class UnsupportedFeatureSkipAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = mixedFixture(tmp)
-        assertEquals(1, out.kettleWarnings.size, "warnings were: " + out.kettleWarnings)
+        withClue("warnings were: " + out.kettleWarnings) { out.kettleWarnings shouldHaveSize 1 }
         val warning = out.kettleWarnings.single()
         warning shouldContain "kettle.sample.Unsupported.nameOf"
         warning shouldContain "[at Mixed.kt:"

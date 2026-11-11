@@ -1,13 +1,14 @@
 package dev.kettle.plugin.fixture
 
 import dev.kettle.plugin.support.contextParametersFlagArgs
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -45,18 +46,18 @@ class PluginDeriveEmitChecksTest {
 
     @Test
     fun `a setup without emit keys has no emit checks`(@TempDir dir: Path) {
-        assertEquals(EmitChecks.NONE, PluginDeriveFixtureSpec.parse(setup(dir)).emitChecks)
+        PluginDeriveFixtureSpec.parse(setup(dir)).emitChecks shouldBe EmitChecks.NONE
     }
 
     @Test
     fun `unknown emitChecks tokens, unknown keys and a scope without its check fail fast`(@TempDir dir: Path) {
-        assertThrows(IllegalStateException::class.java) {
+        shouldThrow<IllegalStateException> {
             PluginDeriveFixtureSpec.parse(setup(dir, "emitChecks=no-such-check"))
         }
-        assertThrows(IllegalStateException::class.java) {
+        shouldThrow<IllegalStateException> {
             PluginDeriveFixtureSpec.parse(setup(dir, "noSuchKey=1"))
         }
-        assertThrows(IllegalStateException::class.java) {
+        shouldThrow<IllegalStateException> {
             PluginDeriveFixtureSpec.parse(setup(dir, "runtimeBackingSkipScope=x/Y"))
         }
     }
@@ -64,7 +65,7 @@ class PluginDeriveEmitChecksTest {
     @Test
     fun `expected warnings cannot be combined with no-kettle-warnings`(@TempDir dir: Path) {
         Files.writeString(dir.resolve("expected.warnings"), "Foo")
-        assertThrows(IllegalStateException::class.java) {
+        shouldThrow<IllegalStateException> {
             PluginDeriveFixtureSpec.parse(setup(dir, "emitChecks=no-kettle-warnings"))
         }
     }
@@ -107,7 +108,7 @@ class PluginDeriveEmitChecksTest {
     @Test
     fun `a check that needs an unobservable channel fails loudly instead of passing vacuously`(@TempDir dir: Path) {
         val checks = PluginDeriveFixtureSpec.parse(setup(dir, "emitChecks=no-kettle-warnings")).emitChecks
-        assertThrows(IllegalStateException::class.java) { checks.violations(observation(warnings = null)) }
+        shouldThrow<IllegalStateException> { checks.violations(observation(warnings = null)) }
     }
 
     @Test
@@ -209,17 +210,17 @@ class PluginDeriveEmitChecksTest {
     @Test
     fun `compile-success needs neither an entry point nor an expected check`(@TempDir dir: Path) {
         val spec = PluginDeriveFixtureSpec.parse(rawSetup(dir, "expect=compile-success"))
-        assertEquals(PluginDeriveExpect.COMPILE_SUCCESS, spec.expect)
-        assertEquals(null, spec.entryPointFqn)
+        spec.expect shouldBe PluginDeriveExpect.COMPILE_SUCCESS
+        spec.entryPointFqn.shouldBeNull()
     }
 
     @Test
     fun `compile-success rejects an entry point and an expected check`(@TempDir dir: Path) {
-        assertThrows(IllegalStateException::class.java) {
+        shouldThrow<IllegalStateException> {
             PluginDeriveFixtureSpec.parse(setup(dir, "expect=compile-success"))
         }
         Files.writeString(dir.resolve("expected.check"), "x")
-        assertThrows(IllegalStateException::class.java) {
+        shouldThrow<IllegalStateException> {
             PluginDeriveFixtureSpec.parse(rawSetup(dir, "expect=compile-success"))
         }
     }
@@ -238,16 +239,16 @@ class PluginDeriveEmitChecksTest {
         val checks = PluginDeriveFixtureSpec.parse(setup(dir, "emitChecks=no-derived-skips")).emitChecks
         checks.violations(observation(derivedSkips = [])).shouldBeEmpty()
         checks.violations(observation(derivedSkips = ["a/B: unsupported"])).shouldNotBeEmpty()
-        assertThrows(IllegalStateException::class.java) { checks.violations(observation(derivedSkips = null)) }
+        shouldThrow<IllegalStateException> { checks.violations(observation(derivedSkips = null)) }
     }
 
     @Test
     fun `kotlincArgs expands the context-parameters token and jvmTarget is parsed`(@TempDir dir: Path) {
         val spec = PluginDeriveFixtureSpec.parse(setup(dir, "kotlincArgs=-Xfoo @context-parameters", "jvmTarget=1.8"))
-        assertEquals(["-Xfoo"] + contextParametersFlagArgs(), spec.kotlincArgs)
-        assertEquals("1.8", spec.jvmTarget)
-        assertEquals(emptyList<String>(), PluginDeriveFixtureSpec.parse(setup(dir)).kotlincArgs)
-        assertEquals(null, PluginDeriveFixtureSpec.parse(setup(dir)).jvmTarget)
+        spec.kotlincArgs shouldBe ["-Xfoo"] + contextParametersFlagArgs()
+        spec.jvmTarget shouldBe "1.8"
+        PluginDeriveFixtureSpec.parse(setup(dir)).kotlincArgs.shouldBeEmpty()
+        PluginDeriveFixtureSpec.parse(setup(dir)).jvmTarget.shouldBeNull()
     }
 
     @Test
@@ -257,7 +258,7 @@ class PluginDeriveEmitChecksTest {
             ["mode=new-plugin-derive(derived-jar-mode)", "kotlincArgs=-Xfoo"],
             ["arrowCore=true", "jvmTarget=17"],
         ]) {
-            assertThrows(IllegalStateException::class.java) { PluginDeriveFixtureSpec.parse(setup(dir, *extra.toTypedArray())) }
+            shouldThrow<IllegalStateException> { PluginDeriveFixtureSpec.parse(setup(dir, *extra.toTypedArray())) }
         }
     }
 
@@ -265,7 +266,7 @@ class PluginDeriveEmitChecksTest {
     fun `the runner rejects kotlincArgs on a multi-file folder`(@TempDir tmp: Path) {
         val dir = fixtureDir(tmp, "multi", okScala, "expect=compile-success", "jvmTarget=17", check = null)
         Files.writeString(dir.resolve("Other.kt"), "package kettle.sample\n\nclass Other")
-        assertThrows(IllegalStateException::class.java) { runFixture(dir, tmp) }
+        shouldThrow<IllegalStateException> { runFixture(dir, tmp) }
     }
 
     @Test
@@ -277,13 +278,15 @@ class PluginDeriveEmitChecksTest {
 
     @Test
     fun `consumer and invoke classpath tokens fail fast when unknown`(@TempDir dir: Path) {
-        assertThrows(IllegalStateException::class.java) { PluginDeriveFixtureSpec.parse(setup(dir, "consumerClasspath=nope")) }
-        assertThrows(IllegalStateException::class.java) { PluginDeriveFixtureSpec.parse(setup(dir, "invokeClasspath=kettle-runtime")) }
+        shouldThrow<IllegalStateException> { PluginDeriveFixtureSpec.parse(setup(dir, "consumerClasspath=nope")) }
+        shouldThrow<IllegalStateException> {
+            PluginDeriveFixtureSpec.parse(setup(dir, "invokeClasspath=kettle-runtime"))
+        }
         val spec = PluginDeriveFixtureSpec.parse(
             setup(dir, "consumerClasspath=kettle-runtime, kettle-runtime-derived-stdlib", "invokeClasspath=kotlin-reflect"),
         )
-        assertEquals(["kettle-runtime", "kettle-runtime-derived-stdlib"], spec.consumerClasspath)
-        assertEquals(["kotlin-reflect"], spec.invokeClasspath)
+        spec.consumerClasspath shouldBe ["kettle-runtime", "kettle-runtime-derived-stdlib"]
+        spec.invokeClasspath shouldBe ["kotlin-reflect"]
     }
 
     @Test
@@ -337,7 +340,7 @@ class PluginDeriveEmitChecksTest {
         checks.violations(observation(files = good)).shouldBeEmpty()
         checks.violations(observation(files = ["kettle/sample/Point.class"])).shouldNotBeEmpty()
         checks.violations(observation(files = good + "kettle/sample/Anno.tasty")).shouldNotBeEmpty()
-        assertThrows(IllegalStateException::class.java) { checks.violations(observation(files = null)) }
+        shouldThrow<IllegalStateException> { checks.violations(observation(files = null)) }
     }
 
     @Test
@@ -355,13 +358,13 @@ class PluginDeriveEmitChecksTest {
         both.violations(observation(warnings = warnings(2))).shouldBeEmpty()
         both.violations(observation(warnings = warnings(3))).shouldNotBeEmpty()
         both.violations(observation(warnings = warnings(0))).shouldNotBeEmpty()
-        assertThrows(IllegalStateException::class.java) { both.violations(observation(warnings = null)) }
+        shouldThrow<IllegalStateException> { both.violations(observation(warnings = null)) }
     }
 
     @Test
     fun `a malformed expectWarningCount entry fails fast`(@TempDir dir: Path) {
         for (bad in ["2=text", "a..b=text", "1..2", "3..1=text", "..="]) {
-            assertThrows(IllegalStateException::class.java) {
+            shouldThrow<IllegalStateException> {
                 PluginDeriveFixtureSpec.parse(setup(dir, "expectWarningCount=$bad"))
             }
         }
@@ -414,7 +417,7 @@ class PluginDeriveEmitChecksTest {
 
     @Test
     fun `expectConsumerOutputBlank is rejected for expectations that do not compile cleanly`(@TempDir dir: Path) {
-        assertThrows(IllegalStateException::class.java) {
+        shouldThrow<IllegalStateException> {
             PluginDeriveFixtureSpec.parse(setup(dir, "expect=compile-error", "expectConsumerOutputBlank=true"))
         }
     }

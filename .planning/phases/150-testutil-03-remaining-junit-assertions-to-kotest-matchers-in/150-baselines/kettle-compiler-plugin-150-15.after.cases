@@ -1,0 +1,132 @@
+dev.kettle.plugin.DataEnumSealedDifferentialTest#falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence() PASS
+dev.kettle.plugin.DataEnumSealedDifferentialTest#per-construct attribution -- data class, both enums (with hasBodyOverride), and the whole sealed hierarchy match independently() PASS
+dev.kettle.plugin.DataEnumSealedDifferentialTest#the IR oracle and the metadata front-end produce structurally equal KModules for the same compile() PASS
+dev.kettle.plugin.DataEnumSealedDifferentialTest#the metadata path reports zero diagnostics on the clean dataEnumSealed fixture() PASS
+dev.kettle.plugin.DifferentialEquivalenceTest#MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file() PASS
+dev.kettle.plugin.DifferentialEquivalenceTest#falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence() PASS
+dev.kettle.plugin.DifferentialEquivalenceTest#per-construct attribution -- each of the five locked rung-3 constructs matches independently() PASS
+dev.kettle.plugin.DifferentialEquivalenceTest#the IR oracle and the metadata front-end produce structurally equal KModules for the same compile() PASS
+dev.kettle.plugin.DifferentialEquivalenceTest#the metadata path reports zero diagnostics on the clean core fixture() PASS
+dev.kettle.plugin.FidelityReachDifferentialTest#falsifiability control -- perturbing one field of the metadata module surfaces a named divergence() PASS
+dev.kettle.plugin.FidelityReachDifferentialTest#interface delegation forwarders match the IR oracle -- CachingRepo and IntRepo() PASS
+dev.kettle.plugin.FidelityReachDifferentialTest#per-construct attribution -- every reach construct matches the IR oracle independently() PASS
+dev.kettle.plugin.FidelityReachDifferentialTest#the metadata path reports only located, benign diagnostics on the clean reach fixture() PASS
+dev.kettle.plugin.InnerClassDifferentialTest#falsifiability control -- perturbing Inner's describe member surfaces a named divergence() PASS
+dev.kettle.plugin.InnerClassDifferentialTest#the generic-outer inner class maps to byte-for-byte identical promoted shapes on both paths() PASS
+dev.kettle.plugin.InnerClassDifferentialTest#the metadata path reports only located diagnostics on the inner-class slice() PASS
+dev.kettle.plugin.InnerClassDifferentialTest#the non-generic inner class matches the IR oracle -- folded outer param, isInner, describe member() PASS
+dev.kettle.plugin.KettleTastyPipelineTest#OUTPUT_DIR is a string key and the command line processor exposes exactly one option named outputDir() PASS
+dev.kettle.plugin.KettleTastyPipelineTest#a companion pair produces exactly one tasty plus a module class file(Path) PASS
+dev.kettle.plugin.KettleTastyPipelineTest#a plain class produces a tasty beside its class file, and the compilation reports OK(Path) PASS
+dev.kettle.plugin.KettleTastyPipelineTest#a variance-annotated generic class produces a tasty(Path) PASS
+dev.kettle.plugin.KettleTastyPipelineTest#an interface hierarchy produces a tasty per declaration(Path) PASS
+dev.kettle.plugin.KettleTastyPipelineTest#an object produces a tasty and a Kettle-authored module class(Path) PASS
+dev.kettle.plugin.KettleTastyPipelineTest#an unrepresentable declaration is reported as a warning and does not fail the build(Path) PASS
+dev.kettle.plugin.KettleTastyPipelineTest#processOption stores the outputDir value and throws on any other option() PASS
+dev.kettle.plugin.KettleTastyPipelineTest#resolveOutputDir prefers the Kettle option, falls back to OUTPUT_DIRECTORY, else null() PASS
+dev.kettle.plugin.KettleTastyPipelineTest#top-level declarations produce the package facade while kotlinc's own facade is untouched(Path) PASS
+dev.kettle.plugin.KettleTastyPipelineTest#with no resolvable output directory the pipeline warns once, writes nothing, and never throws() PASS
+dev.kettle.plugin.NestedClassifierDifferentialTest#falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence() PASS
+dev.kettle.plugin.NestedClassifierDifferentialTest#per-construct attribution -- Node's own nested Impl, Wrapper's nested-supertype, and both Tree leaves match independently() PASS
+dev.kettle.plugin.NestedClassifierDifferentialTest#the IR oracle and the metadata front-end produce structurally equal KModules for the same compile() PASS
+dev.kettle.plugin.NestedClassifierDifferentialTest#the metadata path reports zero diagnostics on the clean nestedClassifier fixture() PASS
+dev.kettle.plugin.NothingErasureAcceptanceTest#Nothing-returning top-level, extension and object members execute from Scala on the metadata path(Path) PASS
+dev.kettle.plugin.NothingErasureAcceptanceTest#a Nothing-question-mark parameter forwards to kotlinc's Void host on a real JVM(Path) PASS
+dev.kettle.plugin.PluginRegistrarTest#META-INF service files register the registrar and processor by fully-qualified name() PASS
+dev.kettle.plugin.PluginRegistrarTest#a genuine syntax error still fails the compilation() PASS
+dev.kettle.plugin.PluginRegistrarTest#command line processor takes exactly one option, outputDir() PASS
+dev.kettle.plugin.PluginRegistrarTest#compiling a valid source succeeds() PASS
+dev.kettle.plugin.PluginRegistrarTest#plugin id is the single shared constant() PASS
+dev.kettle.plugin.PluginRegistrarTest#registrar declares K2 support() PASS
+dev.kettle.plugin.PluginRegistrarTest#the IrGenerationExtension is invoked exactly once per compilation() PASS
+dev.kettle.plugin.RuntimeContractGroundTruthTest#case-class and enum runtime backing together close the whole contract(Path) PASS
+dev.kettle.plugin.RuntimeContractGroundTruthTest#kotlinc already provides equals hashCode and toString(Path) PASS
+dev.kettle.plugin.RuntimeContractGroundTruthTest#neither companion class file is an empty carrier any more(Path) PASS
+dev.kettle.plugin.RuntimeContractGroundTruthTest#real scalac compiling against Kettle TASTY emits exactly the frozen contract(Path) PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC1 -- a genuinely-suspending and a synchronous-fast-path fun compile to byte-identical descriptors(Path) PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC1 -- a primitive-returning suspend fun still erases its return to Object(Path) PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC1 falsifiability control -- a non-suspend fun has a visibly different descriptor(Path) PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC2 -- plain core reflection on the facade is NOT a valid access path (named trap for Phase 50)() PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC2 -- the accessor really returns the singleton CoroutineSingletons COROUTINE_SUSPENDED() PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC2 -- the public facade IntrinsicsKt does not declare the accessor, it inherits it from a package-private class() PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC4 supporting evidence -- a suspend function TYPE parameter compiles to an arity-bumped Function2(Path) PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC3 -- a suspend member function is detected on both paths too() PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC3 -- both front-ends report isSuspend true for a real top-level suspend fun() PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC3 falsifiability control -- both front-ends report isSuspend false for an ordinary fun() PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC4 -- IR front-end -- a suspend function TYPE parameter is the kotlin_coroutines SuspendFunctionN classifier, unrefused and unmapped() PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC4 -- a suspend-typed PARAMETER does not make its enclosing declaration suspend() PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC4 -- metadata front-end -- the same parameter is the arity-bumped kotlin_Function2, with the suspend bit dropped() PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC4 -- the two front-ends genuinely DISAGREE on this construct, and that disagreement is the finding() PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#SC1 -- the real derived facade carries two distinct signed declarations per pair name(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#SC2 -- consumer call sites target two distinct real host methods(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#both front-ends report the same suspend pair for every name(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#edge case -- a non-suspend twin taking an ordinary Continuation next to a zero-arg suspend fun(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#ground truth -- kotlinc host descriptors for every pair(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#kotlinc rejects a suspend and non-suspend pair with identical own params(Path) PASS
+dev.kettle.plugin.TypeAliasExtractionTest#a file that declares only a typealias still reports hasTopLevelDeclarations() PASS
+dev.kettle.plugin.TypeAliasExtractionTest#a generic typealias is extracted with its type-parameter names so the mapper can refuse it() PASS
+dev.kettle.plugin.TypeAliasExtractionTest#a private or internal top-level typealias is not extracted() PASS
+dev.kettle.plugin.TypeAliasExtractionTest#a public top-level typealias surfaces on topLevelTypeAliases with target and location() PASS
+dev.kettle.plugin.TypeAliasExtractionTest#a top-level alias cycle is rejected by kotlinc itself, before Kettle ever sees it() PASS
+dev.kettle.plugin.TypeAliasExtractionTest#a typealias to a function type surfaces with a kotlin FunctionN-shaped target() PASS
+dev.kettle.plugin.UnsupportedFeatureSkipAcceptanceTest#the module compiles and the supported declaration still emits tasty(Path) PASS
+dev.kettle.plugin.UnsupportedFeatureSkipAcceptanceTest#the unsupported declaration produces a located, categorised warning(Path) PASS
+dev.kettle.plugin.ValueClassAcceptanceTest#the Arrow JvmInline value-class refusal count in the baseline stays unmoved() PASS
+dev.kettle.plugin.ValueClassIrProbeTest#IR overriddenSymbols distinguishes a dispatchable compareTo from a static-only plus on a value class(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#SINCE 17-02 KTypeRef carries valueClassUnderlying and the extractor populates it for a source value class(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#Speed's own KClassDecl is extracted with isValueClass true and the correct per-member dispatch signal(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#a non-primitive-underlying value class is representable, and an Any-return value-class fun is too(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#constructor-visibility ground truth -- IR, kotlin-metadata, and real bytecode ACC flags across public, internal, and private primary constructors(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#kotlin UInt exposes isValue and its underlying field the same way as a source value class(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#real bytecode confirms compareTo has a dispatchable instance twin plus bridge while plus is static-only, and Any's members are real instance overrides(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#the IR primary constructor and underlying field of a SOURCE value class are reachable(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#the String-underlying value class Name has the same ABI shape(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#the box-vs-erase matrix for the five positions is recorded(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#the full -impl method set of Meters is recorded(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#whether an interface-implementing value class's supertypes are reachable at toKTypeRef time(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#whether an unmangled synthetic bridge coexists with the mangled stretch method(Path) PASS
+dev.kettle.plugin.ValueClassMangledMemberAcceptanceTest#the patched Ruler class carries both the real mangled method and the new plain-named forwarder(Path) PASS
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest#real Duration arithmetic executes correctly from Scala through the patched bridges(Path) PASS
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest#real Duration compareTo with a raw Long argument fails against the original class and succeeds through the patched bridge(Path) PASS
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest#the derived Duration slice bridges every arithmetic member and compareTo and none of them is refused or skipped(Path) PASS
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest#the patched root class carries instance bridges and the module class carries apply(Path) PASS
+dev.kettle.plugin.VarargIrProbeTest#IrModuleExtractor carries the vararg element type into KValueParam, null for non-vararg parameters() PASS
+dev.kettle.plugin.VarargIrProbeTest#a vararg of a parametrized type carries the raw element classifier -- generic arguments erased() PASS
+dev.kettle.plugin.VarargIrProbeTest#a vararg of a primitive element type is measured, not assumed() PASS
+dev.kettle.plugin.VarargIrProbeTest#a vararg parameter's varargElementType is the element type, not the array shape() PASS
+dev.kettle.plugin.VarargIrProbeTest#an ordinary Array parameter at the same position carries no varargElementType -- negative control() PASS
+dev.kettle.plugin.VarargIrProbeTest#an ordinary non-array parameter carries no varargElementType -- negative control() PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#a check that needs an unobservable channel fails loudly instead of passing vacuously(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#a fixture compiled for jvmTarget 1_8 still derives and runs(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#a malformed expectWarningCount entry fails fast(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#a setup without emit keys has no emit checks(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#compile-success needs neither an entry point nor an expected check(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#compile-success rejects an entry point and an expected check(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#consumer and invoke classpath tokens fail fast when unknown(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#consumerClasspath puts the kettle runtime in reach of the consumer(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#expectClassWithoutTasty needs the class present and the tasty absent(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#expectConsumerOutputBlank is rejected for expectations that do not compile cleanly(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#expectConsumerOutputBlank passes a clean compile and fails one that prints a diagnostic(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#expectFiles and expectNoFiles are exact over the observed list(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#expectWarningCount enforces min, max and both bounds(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#expected warnings cannot be combined with no-kettle-warnings(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#expected warnings need exact count and one distinct match per paragraph(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#invokeClasspath kotlin-reflect makes kotlin-reflect loadable at run time only(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#kotlincArgs and jvmTarget are rejected in derived-jar and arrowCore modes(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#kotlincArgs expands the context-parameters token and jvmTarget is parsed(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#no-derived-skips passes on none, fails on a skip and throws without the channel(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#no-kettle-warnings passes on a clean emit and fails on a warning(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#no-runtime-backing-skips honours its scope(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#noWarningsMentioning flags only a warning that names the symbol(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#re-prefixed expected warning lines match as regular expressions(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#runtimeBackingSkipScope accepts a comma list and matches any scope(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#the runner fails a warning-emitting fixture under no-kettle-warnings and passes it under expected warnings(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#the runner passes a compiling consumer under compile-success and fails a non-compiling one(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#the runner rejects kotlincArgs on a multi-file folder(Path) PASS
+dev.kettle.plugin.fixture.PluginDeriveEmitChecksTest#unknown emitChecks tokens, unknown keys and a scope without its check fail fast(Path) PASS
+dev.kettle.plugin.support.DeepSupportRecursionTest#KModuleNormalizer normalize keeps a nested class chain 20000 deep on a 256 KiB stack() PASS
+dev.kettle.plugin.support.DeepSupportRecursionTest#allClasses flattens a nested class chain 20000 deep on a 256 KiB stack() PASS
+dev.kettle.plugin.support.DeepSupportRecursionTest#classIn finds the deepest class of a nested chain 20000 deep on a 256 KiB stack() PASS
+dev.kettle.plugin.support.KModuleNormalizerTest#normalizing the same KModule twice yields equal results() PASS
+dev.kettle.plugin.support.KModuleNormalizerTest#two KModules differing only in KSourceLocation-line normalize to equal values with no reported divergence() PASS
+dev.kettle.plugin.support.KModuleNormalizerTest#two KModules differing only in declaration order normalize to equal values() PASS

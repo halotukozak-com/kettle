@@ -12,8 +12,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldExist
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -108,9 +109,9 @@ class SuspendDetectionDifferentialTest {
         // branch names it either, so it is passed through as if representable. This assertion PINS that
         // pre-existing gap; it does not endorse it.
         val t = functionNamed(oracle, "higherOrder").valueParameters.single().type
-        assertEquals(NES("kotlin.coroutines"), t.packageName)
-        assertEquals(NES("SuspendFunction1"), t.simpleName)
-        assertEquals(2, t.typeArguments.size)
+        t.packageName shouldBe NES("kotlin.coroutines")
+        t.simpleName shouldBe NES("SuspendFunction1")
+        t.typeArguments shouldHaveSize 2
     }
 
     @Test
@@ -121,9 +122,9 @@ class SuspendDetectionDifferentialTest {
         // this silently becomes an ordinary function type and `KmType.isSuspend` is never read anywhere in
         // this codebase. Usable-by-accident is not support.
         val t = functionNamed(metadata.module, "higherOrder").valueParameters.single().type
-        assertEquals(NES("kotlin"), t.packageName)
-        assertEquals(NES("Function2"), t.simpleName)
-        assertEquals(3, t.typeArguments.size)
+        t.packageName shouldBe NES("kotlin")
+        t.simpleName shouldBe NES("Function2")
+        t.typeArguments shouldHaveSize 3
         withClue("expected one of $t's type arguments to be a Continuation, per the measured probe output") {
             t.typeArguments shouldExist { it.simpleName == NES("Continuation") }
         }
@@ -133,19 +134,19 @@ class SuspendDetectionDifferentialTest {
     fun `SC4 -- the two front-ends genuinely DISAGREE on this construct, and that disagreement is the finding`() {
         val ir = functionNamed(oracle, "higherOrder").valueParameters.single().type
         val md = functionNamed(metadata.module, "higherOrder").valueParameters.single().type
-        assertNotEquals(
-            ir.dottedName,
-            md.dottedName,
+        withClue(
             "SC4 pins a real, honest divergence: if these ever agree, the boundary has moved and " +
                 "49-GATE-EVIDENCE.md's SC4 verdict must be re-derived rather than silently inherited",
-        )
+        ) {
+            md.dottedName shouldNotBe ir.dottedName
+        }
         // Control: an ordinary (non-suspend) higher-order parameter is NOT a source of divergence -- both
         // front-ends already agree there, so the suspend case's divergence is shown to be specific to
         // `suspend`, not an artifact of function types in general.
         val irOrd = functionNamed(oracle, "ordinaryHigherOrder").valueParameters.single().type
         val mdOrd = functionNamed(metadata.module, "ordinaryHigherOrder").valueParameters.single().type
-        assertEquals(NES("kotlin.Function1"), irOrd.dottedName)
-        assertEquals(irOrd.dottedName, mdOrd.dottedName)
+        irOrd.dottedName shouldBe NES("kotlin.Function1")
+        mdOrd.dottedName shouldBe irOrd.dottedName
     }
 
     @Test

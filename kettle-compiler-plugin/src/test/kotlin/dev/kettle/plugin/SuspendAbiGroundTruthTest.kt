@@ -1,14 +1,14 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertSame
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
@@ -92,15 +92,10 @@ class SuspendAbiGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val descriptors = descriptorsOf(tmp, "SuspendAbi.kt" to fixture)
-        assertEquals(
-            "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            descriptors["genuinelySuspends"],
-        )
-        assertEquals(
-            descriptors["genuinelySuspends"],
-            descriptors["neverSuspends"],
-            "the suspend ABI must be suspension-point-shape-invariant; v1.7's whole design assumes it",
-        )
+        descriptors["genuinelySuspends"] shouldBe "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        withClue("the suspend ABI must be suspension-point-shape-invariant; v1.7's whole design assumes it") {
+            descriptors["neverSuspends"] shouldBe descriptors["genuinelySuspends"]
+        }
     }
 
     @Test
@@ -108,10 +103,7 @@ class SuspendAbiGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val descriptors = descriptorsOf(tmp, "SuspendAbi.kt" to fixture)
-        assertEquals(
-            "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            descriptors["primitiveReturn"],
-        )
+        descriptors["primitiveReturn"] shouldBe "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"
     }
 
     @Test
@@ -119,8 +111,8 @@ class SuspendAbiGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val descriptors = descriptorsOf(tmp, "SuspendAbi.kt" to fixture)
-        assertEquals("(I)Ljava/lang/String;", descriptors["plainString"])
-        assertNotEquals(descriptors["plainString"], descriptors["neverSuspends"])
+        descriptors["plainString"] shouldBe "(I)Ljava/lang/String;"
+        descriptors["neverSuspends"] shouldNotBe descriptors["plainString"]
     }
 
     @Test
@@ -131,10 +123,7 @@ class SuspendAbiGroundTruthTest {
         // This assertion pins only the real COMPILED shape: the suspend function TYPE's arity is
         // bumped 1 -> 2, with Continuation folded in as the extra Function2 parameter.
         val descriptors = descriptorsOf(tmp, "SuspendAbi.kt" to fixture)
-        assertEquals(
-            "(Lkotlin/jvm/functions/Function2;)Ljava/lang/String;",
-            descriptors["higherOrder"],
-        )
+        descriptors["higherOrder"] shouldBe "(Lkotlin/jvm/functions/Function2;)Ljava/lang/String;"
     }
 
     /** One class's access flags/superName plus its declared `(name, descriptor, access)` triples. */
@@ -189,7 +178,7 @@ class SuspendAbiGroundTruthTest {
         withClue("IntrinsicsKt must be public -- it is the name a caller writes") {
             (facade.access and Opcodes.ACC_PUBLIC != 0).shouldBeTrue()
         }
-        assertEquals("kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt", facade.superName)
+        facade.superName shouldBe "kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt"
         withClue(
             "measured 2026-09-23: the multifile facade declares only a private ctor and INHERITS the " +
                 "accessor; if it now declares a forwarder, any binding logic that relies on this shape " +
@@ -203,7 +192,7 @@ class SuspendAbiGroundTruthTest {
             (impl.access and Opcodes.ACC_PUBLIC == 0).shouldBeTrue()
         }
         val accessor = impl.methods.single { it.first == "getCOROUTINE_SUSPENDED" }
-        assertEquals("()Ljava/lang/Object;", accessor.second)
+        accessor.second shouldBe "()Ljava/lang/Object;"
         (accessor.third and Opcodes.ACC_PUBLIC != 0).shouldBeTrue()
         (accessor.third and Opcodes.ACC_STATIC != 0).shouldBeTrue()
         withClue("measured: accessor.third=${accessor.third}") {
@@ -219,18 +208,18 @@ class SuspendAbiGroundTruthTest {
             .findStatic(facadeClass, "getCOROUTINE_SUSPENDED", MethodType.methodType(Any::class.java))
         val first = handle.invoke() as Any
         val second = handle.invoke() as Any
-        assertSame(
-            first,
-            second,
-            "the sentinel must be a stable singleton -- SUSPEND-07's reference-identity check depends on it",
-        )
-        assertEquals("kotlin.coroutines.intrinsics.CoroutineSingletons", first.javaClass.name)
-        assertEquals("COROUTINE_SUSPENDED", first.toString())
+        withClue("the sentinel must be a stable singleton -- SUSPEND-07's reference-identity check depends on it") {
+            second shouldBeSameInstanceAs first
+        }
+        first.javaClass.name shouldBe "kotlin.coroutines.intrinsics.CoroutineSingletons"
+        first.toString() shouldBe "COROUTINE_SUSPENDED"
         val enumConstant = Class
             .forName("kotlin.coroutines.intrinsics.CoroutineSingletons")
             .getField("COROUTINE_SUSPENDED")
             .get(null)
-        assertSame(enumConstant, first, "the accessor must return the real enum constant, not a copy")
+        withClue("the accessor must return the real enum constant, not a copy") {
+            first shouldBeSameInstanceAs enumConstant
+        }
     }
 
     /**
@@ -246,7 +235,7 @@ class SuspendAbiGroundTruthTest {
         val m = Class
             .forName("kotlin.coroutines.intrinsics.IntrinsicsKt")
             .getMethod("getCOROUTINE_SUSPENDED")
-        assertEquals("kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt", m.declaringClass.name)
-        assertThrows<IllegalAccessException> { m.invoke(null) }
+        m.declaringClass.name shouldBe "kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt"
+        shouldThrow<IllegalAccessException> { m.invoke(null) }
     }
 }

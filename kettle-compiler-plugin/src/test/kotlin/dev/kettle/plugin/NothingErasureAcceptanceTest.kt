@@ -10,7 +10,7 @@ import dev.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -121,11 +121,9 @@ class NothingErasureAcceptanceTest {
 
         val consumerRefs = ClassFileFacts.referencesFrom(consumerOut, "kettle/nothing/")
         val boomRef = consumerRefs.singleOrNull { it.name == "boom" }
-        assertEquals(
-            "(Ljava/lang/String;)Lscala/runtime/Nothing$;",
-            boomRef?.descriptor,
-            "boom reference was: $boomRef; all refs were: $consumerRefs",
-        )
+        withClue("boom reference was: $boomRef; all refs were: $consumerRefs") {
+            boomRef?.descriptor shouldBe "(Ljava/lang/String;)Lscala/runtime/Nothing$;"
+        }
 
         val facadeEntry = jarEntryNames(derived.jar).singleOrNull {
             it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
@@ -173,10 +171,10 @@ class NothingErasureAcceptanceTest {
             val nothingClass = loader.loadClass("scala.runtime.Nothing$")
 
             val pickMethod = moduleClass.getMethod("pick", Any::class.java, nothingClass)
-            assertEquals("v", pickMethod.invoke(module, "v", null))
+            pickMethod.invoke(module, "v", null) shouldBe "v"
 
             val pickIntMethod = moduleClass.getMethod("pickInt", Int::class.javaPrimitiveType, nothingClass)
-            assertEquals(7, pickIntMethod.invoke(module, 7, null))
+            pickIntMethod.invoke(module, 7, null) shouldBe 7
         } finally {
             loader.close()
         }

@@ -9,8 +9,9 @@ import dev.kettle.plugin.support.renameFunction
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -89,7 +90,7 @@ class NestedClassifierDifferentialTest {
         // whole-module normalized equality above rather than a standalone per-class helper.
         val aliasOracle = topLevelTypeAliasNamed(oracle, "Alias")
         val aliasMetadata = topLevelTypeAliasNamed(metadata.module, "Alias")
-        assertEquals(aliasOracle.target.dottedName, aliasMetadata.target.dottedName)
+        aliasMetadata.target.dottedName shouldBe aliasOracle.target.dottedName
     }
 
     @Test
@@ -103,11 +104,7 @@ class NestedClassifierDifferentialTest {
             newName = "describe2",
         )
         val diff = KModuleNormalizer.describe(oracle, perturbed)
-        assertEquals(
-            1,
-            diff.size,
-            "expected exactly one line naming the perturbed construct, got: $diff",
-        )
+        withClue("expected exactly one line naming the perturbed construct, got: $diff") { diff shouldHaveSize 1 }
         diff.single() shouldContain "Wrapper.describe"
     }
 

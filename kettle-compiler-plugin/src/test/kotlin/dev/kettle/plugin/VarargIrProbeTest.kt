@@ -8,10 +8,11 @@ import dev.kettle.plugin.support.captureIrModule
 import dev.kettle.plugin.support.named
 import dev.kettle.plugin.support.qualifiedName
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.jetbrains.kotlin.ir.types.IrType
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 /**
@@ -46,11 +47,12 @@ class VarargIrProbeTest {
             .named("echo")
             .regularParameters()
             .single { it.name.asString() == "parts" }
-        val elementType = param.varargElementType
-        assertNotNull(elementType, "echo's vararg parameter must carry a non-null varargElementType")
+        val elementType = withClue("echo's vararg parameter must carry a non-null varargElementType") {
+            param.varargElementType.shouldNotBeNull()
+        }
         // MEASURED against the pinned kotlin-compiler:2.4.0.
-        assertEquals("kotlin.String", elementType!!.qualifiedName())
-        assertEquals("kotlin.Array", param.type.qualifiedName())
+        elementType.qualifiedName() shouldBe "kotlin.String"
+        param.type.qualifiedName() shouldBe "kotlin.Array"
     }
 
     @Test
@@ -61,13 +63,14 @@ class VarargIrProbeTest {
             .named("echoPairs")
             .regularParameters()
             .single { it.name.asString() == "pairs" }
-        val elementType = param.varargElementType
-        assertNotNull(elementType, "echoPairs's vararg parameter must carry a non-null varargElementType")
+        val elementType = withClue("echoPairs's vararg parameter must carry a non-null varargElementType") {
+            param.varargElementType.shouldNotBeNull()
+        }
         // MEASURED: kotlin.Pair, not kotlin.Pair<String, Int> -- IrType itself still carries the generic
         // arguments (unread here), matching KmValueParameter's own documented "Type of the vararg value
         // parameter" contract.
-        assertEquals("kotlin.Pair", elementType!!.qualifiedName())
-        assertEquals("kotlin.Array", param.type.qualifiedName())
+        elementType.qualifiedName() shouldBe "kotlin.Pair"
+        param.type.qualifiedName() shouldBe "kotlin.Array"
     }
 
     @Test
@@ -78,13 +81,14 @@ class VarargIrProbeTest {
             .named("echoInts")
             .regularParameters()
             .single { it.name.asString() == "ns" }
-        val elementType = param.varargElementType
-        assertNotNull(elementType, "echoInts's vararg parameter must carry a non-null varargElementType")
+        val elementType = withClue("echoInts's vararg parameter must carry a non-null varargElementType") {
+            param.varargElementType.shouldNotBeNull()
+        }
         // MEASURED: the element type IR reports is kotlin.Int -- the parameter's own `type` is the
         // primitive-specialized kotlin.IntArray (not kotlin.Array<Int>), a JVM-ABI concern of `type`
         // alone, orthogonal to `varargElementType`.
-        assertEquals("kotlin.Int", elementType!!.qualifiedName())
-        assertEquals("kotlin.IntArray", param.type.qualifiedName())
+        elementType.qualifiedName() shouldBe "kotlin.Int"
+        param.type.qualifiedName() shouldBe "kotlin.IntArray"
     }
 
     @Test
@@ -95,7 +99,7 @@ class VarargIrProbeTest {
             .named("countArray")
             .regularParameters()
             .single { it.name.asString() == "parts" }
-        assertNull(param.varargElementType)
+        param.varargElementType.shouldBeNull()
     }
 
     @Test
@@ -106,7 +110,7 @@ class VarargIrProbeTest {
             .named("plain")
             .regularParameters()
             .single { it.name.asString() == "name" }
-        assertNull(param.varargElementType)
+        param.varargElementType.shouldBeNull()
     }
 
     @Test
@@ -119,12 +123,12 @@ class VarargIrProbeTest {
             .single { it.fileName == NES("Vararg.kt") }
 
         val echo = file.topLevelFunctions.single { it.name == NES("echo") }
-        assertEquals(KTypeRef.STRING, echo.valueParameters.single().varargElementType)
+        echo.valueParameters.single().varargElementType shouldBe KTypeRef.STRING
 
         val countArray = file.topLevelFunctions.single { it.name == NES("countArray") }
-        assertNull(countArray.valueParameters.single().varargElementType)
+        countArray.valueParameters.single().varargElementType.shouldBeNull()
 
         val plain = file.topLevelFunctions.single { it.name == NES("plain") }
-        assertNull(plain.valueParameters.single().varargElementType)
+        plain.valueParameters.single().varargElementType.shouldBeNull()
     }
 }
