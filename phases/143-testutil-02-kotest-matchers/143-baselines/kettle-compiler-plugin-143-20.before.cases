@@ -1,0 +1,35 @@
+dev.kettle.plugin.NestedClassifierDifferentialTest#falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence() PASS
+dev.kettle.plugin.NestedClassifierDifferentialTest#per-construct attribution -- Node's own nested Impl, Wrapper's nested-supertype, and both Tree leaves match independently() PASS
+dev.kettle.plugin.NestedClassifierDifferentialTest#the IR oracle and the metadata front-end produce structurally equal KModules for the same compile() PASS
+dev.kettle.plugin.NestedClassifierDifferentialTest#the metadata path reports zero diagnostics on the clean nestedClassifier fixture() PASS
+dev.kettle.plugin.NestedPlainClassPropertyAcceptanceTest#the patched Outer Inner class file has real accessor methods, and doubled reads through kotlinc's own getDoubled(Path) PASS
+dev.kettle.plugin.NestedSubtypeAcceptanceTest#a nested subtype tasty is emitted(Path) PASS
+dev.kettle.plugin.NothingErasureAcceptanceTest#Nothing-returning top-level, extension and object members execute from Scala on the metadata path(Path) PASS
+dev.kettle.plugin.NothingErasureAcceptanceTest#a Nothing-question-mark parameter forwards to kotlinc's Void host on a real JVM(Path) PASS
+dev.kettle.plugin.OverrideBoxingIrExtractionTest#a primitive-bound generic-interface override return is flagged, a reference-bound one and a non-override are not() PASS
+dev.kettle.plugin.PluginRegistrarTest#META-INF service files register the registrar and processor by fully-qualified name() PASS
+dev.kettle.plugin.PluginRegistrarTest#a genuine syntax error still fails the compilation() PASS
+dev.kettle.plugin.PluginRegistrarTest#command line processor takes exactly one option, outputDir() PASS
+dev.kettle.plugin.PluginRegistrarTest#compiling a valid source succeeds() PASS
+dev.kettle.plugin.PluginRegistrarTest#plugin id is the single shared constant() PASS
+dev.kettle.plugin.PluginRegistrarTest#registrar declares K2 support() PASS
+dev.kettle.plugin.PluginRegistrarTest#the IrGenerationExtension is invoked exactly once per compilation() PASS
+dev.kettle.plugin.ReifiedTypeParameterAcceptanceTest#every reified function is refused with a located, categorised warning naming FUTURE-01(Path) PASS
+dev.kettle.plugin.ResultValueClassRuntimeRoundTripTest#Result receivers derive with zero skips and zero warnings(Path) PASS
+dev.kettle.plugin.ResultValueClassRuntimeRoundTripTest#zero diagnostics -- ordinaryResultOk-Fail-Param are never refused as VALUE_CLASS(Path) PASS
+dev.kettle.plugin.RuntimeContractGroundTruthTest#case-class and enum runtime backing together close the whole contract(Path) PASS
+dev.kettle.plugin.RuntimeContractGroundTruthTest#kotlinc already provides equals hashCode and toString(Path) PASS
+dev.kettle.plugin.RuntimeContractGroundTruthTest#neither companion class file is an empty carrier any more(Path) PASS
+dev.kettle.plugin.RuntimeContractGroundTruthTest#real scalac compiling against Kettle TASTY emits exactly the frozen contract(Path) PASS
+dev.kettle.plugin.SealedHierarchyAcceptanceTest#a Kotlin sealed interface compiles without crashing the build and emits a tasty for the root and each subclass(Path) PASS
+dev.kettle.plugin.SealedHierarchyAcceptanceTest#a Scala 3 consumer sees a sealed trait, not an enum(Path) PASS
+dev.kettle.plugin.SimpleEnumAcceptanceTest#a Kotlin enum class compiles without crashing the build and emits a tasty(Path) PASS
+dev.kettle.plugin.SimpleEnumAcceptanceTest#a mixed module of a data class, an enum, an object, a top-level function and an interface builds cleanly(Path) PASS
+dev.kettle.plugin.SimpleEnumAcceptanceTest#tasty-query sees the enum shape(Path) PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC1 -- a genuinely-suspending and a synchronous-fast-path fun compile to byte-identical descriptors(Path) PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC1 -- a primitive-returning suspend fun still erases its return to Object(Path) PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC1 falsifiability control -- a non-suspend fun has a visibly different descriptor(Path) PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC2 -- plain core reflection on the facade is NOT a valid access path (named trap for Phase 50)() PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC2 -- the accessor really returns the singleton CoroutineSingletons COROUTINE_SUSPENDED() PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC2 -- the public facade IntrinsicsKt does not declare the accessor, it inherits it from a package-private class() PASS
+dev.kettle.plugin.SuspendAbiGroundTruthTest#SC4 supporting evidence -- a suspend function TYPE parameter compiles to an arity-bumped Function2(Path) PASS
