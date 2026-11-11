@@ -5,13 +5,13 @@ import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.util.NES
 import dev.kettle.util.replace
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 
 /**
  * Proves the consumer-path extractor carries the real JVM `PermittedSubclasses` attribute on
@@ -40,14 +40,14 @@ class PermittedSubclassesExtractionTest {
             dataEnumEntry("kettle/dataenum/Polygon.class"),
         ).permittedSubclasses.orEmpty().toSet()
 
-        assertEquals(rawShape, shape.permittedSubclasses.toSet())
-        assertEquals(rawPolygon, polygon.permittedSubclasses.toSet())
+        shape.permittedSubclasses.toSet() shouldBe rawShape
+        polygon.permittedSubclasses.toSet() shouldBe rawPolygon
 
         val metadataShape = shape.sealedSubclasses.map { it.type.internalName() }.toSet()
         val metadataPolygon = polygon.sealedSubclasses.map { it.type.internalName() }.toSet()
 
-        assertEquals(metadataShape, shape.permittedSubclasses.toSet())
-        assertEquals(metadataPolygon, polygon.permittedSubclasses.toSet())
+        shape.permittedSubclasses.toSet() shouldBe metadataShape
+        polygon.permittedSubclasses.toSet() shouldBe metadataPolygon
     }
 
     @Test
@@ -63,15 +63,12 @@ class PermittedSubclassesExtractionTest {
         val result = MetadataModuleExtractor.extractFrom(nestedClassifierFixtureJar, [kotlinStdlibJar])
         val tree = classNamed(result, "Tree")
 
-        assertEquals(
-            setOf($$"kettle/nested/Tree$Leaf", $$"kettle/nested/Tree$Branch"),
-            tree.permittedSubclasses.toSet(),
-        )
+        tree.permittedSubclasses.toSet() shouldBe setOf($$"kettle/nested/Tree$Leaf", $$"kettle/nested/Tree$Branch")
     }
 
     @Test
     fun `constructing a non-sealed KClassDecl with a non-empty permittedSubclasses throws`() {
-        assertThrows<IllegalArgumentException> {
+        shouldThrow<IllegalArgumentException> {
             KClassDecl(
                 packageName = NES("kettle.sample"),
                 simpleName = NES("NotSealed"),

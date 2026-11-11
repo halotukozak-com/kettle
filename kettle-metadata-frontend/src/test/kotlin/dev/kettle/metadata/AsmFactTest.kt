@@ -3,9 +3,9 @@ package dev.kettle.metadata
 import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.metadata.jvm.KotlinClassMetadata
 
@@ -13,13 +13,13 @@ class AsmFactTest {
     @Test
     fun `sourceFileOf reads the SourceFile attribute, including per multifile-facade part`() {
         val point = MetadataReader.classNodeOf(coreEntry("kettle/core/Point.class"))
-        assertEquals("Shapes.kt", point.sourceFile)
+        point.sourceFile shouldBe "Shapes.kt"
 
         val partA = MetadataReader.classNodeOf(coreEntry("kettle/core/Utils__UtilsAKt.class"))
-        assertEquals("UtilsA.kt", partA.sourceFile)
+        partA.sourceFile shouldBe "UtilsA.kt"
 
         val partB = MetadataReader.classNodeOf(coreEntry("kettle/core/Utils__UtilsBKt.class"))
-        assertEquals("UtilsB.kt", partB.sourceFile)
+        partB.sourceFile shouldBe "UtilsB.kt"
     }
 
     @Test
@@ -27,12 +27,12 @@ class AsmFactTest {
         val companion = MetadataReader.classNodeOf(coreEntry($$"kettle/core/Widget$Companion.class"))
         val nesting = AsmClassFacts.nestingOf(companion)
         nesting.shouldNotBeNull()
-        assertEquals("kettle/core/Widget", nesting.outerInternalName)
-        assertEquals("Companion", nesting.innerSimpleName)
+        nesting.outerInternalName shouldBe "kettle/core/Widget"
+        nesting.innerSimpleName shouldBe "Companion"
         nesting.isStatic.shouldBeTrue()
 
         val point = MetadataReader.classNodeOf(coreEntry("kettle/core/Point.class"))
-        assertNull(AsmClassFacts.nestingOf(point))
+        AsmClassFacts.nestingOf(point).shouldBeNull()
     }
 
     @Test
@@ -41,12 +41,12 @@ class AsmFactTest {
         val kmClass = (point.metadata as KotlinClassMetadata.Class).kmClass
 
         val sum = kmClass.functions.first { it.name == "sum" }
-        assertEquals(NES("sum"), sum.jvmName)
-        assertEquals(NES("()I"), sum.erasedDescriptor)
+        sum.jvmName shouldBe NES("sum")
+        sum.erasedDescriptor shouldBe NES("()I")
 
         val x = kmClass.properties.first { it.name == "x" }
-        assertEquals(NES("getX"), x.getterName)
-        assertEquals(NES("I"), x.fieldDescriptor)
+        x.getterName shouldBe NES("getX")
+        x.fieldDescriptor shouldBe NES("I")
     }
 
     @Test

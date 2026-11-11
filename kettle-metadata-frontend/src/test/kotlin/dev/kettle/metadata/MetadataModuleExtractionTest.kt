@@ -4,10 +4,11 @@ import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -29,19 +30,14 @@ class MetadataModuleExtractionTest {
     fun `extract returns exactly the four fixture file groups, no facade or companion-derived file`() {
         val result = extractCoreFixture()
 
-        assertEquals(
+        result.module.files.map { it.fileName }.toSet() shouldBe
             setOf(
                 NES("Shapes.kt"),
                 NES("Variance.kt"),
                 NES("Registry.kt"),
                 NES("Utils.kt"),
-            ),
-            result.module.files
-                .map {
-                    it.fileName
-                }.toSet(),
-        )
-        assertEquals(4, result.module.files.size)
+            )
+        result.module.files shouldHaveSize 4
     }
 
     @Test
@@ -49,10 +45,7 @@ class MetadataModuleExtractionTest {
         val result = extractCoreFixture()
 
         val shapes = result.module.files.single { it.fileName == NES("Shapes.kt") }
-        assertEquals(
-            setOf("Greeter", "Point", "EnglishGreeter"),
-            shapes.classes.map { it.simpleName.toString() }.toSet(),
-        )
+        shapes.classes.map { it.simpleName.toString() }.toSet() shouldBe setOf("Greeter", "Point", "EnglishGreeter")
     }
 
     @Test
@@ -83,23 +76,23 @@ class MetadataModuleExtractionTest {
         val result = extractCoreFixture()
 
         val utils = result.module.files.single { it.fileName == NES("Utils.kt") }
-        assertEquals(listOf("alpha", "beta"), utils.topLevelFunctions.map { it.name.toString() }.sorted())
-        assertEquals(listOf("alphaTag", "betaTag"), utils.topLevelProperties.map { it.name.toString() }.sorted())
-        assertEquals(NES("kettle/core/Utils"), utils.jvmFacadeInternalName)
-        assertEquals(NES("Utils"), utils.facadeBaseName)
+        utils.topLevelFunctions.map { it.name.toString() }.sorted() shouldBe listOf("alpha", "beta")
+        utils.topLevelProperties.map { it.name.toString() }.sorted() shouldBe listOf("alphaTag", "betaTag")
+        utils.jvmFacadeInternalName shouldBe NES("kettle/core/Utils")
+        utils.facadeBaseName shouldBe NES("Utils")
         for (function in utils.topLevelFunctions) {
-            assertEquals(NES("kettle/core/Utils"), function.jvmOwnerInternalName)
+            function.jvmOwnerInternalName shouldBe NES("kettle/core/Utils")
         }
         for (property in utils.topLevelProperties) {
-            assertEquals(NES("kettle/core/Utils"), property.jvmOwnerInternalName)
+            property.jvmOwnerInternalName shouldBe NES("kettle/core/Utils")
         }
 
         // Per-member source locations are PRESERVED across the merge -- grouping changed, diagnostic
         // location quality did not.
         val alpha = utils.topLevelFunctions.single { it.name == NES("alpha") }
         val beta = utils.topLevelFunctions.single { it.name == NES("beta") }
-        assertEquals(NES("UtilsA.kt"), alpha.location.fileName)
-        assertEquals(NES("UtilsB.kt"), beta.location.fileName)
+        alpha.location.fileName shouldBe NES("UtilsA.kt")
+        beta.location.fileName shouldBe NES("UtilsB.kt")
     }
 
     @Test
@@ -108,7 +101,7 @@ class MetadataModuleExtractionTest {
 
         for (name in ["Shapes.kt", "Variance.kt", "Registry.kt"]) {
             val file = result.module.files.single { it.fileName == NES(name) }
-            assertNull(file.jvmFacadeInternalName)
+            file.jvmFacadeInternalName.shouldBeNull()
             file.topLevelFunctions.shouldBeEmpty()
             file.topLevelProperties.shouldBeEmpty()
         }
@@ -119,13 +112,10 @@ class MetadataModuleExtractionTest {
         val first = extractCoreFixture()
         val second = extractCoreFixture()
 
-        assertEquals(first.module, second.module)
-        assertEquals(
-            first.module.files.map { it.fileName },
-            first.module.files
-                .sortedWith(compareBy({ it.packageName }, { it.fileName.toString() }))
-                .map { it.fileName },
-        )
+        second.module shouldBe first.module
+        first.module.files
+            .sortedWith(compareBy({ it.packageName }, { it.fileName.toString() }))
+            .map { it.fileName } shouldBe first.module.files.map { it.fileName }
     }
 
     @Test
@@ -144,7 +134,7 @@ class MetadataModuleExtractionTest {
         val dirIndex = ClasspathIndex.of([explodedDir, kotlinStdlibJar])
         val dirResult = MetadataModuleExtractor(dirIndex).extract(explodedDir)
 
-        assertEquals(jarResult.module, dirResult.module)
+        dirResult.module shouldBe jarResult.module
     }
 
     @Test
@@ -162,8 +152,8 @@ class MetadataModuleExtractionTest {
         val result = MetadataModuleExtractor(index).extract(tempDir)
 
         val shapes = result.module.files.single { it.fileName == NES("Shapes.kt") }
-        assertEquals(setOf("Greeter", "EnglishGreeter"), shapes.classes.map { it.simpleName.toString() }.toSet())
+        shapes.classes.map { it.simpleName.toString() }.toSet() shouldBe setOf("Greeter", "EnglishGreeter")
         result.diagnostics.shouldExist { it.subject == "kettle/core/Point" }
-        assertNotNull(result.module.files.single { it.fileName == NES("Variance.kt") })
+        result.module.files.single { it.fileName == NES("Variance.kt") }.shouldNotBeNull()
     }
 }

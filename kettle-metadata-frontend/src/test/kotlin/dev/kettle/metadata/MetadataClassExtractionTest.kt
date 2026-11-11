@@ -1,5 +1,6 @@
 package dev.kettle.metadata
 
+import dev.kettle.metadata.support.shouldHaveSingleDiagnostic
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KSecondaryConstructor
 import dev.kettle.model.intermediate.KSourceLocation
@@ -10,9 +11,9 @@ import dev.kettle.model.intermediate.KVariance
 import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.Opcodes
@@ -52,19 +53,17 @@ class MetadataClassExtractionTest {
 
         val decl = extractor.extractClass(classFile, kmClass)!!
 
-        assertEquals(NES("kettle.core"), decl.packageName)
-        assertEquals("Point", decl.simpleName.toString())
-        assertEquals(KDeclKind.CLASS, decl.kind)
-        assertEquals(
+        decl.packageName shouldBe NES("kettle.core")
+        decl.simpleName.toString() shouldBe "Point"
+        decl.kind shouldBe KDeclKind.CLASS
+        decl.primaryConstructorParams shouldBe
             listOf(
                 KValueParam(NES("x"), KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))),
                 KValueParam(NES("y"), KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))),
-            ),
-            decl.primaryConstructorParams,
-        )
-        assertEquals(setOf("x", "y"), decl.properties.map { it.name.toString() }.toSet())
-        assertEquals(setOf("sum"), decl.functions.map { it.name.toString() }.toSet())
-        assertEquals(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")), decl.superClass)
+            )
+        decl.properties.map { it.name.toString() }.toSet() shouldBe setOf("x", "y")
+        decl.functions.map { it.name.toString() }.toSet() shouldBe setOf("sum")
+        decl.superClass shouldBe KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any"))
         decl.superInterfaces.shouldBeEmpty()
     }
 
@@ -74,10 +73,10 @@ class MetadataClassExtractionTest {
 
         val decl = extractor.extractClass(classFile, kmClass)!!
 
-        assertEquals(KDeclKind.INTERFACE, decl.kind)
-        assertNull(decl.superClass)
+        decl.kind shouldBe KDeclKind.INTERFACE
+        decl.superClass.shouldBeNull()
         decl.isAbstract.shouldBeTrue()
-        assertEquals(setOf("greet"), decl.functions.map { it.name.toString() }.toSet())
+        decl.functions.map { it.name.toString() }.toSet() shouldBe setOf("greet")
     }
 
     @Test
@@ -86,11 +85,9 @@ class MetadataClassExtractionTest {
 
         val decl = extractor.extractClass(classFile, kmClass)!!
 
-        assertEquals(
-            listOf(KTypeRef(packageName = NES("kettle.core"), simpleName = NES("Greeter"), isInterface = true)),
-            decl.superInterfaces,
-        )
-        assertNull(decl.superClass)
+        decl.superInterfaces shouldBe
+            listOf(KTypeRef(packageName = NES("kettle.core"), simpleName = NES("Greeter"), isInterface = true))
+        decl.superClass.shouldBeNull()
     }
 
     @Test
@@ -105,10 +102,10 @@ class MetadataClassExtractionTest {
         // IrModuleExtractor's own `irClass.name.asString()` convention -- confirmed by the differential
         // test, which caught the pre-fix dot-qualified "Widget.Companion" value as a genuine divergence
         // from the IR oracle.
-        assertEquals("Companion", companion.simpleName.toString())
-        assertEquals(KDeclKind.OBJECT, companion.kind)
+        companion.simpleName.toString() shouldBe "Companion"
+        companion.kind shouldBe KDeclKind.OBJECT
         val create = companion.functions.single { it.name == NES("create") }
-        assertEquals(NES($$"kettle/core/Widget$Companion"), create.jvmOwnerInternalName)
+        create.jvmOwnerInternalName shouldBe NES($$"kettle/core/Widget$Companion")
     }
 
     @Test
@@ -117,9 +114,9 @@ class MetadataClassExtractionTest {
 
         val decl = extractor.extractClass(classFile, kmClass)!!
 
-        assertEquals(KDeclKind.OBJECT, decl.kind)
-        assertEquals(setOf("size"), decl.properties.map { it.name.toString() }.toSet())
-        assertEquals(setOf("greet"), decl.functions.map { it.name.toString() }.toSet())
+        decl.kind shouldBe KDeclKind.OBJECT
+        decl.properties.map { it.name.toString() }.toSet() shouldBe setOf("size")
+        decl.functions.map { it.name.toString() }.toSet() shouldBe setOf("greet")
     }
 
     @Test
@@ -134,14 +131,10 @@ class MetadataClassExtractionTest {
         // test caught the pre-fix EMPTY `upperBounds` as a genuine divergence from the IR oracle
         // (`IrTypeParameter.superTypes` always carries this bound explicitly).
         val implicitAny = [KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any"), isNullable = true)]
-        assertEquals(
-            listOf(KTypeParam(NES("T"), variance = KVariance.OUT, upperBounds = implicitAny)),
-            crateDecl.typeParameters,
-        )
-        assertEquals(
-            listOf(KTypeParam(NES("T"), variance = KVariance.IN, upperBounds = implicitAny)),
-            sinkDecl.typeParameters,
-        )
+        crateDecl.typeParameters shouldBe
+            listOf(KTypeParam(NES("T"), variance = KVariance.OUT, upperBounds = implicitAny))
+        sinkDecl.typeParameters shouldBe
+            listOf(KTypeParam(NES("T"), variance = KVariance.IN, upperBounds = implicitAny))
     }
 
     @Test
@@ -163,11 +156,9 @@ class MetadataClassExtractionTest {
 
         val decl = isolatedExtractor.extractClass(resolved.classFile, resolved.kmClass)
 
-        assertNotNull(decl)
-        decl!!.superInterfaces.shouldBeEmpty()
+        decl.shouldNotBeNull().superInterfaces.shouldBeEmpty()
         val greeterDiagnostics = isolatedDiagnostics.all.filter { it.subject == "kettle/core/Greeter" }
-        assertEquals(1, greeterDiagnostics.size)
-        assertEquals(NES("Shapes.kt"), greeterDiagnostics.single().location.fileName)
+        greeterDiagnostics.shouldHaveSingleDiagnostic().location.fileName shouldBe NES("Shapes.kt")
     }
 
     /** Models `class Widget(val x: Int) { constructor(s: String, flag: Boolean = false) : this(0); constructor() : this(0) }`. */
@@ -215,8 +206,8 @@ class MetadataClassExtractionTest {
         val stringRef = KTypeRef(packageName = NES("kotlin"), simpleName = NES("String"))
         val booleanRef = KTypeRef(packageName = NES("kotlin"), simpleName = NES("Boolean"))
 
-        assertEquals(listOf(KValueParam(NES("x"), intRef)), decl.primaryConstructorParams)
-        assertEquals(
+        decl.primaryConstructorParams shouldBe listOf(KValueParam(NES("x"), intRef))
+        decl.secondaryConstructors shouldBe
             listOf(
                 KSecondaryConstructor(
                     params = listOf(
@@ -226,8 +217,6 @@ class MetadataClassExtractionTest {
                     location = location,
                 ),
                 KSecondaryConstructor(params = listOf(), location = location),
-            ),
-            decl.secondaryConstructors,
-        )
+            )
     }
 }

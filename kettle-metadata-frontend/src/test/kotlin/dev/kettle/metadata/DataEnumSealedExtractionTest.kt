@@ -5,8 +5,8 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
@@ -39,16 +39,16 @@ class DataEnumSealedExtractionTest {
         ) {
             money.functions.shouldBeEmpty()
         }
-        assertEquals([NES("amount"), NES("currency")], money.primaryConstructorParams.map { it.name },)
-        assertEquals(setOf("amount", "currency"), money.properties.map { it.name.toString() }.toSet())
+        money.primaryConstructorParams.map { it.name } shouldBe [NES("amount"), NES("currency")]
+        money.properties.map { it.name.toString() }.toSet() shouldBe setOf("amount", "currency")
     }
 
     @Test
     fun `Ratio's user-overridden toString SURVIVES -- FILTER DECISION is kind-based (21-01-SUMMARY), DECLARATION is never filtered`() {
         val ratio = classNamed(extract(), "Ratio")
 
-        assertEquals([NES("toString")], ratio.functions.map { it.name })
-        assertEquals(setOf("numerator", "denominator"), ratio.properties.map { it.name.toString() }.toSet())
+        ratio.functions.map { it.name } shouldBe [NES("toString")]
+        ratio.properties.map { it.name.toString() }.toSet() shouldBe setOf("numerator", "denominator")
     }
 
     @Test
@@ -57,7 +57,7 @@ class DataEnumSealedExtractionTest {
         val palette = classNamed(result, "Palette")
         val suit = classNamed(result, "Suit")
 
-        assertEquals([NES("label")], palette.functions.map { it.name })
+        palette.functions.map { it.name } shouldBe [NES("label")]
         suit.functions.shouldBeEmpty()
     }
 
@@ -107,8 +107,8 @@ class DataEnumSealedExtractionTest {
             extractor.extractFunction(values, NES("kettle/dataenum/NotAData"), owner = nonDataOwner)
         }
 
-        assertNotNull(copyDecl, "a non-data owner's own 'copy' member must survive the filter")
-        assertNotNull(valuesDecl, "a non-data owner's own 'values' member must survive the filter")
+        withClue("a non-data owner's own 'copy' member must survive the filter") { copyDecl.shouldNotBeNull() }
+        withClue("a non-data owner's own 'values' member must survive the filter") { valuesDecl.shouldNotBeNull() }
     }
 
     @Test
@@ -124,19 +124,15 @@ class DataEnumSealedExtractionTest {
     fun `Palette's enumEntries are RED(false), GREEN(true), BLUE(false), in that semantic (ordinal) order`() {
         val palette = classNamed(extract(), "Palette")
 
-        assertEquals(
-            [NES("RED") to false, NES("GREEN") to true, NES("BLUE") to false],
-            palette.enumEntries.map { it.name to it.hasBodyOverride },
-        )
+        palette.enumEntries.map { it.name to it.hasBodyOverride } shouldBe
+            [NES("RED") to false, NES("GREEN") to true, NES("BLUE") to false]
     }
 
     @Test
     fun `Suit's three entries all have hasBodyOverride false -- no bodied entry, no InnerClasses record to match`() {
         val suit = classNamed(extract(), "Suit")
 
-        assertEquals(
-            [NES("HEARTS") to false, NES("SPADES") to false, NES("CLUBS") to false],
-            suit.enumEntries.map { it.name to it.hasBodyOverride },
-        )
+        suit.enumEntries.map { it.name to it.hasBodyOverride } shouldBe
+            [NES("HEARTS") to false, NES("SPADES") to false, NES("CLUBS") to false]
     }
 }

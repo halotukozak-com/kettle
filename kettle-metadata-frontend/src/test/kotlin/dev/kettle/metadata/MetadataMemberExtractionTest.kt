@@ -1,5 +1,7 @@
 package dev.kettle.metadata
 
+import dev.kettle.metadata.support.shouldHaveReasonContaining
+import dev.kettle.metadata.support.shouldHaveSingleDiagnostic
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
@@ -8,10 +10,10 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
@@ -63,14 +65,11 @@ class MetadataMemberExtractionTest {
             extractor.extractFunction(sum, NES("kettle/core/Point"))!!
         }
 
-        assertEquals(NES("sum"), decl.name)
-        assertEquals(
-            KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int")),
-            decl.returnType,
-        )
+        decl.name shouldBe NES("sum")
+        decl.returnType shouldBe KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))
         decl.valueParameters.shouldBeEmpty()
-        assertEquals(NES("kettle/core/Point"), decl.jvmOwnerInternalName)
-        assertEquals(KVisibility.PUBLIC, decl.visibility)
+        decl.jvmOwnerInternalName shouldBe NES("kettle/core/Point")
+        decl.visibility shouldBe KVisibility.PUBLIC
         decl.isAbstract.shouldBeFalse()
     }
 
@@ -102,9 +101,9 @@ class MetadataMemberExtractionTest {
             extractor.extractFunction(accept, NES("kettle/core/Sink"))!!
         }
 
-        assertEquals(1, decl.valueParameters.size)
-        assertEquals(NES("value"), decl.valueParameters.single().name)
-        assertEquals(KTypeRef.typeParameter(NES("T")), decl.valueParameters.single().type)
+        decl.valueParameters shouldHaveSize 1
+        decl.valueParameters.single().name shouldBe NES("value")
+        decl.valueParameters.single().type shouldBe KTypeRef.typeParameter(NES("T"))
     }
 
     @Test
@@ -116,10 +115,10 @@ class MetadataMemberExtractionTest {
             extractor.extractProperty(x, NES("kettle/core/Point"))!!
         }
 
-        assertEquals(NES("x"), decl.name)
-        assertEquals(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int")), decl.type)
+        decl.name shouldBe NES("x")
+        decl.type shouldBe KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))
         decl.isMutable.shouldBeFalse()
-        assertEquals(NES("kettle/core/Point"), decl.jvmOwnerInternalName)
+        decl.jvmOwnerInternalName shouldBe NES("kettle/core/Point")
 
         // Registry.size is also a `val` (KmProperty.isVar == false) — the mutable (`var`) case is not in
         // this fixture set; it is covered by the differential test's IR-oracle comparison instead.
@@ -148,10 +147,10 @@ class MetadataMemberExtractionTest {
         }
 
         context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            assertNull(localExtractor.extractProperty(extensionProperty, NES("owner")))
-            assertNull(localExtractor.extractProperty(contextualProperty, NES("owner")))
+            localExtractor.extractProperty(extensionProperty, NES("owner")).shouldBeNull()
+            localExtractor.extractProperty(contextualProperty, NES("owner")).shouldBeNull()
         }
-        assertEquals(2, localDiagnostics.all.size)
+        localDiagnostics.all shouldHaveSize 2
     }
 
     @Test
@@ -166,8 +165,8 @@ class MetadataMemberExtractionTest {
             extractor.extractFunction(sum, NES("kettle/core/Point"))
         }!!
 
-        assertEquals(NES("Shapes.kt"), decl.location.fileName)
-        assertEquals(0, decl.location.line)
+        decl.location.fileName shouldBe NES("Shapes.kt")
+        decl.location.line shouldBe 0
     }
 
     @Test
@@ -185,10 +184,7 @@ class MetadataMemberExtractionTest {
             types.run { param.toKotlin() }
         }
 
-        assertEquals(
-            KTypeRef(packageName = NES("kotlin"), simpleName = NES("String")),
-            mapped.varargElementType,
-        )
+        mapped.varargElementType shouldBe KTypeRef(packageName = NES("kotlin"), simpleName = NES("String"))
     }
 
     @Test
@@ -199,7 +195,7 @@ class MetadataMemberExtractionTest {
             types.run { param.toKotlin() }
         }
 
-        assertNull(mapped.varargElementType)
+        mapped.varargElementType.shouldBeNull()
     }
 
     @Test
@@ -207,17 +203,15 @@ class MetadataMemberExtractionTest {
         val h = ReachHarness()
         val cachingRepo = h.index.kmClassOf(NES("kettle/reach/CachingRepo"))!!
         val get = cachingRepo.functions.single { it.name == "get" }
-        assertEquals(
-            MemberKind.DELEGATION,
-            get.kind,
-            "fixture premise: kettle/reach/CachingRepo.get must be a real kotlinc DELEGATION forwarder",
-        )
+        withClue("fixture premise: kettle/reach/CachingRepo.get must be a real kotlinc DELEGATION forwarder") {
+            get.kind shouldBe MemberKind.DELEGATION
+        }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             h.extractor.extractFunction(get, NES("kettle/reach/CachingRepo"))
         }
 
-        assertEquals(NES("get"), decl?.name)
+        decl?.name shouldBe NES("get")
         withClue(
             "expected no diagnostic for a kept DELEGATION function; got: ${h.diagnostics.all}",
         ) {
@@ -235,12 +229,10 @@ class MetadataMemberExtractionTest {
         val h = ReachHarness()
         val intRepo = h.index.kmClassOf(NES("kettle/reach/IntRepo"))!!
         val of = intRepo.functions.single { it.name == "of" }
-        assertEquals(MemberKind.DELEGATION, of.kind)
-        assertEquals(
-            "()Ljava/lang/Integer;",
-            of.signature?.descriptor,
-            "fixture premise: kettle/reach/IntRepo.of must compile with a boxed Integer return",
-        )
+        of.kind shouldBe MemberKind.DELEGATION
+        withClue("fixture premise: kettle/reach/IntRepo.of must compile with a boxed Integer return") {
+            of.signature?.descriptor shouldBe "()Ljava/lang/Integer;"
+        }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             h.extractor.extractFunction(of, NES("kettle/reach/IntRepo"))
@@ -269,14 +261,14 @@ class MetadataMemberExtractionTest {
             h.extractor.extractProperty(uses, NES("kettle/deleg/LoudGreeter"))
         }
 
-        assertEquals(NES("uses"), decl?.name)
+        decl?.name shouldBe NES("uses")
         withClue(
             "a DELEGATION property forwarder overrides the interface member it forwards -- expected isOverride",
         ) {
             decl?.isOverride shouldBe true
         }
         decl?.isMutable shouldBe true
-        assertEquals(NES("getUses"), decl?.jvmGetterName)
+        decl?.jvmGetterName shouldBe NES("getUses")
         withClue(
             "getUses()I returns unboxed I -- expected no box flag",
         ) {
@@ -298,7 +290,7 @@ class MetadataMemberExtractionTest {
             h.extractor.extractProperty(v, NES("kettle/deleg/IntBox"))
         }
 
-        assertEquals(NES("v"), decl?.name)
+        decl?.name shouldBe NES("v")
         decl?.isOverride shouldBe true
         withClue(
             "getV()Ljava/lang/Integer; boxes this property's own declared Int return -- expected the flag",
@@ -320,7 +312,7 @@ class MetadataMemberExtractionTest {
             h.extractor.extractFunction(f, NES("kettle/deleg/Whatever"))
         }
 
-        assertEquals(NES("f"), decl?.name)
+        decl?.name shouldBe NES("f")
         withClue(
             "the declared return is kotlin/Int but the real descriptor boxes Long, not Int -- a box of a " + "different primitive is not this member's own box, expected no flag",
         ) {
@@ -362,8 +354,7 @@ class MetadataMemberExtractionTest {
             h.extractor.extractFunction(g, NES("kettle/deleg/Whatever"))
         }
 
-        assertNull(decl)
-        assertEquals(1, h.diagnostics.all.size)
-        h.diagnostics.all.single().reason shouldContain "FAKE_OVERRIDE"
+        decl.shouldBeNull()
+        h.diagnostics.all.shouldHaveSingleDiagnostic() shouldHaveReasonContaining "FAKE_OVERRIDE"
     }
 }

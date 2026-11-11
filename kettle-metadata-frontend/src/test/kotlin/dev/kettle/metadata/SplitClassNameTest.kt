@@ -2,57 +2,51 @@ package dev.kettle.metadata
 
 import dev.kettle.util.NES
 import dev.kettle.util.substringAfterLast
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.assertThrows
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 class SplitClassNameTest {
     @Test
     fun `a nested class type reference keeps the dot-qualified simple name`() {
         val (packageName, simpleName) = splitClassName("com/widget/Outer.Companion")
-        assertEquals(NES("com.widget"), packageName)
-        assertEquals(NES("Outer.Companion"), simpleName)
+        packageName shouldBe NES("com.widget")
+        simpleName shouldBe NES("Outer.Companion")
     }
 
     @Test
     fun `a top-level class in a package splits on the last slash`() {
         val (packageName, simpleName) = splitClassName("a/b/C")
-        assertEquals(NES("a.b"), packageName)
-        assertEquals(NES("C"), simpleName)
+        packageName shouldBe NES("a.b")
+        simpleName shouldBe NES("C")
     }
 
     @Test
     fun `a default-package top-level class has no package name`() {
         val (packageName, simpleName) = splitClassName("Top")
-        assertNull(packageName)
-        assertEquals(NES("Top"), simpleName)
+        packageName.shouldBeNull()
+        simpleName shouldBe NES("Top")
     }
 
     @Test
     fun `a default-package nested class stays dot-qualified with no package name`() {
         val (packageName, simpleName) = splitClassName("Outer.Inner")
-        assertNull(packageName)
-        assertEquals(NES("Outer.Inner"), simpleName)
+        packageName.shouldBeNull()
+        simpleName shouldBe NES("Outer.Inner")
     }
 
     @Test
     fun `a declaration's own bare simple name strips to the last dot segment`() {
-        assertEquals(
-            NES("Companion"),
-            splitClassName("com/widget/Outer.Companion").simpleName.substringAfterLast('.'),
-        )
-        assertEquals(NES("D"), splitClassName("a/B.C.D").simpleName.substringAfterLast('.'))
-        assertEquals(
-            NES("Entry"),
-            splitClassName("kotlin/collections/Map.Entry").simpleName.substringAfterLast('.'),
-        )
-        assertEquals(NES("Top"), splitClassName("Top").simpleName.substringAfterLast('.'))
-        assertEquals(NES("Inner"), splitClassName("Outer.Inner").simpleName.substringAfterLast('.'))
+        splitClassName("com/widget/Outer.Companion").simpleName.substringAfterLast('.') shouldBe NES("Companion")
+        splitClassName("a/B.C.D").simpleName.substringAfterLast('.') shouldBe NES("D")
+        splitClassName("kotlin/collections/Map.Entry").simpleName.substringAfterLast('.') shouldBe NES("Entry")
+        splitClassName("Top").simpleName.substringAfterLast('.') shouldBe NES("Top")
+        splitClassName("Outer.Inner").simpleName.substringAfterLast('.') shouldBe NES("Inner")
     }
 
     @Test
     fun `a blank simple name after the last slash is rejected`() {
-        assertThrows<IllegalArgumentException> { splitClassName("a/b/") }
+        shouldThrow<IllegalArgumentException> { splitClassName("a/b/") }
     }
 }

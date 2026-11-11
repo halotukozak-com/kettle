@@ -5,7 +5,8 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
@@ -38,7 +39,7 @@ class CollectionSupertypeClassifierExtractionTest {
     fun `BareListSupertype's List supertype is admitted as a superInterface with zero unresolved-classifier diagnostic`() {
         val (decl, diagnostics) = extract("kettle/collectionsupertype/BareListSupertype")
 
-        assertEquals(
+        decl.superInterfaces shouldBe
             listOf(
                 KTypeRef(
                     packageName = NES("kotlin.collections"),
@@ -46,9 +47,7 @@ class CollectionSupertypeClassifierExtractionTest {
                     isInterface = true,
                     typeArguments = listOf(KTypeRef.typeParameter(NES("E"))),
                 ),
-            ),
-            decl.superInterfaces,
-        )
+            )
         diagnostics.all.filter { it.reason == "unresolved supertype classifier on the classpath" }.shouldBeEmpty()
     }
 
@@ -56,7 +55,7 @@ class CollectionSupertypeClassifierExtractionTest {
     fun `BareSetSupertype's Set supertype is admitted as a superInterface with zero unresolved-classifier diagnostic`() {
         val (decl, diagnostics) = extract("kettle/collectionsupertype/BareSetSupertype")
 
-        assertEquals(
+        decl.superInterfaces shouldBe
             listOf(
                 KTypeRef(
                     packageName = NES("kotlin.collections"),
@@ -64,9 +63,7 @@ class CollectionSupertypeClassifierExtractionTest {
                     isInterface = true,
                     typeArguments = [KTypeRef.typeParameter(NES("E"))],
                 ),
-            ),
-            decl.superInterfaces,
-        )
+            )
         diagnostics.all.filter { it.reason == "unresolved supertype classifier on the classpath" }.shouldBeEmpty()
     }
 
@@ -75,11 +72,7 @@ class CollectionSupertypeClassifierExtractionTest {
         val (decl, _) = extract("kettle/collectionsupertype/ExplicitOverrideOnBareListSupertype")
 
         val sizeProperties = decl.properties.filter { it.name.toString() == "size" }
-        assertEquals(
-            1,
-            sizeProperties.size,
-            "expected exactly one 'size' property, got: ${decl.properties.map { it.name }}",
-        )
+        sizeProperties shouldHaveSize 1
         sizeProperties.single().isOverride.shouldBeTrue()
     }
 }

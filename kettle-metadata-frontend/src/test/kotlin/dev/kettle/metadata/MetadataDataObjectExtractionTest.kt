@@ -6,7 +6,7 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.metadata.ClassKind
@@ -42,11 +42,9 @@ class MetadataDataObjectExtractionTest {
             val kmClass = metadata.kmClass
 
             kmClass.isData.shouldBeTrue()
-            assertEquals(
-                ClassKind.OBJECT,
-                kmClass.kind,
-                "expected $entry to read kmClass.kind == ClassKind.OBJECT, got ${kmClass.kind}",
-            )
+            withClue("expected $entry to read kmClass.kind == ClassKind.OBJECT, got ${kmClass.kind}") {
+                kmClass.kind shouldBe ClassKind.OBJECT
+            }
             // A `data object` has NO copy/componentN by Kotlin's own design (unlike `data class`) --
             // confirm the metadata itself carries neither.
             val functionNames = kmClass.functions.map { it.name }
@@ -72,7 +70,7 @@ class MetadataDataObjectExtractionTest {
 
         for (decl in [bareSingleton, dot, mem, str]) {
             withClue("expected ${decl.simpleName}.isData == true") { decl.isData.shouldBeTrue() }
-            assertEquals(KDeclKind.OBJECT, decl.kind, "expected ${decl.simpleName}.kind == KDeclKind.OBJECT")
+            withClue("expected ${decl.simpleName}.kind == KDeclKind.OBJECT") { decl.kind shouldBe KDeclKind.OBJECT }
         }
     }
 }

@@ -2,8 +2,10 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
@@ -36,15 +38,13 @@ class PropertyOverrideExtractionTest {
 
     @Test
     fun `fresh abstract and concrete properties of a root class are not overrides`() {
-        assertEquals(mapOf("label" to false, "note" to false), overrideFlags("kettle/overridefixture/FreshRoot"))
+        overrideFlags("kettle/overridefixture/FreshRoot") shouldBe mapOf("label" to false, "note" to false)
     }
 
     @Test
     fun `an inherited still-abstract property is an override, a fresh sibling is not`() {
-        assertEquals(
-            mapOf("label" to true, "extra" to false, "note" to false),
-            overrideFlags("kettle/overridefixture/StillAbstract"),
-        )
+        overrideFlags("kettle/overridefixture/StillAbstract") shouldBe
+            mapOf("label" to true, "extra" to false, "note" to false)
     }
 
     @Test
@@ -53,24 +53,21 @@ class PropertyOverrideExtractionTest {
         val index = ClasspathIndex.of(classpath)
         val km =
             (index.resolve(NES("kettle/overridefixture/StillAbstract")) as ResolvedClassifier.KotlinAuthored).kmClass
-        assertEquals(true, InheritedPropertyNames.of(km, index).overrides(NES("note"), NES("getNote")))
-        assertEquals(
-            false,
-            extract(
-                "kettle/overridefixture/StillAbstract",
-                classpath,
-            ).properties.single { it.name == NES("note") }.isOverride,
-        )
+        InheritedPropertyNames.of(km, index).overrides(NES("note"), NES("getNote")).shouldBeTrue()
+        extract(
+            "kettle/overridefixture/StillAbstract",
+            classpath,
+        ).properties.single { it.name == NES("note") }.isOverride.shouldBeFalse()
     }
 
     @Test
     fun `an abstract property re-declaring an interface member is an override`() {
-        assertEquals(mapOf("tagLine" to true), overrideFlags("kettle/overridefixture/FromInterface"))
+        overrideFlags("kettle/overridefixture/FromInterface") shouldBe mapOf("tagLine" to true)
     }
 
     @Test
     fun `abstract override val size over the stdlib AbstractList is an override`() {
-        assertEquals(mapOf("size" to true, "own" to false), overrideFlags("kettle/overridefixture/SizedList"))
+        overrideFlags("kettle/overridefixture/SizedList") shouldBe mapOf("size" to true, "own" to false)
     }
 
     @Test
@@ -78,13 +75,13 @@ class PropertyOverrideExtractionTest {
         val size = extract("kotlin/collections/AbstractList", listOf(kotlinStdlibJar)).properties.single {
             it.name == NES("size")
         }
-        assertEquals(true to true, size.isAbstract to size.isOverride)
+        (size.isAbstract to size.isOverride) shouldBe (true to true)
     }
 
     @Test
     fun `a property overriding a Java supertype's accessor is an override`() {
-        assertEquals(mapOf("size" to true), overrideFlags("kettle/overridefixture/SizedJavaCollection"))
-        assertEquals(mapOf("entries" to true), overrideFlags("kettle/overridefixture/EntriesMap"))
+        overrideFlags("kettle/overridefixture/SizedJavaCollection") shouldBe mapOf("size" to true)
+        overrideFlags("kettle/overridefixture/EntriesMap") shouldBe mapOf("entries" to true)
     }
 
     @Test
@@ -93,12 +90,9 @@ class PropertyOverrideExtractionTest {
         val classifier = ClasspathIndex.of(withoutStdlib).resolve(NES("kettle/overridefixture/SizedList"))
         check(classifier is ResolvedClassifier.KotlinAuthored)
         val inherited = InheritedPropertyNames.of(classifier.kmClass, ClasspathIndex.of(withoutStdlib))
-        assertNull(inherited.overrides(NES("size"), NES("getSize")))
-        assertNull(inherited.overrides(NES("own"), NES("getOwn")))
+        inherited.overrides(NES("size"), NES("getSize")).shouldBeNull()
+        inherited.overrides(NES("own"), NES("getOwn")).shouldBeNull()
 
-        assertEquals(
-            mapOf("size" to true, "own" to false),
-            overrideFlags("kettle/overridefixture/SizedList", withoutStdlib),
-        )
+        overrideFlags("kettle/overridefixture/SizedList", withoutStdlib) shouldBe mapOf("size" to true, "own" to false)
     }
 }

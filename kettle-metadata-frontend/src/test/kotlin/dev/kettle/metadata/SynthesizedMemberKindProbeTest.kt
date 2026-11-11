@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClass
 import kotlin.metadata.MemberKind
@@ -39,18 +40,17 @@ class SynthesizedMemberKindProbeTest {
         val functionKinds = money.functions.map { it.name to it.kind }.sortedBy { it.first }
         // MEASURED (this test, real kotlinc 2.4.0): all six synthesized data-class members appear in
         // KmClass.functions, every one of them SYNTHESIZED.
-        assertEquals(
-            listOf(
-                "component1" to MemberKind.SYNTHESIZED,
-                "component2" to MemberKind.SYNTHESIZED,
-                "copy" to MemberKind.SYNTHESIZED,
-                "equals" to MemberKind.SYNTHESIZED,
-                "hashCode" to MemberKind.SYNTHESIZED,
-                "toString" to MemberKind.SYNTHESIZED,
-            ),
-            functionKinds,
-            "OBSERVED Money functions (name -> kind)",
-        )
+        withClue("OBSERVED Money functions (name -> kind)") {
+            functionKinds shouldBe
+                listOf(
+                    "component1" to MemberKind.SYNTHESIZED,
+                    "component2" to MemberKind.SYNTHESIZED,
+                    "copy" to MemberKind.SYNTHESIZED,
+                    "equals" to MemberKind.SYNTHESIZED,
+                    "hashCode" to MemberKind.SYNTHESIZED,
+                    "toString" to MemberKind.SYNTHESIZED,
+                )
+        }
     }
 
     @Test
@@ -61,18 +61,17 @@ class SynthesizedMemberKindProbeTest {
         val functionKinds = ratio.functions.map { it.name to it.kind }.sortedBy { it.first }
         // MEASURED: the decisive comparison against Money — copy/componentN/equals/hashCode stay
         // SYNTHESIZED (Kotlin still generates them), but the user-written toString reads DECLARATION.
-        assertEquals(
-            listOf(
-                "component1" to MemberKind.SYNTHESIZED,
-                "component2" to MemberKind.SYNTHESIZED,
-                "copy" to MemberKind.SYNTHESIZED,
-                "equals" to MemberKind.SYNTHESIZED,
-                "hashCode" to MemberKind.SYNTHESIZED,
-                "toString" to MemberKind.DECLARATION,
-            ),
-            functionKinds,
-            "OBSERVED Ratio functions (name -> kind) — toString is user-overridden",
-        )
+        withClue("OBSERVED Ratio functions (name -> kind) — toString is user-overridden") {
+            functionKinds shouldBe
+                listOf(
+                    "component1" to MemberKind.SYNTHESIZED,
+                    "component2" to MemberKind.SYNTHESIZED,
+                    "copy" to MemberKind.SYNTHESIZED,
+                    "equals" to MemberKind.SYNTHESIZED,
+                    "hashCode" to MemberKind.SYNTHESIZED,
+                    "toString" to MemberKind.DECLARATION,
+                )
+        }
     }
 
     @Test
@@ -88,12 +87,10 @@ class SynthesizedMemberKindProbeTest {
         // DECLARATION (a kind-only filter must never eat a real member). This means
         // MetadataMemberExtractor needs NO enum-specific synthesized-member filter: there is nothing
         // synthesized to filter out on the metadata surface for an enum's own KmClass.
-        assertEquals(
-            listOf("label" to MemberKind.DECLARATION),
-            functionKinds,
-            "OBSERVED Palette functions (name -> kind)",
-        )
-        assertEquals(emptyList<String>(), propertyNames, "OBSERVED Palette properties (name)")
+        withClue("OBSERVED Palette functions (name -> kind)") {
+            functionKinds shouldBe listOf("label" to MemberKind.DECLARATION)
+        }
+        withClue("OBSERVED Palette properties (name)") { propertyNames shouldBe emptyList<String>() }
     }
 
     @Test
@@ -106,8 +103,10 @@ class SynthesizedMemberKindProbeTest {
         // MEASURED: confirms Palette's finding on a minimal enum with zero declared members — values/
         // valueOf/entries never surface in KmClass at all, so KClassDecl.functions/.properties for an
         // enum with no declared member is correctly EMPTY, not merely correctly filtered.
-        assertEquals(emptyList<Pair<String, MemberKind>>(), functionKinds, "OBSERVED Suit functions (name -> kind)")
-        assertEquals(emptyList<String>(), propertyNames, "OBSERVED Suit properties (name)")
+        withClue("OBSERVED Suit functions (name -> kind)") {
+            functionKinds shouldBe emptyList<Pair<String, MemberKind>>()
+        }
+        withClue("OBSERVED Suit properties (name)") { propertyNames shouldBe emptyList<String>() }
     }
 
     @Test
@@ -118,17 +117,16 @@ class SynthesizedMemberKindProbeTest {
         val functionKinds = circle.functions.map { it.name to it.kind }.sortedBy { it.first }
         // MEASURED: identical shape to Money's — being a sealed subclass does not change the synthesized
         // data-class member kinds.
-        assertEquals(
-            listOf(
-                "component1" to MemberKind.SYNTHESIZED,
-                "copy" to MemberKind.SYNTHESIZED,
-                "equals" to MemberKind.SYNTHESIZED,
-                "hashCode" to MemberKind.SYNTHESIZED,
-                "toString" to MemberKind.SYNTHESIZED,
-            ),
-            functionKinds,
-            "OBSERVED Circle functions (name -> kind)",
-        )
+        withClue("OBSERVED Circle functions (name -> kind)") {
+            functionKinds shouldBe
+                listOf(
+                    "component1" to MemberKind.SYNTHESIZED,
+                    "copy" to MemberKind.SYNTHESIZED,
+                    "equals" to MemberKind.SYNTHESIZED,
+                    "hashCode" to MemberKind.SYNTHESIZED,
+                    "toString" to MemberKind.SYNTHESIZED,
+                )
+        }
     }
 
     /**
