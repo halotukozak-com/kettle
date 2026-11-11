@@ -20,6 +20,7 @@ kotlin {
 dependencies {
     implementation(project(":kettle-util"))
     testFixturesApi(libs.kotest.assertions.core)
+    testImplementation(testFixtures(project(":kettle-util")))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotest.assertions.core)
     testRuntimeOnly(libs.junit.platform.launcher)
