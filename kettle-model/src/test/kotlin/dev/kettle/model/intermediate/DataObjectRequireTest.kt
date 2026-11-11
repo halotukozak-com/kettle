@@ -1,11 +1,15 @@
 package dev.kettle.model.intermediate
 
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Pins both directions of `KClassDecl.init`'s data-class guards. A Kotlin `data object` (1.9+) legitimately
@@ -31,19 +35,20 @@ class DataObjectRequireTest {
     @Test
     fun `isData OBJECT with zero primary-constructor params constructs -- a real Kotlin data object`() {
         val decl = decl(KObject(isData = true))
-        assertTrue(decl.isData)
+        decl.isData.shouldBeTrue()
         assertEquals(KDeclKind.OBJECT, decl.kind)
-        assertTrue(decl.primaryConstructorParams.isEmpty())
+        decl.primaryConstructorParams.shouldBeEmpty()
     }
 
     @Test
     fun `isData CLASS with zero primary-constructor params still throws -- a data class needs at least one param`() {
         val exception = assertThrows<IllegalArgumentException> { decl(KPlainClass(isData = true)) }
         assertNotNull(exception.message)
-        assertTrue(
-            "has no primary-constructor parameters" in exception.message!!,
+        withClue(
             "expected the :404 message, got: ${exception.message}",
-        )
+        ) {
+            exception.message!! shouldContain "has no primary-constructor parameters"
+        }
     }
 
     // isData on an INTERFACE or ENUM_CLASS shape can no longer be constructed -- isData is a constructor
@@ -60,7 +65,10 @@ class DataObjectRequireTest {
         }
         outcome.fold(
             onSuccess = { d -> assertEquals([NES("x")], d.primaryConstructorParams.map { it.name }) },
-            onFailure = { e -> assertTrue(e is IllegalArgumentException, "expected IllegalArgumentException, got $e") },
+            onFailure = { e ->
+                withClue("expected IllegalArgumentException, got $e") { e.shouldBeInstanceOf<IllegalArgumentException>() }
+                Unit
+            },
         )
     }
 }

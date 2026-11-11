@@ -1,11 +1,13 @@
 package dev.kettle.model.intermediate
 
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * [KClassDecl.isInner] / [KClassDecl.isOuterGeneric] and the [UnsupportedConstruct.INNER_CLASS] registry
@@ -16,10 +18,10 @@ class InnerClassDeclTest {
     @Test
     fun `isInner round-trips and defaults to false so no pre-existing call site shifts`() {
         val plain = KClassDecl(NES("kettle.sample"), NES("Plain"), KPlainClass())
-        assertFalse(plain.isInner)
+        plain.isInner.shouldBeFalse()
 
         val inner = KClassDecl(NES("kettle.sample"), NES("Inner"), KPlainClass(isInner = true))
-        assertTrue(inner.isInner)
+        inner.isInner.shouldBeTrue()
     }
 
     // isInner and isValueClass now live on KPlainClass itself rather than on KClassDecl's flat
@@ -42,7 +44,7 @@ class InnerClassDeclTest {
                 "an inner class of a generic outer captures the outer's type parameters, which Kettle does not represent",
             ),
         )
-        assertTrue("[inner class; tracked as INNER-01]" in feature.render(), feature.render())
+        withClue(feature.render()) { feature.render() shouldContain "[inner class; tracked as INNER-01]" }
         assertEquals("inner class", UnsupportedConstruct.INNER_CLASS.label)
     }
 }
