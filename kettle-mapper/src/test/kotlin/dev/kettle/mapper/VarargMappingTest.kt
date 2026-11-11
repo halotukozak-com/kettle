@@ -10,9 +10,12 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -60,13 +63,13 @@ class VarargMappingTest {
             ],
         )
         val result = mapHolder(fn)
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val param = result
             .methods()
             .single { it.name == NES("echo") }
             .params
             .single()
-        assertTrue(param.isVararg)
+        param.isVararg.shouldBeTrue()
         assertEquals(Scala3TypeRef.array(Scala3TypeRef.STRING), param.type)
     }
 
@@ -84,13 +87,13 @@ class VarargMappingTest {
             ],
         )
         val result = mapHolder(fn)
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val param = result
             .methods()
             .single { it.name == NES("echoPairs") }
             .params
             .single()
-        assertTrue(param.isVararg)
+        param.isVararg.shouldBeTrue()
         assertEquals(
             NES("Pair"),
             param.type.typeArguments
@@ -107,13 +110,13 @@ class VarargMappingTest {
             valueParameters = [KValueParam(NES("parts"), ARRAY_OF_STRING)],
         )
         val result = mapHolder(fn)
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        result.diagnostics.shouldBeEmpty()
         val param = result
             .methods()
             .single { it.name == NES("countArray") }
             .params
             .single()
-        assertFalse(param.isVararg)
+        param.isVararg.shouldBeFalse()
         assertEquals(Scala3TypeRef.array(Scala3TypeRef.STRING), param.type)
     }
 
@@ -128,14 +131,13 @@ class VarargMappingTest {
             ],
         )
         val result = mapHolder(fn)
-        assertTrue(
-            result.methods().none { it.name == NES("leadingVararg") },
-            "leadingVararg must not be mapped",
-        )
+        withClue("leadingVararg must not be mapped") {
+            result.methods().filter { it.name == NES("leadingVararg") }.shouldBeEmpty()
+        }
         assertEquals(1, result.unsupported.size)
         val diagnostic = result.diagnostics.single()
-        assertTrue("leadingVararg" in diagnostic, "diagnostic: $diagnostic")
-        assertTrue("not the last parameter" in diagnostic, "diagnostic: $diagnostic")
+        diagnostic shouldContain "leadingVararg"
+        diagnostic shouldContain "not the last parameter"
     }
 
     @Test
@@ -146,10 +148,12 @@ class VarargMappingTest {
             valueParameters = [KValueParam(NES("xs"), INT_ARRAY, varargElementType = KTypeRef.INT)],
         )
         val result = mapHolder(fn)
-        assertTrue(result.methods().none { it.name == NES("sum") }, "sum must not be mapped")
+        withClue("sum must not be mapped") {
+            result.methods().filter { it.name == NES("sum") }.shouldBeEmpty()
+        }
         assertEquals(1, result.unsupported.size)
         val diagnostic = result.diagnostics.single()
-        assertTrue("sum" in diagnostic, "diagnostic: $diagnostic")
-        assertTrue("JVM-primitive element type" in diagnostic, "diagnostic: $diagnostic")
+        diagnostic shouldContain "sum"
+        diagnostic shouldContain "JVM-primitive element type"
     }
 }

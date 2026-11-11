@@ -7,8 +7,11 @@ import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -38,12 +41,12 @@ class TypeAliasMappingTest {
                 location = loc,
             ),
         )
-        assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
+        result.unsupported.shouldBeEmpty()
         val objectDef = result.units
             .single()
             .unit.objectDef!!
         assertEquals(NES($$"Tops$package"), objectDef.simpleName)
-        assertTrue(objectDef.isSynthetic)
+        objectDef.isSynthetic.shouldBeTrue()
         val alias = objectDef.typeAliases.single()
         assertEquals(NES("Name"), alias.name)
         assertEquals(NES("kettle.sample.Box"), alias.target.dottedName)
@@ -62,8 +65,8 @@ class TypeAliasMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertTrue(objectDef.methods.isEmpty())
-        assertTrue(objectDef.values.isEmpty())
+        objectDef.methods.shouldBeEmpty()
+        objectDef.values.shouldBeEmpty()
         assertEquals(listOf(NES("Only")), objectDef.typeAliases.map { it.name })
     }
 
@@ -81,13 +84,13 @@ class TypeAliasMappingTest {
                 location = loc,
             ),
         )
-        assertTrue(result.units.isEmpty())
+        result.units.shouldBeEmpty()
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.TYPE_ALIAS, refusal.construct)
         assertEquals(NES("type alias"), refusal.declarationKind)
         assertEquals(NES("kettle.sample.Pair2"), refusal.declarationName)
         assertEquals(loc, refusal.location)
-        assertTrue(refusal.reason.contains("type lambda"), "reason: ${refusal.reason}")
+        refusal.reason.toString() shouldContain "type lambda"
     }
 
     @Test
@@ -103,7 +106,7 @@ class TypeAliasMappingTest {
             valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
         )
         val result = mapAlias(KTypeAliasDecl(NES("Id"), target, location = loc))
-        assertTrue(result.units.isEmpty())
+        result.units.shouldBeEmpty()
         val refusal = result.unsupported.single()
         assertEquals(Scala3TypeMapping.unrepresentableConstruct(target), refusal.construct)
         assertEquals(UnsupportedConstruct.VALUE_CLASS, refusal.construct)
@@ -115,7 +118,7 @@ class TypeAliasMappingTest {
     fun `an alias to a nested reference with a non-identifier segment is refused through the same propagation path`() {
         val target = KTypeRef(NES("kettle.sample"), NES("Outer.1Inner"))
         val result = mapAlias(KTypeAliasDecl(NES("Bad"), target, location = loc))
-        assertTrue(result.units.isEmpty())
+        result.units.shouldBeEmpty()
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, refusal.construct)
         assertEquals(Scala3TypeMapping.unrepresentableReason(target), refusal.reason.toString())
@@ -129,7 +132,7 @@ class TypeAliasMappingTest {
             typeArguments = [KTypeRef.INT, KTypeRef.STRING],
         )
         val result = mapAlias(KTypeAliasDecl(NES("Handler"), target, location = loc))
-        assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
+        result.unsupported.shouldBeEmpty()
         val alias = result.units
             .single()
             .unit.objectDef!!
@@ -150,7 +153,9 @@ class TypeAliasMappingTest {
                 location = loc,
             ),
         )
-        assertTrue(result.units.isEmpty(), "nothing empty should be emitted")
+        withClue("nothing empty should be emitted") {
+            result.units.shouldBeEmpty()
+        }
         assertEquals(1, result.unsupported.size)
     }
 }

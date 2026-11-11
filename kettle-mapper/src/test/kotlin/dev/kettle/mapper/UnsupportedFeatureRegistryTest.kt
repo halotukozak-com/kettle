@@ -14,8 +14,11 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.util.NES
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldEndWith
+import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("com.x")
@@ -48,7 +51,7 @@ class UnsupportedFeatureRegistryTest {
             functions = [fn],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
+        result.unsupported.shouldBeEmpty()
     }
 
     @Test
@@ -64,7 +67,7 @@ class UnsupportedFeatureRegistryTest {
             functions = [fn],
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
+        result.unsupported.shouldBeEmpty()
     }
 
     // An ordinary dotted nested-class reference (Either.Left) is representable -- it maps to an
@@ -129,13 +132,10 @@ class UnsupportedFeatureRegistryTest {
         assertEquals(listOf("ok"), objectDef.methods.map { it.name.toString() })
 
         assertEquals(1, result.unsupported.size)
-        assertTrue(
-            result.unsupported
-                .single()
-                .declarationName
-                .toString()
-                .endsWith(".bad"),
-        )
+        result.unsupported
+            .single()
+            .declarationName
+            .toString() shouldEndWith ".bad"
     }
 
     @Test
@@ -156,10 +156,7 @@ class UnsupportedFeatureRegistryTest {
         val result = fileWith(PKG, decl).mapped()
 
         assertEquals(location, result.unsupported.single().location)
-        assertTrue(
-            result.diagnostics.single().contains("[at Sample.kt:42]"),
-            "diagnostics: ${result.diagnostics}",
-        )
+        result.diagnostics.single() shouldContain "[at Sample.kt:42]"
     }
 
     @Test
@@ -173,10 +170,7 @@ class UnsupportedFeatureRegistryTest {
             functions = listOf(fn),
         )
         val result = fileWith(PKG, decl).mapped()
-        assertTrue(
-            result.diagnostics.single().startsWith("function $PKG.Widget.render: "),
-            "diagnostics: ${result.diagnostics}",
-        )
+        result.diagnostics.single() shouldStartWith "function $PKG.Widget.render: "
     }
 
     @Test
@@ -189,7 +183,7 @@ class UnsupportedFeatureRegistryTest {
             visibility = KVisibility.INTERNAL,
         )
         val result = fileWith(PKG, privateClass).mapped()
-        assertTrue(result.units.isEmpty())
-        assertTrue(result.unsupported.isEmpty())
+        result.units.shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
     }
 }
