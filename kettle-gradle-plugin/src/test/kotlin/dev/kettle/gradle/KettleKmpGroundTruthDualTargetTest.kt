@@ -222,7 +222,9 @@ class KettleKmpGroundTruthDualTargetTest {
         for (task in compileKotlinTaskPaths(result).filter { it != ":compileKotlinJvm" }) {
             val args = compilerArgs(result, task)
             withClue("non-jvm compile task $task unexpectedly carries the kettle compiler plugin: $args") {
-                args?.shouldNotContain("kettle-compiler-plugin")
+                if (args != null) {
+                    args shouldNotContain "kettle-compiler-plugin"
+                }
             }
         }
     }
@@ -280,7 +282,9 @@ class KettleKmpGroundTruthDualTargetTest {
         for (task in compileKotlinTaskPaths(result).filter { it != ":compileKotlinJvm" }) {
             val args = compilerArgs(result, task)
             withClue("non-jvm compile task $task unexpectedly carries the kettle compiler plugin: $args") {
-                args?.shouldNotContain("kettle-compiler-plugin")
+                if (args != null) {
+                    args shouldNotContain "kettle-compiler-plugin"
+                }
             }
         }
     }

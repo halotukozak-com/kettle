@@ -1,0 +1,8 @@
+dev.kettle.plugin.EnumClassCaseAcceptanceTest#an enum with a per-entry body override still emits, and reports a diagnostic(Path) PASS
+dev.kettle.plugin.EnumClassCaseAcceptanceTest#no nested case-class type is emitted for any entry(Path) PASS
+dev.kettle.plugin.ValueClassMangledMemberAcceptanceTest#the patched Ruler class carries both the real mangled method and the new plain-named forwarder(Path) PASS
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest#real Duration arithmetic executes correctly from Scala through the patched bridges(Path) PASS
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest#real Duration compareTo with a raw Long argument fails against the original class and succeeds through the patched bridge(Path) PASS
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest#the derived Duration slice bridges every arithmetic member and compareTo and none of them is refused or skipped(Path) PASS
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest#the patched root class carries instance bridges and the module class carries apply(Path) PASS
+dev.kettle.plugin.WhenOverSealedAcceptanceTest#a Kotlin when-over-sealed dispatch method compiles through the real plugin with no Kettle diagnostics(Path) PASS

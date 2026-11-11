@@ -172,7 +172,7 @@ class ValueClassMemberBridgeAcceptanceTest {
             "compareTo(D)I",
         ].forEach { nameDescriptor ->
             withClue("expected Distance.class to declare $nameDescriptor") {
-                rootMethods.shouldContainKey(nameDescriptor)
+                rootMethods shouldContainKey nameDescriptor
             }
             withClue("$nameDescriptor must be a non-static instance bridge; got static") {
                 rootMethods.getValue(nameDescriptor).shouldBeFalse()
@@ -231,7 +231,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         val derivedMethods = readJarEntryMethodStaticness(derived.jar, "kotlin/time/Duration.class")
         DURATION_BRIDGE_SIGNATURES.forEach { sig ->
             withClue("expected the derived Duration.class to declare $sig") {
-                derivedMethods.shouldContainKey(sig)
+                derivedMethods shouldContainKey sig
             }
             withClue("$sig must be a non-static instance bridge; got static") {
                 derivedMethods.getValue(sig).shouldBeFalse()
@@ -243,7 +243,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         val originalMethods = readJarEntryMethodStaticness(kotlinStdlibJar, "kotlin/time/Duration.class")
         DURATION_BRIDGE_SIGNATURES.forEach { sig ->
             withClue("the ORIGINAL stdlib Duration.class must NOT declare $sig") {
-                originalMethods.shouldNotContainKey(sig)
+                originalMethods shouldNotContainKey sig
             }
         }
         // Sanity: the shape-2 target really exists -- a real, non-static, name-mangled compareTo(J)I.

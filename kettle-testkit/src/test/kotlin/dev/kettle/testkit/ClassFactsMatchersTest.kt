@@ -51,15 +51,15 @@ class ClassFactsMatchersTest {
 
     @Test
     fun `the shouldHave wrappers return the receiver and the negations reject present members`() {
-        facts.shouldHaveMethod("x" to "()I") shouldBe facts
+        (facts shouldHaveMethod ("x" to "()I")) shouldBe facts
         facts.shouldHaveMethod("copy", "(II)Lkettle/gt/Point;") shouldBe facts
-        facts.shouldHaveField("x" to "I") shouldBe facts
+        (facts shouldHaveField ("x" to "I")) shouldBe facts
         facts.shouldHaveField("x", "I") shouldBe facts
-        facts.shouldNotHaveMethod("y" to "()I") shouldBe facts
+        (facts shouldNotHaveMethod ("y" to "()I")) shouldBe facts
         facts.shouldNotHaveMethod("y", "()I") shouldBe facts
-        facts.shouldNotHaveField("y" to "I") shouldBe facts
+        (facts shouldNotHaveField ("y" to "I")) shouldBe facts
         facts.shouldNotHaveField("y", "I") shouldBe facts
-        shouldThrow<AssertionError> { facts.shouldNotHaveMethod("x" to "()I") }
+        shouldThrow<AssertionError> { facts shouldNotHaveMethod ("x" to "()I") }
         shouldThrow<AssertionError> { facts.shouldNotHaveField("x", "I") }
         shouldThrow<AssertionError> { facts.shouldHaveMethod("y", "()I") }
     }

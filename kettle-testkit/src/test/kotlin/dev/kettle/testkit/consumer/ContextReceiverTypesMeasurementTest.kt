@@ -60,7 +60,7 @@ class ContextReceiverTypesMeasurementTest {
             citedRejection shouldContain "-Xcontext-receivers"
         }
         withClue("the pinned citation must contain the substring 'context parameters' (case-insensitive)") {
-            citedRejection.shouldContainIgnoringCase("context parameters")
+            citedRejection shouldContainIgnoringCase "context parameters"
         }
         println("[ContextReceiverTypesMeasurementTest] pinned citation (dated measurement):")
         println(citedRejection)
