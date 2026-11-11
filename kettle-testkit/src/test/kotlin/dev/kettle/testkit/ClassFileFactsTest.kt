@@ -4,7 +4,7 @@ import dev.kettle.testkit.shouldHaveField
 import dev.kettle.testkit.shouldHaveMethod
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -40,8 +40,8 @@ class ClassFileFactsTest {
         val outDir = compileFixture(tmp)
         val facts = ClassFileFacts.read(outDir.resolve("kettle/factsfixture/Point.class"))
 
-        assertEquals("kettle/factsfixture/Point", facts.internalName)
-        assertEquals("java/lang/Object", facts.superName)
+        facts.internalName shouldBe "kettle/factsfixture/Point"
+        facts.superName shouldBe "java/lang/Object"
         facts.interfaces shouldContain "scala/Product"
     }
 

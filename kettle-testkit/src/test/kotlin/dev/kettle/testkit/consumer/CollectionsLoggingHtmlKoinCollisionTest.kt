@@ -6,8 +6,8 @@ import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -185,13 +185,12 @@ class CollectionsLoggingHtmlKoinCollisionTest {
             "run",
         )
         println("WAVE2-COMBINED-E2E: $value")
-        assertEquals(
-            "[1, 2, 3]" + "|" + "[1, 2, 3, 4]" + "|" +
-                "kettle.wave2.named" + "|" + "true" + "|" + "true" + "|" +
-                "true" + "|" +
-                "hello from koin",
-            value,
-            "the concatenation of each library's own already-passing call, run together on one shared classpath",
-        )
+        withClue("the concatenation of each library's own already-passing call, run together on one shared classpath") {
+            value shouldBe
+                "[1, 2, 3]" + "|" + "[1, 2, 3, 4]" + "|" +
+                    "kettle.wave2.named" + "|" + "true" + "|" + "true" + "|" +
+                    "true" + "|" +
+                    "hello from koin"
+        }
     }
 }

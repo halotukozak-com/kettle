@@ -1,12 +1,12 @@
 package dev.kettle.testkit
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 
 class ScalaVersionsTest {
     @Test
@@ -63,12 +63,14 @@ class ScalaVersionsTest {
 
     @Test
     fun `parse returns the major minor pair for a well-formed version`() {
-        assertEquals(ScalaVersions.Version(3, 3), ScalaVersions.parse("3.3.8"), "parse(\"3.3.8\") must return 3 to 3")
+        withClue("parse(\"3.3.8\") must return 3 to 3") {
+            ScalaVersions.parse("3.3.8") shouldBe ScalaVersions.Version(3, 3)
+        }
     }
 
     @Test
     fun `parse throws IllegalArgumentException naming the offending string for a malformed version`() {
-        val exception = assertThrows<IllegalArgumentException> { ScalaVersions.parse("garbage") }
+        val exception = shouldThrow<IllegalArgumentException> { ScalaVersions.parse("garbage") }
         exception.message.orEmpty() shouldContain "garbage"
     }
 }

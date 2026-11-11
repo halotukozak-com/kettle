@@ -6,10 +6,10 @@ import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.util.classBytesFromJar
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldContainIgnoringCase
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.metadata.ExperimentalContextReceivers
@@ -95,12 +95,12 @@ class ContextReceiverTypesMeasurementTest {
             "[ContextReceiverTypesMeasurementTest] MEASURED weight.contextReceiverTypes=${weight.contextReceiverTypes}",
         )
 
-        assertEquals(
-            listOf("logger"),
-            contextParamNames,
+        withClue(
             "expected the real compiled weight function's KmFunction.contextParameters to be exactly " +
                 "['logger'], observed=$contextParamNames",
-        )
+        ) {
+            contextParamNames shouldBe listOf("logger")
+        }
         weight.contextReceiverTypes.shouldBeEmpty()
     }
 }

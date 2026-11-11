@@ -6,12 +6,11 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
@@ -44,7 +43,7 @@ class DataEnumSealedFixtureHygieneTest {
 
     @Test
     fun `the fixture jar exists and contains no dev-kettle entry`() {
-        assertNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar"))
+        System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull()
         dataEnumSealedFixtureJarPath.shouldExist()
         val names = ZipFile(dataEnumSealedFixtureJarPath.toFile()).names
         names.filter { "dev/kettle" in it }.shouldBeEmpty()
@@ -139,10 +138,20 @@ class DataEnumSealedFixtureHygieneTest {
             (triangle.access and Opcodes.ACC_ABSTRACT) shouldBe 0
         }
 
-        assertEquals("Shape.kt", shape.sourceFile, "Shape.class must report SourceFile=Shape.kt")
-        assertEquals("Shape.kt", circle.sourceFile, "Circle.class must report SourceFile=Shape.kt")
-        assertEquals("Shape.kt", polygon.sourceFile, "Polygon.class must report SourceFile=Shape.kt")
-        assertEquals("ShapeExtras.kt", square.sourceFile, "Square.class must report SourceFile=ShapeExtras.kt")
-        assertEquals("ShapeExtras.kt", triangle.sourceFile, "Triangle.class must report SourceFile=ShapeExtras.kt")
+        withClue("Shape.class must report SourceFile=Shape.kt") {
+            shape.sourceFile shouldBe "Shape.kt"
+        }
+        withClue("Circle.class must report SourceFile=Shape.kt") {
+            circle.sourceFile shouldBe "Shape.kt"
+        }
+        withClue("Polygon.class must report SourceFile=Shape.kt") {
+            polygon.sourceFile shouldBe "Shape.kt"
+        }
+        withClue("Square.class must report SourceFile=ShapeExtras.kt") {
+            square.sourceFile shouldBe "ShapeExtras.kt"
+        }
+        withClue("Triangle.class must report SourceFile=ShapeExtras.kt") {
+            triangle.sourceFile shouldBe "ShapeExtras.kt"
+        }
     }
 }

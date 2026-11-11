@@ -4,8 +4,9 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -66,13 +67,13 @@ class CorruptedClassfileFixtureTest {
             "[CorruptedClassfileFixtureTest] derived $abstractNoCompanionTastyEntry: ${tasty.size} bytes, " +
                 "sections=$sectionNames on Scala ${ScalaOracle.scalaVersion}",
         )
-        assertEquals(
-            0x09,
-            DerivedTastyInspector.astsLastByte(tasty),
+        withClue(
             "the derived $abstractNoCompanionTastyEntry ASTs section must end on the TASTY ABSTRACT tag " +
                 "(0x09 == dotty.tools.tasty.TastyFormat.ABSTRACT); any other value means the synthetic " +
                 "fixture no longer reproduces the root-caused shape and the whole regression bar is void",
-        )
+        ) {
+            DerivedTastyInspector.astsLastByte(tasty) shouldBe 0x09
+        }
     }
 
     @Test
@@ -84,17 +85,15 @@ class CorruptedClassfileFixtureTest {
         val frames = DerivedTastyInspector.sections(tasty)
         val sectionNames = frames.map { it.name }
 
-        assertEquals(
-            listOf("ASTs", "KettlePadding"),
-            sectionNames,
+        withClue(
             "the fix must append exactly one trailing, distinctly-named section after ASTs " +
                 "(current derived section list: $sectionNames)",
-        )
-        assertEquals(
-            0,
-            frames.last().byteLength,
-            "the trailing KettlePadding section must be zero-length (section list: $sectionNames)",
-        )
+        ) {
+            sectionNames shouldBe listOf("ASTs", "KettlePadding")
+        }
+        withClue("the trailing KettlePadding section must be zero-length (section list: $sectionNames)") {
+            frames.last().byteLength shouldBe 0
+        }
         sectionNames.drop(1).filter { it in ["ASTs", "Positions", "Comments", "Attributes"] }.shouldBeEmpty()
     }
 
@@ -105,15 +104,15 @@ class CorruptedClassfileFixtureTest {
         val d = deriveWellFormed(tmp)
         val tasty = abstractNoCompanionTasty(d)
         val lastByte = tasty.last().toInt() and 0xFF
-        assertEquals(
-            0x80,
-            lastByte,
+        withClue(
             "after the fix the file's last byte must be 0x80 -- the single byte TastyBuffer.writeNat(0) " +
                 "emits for the trailing section's zero length (TASTY nat encoding sets the HIGH BIT on the " +
                 "terminal byte). A 0x09 here is the exact " +
                 "physical-EOF condition dotc's TreeUnpickler.readModifiers ABSTRACT-case one-byte lookahead " +
                 "reads past (last byte was 0x%02x)".format(lastByte),
-        )
+        ) {
+            lastByte shouldBe 0x80
+        }
     }
 
     @Test
@@ -183,11 +182,11 @@ class CorruptedClassfileFixtureTest {
             }
             throw e
         }
-        assertEquals(
-            "concrete-impl",
-            value,
+        withClue(
             "expected the derived ABSTRACT-terminated fixture to load and execute to \"concrete-impl\" on " +
                 "Scala ${ScalaOracle.scalaVersion}",
-        )
+        ) {
+            value shouldBe "concrete-impl"
+        }
     }
 }

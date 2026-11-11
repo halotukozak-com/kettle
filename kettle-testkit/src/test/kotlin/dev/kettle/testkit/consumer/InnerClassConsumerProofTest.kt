@@ -11,7 +11,6 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -115,11 +114,9 @@ class InnerClassConsumerProofTest {
             )
         }
         val value = ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.InnerConsumer", "run")
-        assertEquals(
-            "x:5",
-            value,
-            "expected new Outer.Inner(o, 5).describe() == \"x:5\" on Scala ${ScalaOracle.scalaVersion}",
-        )
+        withClue("expected new Outer.Inner(o, 5).describe() == \"x:5\" on Scala ${ScalaOracle.scalaVersion}") {
+            value shouldBe "x:5"
+        }
         println("[InnerClassConsumerProofTest] Outer.Inner SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
     }
 
@@ -165,11 +162,9 @@ class InnerClassConsumerProofTest {
         withClue("TwoOutersConsumer failed to compile on Scala ${ScalaOracle.scalaVersion}:\n${res.output}") {
             res.success.shouldBeTrue()
         }
-        assertEquals(
-            "a:1|b:2",
-            ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.TwoOutersConsumer", "run"),
-            "each Inner must keep its own distinct outer on Scala ${ScalaOracle.scalaVersion}",
-        )
+        withClue("each Inner must keep its own distinct outer on Scala ${ScalaOracle.scalaVersion}") {
+            ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.TwoOutersConsumer", "run") shouldBe "a:1|b:2"
+        }
     }
 
     /**
@@ -236,12 +231,12 @@ class InnerClassConsumerProofTest {
             "kettle.consumer.reach.GenericViewConsumer",
             "run",
         )
-        assertEquals(
-            "view:seed|seed",
-            value,
+        withClue(
             "expected new GenericOuter.View[String](g).label() + \"|\" + .seedValue() == " +
                 "\"view:seed|seed\" on Scala ${ScalaOracle.scalaVersion}",
-        )
+        ) {
+            value shouldBe "view:seed|seed"
+        }
         println(
             "[InnerClassConsumerProofTest] GenericOuter.View SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value",
         )

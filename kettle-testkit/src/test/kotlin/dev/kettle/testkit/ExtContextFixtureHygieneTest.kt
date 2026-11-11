@@ -6,10 +6,10 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -30,7 +30,7 @@ class ExtContextFixtureHygieneTest {
 
     @Test
     fun `the fixture jar exists and contains no dev-kettle entry`() {
-        assertNotNull(System.getProperty("kettle.extContextFixture.jar"))
+        System.getProperty("kettle.extContextFixture.jar").shouldNotBeNull()
         extContextFixtureJarPath.shouldExist()
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
             val names = zip.names

@@ -2,8 +2,8 @@ package dev.kettle.testkit
 
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -40,7 +40,7 @@ class ConsumerJarOracleSmokeTest {
             "run",
             4,
         )
-        assertEquals(4, value)
+        value shouldBe 4
     }
 
     @Test
@@ -69,10 +69,8 @@ class ConsumerJarOracleSmokeTest {
 
     @Test
     fun `the harness reports the running Scala version`() {
-        assertEquals(
-            "3.9.0",
-            ScalaOracle.scalaVersion,
-            "unexpected Scala version: ${ScalaOracle.scalaVersion} — possible matrix-leg mix-up",
-        )
+        withClue("unexpected Scala version: ${ScalaOracle.scalaVersion} — possible matrix-leg mix-up") {
+            ScalaOracle.scalaVersion shouldBe "3.9.0"
+        }
     }
 }

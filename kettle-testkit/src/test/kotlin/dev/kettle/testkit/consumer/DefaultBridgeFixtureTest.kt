@@ -11,8 +11,8 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -156,7 +156,9 @@ class DefaultBridgeFixtureTest {
         withClue("expected describePlain to compile today\n\n${plainResult.output}") {
             plainResult.success.shouldBeTrue()
         }
-        assertEquals("a!", plainOutcome?.getOrThrow(), "describePlain -- negative control")
+        withClue("describePlain -- negative control") {
+            plainOutcome?.getOrThrow() shouldBe "a!"
+        }
 
         // Permissive assertion: if the reduced-arity extension call happens to compile and run, it must
         // return the correct value; if it does not compile/execute, that is expected and this assertion is
@@ -165,11 +167,9 @@ class DefaultBridgeFixtureTest {
         // baseline shape -- the hard pin lives in DefaultArgumentMappingTest's mapper-level unit test
         // instead.
         if (reducedResult.success) {
-            assertEquals(
-                "p:z",
-                reducedOutcome?.getOrThrow(),
-                "Zone(\"z\").describe(\"p\") once the reduced-arity overload exists",
-            )
+            withClue("Zone(\"z\").describe(\"p\") once the reduced-arity overload exists") {
+                reducedOutcome?.getOrThrow() shouldBe "p:z"
+            }
         }
     }
 
@@ -252,13 +252,15 @@ class DefaultBridgeFixtureTest {
         withClue("expected -Werror compile to succeed\n\n${result.output}") {
             result.success.shouldBeTrue()
         }
-        assertEquals("p:z", executionOutcomes.getValue("reduced").getOrThrow(), "Zone(\"z\").describe(\"p\")")
-        assertEquals(
-            "a!",
-            executionOutcomes.getValue("plain").getOrThrow(),
+        withClue("Zone(\"z\").describe(\"p\")") {
+            executionOutcomes.getValue("reduced").getOrThrow() shouldBe "p:z"
+        }
+        withClue(
             "describePlain(\"a\") -- the NEGATIVE CONTROL, proving zero regression to the ordinary " +
                 "non-extension DEFARG mechanism, executed alongside the fix",
-        )
+        ) {
+            executionOutcomes.getValue("plain").getOrThrow() shouldBe "a!"
+        }
 
         // Anti-vacuity.
         withClue("expected the compiled source to reference .describe(") {
