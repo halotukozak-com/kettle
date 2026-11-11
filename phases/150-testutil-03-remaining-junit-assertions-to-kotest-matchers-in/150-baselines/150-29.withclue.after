@@ -1,0 +1,15 @@
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ConsumerJarOracleKotlinStdlibJarTest.kt:3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ConsumerJarOracleSmokeTest.kt:2
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/NativeScalaRuntimeShapeTest.kt:2
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ScalaVersionsTest.kt:7
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SkewFixtureHygieneTest.kt:9
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/A1FixtureProofTest.kt:4
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ActualTypeAliasConsumerProofTest.kt:2
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt:9
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/AtomicfuRealLibraryConsumerProofTest.kt:3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CliktRealLibraryConsumerProofTest.kt:2
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionFixtureTest.kt:10
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ConsumerJarProofTest.kt:8
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CorruptedClassfileFixtureTest.kt:5
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataObjectFixtureTest.kt:2
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DefaultBridgeFixtureTest.kt:2
