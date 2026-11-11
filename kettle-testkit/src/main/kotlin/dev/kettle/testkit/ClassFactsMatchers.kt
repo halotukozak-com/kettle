@@ -58,3 +58,49 @@ infix fun ClassFacts.shouldNotHaveField(signature: Pair<String, String>): ClassF
 @IgnorableReturnValue
 fun ClassFacts.shouldNotHaveField(name: String, descriptor: String): ClassFacts =
     apply { this shouldNot haveField(name, descriptor) }
+
+private fun DeclaredMember.hex(): String = "0x${access.toString(16)}"
+
+fun haveInternalName(name: String): Matcher<ClassFacts> = Matcher { facts ->
+    MatcherResult(
+        facts.internalName == name,
+        { "class should be named $name but was ${facts.internalName}" },
+        { "class should not be named $name" },
+    )
+}
+
+fun haveSuperName(superName: String?): Matcher<ClassFacts> = Matcher { facts ->
+    MatcherResult(
+        facts.superName == superName,
+        { "${facts.internalName} should extend $superName but extended ${facts.superName}" },
+        { "${facts.internalName} should not extend $superName" },
+    )
+}
+
+fun haveAccessFlag(flag: Int): Matcher<DeclaredMember> = Matcher { member ->
+    val flagHex = "0x${flag.toString(16)}"
+    MatcherResult(
+        member.access and flag == flag,
+        { "${member.methodSignature()} should have access flag $flagHex but access was ${member.hex()}" },
+        { "${member.methodSignature()} should not have access flag $flagHex but access was ${member.hex()}" },
+    )
+}
+
+/** Asserts the class's own internal name. */
+@IgnorableReturnValue
+infix fun ClassFacts.shouldHaveInternalName(name: String): ClassFacts = apply { this should haveInternalName(name) }
+
+/** Asserts the direct super class internal name; null means no super class. */
+@IgnorableReturnValue
+infix fun ClassFacts.shouldHaveSuperName(superName: String?): ClassFacts =
+    apply { this should haveSuperName(superName) }
+
+/** Asserts every bit of [flag] is set in the member's raw access flags. */
+@IgnorableReturnValue
+infix fun DeclaredMember.shouldHaveAccessFlag(flag: Int): DeclaredMember =
+    apply { this should haveAccessFlag(flag) }
+
+/** Asserts [flag] is not fully set in the member's raw access flags. */
+@IgnorableReturnValue
+infix fun DeclaredMember.shouldNotHaveAccessFlag(flag: Int): DeclaredMember =
+    apply { this shouldNot haveAccessFlag(flag) }
