@@ -1,0 +1,12 @@
+dev.kettle.testkit.ClassFactsMatchersTest#a declared field satisfies haveField() PASS
+dev.kettle.testkit.ClassFactsMatchersTest#a declared method fails shouldNot haveMethod() PASS
+dev.kettle.testkit.ClassFactsMatchersTest#a declared method satisfies haveMethod() PASS
+dev.kettle.testkit.ClassFactsMatchersTest#a missing field fails with the class, the field and the declared fields() PASS
+dev.kettle.testkit.ClassFactsMatchersTest#a missing method fails with the class, the signature and the declared methods() PASS
+dev.kettle.testkit.ClassFactsMatchersTest#the shouldHave wrappers return the receiver and the negations reject present members() PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#a consumer of a native case class and enum reaches for exactly the frozen member set(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#native case class Point declares the full Scala protocol member set(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#native case class companion Point$ carries MODULE$ and the Mirror Product surface(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#native enum companion Color$ carries per-case static fields and the Mirror Sum surface(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#native enum root implements scala reflect Enum(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#the native consumer executes and returns a real value(Path) PASS
