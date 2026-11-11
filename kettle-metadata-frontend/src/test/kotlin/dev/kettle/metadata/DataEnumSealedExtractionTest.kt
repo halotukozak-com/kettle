@@ -3,9 +3,10 @@ package dev.kettle.metadata
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
@@ -33,7 +34,11 @@ class DataEnumSealedExtractionTest {
     fun `Money extracts with functions EMPTY -- all six Kotlin-synthesized members filtered -- and both constructor params intact`() {
         val money = classNamed(extract(), "Money")
 
-        assertTrue(money.functions.isEmpty(), "expected Money.functions empty, got ${money.functions.map { it.name }}")
+        withClue(
+            "expected Money.functions empty, got ${money.functions.map { it.name }}",
+        ) {
+            money.functions.shouldBeEmpty()
+        }
         assertEquals([NES("amount"), NES("currency")], money.primaryConstructorParams.map { it.name },)
         assertEquals(setOf("amount", "currency"), money.properties.map { it.name.toString() }.toSet())
     }
@@ -53,7 +58,7 @@ class DataEnumSealedExtractionTest {
         val suit = classNamed(result, "Suit")
 
         assertEquals([NES("label")], palette.functions.map { it.name })
-        assertTrue(suit.functions.isEmpty())
+        suit.functions.shouldBeEmpty()
     }
 
     @Test
@@ -62,11 +67,16 @@ class DataEnumSealedExtractionTest {
         val palette = classNamed(result, "Palette")
         val suit = classNamed(result, "Suit")
 
-        assertTrue(
-            palette.properties.isEmpty(),
+        withClue(
             "expected Palette.properties empty, got ${palette.properties.map { it.name }}",
-        )
-        assertTrue(suit.properties.isEmpty(), "expected Suit.properties empty, got ${suit.properties.map { it.name }}")
+        ) {
+            palette.properties.shouldBeEmpty()
+        }
+        withClue(
+            "expected Suit.properties empty, got ${suit.properties.map { it.name }}",
+        ) {
+            suit.properties.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -105,7 +115,7 @@ class DataEnumSealedExtractionTest {
     fun `every filtered synthesized member is dropped SILENTLY -- MetadataModuleExtractor's diagnostics stay EMPTY for the clean fixture`() {
         val result = extract()
 
-        assertTrue(result.diagnostics.isEmpty(), "expected zero diagnostics, got ${result.diagnostics}")
+        withClue("expected zero diagnostics, got ${result.diagnostics}") { result.diagnostics.shouldBeEmpty() }
     }
 
     // --- Task 2: KEnumEntry.hasBodyOverride via the ASM InnerClasses fallback ---

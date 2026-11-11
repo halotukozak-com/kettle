@@ -3,14 +3,18 @@
 package dev.kettle.model.scala3
 
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class Scala3TreeTest {
     private val pkg = NES("kettle.emitted")
@@ -136,15 +140,15 @@ class Scala3TreeTest {
     @Test
     fun `no parameter clause means hasParamClause is false`() {
         val defDef = Scala3DefDef(name = NES("name"), returnType = Scala3TypeRef.OBJECT, hasParamClause = false)
-        assertFalse(defDef.hasParamClause)
-        assertTrue(defDef.params.isEmpty())
+        defDef.hasParamClause.shouldBeFalse()
+        defDef.params.shouldBeEmpty()
     }
 
     @Test
     fun `empty parameter clause means hasParamClause is true with no params`() {
         val defDef = Scala3DefDef(name = NES("greet"), returnType = Scala3TypeRef.OBJECT, hasParamClause = true)
-        assertTrue(defDef.hasParamClause)
-        assertTrue(defDef.params.isEmpty())
+        defDef.hasParamClause.shouldBeTrue()
+        defDef.params.shouldBeEmpty()
     }
 
     @Test
@@ -208,13 +212,13 @@ class Scala3TreeTest {
     fun `owner-qualified ref has a dotted name through the owner chain and is nested`() {
         val ref = Scala3TypeRef(packageName = null, simpleName = NES("Product"), owner = Scala3TypeRef.MIRROR)
         assertEquals(NES("scala.deriving.Mirror.Product"), ref.dottedName)
-        assertTrue(ref.isNested)
+        ref.isNested.shouldBeTrue()
     }
 
     @Test
     fun `applied ref renders type arguments and isApplied is true`() {
         val ref = Scala3TypeRef(NES("scala"), NES("Array"), typeArguments = [colorRef])
-        assertTrue(ref.isApplied)
+        ref.isApplied.shouldBeTrue()
         assertEquals("scala.Array[kettle.sample.Color]", ref.toString())
     }
 
@@ -247,13 +251,13 @@ class Scala3TreeTest {
     @Test
     fun `Scala3Param isVararg defaults to false`() {
         val param = Scala3Param(NES("parts"), Scala3TypeRef.array(colorRef))
-        assertFalse(param.isVararg)
+        param.isVararg.shouldBeFalse()
     }
 
     @Test
     fun `Scala3Param isVararg true when explicitly marked`() {
         val param = Scala3Param(NES("parts"), Scala3TypeRef.array(colorRef), isVararg = true)
-        assertTrue(param.isVararg)
+        param.isVararg.shouldBeTrue()
     }
 
     // --- Scala3ClassDef case-class shape ---
@@ -298,9 +302,9 @@ class Scala3TreeTest {
             isSealed = true,
             isAbstract = true,
         )
-        assertTrue(root.isEnum)
-        assertTrue(root.isSealed)
-        assertTrue(root.isAbstract)
+        root.isEnum.shouldBeTrue()
+        root.isSealed.shouldBeTrue()
+        root.isAbstract.shouldBeTrue()
         assertEquals(Scala3TypeRef.REFLECT_ENUM, root.classParent)
     }
 
@@ -409,7 +413,7 @@ class Scala3TreeTest {
             isSealed = true,
             annotations = [Scala3Annotation(argument = TypeArg(circleRef))],
         )
-        assertTrue(root.isSealed)
+        root.isSealed.shouldBeTrue()
         assertEquals(1, root.annotations.size)
     }
 
@@ -418,10 +422,10 @@ class Scala3TreeTest {
     @Test
     fun `plain Scala3ClassDef has all-default Phase 4 fields`() {
         val cls = classDef("Plain")
-        assertFalse(cls.isCase)
-        assertFalse(cls.isEnum)
-        assertTrue(cls.ctorParams.isEmpty())
-        assertTrue(cls.annotations.isEmpty())
+        cls.isCase.shouldBeFalse()
+        cls.isEnum.shouldBeFalse()
+        cls.ctorParams.shouldBeEmpty()
+        cls.annotations.shouldBeEmpty()
     }
 
     // --- Scala3DefDef.receiverParam ---
@@ -433,14 +437,14 @@ class Scala3TreeTest {
             returnType = Scala3TypeRef.INT,
             receiverParam = Scala3Param(NES("self"), colorRef),
         )
-        assertTrue(defDef.isExtension)
-        assertTrue(defDef.hasParamClause)
+        defDef.isExtension.shouldBeTrue()
+        defDef.hasParamClause.shouldBeTrue()
     }
 
     @Test
     fun `a Scala3DefDef with no receiverParam reports isExtension false`() {
         val defDef = Scala3DefDef(name = NES("greet"), returnType = Scala3TypeRef.OBJECT)
-        assertFalse(defDef.isExtension)
+        defDef.isExtension.shouldBeFalse()
     }
 
     @Test
@@ -465,8 +469,8 @@ class Scala3TreeTest {
                 params = [Scala3Param(NES("self"), Scala3TypeRef.INT)],
             )
         }
-        assertTrue("bad2" in exception.message!!)
-        assertTrue("self" in exception.message!!)
+        exception.message!! shouldContain "bad2"
+        exception.message!! shouldContain "self"
     }
 
     // --- Scala3DefDef.contextParams ---
@@ -478,7 +482,7 @@ class Scala3TreeTest {
             returnType = Scala3TypeRef.STRING,
             contextParams = [Scala3Param(NES("logger"), colorRef)],
         )
-        assertTrue(defDef.hasParamClause)
+        defDef.hasParamClause.shouldBeTrue()
     }
 
     @Test
@@ -503,8 +507,8 @@ class Scala3TreeTest {
                 params = [Scala3Param(NES("logger"), Scala3TypeRef.STRING)],
             )
         }
-        assertTrue("bad4" in exception.message!!)
-        assertTrue("logger" in exception.message!!)
+        exception.message!! shouldContain "bad4"
+        exception.message!! shouldContain "logger"
     }
 
     @Test
@@ -517,8 +521,8 @@ class Scala3TreeTest {
                 contextParams = [Scala3Param(NES("logger"), colorRef)],
             )
         }
-        assertTrue("bad5" in exception.message!!)
-        assertTrue("logger" in exception.message!!)
+        exception.message!! shouldContain "bad5"
+        exception.message!! shouldContain "logger"
     }
 
     @Test
@@ -536,8 +540,8 @@ class Scala3TreeTest {
                 ],
             )
         }
-        assertTrue("bad6" in exception.message!!)
-        assertTrue("logger" in exception.message!!)
+        exception.message!! shouldContain "bad6"
+        exception.message!! shouldContain "logger"
     }
 
     // --- Scala3ObjectDef.nestedClasses/nestedObjects and Scala3ClassDef.owner ---
@@ -582,7 +586,7 @@ class Scala3TreeTest {
         // body.
         val obj = objectDef("Either").copy(nestedObjects = [objectDef("Left")])
         assertEquals(1, obj.nestedObjects.size)
-        assertTrue(obj.nestedClasses.isEmpty())
+        obj.nestedClasses.shouldBeEmpty()
     }
 
     @Test
@@ -669,29 +673,29 @@ class Scala3TreeTest {
     @Test
     fun `Scala3DefDef without isAbstract defaults to false, preserving every existing construction site`() {
         val defDef = Scala3DefDef(name = NES("f"), returnType = Scala3TypeRef.OBJECT)
-        assertFalse(defDef.isAbstract)
+        defDef.isAbstract.shouldBeFalse()
     }
 
     @Test
     fun `Scala3DefDef copy with isAbstract true reports isAbstract true and is not equal to the original`() {
         val defDef = Scala3DefDef(name = NES("f"), returnType = Scala3TypeRef.OBJECT)
         val abstractCopy = defDef.copy(isAbstract = true)
-        assertTrue(abstractCopy.isAbstract)
-        assertFalse(defDef == abstractCopy)
+        abstractCopy.isAbstract.shouldBeTrue()
+        defDef shouldNotBe abstractCopy
     }
 
     @Test
     fun `Scala3ValDef without isAbstract defaults to false, preserving every existing construction site`() {
         val valDef = Scala3ValDef(NES("x"), Scala3TypeRef.INT)
-        assertFalse(valDef.isAbstract)
+        valDef.isAbstract.shouldBeFalse()
     }
 
     @Test
     fun `Scala3ValDef copy with isAbstract true reports isAbstract true and is not equal to the original`() {
         val valDef = Scala3ValDef(NES("x"), Scala3TypeRef.INT)
         val abstractCopy = valDef.copy(isAbstract = true)
-        assertTrue(abstractCopy.isAbstract)
-        assertFalse(valDef == abstractCopy)
+        abstractCopy.isAbstract.shouldBeTrue()
+        valDef shouldNotBe abstractCopy
     }
 
     // --- Scala3TypeRef invariants and shapes ---
@@ -761,14 +765,14 @@ class Scala3TreeTest {
         val ref = Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = [Scala3TypeRef.STRING])
         assertEquals("java.util.List[java.lang.String]", ref.toString())
         assertEquals(NES("java.util.List"), ref.dottedName)
-        assertFalse(ref.isNested)
-        assertTrue(ref.isApplied)
-        assertFalse(ref.isScalaArray)
+        ref.isNested.shouldBeFalse()
+        ref.isApplied.shouldBeTrue()
+        ref.isScalaArray.shouldBeFalse()
         assertNull(ref.owner)
         assertNull(ref.aliasExpansion)
         assertNull(ref.aliasModule)
         assertEquals(NES("java.util"), ref.packageName)
-        assertFalse(ref.isTypeParamRef)
+        ref.isTypeParamRef.shouldBeFalse()
     }
 
     @Test
@@ -776,14 +780,14 @@ class Scala3TreeTest {
         val ref = Scala3TypeRef.typeParam(NES("T"))
         assertEquals("T", ref.toString())
         assertEquals(NES("T"), ref.dottedName)
-        assertFalse(ref.isNested)
-        assertFalse(ref.isApplied)
-        assertFalse(ref.isScalaArray)
+        ref.isNested.shouldBeFalse()
+        ref.isApplied.shouldBeFalse()
+        ref.isScalaArray.shouldBeFalse()
         assertNull(ref.owner)
         assertNull(ref.aliasExpansion)
         assertNull(ref.aliasModule)
         assertNull(ref.packageName)
-        assertTrue(ref.isTypeParamRef)
+        ref.isTypeParamRef.shouldBeTrue()
     }
 
     @Test
@@ -793,14 +797,14 @@ class Scala3TreeTest {
         val leaf = Scala3TypeRef(null, NES("Leaf"), owner = mid)
         assertEquals("a.b.Root.Mid.Leaf", leaf.toString())
         assertEquals(NES("a.b.Root.Mid.Leaf"), leaf.dottedName)
-        assertTrue(leaf.isNested)
-        assertFalse(leaf.isApplied)
-        assertFalse(leaf.isScalaArray)
+        leaf.isNested.shouldBeTrue()
+        leaf.isApplied.shouldBeFalse()
+        leaf.isScalaArray.shouldBeFalse()
         assertEquals(mid, leaf.owner)
         assertNull(leaf.aliasExpansion)
         assertNull(leaf.aliasModule)
         assertNull(leaf.packageName)
-        assertFalse(leaf.isTypeParamRef)
+        leaf.isTypeParamRef.shouldBeFalse()
     }
 
     @Test
@@ -813,14 +817,14 @@ class Scala3TreeTest {
         )
         assertEquals("p.q.Str", ref.toString())
         assertEquals(NES("p.q.Str"), ref.dottedName)
-        assertFalse(ref.isNested)
-        assertFalse(ref.isApplied)
-        assertFalse(ref.isScalaArray)
+        ref.isNested.shouldBeFalse()
+        ref.isApplied.shouldBeFalse()
+        ref.isScalaArray.shouldBeFalse()
         assertNull(ref.owner)
         assertEquals(Scala3TypeRef.STRING, ref.aliasExpansion)
         assertEquals($$"Str$package", ref.aliasModule)
         assertEquals(NES("p.q"), ref.packageName)
-        assertFalse(ref.isTypeParamRef)
+        ref.isTypeParamRef.shouldBeFalse()
     }
 
     @Test
@@ -828,20 +832,20 @@ class Scala3TreeTest {
         val ref = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
         assertEquals("p.q.Str", ref.toString())
         assertEquals(NES("p.q.Str"), ref.dottedName)
-        assertFalse(ref.isNested)
-        assertFalse(ref.isApplied)
-        assertFalse(ref.isScalaArray)
+        ref.isNested.shouldBeFalse()
+        ref.isApplied.shouldBeFalse()
+        ref.isScalaArray.shouldBeFalse()
         assertNull(ref.owner)
         assertEquals(Scala3TypeRef.STRING, ref.aliasExpansion)
         assertNull(ref.aliasModule)
         assertEquals(NES("p.q"), ref.packageName)
-        assertFalse(ref.isTypeParamRef)
+        ref.isTypeParamRef.shouldBeFalse()
     }
 
     @Test
     fun `isScalaArray is true only for scala Array itself`() {
-        assertTrue(Scala3TypeRef.array(Scala3TypeRef.INT).isScalaArray)
-        assertFalse(Scala3TypeRef(NES("com.example"), NES("Array")).isScalaArray)
+        Scala3TypeRef.array(Scala3TypeRef.INT).isScalaArray.shouldBeTrue()
+        Scala3TypeRef(NES("com.example"), NES("Array")).isScalaArray.shouldBeFalse()
     }
 
     @Test
@@ -870,7 +874,7 @@ class Scala3TreeTest {
 
         val topLevel = Scala3TypeRef(NES("p.q"), NES("A"))
         val alias = Scala3TypeRef(NES("p.q"), NES("A"), aliasExpansion = Scala3TypeRef.STRING)
-        assertFalse(topLevel == alias)
+        topLevel shouldNotBe alias
     }
 
     // --- Scala3TypeRef sealed hierarchy: the flat factory dispatches to the matching variant ---
@@ -878,14 +882,14 @@ class Scala3TreeTest {
     @Test
     fun `the flat factory returns TopLevel for a package-rooted ref`() {
         val ref = Scala3TypeRef(NES("p.q"), NES("A"))
-        assertTrue(ref is Scala3TypeRef.TopLevel)
+        ref.shouldBeInstanceOf<Scala3TypeRef.TopLevel>()
         assertEquals(Scala3TypeRef.TopLevel(NES("p.q"), NES("A")), ref)
     }
 
     @Test
     fun `the flat factory returns TypeParam for a type-parameter ref`() {
         val ref = Scala3TypeRef(packageName = null, simpleName = NES("T"), isTypeParamRef = true)
-        assertTrue(ref is Scala3TypeRef.TypeParam)
+        ref.shouldBeInstanceOf<Scala3TypeRef.TypeParam>()
         assertEquals(Scala3TypeRef.typeParam(NES("T")), Scala3TypeRef.TypeParam(NES("T")))
     }
 
@@ -894,7 +898,7 @@ class Scala3TreeTest {
         val owner = Scala3TypeRef(NES("a.b"), NES("Root"))
         val ref = Scala3TypeRef(packageName = null, simpleName = NES("Mid"), owner = owner)
         assertSame(owner, (ref as Scala3TypeRef.Nested).owner)
-        assertTrue(Scala3TypeRef.MIRROR_PRODUCT is Scala3TypeRef.Nested)
+        Scala3TypeRef.MIRROR_PRODUCT.shouldBeInstanceOf<Scala3TypeRef.Nested>()
     }
 
     @Test
@@ -905,30 +909,30 @@ class Scala3TreeTest {
             aliasExpansion = Scala3TypeRef.STRING,
             aliasModule = $$"Str$package",
         )
-        assertTrue(ref is Scala3TypeRef.Alias)
-        assertEquals(Scala3TypeRef.STRING, (ref as Scala3TypeRef.Alias).aliasExpansion)
+        ref.shouldBeInstanceOf<Scala3TypeRef.Alias>()
+        assertEquals(Scala3TypeRef.STRING, ref.aliasExpansion)
         assertEquals($$"Str$package", ref.aliasModule)
     }
 
     @Test
     fun `withTypeArguments keeps the variant and replaces the arguments`() {
         val topLevel = Scala3TypeRef(NES("java.util"), NES("List")).withTypeArguments([Scala3TypeRef.STRING])
-        assertTrue(topLevel is Scala3TypeRef.TopLevel)
+        topLevel.shouldBeInstanceOf<Scala3TypeRef.TopLevel>()
         assertEquals([Scala3TypeRef.STRING], topLevel.typeArguments)
 
         val typeParam = Scala3TypeRef.typeParam(NES("T")).withTypeArguments([Scala3TypeRef.ANY])
-        assertTrue(typeParam is Scala3TypeRef.TypeParam)
+        typeParam.shouldBeInstanceOf<Scala3TypeRef.TypeParam>()
         assertEquals([Scala3TypeRef.ANY], typeParam.typeArguments)
 
         val owner = Scala3TypeRef(NES("a.b"), NES("Root"))
         val nested = Scala3TypeRef(packageName = null, simpleName = NES("Mid"), owner = owner)
             .withTypeArguments([Scala3TypeRef.INT])
-        assertTrue(nested is Scala3TypeRef.Nested)
+        nested.shouldBeInstanceOf<Scala3TypeRef.Nested>()
         assertEquals([Scala3TypeRef.INT], nested.typeArguments)
 
         val alias = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
             .withTypeArguments([Scala3TypeRef.BOOLEAN])
-        assertTrue(alias is Scala3TypeRef.Alias)
+        alias.shouldBeInstanceOf<Scala3TypeRef.Alias>()
         assertEquals([Scala3TypeRef.BOOLEAN], alias.typeArguments)
     }
 

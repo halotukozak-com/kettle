@@ -4,10 +4,14 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
@@ -64,10 +68,10 @@ class MetadataMemberExtractionTest {
             KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int")),
             decl.returnType,
         )
-        assertTrue(decl.valueParameters.isEmpty())
+        decl.valueParameters.shouldBeEmpty()
         assertEquals(NES("kettle/core/Point"), decl.jvmOwnerInternalName)
         assertEquals(KVisibility.PUBLIC, decl.visibility)
-        assertFalse(decl.isAbstract)
+        decl.isAbstract.shouldBeFalse()
     }
 
     @Test
@@ -84,8 +88,8 @@ class MetadataMemberExtractionTest {
             extractor.extractFunction(englishGreet, NES("kettle/core/EnglishGreeter"))!!
         }
 
-        assertTrue(greeterDecl.isAbstract)
-        assertFalse(englishDecl.isAbstract)
+        greeterDecl.isAbstract.shouldBeTrue()
+        englishDecl.isAbstract.shouldBeFalse()
     }
 
     @Test
@@ -114,7 +118,7 @@ class MetadataMemberExtractionTest {
 
         assertEquals(NES("x"), decl.name)
         assertEquals(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int")), decl.type)
-        assertFalse(decl.isMutable)
+        decl.isMutable.shouldBeFalse()
         assertEquals(NES("kettle/core/Point"), decl.jvmOwnerInternalName)
 
         // Registry.size is also a `val` (KmProperty.isVar == false) — the mutable (`var`) case is not in
@@ -124,7 +128,7 @@ class MetadataMemberExtractionTest {
         val sizeDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             extractor.extractProperty(size, NES("kettle/core/Registry"))!!
         }
-        assertFalse(sizeDecl.isMutable)
+        sizeDecl.isMutable.shouldBeFalse()
     }
 
     @Test
@@ -214,14 +218,16 @@ class MetadataMemberExtractionTest {
         }
 
         assertEquals(NES("get"), decl?.name)
-        assertTrue(
-            h.diagnostics.all.isEmpty(),
+        withClue(
             "expected no diagnostic for a kept DELEGATION function; got: ${h.diagnostics.all}",
-        )
-        assertFalse(
-            decl!!.returnType.overridesPrimitiveGenericSupertypeMember,
+        ) {
+            h.diagnostics.all.shouldBeEmpty()
+        }
+        withClue(
             "CachingRepo.get's real descriptor (Ljava/lang/String;)I returns unboxed I -- expected no box flag",
-        )
+        ) {
+            decl!!.returnType.overridesPrimitiveGenericSupertypeMember.shouldBeFalse()
+        }
     }
 
     @Test
@@ -240,10 +246,11 @@ class MetadataMemberExtractionTest {
             h.extractor.extractFunction(of, NES("kettle/reach/IntRepo"))
         }
 
-        assertTrue(
-            decl?.returnType?.overridesPrimitiveGenericSupertypeMember == true,
+        withClue(
             "IntRepo.of's real descriptor ()Ljava/lang/Integer; is this member's own boxed Int -- expected the flag",
-        )
+        ) {
+            decl?.returnType?.overridesPrimitiveGenericSupertypeMember shouldBe true
+        }
     }
 
     @Test
@@ -263,16 +270,18 @@ class MetadataMemberExtractionTest {
         }
 
         assertEquals(NES("uses"), decl?.name)
-        assertTrue(
-            decl?.isOverride == true,
+        withClue(
             "a DELEGATION property forwarder overrides the interface member it forwards -- expected isOverride",
-        )
-        assertTrue(decl?.isMutable == true)
+        ) {
+            decl?.isOverride shouldBe true
+        }
+        decl?.isMutable shouldBe true
         assertEquals(NES("getUses"), decl?.jvmGetterName)
-        assertFalse(
-            decl!!.type.overridesPrimitiveGenericSupertypeMember,
+        withClue(
             "getUses()I returns unboxed I -- expected no box flag",
-        )
+        ) {
+            decl!!.type.overridesPrimitiveGenericSupertypeMember.shouldBeFalse()
+        }
     }
 
     @Test
@@ -290,11 +299,12 @@ class MetadataMemberExtractionTest {
         }
 
         assertEquals(NES("v"), decl?.name)
-        assertTrue(decl?.isOverride == true)
-        assertTrue(
-            decl?.type?.overridesPrimitiveGenericSupertypeMember == true,
+        decl?.isOverride shouldBe true
+        withClue(
             "getV()Ljava/lang/Integer; boxes this property's own declared Int return -- expected the flag",
-        )
+        ) {
+            decl?.type?.overridesPrimitiveGenericSupertypeMember shouldBe true
+        }
     }
 
     @Test
@@ -311,11 +321,11 @@ class MetadataMemberExtractionTest {
         }
 
         assertEquals(NES("f"), decl?.name)
-        assertFalse(
-            decl!!.returnType.overridesPrimitiveGenericSupertypeMember,
-            "the declared return is kotlin/Int but the real descriptor boxes Long, not Int -- a box of a " +
-                "different primitive is not this member's own box, expected no flag",
-        )
+        withClue(
+            "the declared return is kotlin/Int but the real descriptor boxes Long, not Int -- a box of a " + "different primitive is not this member's own box, expected no flag",
+        ) {
+            decl!!.returnType.overridesPrimitiveGenericSupertypeMember.shouldBeFalse()
+        }
     }
 
     @Test
@@ -332,11 +342,12 @@ class MetadataMemberExtractionTest {
             h.extractor.extractProperty(w, NES("kettle/deleg/Whatever"))
         }
 
-        assertFalse(
-            decl!!.type.overridesPrimitiveGenericSupertypeMember,
+        withClue(
             "a non-DELEGATION (DECLARATION) member must not pick up the DELEGATION-scoped box rule",
-        )
-        assertFalse(decl.isOverride)
+        ) {
+            decl!!.type.overridesPrimitiveGenericSupertypeMember.shouldBeFalse()
+        }
+        decl!!.isOverride.shouldBeFalse()
     }
 
     @Test
@@ -353,6 +364,6 @@ class MetadataMemberExtractionTest {
 
         assertNull(decl)
         assertEquals(1, h.diagnostics.all.size)
-        assertTrue("FAKE_OVERRIDE" in h.diagnostics.all.single().reason)
+        h.diagnostics.all.single().reason shouldContain "FAKE_OVERRIDE"
     }
 }
