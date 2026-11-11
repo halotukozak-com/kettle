@@ -1,0 +1,56 @@
+dev.kettle.mapper.ValueClassMappingTest#a JvmName-renamed function whose only value-class position is its return still gets its real-name alias() PASS
+dev.kettle.mapper.ValueClassMappingTest#a String-underlying value class round-trips through the mapper() PASS
+dev.kettle.mapper.ValueClassMappingTest#a class with a value-class-typed ctor param flags valueClassErasedCtor() PASS
+dev.kettle.mapper.ValueClassMappingTest#a context parameter plus a Result receiver flags only the receiver() PASS
+dev.kettle.mapper.ValueClassMappingTest#a different generic value class still refuses at the class level -- narrow-scoping guard() PASS
+dev.kettle.mapper.ValueClassMappingTest#a direct-position Result extension receiver flags directBridgeReceiver() PASS
+dev.kettle.mapper.ValueClassMappingTest#a direct-position Result parameter flags its own index in directBridgeParamIndices() PASS
+dev.kettle.mapper.ValueClassMappingTest#a direct-position Result return flags directBridgeReturn() PASS
+dev.kettle.mapper.ValueClassMappingTest#a generic-argument-nested Result parameter stays unmarked -- kotlinc already boxes it() PASS
+dev.kettle.mapper.ValueClassMappingTest#a name-mangled dispatchable operator member ships as a bridge-marked plain method with no operator alias() PASS
+dev.kettle.mapper.ValueClassMappingTest#a nested value class with an interface-implementing intermediate level erases to the root Int at a direct position() PASS
+dev.kettle.mapper.ValueClassMappingTest#a nested value class's companion apply takes the chain's flattened root type() PASS
+dev.kettle.mapper.ValueClassMappingTest#a non-Result receiver stays unmarked() PASS
+dev.kettle.mapper.ValueClassMappingTest#a nullable Result receiver stays unmarked() PASS
+dev.kettle.mapper.ValueClassMappingTest#a nullable direct-position Result return stays unmarked -- kotlinc already boxes it() PASS
+dev.kettle.mapper.ValueClassMappingTest#a nullable value class is now representable, once it derives as a real class() PASS
+dev.kettle.mapper.ValueClassMappingTest#a nullable value-class-typed class property stays a boxed value-class reference() PASS
+dev.kettle.mapper.ValueClassMappingTest#a plain wrapper value class with no interface derives with zero own-member refusals() PASS
+dev.kettle.mapper.ValueClassMappingTest#a private-constructor value class with an existing companion member keeps that member and gets no apply() PASS
+dev.kettle.mapper.ValueClassMappingTest#a public-constructor value class gets a synthesized companion apply() PASS
+dev.kettle.mapper.ValueClassMappingTest#a public-constructor value class with an existing companion gains apply but no Mirror surface() PASS
+dev.kettle.mapper.ValueClassMappingTest#a static-only member with no value class in its own signature is marked() PASS
+dev.kettle.mapper.ValueClassMappingTest#a static-only member with two value-class params and a different value-class return is marked and erased() PASS
+dev.kettle.mapper.ValueClassMappingTest#a static-only operator member ships as a bridge-marked plain method with no operator alias() PASS
+dev.kettle.mapper.ValueClassMappingTest#a three-level nested value class at a direct position round-trips through the underlying Int() PASS
+dev.kettle.mapper.ValueClassMappingTest#a two-level nested value class at a direct position round-trips through the underlying Int() PASS
+dev.kettle.mapper.ValueClassMappingTest#a value class at a generic position is now representable, once it derives as a real class() PASS
+dev.kettle.mapper.ValueClassMappingTest#a value class companion already declaring apply keeps it and reports the construction-entry-point wording() PASS
+dev.kettle.mapper.ValueClassMappingTest#a value class declaring its own type parameter is refused at the class level() PASS
+dev.kettle.mapper.ValueClassMappingTest#a value class's own value-class-typed constructor parameter stays unerased() PASS
+dev.kettle.mapper.ValueClassMappingTest#a value class's own value-class-typed ctor param keeps valueClassErasedCtor false() PASS
+dev.kettle.mapper.ValueClassMappingTest#a value-class function with a default parameter is a documented refused gap() PASS
+dev.kettle.mapper.ValueClassMappingTest#a value-class param with a bare type-parameter return stays refused() PASS
+dev.kettle.mapper.ValueClassMappingTest#a value-class param with a kotlin Any return maps -- the param erases, the return stays Any() PASS
+dev.kettle.mapper.ValueClassMappingTest#a value-class-typed class property erases to its underlying type() PASS
+dev.kettle.mapper.ValueClassMappingTest#a value-class-typed enum constructor parameter and property erase to the underlying type() PASS
+dev.kettle.mapper.ValueClassMappingTest#an abstract member with a Result receiver stays unmarked() PASS
+dev.kettle.mapper.ValueClassMappingTest#an enum with a value-class-typed ctor param keeps valueClassErasedCtor false -- mapEnumClass never sets it() PASS
+dev.kettle.mapper.ValueClassMappingTest#an interface-implementing value class derives -- compareTo and plus both ship marked for a member bridge() PASS
+dev.kettle.mapper.ValueClassMappingTest#an internal-constructor value class gets no companion apply and a located construction-refuse diagnostic() PASS
+dev.kettle.mapper.ValueClassMappingTest#an operator whose only value-class position is its return gets no operator alias and an unmangled host name() PASS
+dev.kettle.mapper.ValueClassMappingTest#an ordinary class with no value-class ctor param keeps valueClassErasedCtor false() PASS
+dev.kettle.mapper.ValueClassMappingTest#an ordinary function is untouched - valueClassMangledHost stays false() PASS
+dev.kettle.mapper.ValueClassMappingTest#an ordinary function untouched by Result carries both new fields at their default() PASS
+dev.kettle.mapper.ValueClassMappingTest#dispatchable value-class members with no value-class-typed own position stay unmarked() PASS
+dev.kettle.mapper.ValueClassMappingTest#every non-value-class function keeps valueClassMemberBridge false() PASS
+dev.kettle.mapper.ValueClassMappingTest#kotlin Result itself derives as a real class with zero class-level diagnostic() PASS
+dev.kettle.mapper.ValueClassMappingTest#raw(Meters) Double erases the param, keeps the ordinary return, still flags the mangled host() PASS
+dev.kettle.mapper.ValueClassMappingTest#shape-1 residual value-class member shapes stay refused, per-member, with a shape-specific reason -- a sibling bridgeable member still ships marked() PASS
+dev.kettle.mapper.ValueClassMappingTest#shape-2 residual value-class member shapes stay refused, per-member, with a name-mangled reason -- a sibling dispatchable member still ships marked() PASS
+dev.kettle.mapper.ValueClassMappingTest#stretch(Meters) Meters erases both param and return to Double and flags the mangled host() PASS
+dev.kettle.mapper.VarargMappingTest#a non-last vararg is refused, absent from the mapped output, with a located diagnostic() PASS
+dev.kettle.mapper.VarargMappingTest#a primitive-element vararg is refused, absent from the mapped output, with a located diagnostic() PASS
+dev.kettle.mapper.VarargMappingTest#a trailing vararg of a concrete reference element type maps with isVararg true() PASS
+dev.kettle.mapper.VarargMappingTest#a trailing vararg of a parametrized element type maps with isVararg true and the applied element preserved() PASS
+dev.kettle.mapper.VarargMappingTest#an ordinary Array parameter at the same position maps with isVararg false and the same Array type() PASS
