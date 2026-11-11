@@ -62,6 +62,24 @@ The CI artifacts are html reports, not JUnit XML, so this comparison is per-clas
 
 ## Not verified
 
-- Task 4 IDE sweep (Duplicated code fragment): not run, IDE MCP unreachable.
+- Task 4 IDE sweep (Duplicated code fragment): attempted, UNMEASURED, see the IDE sweep section below.
 - Run on 3b5a0829 and any run on 3ddb042d: not available at read time.
 - The 142-01 plan's own BEFORE parent (093252be) has no CI run; 208ae36e is the nearest.
+
+## IDE sweep (Task 4, Duplicated code fragment)
+
+Result: UNMEASURED. The sweep could not be performed because the IDE inspection does not report through the MCP tools. No module was counted clean and no fragment was counted.
+
+Positive-control evidence (2026-11-11, IntelliJ MCP connected, projectPath /Users/bartlomiejkozak/IdeaProjects/kettle):
+
+- `mcp__idea__lint_files` and `mcp__idea__get_file_problems` (errorsOnly false) do work and do return WEAK WARNING items: a probe of QualifiedRef.kt returned 5 ERROR and 5 WEAK WARNING items, and QualifiedNameTest.kt returned one WEAK WARNING.
+- None of the probed files returned a "Duplicated code fragment" item, including known-duplicate controls from 142-KEEP.tsv: the `fail` closures in kettle-gradle-plugin SbtPluginCacheNoOpTest.kt / MillPluginCacheNoOpTest.kt (a 77-line group), and `shapeFixture` in kettle-compiler-plugin WhenOverSealedAcceptanceTest.kt / SealedHierarchyAcceptanceTest.kt (124 lines). Also empty: CaseClassRuntimeBacking.kt and EnumRuntimeBacking.kt.
+- No result carried timedOut true; the responses were simply empty. A known duplicate not being reported means empty results cannot be read as clean. The duplicates inspection is evidently not enabled in the profile used by these tools, or it is a project-scope inspection that file-level linting does not run.
+
+Counts per module: files measured 0 of roughly 500 (src/main 119 Kotlin files, src/test 400 Kotlin files outside resources); fragments found 0 (not meaningful); UNMEASURED: every file in the scope listed in 142-13-PLAN.md Task 4. Only the ~11 control files above were probed, to prove the method does not work.
+
+Dirty-working-copy note: not applicable, no fragment was located in the user's modified files.
+
+142-IDE-DUPLICATES.tsv contains the header only. By the plan's own task verify, a header-only file passes the mechanical check, but that pass is vacuous: it must not be read as "no duplicate fragments". The 142-RESEARCH.md seeds (IOOBE block, ready, skipped, receiverText, NameTableWriter) were not re-verified by this run.
+
+To unblock: enable "Duplicated code fragment" (Settings > Editor > Inspections > General) in the project inspection profile and re-run, or run Code > Analyze Code > Run Inspection by Name on the project and export the result.
