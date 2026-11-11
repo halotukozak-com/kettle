@@ -11,7 +11,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -77,22 +77,22 @@ class ExtensionOperatorAliasMapperTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plus", "+"), methods.map { it.name.toString() })
+        methods.map { it.name.toString() } shouldBe listOf("plus", "+")
 
         val alias = methods.single { it.name == NES("+") }
-        assertEquals(NES("plus"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
-        assertEquals(
-            "self",
-            alias.receiverParam?.name?.toString(),
-            "the alias must carry the SAME receiver clause as the primary",
-        )
-        assertEquals(listOf("other"), alias.params.map { it.name.toString() })
+        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("plus")
+        withClue("the alias must carry the SAME receiver clause as the primary") {
+            alias.receiverParam?.name?.toString() shouldBe "self"
+        }
+        alias.params.map { it.name.toString() } shouldBe listOf("other")
         withClue("a binary/infix alias keeps its ordinary () parameter clause") {
             alias.hasParamClause.shouldBeTrue()
         }
 
         val primary = methods.single { it.name == NES("plus") }
-        assertEquals("self", primary.receiverParam?.name?.toString(), "the plain, dot-syntax primary is unaffected")
+        withClue("the plain, dot-syntax primary is unaffected") {
+            primary.receiverParam?.name?.toString() shouldBe "self"
+        }
     }
 
     @Test
@@ -117,7 +117,7 @@ class ExtensionOperatorAliasMapperTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("doubled", "plus", "+"), methods.map { it.name.toString() })
+        methods.map { it.name.toString() } shouldBe listOf("doubled", "plus", "+")
         val doubledMapped = methods.single { it.name == NES("doubled") }
         withClue("a non-operator extension function must never get an alias") {
             (doubledMapped.synthesis is Scala3OperatorAlias).shouldBeFalse()
@@ -142,11 +142,9 @@ class ExtensionOperatorAliasMapperTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(
-            listOf("plus"),
-            methods.map { it.name.toString() },
-            "no alias -- the early-return still fires whenever a context parameter is present",
-        )
+        withClue("no alias -- the early-return still fires whenever a context parameter is present") {
+            methods.map { it.name.toString() } shouldBe listOf("plus")
+        }
         (methods.single().synthesis is Scala3OperatorAlias).shouldBeFalse()
     }
 
@@ -172,6 +170,6 @@ class ExtensionOperatorAliasMapperTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plus"), methods.map { it.name.toString() })
+        methods.map { it.name.toString() } shouldBe listOf("plus")
     }
 }

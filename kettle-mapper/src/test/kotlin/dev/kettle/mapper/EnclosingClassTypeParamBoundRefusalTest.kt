@@ -16,9 +16,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertNotNull
 
 private val PKG = NES("kettle.enclosingbound")
 
@@ -81,7 +81,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val classDef = result.units.single().unit.classDef!!
         val method = classDef.methods.single { it.name == NES("f") }
         val typeParam = method.typeParams.single()
-        assertEquals(NES("OUT"), typeParam.upperBound.simpleName)
+        typeParam.upperBound.simpleName shouldBe NES("OUT")
         withClue("the upper bound must be a type-parameter reference to the enclosing class's OUT") {
             typeParam.upperBound.isTypeParamRef.shouldBeTrue()
         }
@@ -113,7 +113,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         classDef.isTrait.shouldBeTrue()
         val method = classDef.methods.single { it.name == NES("invoke") }
         val typeParam = method.typeParams.single()
-        assertEquals(NES("OUT"), typeParam.upperBound.simpleName)
+        typeParam.upperBound.simpleName shouldBe NES("OUT")
         withClue("the upper bound must be a type-parameter reference to the enclosing interface's OUT") {
             typeParam.upperBound.isTypeParamRef.shouldBeTrue()
         }
@@ -149,7 +149,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             typeParam.upperBound.isApplied.shouldBeTrue()
         }
         val typeArg = typeParam.upperBound.typeArguments.single()
-        assertEquals(NES("OUT"), typeArg.simpleName)
+        typeArg.simpleName shouldBe NES("OUT")
         withClue("the nested type argument must resolve to the enclosing class's own OUT") {
             typeArg.isTypeParamRef.shouldBeTrue()
         }
@@ -267,10 +267,9 @@ class EnclosingClassTypeParamBoundRefusalTest {
         withClue("unexpected refusal") {
             result.unsupported.shouldBeEmpty()
         }
-        assertNotNull(
-            result.units.single().unit.classDef,
-            "the class itself must still map",
-        )
+        withClue("the class itself must still map") {
+            result.units.single().unit.classDef.shouldNotBeNull()
+        }
     }
 
     @Test
@@ -352,7 +351,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val classDef = result.units.single().unit.classDef!!
         val method = classDef.methods.single { it.name == NES("f") }
         val typeParam = method.typeParams.single()
-        assertEquals(NES("IN"), typeParam.upperBound.simpleName)
+        typeParam.upperBound.simpleName shouldBe NES("IN")
         withClue("the upper bound must be a type-parameter reference to the enclosing class's IN") {
             typeParam.upperBound.isTypeParamRef.shouldBeTrue()
         }

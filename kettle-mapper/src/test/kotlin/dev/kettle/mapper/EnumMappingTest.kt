@@ -19,7 +19,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -51,32 +52,27 @@ class EnumMappingTest {
         classDef.isSealed.shouldBeTrue()
         classDef.isAbstract.shouldBeTrue()
         classDef.isCase.shouldBeFalse()
-        assertEquals(listOf(Scala3TypeRef.REFLECT_ENUM), classDef.traitParents)
+        classDef.traitParents shouldBe listOf(Scala3TypeRef.REFLECT_ENUM)
     }
 
     @Test
     fun `enum root carries one Child annotation per entry in ordinal order`() {
         val unit = mapOne(PKG, colorDecl())
         val annotations = unit.classDef!!.annotations
-        assertEquals(3, annotations.size)
-        annotations.forEach { assertEquals(Scala3TypeRef.CHILD_ANNOTATION, it.type) }
-        assertEquals(
-            listOf(NES("RED"), NES("GREEN"), NES("BLUE")),
-            annotations.map { (it.argument as TermOwnerArg).name },
-        )
+        annotations shouldHaveSize 3
+        annotations.forEach { it.type shouldBe Scala3TypeRef.CHILD_ANNOTATION }
+        annotations.map { (it.argument as TermOwnerArg).name } shouldBe listOf(NES("RED"), NES("GREEN"), NES("BLUE"))
     }
 
     @Test
     fun `enum companion enumCases match entries with 0-based ordinals`() {
         val unit = mapOne(PKG, colorDecl())
-        assertEquals(
+        unit.objectDef!!.enumCases shouldBe
             listOf(
                 Scala3EnumCase(NES("RED"), 0, colorRef),
                 Scala3EnumCase(NES("GREEN"), 1, colorRef),
                 Scala3EnumCase(NES("BLUE"), 2, colorRef),
-            ),
-            unit.objectDef!!.enumCases,
-        )
+            )
     }
 
     @Test
@@ -86,10 +82,10 @@ class EnumMappingTest {
         methods.keys.shouldContainAll(NES("values"), NES("valueOf"), NES("fromOrdinal"), NES("ordinal"))
         val values = methods.getValue(NES("values"))
         values.hasParamClause.shouldBeFalse()
-        assertEquals(Scala3TypeRef.array(colorRef), values.returnType)
+        values.returnType shouldBe Scala3TypeRef.array(colorRef)
         val fromOrdinal = methods.getValue(NES("fromOrdinal"))
-        assertEquals(1, fromOrdinal.params.size)
-        assertEquals(Scala3TypeRef.INT, fromOrdinal.params.single().type)
+        fromOrdinal.params shouldHaveSize 1
+        fromOrdinal.params.single().type shouldBe Scala3TypeRef.INT
     }
 
     @Test
@@ -110,7 +106,7 @@ class EnumMappingTest {
             ),
         )
         val classDef = unit.classDef!!
-        assertEquals(listOf("rgb"), classDef.ctorParams.map { it.name.toString() })
+        classDef.ctorParams.map { it.name.toString() } shouldBe listOf("rgb")
         classDef.values.shouldExist { it.name == NES("rgb") }
         classDef.caseAccessors.shouldBeEmpty()
     }
@@ -127,7 +123,7 @@ class EnumMappingTest {
         )
         val result = fileWith(PKG, decl).mapped()
         val unit = result.units.single().unit
-        assertEquals(2, unit.objectDef!!.enumCases.size)
+        unit.objectDef!!.enumCases shouldHaveSize 2
         result.diagnostics.shouldExist { "anonymous-class body is dropped" in it }
     }
 
@@ -148,6 +144,6 @@ class EnumMappingTest {
         val decl = colorDecl(primaryConstructorParams = [KValueParam(NES("things"), nestedType)])
         val result = fileWith(PKG, decl).mapped()
         result.units.shouldBeEmpty()
-        assertEquals(1, result.diagnostics.size)
+        result.diagnostics shouldHaveSize 1
     }
 }

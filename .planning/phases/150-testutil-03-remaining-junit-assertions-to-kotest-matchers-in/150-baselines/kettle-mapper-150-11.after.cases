@@ -1,0 +1,157 @@
+dev.kettle.mapper.AbstractPropertyTargetNameTest#a fresh abstract property of a top-level class carries no targetName() PASS
+dev.kettle.mapper.AbstractPropertyTargetNameTest#a nested class's fresh abstract property keeps its targetName -- no bridge reaches it() PASS
+dev.kettle.mapper.AbstractPropertyTargetNameTest#an abstract override of a top-level class keeps its targetName() PASS
+dev.kettle.mapper.AbstractPropertyTargetNameTest#an interface's abstract property keeps its targetName() PASS
+dev.kettle.mapper.AppliedGenericMappingTest#a function with an applied parameter type now maps() PASS
+dev.kettle.mapper.AppliedGenericMappingTest#a function with its own type parameter now maps() PASS
+dev.kettle.mapper.AppliedGenericMappingTest#a nested applied type maps recursively() PASS
+dev.kettle.mapper.AppliedGenericMappingTest#an applied builtin keeps its arguments() PASS
+dev.kettle.mapper.AppliedGenericMappingTest#an applied type maps with its arguments intact() PASS
+dev.kettle.mapper.ClassLevelFBoundNarrowingTest#Builder with a self-referencing owner-class bound is not refused() PASS
+dev.kettle.mapper.ClassLevelFBoundNarrowingTest#EnumBox with a self-referencing Enum bound is not refused() PASS
+dev.kettle.mapper.ClassLevelFBoundNarrowingTest#Handler with a Self bound naming sibling type parameters is refused (the http4k RoutingHandler shape)() PASS
+dev.kettle.mapper.ClassLevelFBoundNarrowingTest#Labeled with a bound not referencing any type parameter is not refused() PASS
+dev.kettle.mapper.ClassLevelFBoundNarrowingTest#Named with a plain non-applied bound is unaffected() PASS
+dev.kettle.mapper.ClassLevelFBoundNarrowingTest#Paired with a bound naming a sibling type parameter is refused() PASS
+dev.kettle.mapper.ClassLevelFBoundNarrowingTest#Ranked with several bounds including an applied one is refused() PASS
+dev.kettle.mapper.ClassLevelFBoundNarrowingTest#Sorter with a self-referencing Comparable bound is not refused() PASS
+dev.kettle.mapper.CompanionFactoryRelocationTest#a class without a companion keeps its same-named package-level factory() PASS
+dev.kettle.mapper.CompanionFactoryRelocationTest#a factory colliding with a data class's synthesized apply is refused, not duplicated() PASS
+dev.kettle.mapper.CompanionFactoryRelocationTest#a factory named like a class with a companion becomes apply overloads on that companion() PASS
+dev.kettle.mapper.CompanionFactoryRelocationTest#a factory refused for an occupied apply signature is reported under its facade's qualified name() PASS
+dev.kettle.mapper.CompanionFactoryRelocationTest#a same-named factory in a different package is left alone() PASS
+dev.kettle.mapper.CompanionFactoryRelocationTest#a top-level property sharing a companion's name is reported under its facade's qualified name() PASS
+dev.kettle.mapper.CompanionFactoryRelocationTest#an @JvmName-renamed factory keeps its real JVM name() PASS
+dev.kettle.mapper.CompanionFactoryRelocationTest#an enum keeps its same-named factory at package level() PASS
+dev.kettle.mapper.CompanionFactoryRelocationTest#an extension factory that stays at package level is reported under its facade's qualified name() PASS
+dev.kettle.mapper.CompanionFactoryRelocationTest#an extension function named like the class stays and is reported() PASS
+dev.kettle.mapper.CompanionFactoryRelocationTest#an interface with a companion receives the factory too() PASS
+dev.kettle.mapper.CompanionFactoryRelocationTest#the facade keeps its other members when only the colliding factory moves() PASS
+dev.kettle.mapper.CompanionFactoryRelocationTest#two facades contributing the same erased factory keep the first and refuse the second() PASS
+dev.kettle.mapper.CompanionHandleMappingTest#a class with nested classes but no companion leaves nestedClasses unaffected() PASS
+dev.kettle.mapper.CompanionHandleMappingTest#a class without a companion gets no handle() PASS
+dev.kettle.mapper.CompanionHandleMappingTest#a companion explicitly extending its outer class gets a handle that extends it too() PASS
+dev.kettle.mapper.CompanionHandleMappingTest#a custom-named companion gets a handle named after itself() PASS
+dev.kettle.mapper.CompanionHandleMappingTest#a data class with a companion keeps apply and unapply alongside the handle() PASS
+dev.kettle.mapper.CompanionHandleMappingTest#a nested class plus a companion both land in nestedClasses without dropping either() PASS
+dev.kettle.mapper.CompanionHandleMappingTest#a plain class with a companion gets a nested handle class and a field-backed val() PASS
+dev.kettle.mapper.CompanionHandleMappingTest#an interface with a companion gets the same handle on its objectDef() PASS
+dev.kettle.mapper.ConstructorDefaultMappingTest#a class with no defaulted constructor parameter produces NO init overload() PASS
+dev.kettle.mapper.ConstructorDefaultMappingTest#a colliding constructor overload is refused with a located DEFAULT_ARGUMENT diagnostic() PASS
+dev.kettle.mapper.ConstructorDefaultMappingTest#a defaulted block constructor parameter gets no block-only init overload() PASS
+dev.kettle.mapper.ConstructorDefaultMappingTest#a non-trailing constructor default combines with a trailing-suffix drop() PASS
+dev.kettle.mapper.ConstructorDefaultMappingTest#a non-trailing defaulted constructor parameter produces its own single-drop overload() PASS
+dev.kettle.mapper.ConstructorDefaultMappingTest#a secondary constructor WITH a default is refused, one WITHOUT a default is silent() PASS
+dev.kettle.mapper.ConstructorDefaultMappingTest#a trailing defaulted primary-constructor parameter produces one reduced-arity init overload() PASS
+dev.kettle.mapper.ConstructorDefaultMappingTest#two non-trailing defaulted constructor parameters produce every non-empty subset() PASS
+dev.kettle.mapper.ConstructorDefaultMappingTest#two trailing defaults produce two overloads() PASS
+dev.kettle.mapper.ContextParameterMappingTest#a class-member function with a context parameter maps identically to the top-level case() PASS
+dev.kettle.mapper.ContextParameterMappingTest#a context parameter plus an extension receiver both map together, not refused() PASS
+dev.kettle.mapper.ContextParameterMappingTest#a context parameter suppresses default overloads, the operator alias and the JvmName alias together() PASS
+dev.kettle.mapper.ContextParameterMappingTest#a context parameter whose name is not a plain identifier is refused as NON_IDENTIFIER_NAME() PASS
+dev.kettle.mapper.ContextParameterMappingTest#a context parameter whose type is unrepresentable is refused, and the module still maps every other declaration() PASS
+dev.kettle.mapper.ContextParameterMappingTest#a function with no context parameters maps byte-for-byte as before -- regression() PASS
+dev.kettle.mapper.ContextParameterMappingTest#a function with one representable context parameter maps into contextParams() PASS
+dev.kettle.mapper.ContextParameterMappingTest#the same operator without a context parameter does get default overloads, the operator alias and the JvmName alias() PASS
+dev.kettle.mapper.ContextParameterMappingTest#two context parameters map in order, preserved() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#a cross-file factory group that also names a companion still becomes companion apply() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#a cross-file pair with the same erased signature keeps one member and reports the other() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#a defaulted function keeps its full-arity overload and skips only its zero-argument default overload() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#a facade whose only member moved is dropped() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#a mutable property merges the same way and stays mutable() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#a property and a differently-aritied function sharing a name across files merge into one facade() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#a property declared in two files leaves a same-named function in its own facade and reports every later file() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#a property moves into the function's facade when that file sorts first and keeps its own JVM owner() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#a single-file module is unchanged() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#a skipped same-signature cross-file copy is reported under its origin facade's qualified name() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#a skipped zero-argument function is reported under its facade's qualified name() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#a zero-argument function sharing a property's name is skipped with a located diagnostic and the property is kept() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#default-argument overloads of a relocated function move with it and keep their own owner() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#each relocated overload keeps the JVM owner of the file it came from() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#non-colliding members stay in their own facade() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#same name in different packages is never merged() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#two files declaring one extension name on different receivers produce one facade with both overloads() PASS
+dev.kettle.mapper.CrossFileToplevelMergeTest#two files declaring one top-level property name keep both properties and report the later file's copy() PASS
+dev.kettle.mapper.DataClassMappingTest#a data class companion apply collision is reported with the case-class wording() PASS
+dev.kettle.mapper.DataClassMappingTest#companion carries apply and unapply with identity shape unapply() PASS
+dev.kettle.mapper.DataClassMappingTest#copy overloads with distinct field types keep BOTH single-parameter drops() PASS
+dev.kettle.mapper.DataClassMappingTest#data class companion already declaring apply keeps the user's apply and reports a diagnostic() PASS
+dev.kettle.mapper.DataClassMappingTest#data class companion carries a MirroredMonoType alias to the class() PASS
+dev.kettle.mapper.DataClassMappingTest#data class companion carries fromProduct() PASS
+dev.kettle.mapper.DataClassMappingTest#data class companion carries the Mirror Product trait parent() PASS
+dev.kettle.mapper.DataClassMappingTest#data class maps to a Scala3ClassDef with isCase and Product Serializable traitParents() PASS
+dev.kettle.mapper.DataClassMappingTest#data class method list is the ten synthesized case-class members plus the DEFARG-01 copy overloads() PASS
+dev.kettle.mapper.DataClassMappingTest#data class with a kotlin superclass maps classParent and still appends Product Serializable() PASS
+dev.kettle.mapper.DataClassMappingTest#data class with an existing companion merges apply and unapply alongside user members() PASS
+dev.kettle.mapper.DataClassMappingTest#data class with an existing companion still gains the Mirror Product parent, MirroredMonoType alias and fromProduct() PASS
+dev.kettle.mapper.DataClassMappingTest#data class with unrepresentable field type produces no unit and one diagnostic() PASS
+dev.kettle.mapper.DataClassMappingTest#plain non-data class companion gains none of the Mirror Product surface() PASS
+dev.kettle.mapper.DataClassMappingTest#plain non-data class has isCase false and empty caseAccessors, methods unaffected() PASS
+dev.kettle.mapper.DataClassMappingTest#synthesized member signatures match spec() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a declared overload wins over a synthesized one with the same erasure regardless of declaration order() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a defaulted block after a defaulted leading parameter gets an overload keeping only the block() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a defaulted parameter inside the trailing run gets NO extra single-drop overload() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a lone defaulted block keeps today's overload set() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a longer defaulted run keeps the block after every positional prefix() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a multi-drop sibling keeps its kotlin Result bridge index on the same parameter() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a new subset overload colliding with a declared overload is refused, every other sibling survives() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a non-function last parameter gets no trailing-block overload() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a non-trailing default combines with every trailing-suffix drop() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a non-trailing defaulted parameter gets exactly one extra overload dropping only itself() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a required leading parameter stays in every trailing-block overload() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a same-erasure trailing-block candidate is dropped silently() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a signature exactly at the subset budget gets the full power set() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a signature over the subset budget keeps exactly the single-drop overload set() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a top-level extension function with a trailing default parameter synthesizes a reduced-arity overload() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a top-level extension with a defaulted block gets the block-only overload with its receiver kept() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#a trailing default run still produces exactly today's overload set() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#an abstract member with a context parameter still gets exactly one def() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#an abstract-class member with a default parameter behaves the same as an interface member() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#an erased-signature collision refuses that overload with a located DEFAULT_ARGUMENT diagnostic() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#an interface member with a default parameter gets a deferred full-arity def plus a concrete reduced-arity overload() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#class-member extension functions still get no overload at all() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#three non-trailing defaults produce every non-empty subset in size-then-mask order() PASS
+dev.kettle.mapper.DefaultArgumentMappingTest#two non-trailing defaults get one overload each plus one dropping both() PASS
+dev.kettle.mapper.EnclosingClassTypeParamBoundRefusalTest#a bound referencing the enclosing class type parameter NESTED in a type argument is also SUPPORTED() PASS
+dev.kettle.mapper.EnclosingClassTypeParamBoundRefusalTest#a class method type parameter bounded by the enclosing class's own type parameter is SUPPORTED (LENS-01, Phase 37)() PASS
+dev.kettle.mapper.EnclosingClassTypeParamBoundRefusalTest#a class-level type parameter's own bound is unaffected by this guard() PASS
+dev.kettle.mapper.EnclosingClassTypeParamBoundRefusalTest#a method type parameter bounded by a SIBLING method type parameter (Arrow's Atomic update shape) is NOT refused() PASS
+dev.kettle.mapper.EnclosingClassTypeParamBoundRefusalTest#a method type parameter bounded by an ordinary (non-enclosing) type is NOT refused() PASS
+dev.kettle.mapper.EnclosingClassTypeParamBoundRefusalTest#a method type parameter that SHADOWS an enclosing class type parameter of the same name is NOT refused() PASS
+dev.kettle.mapper.EnclosingClassTypeParamBoundRefusalTest#a method type parameter that shadows an enclosing class type parameter but ALSO references a DIFFERENT enclosing type parameter is SUPPORTED() PASS
+dev.kettle.mapper.EnclosingClassTypeParamBoundRefusalTest#a top-level function has no enclosing class and is NOT refused even with an OUT-named bound() PASS
+dev.kettle.mapper.EnclosingClassTypeParamBoundRefusalTest#an interface method type parameter bounded by the enclosing interface's own type parameter is SUPPORTED -- the real LensInjector shape() PASS
+dev.kettle.mapper.EnclosingClassTypeParamBoundRefusalTest#an unbounded method type parameter is NOT refused() PASS
+dev.kettle.mapper.EnumMappingTest#enum class maps to an enum root with ENUM SEALED ABSTRACT and scala reflect Enum parent() PASS
+dev.kettle.mapper.EnumMappingTest#enum companion carries values valueOf fromOrdinal ordinal scaffolding() PASS
+dev.kettle.mapper.EnumMappingTest#enum companion enumCases match entries with 0-based ordinals() PASS
+dev.kettle.mapper.EnumMappingTest#enum companion has Mirror Sum traitParent and MirroredMonoType alias() PASS
+dev.kettle.mapper.EnumMappingTest#enum entry with a body override still becomes one enum case and reports a diagnostic() PASS
+dev.kettle.mapper.EnumMappingTest#enum root carries one Child annotation per entry in ordinal order() PASS
+dev.kettle.mapper.EnumMappingTest#enum with a constructor parameter maps ctorParams and properties, caseAccessors stay empty() PASS
+dev.kettle.mapper.EnumMappingTest#enum with an unrepresentable constructor parameter type produces no unit and one diagnostic() PASS
+dev.kettle.mapper.EnumMappingTest#enum with zero entries produces no unit and a has-no-entries diagnostic() PASS
+dev.kettle.mapper.ExtensionMappingTest#a class-member extension function maps with the same receiver shape and no marker for the enclosing class() PASS
+dev.kettle.mapper.ExtensionMappingTest#a non-extension function still maps with a null receiverParam() PASS
+dev.kettle.mapper.ExtensionMappingTest#a top-level extension function maps into the package facade with its receiver as clause 1() PASS
+dev.kettle.mapper.ExtensionMappingTest#an extension PROPERTY is not handled by this phase() PASS
+dev.kettle.mapper.ExtensionMappingTest#an extension function whose receiver name collides with its own parameter is refused at construction, never reaching the mapper in a bad state() PASS
+dev.kettle.mapper.ExtensionMappingTest#an extension function with its own parameters keeps both clauses() PASS
+dev.kettle.mapper.ExtensionMappingTest#an object-member extension function maps with the same receiver shape() PASS
+dev.kettle.mapper.ExtensionMappingTest#an unrepresentable-receiver extension function is reported and skipped, not emitted() PASS
+dev.kettle.mapper.ExtensionMappingTest#two extension functions with the same name and different receiver types map to two independent DefDefs with distinct receiver types() PASS
+dev.kettle.mapper.ExtensionOperatorAliasMapperTest#a top-level extension operator function gets an operatorAlias Scala3DefDef with its receiver clause intact() PASS
+dev.kettle.mapper.ExtensionOperatorAliasMapperTest#an abstract extension-shaped operator (defense in depth, unreachable from a real Kotlin extension) still returns only the primary() PASS
+dev.kettle.mapper.ExtensionOperatorAliasMapperTest#an extension function with BOTH a context parameter and the operator flag is still refused entirely -- the early-return relaxation is scoped exactly to receiver-present, no-context-params() PASS
+dev.kettle.mapper.ExtensionOperatorAliasMapperTest#the SAME module's plain doubled extension function is unchanged -- no operatorAlias is synthesized for a non-operator function() PASS
+dev.kettle.mapper.FBoundedMethodTypeParamNarrowingTest#a MULTI-bound self-referencing method type parameter is STILL refused (erasedGlb divergence, v2)() PASS
+dev.kettle.mapper.FBoundedMethodTypeParamNarrowingTest#a SIBLING-bounded method type parameter (Arrow's Atomic update shape) is NOT refused() PASS
+dev.kettle.mapper.FBoundedMethodTypeParamNarrowingTest#a SINGLE-bound self-referencing method type parameter is SUPPORTED (FBOUND-01, Phase 37)() PASS
+dev.kettle.mapper.FBoundedMethodTypeParamNarrowingTest#a method type parameter bounded by an ordinary NON-self-referencing type is NOT refused() PASS
+dev.kettle.mapper.InnerClassMappingTest#a multi-level nested inner class is refused, one level up from the leaf() PASS
+dev.kettle.mapper.InnerClassMappingTest#a single-level non-generic-outer inner class flows through the existing companion routing with no refusal() PASS
+dev.kettle.mapper.InnerClassMappingTest#an inner class of a generic outer is promoted -- outer type parameters lead, folded ctor param applies them() PASS
+dev.kettle.mapper.InnerClassMappingTest#an inner class's own type parameter shadowing the outer's name is renamed, not refused() PASS
+dev.kettle.mapper.InnerClassMappingTest#an inner data class is refused because the folded outer would leak as a data component() PASS
+dev.kettle.mapper.InnerClassMappingTest#refusing an inner class does not prevent the outer or a sibling nested class from emitting() PASS
+dev.kettle.mapper.InnerClassMappingTest#the static-nested control -- isInner false -- maps exactly as before, no refusal() PASS

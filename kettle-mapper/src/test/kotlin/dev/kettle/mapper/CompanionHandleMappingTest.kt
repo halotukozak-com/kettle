@@ -12,8 +12,8 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("arrow.core")
@@ -50,16 +50,16 @@ class CompanionHandleMappingTest {
         val owner = Scala3TypeRef(PKG, NES("Widget"))
 
         val handleClass = objectDef.nestedClasses.single { it.simpleName == NES("Companion") }
-        assertEquals(owner, handleClass.owner)
+        handleClass.owner shouldBe owner
         handleClass.methods.shouldBeEmpty()
         handleClass.values.shouldBeEmpty()
         handleClass.ctorParams.shouldBeEmpty()
 
         val handleVal = objectDef.values.single { it.name == NES("Companion") }
-        assertEquals(Scala3TypeRef(null, NES("Companion"), owner = owner), handleVal.type)
-        assertEquals(NES("Companion"), handleVal.jvmFieldName)
-        assertNull(handleVal.jvmGetterName)
-        assertEquals(NES($$"arrow/core/Widget$Companion"), handleVal.jvmOwnerInternalName)
+        handleVal.type shouldBe Scala3TypeRef(null, NES("Companion"), owner = owner)
+        handleVal.jvmFieldName shouldBe NES("Companion")
+        handleVal.jvmGetterName.shouldBeNull()
+        handleVal.jvmOwnerInternalName shouldBe NES($$"arrow/core/Widget$Companion")
 
         objectDef.methods.shouldExist { it.name == NES("make") }
     }
@@ -129,10 +129,7 @@ class CompanionHandleMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertEquals(
-            [NES("Inner"), NES("Companion")],
-            objectDef.nestedClasses.map { it.simpleName },
-        )
+        objectDef.nestedClasses.map { it.simpleName } shouldBe [NES("Inner"), NES("Companion")]
     }
 
     @Test
@@ -154,9 +151,9 @@ class CompanionHandleMappingTest {
 
         objectDef.nestedClasses.shouldExist { it.simpleName == NES("Factory") }
         val handleVal = objectDef.values.single { it.name == NES("Factory") }
-        assertEquals(Scala3TypeRef(null, NES("Factory"), owner = owner), handleVal.type)
-        assertEquals(NES("Factory"), handleVal.jvmFieldName)
-        assertEquals(NES("arrow/core/Widget\$Factory"), handleVal.jvmOwnerInternalName)
+        handleVal.type shouldBe Scala3TypeRef(null, NES("Factory"), owner = owner)
+        handleVal.jvmFieldName shouldBe NES("Factory")
+        handleVal.jvmOwnerInternalName shouldBe NES("arrow/core/Widget\$Factory")
     }
 
     @Test
@@ -183,7 +180,7 @@ class CompanionHandleMappingTest {
 
         val objectDef = result.units.single().unit.objectDef!!
         val handleClass = objectDef.nestedClasses.single { it.simpleName == NES("Default") }
-        assertEquals(Scala3TypeRef(PKG, NES("Widget")), handleClass.classParent)
+        handleClass.classParent shouldBe Scala3TypeRef(PKG, NES("Widget"))
     }
 
     @Test
@@ -199,7 +196,7 @@ class CompanionHandleMappingTest {
         result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units.single().unit.objectDef
-        assertNull(objectDef)
+        objectDef.shouldBeNull()
     }
 
     @Test
@@ -222,7 +219,7 @@ class CompanionHandleMappingTest {
         result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units.single().unit.objectDef!!
-        assertEquals([NES("Inner")], objectDef.nestedClasses.map { it.simpleName })
+        objectDef.nestedClasses.map { it.simpleName } shouldBe [NES("Inner")]
         objectDef.values.filter { it.name == NES("Companion") }.shouldBeEmpty()
     }
 }

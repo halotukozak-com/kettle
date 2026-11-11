@@ -11,7 +11,8 @@ import dev.kettle.model.intermediate.KTypeRef.STRING
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -54,19 +55,13 @@ class AbstractPropertyTargetNameTest {
     @Test
     fun `a fresh abstract property of a top-level class carries no targetName`() {
         val unit = mapOne(abstractClass("AbstractBody", abstractProp("kindLike")))
-        assertEquals(
-            null,
-            unit.classDef!!.values.single().targetName,
-        )
+        unit.classDef!!.values.single().targetName.shouldBeNull()
     }
 
     @Test
     fun `an abstract override of a top-level class keeps its targetName`() {
         val unit = mapOne(abstractClass("AbstractList", abstractProp("size", isOverride = true)))
-        assertEquals(
-            NES("getSize"),
-            unit.classDef!!.values.single().targetName,
-        )
+        unit.classDef!!.values.single().targetName shouldBe NES("getSize")
     }
 
     @Test
@@ -78,10 +73,7 @@ class AbstractPropertyTargetNameTest {
             isAbstract = true,
             properties = [abstractProp("context")],
         )
-        assertEquals(
-            NES("getContext"),
-            mapOne(decl).classDef!!.values.single().targetName,
-        )
+        mapOne(decl).classDef!!.values.single().targetName shouldBe NES("getContext")
     }
 
     @Test
@@ -97,6 +89,6 @@ class AbstractPropertyTargetNameTest {
             ),
         )
         val nestedValues = unit.objectDef!!.nestedClasses.single { it.simpleName == NES("Inner") }.values
-        assertEquals(NES("getLabel"), nestedValues.single().targetName)
+        nestedValues.single().targetName shouldBe NES("getLabel")
     }
 }

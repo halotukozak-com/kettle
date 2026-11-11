@@ -9,14 +9,16 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.testing.shouldHaveConstruct
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -47,8 +49,8 @@ class ContextParameterMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
-        assertEquals(Scala3TypeRef(PKG, NES("Logger")), method.contextParams.single().type)
+        method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
+        method.contextParams.single().type shouldBe Scala3TypeRef(PKG, NES("Logger"))
         method.params.shouldBeEmpty()
     }
 
@@ -74,7 +76,7 @@ class ContextParameterMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger", "extra"), method.contextParams.map { it.name.toString() })
+        method.contextParams.map { it.name.toString() } shouldBe listOf("logger", "extra")
     }
 
     @Test
@@ -91,14 +93,13 @@ class ContextParameterMappingTest {
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [broken, fine])
         val result = KModule([file]).mapped()
 
-        val unsupported = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, unsupported.construct)
+        val unsupported = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.NESTED_TYPE_REFERENCE
         unsupported.render() shouldContain "greet"
         val methods = result.units
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plain"), methods.map { it.name.toString() })
+        methods.map { it.name.toString() } shouldBe listOf("plain")
     }
 
     @Test
@@ -112,13 +113,12 @@ class ContextParameterMappingTest {
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [broken, fine])
         val result = KModule([file]).mapped()
 
-        val unsupported = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.NON_IDENTIFIER_NAME, unsupported.construct)
+        val unsupported = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.NON_IDENTIFIER_NAME
         val methods = result.units
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plain"), methods.map { it.name.toString() })
+        methods.map { it.name.toString() } shouldBe listOf("plain")
     }
 
     /**
@@ -145,9 +145,9 @@ class ContextParameterMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
-        assertEquals("self", method.receiverParam?.name?.toString())
-        assertEquals(Scala3TypeRef(PKG, NES("Box")), method.receiverParam?.type)
+        method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
+        method.receiverParam?.name?.toString() shouldBe "self"
+        method.receiverParam?.type shouldBe Scala3TypeRef(PKG, NES("Box"))
         method.isExtension.shouldBeTrue()
     }
 
@@ -194,7 +194,7 @@ class ContextParameterMappingTest {
             .unit.classDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
+        method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
     }
 
     @Test
@@ -215,8 +215,8 @@ class ContextParameterMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plus"), methods.map { it.name.toString() })
-        assertEquals(1, methods.single().params.size)
+        methods.map { it.name.toString() } shouldBe listOf("plus")
+        methods.single().params shouldHaveSize 1
     }
 
     @Test

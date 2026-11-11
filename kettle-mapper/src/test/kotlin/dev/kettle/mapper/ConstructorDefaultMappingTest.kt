@@ -15,8 +15,9 @@ import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -56,18 +57,18 @@ class ConstructorDefaultMappingTest {
         )
         val result = mapModule(decl)
         result.diagnostics.shouldBeEmpty()
-        assertEquals(
-            ["w", "h"],
+        withClue("the primary constructor is UNCHANGED") {
             result.classDef().ctorParams.map {
                 it.name.toString()
-            },
-            "the primary constructor is UNCHANGED",
-        )
+            } shouldBe ["w", "h"]
+        }
 
         val overloads = result.ctorOverloads()
-        assertEquals(1, overloads.size, "expected exactly one <init> overload, got: $overloads")
-        assertEquals(["w"], overloads.single().params.map { it.name.toString() })
-        assertEquals(2, (overloads.single().synthesis as? Scala3DefaultForward)?.mask)
+        withClue("expected exactly one <init> overload, got: $overloads") {
+            overloads shouldHaveSize 1
+        }
+        overloads.single().params.map { it.name.toString() } shouldBe ["w"]
+        (overloads.single().synthesis as? Scala3DefaultForward)?.mask shouldBe 2
     }
 
     @Test
@@ -86,11 +87,8 @@ class ConstructorDefaultMappingTest {
         val result = mapModule(decl)
         result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
-        assertEquals(
-            [["a", "b"], ["a"]],
-            overloads.map { it.params.map { p -> p.name.toString() } },
-        )
-        assertEquals([4, 6], overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
+        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe [["a", "b"], ["a"]]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [4, 6]
     }
 
     @Test
@@ -109,9 +107,11 @@ class ConstructorDefaultMappingTest {
         val result = mapModule(decl)
         result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
-        assertEquals(1, overloads.size, "expected exactly one <init> overload, got: $overloads")
-        assertEquals(["a", "c"], overloads.single().params.map { it.name.toString() })
-        assertEquals(2, (overloads.single().synthesis as? Scala3DefaultForward)?.mask)
+        withClue("expected exactly one <init> overload, got: $overloads") {
+            overloads shouldHaveSize 1
+        }
+        overloads.single().params.map { it.name.toString() } shouldBe ["a", "c"]
+        (overloads.single().synthesis as? Scala3DefaultForward)?.mask shouldBe 2
     }
 
     @Test
@@ -133,16 +133,11 @@ class ConstructorDefaultMappingTest {
         val result = mapModule(decl)
         result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
-        assertEquals(
-            [["a", "c", "d", "e"], ["a", "b", "c", "e"], ["a", "c", "e"]],
-            overloads.map { it.params.map { p -> p.name.toString() } },
-        )
-        assertEquals([2, 8, 10], overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
+        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe
+            [["a", "c", "d", "e"], ["a", "b", "c", "e"], ["a", "c", "e"]]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [2, 8, 10]
         val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "c", "e"] }
-        assertEquals(
-            ["b", "d"],
-            (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() },
-        )
+        (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe ["b", "d"]
     }
 
     @Test
@@ -163,11 +158,9 @@ class ConstructorDefaultMappingTest {
         val result = mapModule(decl)
         result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
-        assertEquals(
-            [["a", "b", "c"], ["a", "c", "d"], ["a", "c"]],
-            overloads.map { it.params.map { p -> p.name.toString() } },
-        )
-        assertEquals([8, 2, 10], overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
+        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe
+            [["a", "b", "c"], ["a", "c", "d"], ["a", "c"]]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [8, 2, 10]
     }
 
     @Test
@@ -217,12 +210,10 @@ class ConstructorDefaultMappingTest {
         rendered shouldContain "[default argument; tracked as FIDELITY-01]"
 
         val overloads = result.ctorOverloads()
-        assertEquals(
-            [["a", "b", "c"], ["a", "c"]],
-            overloads.map { it.params.map { p -> p.name.toString() } },
-            "exactly the suffix sibling and the new non-colliding combo must survive the collision",
-        )
-        assertEquals([8, 10], overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask })
+        withClue("exactly the suffix sibling and the new non-colliding combo must survive the collision") {
+            overloads.map { it.params.map { p -> p.name.toString() } } shouldBe [["a", "b", "c"], ["a", "c"]]
+        }
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [8, 10]
     }
 
     @Test
@@ -295,9 +286,6 @@ class ConstructorDefaultMappingTest {
         withClue("no block-only init overload may be synthesized") {
             overloads.filter { it.params.map { p -> p.name.toString() } == ["init"] }.shouldBeEmpty()
         }
-        assertEquals(
-            [["label"], []],
-            overloads.map { it.params.map { p -> p.name.toString() } },
-        )
+        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe [["label"], []]
     }
 }
