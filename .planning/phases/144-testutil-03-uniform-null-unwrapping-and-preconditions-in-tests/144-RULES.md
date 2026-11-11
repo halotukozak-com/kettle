@@ -397,6 +397,9 @@ before and after); Residual (`residual.py` over the plan's files with the plan's
 a failing-assertion render of new `withClue`/matcher text, full-module runs).
 
 
+## 12. Inspectors and boolean assertions (added 2026-11-12)
+Section 12 of the Phase 150 rules applies unchanged: inspectors (`forSingle` returns the element, so `single { p }` plus `!!` becomes `val x = xs.forSingle { ... }`; `forSome` is NOT "any"; empty receivers pass `forAll`/`forNone` vacuously), and the boolean rule (`shouldBeTrue()` only for real flags; a recurring predicate becomes a named matcher). In this phase the relevant cases are `first { p }` / `single { p }` / `find { p }` followed by `!!`, `requireNotNull` or `?: error(..)`: prefer `forSingle { ... }` when the predicate is an assertion, `shouldNotBeNull()` on `firstOrNull { p }` when it is a plain lookup.
+
 ## Addenda from plan check (2026-11-11)
 
 - Message evaluation: `error("m")` evaluates `m` only when the value is null, but `withClue("m")` evaluates it eagerly. Use the lazy form `withClue({ ... })` whenever the message is not a plain string literal.
