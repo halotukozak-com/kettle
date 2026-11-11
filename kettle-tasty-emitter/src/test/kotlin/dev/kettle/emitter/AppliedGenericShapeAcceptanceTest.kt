@@ -10,8 +10,10 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -52,7 +54,7 @@ class AppliedGenericShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected unwrap(Box[String]):\n" + ok.output)
+        withClue("scalac rejected unwrap(Box[String]):\n" + ok.output) { ok.success.shouldBeTrue() }
     }
 
     @Test
@@ -74,15 +76,13 @@ class AppliedGenericShapeAcceptanceTest {
             tmp.resolve("out2"),
             extraClasspath = [dep],
         )
-        assertFalse(
-            ok.success,
+        withClue(
             "expected unwrap(Box[Int]) to be rejected -- a Box[String] parameter is not a Box[Int] -- " +
                 "but it compiled:\n" + ok.output,
-        )
-        assertTrue(
-            ok.output.contains("Box"),
-            "expected the diagnostic to name Box:\n" + ok.output,
-        )
+        ) {
+            ok.success.shouldBeFalse()
+        }
+        ok.output shouldContain "Box"
     }
 
     @Test
@@ -105,7 +105,11 @@ class AppliedGenericShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected the method-level-type-parameter identity call:\n" + ok.output)
+        withClue(
+            "scalac rejected the method-level-type-parameter identity call:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -127,11 +131,12 @@ class AppliedGenericShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(
-            ok.success,
+        withClue(
             "scalac rejected widening Box[String] to Box[Any] -- declaration-site +A is not reaching scalac:\n" +
                 ok.output,
-        )
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     private fun writeUnits(tmp: Path): Path {

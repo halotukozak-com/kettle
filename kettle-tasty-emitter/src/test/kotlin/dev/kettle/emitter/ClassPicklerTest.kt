@@ -10,9 +10,12 @@ import dev.kettle.emitter.support.openStdlib
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
+import io.kotest.assertions.withClue
+import io.kotest.matchers.comparables.shouldBeLessThan
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.nio.file.Files
@@ -171,10 +174,11 @@ class ClassPicklerTest {
         val anyNames = NameTableWriter()
         val anyAsts = ClassPickler(anyNames).pickle(BAR, [stdlib.resolve(QualifiedRef.ANY)])
         assertEquals(coreTagSequence(objectAsts), coreTagSequence(anyAsts))
-        assertTrue(
-            anyNames.toByteArray().size < objectNames.toByteArray().size,
+        withClue(
             "scala.Any has a shorter name table than java.lang.Object",
-        )
+        ) {
+            anyNames.toByteArray().size shouldBeLessThan objectNames.toByteArray().size
+        }
     }
 
     @Test
@@ -184,7 +188,7 @@ class ClassPicklerTest {
         val error = assertThrows<IllegalArgumentException> {
             ClassPickler(NameTableWriter()).pickle(twoParents, resolved)
         }
-        assertTrue(error.message!!.contains("kettle.emitted.Bar"), "message was: " + error.message)
+        error.message.shouldNotBeNull() shouldContain "kettle.emitted.Bar"
     }
 
     @Test
@@ -195,7 +199,7 @@ class ClassPicklerTest {
                 [stdlib.resolve(QualifiedRef.PRODUCT)],
             )
         }
-        assertTrue(error.message!!.contains("trait"), "message was: " + error.message)
+        error.message.shouldNotBeNull() shouldContain "trait"
     }
 
     @Test

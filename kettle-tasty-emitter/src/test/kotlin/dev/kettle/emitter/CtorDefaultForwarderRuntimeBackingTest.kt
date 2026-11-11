@@ -13,15 +13,18 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.render
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
-
 import org.objectweb.asm.Opcodes
 import java.nio.file.Files
 import java.nio.file.Path
@@ -167,10 +170,9 @@ class CtorDefaultForwarderRuntimeBackingTest {
 
         val reason = CtorDefaultForwarderRuntimeBacking.verify(forwarder, rootBytes)
         assertNotNull(reason, "verify must return a non-null skip reason when the marker+mask <init> is absent")
-        assertTrue(
-            reason!!.contains(forwarder.defaultCtorDescriptor),
-            "the skip reason must mention the expected descriptor; got: $reason",
-        )
+        withClue("the skip reason must mention the expected descriptor") {
+            reason.shouldNotBeNull() shouldContain forwarder.defaultCtorDescriptor.toString()
+        }
 
         val spec = RuntimeBackingSpec.CtorDefaultForward(
             rootInternalName = NES("kettle/sample/Sized"),
@@ -179,10 +181,11 @@ class CtorDefaultForwarderRuntimeBackingTest {
             ctorDefaultForwarders = [forwarder],
         )
         val result = CtorDefaultForwarderRuntimeBacking.apply(spec, rootBytes)
-        assertTrue(
-            result is BackingResult.Skipped,
+        withClue(
             "apply must report the missing target as skipped, never throw; got: $result",
-        )
+        ) {
+            result.shouldBeInstanceOf<BackingResult.Skipped>()
+        }
     }
 
     @Test
@@ -214,10 +217,10 @@ class CtorDefaultForwarderRuntimeBackingTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
-        assertTrue(report.verified.isEmpty(), "unexpected verified entries: ${report.verified}")
+        withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
+        report.verified.shouldBeEmpty()
         assertEquals(listOf(expected.reason), report.skipped)
-        assertTrue(report.backed.isEmpty(), "unexpected backed files: ${report.backed}")
+        report.backed.shouldBeEmpty()
         assertArrayEquals(rootBytes, Files.readAllBytes(classFile))
     }
 }

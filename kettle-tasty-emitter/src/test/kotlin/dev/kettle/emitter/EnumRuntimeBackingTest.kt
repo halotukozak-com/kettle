@@ -9,11 +9,16 @@ import dev.kettle.emitter.classfile.EnumRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.support.scalaRuntimeClassLoaderOf
 import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.testkit.shouldHaveField
+import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.NES
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotBeBlank
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.lang.reflect.InvocationTargetException
@@ -197,17 +202,17 @@ class EnumRuntimeBackingTest {
         val facts = ClassFileFacts.read(bytes)
 
         assertEquals("kettle/sample/Color$", facts.internalName)
-        assertTrue($$"scala/deriving/Mirror$Sum" in facts.interfaces)
-        assertTrue("java/io/Serializable" in facts.interfaces)
-        assertTrue(facts.hasField("MODULE$", "Lkettle/sample/Color$;"))
-        assertTrue(facts.hasField("RED", colorRootDescriptor))
-        assertTrue(facts.hasField("GREEN", colorRootDescriptor))
-        assertTrue(facts.hasField("BLUE", colorRootDescriptor))
-        assertTrue(facts.hasMethod("values", "()[Lkettle/sample/Color;"))
-        assertTrue(facts.hasMethod("valueOf", "(Ljava/lang/String;)Lkettle/sample/Color;"))
-        assertTrue(facts.hasMethod("fromOrdinal", "(I)Lkettle/sample/Color;"))
-        assertTrue(facts.hasMethod("ordinal", "(Lkettle/sample/Color;)I"))
-        assertTrue(facts.hasMethod("ordinal", "(Ljava/lang/Object;)I"))
+        facts.interfaces shouldContain $$"scala/deriving/Mirror$Sum"
+        facts.interfaces shouldContain "java/io/Serializable"
+        facts shouldHaveField ("MODULE$" to "Lkettle/sample/Color$;")
+        facts shouldHaveField ("RED" to colorRootDescriptor)
+        facts shouldHaveField ("GREEN" to colorRootDescriptor)
+        facts shouldHaveField ("BLUE" to colorRootDescriptor)
+        facts shouldHaveMethod ("values" to "()[Lkettle/sample/Color;")
+        facts shouldHaveMethod ("valueOf" to "(Ljava/lang/String;)Lkettle/sample/Color;")
+        facts shouldHaveMethod ("fromOrdinal" to "(I)Lkettle/sample/Color;")
+        facts shouldHaveMethod ("ordinal" to "(Lkettle/sample/Color;)I")
+        facts shouldHaveMethod ("ordinal" to "(Ljava/lang/Object;)I")
     }
 
     @Test
@@ -260,7 +265,7 @@ class EnumRuntimeBackingTest {
         val ex = assertThrows<InvocationTargetException> {
             moduleClass.getMethod("valueOf", String::class.java).invoke(module, "nope")
         }
-        assertTrue(ex.cause is IllegalArgumentException, "cause was ${ex.cause}")
+        ex.cause.shouldBeInstanceOf<IllegalArgumentException>()
     }
 
     @Test
@@ -279,7 +284,7 @@ class EnumRuntimeBackingTest {
         val ex = assertThrows<InvocationTargetException> {
             moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType).invoke(module, 9)
         }
-        assertTrue(ex.cause is IndexOutOfBoundsException, "cause was ${ex.cause}")
+        ex.cause.shouldBeInstanceOf<IndexOutOfBoundsException>()
     }
 
     @Test
@@ -301,7 +306,9 @@ class EnumRuntimeBackingTest {
     // ---- Task 2: augmenting kotlinc's root class ----
 
     data class BackedFixture(
-        val loader: ClassLoader, val colorClass: Class<*>, val moduleClass: Class<*>,
+        val loader: ClassLoader,
+        val colorClass: Class<*>,
+        val moduleClass: Class<*>,
     )
 
     private fun backedFixture(): BackedFixture {
@@ -320,16 +327,16 @@ class EnumRuntimeBackingTest {
     fun `apply augments the root class with the enum protocol and the module class`() {
         val colorClass = backedFixture().colorClass
         val interfaceNames = colorClass.interfaces.map { it.name }
-        assertTrue("scala.Product" in interfaceNames)
-        assertTrue("scala.reflect.Enum" in interfaceNames)
+        interfaceNames shouldContain "scala.Product"
+        interfaceNames shouldContain "scala.reflect.Enum"
 
-        assertTrue(colorClass.getMethod("canEqual", Any::class.java) != null)
-        assertTrue(colorClass.getMethod("productArity") != null)
-        assertTrue(colorClass.getMethod("productElement", Int::class.javaPrimitiveType) != null)
-        assertTrue(colorClass.getMethod("productPrefix") != null)
+        colorClass.getMethod("canEqual", Any::class.java).shouldNotBeNull()
+        colorClass.getMethod("productArity").shouldNotBeNull()
+        colorClass.getMethod("productElement", Int::class.javaPrimitiveType).shouldNotBeNull()
+        colorClass.getMethod("productPrefix").shouldNotBeNull()
         // originals survive
-        assertTrue(colorClass.getMethod("values") != null)
-        assertTrue(colorClass.getMethod("valueOf", String::class.java) != null)
+        colorClass.getMethod("values").shouldNotBeNull()
+        colorClass.getMethod("valueOf", String::class.java).shouldNotBeNull()
     }
 
     @Test
@@ -346,7 +353,7 @@ class EnumRuntimeBackingTest {
         val ex = assertThrows<InvocationTargetException> {
             colorClass.getMethod("productElement", Int::class.javaPrimitiveType).invoke(red, 0)
         }
-        assertTrue(ex.cause is IndexOutOfBoundsException, "cause was ${ex.cause}")
+        ex.cause.shouldBeInstanceOf<IndexOutOfBoundsException>()
     }
 
     @Test
@@ -369,7 +376,7 @@ class EnumRuntimeBackingTest {
         val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes(entryNames = ["RED", "GREEN"]))
 
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue("has no enum constant 'BLUE'" in result.reason, "reason was: ${result.reason}")
-        assertFalse(result.reason.isBlank())
+        result.reason shouldContain "has no enum constant 'BLUE'"
+        result.reason.shouldNotBeBlank()
     }
 }

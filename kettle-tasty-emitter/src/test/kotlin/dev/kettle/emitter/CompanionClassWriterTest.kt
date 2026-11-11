@@ -4,11 +4,13 @@ import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.support.InMemoryClassLoader
 import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -32,8 +34,16 @@ class CompanionClassWriterTest {
         val classFile = JavaClassStub.compile("kettle.emitted", "Bar", tmp.resolve("in"))
         val patched = CompanionClassWriter.addTastyAttributes(Files.readAllBytes(classFile), uuid)
 
-        assertTrue(findAttribute(patched, "TASTY") >= 0, "no TASTY constant in the patched class")
-        assertTrue(findAttribute(patched, "Scala") >= 0, "no Scala constant in the patched class")
+        withClue(
+            "no TASTY constant in the patched class",
+        ) {
+            findAttribute(patched, "TASTY") shouldBeGreaterThanOrEqualTo 0
+        }
+        withClue(
+            "no Scala constant in the patched class",
+        ) {
+            findAttribute(patched, "Scala") shouldBeGreaterThanOrEqualTo 0
+        }
         // The 16 attribute bytes are the last-but-6 bytes: TASTY(2+4+16) then Scala(2+4).
         assertArrayEquals(uuid, patched.copyOfRange(patched.size - 22, patched.size - 6))
     }
@@ -74,7 +84,11 @@ class CompanionClassWriterTest {
         val classBytes = Files.readAllBytes(out.resolve("kettle/ref/Foo.class"))
         val tastyBytes = Files.readAllBytes(out.resolve("kettle/ref/Foo.tasty"))
 
-        assertTrue(findAttribute(classBytes, "TASTY") >= 0, "scalac output has no TASTY attribute")
+        withClue(
+            "scalac output has no TASTY attribute",
+        ) {
+            findAttribute(classBytes, "TASTY") shouldBeGreaterThanOrEqualTo 0
+        }
         val headerUuid = tastyBytes.copyOfRange(
             dev.kettle.emitter.support.TastyDump
                 .headerByteLength(tastyBytes) - 16,
@@ -84,6 +98,6 @@ class CompanionClassWriterTest {
         val found = (0..classBytes.size - 16).any { i ->
             classBytes.copyOfRange(i, i + 16).contentEquals(headerUuid)
         }
-        assertTrue(found, "the .tasty header UUID does not appear inside the companion .class")
+        withClue("the .tasty header UUID does not appear inside the companion .class") { found.shouldBeTrue() }
     }
 }

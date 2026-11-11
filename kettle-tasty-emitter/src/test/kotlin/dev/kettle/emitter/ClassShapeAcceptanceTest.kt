@@ -11,8 +11,11 @@ import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -56,14 +59,11 @@ class ClassShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected the emitted hierarchy:\n" + ok.output)
+        withClue("scalac rejected the emitted hierarchy:\n" + ok.output) { ok.success.shouldBeTrue() }
 
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
         val circle = inspector.topLevelClass("kettle.emitted.Circle")
-        assertTrue(
-            inspector.parentNames(circle).any { it.contains("Shape") },
-            "parents were: " + inspector.parentNames(circle),
-        )
+        inspector.parentNames(circle).shouldExist { it.contains("Shape") }
     }
 
     @Test
@@ -86,8 +86,8 @@ class ClassShapeAcceptanceTest {
             tmp.resolve("out"),
             extraClasspath = [dep],
         )
-        assertFalse(bad.success, "a Shape must not be assignable to a Circle:\n" + bad.output)
-        assertTrue(bad.errorCount >= 1)
+        withClue("a Shape must not be assignable to a Circle:\n" + bad.output) { bad.success.shouldBeFalse() }
+        bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
     // ---- variance matrix -------------------------------------------------------------------
@@ -145,11 +145,11 @@ class ClassShapeAcceptanceTest {
     ) {
         val dep = dependencyWith(tmp, box("Cov", Scala3Variance.COVARIANT))
         val wide = widen(tmp, dep, "Cov")
-        assertTrue(wide.success, "widening a covariant Box must compile:\n" + wide.output)
+        withClue("widening a covariant Box must compile:\n" + wide.output) { wide.success.shouldBeTrue() }
 
         val narrowed = narrow(tmp, dep, "Cov")
-        assertFalse(narrowed.success, "narrowing a covariant Box must be rejected:\n" + narrowed.output)
-        assertTrue(narrowed.errorCount >= 1)
+        withClue("narrowing a covariant Box must be rejected:\n" + narrowed.output) { narrowed.success.shouldBeFalse() }
+        narrowed.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
     @Test
@@ -158,11 +158,11 @@ class ClassShapeAcceptanceTest {
     ) {
         val dep = dependencyWith(tmp, box("Contra", Scala3Variance.CONTRAVARIANT))
         val wide = widen(tmp, dep, "Contra")
-        assertFalse(wide.success, "widening a contravariant Box must be rejected:\n" + wide.output)
-        assertTrue(wide.errorCount >= 1)
+        withClue("widening a contravariant Box must be rejected:\n" + wide.output) { wide.success.shouldBeFalse() }
+        wide.errorCount shouldBeGreaterThanOrEqualTo 1
 
         val narrowed = narrow(tmp, dep, "Contra")
-        assertTrue(narrowed.success, "narrowing a contravariant Box must compile:\n" + narrowed.output)
+        withClue("narrowing a contravariant Box must compile:\n" + narrowed.output) { narrowed.success.shouldBeTrue() }
     }
 
     @Test
@@ -171,12 +171,16 @@ class ClassShapeAcceptanceTest {
     ) {
         val dep = dependencyWith(tmp, box("Inv", Scala3Variance.INVARIANT))
         val wide = widen(tmp, dep, "Inv")
-        assertFalse(wide.success, "widening an invariant Box must be rejected:\n" + wide.output)
-        assertTrue(wide.errorCount >= 1)
+        withClue("widening an invariant Box must be rejected:\n" + wide.output) { wide.success.shouldBeFalse() }
+        wide.errorCount shouldBeGreaterThanOrEqualTo 1
 
         val narrowed = narrow(tmp, dep, "Inv")
-        assertFalse(narrowed.success, "narrowing an invariant Box must be rejected:\n" + narrowed.output)
-        assertTrue(narrowed.errorCount >= 1)
+        withClue(
+            "narrowing an invariant Box must be rejected:\n" + narrowed.output,
+        ) {
+            narrowed.success.shouldBeFalse()
+        }
+        narrowed.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
     companion {

@@ -2,9 +2,11 @@ package dev.kettle.emitter
 
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
@@ -182,7 +184,11 @@ class ExtensionGroundTruthTest {
             options = ["-Werror"],
         )
         if (currentScalaHasSip54()) {
-            assertTrue(result.success, "multi-source extension resolution failed to compile:\n" + result.output)
+            withClue(
+                "multi-source extension resolution failed to compile:\n" + result.output,
+            ) {
+                result.success.shouldBeTrue()
+            }
             val value = ScalaOracle.invokeObjectMethod(
                 [out],
                 "kettle.extref.Usage",
@@ -190,16 +196,14 @@ class ExtensionGroundTruthTest {
             )
             assertEquals("12", value)
         } else {
-            assertFalse(
-                result.success,
+            withClue(
                 "expected pre-SIP-54 Scala ${ScalaOracle.scalaVersion} to still reject multi-source " +
                     "extension resolution (the feature is architecturally absent below 3.4.0), but it compiled:\n" +
                     result.output,
-            )
-            assertTrue(
-                result.output.contains("Reference to show is ambiguous"),
-                "expected dotc's pre-SIP-54 plain import-ambiguity diagnostic, got:\n" + result.output,
-            )
+            ) {
+                result.success.shouldBeFalse()
+            }
+            result.output shouldContain "Reference to show is ambiguous"
         }
     }
 
@@ -207,19 +211,20 @@ class ExtensionGroundTruthTest {
     fun `two same-named extension methods on the SAME receiver type are still genuinely diagnosed, with a per-version-measured message`() {
         val out = Files.createTempDirectory("kettle-extension-collide")
         val result = ScalaOracle.compile(mapOf("Collide.scala" to COLLIDING_SOURCE), out)
-        assertFalse(result.success, "expected a genuine same-name/same-receiver collision to be rejected")
+        withClue(
+            "expected a genuine same-name/same-receiver collision to be rejected",
+        ) {
+            result.success.shouldBeFalse()
+        }
         if (currentScalaHasSip54()) {
-            assertTrue(
-                result.output.contains("Ambiguous extension methods"),
-                "expected dotc's post-SIP-54 'Ambiguous extension methods' diagnostic, got:\n" + result.output,
-            )
+            result.output shouldContain "Ambiguous extension methods"
         } else {
-            assertTrue(
-                result.output.contains("Reference to show is ambiguous"),
+            withClue(
                 "expected dotc's pre-SIP-54 plain import-ambiguity diagnostic (extension-specific resolution " +
-                    "never runs below 3.4.0, so even a genuine collision is rejected earlier, with different " +
-                    "wording), got:\n" + result.output,
-            )
+                    "never runs below 3.4.0, so even a genuine collision is rejected earlier, with different wording)",
+            ) {
+                result.output shouldContain "Reference to show is ambiguous"
+            }
         }
     }
 }

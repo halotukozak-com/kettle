@@ -9,8 +9,14 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldBeBlank
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -41,8 +47,12 @@ class CompanionHandleShapeAcceptanceTest {
             extraClasspath = [depA, depB],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected the cross-unit companion-handle consumer:\n" + ok.output)
-        assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
+        withClue(
+            "scalac rejected the cross-unit companion-handle consumer:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
+        ok.output.shouldBeBlank()
     }
 
     @Test
@@ -58,28 +68,28 @@ class CompanionHandleShapeAcceptanceTest {
             extraClasspath = [depA, depB],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected the cross-unit companion-handle consumer:\n" + ok.output)
+        withClue(
+            "scalac rejected the cross-unit companion-handle consumer:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
 
         val insns = methodInsns(outDir.resolve("kettle/consumer/P$.class"))
         println("CompanionHandleShapeAcceptanceTest collected method-insn set: $insns")
 
-        assertTrue(
+        insns shouldContain
             "kettle/emitted/companionref/WitnessUser.take" +
-                $$"(Lkettle/emitted/companionref/Witness$Companion;)Ljava/lang/String;" in insns,
-            "expected the companion-typed take overload, got: $insns",
-        )
-        assertTrue(
-            "kettle/emitted/companionref/WitnessUser.take(Ljava/lang/String;)Ljava/lang/String;" in insns,
-            "expected the String-typed take overload, got: $insns",
-        )
-        assertTrue(
-            insns.any {
+            $$"(Lkettle/emitted/companionref/Witness$Companion;)Ljava/lang/String;"
+        insns shouldContain "kettle/emitted/companionref/WitnessUser.take(Ljava/lang/String;)Ljava/lang/String;"
+        withClue(
+            $$"expected a Companion()Lkettle/emitted/companionref/Witness$Companion; call owned by " +
+                $$"kettle/emitted/companionref/Witness$",
+        ) {
+            insns.shouldExist {
                 it.endsWith($$".Companion()Lkettle/emitted/companionref/Witness$Companion;") &&
                     it.startsWith("kettle/emitted/companionref/Witness$.")
-            },
-            $$"expected a Companion()Lkettle/emitted/companionref/Witness$Companion; call owned by " +
-                $$"kettle/emitted/companionref/Witness$, got: $$insns",
-        )
+            }
+        }
     }
 
     @Test
@@ -95,11 +105,8 @@ class CompanionHandleShapeAcceptanceTest {
             options = ["-Werror"],
         )
         println("CompanionHandleShapeAcceptanceTest today's-shape compiler output:\n" + ok.output)
-        assertFalse(ok.success, "expected today's shape (no handle) to fail on the Companion reference")
-        assertTrue(
-            "Companion" in ok.output,
-            "expected the diagnostic to mention Companion, got:\n" + ok.output,
-        )
+        withClue("expected today's shape (no handle) to fail on the Companion reference") { ok.success.shouldBeFalse() }
+        ok.output shouldContain "Companion"
     }
 
     @Test
@@ -119,16 +126,17 @@ class CompanionHandleShapeAcceptanceTest {
         """.trimIndent()
         val outDir = tmp.resolve("out4")
         val ok = ScalaOracle.compile(mapOf("B.scala" to source), outDir, options = ["-Werror"])
-        assertTrue(ok.success, "scalac rejected the plain module-typed-parameter probe:\n" + ok.output)
+        withClue("scalac rejected the plain module-typed-parameter probe:\n" + ok.output) { ok.success.shouldBeTrue() }
 
         val node = ClassNode()
         ClassReader(Files.readAllBytes(outDir.resolve("kettle/consumer/B.class"))).accept(node, 0)
         val take = node.methods.first { it.name == "take" }
         println("CompanionHandleShapeAcceptanceTest candidate-B erasure: ${take.desc}")
-        assertTrue(
-            take.desc == "(Lkettle/consumer/W$;)Ljava/lang/String;",
+        withClue(
             "expected a module-typed parameter to erase to the module class, got: ${take.desc}",
-        )
+        ) {
+            take.desc shouldBe "(Lkettle/consumer/W$;)Ljava/lang/String;"
+        }
     }
 
     private fun methodInsns(classFile: Path): Set<String> = buildSet {

@@ -15,14 +15,17 @@ import dev.kettle.emitter.classfile.ClassFileEditor
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -66,8 +69,8 @@ class ClassFileEditorTest {
         val facts = ClassFileFacts.read(augmented)
         assertEquals("kettle/fixture/Widget", facts.internalName)
         assertEquals("java/lang/Object", facts.superName)
-        assertTrue("java/io/Serializable" in facts.interfaces)
-        assertTrue(facts.hasMethod("answer", "()I"))
+        facts.interfaces shouldContain "java/io/Serializable"
+        facts shouldHaveMethod ("answer" to "()I")
     }
 
     @Test
@@ -82,7 +85,7 @@ class ClassFileEditorTest {
             secondCallEmittedNew = method(NES("answer"), NES("()I"), body = answerBody(42))
         }
 
-        assertFalse(secondCallEmittedNew, "re-augmenting with the same member must not emit it again")
+        withClue("re-augmenting with the same member must not emit it again") { secondCallEmittedNew.shouldBeFalse() }
         assertEquals(ClassFileFacts.read(once).methodSignatures, ClassFileFacts.read(twice).methodSignatures)
     }
 
@@ -836,7 +839,7 @@ class ClassFileEditorTest {
         assertEquals("a", pick.invoke(null, 0))
         assertEquals("b", pick.invoke(null, 1))
         val ex = assertThrows<InvocationTargetException> { pick.invoke(null, 7) }
-        assertTrue(ex.cause is IndexOutOfBoundsException, "cause was ${ex.cause}")
+        ex.cause.shouldBeInstanceOf<IndexOutOfBoundsException>()
     }
 
     @Test
@@ -849,7 +852,7 @@ class ClassFileEditorTest {
         val attributed = CompanionClassWriter.addTastyAttributes(augmented, ByteArray(16))
 
         val facts = ClassFileFacts.read(attributed)
-        assertTrue(facts.hasMethod("answer", "()I"))
+        facts shouldHaveMethod ("answer" to "()I")
     }
 
     /** A sealed parent's class bytes with [permitted] as its `PermittedSubclasses` (JEP 409). */
@@ -889,8 +892,7 @@ class ClassFileEditorTest {
 
         val patch = ClassFileEditor.addPermittedSubclass(parent, NES("kettle/fixture/Off$"))
 
-        assertTrue(patch is ClassFileEditor.PermittedSubclassPatch.Patched, "expected Patched, got $patch")
-        val patched = (patch as ClassFileEditor.PermittedSubclassPatch.Patched).classBytes
+        val patched = patch.shouldBeInstanceOf<ClassFileEditor.PermittedSubclassPatch.Patched>().classBytes
         assertEquals(listOf("kettle/fixture/On", "kettle/fixture/Off$"), permittedSubclassesOf(patched))
     }
 

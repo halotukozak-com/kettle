@@ -20,10 +20,14 @@ import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 
@@ -126,8 +130,8 @@ class CompanionFieldRuntimeBackingTest {
     fun `verify reports a field that genuinely does not exist on the host`() {
         val reason = CompanionFieldRuntimeBacking.verify(forwarder, signalHostBytes(fieldName = "DONE"))
         assertNotNull(reason)
-        assertTrue("READY" in reason!!, "reason was: $reason")
-        assertTrue(signalInternalName in reason, "reason was: $reason")
+        reason.shouldNotBeNull() shouldContain "READY"
+        reason shouldContain signalInternalName
     }
 
     @Test
@@ -137,21 +141,21 @@ class CompanionFieldRuntimeBackingTest {
             signalHostBytes(fieldDescriptor = "Ljava/lang/String;"),
         )
         assertNotNull(reason)
-        assertTrue("READY" in reason!!, "reason was: $reason")
+        reason.shouldNotBeNull() shouldContain "READY"
     }
 
     @Test
     fun `verify reports a field that exists with the right name and descriptor but is not ACC_STATIC`() {
         val reason = CompanionFieldRuntimeBacking.verify(forwarder, signalHostBytes(isStatic = false))
         assertNotNull(reason)
-        assertTrue("READY" in reason!!, "reason was: $reason")
+        reason.shouldNotBeNull() shouldContain "READY"
     }
 
     @Test
     fun `verify reports a null host class file`() {
         val reason = CompanionFieldRuntimeBacking.verify(forwarder, null)
         assertNotNull(reason)
-        assertTrue("no compiled class file" in reason!!, "reason was: $reason")
+        reason.shouldNotBeNull() shouldContain "no compiled class file"
     }
 
     // ---- emitBody(): the exact opcode sequence ----
@@ -190,10 +194,9 @@ class CompanionFieldRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
-        assertTrue(
-            declaresMethod(result.value.moduleBytes, "READY", "()Lkettle/companion/Signal;"),
-            "module class did not declare READY()Lkettle/companion/Signal;",
-        )
+        result.value.skippedMembers.shouldBeEmpty()
+        withClue("module class did not declare READY()Lkettle/companion/Signal;") {
+            declaresMethod(result.value.moduleBytes, "READY", "()Lkettle/companion/Signal;").shouldBeTrue()
+        }
     }
 }

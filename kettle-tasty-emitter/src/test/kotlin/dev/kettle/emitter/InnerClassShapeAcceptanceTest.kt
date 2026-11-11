@@ -9,8 +9,11 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -48,10 +51,11 @@ class InnerClassShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(
-            ok.success,
+        withClue(
             "scalac rejected constructing the Kettle-emitted inner class, outer first:\n" + ok.output,
-        )
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -73,8 +77,8 @@ class InnerClassShapeAcceptanceTest {
         )
         // The single most important assertion in this file: this is the compile-time replacement for the
         // silent wrong-arity NoSuchMethodError this check exists to close.
-        assertFalse(bad.success, "omitting the outer argument must fail to compile:\n" + bad.output)
-        assertTrue(bad.errorCount >= 1)
+        withClue("omitting the outer argument must fail to compile:\n" + bad.output) { bad.success.shouldBeFalse() }
+        bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
     @Test
@@ -94,15 +98,12 @@ class InnerClassShapeAcceptanceTest {
             tmp.resolve("out3"),
             extraClasspath = [dep],
         )
-        assertFalse(bad.success, "a type the TASTY never declared must not resolve:\n" + bad.output)
-        assertTrue(bad.errorCount >= 1)
+        withClue("a type the TASTY never declared must not resolve:\n" + bad.output) { bad.success.shouldBeFalse() }
+        bad.errorCount shouldBeGreaterThanOrEqualTo 1
 
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
         val module = inspector.moduleClass("kettle.emitted.Outer")
-        assertTrue(
-            inspector.declaredNames(module).contains("Inner"),
-            "module declarations were: " + inspector.declaredNames(module),
-        )
+        inspector.declaredNames(module) shouldContain "Inner"
     }
 
     companion {

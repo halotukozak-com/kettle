@@ -2,8 +2,8 @@ package dev.kettle.emitter
 
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
@@ -93,9 +93,6 @@ class ArrowShapeGroundTruthTest {
             "expected exactly one .tasty per TOP-LEVEL declaration (Outer, User) -- nested classes share " +
                 "Outer's, got: $actualLayout",
         )
-        assertFalse(
-            actualLayout.any { it.endsWith(".tasty") && (it.contains("Inner") || it.contains("Other")) },
-            "no nested class may have its own .tasty file, got: $actualLayout",
-        )
+        actualLayout.filter { it.endsWith(".tasty") && (it.contains("Inner") || it.contains("Other")) }.shouldBeEmpty()
     }
 }

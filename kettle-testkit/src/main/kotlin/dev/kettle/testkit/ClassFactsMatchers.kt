@@ -27,26 +27,34 @@ fun haveField(name: String, descriptor: String): Matcher<ClassFacts> = Matcher {
     )
 }
 
+@IgnorableReturnValue
 infix fun ClassFacts.shouldHaveMethod(signature: Pair<String, String>): ClassFacts =
     shouldHaveMethod(signature.first, signature.second)
 
+@IgnorableReturnValue
 fun ClassFacts.shouldHaveMethod(name: String, descriptor: String): ClassFacts =
     apply { this should haveMethod(name, descriptor) }
 
+@IgnorableReturnValue
 infix fun ClassFacts.shouldNotHaveMethod(signature: Pair<String, String>): ClassFacts =
     shouldNotHaveMethod(signature.first, signature.second)
 
+@IgnorableReturnValue
 fun ClassFacts.shouldNotHaveMethod(name: String, descriptor: String): ClassFacts =
     apply { this shouldNot haveMethod(name, descriptor) }
 
+@IgnorableReturnValue
 infix fun ClassFacts.shouldHaveField(signature: Pair<String, String>): ClassFacts =
     shouldHaveField(signature.first, signature.second)
 
+@IgnorableReturnValue
 fun ClassFacts.shouldHaveField(name: String, descriptor: String): ClassFacts =
     apply { this should haveField(name, descriptor) }
 
+@IgnorableReturnValue
 infix fun ClassFacts.shouldNotHaveField(signature: Pair<String, String>): ClassFacts =
     shouldNotHaveField(signature.first, signature.second)
 
+@IgnorableReturnValue
 fun ClassFacts.shouldNotHaveField(name: String, descriptor: String): ClassFacts =
     apply { this shouldNot haveField(name, descriptor) }
