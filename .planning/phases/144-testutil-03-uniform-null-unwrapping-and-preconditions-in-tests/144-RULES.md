@@ -315,3 +315,11 @@ module before/after totals table tests/failures/errors/skipped for the scoped ru
 before and after); Residual (`residual.py` over the plan's files with the plan's keep ledger: `UNEXPLAINED 0`); Kept sites
 (ledger summary); Ledgers from section 9; Deferred: foreign-dirty; Deviations; Unverified (say what was not run: IDE inspections,
 a failing-assertion render of new `withClue`/matcher text, full-module runs).
+
+
+## Addenda from plan check (2026-11-11)
+
+- Message evaluation: `error("m")` evaluates `m` only when the value is null, but `withClue("m")` evaluates it eagerly. Use the lazy form `withClue({ ... })` whenever the message is not a plain string literal.
+- EXCEPTION-TYPE survey: besides `shouldThrow<T>`, `runCatching` and `catch`, also search `assertFailsWith`, `assertFails`, `shouldThrowAny`, `shouldThrowExactly`, `shouldThrowMessage`, and grep `src/main` for `catch (e: Exception)` / `catch (_: Exception)` that a test-side lambda could run inside, because Kotest throws `AssertionError`, which those catches miss.
+- Waves are binding sequencing: the orchestrator runs plan waves in declared order even though batch plans list only 144-01 in `depends_on`.
+- Closing plan 18 diffs and full-module compares: scope the `src/main` diff and the BASE-versus-HEAD compares to the Phase 144 commits only (compare against a worktree with just the 144 edits reverted), so unrelated commits made in between do not cause false failures.
