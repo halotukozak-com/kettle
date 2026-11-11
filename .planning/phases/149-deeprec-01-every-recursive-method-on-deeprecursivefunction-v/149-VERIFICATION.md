@@ -139,13 +139,13 @@ Pierwsza linia wyjątku w każdym przypadku to `java.lang.StackOverflowError` (S
 
 ## Task 2b: CI na końcowym commicie
 
-OCZEKUJE. Orkiestrator lub użytkownik wypycha commit (executor nie pushuje), potem `gh run list --branch master --limit 3`, `gh run view <id>`; wpisać tu id przebiegu, URL i wynik per job (test-plugin, test-rest, test-gradle-plugin, lint).
+ZIELONE (2026-11-12). Pierwszy przebieg padł w jobie test-kt24 na pobieraniu kotlin-compiler-2.4.21.jar (HTTP 429 z Maven Central, bez związku z kodem); ponowione uruchomienie niepowodzących jobów przeszło.
 
 | Pole | Wartość |
 |------|---------|
-| Run id | TODO (orkiestrator) |
-| URL | TODO |
-| Joby | TODO |
+| Run id | 43048440586 (rerun failed jobs) |
+| URL | https://github.com/halotukozak/kettle/actions/runs/43048440586 |
+| Joby | 14/14 success: resolve, build, showcase, lint, test-plugin, test-rest, test-gradle-plugin, test-kt19..24, collect-reports |
 
 ## Kryteria sukcesu fazy 1-5 a dowody
 
