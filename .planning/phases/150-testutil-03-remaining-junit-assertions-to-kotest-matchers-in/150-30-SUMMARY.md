@@ -9,14 +9,14 @@ requirements-completed: [TESTUTIL-03]
 # Phase 150 Plan 30: przyciecie withClue w kettle-testkit (czesc 2), matchery i petle
 
 Z 28 plikow testowych zniknelo 103 ze 200 wywolan `withClue` (27 zastapil istniejacy `shouldCompile`/`shouldNotCompile`, 11 dwa nowe matchery, 65 to zwykle
-usuniecia wg sekcji 8, w tym 2 klauzule petli); zostalo 97 (71 zrzutow, 19 przyczyn, 7 identyfikacji elementu petli). Dodatkowo 17 petli asertujacych
+usuniecia wg sekcji 8, w tym 2 klauzule petli); zostalo 97 (71 zrzutow, 19 przyczyn, 7 identyfikacji elementu petli). Dodatkowo 18 petli asertujacych
 (regula 12.3) zamieniono na `forAll`/`shouldContainAll`. Przebieg ograniczony do klas planu jest identyczny przed i po (98 -> 105 przypadkow, 7 nowych w 2 klasach testow matcherow).
 
 ## What changed
 
 - testFixtures `kettle-testkit` (okablowanie z 150-29, `build.gradle.kts` nietkniete): nowe pliki `JarEntryMatchers.kt` i `TastyAttributeMatchers.kt`
   w `kettle-testkit/src/testFixtures/kotlin/dev/kettle/testkit/testing/`; nowe klasy testow w `src/test/kotlin/dev/kettle/testkit/testing/`.
-- 26 plikow testowych w `consumer/` (28 z listy planu; `JacksonModuleKotlinRealLibraryConsumerProofTest`, `KotlinxDatetimeExpectActualShapesTest`, `KoinCoreRealLibraryConsumerProofTest`
+- 25 plikow testowych w `consumer/` (28 z listy planu; `JacksonModuleKotlinRealLibraryConsumerProofTest`, `KotlinxDatetimeExpectActualShapesTest`, `KoinCoreRealLibraryConsumerProofTest`
   nie zmienily sie, bo kazdy ich clue to zrzut). Zadnej metody testowej nie usunieto ani nie przemianowano.
 - Poprawka kolejnosci importow (sort ktlint) w `Http4kConsumerProofTest` jako skutek dopisania importu.
 - Liczba tokenow `shouldXxx` (poza `import`) identyczna w 27/28 plikow; w `KotestAssertionsCoreRealLibraryConsumerProofTest` 56 -> 50, bo 6 usunietych komunikatow
@@ -28,7 +28,7 @@ Skrypt python poza repo (`unwrap.py` w scratchpadzie): zdejmuje wskazane numerem
 wieloliniowy z cofnieciem wciecia o 4 spacje); tryb `C` dodatkowo zamienia w odslonietej tresci dokladnie jedno `x.success.shouldBeTrue()`/`shouldBeFalse()` na
 `x.shouldCompile()`/`x.shouldNotCompile()` (skrypt przerywa, gdy dopasowan nie jest dokladnie 1). Numery linii to reczna decyzja per miejsce (103). Pozostale zamiany
 (matchery nowe, petle) dokladnymi zamianami tekstu z asercja liczby trafien; importy dopisane/usuniete skryptem (usuwa tylko te, ktore na HEAD byly uzywane, a po edycji nie sa).
-Caly `git diff` (26 plikow + nowe pliki) przeczytany hunk po hunku.
+Caly `git diff` (25 plikow + nowe pliki) przeczytany hunk po hunku.
 
 ## Withclue ledger
 
