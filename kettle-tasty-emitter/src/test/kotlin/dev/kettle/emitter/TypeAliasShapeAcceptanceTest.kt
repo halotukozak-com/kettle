@@ -1,6 +1,8 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.support.EmittedDependency
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
@@ -9,9 +11,6 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import org.junit.jupiter.api.Test
@@ -49,7 +48,7 @@ class TypeAliasShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        withClue("scalac could not resolve the emitted type alias:\n" + ok.output) { ok.success.shouldBeTrue() }
+        ok.shouldCompile()
 
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
         val module = inspector.moduleClass($$"kettle.emitted.Aliases$package")
@@ -74,11 +73,7 @@ class TypeAliasShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        withClue(
-            "scalac could not resolve the emitted function-type alias:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
 
         val inspector = TastyInspector.open(listOf(dep, kotlinStdlibJar) + ScalaOracle.classpathEntries)
         val module = inspector.moduleClass($$"kettle.emitted.Aliases$package")
@@ -104,7 +99,7 @@ class TypeAliasShapeAcceptanceTest {
             tmp.resolve("out"),
             extraClasspath = [dep, kotlinStdlibJar],
         )
-        withClue("a type the TASTY never declared must not resolve:\n" + bad.output) { bad.success.shouldBeFalse() }
+        bad.shouldNotCompile()
         bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 

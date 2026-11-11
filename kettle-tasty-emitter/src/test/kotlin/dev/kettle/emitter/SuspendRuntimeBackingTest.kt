@@ -26,7 +26,6 @@ import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -170,7 +169,7 @@ class SuspendRuntimeBackingTest {
             false,
             PrintWriter(verifyOutput),
         )
-        withClue("CheckClassAdapter output was: $verifyOutput") { verifyOutput.toString().shouldBeBlank() }
+        verifyOutput.toString().shouldBeBlank()
     }
 
     // ---- RuntimeBackingSpec.SuspendForward + suspendForwarders wiring ----
@@ -245,16 +244,12 @@ class SuspendRuntimeBackingTest {
             ifOrNull(host == NES("kettle/sample/SuspKt")) { brokenHostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        withClue("skips were: ${result.value.skippedMembers}") { result.value.skippedMembers shouldHaveSize 1 }
+        result.value.skippedMembers shouldHaveSize 1
         val reason = result.value.skippedMembers.single()
         reason shouldContain "suspend forwarder"
 
         val facadeClass = ClassFileFacts.read(result.value.moduleBytes)
-        withClue(
-            "must never be emitted: ${facadeClass.methods}",
-        ) {
-            facadeClass.methods.filter { it.name == "answer" }.shouldBeEmpty()
-        }
+        facadeClass.methods.filter { it.name == "answer" }.shouldBeEmpty()
     }
 
     @Test
@@ -341,7 +336,7 @@ class SuspendRuntimeBackingTest {
             simpleName = NES("Susp"),
         )
         val rendered = RuntimeBackingSpec.render(spec)
-        withClue("rendered was: $rendered") { rendered shouldContain "kind suspend_forward" }
+        rendered shouldContain "kind suspend_forward"
         val parsed = RuntimeBackingSpec.parse(rendered)
         parsed.shouldBeInstanceOf<RuntimeBackingSpec.SuspendForward>()
     }
@@ -744,7 +739,7 @@ class SuspendRuntimeBackingTest {
             false,
             PrintWriter(verifyOutput),
         )
-        withClue("CheckClassAdapter output was: $verifyOutput") { verifyOutput.toString().shouldBeBlank() }
+        verifyOutput.toString().shouldBeBlank()
 
         // Host branch 2: a genuine suspension -- returns the REAL COROUTINE_SUSPENDED sentinel, which must
         // pass through completely UNCHANGED (never box-impl'd) -- proven by reference identity, not just a

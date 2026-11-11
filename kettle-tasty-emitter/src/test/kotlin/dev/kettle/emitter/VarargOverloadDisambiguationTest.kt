@@ -220,7 +220,7 @@ class VarargOverloadDisambiguationTest {
         ).withStaticOwner()
         val targets = VarargOverloadDisambiguation.targetNames(listOf(byHandler, byPair))
         withClue("targets was: $targets") { targets shouldHaveSize 2 }
-        withClue("target names must be distinct: $targets") { targets.values.toSet() shouldHaveSize 2 }
+        targets.values.toSet() shouldHaveSize 2
         targets[VarargOverloadDisambiguation.keyOf(byHandler)] shouldBe $$"routes$vararg$RoutingHttpHandler"
         targets[VarargOverloadDisambiguation.keyOf(byPair)] shouldBe $$"routes$vararg$Pair"
     }
@@ -291,7 +291,7 @@ class VarargOverloadDisambiguationTest {
             returnType = Scala3TypeRef.INT,
         ).withStaticOwner()
         val targets = VarargOverloadDisambiguation.targetNames(listOf(byString, byInteger, collidingSibling))
-        withClue("targets was: $targets") { targets.shouldBeEmpty() }
+        targets.shouldBeEmpty()
     }
 
     @Test
@@ -311,11 +311,7 @@ class VarargOverloadDisambiguationTest {
             params = [Scala3Param(NES("xs"), Scala3TypeRef.array(stringType), isVararg = true)],
         ).withStaticOwner()
         val targets = VarargOverloadDisambiguation.targetNames([nonVarargSeq, vararg])
-        withClue(
-            "the non-vararg def must never receive a target name: $targets",
-        ) {
-            targets.keys.filter { it == VarargOverloadDisambiguation.keyOf(nonVarargSeq) }.shouldBeEmpty()
-        }
+        targets.keys.filter { it == VarargOverloadDisambiguation.keyOf(nonVarargSeq) }.shouldBeEmpty()
     }
 
     @Test
@@ -372,8 +368,8 @@ class VarargOverloadDisambiguationTest {
         // the mechanism this task adds is a true no-op for a facade with no vararg collision.
         val first = Scala3TreePickler(NameTableWriter()).pickle(unit)
         val second = Scala3TreePickler(NameTableWriter()).pickle(unit)
-        withClue("pickling must be deterministic") { second shouldBe first }
-        withClue("no ANNOTATION tag expected at all") { tagOccurrences(first, TastyFormat.ANNOTATION()) shouldBe 0 }
+        second shouldBe first
+        tagOccurrences(first, TastyFormat.ANNOTATION()) shouldBe 0
     }
 
     @Test

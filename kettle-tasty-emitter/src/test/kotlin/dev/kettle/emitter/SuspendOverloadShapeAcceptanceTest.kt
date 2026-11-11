@@ -5,6 +5,9 @@ import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.emitter.support.clauseTags
 import dev.kettle.emitter.support.paramFlagTags
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldContainTag
+import dev.kettle.emitter.testing.shouldNotContainTag
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
@@ -16,9 +19,7 @@ import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldBeEmpty
@@ -57,43 +58,28 @@ class SuspendOverloadShapeAcceptanceTest {
             it.tag == TastyFormat.PARAM()
         }.any { it.paramFlagTags().contains(TastyFormat.GIVEN()) }
 
-    private fun AstNode.containsTag(tag: Int): Boolean = this.tag == tag || children.any { it.containsTag(tag) }
-
     @Test
     fun `Kettle's own TASTY carries exactly two DEFDEFs per suspend-overloaded name`() {
         val roots = decodedFacadeRoots()
-        listOf("load", "edge", "tally").forEach { name ->
-            val defs = defDefsNamed(roots, name)
-            withClue("expected exactly two DEFDEFs named $name, found ${defs.size}") { defs shouldHaveSize 2 }
+        listOf("load", "edge", "tally").forAll { name ->
+            defDefsNamed(roots, name) shouldHaveSize 2
         }
     }
 
     @Test
     fun `only the suspend member of each pair carries a GIVEN trailing param and an ORtype return`() {
         val roots = decodedFacadeRoots()
-        listOf("load", "edge", "tally").forEach { name ->
+        listOf("load", "edge", "tally").forAll { name ->
             val defs = defDefsNamed(roots, name)
             defs shouldHaveSize 2
             val givenCarriers = defs.filter { it.hasGivenParam() }
-            withClue("expected exactly one GIVEN-carrying $name member") { givenCarriers shouldHaveSize 1 }
+            givenCarriers shouldHaveSize 1
             val suspendNode = givenCarriers.single()
             val plainNode = defs.single { it !== suspendNode }
 
-            withClue(
-                "$name suspend member missing ORtype return",
-            ) {
-                suspendNode.containsTag(TastyFormat.ORtype()).shouldBeTrue()
-            }
-            withClue(
-                "$name plain member unexpectedly has ORtype",
-            ) {
-                plainNode.containsTag(TastyFormat.ORtype()).shouldBeFalse()
-            }
-            withClue(
-                "$name clauseTags did not diverge between the pair",
-            ) {
-                suspendNode.clauseTags() shouldNotBe plainNode.clauseTags()
-            }
+            suspendNode shouldContainTag TastyFormat.ORtype()
+            plainNode shouldNotContainTag TastyFormat.ORtype()
+            suspendNode.clauseTags() shouldNotBe plainNode.clauseTags()
         }
     }
 
@@ -114,15 +100,13 @@ class SuspendOverloadShapeAcceptanceTest {
         hostOf("tally", true) shouldBe "(Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
 
         val keys = methods.map { VarargOverloadDisambiguation.keyOf(it) }
-        withClue("expected 6 distinct keyOf values, got: $keys") { keys.toSet() shouldHaveSize 6 }
+        keys.toSet() shouldHaveSize 6
         VarargOverloadDisambiguation.targetNames(methods).shouldBeEmpty()
 
         val edgePlainHost = hostOf("edge", false)
         val edgeSuspendHost = hostOf("edge", true)
-        withClue("the edge pair's own param list should be byte-identical") {
-            edgeSuspendHost.substringBefore(')') shouldBe edgePlainHost.substringBefore(')')
-        }
-        withClue("the edge pair should still diverge, by return only") { edgePlainHost shouldNotBe edgeSuspendHost }
+        edgeSuspendHost.substringBefore(')') shouldBe edgePlainHost.substringBefore(')')
+        edgePlainHost shouldNotBe edgeSuspendHost
     }
 
     @Test
@@ -154,11 +138,7 @@ class SuspendOverloadShapeAcceptanceTest {
             extraClasspath = listOf(dep, kotlinStdlibJar),
             options = listOf("-Werror"),
         )
-        withClue(
-            "scalac rejected a consumer calling both members of every suspend pair:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     private fun writeUnits(tmp: Path): Path {

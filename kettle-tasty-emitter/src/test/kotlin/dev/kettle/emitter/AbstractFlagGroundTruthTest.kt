@@ -26,6 +26,7 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import org.junit.jupiter.api.Test
 
@@ -168,7 +169,7 @@ class AbstractFlagGroundTruthTest {
             template.childrenWith(TastyFormat.VALDEF()).single { it.name == "concreteVal" },
             template.childrenWith(TastyFormat.VALDEF()).single { it.name == "mutableVar" },
         )
-        concreteMembers.forEach { member ->
+        concreteMembers.forAll { member ->
             val typeNodeIndex = member.children.indexOfFirst { it.tag == TastyFormat.TYPEREF() }
             withClue(
                 "expected a TYPEREF return/value type node on ${member.name}: " +
@@ -176,7 +177,7 @@ class AbstractFlagGroundTruthTest {
             ) {
                 typeNodeIndex shouldBeGreaterThanOrEqualTo 0
             }
-            withClue("${member.name}") { member.shouldHaveChildTagAt(typeNodeIndex + 1, TastyFormat.UNITconst()) }
+            member.shouldHaveChildTagAt(typeNodeIndex + 1, TastyFormat.UNITconst())
         }
     }
 

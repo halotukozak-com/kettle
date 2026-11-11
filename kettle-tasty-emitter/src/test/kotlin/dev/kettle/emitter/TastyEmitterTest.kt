@@ -11,7 +11,6 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
@@ -50,8 +49,8 @@ class TastyEmitterTest {
         // section after ASTs (see TastyFileWriter).
         layout.sectionNames shouldBe listOf("ASTs", "KettlePadding")
         layout.section("KettlePadding")!!.byteLength shouldBe 0
-        withClue("names") { layout.names shouldContain "kettle.emitted" }
-        withClue("names") { layout.names shouldContain "Bar" }
+        layout.names shouldContain "kettle.emitted"
+        layout.names shouldContain "Bar"
     }
 
     @Test
@@ -74,14 +73,14 @@ class TastyEmitterTest {
         val tastyPath = emitter.writeTo(BAR, outDir, stubClassBytes(tmp))
 
         tastyPath shouldBe outDir.resolve("kettle/emitted/Bar.tasty")
-        withClue("no companion class written") { outDir.resolve("kettle/emitted/Bar.class").shouldExist() }
+        outDir.resolve("kettle/emitted/Bar.class").shouldExist()
 
         val tastyBytes = Files.readAllBytes(tastyPath)
         val classBytes = Files.readAllBytes(outDir.resolve("kettle/emitted/Bar.class"))
         val headerEnd = TastyDump.headerByteLength(tastyBytes)
         val uuid = tastyBytes.copyOfRange(headerEnd - 16, headerEnd)
         val embedded = (0..classBytes.size - 16).any { classBytes.copyOfRange(it, it + 16).contentEquals(uuid) }
-        withClue("the companion class does not carry the .tasty header UUID") { embedded.shouldBeTrue() }
+        embedded.shouldBeTrue()
     }
 
     @Test

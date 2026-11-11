@@ -5,15 +5,13 @@ import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.pickle.Scala3TreePickler
 import dev.kettle.emitter.pickle.TastyFileWriter
-import dev.kettle.emitter.pickle.TastyVersionTarget
+import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldExist
@@ -29,12 +27,8 @@ class TastyAttributionPassTest {
     fun `uuidOf recovers exactly the uuid TastyFileWriter wrote into the header`() {
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(SOLO)
-        withClue(
-            "header parse drifted from TastyFileWriter's layout (tooling string is '" + TastyVersionTarget.TOOLING + "')",
-        ) {
-            TastyAttributionPass.uuidOf(TastyFileWriter.assemble(names, asts)) shouldBe
-                TastyFileWriter.uuidBytes(names, asts)
-        }
+        TastyAttributionPass.uuidOf(TastyFileWriter.assemble(names, asts)) shouldBe
+            TastyFileWriter.uuidBytes(names, asts)
     }
 
     @Test
@@ -143,7 +137,7 @@ class TastyAttributionPassTest {
 
         val report = TastyAttributionPass.run(tmp)
 
-        withClue("report was: $report") { report.skipped shouldHaveSize 1 }
+        report.skipped shouldHaveSize 1
         report.skipped.single() shouldContain "CompletionHandler.common\$package"
         report.created shouldBe listOf(tmp.resolve("kettle/emitted/Foo.class"))
     }
@@ -162,7 +156,7 @@ class TastyAttributionPassTest {
         )
 
         val report = TastyAttributionPass.run(dep)
-        withClue("report was: $report") { report.patched shouldHaveSize 1 }
+        report.patched shouldHaveSize 1
 
         val result = ScalaOracle.compile(
             mapOf(
@@ -174,11 +168,7 @@ class TastyAttributionPassTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue(
-            "scalac rejected the attributed, production-emitted Solo:\n" + result.output,
-        ) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
     }
 
     companion {

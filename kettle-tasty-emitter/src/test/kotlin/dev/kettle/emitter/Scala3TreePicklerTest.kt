@@ -46,6 +46,7 @@ import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -276,9 +277,9 @@ class Scala3TreePicklerTest {
         val wrapDefDef = defDefs.single { it.name == "wrap" }
 
         // Each own TYPEPARAM is the first child, each own PARAM/return type carries a TYPEREFdirect.
-        for (defDef in [identityDefDef, wrapDefDef]) {
+        [identityDefDef, wrapDefDef].forAll { defDef ->
             defDef shouldHaveFirstChildTag TastyFormat.TYPEPARAM()
-            val param = defDef.child(TastyFormat.PARAM())!!
+            val param = defDef.child(TastyFormat.PARAM()).shouldNotBeNull()
             param shouldContainTag TastyFormat.TYPEREFdirect()
         }
         decoded.isNotEmpty().shouldBeTrue()
@@ -374,7 +375,7 @@ class Scala3TreePicklerTest {
         val defDefs = template.children.filter { it.tag == TastyFormat.DEFDEF() && it.name == "describe" }
 
         defDefs shouldHaveNodeCount 2
-        defDefs.forEach { d ->
+        defDefs.forAll { d ->
             d shouldHaveLastChildTag ExtensionGroundTruthTest.EXTENSION_MODIFIER_TAG
             withClue({ AstDecoder.render(asts, names) }) {
                 d.children.count { it.tag == TastyFormat.PARAM() } shouldBe 1
@@ -457,7 +458,7 @@ class Scala3TreePicklerTest {
         defDefNode shouldHaveClauseTags listOf(TastyFormat.PARAM(), TastyFormat.PARAM(), TastyFormat.EMPTYCLAUSE())
         val params = defDefNode.children.filter { it.tag == TastyFormat.PARAM() }
         params shouldHaveNames listOf("logger", "extra")
-        params.forEach {
+        params.forAll {
             it shouldHaveParamFlagTags listOf(GIVEN_FLAG_TAG)
         }
     }
@@ -580,7 +581,7 @@ class Scala3TreePicklerTest {
         val template = namedTemplateOf(asts, names)
         val accessors = template.children.filter { it.tag == TastyFormat.PARAM() && it.name in ["x", "y"] }
         accessors shouldHaveNodeCount 2
-        accessors.forEach { p ->
+        accessors.forAll { p ->
             p shouldHaveChildTag TastyFormat.CASEaccessor()
         }
     }
@@ -679,18 +680,18 @@ class Scala3TreePicklerTest {
         val typeDef = namedTypedefOf(asts, names)
         val annotations = typeDef.children.filter { it.tag == TastyFormat.ANNOTATION() }
         annotations shouldHaveNodeCount 3
-        annotations.forEachIndexed { i, ann ->
-            val childRef = ann.children.first { it.tag == TastyFormat.TYPEREF() }
-            childRef shouldHaveName "Child"
-            // The case reference lives inside APPLY(TYPEAPPLY(SELECTin(NEW(...), <init>), TERMREF <case>))
-            // — a type-ARGUMENT position (Child[Red.type]), not a bare term child of ANNOTATION. See
-            // this pickler's own `annotation` KDoc for why: a flatter shape typechecks but crashes real
-            // dotc's exhaustivity extractor.
+        annotations.map { ann -> ann.children.first { it.tag == TastyFormat.TYPEREF() } } shouldHaveNames
+            listOf("Child", "Child", "Child")
+        // The case reference lives inside APPLY(TYPEAPPLY(SELECTin(NEW(...), <init>), TERMREF <case>))
+        // — a type-ARGUMENT position (Child[Red.type]), not a bare term child of ANNOTATION. See
+        // this pickler's own `annotation` KDoc for why: a flatter shape typechecks but crashes real
+        // dotc's exhaustivity extractor.
+        val caseRefs = annotations.map { ann ->
             val apply = ann.children.first { it.tag == TastyFormat.APPLY() }
             val typeApply = apply.children.first { it.tag == TastyFormat.TYPEAPPLY() }
-            val termRef = typeApply.children.first { it.tag == TastyFormat.TERMREF() }
-            termRef shouldHaveName listOf("RED", "GREEN", "BLUE")[i]
+            typeApply.children.first { it.tag == TastyFormat.TERMREF() }
         }
+        caseRefs shouldHaveNames listOf("RED", "GREEN", "BLUE")
     }
 
     @Test
@@ -863,7 +864,7 @@ class Scala3TreePicklerTest {
         val caseNames = ["RED", "GREEN", "BLUE"]
         val valDefs = template.children.filter { it.tag == TastyFormat.VALDEF() && it.name in caseNames }
         valDefs shouldHaveNames caseNames
-        valDefs.forEach { v ->
+        valDefs.forAll { v ->
             v shouldHaveFlagTags EnumGroundTruthTest.ENUM_CASE_VALDEF_FLAG_TAGS
             val typeRefNode = v.children.first { it.tag == TastyFormat.TYPEREF() }
             typeRefNode shouldHaveName "Color"
@@ -1075,7 +1076,7 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `no address back-reference tag is ever written for any object shape`() {
-        for (unit in [SOLO, PAIR, TOPS]) {
+        [SOLO, PAIR, TOPS].forAll { unit ->
             val [asts, names] = pickled(unit)
             asts.shouldNotContainTag(TastyFormat.SHAREDtype(), names)
             asts.shouldNotContainTag(TastyFormat.SHAREDterm(), names)

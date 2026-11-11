@@ -17,6 +17,7 @@ import dev.kettle.emitter.asm.Type
 import dev.kettle.emitter.support.instructionsOf
 import dev.kettle.emitter.support.isStaticMethod
 import dev.kettle.emitter.support.shouldHaveRootAndModule
+import dev.kettle.emitter.testing.shouldBeConsumedByPass
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -35,7 +36,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.paths.shouldNotExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -326,9 +326,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val originalPlain = instructionsOf(root, "plain", "(I)I")
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("lengthPlusOne", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped (plain is not in the spec at all), got $result" }
-        withClue("plain's own body must stay untouched") {
-            instructionsOf(root, "plain", "(I)I") shouldBe originalPlain
-        }
+        instructionsOf(root, "plain", "(I)I") shouldBe originalPlain
     }
 
     @Test
@@ -349,14 +347,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             root,
         )
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        withClue(
-            "the already-declared forwarder must be dropped silently, not skipped-with-reason: ${result.value.skipped}",
-        ) {
-            result.value.skipped.shouldBeEmpty()
-        }
-        withClue("lengthPlusOne's own body must stay untouched") {
-            instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D") shouldBe originalLengthPlusOne
-        }
+        result.value.skipped.shouldBeEmpty()
+        instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D") shouldBe originalLengthPlusOne
     }
 
     // ---- PlainAccessorRuntimeBacking: kotlinc's mangled getter/setter fallback (Task 3) ----
@@ -496,14 +488,10 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val originalOther = instructionsOf(root, "other", "(I)I")
         val widened = ClassFileEditor.widenToPublic(root, "<init>(D)V")
         val widenedCtorAccess = accessFlagsOf(widened, "<init>", "(D)V")!!
-        withClue("the widened ctor must be public") { widenedCtorAccess.isPublic.shouldBeTrue() }
-        withClue("the widened ctor must no longer be private") { widenedCtorAccess.isPrivate.shouldBeFalse() }
-        withClue("the marker twin's own access must stay untouched") {
-            accessFlagsOf(widened, "<init>", "(D$MARKER_DESC)V") shouldBe (AccessFlag.PUBLIC or AccessFlag.SYNTHETIC)
-        }
-        withClue("an unrelated method's body must stay untouched") {
-            instructionsOf(widened, "other", "(I)I") shouldBe originalOther
-        }
+        widenedCtorAccess.isPublic.shouldBeTrue()
+        widenedCtorAccess.isPrivate.shouldBeFalse()
+        accessFlagsOf(widened, "<init>", "(D$MARKER_DESC)V") shouldBe (AccessFlag.PUBLIC or AccessFlag.SYNTHETIC)
+        instructionsOf(widened, "other", "(I)I") shouldBe originalOther
     }
 
     @Test
@@ -573,7 +561,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         result.reason shouldContain "<init>(D)V"
         result.reason shouldContain "DefaultConstructorMarker"
         val ctorAccess = accessFlagsOf(root, "<init>", "(D)V")!!
-        withClue("the ctor's own flags must stay unchanged") { ctorAccess.isPrivate.shouldBeTrue() }
+        ctorAccess.isPrivate.shouldBeTrue()
     }
 
     @Test
@@ -581,11 +569,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, methods = [StubMethod("<init>", "(D)V", access = AccessFlag.PUBLIC)])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
         check(result is BackingResult.Skipped) { "expected Skipped (nothing to back at all), got $result" }
-        withClue(
-            "the already-public ctor must not contribute its own skip reason: ${result.reason}",
-        ) {
-            result.reason shouldContain "has no representable value-class erasure forwarders"
-        }
+        result.reason shouldContain "has no representable value-class erasure forwarders"
     }
 
     @Test
@@ -598,11 +582,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             ],
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
-        withClue(
-            "a spec with only a ctor descriptor must still be Backed once widened, got $result",
-        ) {
-            result.shouldBeInstanceOf<BackingResult.Backed<*>>()
-        }
+        result.shouldBeInstanceOf<BackingResult.Backed<*>>()
     }
 
     @Test
@@ -622,7 +602,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
+        sidecar.shouldBeConsumedByPass()
         report.verified.shouldBeEmpty()
         report.backed shouldBe listOf(classFile)
         report.skipped shouldBe expected.value.skipped

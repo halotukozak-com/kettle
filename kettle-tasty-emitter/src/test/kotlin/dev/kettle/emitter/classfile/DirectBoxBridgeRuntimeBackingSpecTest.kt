@@ -7,6 +7,9 @@ import dev.kettle.emitter.asm.ClassFileVersion
 import dev.kettle.emitter.asm.ClassWriter
 import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.support.instructionsOf
+import dev.kettle.emitter.testing.shouldBeConsumedByPass
+import dev.kettle.emitter.testing.shouldHaveForwarderNamed
+import dev.kettle.emitter.testing.shouldNotHaveForwarderNamed
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
@@ -17,8 +20,6 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldExist
-import io.kotest.matchers.paths.shouldNotExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -526,7 +527,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         withClue(
             "f's own Lkotlin/Result;-typed host shape never exists on a kotlinc host -- the bridge already backs it",
         ) {
-            spec.facade.forwarders.filter { it.name == NES("f") }.shouldBeEmpty()
+            spec.facade.forwarders shouldNotHaveForwarderNamed NES("f")
         }
         spec.facade.directBoxBridges.count { it.name == NES("f") } shouldBe 1
     }
@@ -544,7 +545,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                 facadeUnit(plain),
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        spec.facade.forwarders.shouldExist { it.name == NES("plain") }
+        spec.facade.forwarders shouldHaveForwarderNamed NES("plain")
     }
 
     // ---- hardening: suppression must be keyed off a bridge that actually built for THIS def, never off a
@@ -573,12 +574,12 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         withClue(
             "f's bridge built successfully -- its own forwarder stays suppressed",
         ) {
-            spec.facade.forwarders.filter { it.name == NES("f") }.shouldBeEmpty()
+            spec.facade.forwarders shouldNotHaveForwarderNamed NES("f")
         }
         withClue(
             "plain carries no bridge marker at all -- suppression must never reach past f's own def",
         ) {
-            spec.facade.forwarders.shouldExist { it.name == NES("plain") }
+            spec.facade.forwarders shouldHaveForwarderNamed NES("plain")
         }
         spec.facade.directBoxBridges.count { it.name == NES("f") } shouldBe 1
     }
@@ -617,13 +618,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         withClue(
             "an unrepresentable def gets no forwarder either -- never a silently wrong one",
         ) {
-            spec.facade.forwarders.filter { it.name == NES("broken") }.shouldBeEmpty()
+            spec.facade.forwarders shouldNotHaveForwarderNamed NES("broken")
         }
-        withClue(
-            "a sibling def in the same facade must stay unaffected",
-        ) {
-            spec.facade.forwarders.shouldExist { it.name == NES("sibling") }
-        }
+        spec.facade.forwarders shouldHaveForwarderNamed NES("sibling")
     }
 
     @Test
@@ -658,7 +655,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
+        sidecar.shouldBeConsumedByPass()
         report.verified.shouldBeEmpty()
         report.backed shouldBe listOf(classFile)
         report.skipped shouldBe expected.value.skipped

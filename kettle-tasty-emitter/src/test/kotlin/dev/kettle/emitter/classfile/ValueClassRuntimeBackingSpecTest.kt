@@ -9,6 +9,8 @@ import dev.kettle.emitter.asm.ClassVisitor
 import dev.kettle.emitter.asm.MethodVisitor
 import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.support.shouldHaveRootAndModule
+import dev.kettle.emitter.testing.shouldBeConsumedByPass
+import dev.kettle.emitter.testing.shouldNotHaveForwarderNamed
 import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
@@ -23,7 +25,6 @@ import dev.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.paths.shouldNotExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -110,7 +111,7 @@ class ValueClassRuntimeBackingSpecTest {
         withClue(
             "the synthesized value-class apply must not ALSO be treated as an ordinary companion forwarder",
         ) {
-            facade.facade.forwarders.filter { it.name == NES("apply") }.shouldBeEmpty()
+            facade.facade.forwarders shouldNotHaveForwarderNamed NES("apply")
         }
     }
 
@@ -215,7 +216,7 @@ class ValueClassRuntimeBackingSpecTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
+        sidecar.shouldBeConsumedByPass()
         report.verified.shouldBeEmpty()
         report.backed shouldBe listOf(moduleClassFile)
         report.skipped.shouldBeEmpty()
