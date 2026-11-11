@@ -1,0 +1,147 @@
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/OperatorAliasRuntimeBackingTest.kt:336	withClue("expected apply(5) to call through to the real invoke(5) = 5 + 100") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/OperatorAliasRuntimeBackingTest.kt:374	withClue("expected apply(5) to call through Point.Companion.invoke(5) = 5 + 100") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RepeatedParamShapeAcceptanceTest.kt:130	withClue("expected countArray(\"a\", \"b\") to be rejected -- countArray's parts param is NOT " +	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingPassTest.kt:852	withClue("a non-final same-name ancestor method is not a real collision; Leaf keeps its own accessor") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingPassTest.kt:892	withClue("a private ancestor method is never inherited, so it never blocks the accessor") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingPassTest.kt:1056	withClue(	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:200	withClue("the fixture companion declares no methods") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:209	withClue("the fixture object declares no methods") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:214	withClue("the fixture facade declares no methods") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:834	withClue("a Kotlin fun's host name equals its own name, unlike a val's") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:838	withClue("a companion method is reached through an instance, not statically") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1721	withClue("NameTransformer-encoded -- see the sibling MODULE_FACADE test's own comment") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:2126	withClue("the FACADE must declare the Seq shape dotc's own erasure calls with") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:2153	withClue("forwarder was: $forwarder") {	loop
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:2206	withClue("a disambiguated overload keeps its Seq-shaped facade descriptor -- forwarder was: $forwarder") {	loop
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:2246	withClue("disambiguation declined -- the facade-visible name must stay unchanged -- forwarder was: $forwarder") {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:2249	withClue("both must revert to their own array descriptor -- forwarder was: $forwarder") {	loop
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:2260	withClue("varargCollisionDiagnostics was: ${spec.facade.varargCollisionDiagnostics}") {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:2288	withClue("disambiguation renames only the facade-visible name, never hostName -- forwarder was: $forwarder") {	loop
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:2314	withClue("an operator alias's own name is never rewritten by vararg disambiguation -- alias was: $alias") {	loop
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:82	withClue({ "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }) { asts shouldBe GOLDEN_BOX_ASTS }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:103	withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.APPLY() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:104	withClue(AstDecoder.render(asts)) { tags shouldContain TastyFormat.TRAIT() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:105	withClue({ AstDecoder.render(asts) }) { templateOf(asts).children.first().tag shouldBe TastyFormat.TYPEREF() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:118	withClue({ AstDecoder.render(asts) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:164	withClue(AstDecoder.render(asts)) { childTags shouldNotContain TastyFormat.EMPTYCLAUSE() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:165	withClue(AstDecoder.render(asts)) { childTags shouldNotContain TastyFormat.PARAM() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:173	withClue(AstDecoder.render(asts)) { childTags shouldContain TastyFormat.EMPTYCLAUSE() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:174	withClue(AstDecoder.render(asts)) { childTags shouldNotContain TastyFormat.PARAM() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:186	withClue({ AstDecoder.render(asts) }) { childTags.count { it == TastyFormat.PARAM() } shouldBe 2 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:187	withClue(AstDecoder.render(asts)) { childTags shouldNotContain TastyFormat.EMPTYCLAUSE() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:218	withClue("identity's TYPEPARAM shape drifted from the real-scalac measurement:\n" + AstDecoder.render(asts)) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:221	withClue("TYPEPARAM must be the first DEFDEF child, before the PARAM clause:\n" + AstDecoder.render(asts)) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:274	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:278	withClue(AstDecoder.render(asts, names)) { flatTags(param) shouldContain TastyFormat.TYPEREFdirect() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:313	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:316	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:321	withClue({ AstDecoder.render(asts, names) }) { receiverParam.child(TastyFormat.TYPEREF())?.name shouldBe "Box" }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:337	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:341	withClue({ AstDecoder.render(asts, names) }) { params.map { it.name } shouldBe listOf("self", "n") }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:342	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:367	withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.EXTENSION() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:368	withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.SPLITCLAUSE() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:381	withClue({ AstDecoder.render(asts, names) }) { defDefs shouldHaveSize 2 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:383	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:386	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:396	withClue({ AstDecoder.render(asts, names) }) { receiverTypeNames shouldBe listOf("Box", "Money") }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:402	withClue({ "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }) { asts shouldBe GOLDEN_BOX_ASTS }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:409	withClue({ AstDecoder.render(asts) }) { asts shouldBe SOLO_PRE_ENUM_ASTS }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:427	withClue({ AstDecoder.render(asts, names) }) { defDefNode.clauseTags() shouldBe USING_PLUS_EMPTY_CLAUSE_TAGS }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:430	withClue({ AstDecoder.render(asts, names) }) { param.paramFlagTags() shouldBe listOf(GIVEN_FLAG_TAG) }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:445	withClue({ AstDecoder.render(asts, names) }) { defDefNode.clauseTags() shouldBe USING_PLUS_REGULAR_CLAUSE_TAGS }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:447	withClue({ AstDecoder.render(asts, names) }) { params.map { it.name } shouldBe listOf("logger", "name") }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:448	withClue({ AstDecoder.render(asts, names) }) { params[0].paramFlagTags() shouldBe listOf(GIVEN_FLAG_TAG) }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:449	withClue(AstDecoder.render(asts, names)) { params[1].paramFlagTags().shouldBeEmpty() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:464	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:468	withClue({ AstDecoder.render(asts, names) }) { params.map { it.name } shouldBe listOf("logger", "extra") }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:470	withClue({ AstDecoder.render(asts, names) }) { it.paramFlagTags() shouldBe listOf(GIVEN_FLAG_TAG) }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:488	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:499	withClue({ AstDecoder.render(asts, names) }) { params.map { it.name } shouldBe listOf("logger", "b", "n") }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:500	withClue({ AstDecoder.render(asts, names) }) { params[0].paramFlagTags() shouldBe listOf(GIVEN_FLAG_TAG) }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:501	withClue(AstDecoder.render(asts, names)) { params[1].paramFlagTags().shouldBeEmpty() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:502	withClue(AstDecoder.render(asts, names)) { params[2].paramFlagTags().shouldBeEmpty() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:503	withClue({ AstDecoder.render(asts, names) }) { defDefNode.children.last().tag shouldBe TastyFormat.EXTENSION() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:511	withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.GIVEN() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:517	withClue({ "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }) { asts shouldBe GOLDEN_BOX_ASTS }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:524	withClue({ AstDecoder.render(asts) }) { asts shouldBe SOLO_PRE_ENUM_ASTS }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:533	withClue(AstDecoder.render(asts)) { tags shouldContain TastyFormat.THIS() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:534	withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.SHAREDtype() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:535	withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.SHAREDterm() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:536	withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.TYPEREFdirect() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:537	withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.TYPEREFsymbol() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:578	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:590	withClue({ AstDecoder.render(asts, names) }) { params.map { it.name } shouldBe listOf("x", "y") }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:591	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:603	withClue({ AstDecoder.render(asts, names) }) { accessors shouldHaveSize 2 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:605	withClue(AstDecoder.render(asts, names)) { p.hasFlag(TastyFormat.CASEaccessor()).shouldBeTrue() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:616	withClue({ AstDecoder.render(asts, names) }) { parentNodes.first().tag shouldBe TastyFormat.APPLY() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:618	withClue({ AstDecoder.render(asts, names) }) { identNames shouldBe listOf("Product", "Serializable") }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:625	withClue({ "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }) { asts shouldBe GOLDEN_BOX_ASTS }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:639	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:645	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:665	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:685	val enumParentNode = withClue({ AstDecoder.render(asts, names) }) { enumParent.shouldNotBeNull() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:688	withClue({ AstDecoder.render(asts, names) }) { pkgRef.name shouldBe "scala.reflect" }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:710	withClue({ AstDecoder.render(asts, names) }) { annotations shouldHaveSize 3 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:713	withClue({ AstDecoder.render(asts, names) }) { childRef.name shouldBe "Child" }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:721	withClue({ AstDecoder.render(asts, names) }) { termRef.name shouldBe listOf("RED", "GREEN", "BLUE")[i] }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:735	withClue(AstDecoder.render(asts, names)) { typeDef.hasFlag(TastyFormat.ENUM()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:736	withClue(AstDecoder.render(asts, names)) { typeDef.hasFlag(TastyFormat.SEALED()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:737	withClue(AstDecoder.render(asts, names)) { typeDef.hasFlag(TastyFormat.ABSTRACT()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:738	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:748	withClue({ "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }) { asts shouldBe GOLDEN_BOX_ASTS }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:759	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:775	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:794	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:815	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:818	withClue({ AstDecoder.render(asts, names) }) { argNode.name shouldBe "Circle" }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:819	withClue({ AstDecoder.render(asts, names) }) { argNode.tag shouldNotBe TastyFormat.TERMREF() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:839	withClue({ AstDecoder.render(asts, names) }) { argNode.tag shouldBe TastyFormat.TERMREF() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:840	withClue({ AstDecoder.render(asts, names) }) { argNode.name shouldBe "Loading" }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:842	withClue({ AstDecoder.render(asts, names) }) { qualifier.tag shouldBe TastyFormat.TERMREFpkg() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:843	withClue({ AstDecoder.render(asts, names) }) { qualifier.name shouldBe PKG.toString() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:863	withClue({	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:910	withClue({ AstDecoder.render(asts, names) }) { valDefs.map { it.name } shouldBe caseNames }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:912	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:916	withClue({ AstDecoder.render(asts, names) }) { typeRefNode.name shouldBe "Color" }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:934	withClue({ AstDecoder.render(asts, names) }) { alias.child(TastyFormat.TEMPLATE()).shouldBeNull() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:936	withClue({ AstDecoder.render(asts, names) }) { typeRefNode.name shouldBe "Color" }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:946	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:959	withClue({ AstDecoder.render(asts, names) }) { mirrorRef.name shouldBe "Mirror$" }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:965	withClue({ AstDecoder.render(asts) }) { asts shouldBe SOLO_PRE_ENUM_ASTS }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1062	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1069	withClue(AstDecoder.render(asts, names)) { valDef.hasFlag(TastyFormat.OBJECT()).shouldBeTrue() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1070	withClue(AstDecoder.render(asts, names)) { valDef.hasFlag(TastyFormat.SYNTHETIC()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1075	withClue({ AstDecoder.render(asts, names) }) { typeDef.name shouldBe "Solo$" }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1076	withClue(AstDecoder.render(asts, names)) { typeDef.hasFlag(TastyFormat.OBJECT()).shouldBeTrue() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1077	withClue(AstDecoder.render(asts, names)) { typeDef.hasFlag(TastyFormat.SYNTHETIC()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1081	withClue({ AstDecoder.render(asts, names) }) { selfDefs shouldHaveSize 1 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1089	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1101	withClue(AstDecoder.render(asts, names)) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1105	withClue(AstDecoder.render(asts, names)) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1119	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1135	withClue({ AstDecoder.render(asts, names) }) { topFun.children.first().tag shouldBe TastyFormat.PARAM() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1137	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1149	withClue(AstDecoder.render(asts, names)) { tags shouldNotContain TastyFormat.SHAREDtype() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1150	withClue(AstDecoder.render(asts, names)) { tags shouldNotContain TastyFormat.SHAREDterm() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1151	withClue(AstDecoder.render(asts, names)) { tags shouldNotContain TastyFormat.TYPEREFsymbol() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1152	withClue(AstDecoder.render(asts, names)) { tags shouldNotContain TastyFormat.TYPEREFdirect() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1164	withClue(AstDecoder.render(asts)) { AstDecoder.tags(asts) shouldContain TastyFormat.APPLIEDtpt() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1194	withClue(AstDecoder.render(asts)) { AstDecoder.tags(asts) shouldContain TastyFormat.APPLIEDtpt() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1239	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1280	withClue({ AstDecoder.render(asts, names) }) { typeRefNode.name shouldBe "A" }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1304	withClue({ "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }) { asts shouldBe GOLDEN_BOX_ASTS }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1357	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1362	withClue({ AstDecoder.render(rawAsts) }) { rawAsts shouldBe GOLDEN_STANDALONE_NESTED_ASTS }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1375	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1387	withClue({ AstDecoder.render(rawAsts) }) { rawAsts shouldBe GOLDEN_MIXED_NESTED_ASTS }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1402	withClue({ "expected golden generic-ctor bytes, got:\n" + AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1410	withClue({ AstDecoder.render(asts, names) }) { firstChild.tag shouldBe TastyFormat.TYPEPARAM() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1411	withClue({ AstDecoder.render(asts, names) }) { firstChild.tag shouldNotBe TastyFormat.SHAREDtype() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1416	withClue(AstDecoder.render(asts, names)) { flatTags(itemParam) shouldContain TastyFormat.TYPEREFdirect() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1430	withClue(AstDecoder.render(asts, names)) { flatTags(ctor) shouldNotContain TastyFormat.TYPEPARAM() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1431	withClue(AstDecoder.render(asts, names)) { flatTags(ctor) shouldNotContain TastyFormat.TYPEREFdirect() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1434	withClue({ AstDecoder.render(asts, names) }) { nParam.children.first().tag shouldBe TastyFormat.IDENTtpt() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1439	withClue({ AstDecoder.render(asts, names) }) { typeRefNode.tag shouldBe TastyFormat.TYPEREF() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1440	withClue({ AstDecoder.render(asts, names) }) { typeRefNode.name shouldBe "Int" }	dump
