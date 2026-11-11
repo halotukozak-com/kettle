@@ -1,5 +1,7 @@
 plugins {
     id("org.jetbrains.kotlin.jvm")
+    `java-library`
+    `java-test-fixtures`
 }
 
 kotlin {
@@ -17,13 +19,18 @@ kotlin {
 
 dependencies {
     implementation(project(":kettle-util"))
-    testImplementation(testFixtures(project(":kettle-util")))
+    testFixturesApi(libs.kotest.assertions.core)
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotest.assertions.core)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 enableJUnit5ClassLevelParallelism()
+
+// Test fixtures stay a build-internal source set: kettle-model's published artifact carries no test variant.
+val javaComponent = components["java"] as AdhocComponentWithVariants
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }
 
 // kettle-model is the language-neutral seam between "reading Kotlin" and "writing TASTY".
 // It must stay resolvable without any Kotlin-compiler or Scala artifact on any of its classpaths.

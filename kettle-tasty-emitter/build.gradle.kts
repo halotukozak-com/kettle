@@ -51,6 +51,7 @@ dependencies {
     testImplementation(project(":kettle-consumer"))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotest.assertions.core)
+    testImplementation(testFixtures(project(":kettle-model")))
     testImplementation(testFixtures(project(":kettle-util")))
     testImplementation(libs.asm.util) // CheckClassAdapter -- verifies a vararg forwarder's Seq->Array adapter
     testRuntimeOnly(libs.junit.platform.launcher)
