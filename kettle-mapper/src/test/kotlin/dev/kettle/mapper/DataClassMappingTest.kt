@@ -19,11 +19,12 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -48,19 +49,15 @@ class DataClassMappingTest {
         val unit = mapOne(PKG, pointDecl())
         val classDef = unit.classDef!!
         classDef.isCase.shouldBeTrue()
-        assertEquals(
+        classDef.ctorParams shouldBe
             listOf(
                 Scala3Param(NES("x"), Scala3TypeRef.INT),
                 Scala3Param(NES("y"), Scala3TypeRef.INT),
-            ),
-            classDef.ctorParams,
-        )
-        assertEquals(
-            listOf(NES("x") to Scala3TypeRef.INT, NES("y") to Scala3TypeRef.INT),
-            classDef.caseAccessors.map { it.name to it.type },
-        )
-        assertEquals(Scala3TypeRef.PRODUCT, classDef.traitParents[0])
-        assertEquals(Scala3TypeRef.SERIALIZABLE, classDef.traitParents[1])
+            )
+        classDef.caseAccessors.map { it.name to it.type } shouldBe
+            listOf(NES("x") to Scala3TypeRef.INT, NES("y") to Scala3TypeRef.INT)
+        classDef.traitParents[0] shouldBe Scala3TypeRef.PRODUCT
+        classDef.traitParents[1] shouldBe Scala3TypeRef.SERIALIZABLE
     }
 
     @Test
@@ -70,7 +67,7 @@ class DataClassMappingTest {
         // single non-final drop [1] -- whose erased key copy(I) duplicates [0]'s and is SILENTLY DROPPED
         // (both fields are Int; the first-seen-wins rule keeps only the trailing-suffix drop). So `copy`
         // appears three times: full-arity, drop-y ([0]), and zero-arg ([]).
-        assertEquals(
+        unit.classDef!!.methods.map { it.name.toString() } shouldBe
             listOf(
                 "copy",
                 "copy",
@@ -85,9 +82,7 @@ class DataClassMappingTest {
                 "productElementName",
                 "_1",
                 "_2",
-            ),
-            unit.classDef!!.methods.map { it.name.toString() },
-        )
+            )
     }
 
     @Test
@@ -97,30 +92,23 @@ class DataClassMappingTest {
         // `associateBy { it.name }` would silently keep only the LAST `copy`; assert every `copy` overload
         // explicitly instead.
         val copies = methods.filter { it.name == NES("copy") }
-        assertEquals(
+        copies.map { c -> c.params.map { it.name.toString() } } shouldBe
             listOf(
                 ["x", "y"],
                 ["x"],
                 [],
-            ),
-            copies.map { c -> c.params.map { it.name.toString() } },
-        )
-        assertEquals(
-            listOf(null, [0], emptyList<Int>()),
-            copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices },
-        )
+            )
+        copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices } shouldBe
+            listOf(null, [0], emptyList<Int>())
         val byName = methods.associateBy { it.name }
-        assertEquals(Scala3TypeRef.INT, byName.getValue(NES("_1")).returnType)
+        byName.getValue(NES("_1")).returnType shouldBe Scala3TypeRef.INT
         byName.getValue(NES("_1")).hasParamClause.shouldBeFalse()
-        assertEquals(Scala3TypeRef.ANY, byName.getValue(NES("productElement")).returnType)
-        assertEquals(
-            Scala3TypeRef.ANY,
-            byName
-                .getValue(NES("equals"))
-                .params
-                .single()
-                .type,
-        )
+        byName.getValue(NES("productElement")).returnType shouldBe Scala3TypeRef.ANY
+        byName
+            .getValue(NES("equals"))
+            .params
+            .single()
+            .type shouldBe Scala3TypeRef.ANY
     }
 
     @Test
@@ -139,33 +127,28 @@ class DataClassMappingTest {
         )
         val unit = mapOne(PKG, personDecl)
         val copies = unit.classDef!!.methods.filter { it.name == NES("copy") }
-        assertEquals(
-            listOf(null, [0], emptyList<Int>(), [1]),
-            copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices },
-        )
-        assertEquals(
+        copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices } shouldBe
+            listOf(null, [0], emptyList<Int>(), [1])
+        copies.map { c -> c.params.map { it.name.toString() } } shouldBe
             listOf(
                 ["name", "age"],
                 ["name"],
                 [],
                 ["age"],
-            ),
-            copies.map { c -> c.params.map { it.name.toString() } },
-        )
+            )
     }
 
     @Test
     fun `companion carries apply and unapply with identity shape unapply`() {
         val unit = mapOne(PKG, pointDecl())
-        val objectDef = unit.objectDef
-        assertNotNull(objectDef)
-        val names = objectDef!!.methods.map { it.name }
+        val objectDef = unit.objectDef.shouldNotBeNull()
+        val names = objectDef.methods.map { it.name }
         names shouldContain NES("apply")
         names shouldContain NES("unapply")
         val unapply = objectDef.methods.single { it.name == NES("unapply") }
-        assertEquals(1, unapply.params.size)
-        assertEquals(Scala3TypeRef(PKG, NES("Point")), unapply.params.single().type)
-        assertEquals(Scala3TypeRef(PKG, NES("Point")), unapply.returnType)
+        unapply.params shouldHaveSize 1
+        unapply.params.single().type shouldBe Scala3TypeRef(PKG, NES("Point"))
+        unapply.returnType shouldBe Scala3TypeRef(PKG, NES("Point"))
     }
 
     @Test
@@ -173,7 +156,7 @@ class DataClassMappingTest {
         val superRef = KTypeRef(PKG, NES("Base"))
         val unit = mapOne(PKG, pointDecl(superClass = superRef))
         val classDef = unit.classDef!!
-        assertEquals(Scala3TypeRef(PKG, NES("Base")), classDef.classParent)
+        classDef.classParent shouldBe Scala3TypeRef(PKG, NES("Base"))
         classDef.traitParents shouldContain Scala3TypeRef.PRODUCT
         classDef.traitParents shouldContain Scala3TypeRef.SERIALIZABLE
     }
@@ -192,7 +175,7 @@ class DataClassMappingTest {
         )
         val result = fileWith(PKG, decl).mapped()
         result.units.shouldBeEmpty()
-        assertEquals(1, result.diagnostics.size)
+        result.diagnostics shouldHaveSize 1
         result.diagnostics.single() shouldContain "nested-class reference"
         result.diagnostics.single() shouldContain "kettle.sample.Bad"
     }
@@ -226,7 +209,7 @@ class DataClassMappingTest {
         val decl = pointDecl().copy(nested = listOf(companion))
         val result = fileWith(PKG, decl).mapped()
         val unit = result.units.single().unit
-        assertEquals(1, unit.objectDef!!.methods.count { it.name == NES("apply") })
+        unit.objectDef!!.methods.count { it.name == NES("apply") } shouldBe 1
         result.diagnostics.shouldExist { "apply" in it }
     }
 
@@ -241,12 +224,10 @@ class DataClassMappingTest {
         )
         val result = fileWith(PKG, pointDecl().copy(nested = [companion])).mapped()
         val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
-        assertEquals(NES("data class"), collision.declarationKind)
-        assertEquals(NES("kettle.sample.Point"), collision.declarationName)
-        assertEquals(
-            NES("its companion already declares 'apply'; Kettle's synthesized case-class apply was not emitted"),
-            collision.reason,
-        )
+        collision.declarationKind shouldBe NES("data class")
+        collision.declarationName shouldBe NES("kettle.sample.Point")
+        collision.reason shouldBe
+            NES("its companion already declares 'apply'; Kettle's synthesized case-class apply was not emitted")
     }
 
     @Test
@@ -262,7 +243,7 @@ class DataClassMappingTest {
         classDef.isCase.shouldBeFalse()
         classDef.caseAccessors.shouldBeEmpty()
         classDef.methods.shouldBeEmpty()
-        assertNull(unit.objectDef)
+        unit.objectDef.shouldBeNull()
     }
 
     @Test
@@ -286,8 +267,8 @@ class DataClassMappingTest {
         val objectDef = unit.objectDef!!
         val pointRef = Scala3TypeRef(PKG, NES("Point"))
         val fromProduct = objectDef.methods.single { it.name == NES("fromProduct") }
-        assertEquals(pointRef, fromProduct.returnType)
-        assertEquals(listOf(Scala3Param(NES($$"x$0"), Scala3TypeRef.PRODUCT)), fromProduct.params)
+        fromProduct.returnType shouldBe pointRef
+        fromProduct.params shouldBe listOf(Scala3Param(NES($$"x$0"), Scala3TypeRef.PRODUCT))
     }
 
     @Test

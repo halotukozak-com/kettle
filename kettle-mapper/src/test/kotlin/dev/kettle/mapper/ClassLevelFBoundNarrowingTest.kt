@@ -6,13 +6,13 @@ import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.testing.shouldHaveSingleRefusal
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.string.shouldEndWith
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("dev.kettle.mapper.classfbound")
@@ -175,9 +175,8 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        val refusals = classRefusals(result)
-        assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
-        refusals.single().declarationName shouldEndWith ".T"
+        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND
+        refusal.declarationName shouldEndWith ".T"
     }
 
     @Test
@@ -201,9 +200,8 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        val refusals = classRefusals(result)
-        assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
-        refusals.single().declarationName shouldEndWith ".B"
+        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND
+        refusal.declarationName shouldEndWith ".B"
     }
 
     @Test
@@ -230,8 +228,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        val refusals = classRefusals(result)
-        assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
-        refusals.single().declarationName shouldEndWith ".Self"
+        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND
+        refusal.declarationName shouldEndWith ".Self"
     }
 }

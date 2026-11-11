@@ -17,13 +17,15 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefaultForward
+import dev.kettle.model.testing.shouldHaveConstruct
 import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldEndWith
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -84,16 +86,16 @@ class CompanionFactoryRelocationTest {
 
         val objectDef = result.units.single { it.unit.fullName == NES("$PKG.Cfg") }.unit.objectDef!!
         val applies = objectDef.methods.filter { it.name == NES("apply") }
-        assertEquals(2, applies.size)
+        applies shouldHaveSize 2
 
         val fullArity = applies.single { it.synthesis !is Scala3DefaultForward }
-        assertEquals(["from", "width"], fullArity.params.map { it.name.toString() })
+        fullArity.params.map { it.name.toString() } shouldBe ["from", "width"]
         val reduced = applies.single { it.synthesis is Scala3DefaultForward }
-        assertEquals(["width"], reduced.params.map { it.name.toString() })
+        reduced.params.map { it.name.toString() } shouldBe ["width"]
 
         for ((val jvmOwnerInternalName, val jvmOwnerIsStatic, val jvmMethodName) in applies) {
-            assertEquals(NES("Cfg"), jvmMethodName)
-            assertEquals(NES("kettle/sample/CfgFactoryKt"), jvmOwnerInternalName)
+            jvmMethodName shouldBe NES("Cfg")
+            jvmOwnerInternalName shouldBe NES("kettle/sample/CfgFactoryKt")
             jvmOwnerIsStatic.shouldBeTrue()
         }
 
@@ -116,10 +118,7 @@ class CompanionFactoryRelocationTest {
         result.unsupported.shouldBeEmpty()
 
         val facadeUnit = result.units.single { it.unit.rootName == NES($$"CfgFactory$package") }
-        assertEquals(
-            ["other"],
-            facadeUnit.unit.objectDef!!.methods.map { it.name.toString() },
-        )
+        facadeUnit.unit.objectDef!!.methods.map { it.name.toString() } shouldBe ["other"]
         facadeUnit.kettleMustCreateRootClassFile.shouldBeTrue()
 
         val cfgObjectDef = result.units.single { it.unit.fullName == NES("$PKG.Cfg") }.unit.objectDef!!
@@ -147,7 +146,7 @@ class CompanionFactoryRelocationTest {
 
         val objectDef = result.units.single { it.unit.fullName == NES("$PKG.Cfg") }.unit.objectDef!!
         val apply = objectDef.methods.single { it.name == NES("apply") }
-        assertEquals(NES("makeCfg"), apply.jvmMethodName)
+        apply.jvmMethodName shouldBe NES("makeCfg")
     }
 
     @Test
@@ -234,7 +233,7 @@ class CompanionFactoryRelocationTest {
         result.unsupported.shouldBeEmpty()
 
         val plainUnit = result.units.single { it.unit.rootName == NES("Plain") }
-        assertNull(plainUnit.unit.objectDef)
+        plainUnit.unit.objectDef.shouldBeNull()
 
         val facadeUnit = result.units.single { it.unit.rootName == NES($$"PlainFactory$package") }
         facadeUnit.unit.objectDef!!
@@ -261,11 +260,10 @@ class CompanionFactoryRelocationTest {
             .methods
             .shouldExist { it.name == NES("Cfg") && it.isExtension }
 
-        assertEquals(1, result.unsupported.size)
-        val feature = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.MEMBER_NAME_COLLISION, feature.construct)
+        result.unsupported shouldHaveSize 1
+        val feature = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.MEMBER_NAME_COLLISION
         feature.declarationName.toString() shouldEndWith ".Cfg"
-        assertEquals(NES("CfgFactory.kt"), feature.location.fileName)
+        feature.location.fileName shouldBe NES("CfgFactory.kt")
     }
 
     @Test
@@ -290,14 +288,14 @@ class CompanionFactoryRelocationTest {
 
         val objectDef = result.units.single { it.unit.fullName == NES("$PKG.Cfg") }.unit.objectDef!!
         val applies = objectDef.methods.filter { it.name == NES("apply") }
-        assertEquals(1, applies.size)
-        assertEquals(NES("kettle/sample/AKt"), applies.single().jvmOwnerInternalName)
+        applies shouldHaveSize 1
+        applies.single().jvmOwnerInternalName shouldBe NES("kettle/sample/AKt")
 
         result.units.filter { it.unit.rootName == NES($$"A$package") }.shouldBeEmpty()
         result.units.filter { it.unit.rootName == NES($$"B$package") }.shouldBeEmpty()
 
-        assertEquals(1, result.unsupported.size)
-        assertEquals(UnsupportedConstruct.MEMBER_NAME_COLLISION, result.unsupported.single().construct)
+        result.unsupported shouldHaveSize 1
+        result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.MEMBER_NAME_COLLISION
     }
 
     @Test
@@ -328,12 +326,12 @@ class CompanionFactoryRelocationTest {
         val collidingApplies = objectDef.methods.filter {
             it.name == NES("apply") && it.jvmOverloadKey == NES("apply(I)")
         }
-        assertEquals(1, collidingApplies.size)
-        assertNull(collidingApplies.single().jvmMethodName)
+        collidingApplies shouldHaveSize 1
+        collidingApplies.single().jvmMethodName.shouldBeNull()
 
         result.units.filter { it.unit.rootName == NES($$"PointFactory$package") }.shouldBeEmpty()
-        assertEquals(1, result.unsupported.size)
-        assertEquals(UnsupportedConstruct.MEMBER_NAME_COLLISION, result.unsupported.single().construct)
+        result.unsupported shouldHaveSize 1
+        result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.MEMBER_NAME_COLLISION
     }
 
     @Test
@@ -376,8 +374,8 @@ class CompanionFactoryRelocationTest {
         val result = KModule([cfgFile, factoryFile]).mapped()
 
         val feature = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
-        assertEquals(NES("function"), feature.declarationKind)
-        assertEquals(NES($$"$$PKG.CfgFactory$package.Cfg"), feature.declarationName)
+        feature.declarationKind shouldBe NES("function")
+        feature.declarationName shouldBe NES($$"$$PKG.CfgFactory$package.Cfg")
     }
 
     @Test
@@ -401,8 +399,8 @@ class CompanionFactoryRelocationTest {
         val result = KModule([cfgFile, aFile, bFile]).mapped()
 
         val feature = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
-        assertEquals(NES("function"), feature.declarationKind)
-        assertEquals(NES($$"$$PKG.B$package.Cfg"), feature.declarationName)
+        feature.declarationKind shouldBe NES("function")
+        feature.declarationName shouldBe NES($$"$$PKG.B$package.Cfg")
     }
 
     @Test
@@ -419,7 +417,7 @@ class CompanionFactoryRelocationTest {
         val result = KModule([cfgFile, propFile]).mapped()
 
         val feature = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
-        assertEquals(NES("property"), feature.declarationKind)
-        assertEquals(NES($$"$$PKG.CfgHolder$package.Cfg"), feature.declarationName)
+        feature.declarationKind shouldBe NES("property")
+        feature.declarationName shouldBe NES($$"$$PKG.CfgHolder$package.Cfg")
     }
 }

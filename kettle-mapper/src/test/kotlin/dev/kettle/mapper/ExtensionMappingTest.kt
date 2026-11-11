@@ -11,17 +11,18 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.assertions.throwables.shouldNotThrowAny
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
-import org.junit.jupiter.api.Assertions.assertDoesNotThrow
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 
 private val PKG = NES("kettle.sample")
 private val BOX_REF = KTypeRef(PKG, NES("Box"))
@@ -46,8 +47,8 @@ class ExtensionMappingTest {
         val unit = result.units.single().unit
         unit.objectDef!!.simpleName.toString() shouldEndWith $$"$package"
         val method = unit.objectDef!!.methods.single()
-        assertEquals("self", method.receiverParam?.name?.toString())
-        assertEquals(Scala3TypeRef(PKG, NES("Box")), method.receiverParam?.type)
+        method.receiverParam?.name?.toString() shouldBe "self"
+        method.receiverParam?.type shouldBe Scala3TypeRef(PKG, NES("Box"))
         method.params.shouldBeEmpty()
         method.isExtension.shouldBeTrue()
     }
@@ -70,7 +71,7 @@ class ExtensionMappingTest {
             .methods
             .single()
         method.receiverParam.shouldNotBeNull()
-        assertEquals(listOf("n"), method.params.map { it.name.toString() })
+        method.params.map { it.name.toString() } shouldBe listOf("n")
     }
 
     @Test
@@ -88,14 +89,11 @@ class ExtensionMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertEquals(
-            NES("kettle.sample.Box"),
-            objectDef.methods
-                .single()
-                .receiverParam
-                ?.type
-                ?.dottedName,
-        )
+        objectDef.methods
+            .single()
+            .receiverParam
+            ?.type
+            ?.dottedName shouldBe NES("kettle.sample.Box")
     }
 
     @Test
@@ -120,7 +118,7 @@ class ExtensionMappingTest {
             .unit.classDef!!
         val method = classDef.methods.single()
         method.receiverParam.shouldNotBeNull()
-        assertEquals("self", method.receiverParam?.name?.toString())
+        method.receiverParam?.name?.toString() shouldBe "self"
         method.params.shouldBeEmpty()
     }
 
@@ -144,12 +142,10 @@ class ExtensionMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(2, methods.size)
+        methods shouldHaveSize 2
         methods.filterNot { it.name == NES("describe") }.shouldBeEmpty()
-        assertEquals(
-            setOf(Scala3TypeRef(PKG, NES("Box")), Scala3TypeRef(PKG, NES("Money"))),
-            methods.map { it.receiverParam?.type }.toSet(),
-        )
+        methods.map { it.receiverParam?.type }.toSet() shouldBe
+            setOf(Scala3TypeRef(PKG, NES("Box")), Scala3TypeRef(PKG, NES("Money")))
     }
 
     @Test
@@ -167,7 +163,7 @@ class ExtensionMappingTest {
         val result = KModule([file]).mapped()
 
         result.units.shouldBeEmpty()
-        assertEquals(1, result.diagnostics.size)
+        result.diagnostics shouldHaveSize 1
         result.diagnostics.single() shouldContain "nested-class reference"
         result.diagnostics.single() shouldContain "double"
     }
@@ -183,7 +179,7 @@ class ExtensionMappingTest {
      */
     @Test
     fun `an extension function whose receiver name collides with its own parameter is refused at construction, never reaching the mapper in a bad state`() {
-        assertDoesNotThrow<MappedModule> {
+        shouldNotThrowAny {
             val fn = KFunctionDecl(
                 NES("double"),
                 KTypeRef.INT,
@@ -193,7 +189,7 @@ class ExtensionMappingTest {
             KModule([file]).mapped()
         }
 
-        val thrown = assertThrows<IllegalArgumentException> {
+        val thrown = shouldThrow<IllegalArgumentException> {
             KFunctionDecl(
                 NES("double"),
                 KTypeRef.INT,
@@ -216,7 +212,7 @@ class ExtensionMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertNull(method.receiverParam)
+        method.receiverParam.shouldBeNull()
         method.isExtension.shouldBeFalse()
     }
 
@@ -237,7 +233,7 @@ class ExtensionMappingTest {
             .unit.objectDef!!
             .values
             .single()
-        assertEquals("size", value.name.toString())
+        value.name.toString() shouldBe "size"
         // Scala3ValDef has no receiverParam field at all -- there is nothing to assert null on, which is
         // itself the point: extension properties are simply not a construct this phase's model recognizes.
     }

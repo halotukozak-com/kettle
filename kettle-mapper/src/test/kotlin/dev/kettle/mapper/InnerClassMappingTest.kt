@@ -10,14 +10,16 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.testing.shouldHaveConstruct
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -62,8 +64,8 @@ class InnerClassMappingTest {
             .nestedClasses
             .single { it.simpleName == NES("Inner") }
         val outerParam = nestedInner.ctorParams.first()
-        assertEquals("outer", outerParam.name.toString())
-        assertEquals(NES("Outer"), outerParam.type.simpleName)
+        outerParam.name.toString() shouldBe "outer"
+        outerParam.type.simpleName shouldBe NES("Outer")
     }
 
     @Test
@@ -97,19 +99,15 @@ class InnerClassMappingTest {
             .nestedClasses
             .single { it.simpleName == NES("GInner") }
 
-        assertEquals(
-            listOf("P", "Q"),
-            mappedInner.typeParams.map { it.name.toString() },
-            "the outer's own type parameter must LEAD, the inner's own declared parameters follow",
-        )
+        withClue("the outer's own type parameter must LEAD, the inner's own declared parameters follow") {
+            mappedInner.typeParams.map { it.name.toString() } shouldBe listOf("P", "Q")
+        }
         val outerCtorParam = mappedInner.ctorParams.first()
-        assertEquals("outer", outerCtorParam.name.toString())
-        assertEquals(NES("GOuter"), outerCtorParam.type.simpleName)
-        assertEquals(
-            [NES("P")],
-            outerCtorParam.type.typeArguments.map { it.simpleName },
-            "the folded outer constructor parameter must apply the promoted type parameter explicitly",
-        )
+        outerCtorParam.name.toString() shouldBe "outer"
+        outerCtorParam.type.simpleName shouldBe NES("GOuter")
+        withClue("the folded outer constructor parameter must apply the promoted type parameter explicitly") {
+            outerCtorParam.type.typeArguments.map { it.simpleName } shouldBe [NES("P")]
+        }
     }
 
     @Test
@@ -149,26 +147,24 @@ class InnerClassMappingTest {
             .single { it.simpleName == NES("SInner") }
 
         val typeParamNames = mappedInner.typeParams.map { it.name }
-        assertEquals(2, typeParamNames.size, "renaming must never collapse two distinct parameters into one")
-        assertEquals(
-            typeParamNames.size,
-            typeParamNames.toSet().size,
-            "no duplicate type parameter names: $typeParamNames",
-        )
+        withClue("renaming must never collapse two distinct parameters into one") {
+            typeParamNames shouldHaveSize 2
+        }
+        withClue("no duplicate type parameter names: $typeParamNames") {
+            typeParamNames.toSet().size shouldBe typeParamNames.size
+        }
         withClue("the inner's own declared P must survive unrenamed") {
             typeParamNames shouldContain NES("P")
         }
         val promotedName = typeParamNames.first { it != NES("P") }
 
         val outerCtorParam = mappedInner.ctorParams.first()
-        assertEquals(
-            listOf(promotedName),
-            outerCtorParam.type.typeArguments.map { it.simpleName },
-            "the folded outer constructor parameter must apply the RENAMED promoted parameter",
-        )
+        withClue("the folded outer constructor parameter must apply the RENAMED promoted parameter") {
+            outerCtorParam.type.typeArguments.map { it.simpleName } shouldBe listOf(promotedName)
+        }
         // The inner's own `extra: P` parameter must keep referring to SInner's own P, not the renamed outer one.
         val extraCtorParam = mappedInner.ctorParams[1]
-        assertEquals(NES("P"), extraCtorParam.type.simpleName)
+        extraCtorParam.type.simpleName shouldBe NES("P")
     }
 
     @Test
@@ -192,9 +188,8 @@ class InnerClassMappingTest {
         )
 
         val result = fileWith(PKG, outer).mapped()
-        val refusal = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
-        assertEquals(NES("kettle.sample.InnerData"), refusal.declarationName)
+        val refusal = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.INNER_CLASS
+        refusal.declarationName shouldBe NES("kettle.sample.InnerData")
         (refusal.reason.contains("copy") || refusal.reason.contains("component")).shouldBeTrue()
         val objectDef = result.units
             .single()
@@ -231,9 +226,8 @@ class InnerClassMappingTest {
         )
 
         val result = fileWith(PKG, outer).mapped()
-        val refusal = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
-        assertEquals(NES("kettle.sample.Middle"), refusal.declarationName)
+        val refusal = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.INNER_CLASS
+        refusal.declarationName shouldBe NES("kettle.sample.Middle")
         refusal.reason.toString() shouldContain "multi-level"
         val objectDef = result.units
             .single()
@@ -293,12 +287,10 @@ class InnerClassMappingTest {
         )
 
         val result = fileWith(PKG, outer).mapped()
-        assertEquals(1, result.unsupported.size)
-        assertEquals(
-            1,
-            result.units.size,
-            "the outer class must still emit its own unit -- skip with warning, never abort",
-        )
+        result.unsupported shouldHaveSize 1
+        withClue("the outer class must still emit its own unit -- skip with warning, never abort") {
+            result.units shouldHaveSize 1
+        }
         val objectDef = result.units
             .single()
             .unit.objectDef!!

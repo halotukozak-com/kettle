@@ -9,11 +9,13 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.testing.shouldHaveSingleRefusal
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("dev.kettle.mapper.fbound")
@@ -69,7 +71,7 @@ class FBoundedMethodTypeParamNarrowingTest {
         requireNotNull(classDef)
         val method = classDef.methods.single { it.name == NES("maxOf") }
         val typeParam = method.typeParams.single()
-        assertEquals(NES("Comparable"), typeParam.upperBound.simpleName)
+        typeParam.upperBound.simpleName shouldBe NES("Comparable")
     }
 
     @Test
@@ -92,13 +94,8 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        val refusals = fboundRefusals(result)
-        assertEquals(
-            1,
-            refusals.size,
-            "exactly one FBOUNDED_METHOD_TYPE_PARAMETER refusal expected: ${result.unsupported}",
-        )
-        assertEquals(NES("$PKG.Holder.pick.T"), refusals.single().declarationName)
+        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER
+        refusal.declarationName shouldBe NES("$PKG.Holder.pick.T")
         val classDef = result.units
             .single()
             .unit.classDef

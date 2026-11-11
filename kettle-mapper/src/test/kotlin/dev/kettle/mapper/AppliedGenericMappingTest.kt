@@ -11,7 +11,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -31,9 +31,9 @@ class AppliedGenericMappingTest {
     fun `an applied type maps with its arguments intact`() {
         val ref = KTypeRef(PKG, NES("Box"), typeArguments = [KTypeRef.STRING])
         val result = ref.toScala3()
-        assertEquals(PKG, result.packageName)
-        assertEquals(NES("Box"), result.simpleName)
-        assertEquals([Scala3TypeRef.STRING], result.typeArguments)
+        result.packageName shouldBe PKG
+        result.simpleName shouldBe NES("Box")
+        result.typeArguments shouldBe [Scala3TypeRef.STRING]
     }
 
     @Test
@@ -41,14 +41,11 @@ class AppliedGenericMappingTest {
         val boxOfInt = KTypeRef(PKG, NES("Box"), typeArguments = [KTypeRef.INT])
         val boxOfBoxOfInt = KTypeRef(PKG, NES("Box"), typeArguments = [boxOfInt])
         val result = boxOfBoxOfInt.toScala3()
-        assertEquals(
-            NES("scala.Int"),
-            result.typeArguments
-                .single()
-                .typeArguments
-                .single()
-                .dottedName,
-        )
+        result.typeArguments
+            .single()
+            .typeArguments
+            .single()
+            .dottedName shouldBe NES("scala.Int")
     }
 
     @Test
@@ -56,7 +53,7 @@ class AppliedGenericMappingTest {
         val listOfInt = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.INT])
         val result = listOfInt.toScala3()
         result.isApplied.shouldBeTrue()
-        assertEquals([Scala3TypeRef.INT], result.typeArguments)
+        result.typeArguments shouldBe [Scala3TypeRef.INT]
     }
 
     @Test
@@ -77,7 +74,7 @@ class AppliedGenericMappingTest {
             .methods
             .single { it.name == NES("take") }
         method.params[0].type.isApplied.shouldBeTrue()
-        assertEquals([Scala3TypeRef.STRING], method.params[0].type.typeArguments)
+        method.params[0].type.typeArguments shouldBe [Scala3TypeRef.STRING]
     }
 
     @Test
@@ -96,6 +93,6 @@ class AppliedGenericMappingTest {
             .unit.objectDef!!
             .methods
             .single { it.name == NES("identity") }
-        assertEquals([NES("A")], method.typeParams.map { it.name })
+        method.typeParams.map { it.name } shouldBe [NES("A")]
     }
 }
