@@ -1,0 +1,257 @@
+dev.kettle.emitter.AbstractFlagGroundTruthTest#a concrete method carries exactly one UNITconst placeholder immediately after its return-type node() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#a concrete val carries exactly one UNITconst placeholder immediately after its type node() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#a concrete val carries no ABSTRACT flag() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#a mutable var's synthesized x_= setter always carries the placeholder, immediately before MUTABLE and FIELDaccessor() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#an abstract method also carries the explicit ABSTRACT flag, a concrete one does not() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#an abstract method carries no UNITconst placeholder -- its rhs stays empty exactly as before() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#an abstract val carries no UNITconst placeholder and carries the explicit ABSTRACT flag() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#caseAccessor stays byte-unchanged -- a PARAM node carrying only CASEaccessor, no UNITconst, no ABSTRACT() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#enumCaseValDef stays byte-unchanged -- exactly CASE STATIC ENUM, no UNITconst, no isAbstract fact exists for it() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#moduleConstructor stays byte-unchanged -- EMPTYCLAUSE, typeRef(Unit), STABLE, no UNITconst() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#moduleValue stays byte-unchanged -- a real constructorApply initializer, no UNITconst inserted() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#primaryConstructor stays byte-unchanged -- clause, typeRef(Unit), STABLE, no UNITconst, no ABSTRACT() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#the placeholder appears in exactly one position -- immediately after the type node -- across every concrete member kind() PASS
+dev.kettle.emitter.ArrowShapeGroundTruthTest#a nested class declared inside a class body() PASS
+dev.kettle.emitter.CaseClassShapeAcceptanceTest#a pickled case class is accepted by real scalac(Path) PASS
+dev.kettle.emitter.CaseClassShapeAcceptanceTest#tasty-query sees the case-class protocol surface(Path) PASS
+dev.kettle.emitter.CaseClassShapeAcceptanceTest#the TASTY is really read, not silently ignored(Path) PASS
+dev.kettle.emitter.CaseClassShapeAcceptanceTest#the companion declares apply and unapply(Path) PASS
+dev.kettle.emitter.CaseClassShapeAcceptanceTest#the consumer can call every synthesized member(Path) PASS
+dev.kettle.emitter.CaseClassShapeAcceptanceTest#the consumer can destructure the case class(Path) PASS
+dev.kettle.emitter.ClassLevelFBoundShapeAcceptanceTest#Builder's CRTP class-level type parameter pickles with the native address-based shape() PASS
+dev.kettle.emitter.ClassLevelFBoundShapeAcceptanceTest#Sorter's class-level type parameter pickles with the native address-based self-reference shape() PASS
+dev.kettle.emitter.ClassLevelFBoundShapeAcceptanceTest#a non-self-referential class-level applied bound writes no TYPEREFsymbol() PASS
+dev.kettle.emitter.ClassLevelFBoundShapeAcceptanceTest#real scalac compiles a Scala subclass and consumer of Kettle's CRTP Builder(Path) PASS
+dev.kettle.emitter.ClassLevelFBoundShapeAcceptanceTest#real scalac compiles a consumer of Kettle's class-level f-bounded Sorter(Path) PASS
+dev.kettle.emitter.EnumShapeAcceptanceTest#a non-exhaustive match is diagnosed(Path) PASS
+dev.kettle.emitter.EnumShapeAcceptanceTest#a pickled enum is accepted by real scalac(Path) PASS
+dev.kettle.emitter.EnumShapeAcceptanceTest#an exhaustive match compiles clean under -Werror(Path) PASS
+dev.kettle.emitter.EnumShapeAcceptanceTest#tasty-query sees the enum shape(Path) PASS
+dev.kettle.emitter.EnumShapeAcceptanceTest#the TASTY is really read, not silently ignored(Path) PASS
+dev.kettle.emitter.EnumShapeAcceptanceTest#the companion scaffolding is callable(Path) PASS
+dev.kettle.emitter.ExtensionGroundTruthTest#TastyFormat EXTENSION is the measured modifier byte 36() PASS
+dev.kettle.emitter.ExtensionGroundTruthTest#two same-named extension methods on DIFFERENT receiver types resolve per the measured per-version SIP-54 capability() PASS
+dev.kettle.emitter.ExtensionGroundTruthTest#two same-named extension methods on the SAME receiver type are still genuinely diagnosed, with a per-version-measured message() PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#a Kettle-emitted generic type alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#a cross-package name-based reference to a generic alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#a same-package name-based reference to a generic alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#a same-package name-based reference to a monomorphic alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#an alias reference erases through its expansion, never its own name() PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#the emitted generic alias is really read back, preserving its own name, not silently expanded(Path) PASS
+dev.kettle.emitter.NestedSealedExhaustivenessAcceptanceTest#a match over the intermediate node itself is exhaustive(Path) PASS
+dev.kettle.emitter.NestedSealedExhaustivenessAcceptanceTest#a non-exhaustive match over the intermediate node itself is diagnosed(Path) PASS
+dev.kettle.emitter.NestedSealedExhaustivenessAcceptanceTest#a root match covering only the intermediate node is exhaustive(Path) PASS
+dev.kettle.emitter.NestedSealedExhaustivenessAcceptanceTest#a root match that expands the intermediate node but omits one leaf is diagnosed(Path) PASS
+dev.kettle.emitter.NestedSealedExhaustivenessAcceptanceTest#a root match that expands the intermediate node into its own leaves is exhaustive(Path) PASS
+dev.kettle.emitter.NestedSealedExhaustivenessAcceptanceTest#exhaustiveness descends three levels(Path) PASS
+dev.kettle.emitter.NestedSealedExhaustivenessAcceptanceTest#omitting the deepest leaf three levels down is diagnosed(Path) PASS
+dev.kettle.emitter.NestedSealedExhaustivenessAcceptanceTest#the multi-level TASTY is really read, not silently ignored(Path) PASS
+dev.kettle.emitter.Scala3TreePicklerTest#COVARIANT CONTRAVARIANT and INVARIANT differ by exactly one tag and only the named two are emitted() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#GOLDEN_BOX_ASTS is still byte-identical after contextual-clause support was added() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#GOLDEN_BOX_ASTS is still byte-identical after enum-root support was added() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#GOLDEN_BOX_ASTS is still byte-identical after extension support was added() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#SOLO_PRE_ENUM_ASTS is still byte-identical after contextual-clause support was added() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#SOLO_PRE_ENUM_ASTS is still byte-identical after extension support was added() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a MirroredMonoType type alias pickles a TYPEDEF whose body is a bare type reference, not a TEMPLATE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a case class TYPEDEF carries the CASE flag() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a class with a class parent and two mixins pickles APPLY then two IDENTtpt in order() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a class with ctorParams but isCase false produces PARAM nodes and no CASE flag() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a class with isEnum false writes no ENUM SEALED ABSTRACT flag and no annotation node() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a class-shaped Child argument pickles TYPEREF then TERMREFpkg, never TERMREF() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a companion pair pickles TYPEDEF then VALDEF then TYPEDEF, resolving to Pair and Pair-dollar() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a context parameter plus an extension receiver plus own params pickles the measured combined shape() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a generic class with a T-typed constructor value parameter pickles a fresh ctor TYPEPARAM plus a TYPEREFdirect self-reference() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a member typed as an enclosing type parameter pickles IDENTtpt-TYPEREF-THIS and never an address form() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a method with an empty parameter clause emits exactly one EMPTYCLAUSE and no PARAM() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a method with no parameter clause emits neither EMPTYCLAUSE nor PARAM() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a method with no receiverParam emits zero EXTENSION and zero SPLITCLAUSE bytes() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a method with parameters emits one PARAM per parameter and no EMPTYCLAUSE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a method-level TYPEPARAM matches ArrowShapeGroundTruthTest's measured shape and is the first DEFDEF child() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a nested case class pickles TYPEDEF VALDEF TYPEDEF into the companion's own module-class TEMPLATE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a nested generic class's own type-parameter self-reference qualifies through its owner chain() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a non-generic class's primary constructor is byte-identical to the pre-GENINFER-02 shape() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a sealed abstract class root's flag order matches SealedGroundTruthTest's measured order() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a sealed trait root's flag order matches SealedGroundTruthTest's measured order() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a standalone nested object pickles VALDEF and TYPEDEF into the enclosing module-class TEMPLATE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a standalone object pickles a VALDEF then an OBJECTCLASS TYPEDEF, both flagged OBJECT, with a SELFDEF() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a top-level class's own type-parameter self-reference is byte-identical to before this task() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a top-level term-shaped Child argument pickles TERMREF then TERMREFpkg() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a trait pickles a bare parent, no APPLY, and a TRAIT flag() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a two-level owner chain recurses through both owners, not just depth 1() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a using clause plus a regular own param pickles PARAM SPLITCLAUSE PARAM with GIVEN only on the first() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a using-only method pickles PARAM EMPTYCLAUSE with GIVEN on the sole PARAM() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an applied type reference pickles APPLIEDtpt with an Array head and one type argument() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an applied type-parameter reference still throws naming the reference() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an empty contextParams list emits zero GIVEN bytes() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an enum companion's Mirror Sum trait parent decodes as naming Sum under Mirror() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an enum companion's values method pickles the applied-type result node() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an enum root pickles exactly the measured ENUM SEALED ABSTRACT flag set() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an enum root's TEMPLATE parents include an IDENTtpt naming Enum resolved under scala reflect() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an enum root's flag order still matches EnumGroundTruthTest's measured order after the reorder() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an extension with a receiver and no own params pickles the zero-own-params clause shape with EXTENSION last() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an extension with a receiver and one own param pickles PARAM SPLITCLAUSE PARAM with receiver first() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an isCase false class with empty ctorParams still pickles the golden Box bytes byte-for-byte() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an object with empty enumCases and empty typeAliases pickles byte-identically to before this task() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an owner-qualified nested-class reference pickles the same shape Mirror Product already proved() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an owner-qualified type reference pickles TYPEREF-THIS-TYPEREF-TERMREFpkg naming Mirror Product() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#enum cases pickle three VALDEFs in ordinal order typed as the enum and flagged CASE STATIC ENUM() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#every produced section decodes structurally sound and starts with PACKAGE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#isSynthetic adds SYNTHETIC after OBJECT on both the VALDEF and the TYPEDEF() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#no address back-reference tag is ever written for any object shape() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#object members pickle through the same DEFDEF and VALDEF encoders the class half uses() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#paired nested members precede standalone nested objects in the module-class TEMPLATE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#pickling a unit with an applied generic type argument no longer throws — it pickles APPLIEDtpt() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#pickling an object with a member typed as a type parameter throws naming the parameter() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#pickling an object with an applied generic member type no longer throws — it pickles APPLIEDtpt() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#pickling the golden Box unit returns exactly the measured 88 ASTs bytes() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#the EXTENSION byte is written after the return-type tree, not before it() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#the Phase 4 companion-owned Child argument pickles byte-identically to before() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#the TEMPLATE carries two case-accessor PARAM children named x y flagged CASEaccessor() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#the parent sequence is APPLY then two IDENTtpt naming Product and Serializable() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#the primary constructor DEFDEF has exactly two PARAM children x y in order and no EMPTYCLAUSE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#three Child annotations pickle in order each naming Child and carrying a by-name term reference() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#two context parameters pickle as two consecutive GIVEN-flagged PARAMs with no SPLITCLAUSE between them() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#two independent generic methods each keep their own type-parameter self-reference, no cross-contamination() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#two same-named extension methods on different receiver types pickle as independent DEFDEFs each with its own receiver and EXTENSION() PASS
+dev.kettle.emitter.SealedShapeAcceptanceTest#a non-exhaustive match over the sealed trait is diagnosed(Path) PASS
+dev.kettle.emitter.SealedShapeAcceptanceTest#a pickled sealed trait hierarchy is accepted by real scalac(Path) PASS
+dev.kettle.emitter.SealedShapeAcceptanceTest#a sealed abstract class root is accepted and exhaustiveness-checked(Path) PASS
+dev.kettle.emitter.SealedShapeAcceptanceTest#an exhaustive match over the sealed trait compiles clean under -Werror(Path) PASS
+dev.kettle.emitter.SealedShapeAcceptanceTest#an object child participates in exhaustiveness(Path) PASS
+dev.kettle.emitter.SealedShapeAcceptanceTest#the TASTY is really read, not silently ignored(Path) PASS
+dev.kettle.emitter.SuspendOverloadShapeAcceptanceTest#Kettle's own TASTY carries exactly two DEFDEFs per suspend-overloaded name() PASS
+dev.kettle.emitter.SuspendOverloadShapeAcceptanceTest#descriptorsOf yields distinct host descriptors per pair and targetNames renames nothing() PASS
+dev.kettle.emitter.SuspendOverloadShapeAcceptanceTest#only the suspend member of each pair carries a GIVEN trailing param and an ORtype return() PASS
+dev.kettle.emitter.SuspendOverloadShapeAcceptanceTest#real scalac compiles a consumer calling both members of every pair(Path) PASS
+dev.kettle.emitter.TastyFileWriterTest#Kettle's UUID algorithm is scalac's own, proven against real compiler output() PASS
+dev.kettle.emitter.TastyFileWriterTest#assembled file carries the pinned version, tooling string and an ASTs section followed by a zero-length padding section() PASS
+dev.kettle.emitter.TastyFileWriterTest#interning the padding name shifts no pre-existing name-table index() PASS
+dev.kettle.emitter.TastyFileWriterTest#the assembled file never ends on a pickled modifier byte() PASS
+dev.kettle.emitter.TastyFileWriterTest#the file starts with the TASTY magic() PASS
+dev.kettle.emitter.TastyFileWriterTest#the trailing section's name is not one of dotc's four standard section names() PASS
+dev.kettle.emitter.TastyFileWriterTest#uuidBytes matches the bytes embedded in the assembled header() PASS
+dev.kettle.emitter.TypeAliasShapeAcceptanceTest#a Kettle-emitted function-type alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.TypeAliasShapeAcceptanceTest#a Kettle-emitted top-level type alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.TypeAliasShapeAcceptanceTest#the emitted alias is really read, not silently ignored(Path) PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-applied-generic-signature-param -- A declared applied generic type in a signature position (Box[String]) is an APPLIEDtpt wrapping IDENTtpt-sugared tycon/argument nodes, with a bare (non-wrapped) APPLIEDtpt for a nested compound argument like Box[Box[Int]]. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-arrow-extension-typeparam -- An extension method own TYPEPARAM sits before the receiver PARAM, a parens-free extension has no EMPTYCLAUSE, and EXTENSION is the last DEFDEF child (boxed in the Poly$package facade). PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-arrow-method-typeparam -- A method-level TYPEPARAM sits before the PARAM clause as TYPEPARAM + TYPEBOUNDStpt with no PRIVATE/LOCAL/variance flags (identity), and a bounded one wraps the literal upper bound in IDENTtpt (bounded). PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-arrow-nested-class-type-projection -- A cross-class reference to a nested class pickles as a SELECTtpt type projection over an applied wildcarded Outer, not an owner-qualified TYPEREF chain (User.takeInner). PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-aux-constructor-defdef-signature -- The auxiliary constructor's own DEFDEF node sequence, recorded verbatim: one PARAM, an inferred return-type node, no trailing flags. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-aux-constructor-second-init -- A native auxiliary constructor (def this(...)) is a second <init> DEFDEF sitting directly in the same TEMPLATE as the primary constructor and the ordinary methods. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-aux-constructor-vs-ordinary-method-delta -- The auxiliary constructor's DEFDEF signature differs from an ordinary method's only by name and return type -- never by a trailing modifier flag -- the whole dump recording both signatures side by side. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-auxctor-defaulted-case-class -- A native case class with a defaulted parameter marks the synthesized copy parameter with the bare HASDEFAULT modifier and pickles no DEFAULTGETTER-named default method. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-case-class-accessor-params -- Each case-class constructor parameter also appears as a CASEaccessor-flagged PARAM node sitting directly in the TEMPLATE, a sibling of the primary constructor DEFDEF rather than nested inside it. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-case-class-companion-surface -- The case class's companion module declares apply, unapply, fromProduct, toString, writeReplace and a MirroredMonoType alias, with Mirror and Product among its parents. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-case-class-constructor-params -- A case class's constructor parameters are PARAM children of the primary constructor DEFDEF, in declared order, each typed via IDENTtpt, with no EMPTYCLAUSE. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-case-class-copy-hasdefault -- The synthesized copy method's parameters both carry the HASDEFAULT flag. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-case-class-empty-unapply-singleton -- A zero-field case class's unapply still takes exactly one (scrutinee) PARAM and returns the literal singleton type true.type, with a TRUEconst body -- "always matches", not "returns a Boolean value". PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-case-class-flags-and-parents -- A case class TYPEDEF carries the CASE flag and extends Product plus Serializable, both written as SELECTtpt fully-qualified path selections. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-case-class-synthetic-members -- The synthetic member inventory dotc synthesises for a two-field case class: hashCode, equals, toString, canEqual, productArity, productPrefix, productElement, productElementName, copy, _1, _2. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-case-class-unapply-identity-shape -- A case class's unapply is the identity shape, not Option-wrapping: one PARAM, a SHAREDtype back-referenced result type, and no mention of Option anywhere in its subtree. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-class-body-mutable-var-setter -- A class-body var is a MUTABLE-flagged VALDEF with a separate x_= setter DEFDEF flagged MUTABLE and FIELDaccessor -- the shape a Kotlin class-body var must reproduce. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-class-parent-apply-mixin-identtpt -- A class parent is an APPLY (constructor call) and every mixin parent is a bare IDENTtpt, in declaration order. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-class-three-bound-intersection-left-nest -- real scalac's native class-level TYPEBOUNDS for a THREE-bound type parameter (T <: A & B & C) left-nests as ANDtype(ANDtype(A, B), C) -- semantic form, bare TYPEREF operands PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-companion-pair-shared-tasty-file -- A companion class/object pair shares one tasty file, with no explicit link node between them, in TYPEDEF/VALDEF/TYPEDEF$ declaration order. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-context-function-type-paramless-defdef -- The literal context-function-type form (Logger ?=> String) pickles a structurally different, PARAM-less DEFDEF, unlike a using-clause method's single PARAM. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-ctor-typeparam-redeclared-typeboundstpt -- The primary constructor re-declares a class type parameter using TYPEBOUNDStpt and drops the class-level variance flag. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-enum-case-valdef-not-nested-typedef -- Each simple enum case is a CASE/STATIC/ENUM-flagged VALDEF in the companion module, never a nested TYPEDEF. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-enum-child-annotation-per-case -- The sealed enum root carries one @Child annotation per case, plus exactly one SourceFile annotation, and no others. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-enum-companion-mirror-sum-nested-typeref -- The enum companion extends scala.deriving.Mirror.Sum via a nested TYPEREF whose prefix is THIS(Mirror$), not a flat qualified reference. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-enum-companion-values-valueof-fromordinal-ordinal -- An enum companion declares values, valueOf, fromOrdinal and ordinal, plus a PRIVATE $values VALDEF backing them. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-enum-parameterised-root-shape -- A parameterised enum (one constructor val) still uses the same ENUM/SEALED/ABSTRACT root shape, with the constructor PARAM and the companion VALDEFs intact. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-enum-root-enum-sealed-abstract-flags -- An enum root class is ENUM plus SEALED plus ABSTRACT and extends scala.reflect.Enum (not plain scala.Enum). PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-enum-values-appliedtpt-array-return-type -- The companion's values method returns an APPLIEDtpt Array of the enum type, distinct from the private $values field's APPLIEDtype. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-extension-member-function-in-class-body -- A member extension function declared in a class body has the identical PARAM/EMPTYCLAUSE/EXTENSION shape as a top-level one, with no extra marker for the enclosing class. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-extension-modifier-last-child-of-defdef -- The EXTENSION modifier is the LAST child of an extension method's DEFDEF, appended after the return-type tree in the same trailing-flags slot CASE/ENUM/SEALED/TRAIT/ABSTRACT already use. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-extension-multiple-defs-independent-defdefs -- Each def under one extension clause pickles as its own independent, non-nested DEFDEF, each carrying its own receiver PARAM copy and trailing EXTENSION modifier. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-extension-own-nonempty-clause-splitclause -- An extension method with its own non-empty parameter clause pickles PARAM SPLITCLAUSE PARAM, separating the receiver clause from the real own clause. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-extension-parens-free-shorthand-bare-param -- Scala's parens-free zero-arity extension shorthand (def triple: Int, no parens) pickles a bare PARAM with no trailing EMPTYCLAUSE -- NOT the Kotlin shape, and must never be conflated with the explicit-parens case. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-extension-receiver-plus-using-clause-splitclause -- An extension with a leading using clause ahead of its receiver clause pickles PARAM SPLITCLAUSE PARAM, GIVEN only on the using clause's PARAM -- the only ordering Kettle's clause machinery can produce. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-extension-zero-own-params-emptyclause -- A zero-own-parameter extension method with explicit parens (the byte-correct Kotlin shape) pickles PARAM then EMPTYCLAUSE, with the receiver PARAM referencing Box. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-fbound-builder-ctor-typeparam-copy -- Real scalac's CRTP primary constructor re-declares the class type parameter T (ctor-copy) -- byte-structurally identical to Sorter's ctor copy, though the CRTP head position is by-named here, not address-based, unlike the class-level copy. Split from FBoundGroundTruthTest's combined Sorter+Builder test. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-fbound-class-sorter-comparable-typeparam -- Real scalac's native class Sorter[T <: Comparable[T]] (argument-position F-bound) pickles a class-level TYPEPARAM whose inner T self-reference is an address-based TYPEREFsymbol. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-fbound-crtp-builder-typeparam -- Real scalac's native CRTP class Builder[T <: Builder[T]] (head-position F-bound) pickles a class-level TYPEPARAM with address-based self-references. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-fbound-sorter-ctor-typeparam-copy -- Real scalac's native primary constructor re-declares the class type parameter T (ctor-copy) with its own TYPEBOUNDStpt/IDENTtpt shape and a TYPEREFdirect self-reference -- a different production than the class-level copy. Split from FBoundGroundTruthTest's combined Sorter+Builder test. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-generic-alias-cross-package-use-site-reference -- A name-based, CROSS-package, separately-compiled use-site reference to kettle.ref.AtomicRef resolves through a bare qualified SELECTtpt chain (SELECTtpt AtomicRef -> SELECT ref -> TERMREFpkg kettle), with no Atomics$package module mention at all -- Scala's package-object members are visible as ordinary members of the enclosing package. Other.scala is compiled as its own separate compilation unit against Atomics.scala's own output dir. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-generic-alias-same-package-use-site-reference -- A name-based, same-package, SEPARATELY-compiled use-site reference to a generic top-level type alias (AtomicRef[T]) keeps the alias's own name -- IDENTtpt AtomicRef -> TYPEREF AtomicRef -> TERMREF to the declaring file's own Atomics$package module value -- rather than expanding to AtomicReference. Use.scala is compiled as its own separate compilation unit against Atomics.scala's own output dir, which is what makes this a genuinely name-based (not combined-compile) reference. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-generic-type-alias-lambdatpt -- A generic top-level type alias (type AtomicRef[T] = ...) pickles as a TYPEDEF with a LAMBDAtpt body inside the file's package module. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-inner-class-ctor-no-outer-param -- A native Scala inner class constructor takes NO outer parameter -- the outer instance is carried by the PREFIX, not by a constructor argument. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-inner-class-not-companion-hosted-triple -- The native Scala inner-class shape does not reuse the frozen companion-hosted nested-class TYPEDEF/VALDEF/TYPEDEF triple that Kettle's non-inner nested classes use. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-inner-class-typedef-in-outer-template -- A native Scala inner class TYPEDEF sits inside its outer's own TEMPLATE, not inside any companion module class. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-intermediate-sealed-node-own-flags -- An intermediate sealed node (itself a subclass of another sealed root) carries the identical SEALED and TRAIT flag set a root gets -- no "is this the root" special case. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-intersection-bound-class-andtype -- A native two-bound CLASS type parameter (T <: A & B) puts a direct ANDtype with bare TYPEREF operands in the TYPEBOUNDS hi-position. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-intersection-bound-fbound-component -- The f-bound-component intersection T <: Comparable[T] & java.io.Serializable is a valid native shape, mixing an APPLIEDtpt operand (Comparable[T]) with a qualified SELECTtpt operand (java.io.Serializable). PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-intersection-bound-method-appliedtpt -- A native two-bound METHOD type parameter (T <: A & B) uses APPLIEDtpt over scala.& (the syntactic infix form) in the TYPEBOUNDStpt hi-position, not a direct ANDtype. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-method-three-bound-intersection-left-nest -- real scalac's native method-level TYPEBOUNDStpt for a THREE-bound type parameter (T <: A & B & C) left-nests as APPLIEDtpt(scala.&)[APPLIEDtpt(scala.&)[A, B], C] -- syntactic infix form, IDENTtpt-wrapped operands PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-native-opaque-type-opaque-flag -- A native opaque type alias with no explicit bounds pickles as a plain alias TYPEDEF (IDENTtpt sugar over a TYPEREF) plus a trailing OPAQUE flag byte, with no TYPEBOUNDS/TYPEBOUNDStpt node; the underlying resolves to scala.Double. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-nested-child-annotation-argument -- Each @Child annotation naming a nested case-class child (Inner, Other) of a sealed class. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-object-body-mutable-var-setter -- An object-body var gets the identical VALDEF plus sibling x_= setter DEFDEF pairing a class-body var already gets. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-object-child-term-shaped-annotation -- A top-level case object @Child argument is term-shaped (TERMREF by name), distinct from a case-class child's class-shaped (TYPEREF) argument. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-object-valdef-objectclass-selfdef -- An object is a VALDEF plus an OBJECTCLASS TYPEDEF, both flagged OBJECT, with a SELFDEF linking the module class to its module value. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-ordinary-method-defdef-signature -- An ordinary method's own DEFDEF node sequence, recorded verbatim, as the comparison reference for the auxiliary constructor's shape. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-package-level-typealias-in-package-module -- A package-level monomorphic type alias pickles as a bare TYPEDEF (no TEMPLATE) inside the file's package module, and a function-type alias pickles its RHS as an applied FunctionN type. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-primary-ctor-fresh-typeparam -- A generic class's primary constructor carries a FRESH TYPEPARAM (not a SHAREDtype back-reference) and the ctor's own value parameter references it via TYPEREFdirect. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-primary-ctor-two-typeparams -- A two-parameter generic class carries TWO fresh TYPEPARAM nodes in its primary constructor, each value parameter referencing its own type parameter via TYPEREFdirect. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-sealed-abstract-class-root-flags -- A sealed abstract class root carries SEALED and ABSTRACT flags, with no TRAIT and no ENUM flag. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-sealed-nested-child-direct-children-only -- An intermediate sealed node (NestedChild, itself a subclass of Nested) lists only its OWN direct child (NestedLeaf) in its @Child annotations -- direct-children-only scoping, no transitive closure, and no mention of Nested's OTHER child OtherNestedChild. Paired with scala-sealed-nested-root-direct-children-only, which shares this identical source but targets Nested.tasty instead. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-sealed-nested-root-direct-children-only -- The root sealed node (Nested) lists BOTH of its own direct children (NestedChild, OtherNestedChild) in its @Child annotations, but never its grandchild NestedLeaf (that is NestedChild's direct child, not Nested's). Paired with scala-sealed-nested-child-direct-children-only, which shares this identical source but targets NestedChild.tasty instead. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-sealed-trait-root-and-class-child-annotation -- A sealed trait root carries SEALED and TRAIT flags in measured order, and each case-class child is recorded via a class-shaped @Child annotation argument (TYPEREF/TERMREFpkg), not the term-shaped enum-case argument. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-toplevel-defs-dollar-package-module -- Top-level defs and vals live as members of a synthetic dollar-package MODULE class, not directly under PACKAGE. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-trailing-using-clause-splitclause-placement -- A trailing (not leading) using clause: an empty own clause needs no SPLITCLAUSE before it (EMPTYCLAUSE is self-delimiting), while a non-empty own clause does (PARAM PARAM SPLITCLAUSE PARAM). PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-trait-parent-bare-type -- A trait writes its parent as a bare TYPEREF type (not an APPLY) and carries the TRAIT flag on its TYPEDEF. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-using-clause-empty-own-clause -- A using-clause method followed by an empty own clause (the Kettle-emitted shape) pickles PARAM EMPTYCLAUSE, with no SPLITCLAUSE. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-using-clause-regular-clause-splitclause -- A using-clause method followed by its own non-empty clause pickles PARAM SPLITCLAUSE PARAM, with GIVEN only on the first PARAM. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-using-clause-single-param-given-flag -- A using-clause method with no following own clause pickles a single PARAM carrying a trailing GIVEN flag, with no SPLITCLAUSE or EMPTYCLAUSE separator. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-variance-contravariant-typeparam-flag -- Declaration-site contravariance (class Cell[-A]) is one flag (CONTRAVARIANT) on the TEMPLATE's first TYPEPARAM child. Paired with scala-variance-covariant-typeparam-flag and scala-variance-invariant-typeparam-no-flag. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-variance-covariant-typeparam-flag -- Declaration-site covariance (class Box[+A]) is one flag (COVARIANT) on the TEMPLATE's first TYPEPARAM child, which must be the FIRST child, before parents. Paired with scala-variance-contravariant-typeparam-flag and scala-variance-invariant-typeparam-no-flag -- the three dumps differ by exactly one COVARIANT/CONTRAVARIANT tag line each; invariance is the ABSENCE of a flag, not a flag. PASS
+dev.kettle.emitter.fixture.TastyDumpFixtureFactoryTest#scala-variance-invariant-typeparam-no-flag -- Declaration-site invariance (class Inv[A]) is the ABSENCE of a COVARIANT/CONTRAVARIANT flag on the TEMPLATE's first TYPEPARAM child, not a flag of its own. Paired with scala-variance-covariant-typeparam-flag and scala-variance-contravariant-typeparam-flag. PASS
+dev.kettle.emitter.pickle.DeepTreePicklerTest#decodes and traverses a tree nested 20000 type arguments deep on a 256 KiB stack() PASS
+dev.kettle.emitter.pickle.DeepTreePicklerTest#pickles a method result type nested 20000 type arguments deep on a 256 KiB stack() PASS
+dev.kettle.emitter.pickle.DeepTreePicklerTest#pickles a self-referencing class bound nested 20000 type arguments deep on a 256 KiB stack() PASS
+dev.kettle.emitter.pickle.DeepTreePicklerTest#pickles a value type nested 20000 type arguments deep on a 256 KiB stack() PASS
+dev.kettle.emitter.pickle.DeepTreePicklerTest#pickles a value type under an owner chain 20000 deep on a 256 KiB stack() PASS
+dev.kettle.emitter.pickle.DeepTreePicklerTest#pickles standalone nested objects 20000 deep on a 256 KiB stack() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldBeAstBytes fails with both sizes, the first differing index and the rendered bytes() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldBeAstBytes names the differing index inside equal-length bytes() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldBeAstBytes passes on equal bytes and returns the receiver() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldBeAstBytes with names passes on equal bytes() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldBeAstBytes with names renders name attributes and the overload without names does not() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldContainTag on a node fails with the node subtree() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldContainTag on a node looks through descendants() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldContainTag on bytes fails with the tag name, the flat tags and the rendered bytes() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldContainTag on bytes passes when the tag is present() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldContainTag on bytes with names renders the name attributes() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveChildTag passes for a direct child and fails for a grandchild() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveChildTagAt fails with a message, not an exception, on an out-of-range index() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveChildTagAt fails with the actual child and the node subtree() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveChildTagAt passes on a matching index() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveChildTags fails with both lists and the node subtree() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveChildTags passes on the exact child tag list() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveClauseTags fails with both lists and the node subtree() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveClauseTags passes on the clause markers in order() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveDefinitionOrder fails with both orders and the node subtree() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveDefinitionOrder passes on TYPEDEF and VALDEF children in order() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveFirstChildTag fails with a message on a node without children() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveFirstChildTag passes and fails with the first child() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveFlagTags fails with both lists and the node subtree() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveFlagTags passes on the childless flag children() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveLastChildTag fails with a message on a node without children() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveLastChildTag passes and fails with the last child() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveName fails with a message mentioning null on a null receiver() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveName fails with both names and the node subtree() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveName passes on an equal name and on a nullable receiver holding it() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveNames fails with both lists and every node rendered() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveNames passes on the names in order() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveNodeCount fails with both counts and every node rendered() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveNodeCount passes on a matching size() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveParamFlagTags fails with both lists and the node subtree() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveParamFlagTags passes on GIVEN children and on an empty expectation() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldHaveTag passes and fails with the node subtree() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldNotContainTag on a node fails with the node subtree() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldNotContainTag on a node passes when no descendant has the tag() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldNotContainTag on bytes fails with the tag name and the rendered bytes() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldNotContainTag on bytes passes when the tag is absent() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldNotContainTag on bytes with names renders the name attributes() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldNotHaveChildTag fails with the children and the node subtree() PASS
+dev.kettle.emitter.testing.AstMatchersTest#shouldNotHaveChildTag passes when no direct child has the tag() PASS

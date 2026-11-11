@@ -1,0 +1,17 @@
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:92	withClue(AstDecoder.render(asts, names)) { tptIndex shouldBeGreaterThanOrEqualTo 0 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:153	withClue(AstDecoder.render(asts, names)) { unitConstIndex shouldBeGreaterThanOrEqualTo 0 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:173	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:179	withClue("${member.name}") { member.shouldHaveChildTagAt(typeNodeIndex + 1, TastyFormat.UNITconst()) }	loop
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:192	withClue({ AstDecoder.render(asts) }) { childTags.count { it == TastyFormat.PARAM() } shouldBe 2 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:224	withClue("identity's TYPEPARAM shape drifted from the real-scalac measurement:\n" + AstDecoder.render(asts)) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:227	withClue("TYPEPARAM must be the first DEFDEF child, before the PARAM clause:\n" + AstDecoder.render(asts)) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:379	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:389	withClue({ AstDecoder.render(asts, names) }) { receiverTypeNames shouldBe listOf("Box", "Money") }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:595	withClue({ AstDecoder.render(asts, names) }) { parentNodes.first().tag shouldBe TastyFormat.APPLY() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:597	withClue({ AstDecoder.render(asts, names) }) { identNames shouldBe listOf("Product", "Serializable") }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:656	val enumParentNode = withClue({ AstDecoder.render(asts, names) }) { enumParent.shouldNotBeNull() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:775	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:779	withClue({ AstDecoder.render(asts, names) }) { argNode.tag shouldNotBe TastyFormat.TERMREF() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:887	withClue({ AstDecoder.render(asts, names) }) { alias.child(TastyFormat.TEMPLATE()).shouldBeNull() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1069	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt:1324	withClue({ AstDecoder.render(asts, names) }) { firstChild.tag shouldNotBe TastyFormat.SHAREDtype() }	dump
