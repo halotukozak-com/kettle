@@ -38,6 +38,8 @@ fun IrType.qualifiedName(): String {
 }
 
 fun allClasses(modules: List<KModule>): List<KClassDecl> {
-    fun flatten(c: KClassDecl): List<KClassDecl> = listOf(c) + c.nested.flatMap(::flatten)
-    return modules.flatMap { it.files }.flatMap { it.classes }.flatMap(::flatten)
+    val flatten = DeepRecursiveFunction<KClassDecl, List<KClassDecl>> { c ->
+        listOf(c) + c.nested.flatMap { callRecursive(it) }
+    }
+    return modules.flatMap { it.files }.flatMap { it.classes }.flatMap { flatten(it) }
 }

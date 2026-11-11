@@ -15,6 +15,7 @@ import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.asExtension
 import dev.kettle.util.dot
 
 import io.kotest.assertions.withClue
@@ -56,7 +57,7 @@ object KModuleNormalizer {
     )
 
     private fun normalizeFile(file: KFileDecl): KFileDecl = file.copy(
-        classes = file.classes.map(::normalizeClass).sortedBy { it.simpleName },
+        classes = file.classes.map { it.normalizeClass() }.sortedBy { it.simpleName },
         topLevelFunctions = file.topLevelFunctions.map(::normalizeFunction).sortedWith(
             compareBy({ it.name }, { it.valueParameters.size }),
         ),
@@ -64,21 +65,25 @@ object KModuleNormalizer {
         topLevelTypeAliases = file.topLevelTypeAliases.map(::normalizeTypeAlias).sortedBy { it.name },
     )
 
-    private fun normalizeClass(decl: KClassDecl): KClassDecl = decl.copy(
-        // Only the metadata path reads class-file attributes; the IR path never populates this field.
-        shape = decl.shape.withoutPermittedSubclasses(),
-        superInterfaces = decl.superInterfaces.sortedBy { it.dottedName },
-        functions = decl.functions.map(::normalizeFunction)
-            .sortedWith(compareBy({ it.name }, { it.valueParameters.size })),
-        properties = decl.properties.map(::normalizeProperty).sortedBy { it.name },
-        // `primaryConstructorParams`/`enumEntries` are NOT touched here -- see this object's own KDoc.
-        nested = decl.nested.map(::normalizeClass).sortedBy { it.simpleName },
-        secondaryConstructors = decl.secondaryConstructors
-            .map {
-                it.copy(location = it.location.zeroLine())
-            }.sortedBy { it.params.size },
-        location = decl.location.zeroLine(),
-    )
+    private val normalizeClassFunction = DeepRecursiveFunction<KClassDecl, KClassDecl> { decl ->
+        decl.copy(
+            // Only the metadata path reads class-file attributes; the IR path never populates this field.
+            shape = decl.shape.withoutPermittedSubclasses(),
+            superInterfaces = decl.superInterfaces.sortedBy { it.dottedName },
+            functions = decl.functions.map(::normalizeFunction)
+                .sortedWith(compareBy({ it.name }, { it.valueParameters.size })),
+            properties = decl.properties.map(::normalizeProperty).sortedBy { it.name },
+            // `primaryConstructorParams`/`enumEntries` are NOT touched here -- see this object's own KDoc.
+            nested = decl.nested.map { callRecursive(it) }.sortedBy { it.simpleName },
+            secondaryConstructors = decl.secondaryConstructors
+                .map {
+                    it.copy(location = it.location.zeroLine())
+                }.sortedBy { it.params.size },
+            location = decl.location.zeroLine(),
+        )
+    }
+
+    private val normalizeClass: KClassDecl.() -> KClassDecl = normalizeClassFunction.asExtension()
 
     private fun KClassShape.withoutPermittedSubclasses(): KClassShape = when (this) {
         is KPlainClass -> copy(permittedSubclasses = [])
