@@ -1,0 +1,9 @@
+dev.kettle.mapper.UnsupportedFeatureRegistryTest#a declaration in the default package is refused as UNNAMED_PACKAGE() PASS
+dev.kettle.mapper.UnsupportedFeatureRegistryTest#a function with its own type parameters now maps, not refused() PASS
+dev.kettle.mapper.UnsupportedFeatureRegistryTest#a nested non-companion is refused as NESTED_CLASS() PASS
+dev.kettle.mapper.UnsupportedFeatureRegistryTest#a nested-class type reference with a non-identifier segment is refused as NESTED_TYPE_REFERENCE() PASS
+dev.kettle.mapper.UnsupportedFeatureRegistryTest#a refusal carries the declaration's source location() PASS
+dev.kettle.mapper.UnsupportedFeatureRegistryTest#an ordinary applied generic parameter type now maps, not refused() PASS
+dev.kettle.mapper.UnsupportedFeatureRegistryTest#every rendered diagnostic still starts with the pre-08-04 prefix() PASS
+dev.kettle.mapper.UnsupportedFeatureRegistryTest#non-public declarations are still omitted with no unsupported entry() PASS
+dev.kettle.mapper.UnsupportedFeatureRegistryTest#the refused declaration is skipped and its supported sibling still maps() PASS

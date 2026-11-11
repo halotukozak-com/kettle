@@ -30,6 +30,7 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(testFixtures(project(":kettle-util")))
     testImplementation(libs.kotest.assertions.core)
+    testImplementation(testFixtures(project(":kettle-model")))
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

@@ -1,0 +1,8 @@
+dev.kettle.emitter.NameTableWriterTest#ASTs is interned at index 0 without being asked for() PASS
+dev.kettle.emitter.NameTableWriterTest#a module constructor signature can name an OBJECTCLASS result() PASS
+dev.kettle.emitter.NameTableWriterTest#dotted names nest left-associatively() PASS
+dev.kettle.emitter.NameTableWriterTest#names are interned, not duplicated() PASS
+dev.kettle.emitter.NameTableWriterTest#objectClass appends a tag 23 entry carrying the base name ref() PASS
+dev.kettle.emitter.NameTableWriterTest#signedRef and signed agree byte-for-byte for a dotted result() PASS
+dev.kettle.emitter.NameTableWriterTest#the Bar fixture name table matches the byte-level reference measured from scalac() PASS
+dev.kettle.emitter.NameTableWriterTest#the emitter target version is pinned to the LTS floor and drifts from the tasty-core artifact() PASS

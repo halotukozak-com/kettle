@@ -1,0 +1,6 @@
+dev.kettle.metadata.ClassifierRefNormalizationTest#Tree's sealed subclasses -- Leaf and Branch -- both resolve with the dot-joined nested name intact() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#Wrapper's superClass resolves to the NESTED Node-Impl -- classifierRef's nested-supertype path() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#a genuinely-absent classifier still diagnoses exactly once -- the fix narrows false positives only() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#kotlin reflect KFunctionN classifiers never diagnose -- same no-backing-class treatment as kotlin FunctionN() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#the clean nested-classifier fixture extracts with ZERO diagnostics -- no spurious unresolved-classifier noise() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#toAsmInternalName is package-visible (internal) and still a lossless dot-to-dollar replace() PASS
