@@ -143,6 +143,7 @@ dependencies {
     testImplementation(libs.kctfork.core)
     testImplementation(libs.kotest.assertions.core)
     testImplementation(testFixtures(project(":kettle-model")))
+    testImplementation(testFixtures(project(":kettle-util")))
     kettlePluginTestDeps("testImplementation", "testRuntimeOnly")
 
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")

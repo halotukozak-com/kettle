@@ -23,12 +23,15 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.util.DeepRecursiveFunction3
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.OUTER_BASE_NAME
 import dev.kettle.util.assume
+import dev.kettle.util.callRecursive
 import dev.kettle.util.freshName
 import dev.kettle.util.holds
+import dev.kettle.util.invoke
 
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
@@ -182,6 +185,133 @@ class IrModuleExtractor {
     private fun IrFile.jvmFacadeInternalName(): String =
         getFileClassInfo().facadeClassFqName.asString().replace('.', '/')
 
+    private class ExtractionSite(val pkg: String, val file: IrFile)
+
+    private val extractClassFunction: DeepRecursiveFunction3<IrClass, ExtractionSite, NonEmptyString?, KClassDecl?> =
+        DeepRecursiveFunction { (irClass, site, ownerInternalName) ->
+            val pkg = site.pkg
+            val file = site.file
+            nullable {
+                // ANNOTATION_CLASS/ENUM_ENTRY stay out of scope (toKDeclKind returns null for both, as a
+                // defensive backstop for any caller that bypasses this guard). A single unsupported declaration
+                // SKIPS gracefully here rather than aborting the whole module's extraction. A `value class`
+                // DECLARATION is no longer excluded here: it is extracted into a genuine, ABI-aware KClassDecl
+                // (isValueClass = true below) so the mapper can derive or refuse it with real data instead of it
+                // silently vanishing before ever reaching the mapper.
+                assume(irClass.kind != ClassKind.ANNOTATION_CLASS && irClass.kind != ClassKind.ENUM_ENTRY)
+                // superTypes is FLAT with no guaranteed ordering — partition, never index.
+                val [interfaces, classes] = irClass.superTypes.partition { it.isInterfaceType() }
+                require(classes.size <= 1) {
+                    "${irClass.name}: a Kotlin class has at most one superclass, got " +
+                        classes.joinToString { it.toString() }
+                }
+                val kind = irClass.kind.toKDeclKind().nn()
+                // `kotlin.Any` appears as a class-kind entry in `superTypes` ONLY when a class or interface
+                // declares literally zero explicit supertypes (`class Foo` -> [Any]); it is omitted the moment ANY
+                // explicit supertype is present, even an interface-only one. So for an INTERFACE, the single
+                // class-kind entry -- if present -- IS that placeholder Any, which KClassDecl's invariant says
+                // interfaces never carry as a superClass; drop it there rather than surface a phantom superclass.
+                // For a CLASS/OBJECT with interface-only supertypes, `classes` is legitimately empty and
+                // `superClass` is null -- callers must treat null as "implicitly kotlin.Any".
+                val superClass = ifOrNull(kind != KDeclKind.INTERFACE) { classes.singleOrNull()?.toKotlin() }
+                val ctorParams = extractPrimaryConstructorParams(irClass)
+                val secondaryConstructors = extractSecondaryConstructors(irClass, file)
+                // Generic-outer-refusal detection: an inner class's OWN typeParameters never exposes the captured
+                // outer type parameter (e.g. GInner's typeParameters is always just ["Q"]), so the actual signal is
+                // whether the OUTER class itself declares its own type parameters.
+                val isOuterGeneric = irClass.isInner &&
+                    (irClass.parent as? IrClass)?.typeParameters?.isNotEmpty() ?: false
+                // IrEnumEntry is a distinct IR declaration type, not an IrClass, so it is invisible to every
+                // filterIsInstance<IrClass>() walk in this class; read separately, only for an ENUM_CLASS. List
+                // order is IR declaration order, which is Kotlin's ordinal order.
+                val entries = if (kind == KDeclKind.ENUM_CLASS) {
+                    irClass.declarations.filterIsInstance<IrEnumEntry>().map {
+                        KEnumEntry(name = NES(it.name.asString()), hasBodyOverride = it.correspondingClass != null)
+                    }
+                } else {
+                    []
+                }
+                // Sealed subclasses are read, not computed: Kotlin's K2 frontend runs
+                // FirSealedClassInheritorsProcessor as a two-pass collector/transformer over every file in the
+                // module, and Fir2Ir copies the result onto IrClass.sealedSubclasses -- all strictly before
+                // IrGenerationExtension.generate is invoked. The list is DIRECT children only, at every nesting
+                // level (a grandchild attaches to its own immediate sealed parent, never an ancestor). Kotlin's own
+                // JVM backend trusts this same field to emit the Java 17+ PermittedSubclasses attribute.
+                val isSealed = irClass.modality == Modality.SEALED
+                val sealedChildren = if (isSealed) irClass.sealedSubclasses.map { it.toKSealedSubclass() } else []
+                val classInternalName = jvmInternalNameOf(pkg, irClass, ownerInternalName)
+                val shape: KClassShape = when (kind) {
+                    KDeclKind.CLASS -> KPlainClass(
+                        isData = irClass.isData,
+                        isInner = irClass.isInner,
+                        isOuterGeneric = isOuterGeneric,
+                        isValueClass = irClass.isValue,
+                        isSealed = isSealed,
+                        sealedSubclasses = sealedChildren,
+                    )
+
+                    KDeclKind.INTERFACE -> KInterface(isSealed = isSealed, sealedSubclasses = sealedChildren)
+
+                    KDeclKind.OBJECT -> KObject(isCompanion = irClass.isCompanion, isData = irClass.isData)
+
+                    KDeclKind.ENUM_CLASS -> KEnumClass(entries = entries)
+                }
+                KClassDecl(
+                    packageName = pkg.toPackageNameOrNull(),
+                    simpleName = NES(irClass.name.asString()),
+                    shape = shape,
+                    typeParameters = irClass.typeParameters.map { it.toKotlin() },
+                    superClass = superClass,
+                    superInterfaces = interfaces.map { it.toKotlin() },
+                    functions = irClass.declarations
+                        .asSequence()
+                        .filterIsInstance<IrSimpleFunction>()
+                        .filter { it.isEligibleMember() }
+                        .map {
+                            extractFunction(it, file, ownerIsValueClass = irClass.isValue)
+                                .copy(jvmOwnerInternalName = classInternalName)
+                        }.toList(),
+                    // Kotlin synthesizes `entries` as a PROPERTY (`val entries: EnumEntries<T>`), not a function --
+                    // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the property
+                    // leaks straight into the mapper, which has no representation for the generic
+                    // `kotlin.enums.EnumEntries` type and reports a diagnostic on every real Kotlin enum. Reuses
+                    // ENUM_SYNTHETIC_NAMES for consistency even though "values"/"valueOf" never occur as property
+                    // names.
+                    //
+                    // `!it.isFakeOverride` matters here too: every `enum class` genuinely inherits `name`/`ordinal`
+                    // from `kotlin.Enum<T>` as real, materialized FAKE_OVERRIDE `IrProperty` declarations in the
+                    // enum's own `declarations` list, and without this filter both leak into `KClassDecl.properties`
+                    // as if they were user-declared members.
+                    properties = irClass.declarations
+                        .asSequence()
+                        .filterIsInstance<IrProperty>()
+                        .filter { !it.isFakeOverride }
+                        .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
+                        .filter { !it.hasExtensionReceiver() && !it.hasContextParameters() }
+                        .map {
+                            extractProperty(it, file).copy(
+                                jvmOwnerInternalName = classInternalName,
+                                jvmGetterIsStatic = irClass.kind == ClassKind.OBJECT && !irClass.isCompanion && it.isJvmStatic(),
+                            )
+                        }.toList(),
+                    primaryConstructorParams = ctorParams,
+                    secondaryConstructors = secondaryConstructors,
+                    // A nested class's location is in the same file as its owner.
+                    nested = irClass.declarations.filterIsInstance<IrClass>().mapNotNull {
+                        callRecursive(it, site, classInternalName)
+                    },
+                    primaryConstructorVisibility = irClass.primaryConstructor?.visibility?.toKVisibility()
+                        ?: KVisibility.PUBLIC,
+                    // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
+                    // `sealed abstract class`, so the ABSTRACT flag is set here too.
+                    isAbstract = irClass.modality == Modality.ABSTRACT || irClass.modality == Modality.SEALED ||
+                        irClass.kind == ClassKind.INTERFACE,
+                    visibility = irClass.visibility.toKVisibility(),
+                    location = irClass.locationIn(file),
+                )
+            }
+        }
+
     private fun extractClass(
         pkg: String,
         irClass: IrClass,
@@ -196,125 +326,7 @@ class IrModuleExtractor {
          * pipeline.
          */
         ownerInternalName: NonEmptyString? = null,
-    ): KClassDecl? = nullable {
-        // ANNOTATION_CLASS/ENUM_ENTRY stay out of scope (toKDeclKind returns null for both, as a
-        // defensive backstop for any caller that bypasses this guard). A single unsupported declaration
-        // SKIPS gracefully here rather than aborting the whole module's extraction. A `value class`
-        // DECLARATION is no longer excluded here: it is extracted into a genuine, ABI-aware KClassDecl
-        // (isValueClass = true below) so the mapper can derive or refuse it with real data instead of it
-        // silently vanishing before ever reaching the mapper.
-        assume(irClass.kind != ClassKind.ANNOTATION_CLASS && irClass.kind != ClassKind.ENUM_ENTRY)
-        // superTypes is FLAT with no guaranteed ordering — partition, never index.
-        val [interfaces, classes] = irClass.superTypes.partition { it.isInterfaceType() }
-        require(classes.size <= 1) {
-            "${irClass.name}: a Kotlin class has at most one superclass, got " +
-                classes.joinToString { it.toString() }
-        }
-        val kind = irClass.kind.toKDeclKind().nn()
-        // `kotlin.Any` appears as a class-kind entry in `superTypes` ONLY when a class or interface
-        // declares literally zero explicit supertypes (`class Foo` -> [Any]); it is omitted the moment ANY
-        // explicit supertype is present, even an interface-only one. So for an INTERFACE, the single
-        // class-kind entry -- if present -- IS that placeholder Any, which KClassDecl's invariant says
-        // interfaces never carry as a superClass; drop it there rather than surface a phantom superclass.
-        // For a CLASS/OBJECT with interface-only supertypes, `classes` is legitimately empty and
-        // `superClass` is null -- callers must treat null as "implicitly kotlin.Any".
-        val superClass = ifOrNull(kind != KDeclKind.INTERFACE) { classes.singleOrNull()?.toKotlin() }
-        val ctorParams = extractPrimaryConstructorParams(irClass)
-        val secondaryConstructors = extractSecondaryConstructors(irClass, file)
-        // Generic-outer-refusal detection: an inner class's OWN typeParameters never exposes the captured
-        // outer type parameter (e.g. GInner's typeParameters is always just ["Q"]), so the actual signal is
-        // whether the OUTER class itself declares its own type parameters.
-        val isOuterGeneric = irClass.isInner &&
-            (irClass.parent as? IrClass)?.typeParameters?.isNotEmpty() ?: false
-        // IrEnumEntry is a distinct IR declaration type, not an IrClass, so it is invisible to every
-        // filterIsInstance<IrClass>() walk in this class; read separately, only for an ENUM_CLASS. List
-        // order is IR declaration order, which is Kotlin's ordinal order.
-        val entries = if (kind == KDeclKind.ENUM_CLASS) {
-            irClass.declarations.filterIsInstance<IrEnumEntry>().map {
-                KEnumEntry(name = NES(it.name.asString()), hasBodyOverride = it.correspondingClass != null)
-            }
-        } else {
-            []
-        }
-        // Sealed subclasses are read, not computed: Kotlin's K2 frontend runs
-        // FirSealedClassInheritorsProcessor as a two-pass collector/transformer over every file in the
-        // module, and Fir2Ir copies the result onto IrClass.sealedSubclasses -- all strictly before
-        // IrGenerationExtension.generate is invoked. The list is DIRECT children only, at every nesting
-        // level (a grandchild attaches to its own immediate sealed parent, never an ancestor). Kotlin's own
-        // JVM backend trusts this same field to emit the Java 17+ PermittedSubclasses attribute.
-        val isSealed = irClass.modality == Modality.SEALED
-        val sealedChildren = if (isSealed) irClass.sealedSubclasses.map { it.toKSealedSubclass() } else []
-        val classInternalName = jvmInternalNameOf(pkg, irClass, ownerInternalName)
-        val shape: KClassShape = when (kind) {
-            KDeclKind.CLASS -> KPlainClass(
-                isData = irClass.isData,
-                isInner = irClass.isInner,
-                isOuterGeneric = isOuterGeneric,
-                isValueClass = irClass.isValue,
-                isSealed = isSealed,
-                sealedSubclasses = sealedChildren,
-            )
-
-            KDeclKind.INTERFACE -> KInterface(isSealed = isSealed, sealedSubclasses = sealedChildren)
-
-            KDeclKind.OBJECT -> KObject(isCompanion = irClass.isCompanion, isData = irClass.isData)
-
-            KDeclKind.ENUM_CLASS -> KEnumClass(entries = entries)
-        }
-        KClassDecl(
-            packageName = pkg.toPackageNameOrNull(),
-            simpleName = NES(irClass.name.asString()),
-            shape = shape,
-            typeParameters = irClass.typeParameters.map { it.toKotlin() },
-            superClass = superClass,
-            superInterfaces = interfaces.map { it.toKotlin() },
-            functions = irClass.declarations
-                .asSequence()
-                .filterIsInstance<IrSimpleFunction>()
-                .filter { it.isEligibleMember() }
-                .map {
-                    extractFunction(it, file, ownerIsValueClass = irClass.isValue)
-                        .copy(jvmOwnerInternalName = classInternalName)
-                }.toList(),
-            // Kotlin synthesizes `entries` as a PROPERTY (`val entries: EnumEntries<T>`), not a function --
-            // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the property
-            // leaks straight into the mapper, which has no representation for the generic
-            // `kotlin.enums.EnumEntries` type and reports a diagnostic on every real Kotlin enum. Reuses
-            // ENUM_SYNTHETIC_NAMES for consistency even though "values"/"valueOf" never occur as property
-            // names.
-            //
-            // `!it.isFakeOverride` matters here too: every `enum class` genuinely inherits `name`/`ordinal`
-            // from `kotlin.Enum<T>` as real, materialized FAKE_OVERRIDE `IrProperty` declarations in the
-            // enum's own `declarations` list, and without this filter both leak into `KClassDecl.properties`
-            // as if they were user-declared members.
-            properties = irClass.declarations
-                .asSequence()
-                .filterIsInstance<IrProperty>()
-                .filter { !it.isFakeOverride }
-                .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
-                .filter { !it.hasExtensionReceiver() && !it.hasContextParameters() }
-                .map {
-                    extractProperty(it, file).copy(
-                        jvmOwnerInternalName = classInternalName,
-                        jvmGetterIsStatic = irClass.kind == ClassKind.OBJECT && !irClass.isCompanion && it.isJvmStatic(),
-                    )
-                }.toList(),
-            primaryConstructorParams = ctorParams,
-            secondaryConstructors = secondaryConstructors,
-            // A nested class's location is in the same file as its owner.
-            nested = irClass.declarations.filterIsInstance<IrClass>().mapNotNull {
-                extractClass(pkg, it, file, ownerInternalName = classInternalName)
-            },
-            primaryConstructorVisibility = irClass.primaryConstructor?.visibility?.toKVisibility()
-                ?: KVisibility.PUBLIC,
-            // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
-            // `sealed abstract class`, so the ABSTRACT flag is set here too.
-            isAbstract = irClass.modality == Modality.ABSTRACT || irClass.modality == Modality.SEALED ||
-                irClass.kind == ClassKind.INTERFACE,
-            visibility = irClass.visibility.toKVisibility(),
-            location = irClass.locationIn(file),
-        )
-    }
+    ): KClassDecl? = extractClassFunction(irClass, ExtractionSite(pkg, file), ownerInternalName)
 
     private fun extractPrimaryConstructorParams(irClass: IrClass): List<KValueParam> {
         // Extracted for every class, not just data classes — sealed subtypes need primary-constructor
@@ -603,65 +615,69 @@ class IrModuleExtractor {
         varargElementType = this.varargElementType?.toKotlin(),
     )
 
-    private fun IrType.toKotlin(): KTypeRef {
-        val classifier = classifierOrNull
-        if (classifier is IrTypeParameterSymbol) {
-            return KTypeRef.typeParameter(NES(classifier.owner.name.asString()))
-        }
-        val classSymbol = classOrNull
-            ?: error("$this: type has neither a type-parameter nor a class classifier")
-        val classId = classSymbol.owner.classIdOrFail
-        val packageName = classId.packageFqName.asString()
-        // A star projection (`typeOrNull == null`) is replaced by its sound substitute, the same rule the
-        // metadata front end applies, so both producer paths agree on the same reference's arity.
-        val arguments = (this as? IrSimpleType)?.arguments.orEmpty()
-        val ownParameters = classSymbol.owner.typeParameters
-        val substitutes = arguments.mapIndexed { index, argument ->
-            ifOrNull(argument.typeOrNull == null) {
-                ownParameters.getOrNull(index)?.let { parameter ->
-                    KTypeRef.starProjectionSubstitute(
-                        NES(packageName),
-                        parameter.variance.toKotlin(),
-                        boundedOnlyByAny = parameter.superTypes.all { it.isKotlinAnyClassifier() },
-                    )
+    private val toKotlinFunction: DeepRecursiveFunction<IrType, KTypeRef> = DeepRecursiveFunction { ref ->
+        with(ref) {
+                val classifier = classifierOrNull
+                if (classifier is IrTypeParameterSymbol) {
+                    return@DeepRecursiveFunction KTypeRef.typeParameter(NES(classifier.owner.name.asString()))
                 }
-            }
+                val classSymbol = classOrNull
+                    ?: error("$this: type has neither a type-parameter nor a class classifier")
+                val classId = classSymbol.owner.classIdOrFail
+                val packageName = classId.packageFqName.asString()
+                // A star projection (`typeOrNull == null`) is replaced by its sound substitute, the same rule the
+                // metadata front end applies, so both producer paths agree on the same reference's arity.
+                val arguments = (this as? IrSimpleType)?.arguments.orEmpty()
+                val ownParameters = classSymbol.owner.typeParameters
+                val substitutes = arguments.mapIndexed { index, argument ->
+                    ifOrNull(argument.typeOrNull == null) {
+                        ownParameters.getOrNull(index)?.let { parameter ->
+                            KTypeRef.starProjectionSubstitute(
+                                NES(packageName),
+                                parameter.variance.toKotlin(),
+                                boundedOnlyByAny = parameter.superTypes.all { it.isKotlinAnyClassifier() },
+                            )
+                        }
+                    }
+                }
+                val everyStarSubstituted = arguments.indices.all { arguments[it].typeOrNull != null || substitutes[it] != null }
+                val typeArguments = if (everyStarSubstituted) {
+                    arguments.mapIndexed { index, argument ->
+                        argument.typeOrNull?.let { toKotlinFunction.callRecursive(it) } ?: checkNotNull(substitutes[index])
+                    }
+                } else {
+                    arguments.mapNotNull { argument -> argument.typeOrNull?.let { toKotlinFunction.callRecursive(it) } }
+                }
+                return@DeepRecursiveFunction KTypeRef(
+                    packageName = packageName.toPackageNameOrNull(),
+                    simpleName = NES(classId.relativeClassName.asString()),
+                    typeArguments = typeArguments,
+                    isTypeParameterRef = false,
+                    isNullable = isNullable(),
+                    isInterface = classSymbol.owner.kind == ClassKind.INTERFACE,
+                    isValueClass = classSymbol.owner.isValue,
+                    // A source `@JvmInline value class` (and `kotlin.UInt`/`ULong`/`UByte`/`UShort`, which expose
+                    // an IR-identical shape) carries its single underlying field as its primary constructor's one
+                    // regular parameter. Reading it here lets `Scala3TypeMapping.tableStakesValueClassUnderlying`
+                    // erase a table-stakes value class to that underlying at a direct non-nullable param/return
+                    // position. A primitive underlying is not itself a value class, so this terminates; a nested
+                    // value class recurses once and is then rejected by the mapper's allowlist.
+                    valueClassUnderlying = ifOrNull(classSymbol.owner.isValue) {
+                        classSymbol.owner.primaryConstructor
+                            ?.regularParameters()
+                            ?.singleOrNull()
+                            ?.type
+                            ?.let { toKotlinFunction.callRecursive(it) }
+                    },
+                    // A value class implementing an interface (`Ordinal : Comparable<Ordinal>`) is kept refused.
+                    // `classSymbol.owner.superTypes` is an ordinary, always-populated IrClass property already read
+                    // on the same owner by `extractClass` -- no not-yet-run phase, no lowering dependency.
+                    valueClassHasExtraSupertype = classSymbol.owner.isValue && classSymbol.owner.superTypes.any { !it.isKotlinAny() },
+                )
         }
-        val everyStarSubstituted = arguments.indices.all { arguments[it].typeOrNull != null || substitutes[it] != null }
-        val typeArguments = if (everyStarSubstituted) {
-            arguments.mapIndexed { index, argument ->
-                argument.typeOrNull?.toKotlin() ?: checkNotNull(substitutes[index])
-            }
-        } else {
-            arguments.mapNotNull { it.typeOrNull?.toKotlin() }
-        }
-        return KTypeRef(
-            packageName = packageName.toPackageNameOrNull(),
-            simpleName = NES(classId.relativeClassName.asString()),
-            typeArguments = typeArguments,
-            isTypeParameterRef = false,
-            isNullable = isNullable(),
-            isInterface = classSymbol.owner.kind == ClassKind.INTERFACE,
-            isValueClass = classSymbol.owner.isValue,
-            // A source `@JvmInline value class` (and `kotlin.UInt`/`ULong`/`UByte`/`UShort`, which expose
-            // an IR-identical shape) carries its single underlying field as its primary constructor's one
-            // regular parameter. Reading it here lets `Scala3TypeMapping.tableStakesValueClassUnderlying`
-            // erase a table-stakes value class to that underlying at a direct non-nullable param/return
-            // position. A primitive underlying is not itself a value class, so this terminates; a nested
-            // value class recurses once and is then rejected by the mapper's allowlist.
-            valueClassUnderlying = ifOrNull(classSymbol.owner.isValue) {
-                classSymbol.owner.primaryConstructor
-                    ?.regularParameters()
-                    ?.singleOrNull()
-                    ?.type
-                    ?.toKotlin()
-            },
-            // A value class implementing an interface (`Ordinal : Comparable<Ordinal>`) is kept refused.
-            // `classSymbol.owner.superTypes` is an ordinary, always-populated IrClass property already read
-            // on the same owner by `extractClass` -- no not-yet-run phase, no lowering dependency.
-            valueClassHasExtraSupertype = classSymbol.owner.isValue && classSymbol.owner.superTypes.any { !it.isKotlinAny() },
-        )
     }
+
+    private fun IrType.toKotlin(): KTypeRef = toKotlinFunction(this)
 
     /**
      * True when [this] refers to `kotlin.Any` — used by [toKotlin] to decide whether a `@JvmInline value
