@@ -7,8 +7,13 @@ import dev.kettle.plugin.support.assertClassesEqual
 import dev.kettle.plugin.support.compileDifferentialFixture
 import dev.kettle.plugin.support.renameFunction
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -78,10 +83,9 @@ class FidelityReachDifferentialTest {
 
     @Test
     fun `the metadata path reports only located, benign diagnostics on the clean reach fixture`() {
-        assertTrue(
-            metadata.diagnostics.all { it.location.fileName != NES("<unknown>") },
-            "every metadata-path diagnostic must be located: ${metadata.diagnostics}",
-        )
+        withClue("every metadata-path diagnostic must be located") {
+            metadata.diagnostics.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+        }
         // Expected, benign, located diagnostics only: the `@JvmInline value class` DECLARATION skip
         // (`UserId` / `Slug` in `InnerAndValue.kt`) -- the front-end's out-of-scope guard, mirroring
         // `IrModuleExtractor`'s own value-class early-return (which emits nothing at all); the value-class
@@ -89,7 +93,7 @@ class FidelityReachDifferentialTest {
         val unexpected = metadata.diagnostics.filterNot {
             "out of scope" in it.reason && "value class" in it.reason
         }
-        assertTrue(unexpected.isEmpty(), "unexpected metadata-path diagnostics on the clean fixture: $unexpected")
+        withClue("unexpected metadata-path diagnostics on the clean fixture") { unexpected.shouldBeEmpty() }
     }
 
     @Test
@@ -103,11 +107,8 @@ class FidelityReachDifferentialTest {
             newName = "plus2",
         )
         val diff = KModuleNormalizer.describe(oracle, perturbed)
-        assertTrue(diff.isNotEmpty(), "expected at least one divergence line after perturbing Vec.plus, got none")
-        assertTrue(
-            diff.any { "Vec.plus" in it },
-            "expected a divergence line naming Vec.plus, got: $diff",
-        )
+        withClue("expected at least one divergence line after perturbing Vec.plus") { diff.shouldNotBeEmpty() }
+        diff.shouldExist { "Vec.plus" in it }
     }
 
     // --- helpers -------------------------------------------------------------------------------------

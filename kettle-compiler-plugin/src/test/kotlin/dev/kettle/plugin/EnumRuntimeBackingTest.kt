@@ -4,10 +4,14 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.RuntimeContract
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.shouldHaveField
+import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -26,15 +30,10 @@ class EnumRuntimeBackingTest {
     ) {
         val out = colorOutput(tmp)
 
-        assertTrue(
-            out.attribution.runtimeBacking.skipped
-                .isEmpty(),
-            "unexpected skips: ${out.attribution.runtimeBacking.skipped}",
-        )
-        assertTrue(
-            out.files.none { it.endsWith(".kettle-backing") },
-            "a .kettle-backing sidecar survived into the output: ${out.files}",
-        )
+        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
+        withClue("a .kettle-backing sidecar survived into the output") {
+            out.files.filter { it.endsWith(".kettle-backing") }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -44,23 +43,23 @@ class EnumRuntimeBackingTest {
         val out = colorOutput(tmp)
 
         val module = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Color$.class"))
-        assertTrue(module.hasField("MODULE$", "Lkettle/sample/Color$;"), "module facts: $module")
-        assertTrue(module.hasField("RED", "Lkettle/sample/Color;"), "module facts: $module")
-        assertTrue(module.hasField("GREEN", "Lkettle/sample/Color;"), "module facts: $module")
-        assertTrue(module.hasField("BLUE", "Lkettle/sample/Color;"), "module facts: $module")
-        assertTrue(module.hasMethod("values", "()[Lkettle/sample/Color;"), "module facts: $module")
-        assertTrue(module.hasMethod("valueOf", "(Ljava/lang/String;)Lkettle/sample/Color;"), "module facts: $module")
-        assertTrue(module.hasMethod("fromOrdinal", "(I)Lkettle/sample/Color;"), "module facts: $module")
-        assertTrue(module.hasMethod("ordinal", "(Lkettle/sample/Color;)I"), "module facts: $module")
-        assertTrue(module.hasMethod("ordinal", "(Ljava/lang/Object;)I"), "module facts: $module")
+        module.shouldHaveField("MODULE$", "Lkettle/sample/Color$;")
+        module.shouldHaveField("RED", "Lkettle/sample/Color;")
+        module.shouldHaveField("GREEN", "Lkettle/sample/Color;")
+        module.shouldHaveField("BLUE", "Lkettle/sample/Color;")
+        module.shouldHaveMethod("values", "()[Lkettle/sample/Color;")
+        module.shouldHaveMethod("valueOf", "(Ljava/lang/String;)Lkettle/sample/Color;")
+        module.shouldHaveMethod("fromOrdinal", "(I)Lkettle/sample/Color;")
+        module.shouldHaveMethod("ordinal", "(Lkettle/sample/Color;)I")
+        module.shouldHaveMethod("ordinal", "(Ljava/lang/Object;)I")
 
         val root = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Color.class"))
-        assertTrue(root.hasMethod("canEqual", "(Ljava/lang/Object;)Z"), "root facts: $root")
-        assertTrue(root.hasMethod("productArity", "()I"), "root facts: $root")
-        assertTrue(root.hasMethod("productElement", "(I)Ljava/lang/Object;"), "root facts: $root")
-        assertTrue(root.hasMethod("productPrefix", "()Ljava/lang/String;"), "root facts: $root")
-        assertTrue("scala/Product" in root.interfaces, "root interfaces: ${root.interfaces}")
-        assertTrue("scala/reflect/Enum" in root.interfaces, "root interfaces: ${root.interfaces}")
+        root.shouldHaveMethod("canEqual", "(Ljava/lang/Object;)Z")
+        root.shouldHaveMethod("productArity", "()I")
+        root.shouldHaveMethod("productElement", "(I)Ljava/lang/Object;")
+        root.shouldHaveMethod("productPrefix", "()Ljava/lang/String;")
+        root.interfaces shouldContain "scala/Product"
+        root.interfaces shouldContain "scala/reflect/Enum"
     }
 
     @Test
@@ -116,7 +115,7 @@ class EnumRuntimeBackingTest {
             .missingFrom(out.classesDir)
             .filter { it.ownerInternalName.startsWith("kettle/sample/Color") }
 
-        assertTrue(missing.isEmpty(), "Color-owned members still missing: $missing")
+        withClue("Color-owned members still missing") { missing.shouldBeEmpty() }
     }
 
     @Test
@@ -127,9 +126,8 @@ class EnumRuntimeBackingTest {
 
         val missing = RuntimeContract.missingFrom(out.classesDir)
 
-        assertTrue(
-            missing.isEmpty(),
-            "expected the whole RuntimeContract.REQUIRED set to be provided, still missing: $missing",
-        )
+        withClue("expected the whole RuntimeContract.REQUIRED set to be provided") {
+            missing.shouldBeEmpty()
+        }
     }
 }

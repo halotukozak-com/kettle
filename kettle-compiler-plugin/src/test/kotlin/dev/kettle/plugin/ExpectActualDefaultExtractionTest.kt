@@ -7,8 +7,11 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleCompilationResult
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.paths.shouldExist
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -99,13 +102,17 @@ class ExpectActualDefaultExtractionTest {
         Files.writeString(jvm, JVM_SOURCE.trimIndent())
 
         val mppResult = KettleCompilation.compileFiles([common, jvm], workingDir = tmp.resolve("mpp-work").toFile())
-        assertTrue(mppResult.success, "multiplatform fixture failed to compile:\n" + mppResult.messages)
+        withClue("multiplatform fixture failed to compile:\n" + mppResult.messages) {
+            mppResult.success.shouldBeTrue()
+        }
 
         val plainResult = KettleCompilation.compile(
             "Api.kt" to PLAIN_SOURCE.trimIndent(),
             workingDir = tmp.resolve("plain-work").toFile(),
         )
-        assertTrue(plainResult.success, "plain control fixture failed to compile:\n" + plainResult.messages)
+        withClue("plain control fixture failed to compile:\n" + plainResult.messages) {
+            plainResult.success.shouldBeTrue()
+        }
 
         return CompiledPair(mppResult, plainResult)
     }
@@ -123,16 +130,17 @@ class ExpectActualDefaultExtractionTest {
     /** Method names declared directly on one real compiled `.class`, read back via ASM (no code/debug/frames). */
     private fun classMethodNames(outputDir: Path, internalClassPath: String): List<String> {
         val classFile = outputDir.resolve("$internalClassPath.class")
-        assertTrue(
-            Files.exists(classFile),
-            "expected a compiled class at $classFile; found: " +
+        withClue(
+            "found: " +
                 Files.walk(outputDir).use { paths ->
                     paths
                         .filter { it.toString().endsWith(".class") }
                         .map { outputDir.relativize(it).toString() }
                         .toList()
                 },
-        )
+        ) {
+            classFile.shouldExist()
+        }
         val names = mutableListOf<String>()
         ClassReader(Files.readAllBytes(classFile)).accept(
             object : ClassVisitor(Opcodes.ASM9) {
@@ -232,57 +240,50 @@ class ExpectActualDefaultExtractionTest {
     ) {
         val module = compileBoth(tmp).mppModule
 
-        assertTrue(
-            module
-                .function("greet")
-                .valueParameters
-                .single { it.name == NES("name") }
-                .hasDefault,
-        )
-        assertTrue(
-            module
-                .classDecl("Greeter")
-                .functions
-                .single { it.name == NES("hello") }
-                .valueParameters
-                .single { it.name == NES("name") }
-                .hasDefault,
-        )
-        assertTrue(
-            module
-                .classDecl("Greeter")
-                .primaryConstructorParams
-                .single { it.name == NES("prefix") }
-                .hasDefault,
-        )
-        assertTrue(
-            module
-                .function("sum3")
-                .valueParameters
-                .single { it.name == NES("b") }
-                .hasDefault,
-        )
-        assertTrue(
-            module
-                .function("sum3")
-                .valueParameters
-                .single { it.name == NES("c") }
-                .hasDefault,
-        )
-        assertTrue(
-            module
-                .function("middle")
-                .valueParameters
-                .single { it.name == NES("b") }
-                .hasDefault,
-        )
-        assertTrue(
-            module
-                .function("greetFallback")
-                .valueParameters
-                .single { it.name == NES("name") }
-                .hasDefault,
-        )
+        module
+            .function("greet")
+            .valueParameters
+            .single { it.name == NES("name") }
+            .hasDefault
+            .shouldBeTrue()
+        module
+            .classDecl("Greeter")
+            .functions
+            .single { it.name == NES("hello") }
+            .valueParameters
+            .single { it.name == NES("name") }
+            .hasDefault
+            .shouldBeTrue()
+        module
+            .classDecl("Greeter")
+            .primaryConstructorParams
+            .single { it.name == NES("prefix") }
+            .hasDefault
+            .shouldBeTrue()
+        module
+            .function("sum3")
+            .valueParameters
+            .single { it.name == NES("b") }
+            .hasDefault
+            .shouldBeTrue()
+        module
+            .function("sum3")
+            .valueParameters
+            .single { it.name == NES("c") }
+            .hasDefault
+            .shouldBeTrue()
+        module
+            .function("middle")
+            .valueParameters
+            .single { it.name == NES("b") }
+            .hasDefault
+            .shouldBeTrue()
+        module
+            .function("greetFallback")
+            .valueParameters
+            .single { it.name == NES("name") }
+            .hasDefault
+            .shouldBeTrue()
     }
 
     @Test
@@ -293,14 +294,8 @@ class ExpectActualDefaultExtractionTest {
         val apiJvmMethods = classMethodNames(compiled.mppResult.outputDirectoryPath, "kettle/kmpdefault/ApiJvmKt")
         val greeterMethods = classMethodNames(compiled.mppResult.outputDirectoryPath, "kettle/kmpdefault/Greeter")
 
-        assertTrue(
-            $$"greet$default" in apiJvmMethods,
-            $$"expected ApiJvmKt to declare greet$default; got: $$apiJvmMethods",
-        )
-        assertTrue(
-            $$"hello$default" in greeterMethods,
-            $$"expected Greeter to declare hello$default; got: $$greeterMethods",
-        )
+        apiJvmMethods shouldContain $$"greet$default"
+        greeterMethods shouldContain $$"hello$default"
     }
 
     @Test
@@ -329,7 +324,9 @@ class ExpectActualDefaultExtractionTest {
                 "refusal parity mismatch for $declName: plain=$plainHas mpp=$mppHas\n" +
                     "mpp Kettle lines: $mppLines\nplain Kettle lines: $plainLines",
             )
-            assertTrue(mppHas, "expected a Kettle refusal for $declName containing '$reason'; mpp lines: $mppLines")
+            withClue("expected a Kettle refusal for $declName containing '$reason'; mpp lines: $mppLines") {
+                mppHas.shouldBeTrue()
+            }
         }
     }
 }

@@ -4,9 +4,12 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.ScalaVersions
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -113,9 +116,9 @@ class ExtensionAmbiguityAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = packageLevelFixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue("kettle/sample/BoxExt.tasty" in out.files, "files were: " + out.files)
-        assertTrue("kettle/sample/MoneyExt.tasty" in out.files, "files were: " + out.files)
+        out.kettleWarnings.shouldBeEmpty()
+        out.files shouldContain "kettle/sample/BoxExt.tasty"
+        out.files shouldContain "kettle/sample/MoneyExt.tasty"
     }
 
     /**
@@ -133,18 +136,15 @@ class ExtensionAmbiguityAcceptanceTest {
             "currentScalaHasSip54() must be exactly ScalaVersions.atLeast(<resolved version>, $floorMajor, " +
                 "$floorMinor) -- resolved version was ${ScalaOracle.scalaVersion}",
         )
-        assertFalse(
-            ScalaVersions.atLeast("3.3.8", floorMajor, floorMinor),
-            "the documented 3.3.8 LTS floor must still evaluate as SIP-54-less",
-        )
-        assertTrue(
-            ScalaVersions.atLeast("3.4.0", floorMajor, floorMinor),
-            "bumping kettleScalaLtsVersion to 3.4.0 must un-skip EXT-02's multi-source assertions",
-        )
-        assertTrue(
-            ScalaVersions.atLeast("3.9.0", floorMajor, floorMinor),
-            "RELEASES.md names 3.9 as the next Scala 3 LTS line; it must clear the SIP-54 floor",
-        )
+        withClue("the documented 3.3.8 LTS floor must still evaluate as SIP-54-less") {
+            ScalaVersions.atLeast("3.3.8", floorMajor, floorMinor).shouldBeFalse()
+        }
+        withClue("bumping kettleScalaLtsVersion to 3.4.0 must un-skip EXT-02's multi-source assertions") {
+            ScalaVersions.atLeast("3.4.0", floorMajor, floorMinor).shouldBeTrue()
+        }
+        withClue("RELEASES.md names 3.9 as the next Scala 3 LTS line; it must clear the SIP-54 floor") {
+            ScalaVersions.atLeast("3.9.0", floorMajor, floorMinor).shouldBeTrue()
+        }
     }
 
     companion {

@@ -4,8 +4,10 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -72,12 +74,9 @@ class ExtensionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = topLevelFixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue(
-            $$"kettle/sample/Ext$package.tasty" in out.files,
-            "files were: " + out.files,
-        )
-        assertTrue("kettle/sample/Box.tasty" in out.files, "files were: " + out.files)
+        out.kettleWarnings.shouldBeEmpty()
+        out.files shouldContain $$"kettle/sample/Ext$package.tasty"
+        out.files shouldContain "kettle/sample/Box.tasty"
     }
 
     @Test
@@ -94,8 +93,8 @@ class ExtensionAcceptanceTest {
               def use(b: Box): Int = b.double()
             }
             """.trimIndent()
-        assertFalse("ExtKt" in consumer, "the consumer must not name Kotlin's own JVM facade")
-        assertFalse($$"Ext$package" in consumer, "the consumer must not name Scala's package facade")
+        withClue("the consumer must not name Kotlin's own JVM facade") { consumer shouldNotContain "ExtKt" }
+        withClue("the consumer must not name Scala's package facade") { consumer shouldNotContain $$"Ext$package" }
     }
 
     /**
@@ -114,9 +113,6 @@ class ExtensionAcceptanceTest {
         val out = classMemberFixture(tmp)
         val inspector = TastyInspector.open(listOf(out.classesDir) + ScalaOracle.classpathEntries)
         val holder = inspector.topLevelClass("kettle.sample.Holder")
-        assertTrue(
-            "combined" in inspector.declaredNames(holder),
-            "Holder's declared members were: " + inspector.declaredNames(holder),
-        )
+        inspector.declaredNames(holder) shouldContain "combined"
     }
 }

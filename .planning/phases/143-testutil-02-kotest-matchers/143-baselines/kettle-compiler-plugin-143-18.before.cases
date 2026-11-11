@@ -1,0 +1,48 @@
+dev.kettle.plugin.DefaultArgumentCollisionAcceptanceTest#a colliding non-trailing default overload is refused with a located diagnostic(Path) PASS
+dev.kettle.plugin.DefaultArgumentGroundTruthTest#a default-valued trailing parameter compiles to a real static dollar-default method alongside the real one(Path) PASS
+dev.kettle.plugin.DefaultArgumentGroundTruthTest#an instance method's dollar-default is also static, with the receiver as an explicit leading parameter(Path) PASS
+dev.kettle.plugin.DefaultArgumentGroundTruthTest#calling an instance dollar-default passes the receiver as the leading argument and ignores its dropped dummy(Path) PASS
+dev.kettle.plugin.DefaultArgumentGroundTruthTest#calling dollar-default with the mask bit set for a dropped parameter ignores the dummy value passed there(Path) PASS
+dev.kettle.plugin.DefaultArgumentGroundTruthTest#dropping two of three trailing defaulted parameters at once works, mask is the sum of both bits(Path) PASS
+dev.kettle.plugin.DifferentialEquivalenceTest#MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file() PASS
+dev.kettle.plugin.DifferentialEquivalenceTest#falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence() PASS
+dev.kettle.plugin.DifferentialEquivalenceTest#per-construct attribution -- each of the five locked rung-3 constructs matches independently() PASS
+dev.kettle.plugin.DifferentialEquivalenceTest#the IR oracle and the metadata front-end produce structurally equal KModules for the same compile() PASS
+dev.kettle.plugin.DifferentialEquivalenceTest#the metadata path reports zero diagnostics on the clean core fixture() PASS
+dev.kettle.plugin.DottedSourceFileFacadeAcceptanceTest#a dotted source file derives a legal facade module(Path) PASS
+dev.kettle.plugin.EnumClassCaseAcceptanceTest#an enum with a per-entry body override still emits, and reports a diagnostic(Path) PASS
+dev.kettle.plugin.EnumClassCaseAcceptanceTest#no nested case-class type is emitted for any entry(Path) PASS
+dev.kettle.plugin.EnumRuntimeBackingTest#RuntimeContract missingFrom is empty for Point and Color emitted together(Path) PASS
+dev.kettle.plugin.EnumRuntimeBackingTest#RuntimeContract missingFrom reports no Color or Color-companion entry(Path) PASS
+dev.kettle.plugin.EnumRuntimeBackingTest#runtime backing runs with no skips and leaves no kettle-backing sidecar in the output(Path) PASS
+dev.kettle.plugin.EnumRuntimeBackingTest#the emitted class files declare the full enum protocol(Path) PASS
+dev.kettle.plugin.EnumRuntimeBackingTest#the emitted classes execute correctly on a real JVM(Path) PASS
+dev.kettle.plugin.EnumRuntimeRoundTripTest#RuntimeContract missingFrom is empty for the Color-owned contract after this round trip(Path) PASS
+dev.kettle.plugin.ExpectActualDefaultExtractionTest#every expect-only default reads hasDefault true in the multiplatform module -- positive anchor(Path) PASS
+dev.kettle.plugin.ExpectActualDefaultExtractionTest#hasDefault extraction is identical between the multiplatform compile and a plain control, across nine shapes(Path) PASS
+dev.kettle.plugin.ExpectActualDefaultExtractionTest#refusal parity for fetch, scale, and Conn's secondary constructor matches between the multiplatform and plain compiles(Path) PASS
+dev.kettle.plugin.ExpectActualDefaultExtractionTest#the multiplatform output's compiled classes carry the ordinary default-forwarder ABI(Path) PASS
+dev.kettle.plugin.ExtensionAcceptanceTest#a Kotlin extension function compiles through the real plugin with no Kettle diagnostics(Path) PASS
+dev.kettle.plugin.ExtensionAcceptanceTest#an extension function declared inside a Kotlin class body round-trips into loadable TASTY(Path) PASS
+dev.kettle.plugin.ExtensionAcceptanceTest#the consumer never names Kotlin's ExtKt facade or Scala's package facade(Path) PASS
+dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest#the SIP-54 gate is decided by the resolved Scala version, not a hardcoded floor() PASS
+dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest#two same-named extensions on different receivers compile through the real plugin with no Kettle diagnostics(Path) PASS
+dev.kettle.plugin.ExtensionReceiverIrProbeTest#a plain non-extension function carries no ExtensionReceiver parameter() PASS
+dev.kettle.plugin.ExtensionReceiverIrProbeTest#a top-level extension function carries exactly one ExtensionReceiver parameter and no DispatchReceiver() PASS
+dev.kettle.plugin.ExtensionReceiverIrProbeTest#an extension function with its own value parameters keeps them as Regular, separate from the receiver() PASS
+dev.kettle.plugin.ExtensionReceiverIrProbeTest#an object-member and a class-member extension function are measured, and the class-member one ALSO carries a DispatchReceiver() PASS
+dev.kettle.plugin.ExtensionReceiverIrProbeTest#the extension receiver parameter's resolved IR name is measured, not assumed() PASS
+dev.kettle.plugin.ExtensionReceiverIrProbeTest#the measured receiver name is or is not a plain Scala identifier, pinned either way() PASS
+dev.kettle.plugin.ExtensionReceiverIrProbeTest#the receiver's IR type resolves to the declared receiver class() PASS
+dev.kettle.plugin.FBoundAcceptanceTest#a class-level applied bound that is one of several bounds is refused with a located diagnostic(Path) PASS
+dev.kettle.plugin.FBoundAcceptanceTest#a class-level multi-bound of PLAIN (non-applied) traits is unaffected(Path) PASS
+dev.kettle.plugin.FacadeJvmGroundTruthTest#a JvmMultifileClass facade carries the public statics, and part classes carry the implementations(Path) PASS
+dev.kettle.plugin.FacadeJvmGroundTruthTest#a file JvmName annotation renames the facade class(Path) PASS
+dev.kettle.plugin.FacadeJvmGroundTruthTest#a kotlin object compiles to Name dot class with an INSTANCE field and no dollar module class(Path) PASS
+dev.kettle.plugin.FacadeJvmGroundTruthTest#a plain kotlin file's top-level function lands on FileBaseKt as a public static(Path) PASS
+dev.kettle.plugin.FacadeJvmGroundTruthTest#an extension function compiles to a static whose first parameter is the receiver(Path) PASS
+dev.kettle.plugin.FidelityReachDifferentialTest#falsifiability control -- perturbing one field of the metadata module surfaces a named divergence() PASS
+dev.kettle.plugin.FidelityReachDifferentialTest#interface delegation forwarders match the IR oracle -- CachingRepo and IntRepo() PASS
+dev.kettle.plugin.FidelityReachDifferentialTest#per-construct attribution -- every reach construct matches the IR oracle independently() PASS
+dev.kettle.plugin.FidelityReachDifferentialTest#the metadata path reports only located, benign diagnostics on the clean reach fixture() PASS
+dev.kettle.plugin.GenericOverrideBoxingGroundTruthTest#real kotlinc parameter-position and nullable-interaction generic-override boxing(Path) PASS

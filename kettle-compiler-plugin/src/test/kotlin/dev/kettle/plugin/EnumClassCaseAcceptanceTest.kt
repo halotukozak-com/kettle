@@ -4,8 +4,10 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveAtLeastSize
+import io.kotest.matchers.collections.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -55,11 +57,10 @@ class EnumClassCaseAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = stateFixture(tmp)
-        assertTrue("kettle/sample/State.tasty" in out.files, "files were: " + out.files)
-        assertTrue(
-            out.kettleWarnings.count { "anonymous-class body is dropped" in it } >= 2,
-            "expected one dropped-body diagnostic per entry, got: " + out.kettleWarnings,
-        )
+        out.files shouldContain "kettle/sample/State.tasty"
+        withClue("expected one dropped-body diagnostic per entry") {
+            out.kettleWarnings.filter { "anonymous-class body is dropped" in it }.shouldHaveAtLeastSize(2)
+        }
     }
 
     @Test
@@ -72,14 +73,11 @@ class EnumClassCaseAcceptanceTest {
         // about the TASTY shape Kettle chooses to WRITE for the case, not about suppressing kotlinc's own
         // bytecode. The absence of a Kettle-authored `.tasty` for it is the load-bearing assertion: Kettle
         // never picks entries[i] and writes it as a nested case-class type.
-        assertFalse(
-            $$"kettle/sample/State$WAITING.tasty" in out.files,
-            "files were: " + out.files,
-        )
+        out.files shouldNotContain $$"kettle/sample/State$WAITING.tasty"
 
         val inspector = TastyInspector.open(listOf(out.classesDir) + ScalaOracle.classpathEntries)
         val module = inspector.moduleClass("kettle.sample.State")
         val declared = inspector.declaredNames(module)
-        assertTrue("WAITING" in declared, "declared were: $declared")
+        declared shouldContain "WAITING"
     }
 }

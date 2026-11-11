@@ -4,13 +4,15 @@ import dev.kettle.plugin.support.allFunctions
 import dev.kettle.plugin.support.captureIrModule
 import dev.kettle.plugin.support.named
 import dev.kettle.plugin.support.qualifiedName
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeIn
+import io.kotest.matchers.ints.shouldBeLessThan
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.IrType
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -83,7 +85,7 @@ class ExtensionReceiverIrProbeTest {
         val module = captureIrModule("Ext.kt", EXT_SOURCE)
         val double = module.allFunctions().named("double")
         assertEquals(1, double.parameters.count { it.kind == IrParameterKind.ExtensionReceiver })
-        assertTrue(double.parameters.none { it.kind == IrParameterKind.DispatchReceiver })
+        double.parameters.filter { it.kind == IrParameterKind.DispatchReceiver }.shouldBeEmpty()
         assertEquals(0, double.parameters.count { it.kind == IrParameterKind.Regular })
     }
 
@@ -137,7 +139,9 @@ class ExtensionReceiverIrProbeTest {
         val receiverIndex = plus.parameters.indexOfFirst { it.kind == IrParameterKind.ExtensionReceiver }
         val regularIndex = plus.parameters.indexOfFirst { it.kind == IrParameterKind.Regular }
         assertEquals(MEASURED_RECEIVER_PARAMETER_INDEX, receiverIndex)
-        assertTrue(receiverIndex < regularIndex, "expected the ExtensionReceiver to precede the Regular parameter")
+        withClue("expected the ExtensionReceiver to precede the Regular parameter") {
+            receiverIndex shouldBeLessThan regularIndex
+        }
     }
 
     @Test
@@ -151,7 +155,7 @@ class ExtensionReceiverIrProbeTest {
 
         assertEquals(1, described.parameters.count { it.kind == IrParameterKind.DispatchReceiver })
         val objectMemberDispatchCount = tripled.parameters.count { it.kind == IrParameterKind.DispatchReceiver }
-        assertTrue(objectMemberDispatchCount == 0 || objectMemberDispatchCount == 1)
+        objectMemberDispatchCount shouldBeIn listOf(0, 1)
         assertEquals(
             MEASURED_OBJECT_MEMBER_HAS_DISPATCH_RECEIVER,
             objectMemberDispatchCount == 1,
@@ -165,6 +169,6 @@ class ExtensionReceiverIrProbeTest {
     fun `a plain non-extension function carries no ExtensionReceiver parameter`() {
         val module = captureIrModule("Ext.kt", EXT_SOURCE)
         val plain = module.allFunctions().named("plain")
-        assertFalse(plain.parameters.any { it.kind == IrParameterKind.ExtensionReceiver })
+        plain.parameters.filter { it.kind == IrParameterKind.ExtensionReceiver }.shouldBeEmpty()
     }
 }

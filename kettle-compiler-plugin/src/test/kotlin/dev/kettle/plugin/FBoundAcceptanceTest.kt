@@ -1,8 +1,10 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -41,22 +43,19 @@ class FBoundAcceptanceTest {
         val out = fixture(tmp)
         val warningsText = out.kettleWarnings.joinToString("\n")
 
-        assertTrue(
-            out.kettleWarnings.any { "Ranked" in it && "[at FBound.kt:" in it },
-            "expected a located diagnostic naming Ranked + a source line; got:\n$warningsText",
-        )
+        withClue("expected a located diagnostic naming Ranked + a source line") {
+            out.kettleWarnings.shouldExist { "Ranked" in it && "[at FBound.kt:" in it }
+        }
         println("[FBoundAcceptanceTest] Ranked diagnostic: " + out.kettleWarnings.first { "Ranked" in it })
 
         // The module still compiled -- KettleEmittedClasspath.from itself asserts attribution.total > 0 --
         // and the sibling, non-type-parameterized declaration still emitted real TASTY.
-        assertTrue(
-            "kettle/sample/Plain.tasty" in out.files,
-            "the sibling Plain declaration must still emit TASTY despite Ranked's refusal; files were: ${out.files}",
-        )
-        assertFalse(
-            out.kettleWarnings.any { "Plain." in it || ".Plain:" in it },
-            "the unrelated sibling Plain must not itself be refused; got:\n$warningsText",
-        )
+        withClue("the sibling Plain declaration must still emit TASTY despite Ranked's refusal") {
+            out.files shouldContain "kettle/sample/Plain.tasty"
+        }
+        withClue("the unrelated sibling Plain must not itself be refused") {
+            out.kettleWarnings.filter { "Plain." in it || ".Plain:" in it }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -66,15 +65,15 @@ class FBoundAcceptanceTest {
         val out = fixture(tmp)
         val warningsText = out.kettleWarnings.joinToString("\n")
 
-        assertFalse(
-            out.kettleWarnings.any { "PlainMultiBound" in it },
+        withClue(
             "a class-level bound consisting ONLY of plain (non-applied) traits must NOT be refused by the " +
-                "applied-bound guard; got:\n$warningsText",
-        )
-        assertTrue(
-            "kettle/sample/PlainMultiBound.tasty" in out.files,
-            "PlainMultiBound must still emit real TASTY; files were: ${out.files}",
-        )
+                "applied-bound guard",
+        ) {
+            out.kettleWarnings.filter { "PlainMultiBound" in it }.shouldBeEmpty()
+        }
+        withClue("PlainMultiBound must still emit real TASTY") {
+            out.files shouldContain "kettle/sample/PlainMultiBound.tasty"
+        }
 
         // The plain-trait class-level multi-bound regression pins (IntersectionBoundGroundTruthTest.kt /
         // IntersectionBoundShapeAcceptanceTest.kt) operate at a DIFFERENT layer -- hand-built Scala3 IR
