@@ -10,7 +10,6 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -127,9 +126,7 @@ class VarargMappingTest {
             ],
         )
         val result = mapHolder(fn)
-        withClue("leadingVararg must not be mapped") {
-            result.methods().filter { it.name == NES("leadingVararg") }.shouldBeEmpty()
-        }
+        result.methods().filter { it.name == NES("leadingVararg") }.shouldBeEmpty()
         result.unsupported shouldHaveSize 1
         val diagnostic = result.diagnostics.single()
         diagnostic shouldContain "leadingVararg"
@@ -144,9 +141,7 @@ class VarargMappingTest {
             valueParameters = [KValueParam(NES("xs"), INT_ARRAY, varargElementType = KTypeRef.INT)],
         )
         val result = mapHolder(fn)
-        withClue("sum must not be mapped") {
-            result.methods().filter { it.name == NES("sum") }.shouldBeEmpty()
-        }
+        result.methods().filter { it.name == NES("sum") }.shouldBeEmpty()
         result.unsupported shouldHaveSize 1
         val diagnostic = result.diagnostics.single()
         diagnostic shouldContain "sum"

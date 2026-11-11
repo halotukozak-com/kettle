@@ -10,7 +10,6 @@ import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -48,9 +47,7 @@ class JvmStaticObjectMemberMappingTest {
             .unit.objectDef!!
             .values
             .single { it.name == NES("answer") }
-        withClue("expected a static-getter object property to map jvmOwnerIsStatic = true") {
-            value.jvmOwnerIsStatic.shouldBeTrue()
-        }
+        value.jvmOwnerIsStatic.shouldBeTrue()
     }
 
     @Test
@@ -76,9 +73,7 @@ class JvmStaticObjectMemberMappingTest {
             .unit.objectDef!!
             .values
             .single { it.name == NES("plain") }
-        withClue("an ordinary object property must stay instance-dispatched") {
-            value.jvmOwnerIsStatic.shouldBeFalse()
-        }
+        value.jvmOwnerIsStatic.shouldBeFalse()
     }
 
     @Test
@@ -111,9 +106,7 @@ class JvmStaticObjectMemberMappingTest {
             .unit.objectDef!!
             .values
             .single { it.name == NES("shared") }
-        withClue("a companion property must stay instance-dispatched") {
-            value.jvmOwnerIsStatic.shouldBeFalse()
-        }
+        value.jvmOwnerIsStatic.shouldBeFalse()
     }
 
     @Test
@@ -138,13 +131,9 @@ class JvmStaticObjectMemberMappingTest {
             .unit.objectDef!!
             .methods
             .filter { it.name == NES("get") }
-        withClue("expected the full-arity method plus a synthesized reduced-arity default overload") {
-            methods.size shouldBeGreaterThanOrEqual 2
-        }
+        methods.size shouldBeGreaterThanOrEqual 2
         methods.forEach {
-            withClue("a static-only object function must map jvmOwnerIsStatic = true") {
-                it.jvmOwnerIsStatic.shouldBeTrue()
-            }
+            it.jvmOwnerIsStatic.shouldBeTrue()
         }
     }
 }

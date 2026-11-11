@@ -9,7 +9,6 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -64,9 +63,7 @@ class JvmNameAlternateMemberTest {
 
         (primary.synthesis is Scala3OperatorAlias).shouldBeFalse()
         (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("invoke")
-        withClue("the alternate-name member is a real, ordinarily-named member") {
-            (realName.synthesis is Scala3OperatorAlias).shouldBeFalse()
-        }
+        (realName.synthesis is Scala3OperatorAlias).shouldBeFalse()
 
         primary.jvmMethodName shouldBe NES("create")
         alias.jvmMethodName shouldBe NES("create")

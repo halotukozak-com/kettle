@@ -1,6 +1,7 @@
 plugins {
     id("org.jetbrains.kotlin.jvm")
     `java-library`
+    `java-test-fixtures`
 }
 
 kotlin {
@@ -20,6 +21,8 @@ dependencies {
     // `api`, not `implementation`: this module's public surface returns dev.kettle.model.scala3 types.
     api(project(":kettle-model"))
     implementation(project(":kettle-util"))
+    testFixturesApi(project(":kettle-util"))
+    testFixturesApi(libs.kotest.assertions.core)
     testImplementation(testFixtures(project(":kettle-util")))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotest.assertions.core)
@@ -28,3 +31,8 @@ dependencies {
 }
 
 enableJUnit5ClassLevelParallelism()
+
+// Test fixtures stay a build-internal source set: kettle-mapper's published artifact carries no test variant.
+val javaComponent = components["java"] as AdhocComponentWithVariants
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }

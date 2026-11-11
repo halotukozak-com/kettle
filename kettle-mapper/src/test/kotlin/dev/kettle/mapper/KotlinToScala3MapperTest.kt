@@ -2,6 +2,9 @@ package dev.kettle.mapper
 
 import dev.kettle.mapper.support.fileWith
 import dev.kettle.mapper.support.mapOne
+import dev.kettle.mapper.testing.shouldDeclareMethodNamed
+import dev.kettle.mapper.testing.shouldHaveDiagnosticContaining
+import dev.kettle.mapper.testing.shouldHaveNoMethodNamed
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
@@ -21,7 +24,6 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -237,7 +239,7 @@ class KotlinToScala3MapperTest {
         )
         val result = fileWith(PKG, decl).mapped()
         result.units.shouldBeEmpty()
-        result.diagnostics.shouldExist { "A" in it && "nested-class reference" in it }
+        result.diagnostics.shouldHaveDiagnosticContaining("A", "nested-class reference")
     }
 
     // -- objects / companions -----------------------------------------------------------------
@@ -274,10 +276,8 @@ class KotlinToScala3MapperTest {
         unit.classDef.shouldNotBeNull()
         val objectDef = unit.objectDef!!
         objectDef.simpleName shouldBe NES("Pair")
-        withClue("the emitted object must carry the owner's name, not Kotlin's Companion") {
-            objectDef.simpleName shouldNotBe NES("Companion")
-        }
-        objectDef.methods.shouldExist { it.name == NES("make") }
+        objectDef.simpleName shouldNotBe NES("Companion")
+        objectDef.methods shouldDeclareMethodNamed NES("make")
     }
 
     // A nested public non-companion CLASS is not refused -- it becomes a nestedClasses entry of the
@@ -343,17 +343,11 @@ class KotlinToScala3MapperTest {
         nestedClass.typeParams shouldHaveSize 1
 
         val nestedCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == NES("Box") }
-        withClue("a generic nested companion must not extend Mirror.Product") {
-            nestedCompanion.traitParents.shouldBeEmpty()
-        }
-        withClue("a generic nested companion must not declare MirroredMonoType") {
-            nestedCompanion.typeAliases.shouldBeEmpty()
-        }
-        withClue("a generic nested companion must not synthesize fromProduct") {
-            nestedCompanion.methods.filter { it.name == NES("fromProduct") }.shouldBeEmpty()
-        }
-        nestedCompanion.methods.shouldExist { it.name == NES("apply") }
-        nestedCompanion.methods.shouldExist { it.name == NES("unapply") }
+        nestedCompanion.traitParents.shouldBeEmpty()
+        nestedCompanion.typeAliases.shouldBeEmpty()
+        nestedCompanion.methods shouldHaveNoMethodNamed NES("fromProduct")
+        nestedCompanion.methods shouldDeclareMethodNamed NES("apply")
+        nestedCompanion.methods shouldDeclareMethodNamed NES("unapply")
     }
 
     // -- top-level facade -----------------------------------------------------------------------
@@ -379,7 +373,7 @@ class KotlinToScala3MapperTest {
         unit.rootName shouldBe NES($$"Tops$package")
         unit.classDef.shouldBeNull()
         unit.objectDef!!.isSynthetic.shouldBeTrue()
-        unit.objectDef!!.methods.shouldExist { it.name == NES("topFun") }
+        unit.objectDef!!.methods shouldDeclareMethodNamed NES("topFun")
         unit.objectDef!!.values.shouldExist { it.name == NES("topVal") }
     }
 
@@ -500,7 +494,7 @@ class KotlinToScala3MapperTest {
             functions = [fn],
         )
         val result = fileWith(PKG, decl).mapped()
-        result.diagnostics.shouldExist { "things" in it && "nested-class reference" in it }
+        result.diagnostics.shouldHaveDiagnosticContaining("things", "nested-class reference")
     }
 
     @Test
@@ -515,7 +509,7 @@ class KotlinToScala3MapperTest {
             properties = [prop],
         )
         val result = fileWith(PKG, decl).mapped()
-        result.diagnostics.shouldExist { "thing" in it && "nested-class reference" in it }
+        result.diagnostics.shouldHaveDiagnosticContaining("thing", "nested-class reference")
     }
 
     @Test
@@ -529,7 +523,7 @@ class KotlinToScala3MapperTest {
             functions = [fn],
         )
         val result = fileWith(PKG, decl).mapped()
-        result.diagnostics.shouldExist { "not a plain identifier" in it }
+        result.diagnostics.shouldHaveDiagnosticContaining("not a plain identifier")
     }
 
     // An applied superClass/superInterface (Base<Int>) and an ordinary dotted nested-class reference are
@@ -546,7 +540,7 @@ class KotlinToScala3MapperTest {
         )
         val result = fileWith(PKG, decl).mapped()
         result.units.shouldBeEmpty()
-        result.diagnostics.shouldExist { "Widget" in it }
+        result.diagnostics.shouldHaveDiagnosticContaining("Widget")
     }
 
     @Test
@@ -684,20 +678,14 @@ class KotlinToScala3MapperTest {
         val withDefaultOverloads = unit.classDef!!.methods.filter { it.name == NES("withDefault") }
         withDefaultOverloads shouldHaveSize 2
         val fullArity = withDefaultOverloads.single { it.params.size == 2 }
-        withClue("the full-arity def must stay deferred") {
-            fullArity.isAbstract.shouldBeTrue()
-        }
+        fullArity.isAbstract.shouldBeTrue()
         val reduced = withDefaultOverloads.single { it.params.size == 1 }
-        withClue("the reduced-arity forwarder must be concrete") {
-            reduced.isAbstract.shouldBeFalse()
-        }
+        reduced.isAbstract.shouldBeFalse()
         val plusMethods = unit.classDef!!.methods.filter {
             it.name == NES("plus") ||
                 (it.synthesis as? Scala3OperatorAlias)?.realMethodName == NES("plus")
         }
-        withClue("an abstract operator function must get no extra symbolic alias") {
-            plusMethods shouldHaveSize 1
-        }
+        plusMethods shouldHaveSize 1
         plusMethods.single().isAbstract.shouldBeTrue()
     }
 
@@ -729,17 +717,13 @@ class KotlinToScala3MapperTest {
             it.name == NES("withDefault") &&
                 it.synthesis is Scala3DefaultForward
         }
-        withClue("expected at least one synthesized default-argument forwarder") {
-            forwarders.shouldNotBeEmpty()
-        }
+        forwarders.shouldNotBeEmpty()
         forwarders.filter { it.isAbstract }.shouldBeEmpty()
         // the synthesized constructor overload (dropping the trailing defaulted ctor param)
         val ctorOverloads = unit.classDef!!.methods.filter {
             it.name == NES("<init>") && it.synthesis is Scala3DefaultForward
         }
-        withClue("expected at least one synthesized constructor overload") {
-            ctorOverloads.shouldNotBeEmpty()
-        }
+        ctorOverloads.shouldNotBeEmpty()
         ctorOverloads.filter { it.isAbstract }.shouldBeEmpty()
     }
 

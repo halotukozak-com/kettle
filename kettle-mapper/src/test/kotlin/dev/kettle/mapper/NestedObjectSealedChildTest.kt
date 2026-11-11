@@ -11,7 +11,6 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
@@ -103,9 +102,7 @@ class NestedObjectSealedChildTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        withClue("hierarchy should stay sealed") {
-            classDef.isSealed.shouldBeTrue()
-        }
+        classDef.isSealed.shouldBeTrue()
         classDef.annotations shouldHaveSize 2
         classDef.annotations.forEach { annotation ->
             val argument = annotation.argument
@@ -143,9 +140,7 @@ class NestedObjectSealedChildTest {
         val result = fileWith(PKG, outer).mapped()
 
         val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
-        withClue("expected the pre-existing NESTED_CLASS message") {
-            entry.reason.toString() shouldContain "not representable"
-        }
+        entry.reason.toString() shouldContain "not representable"
         val objectDef = result.units
             .single()
             .unit.objectDef
@@ -181,9 +176,7 @@ class NestedObjectSealedChildTest {
         val result = fileWith(PKG, body2).mapped()
 
         val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
-        withClue("expected the refusal to name Extra") {
-            entry.declarationName.toString() shouldEndWith "Extra"
-        }
+        entry.declarationName.toString() shouldEndWith "Extra"
         result.units
             .single()
             .unit.objectDef!!

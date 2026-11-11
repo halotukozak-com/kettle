@@ -13,6 +13,7 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
+import dev.kettle.model.testing.shouldHaveRefusals
 import dev.kettle.model.testing.shouldHaveSingleRefusal
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
@@ -135,9 +136,7 @@ class DefaultArgumentMappingTest {
                 ],
             ),
         )
-        withClue("no drop-b-only overload may be synthesized") {
-            result.methods().filter { (it.synthesis as? Scala3DefaultForward)?.mask == 2 }.shouldBeEmpty()
-        }
+        result.methods().filter { (it.synthesis as? Scala3DefaultForward)?.mask == 2 }.shouldBeEmpty()
     }
 
     @Test
@@ -203,10 +202,8 @@ class DefaultArgumentMappingTest {
         overloads.filter { it.synthesis is Scala3DefaultForward }.forEach { overload ->
             val keptNames = overload.params.map { it.name.toString() }.toSet()
             val expectedDropped = allNames.filterNot { it in keptNames }
-            withClue("dropped params must equal the complement of kept params, in original order") {
-                (overload.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe
-                    expectedDropped
-            }
+            (overload.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe
+                expectedDropped
         }
     }
 
@@ -305,9 +302,7 @@ class DefaultArgumentMappingTest {
         val overloads = result.methods().filter { it.name == NES("pick") }
         overloads.map { m -> m.params.map { it.name.toString() } } shouldBe
             [["x", "y"], ["a", "b", "c", "d"], ["a", "c", "d"], ["a", "b", "d"]]
-        withClue("the colliding [a, d] sibling must be refused") {
-            overloads.filter { it.params.map { p -> p.name.toString() } == ["a", "d"] }.shouldBeEmpty()
-        }
+        overloads.filter { it.params.map { p -> p.name.toString() } == ["a", "d"] }.shouldBeEmpty()
     }
 
     @Test
@@ -336,9 +331,7 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("wide") }
-        withClue("over budget: only the suffix drop plus the six singletons may be emitted") {
-            overloads shouldHaveSize 8
-        }
+        overloads shouldHaveSize 8
         overloads.mapNotNull { (it.synthesis as? Scala3DefaultForward)?.mask }.forEach { mask ->
             withClue("every synthesized mask must be a single bit over budget: $mask") {
                 Integer.bitCount(mask) shouldBe 1
@@ -371,13 +364,9 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("atBudget") }
-        withClue("at budget: the full power set of the six non-trailing defaults must be emitted") {
-            overloads shouldHaveSize 64
-        }
+        overloads shouldHaveSize 64
         val masks = overloads.mapNotNull { (it.synthesis as? Scala3DefaultForward)?.mask }.toSet()
-        withClue("every non-empty subset mask must be distinct") {
-            masks shouldHaveSize 63
-        }
+        masks shouldHaveSize 63
     }
 
     @Test
@@ -452,14 +441,10 @@ class DefaultArgumentMappingTest {
         val overloads = result.methods().filter { it.name == NES("bar") }
         overloads.map { m -> m.params.map { it.name.toString() } } shouldBe [["x"], []]
         val full = overloads.single { it.params.map { p -> p.name.toString() } == ["x"] }
-        withClue("the full-arity def must stay deferred") {
-            full.isAbstract.shouldBeTrue()
-        }
+        full.isAbstract.shouldBeTrue()
         (full.synthesis as? Scala3DefaultForward).shouldBeNull()
         val reduced = overloads.single { it.params.isEmpty() }
-        withClue("the reduced-arity def must be concrete") {
-            reduced.isAbstract.shouldBeFalse()
-        }
+        reduced.isAbstract.shouldBeFalse()
         (reduced.synthesis as? Scala3DefaultForward)?.mask shouldBe 1
         (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe ["x"]
     }
@@ -480,14 +465,10 @@ class DefaultArgumentMappingTest {
         val overloads = result.methods().filter { it.name == NES("baz") }
         overloads.map { m -> m.params.map { it.name.toString() } } shouldBe [["x"], []]
         val full = overloads.single { it.params.map { p -> p.name.toString() } == ["x"] }
-        withClue("the full-arity def must stay deferred") {
-            full.isAbstract.shouldBeTrue()
-        }
+        full.isAbstract.shouldBeTrue()
         (full.synthesis as? Scala3DefaultForward).shouldBeNull()
         val reduced = overloads.single { it.params.isEmpty() }
-        withClue("the reduced-arity def must be concrete") {
-            reduced.isAbstract.shouldBeFalse()
-        }
+        reduced.isAbstract.shouldBeFalse()
         (reduced.synthesis as? Scala3DefaultForward)?.mask shouldBe 1
         (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe ["x"]
     }
@@ -607,9 +588,7 @@ class DefaultArgumentMappingTest {
             [["x", "classes", "block"], ["x", "classes"], ["x"], ["x", "block"]]
         val xBlock = overloads.single { it.params.map { p -> p.name.toString() } == ["x", "block"] }
         (xBlock.synthesis as? Scala3DefaultForward)?.mask shouldBe 2
-        withClue("a required leading parameter can never be dropped from the trailing-block overload") {
-            overloads.filter { it.params.map { p -> p.name.toString() } == ["block"] }.shouldBeEmpty()
-        }
+        overloads.filter { it.params.map { p -> p.name.toString() } == ["block"] }.shouldBeEmpty()
     }
 
     @Test
@@ -628,9 +607,7 @@ class DefaultArgumentMappingTest {
         result.diagnostics.shouldBeEmpty()
         val overloads = result.facadeMethods().filter { it.name == NES("tag") }
         val blockOnly = overloads.single { it.params.map { p -> p.name.toString() } == ["block"] }
-        withClue("the receiver must survive the trailing-block overload") {
-            blockOnly.receiverParam.shouldNotBeNull()
-        }
+        blockOnly.receiverParam.shouldNotBeNull()
         (blockOnly.synthesis as? Scala3DefaultForward)?.mask shouldBe 1
     }
 
@@ -650,9 +627,7 @@ class DefaultArgumentMappingTest {
         val overloads = result.methods().filter { it.name == NES("g") }
         overloads.map { m -> m.params.map { it.name.toString() } } shouldBe [["onError", "block"], ["onError"], []]
         // The [block]-only candidate erases the same as the already-present [onError] single-drop sibling.
-        withClue("a same-erasure trailing-block candidate must be dropped with no new diagnostic") {
-            result.unsupported.filter { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }.shouldBeEmpty()
-        }
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
     }
 
     @Test
@@ -688,11 +663,9 @@ class DefaultArgumentMappingTest {
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("k") }
         overloads.map { m -> m.params.map { it.name.toString() } } shouldBe [["a", "b", "c"], ["a", "b"], ["a"]]
-        withClue("no trailing-block overload may be synthesized") {
-            overloads.filter {
+        overloads.filter {
             (it.synthesis as? Scala3DefaultForward)?.mask == 2
         }.shouldBeEmpty()
-        }
     }
 
     @Test
@@ -725,9 +698,7 @@ class DefaultArgumentMappingTest {
         val survivor = sameErasure.single()
         survivor.params.map { it.name.toString() } shouldBe ["other"]
         (survivor.synthesis as? Scala3DefaultForward).shouldBeNull()
-        val refusal = withClue("the synthesized run(label) overload must be refused, not kept beside the declared") {
-            result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.DEFAULT_ARGUMENT
-        }
+        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.DEFAULT_ARGUMENT
         refusal.render() shouldContain "kettle.sample.Holder.run"
 
         // Same precedence, trailing-block shape: run2(label = default, block = default) synthesizes a
@@ -755,8 +726,6 @@ class DefaultArgumentMappingTest {
         withClue("exactly one run2 def must erase to (Function0): $sameErasure2") {
             sameErasure2 shouldHaveSize 1
         }
-        withClue("the declared run2(block) must be the survivor") {
-            (sameErasure2.single().synthesis as? Scala3DefaultForward).shouldBeNull()
-        }
+        (sameErasure2.single().synthesis as? Scala3DefaultForward).shouldBeNull()
     }
 }

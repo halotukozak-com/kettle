@@ -77,9 +77,7 @@ class Scala3TypeMappingTest {
             "kotlin.collections.Map.Entry" to "java.util.Map.Entry",
             "kotlin.collections.MutableMap.MutableEntry" to "java.util.Map.Entry",
         )
-        withClue("the builtin table drifted") {
-            Scala3TypeMapping.builtinNames shouldBe expected.keys.mapTo(mutableSetOf()) { NES(it) }
-        }
+        Scala3TypeMapping.builtinNames shouldBe expected.keys.mapTo(mutableSetOf()) { NES(it) }
         expected.forEach { (kotlinName, scalaName) ->
             // Two keys above are themselves nested classifiers (a dotted simpleName, e.g. "Map.Entry") --
             // "kotlin.collections" is the only multi-segment builtin package in this table, so peeling it
@@ -564,15 +562,11 @@ class Scala3TypeMappingTest {
     @Test
     fun `kotlin Result is representable as a direct reference`() {
         val result = KTypeRef(NES("kotlin"), NES("Result"), typeArguments = [KTypeRef.INT], isValueClass = true)
-        withClue("kotlin.Result must be representable now") {
-            Scala3TypeMapping.unrepresentableReason(result).shouldBeNull()
-        }
+        Scala3TypeMapping.unrepresentableReason(result).shouldBeNull()
         Scala3TypeMapping.unrepresentableConstruct(result).shouldBeNull()
         // Still never erases at a table-stakes position -- it must stay a real, identifiable class, not
         // silently widen to its Any underlying.
-        withClue("kotlin.Result never erases at a table-stakes position") {
-            Scala3TypeMapping.tableStakesValueClassUnderlying(result).shouldBeNull()
-        }
+        Scala3TypeMapping.tableStakesValueClassUnderlying(result).shouldBeNull()
     }
 
     @Test
@@ -624,9 +618,7 @@ class Scala3TypeMappingTest {
             valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
         )
         val reason = Scala3TypeMapping.unrepresentableReason(boxOfInt)
-        withClue("a non-Result generic value class must still be refused") {
-            reason.shouldNotBeNull()
-        }
+        reason.shouldNotBeNull()
         Scala3TypeMapping.unrepresentableConstruct(boxOfInt) shouldBe
             dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS
     }
@@ -645,14 +637,12 @@ class Scala3TypeMappingTest {
         @Suppress("UNUSED_PARAMETER") descriptor: String,
     ) {
         val result = KTypeRef(NES("kotlin"), NES(kotlinSimpleName)).toScala3()
-        withClue("kotlin.$kotlinSimpleName should map to scala.Array[scala.$elementSimpleName]") {
-            result shouldBe
-                Scala3TypeRef(
-                    NES("scala"),
-                    NES("Array"),
-                    typeArguments = [Scala3TypeRef(NES("scala"), NES(elementSimpleName))],
-                )
-        }
+        result shouldBe
+            Scala3TypeRef(
+                NES("scala"),
+                NES("Array"),
+                typeArguments = [Scala3TypeRef(NES("scala"), NES(elementSimpleName))],
+            )
         result.simpleName shouldBe NES("Array")
         result.packageName shouldBe NES("scala")
         result.isApplied.shouldBeTrue()
@@ -667,7 +657,7 @@ class Scala3TypeMappingTest {
         descriptor: String,
     ) {
         val mapped = KTypeRef(NES("kotlin"), NES(kotlinSimpleName)).toScala3()
-        withClue("kotlin.$kotlinSimpleName erasure") { mapped.descriptor() shouldBe NES(descriptor) }
+        mapped.descriptor() shouldBe NES(descriptor)
     }
 
     @ParameterizedTest
@@ -682,19 +672,17 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `the primitive-array table has exactly the eight JVM-primitive-array names`() {
-        withClue("the primitive-array table drifted") {
-            Scala3TypeMapping.primitiveArrayNames shouldBe
-                setOf(
-                    "kotlin.ByteArray",
-                    "kotlin.IntArray",
-                    "kotlin.LongArray",
-                    "kotlin.ShortArray",
-                    "kotlin.FloatArray",
-                    "kotlin.DoubleArray",
-                    "kotlin.CharArray",
-                    "kotlin.BooleanArray",
-                ).mapTo(mutableSetOf()) { NES(it) }
-        }
+        Scala3TypeMapping.primitiveArrayNames shouldBe
+            setOf(
+                "kotlin.ByteArray",
+                "kotlin.IntArray",
+                "kotlin.LongArray",
+                "kotlin.ShortArray",
+                "kotlin.FloatArray",
+                "kotlin.DoubleArray",
+                "kotlin.CharArray",
+                "kotlin.BooleanArray",
+            ).mapTo(mutableSetOf()) { NES(it) }
     }
 
     @Test

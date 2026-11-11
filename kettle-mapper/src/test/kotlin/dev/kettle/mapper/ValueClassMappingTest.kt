@@ -1,6 +1,9 @@
 package dev.kettle.mapper
 
 import dev.kettle.mapper.Scala3TypeMapping.toScala3
+import dev.kettle.mapper.testing.shouldHaveDiagnosticContaining
+import dev.kettle.mapper.testing.shouldHaveNoDiagnosticContaining
+import dev.kettle.mapper.testing.shouldHaveNoMethodNamed
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
@@ -74,9 +77,7 @@ class ValueClassMappingTest {
             .single { it.name == NES("stretch") }
         method.params.map { it.type } shouldBe listOf(Scala3TypeRef.DOUBLE)
         method.returnType shouldBe Scala3TypeRef.DOUBLE
-        withClue("stretch must flag valueClassMangledHost") {
-            method.valueClassMangledHost.shouldBeTrue()
-        }
+        method.valueClassMangledHost.shouldBeTrue()
     }
 
     @Test
@@ -148,9 +149,7 @@ class ValueClassMappingTest {
                 ],
             ),
         )
-        withClue("inList must not be refused") {
-            result.diagnostics.filter { "inList" in it }.shouldBeEmpty()
-        }
+        result.diagnostics.shouldHaveNoDiagnosticContaining("inList")
         result.units
             .single()
             .unit.objectDef!!
@@ -167,9 +166,7 @@ class ValueClassMappingTest {
                 valueParameters = [KValueParam(NES("m"), metersRef.copy(isNullable = true))],
             ),
         )
-        withClue("boxNullable must not be refused") {
-            result.diagnostics.filter { "boxNullable" in it }.shouldBeEmpty()
-        }
+        result.diagnostics.shouldHaveNoDiagnosticContaining("boxNullable")
     }
 
     private val innerRef = KTypeRef(PKG, NES("Inner"), isValueClass = true, valueClassUnderlying = KTypeRef.INT)
@@ -190,9 +187,7 @@ class ValueClassMappingTest {
         val intRef = KTypeRef.INT.toScala3()
         method.params.map { it.type } shouldBe listOf(intRef)
         method.returnType shouldBe intRef
-        withClue("wrap must flag valueClassMangledHost") {
-            method.valueClassMangledHost.shouldBeTrue()
-        }
+        method.valueClassMangledHost.shouldBeTrue()
     }
 
     @Test
@@ -209,9 +204,7 @@ class ValueClassMappingTest {
         val intRef = KTypeRef.INT.toScala3()
         method.params.map { it.type } shouldBe listOf(intRef)
         method.returnType shouldBe intRef
-        withClue("wrap2 must flag valueClassMangledHost") {
-            method.valueClassMangledHost.shouldBeTrue()
-        }
+        method.valueClassMangledHost.shouldBeTrue()
     }
 
     @Test
@@ -239,9 +232,7 @@ class ValueClassMappingTest {
         val intRef = KTypeRef.INT.toScala3()
         method.params.map { it.type } shouldBe listOf(intRef)
         method.returnType shouldBe intRef
-        withClue("wrapIface must flag valueClassMangledHost") {
-            method.valueClassMangledHost.shouldBeTrue()
-        }
+        method.valueClassMangledHost.shouldBeTrue()
     }
 
     @Test
@@ -255,17 +246,13 @@ class ValueClassMappingTest {
                 primaryConstructorParams = [KValueParam(NES("i"), inner)],
             )
             val result = mapModuleWithClass(outer)
-            withClue("Outer must derive with zero diagnostics") {
-                result.diagnostics.shouldBeEmpty()
-            }
+            result.diagnostics.shouldBeEmpty()
             val applyMember = result.units
                 .single()
                 .unit.objectDef!!
                 .methods
                 .single { it.name == NES("apply") }
-            withClue("apply must take the flattened root Int, not Inner") {
-                applyMember.params.map { it.type } shouldBe listOf(intRef)
-            }
+            applyMember.params.map { it.type } shouldBe listOf(intRef)
         }
     }
 
@@ -281,9 +268,7 @@ class ValueClassMappingTest {
                 ],
             ),
         )
-        withClue("a value-class fun with a default param must be refused with a FUTURE-05 diagnostic") {
-            result.diagnostics.shouldExist { "scaled" in it && "FUTURE-05" in it }
-        }
+        result.diagnostics.shouldHaveDiagnosticContaining("scaled", "FUTURE-05")
     }
 
     @Test
@@ -299,9 +284,7 @@ class ValueClassMappingTest {
             .single { it.name == NES("asAny") }
         method.params.map { it.type } shouldBe listOf(KTypeRef.DOUBLE.toScala3())
         method.returnType shouldBe anyRef.toScala3()
-        withClue("asAny must flag valueClassMangledHost") {
-            method.valueClassMangledHost.shouldBeTrue()
-        }
+        method.valueClassMangledHost.shouldBeTrue()
     }
 
     @Test
@@ -315,9 +298,7 @@ class ValueClassMappingTest {
                 valueParameters = [KValueParam(NES("m"), metersRef)],
             ),
         )
-        withClue("asT must stay refused") {
-            result.diagnostics.shouldExist { "asT" in it && "FUTURE-05" in it }
-        }
+        result.diagnostics.shouldHaveDiagnosticContaining("asT", "FUTURE-05")
     }
 
     // Property and primary-constructor-parameter positions: a table-stakes value class erases to its
@@ -338,9 +319,7 @@ class ValueClassMappingTest {
             ],
         )
         val result = mapModuleWithClass(box)
-        withClue("Box must derive with zero diagnostics") {
-            result.diagnostics.shouldBeEmpty()
-        }
+        result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef!!
@@ -359,9 +338,7 @@ class ValueClassMappingTest {
             properties = [KPropertyDecl(NES("w"), metersRef)],
         )
         val result = mapModuleWithClass(lane)
-        withClue("Lane must derive with zero diagnostics") {
-            result.diagnostics.shouldBeEmpty()
-        }
+        result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef!!
@@ -379,9 +356,7 @@ class ValueClassMappingTest {
             properties = listOf(KPropertyDecl(NES("i"), innerRef)),
         )
         val result = mapModuleWithClass(outer)
-        withClue("Outer must derive with zero diagnostics") {
-            result.diagnostics.shouldBeEmpty()
-        }
+        result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef!!
@@ -404,15 +379,11 @@ class ValueClassMappingTest {
             properties = [KPropertyDecl(NES("m"), metersRef)],
         )
         val result = mapModuleWithClass(box)
-        withClue("Box must derive with zero diagnostics") {
-            result.diagnostics.shouldBeEmpty()
-        }
+        result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef!!
-        withClue("Box must flag valueClassErasedCtor") {
-            classDef.valueClassErasedCtor.shouldBeTrue()
-        }
+        classDef.valueClassErasedCtor.shouldBeTrue()
     }
 
     @Test
@@ -424,15 +395,11 @@ class ValueClassMappingTest {
             primaryConstructorParams = [KValueParam(NES("n"), KTypeRef.INT)],
         )
         val result = mapModuleWithClass(plain)
-        withClue("Plain must derive with zero diagnostics") {
-            result.diagnostics.shouldBeEmpty()
-        }
+        result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef!!
-        withClue("Plain must keep valueClassErasedCtor false") {
-            classDef.valueClassErasedCtor.shouldBeFalse()
-        }
+        classDef.valueClassErasedCtor.shouldBeFalse()
     }
 
     @Test
@@ -445,9 +412,7 @@ class ValueClassMappingTest {
             properties = listOf(KPropertyDecl(NES("i"), innerRef)),
         )
         val result = mapModuleWithClass(outer)
-        withClue("Outer must derive with zero diagnostics") {
-            result.diagnostics.shouldBeEmpty()
-        }
+        result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef!!
@@ -466,15 +431,11 @@ class ValueClassMappingTest {
             properties = listOf(KPropertyDecl(NES("w"), metersRef)),
         )
         val result = mapModuleWithClass(lane)
-        withClue("Lane must derive with zero diagnostics") {
-            result.diagnostics.shouldBeEmpty()
-        }
+        result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef!!
-        withClue("mapEnumClass never sets valueClassErasedCtor") {
-            classDef.valueClassErasedCtor.shouldBeFalse()
-        }
+        classDef.valueClassErasedCtor.shouldBeFalse()
     }
 
     @Test
@@ -486,9 +447,7 @@ class ValueClassMappingTest {
             properties = listOf(KPropertyDecl(NES("om"), metersRef.copy(isNullable = true))),
         )
         val result = mapModuleWithClass(box)
-        withClue("Box must derive with zero diagnostics") {
-            result.diagnostics.shouldBeEmpty()
-        }
+        result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef!!
@@ -526,14 +485,10 @@ class ValueClassMappingTest {
             ),
         )
         val result = mapModuleWithClass(meters)
-        withClue("neither plus nor compareTo should be refused") {
-            result.diagnostics.filter {
-                "plus" in it || "compareTo" in it || "VALCLASS-07" in it
-            }.shouldBeEmpty()
-        }
-        withClue("Meters itself must NOT be class-level refused") {
-            result.diagnostics.filter { "Meters" in it && "FUTURE-05" in it }.shouldBeEmpty()
-        }
+        result.diagnostics.filter {
+            "plus" in it || "compareTo" in it || "VALCLASS-07" in it
+        }.shouldBeEmpty()
+        result.diagnostics.shouldHaveNoDiagnosticContaining("Meters", "FUTURE-05")
         val classDef = result.units
             .single()
             .unit.classDef!!
@@ -543,15 +498,11 @@ class ValueClassMappingTest {
         val doubleRef = KTypeRef.DOUBLE.toScala3()
         val intRef = KTypeRef.INT.toScala3()
         val plus = classDef.methods.single { it.name == NES("plus") }
-        withClue("plus (shape 1) must be marked valueClassMemberBridge") {
-            plus.valueClassMemberBridge.shouldBeTrue()
-        }
+        plus.valueClassMemberBridge.shouldBeTrue()
         plus.params.map { it.type } shouldBe listOf(doubleRef)
         plus.returnType shouldBe doubleRef
         val compareTo = classDef.methods.single { it.name == NES("compareTo") }
-        withClue("compareTo (shape 2) must be marked valueClassMemberBridge") {
-            compareTo.valueClassMemberBridge.shouldBeTrue()
-        }
+        compareTo.valueClassMemberBridge.shouldBeTrue()
         compareTo.params.map { it.type } shouldBe listOf(doubleRef)
         compareTo.returnType shouldBe intRef
         classDef.traitParents shouldHaveSize 1
@@ -580,9 +531,7 @@ class ValueClassMappingTest {
             .single()
             .unit.classDef!!
         val between = classDef.methods.single { it.name == NES("between") }
-        withClue("between must be marked valueClassMemberBridge") {
-            between.valueClassMemberBridge.shouldBeTrue()
-        }
+        between.valueClassMemberBridge.shouldBeTrue()
         val doubleRef = KTypeRef.DOUBLE.toScala3()
         val stringRef = KTypeRef.STRING.toScala3()
         between.params.map { it.type } shouldBe listOf(doubleRef, doubleRef)
@@ -611,9 +560,7 @@ class ValueClassMappingTest {
             .single()
             .unit.classDef!!
         val scaled = classDef.methods.single { it.name == NES("scaled") }
-        withClue("scaled must be marked valueClassMemberBridge") {
-            scaled.valueClassMemberBridge.shouldBeTrue()
-        }
+        scaled.valueClassMemberBridge.shouldBeTrue()
         scaled.params.map { it.type } shouldBe listOf(KTypeRef.INT.toScala3())
         scaled.returnType shouldBe KTypeRef.DOUBLE.toScala3()
     }
@@ -654,15 +601,9 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        withClue("equals must stay unmarked") {
-            classDef.methods.single { it.name == NES("equals") }.valueClassMemberBridge.shouldBeFalse()
-        }
-        withClue("hashCode must stay unmarked") {
-            classDef.methods.single { it.name == NES("hashCode") }.valueClassMemberBridge.shouldBeFalse()
-        }
-        withClue("toString must stay unmarked") {
-            classDef.methods.single { it.name == NES("toString") }.valueClassMemberBridge.shouldBeFalse()
-        }
+        classDef.methods.single { it.name == NES("equals") }.valueClassMemberBridge.shouldBeFalse()
+        classDef.methods.single { it.name == NES("hashCode") }.valueClassMemberBridge.shouldBeFalse()
+        classDef.methods.single { it.name == NES("toString") }.valueClassMemberBridge.shouldBeFalse()
     }
 
     @Test
@@ -679,9 +620,7 @@ class ValueClassMappingTest {
             .unit.objectDef!!
             .methods
             .single { it.name == NES("measure") }
-        withClue("a top-level function must stay unmarked") {
-            topLevelMethod.valueClassMemberBridge.shouldBeFalse()
-        }
+        topLevelMethod.valueClassMemberBridge.shouldBeFalse()
 
         val ordinary = KClassDecl(
             packageName = PKG,
@@ -701,9 +640,7 @@ class ValueClassMappingTest {
             .unit.classDef!!
             .methods
             .single { it.name == NES("measure") }
-        withClue("an ordinary class's member must stay unmarked") {
-            classMethod.valueClassMemberBridge.shouldBeFalse()
-        }
+        classMethod.valueClassMemberBridge.shouldBeFalse()
     }
 
     // Task 2: shapes the member bridge cannot soundly cover stay refused per-member, for both shapes; a
@@ -784,14 +721,10 @@ class ValueClassMappingTest {
             .single()
             .unit.classDef!!
         listOf("scaled", "sum", "ping", "scaleBy", "withContext", "attempt").forEach { refusedName ->
-            withClue("$refusedName must not be emitted") {
-                classDef.methods.filter { it.name == NES(refusedName) }.shouldBeEmpty()
-            }
+            classDef.methods shouldHaveNoMethodNamed NES(refusedName)
         }
         val plus = classDef.methods.single { it.name == NES("plus") }
-        withClue("plus must still ship marked as a sibling bridgeable member") {
-            plus.valueClassMemberBridge.shouldBeTrue()
-        }
+        plus.valueClassMemberBridge.shouldBeTrue()
     }
 
     @Test
@@ -843,12 +776,10 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        classDef.methods.filter { it.name == NES("combine") }.shouldBeEmpty()
-        classDef.methods.filter { it.name == NES("rank") }.shouldBeEmpty()
+        classDef.methods shouldHaveNoMethodNamed NES("combine")
+        classDef.methods shouldHaveNoMethodNamed NES("rank")
         val compareTo = classDef.methods.single { it.name == NES("compareTo") }
-        withClue("compareTo must still ship marked as a sibling dispatchable member") {
-            compareTo.valueClassMemberBridge.shouldBeTrue()
-        }
+        compareTo.valueClassMemberBridge.shouldBeTrue()
     }
 
     @Test
@@ -875,9 +806,7 @@ class ValueClassMappingTest {
             .unit.classDef!!
         val get = classDef.methods.single { it.name == NES("get") }
         get.valueClassMemberBridge.shouldBeTrue()
-        withClue("no operator alias must target a bridge-only method") {
-            classDef.methods.filter { it.name == NES("apply") }.shouldBeEmpty()
-        }
+        classDef.methods shouldHaveNoMethodNamed NES("apply")
     }
 
     @Test
@@ -904,9 +833,7 @@ class ValueClassMappingTest {
             .unit.classDef!!
         val get = classDef.methods.single { it.name == NES("get") }
         get.valueClassMemberBridge.shouldBeTrue()
-        withClue("no operator alias must target a bridge-only method") {
-            classDef.methods.filter { it.name == NES("apply") }.shouldBeEmpty()
-        }
+        classDef.methods shouldHaveNoMethodNamed NES("apply")
     }
 
     @Test
@@ -918,9 +845,7 @@ class ValueClassMappingTest {
             primaryConstructorParams = listOf(KValueParam(NES("value"), KTypeRef.STRING)),
         )
         val result = mapModuleWithClass(userId)
-        withClue("UserId must derive with zero diagnostics") {
-            result.diagnostics.shouldBeEmpty()
-        }
+        result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef!!
@@ -938,12 +863,8 @@ class ValueClassMappingTest {
             primaryConstructorParams = listOf(KValueParam(NES("v"), KTypeRef.typeParameter(NES("T")))),
         )
         val result = mapModuleWithClass(box)
-        withClue("a generic value class must be refused at the class level") {
-            result.diagnostics.shouldExist { "Box" in it && "FUTURE-05" in it }
-        }
-        withClue("Box must not be emitted at all") {
-            result.units.shouldBeEmpty()
-        }
+        result.diagnostics.shouldHaveDiagnosticContaining("Box", "FUTURE-05")
+        result.units.shouldBeEmpty()
     }
 
     @Test
@@ -962,25 +883,19 @@ class ValueClassMappingTest {
             ),
         )
         val mapped = mapModuleWithClass(result)
-        withClue("kotlin.Result must not be class-level refused") {
-            mapped.diagnostics.filter { "kotlin.Result" in it && "VALUE_CLASS" in it }.shouldBeEmpty()
-        }
+        mapped.diagnostics.shouldHaveNoDiagnosticContaining("kotlin.Result", "VALUE_CLASS")
         val classDef = mapped.units
             .single()
             .unit.classDef!!
-        withClue("kotlin.Result must still derive forced-abstract") {
-            classDef.isAbstract.shouldBeTrue()
-        }
+        classDef.isAbstract.shouldBeTrue()
         // Construction still correctly declines via the pre-existing not-public-constructor path -- Result's
         // real primary constructor is private, unrelated to this plan's class-level relaxation.
-        withClue("construction must still decline via the not-public-constructor diagnostic") {
-            mapped.diagnostics.shouldExist { "kotlin.Result" in it && "not public" in it }
-        }
+        mapped.diagnostics.shouldHaveDiagnosticContaining("kotlin.Result", "not public")
         val objectDef = mapped.units
             .single()
             .unit.objectDef
         withClue("kotlin.Result's companion must NOT get a synthesized apply -- its constructor is private") {
-            objectDef?.methods.orEmpty().filter { it.name == NES("apply") }.shouldBeEmpty()
+            objectDef?.methods.orEmpty() shouldHaveNoMethodNamed NES("apply")
         }
     }
 
@@ -996,12 +911,8 @@ class ValueClassMappingTest {
             primaryConstructorParams = [KValueParam(NES("v"), KTypeRef.typeParameter(NES("T")))],
         )
         val result = mapModuleWithClass(box)
-        withClue("a non-Result generic value class must still be refused at the class level") {
-            result.diagnostics.shouldExist { "Box" in it && "FUTURE-05" in it }
-        }
-        withClue("Box must not be emitted at all") {
-            result.units.shouldBeEmpty()
-        }
+        result.diagnostics.shouldHaveDiagnosticContaining("Box", "FUTURE-05")
+        result.units.shouldBeEmpty()
     }
 
     // Construction: a public-primary-constructor value class gets a synthesized companion `apply`
@@ -1016,21 +927,13 @@ class ValueClassMappingTest {
             primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
         )
         val result = mapModuleWithClass(userId)
-        withClue("UserId must derive with zero diagnostics") {
-            result.diagnostics.shouldBeEmpty()
-        }
+        result.diagnostics.shouldBeEmpty()
         val objectDef = result.units
             .single()
             .unit.objectDef
-        withClue("UserId must get a synthesized companion") {
-            objectDef.shouldNotBeNull()
-        }
-        val applyMember = withClue("UserId's companion must declare an apply member") {
-            objectDef!!.methods.singleOrNull { it.name == NES("apply") }.shouldNotBeNull()
-        }
-        withClue("the synthesized apply must be marked with a Scala3ValueClassConstructor synthesis") {
-            applyMember.synthesis.shouldBeInstanceOf<Scala3ValueClassConstructor>()
-        }
+        objectDef.shouldNotBeNull()
+        val applyMember = objectDef.methods.singleOrNull { it.name == NES("apply") }.shouldNotBeNull()
+        applyMember.synthesis.shouldBeInstanceOf<Scala3ValueClassConstructor>()
         applyMember.params shouldHaveSize 1
         applyMember.returnType.simpleName shouldBe NES("UserId")
     }
@@ -1045,21 +948,15 @@ class ValueClassMappingTest {
             primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
         )
         val result = mapModuleWithClass(userId)
-        withClue("a non-public-constructor value class must be refused for construction") {
-            result.diagnostics.shouldExist { "UserId" in it && "not public" in it }
-        }
+        result.diagnostics.shouldHaveDiagnosticContaining("UserId", "not public")
         val objectDef = result.units
             .single()
             .unit.objectDef
-        withClue("UserId's companion must NOT declare an apply member when its constructor is not public") {
-            objectDef?.methods.orEmpty().filter { it.name == NES("apply") }.shouldBeEmpty()
-        }
+        objectDef?.methods.orEmpty() shouldHaveNoMethodNamed NES("apply")
         val classDef = result.units
             .single()
             .unit.classDef!!
-        withClue("UserId itself must still derive and ship") {
-            classDef.isAbstract.shouldBeTrue()
-        }
+        classDef.isAbstract.shouldBeTrue()
     }
 
     @Test
@@ -1082,18 +979,12 @@ class ValueClassMappingTest {
             ],
         )
         val result = mapModuleWithClass(userId)
-        withClue("a non-public-constructor value class must be refused for construction") {
-            result.diagnostics.shouldExist { "UserId" in it && "not public" in it }
-        }
+        result.diagnostics.shouldHaveDiagnosticContaining("UserId", "not public")
         val objectDef = result.units
             .single()
             .unit.objectDef
-        withClue("the existing companion must still be mapped") {
-            objectDef.shouldNotBeNull()
-        }
-        withClue("no apply must be synthesized for a non-public-constructor value class") {
-            objectDef!!.methods.filter { it.name == NES("apply") }.shouldBeEmpty()
-        }
+        objectDef.shouldNotBeNull()
+        objectDef.methods shouldHaveNoMethodNamed NES("apply")
     }
 
     @Test
@@ -1182,9 +1073,7 @@ class ValueClassMappingTest {
             .unit.objectDef!!
             .methods
             .single { it.name == NES("f") }
-        withClue("f must flag directBridgeReturn") {
-            method.directBridgeReturn.shouldBeTrue()
-        }
+        method.directBridgeReturn.shouldBeTrue()
         method.directBridgeParamIndices.shouldBeEmpty()
     }
 
@@ -1220,9 +1109,7 @@ class ValueClassMappingTest {
             .unit.objectDef!!
             .methods
             .single { it.name == NES("h") }
-        withClue("a nullable Result<Int>? return must not be bridged") {
-            method.directBridgeReturn.shouldBeFalse()
-        }
+        method.directBridgeReturn.shouldBeFalse()
         method.directBridgeParamIndices.shouldBeEmpty()
     }
 
@@ -1250,9 +1137,7 @@ class ValueClassMappingTest {
             .methods
             .single { it.name == NES("k") }
         method.directBridgeReturn.shouldBeFalse()
-        withClue("the nested Result inside List<Result<Int>> must not be bridged") {
-            method.directBridgeParamIndices.shouldBeEmpty()
-        }
+        method.directBridgeParamIndices.shouldBeEmpty()
     }
 
     @Test
@@ -1302,13 +1187,9 @@ class ValueClassMappingTest {
             .unit.objectDef!!
             .methods
             .single { it.name == NES("flatMapR") }
-        withClue("flatMapR's receiver is a direct, non-nullable kotlin.Result") {
-            method.directBridgeReceiver.shouldBeTrue()
-        }
+        method.directBridgeReceiver.shouldBeTrue()
         method.directBridgeReturn.shouldBeTrue()
-        withClue("the Function1 parameter's own nested Result argument stays unmarked") {
-            method.directBridgeParamIndices.shouldBeEmpty()
-        }
+        method.directBridgeParamIndices.shouldBeEmpty()
     }
 
     @Test
@@ -1395,9 +1276,7 @@ class ValueClassMappingTest {
             .methods
             .single { it.name == NES("asResult") }
         method.directBridgeReceiver.shouldBeFalse()
-        withClue("the Result RETURN position is still direct-bridged independently of the receiver") {
-            method.directBridgeReturn.shouldBeTrue()
-        }
+        method.directBridgeReturn.shouldBeTrue()
     }
 
     @Test

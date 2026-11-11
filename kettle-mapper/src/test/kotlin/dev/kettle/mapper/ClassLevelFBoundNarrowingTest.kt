@@ -8,7 +8,6 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.testing.shouldHaveSingleRefusal
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -45,14 +44,10 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        withClue("self-referencing single bound must not be refused") {
-            classRefusals(result).shouldBeEmpty()
-        }
+        classRefusals(result).shouldBeEmpty()
         val classDef = result.units.single().unit.classDef!!
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
-        withClue("Sorter's own upper bound must stay applied") {
-            typeParam.upperBound.isApplied.shouldBeTrue()
-        }
+        typeParam.upperBound.isApplied.shouldBeTrue()
     }
 
     @Test
@@ -68,14 +63,10 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        withClue("CRTP self-referencing bound must not be refused") {
-            classRefusals(result).shouldBeEmpty()
-        }
+        classRefusals(result).shouldBeEmpty()
         val classDef = result.units.single().unit.classDef!!
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
-        withClue("Builder's own upper bound must stay applied") {
-            typeParam.upperBound.isApplied.shouldBeTrue()
-        }
+        typeParam.upperBound.isApplied.shouldBeTrue()
     }
 
     @Test
@@ -95,14 +86,10 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        withClue("self-referencing Enum bound must not be refused") {
-            classRefusals(result).shouldBeEmpty()
-        }
+        classRefusals(result).shouldBeEmpty()
         val classDef = result.units.single().unit.classDef!!
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
-        withClue("EnumBox's own upper bound must stay applied") {
-            typeParam.upperBound.isApplied.shouldBeTrue()
-        }
+        typeParam.upperBound.isApplied.shouldBeTrue()
     }
 
     @Test
@@ -123,14 +110,10 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        withClue("a bound with no type-parameter reference must not be refused") {
-            classRefusals(result).shouldBeEmpty()
-        }
+        classRefusals(result).shouldBeEmpty()
         val classDef = result.units.single().unit.classDef!!
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
-        withClue("Labeled's own upper bound must stay applied") {
-            typeParam.upperBound.isApplied.shouldBeTrue()
-        }
+        typeParam.upperBound.isApplied.shouldBeTrue()
     }
 
     @Test
@@ -146,14 +129,10 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        withClue("a plain non-applied bound must not be refused") {
-            classRefusals(result).shouldBeEmpty()
-        }
+        classRefusals(result).shouldBeEmpty()
         val classDef = result.units.single().unit.classDef!!
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
-        withClue("Named's own upper bound must stay non-applied") {
-            typeParam.upperBound.isApplied.shouldBeFalse()
-        }
+        typeParam.upperBound.isApplied.shouldBeFalse()
     }
 
     @Test
