@@ -189,7 +189,7 @@ class IrModuleExtractor {
     private class ExtractionSite(val pkg: String, val file: IrFile)
 
     private val extractClassFunction: DeepRecursiveFunction3<IrClass, ExtractionSite, NonEmptyString?, KClassDecl?> =
-        DeepRecursiveFunction { (irClass, site, ownerInternalName) ->
+        DeepRecursiveFunction { [irClass, site, ownerInternalName] ->
             val pkg = site.pkg
             val file = site.file
             nullable {
@@ -425,11 +425,9 @@ class IrModuleExtractor {
             valueParameters = regular.map { it.toKotlin() },
             extensionReceiver = receiver?.let {
                 KValueParam(
-                    name = NES(
-                        receiverName(
-                            it,
-                            regular.map { p -> p.name.asString() } + contextParams.map { p -> p.name.asString() },
-                        ),
+                    name = receiverName(
+                        it,
+                        regular.map { p -> p.name.asString() } + contextParams.map { p -> p.name.asString() },
                     ),
                     type = it.type.toKotlin(),
                 )
@@ -479,10 +477,10 @@ class IrModuleExtractor {
      *
      * Translated method bodies reference the receiver by exactly this name, so it must stay stable.
      */
-    private fun receiverName(receiver: IrValueParameter, takenNames: List<String>): String {
+    private fun receiverName(receiver: IrValueParameter, takenNames: List<String>): NonEmptyString {
         val raw = receiver.name.asString()
         val base = if (PLAIN_IDENTIFIER.matches(raw)) raw else RECEIVER_BASE_NAME
-        return generateSequence(base) { it + "_" }.first { it !in takenNames }
+        return generateSequence(base) { it + "_" }.first { it !in takenNames }.toNonEmpty()
     }
 
     /**

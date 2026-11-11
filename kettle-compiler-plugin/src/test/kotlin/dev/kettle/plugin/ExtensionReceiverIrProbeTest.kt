@@ -10,7 +10,6 @@ import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.ints.shouldBeLessThan
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
-import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.IrType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -24,7 +23,6 @@ import org.junit.jupiter.api.Test
  *
  * Measured 2026-08-26 against `kotlin-compiler:2.4.0`.
  */
-@OptIn(UnsafeDuringIrConstructionAPI::class)
 class ExtensionReceiverIrProbeTest {
     companion {
         //language=kotlin
