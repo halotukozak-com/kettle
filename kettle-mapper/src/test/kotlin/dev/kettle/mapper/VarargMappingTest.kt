@@ -14,6 +14,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -46,7 +47,7 @@ class VarargMappingTest {
 
     private fun MappedModule.methods(): List<Scala3DefDef> = units
         .single()
-        .unit.classDef!!
+        .unit.classDef.shouldNotBeNull()
         .methods
 
     @Test
