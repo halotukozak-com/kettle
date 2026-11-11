@@ -3,8 +3,10 @@ package dev.kettle.consumer
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.util.ZipFile
 import dev.kettle.util.sha256
+import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
+import dev.kettle.consumer.support.testing.shouldContainTastyUuid
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldHaveSize
@@ -58,7 +60,7 @@ class DeterministicAssemblyTest {
 
         val digestA = sha256(bytesA)
         val digestB = sha256(bytesB)
-        withClue("expected matching SHA-256 digests -- what a build cache would key on") { digestB shouldBe digestA }
+        digestB shouldBe digestA
 
         println("Kettle DJAR-03 evidence: derived jar SHA-256 (both assemblies) = $digestA")
     }
@@ -82,7 +84,7 @@ class DeterministicAssemblyTest {
         val afterDigest = sha256(afterBytes)
         val afterMtime = Files.getLastModifiedTime(dataEnumSealedFixtureJar)
 
-        withClue("the input jar's bytes must never change") { beforeBytes shouldBe afterBytes }
+        beforeBytes shouldBe afterBytes
         afterDigest shouldBe beforeDigest
         afterMtime shouldBe beforeMtime
 
@@ -104,25 +106,19 @@ class DeterministicAssemblyTest {
         val tastyEntries = names.filter { it.endsWith(".tasty") }
         tastyEntries.shouldNotBeEmpty()
 
-        for (tastyName in tastyEntries) {
+        tastyEntries.forAll { tastyName ->
             val className = tastyName.removeSuffix(".tasty") + ".class"
-            withClue("orphan .tasty found: $tastyName has no sibling $className") { names shouldContain className }
+            names shouldContain className
 
             val tastyBytes = ZipFile(result.jar.toFile()).getBytes(tastyName)!!
             val classBytes = ZipFile(result.jar.toFile()).getBytes(className)!!
-            val classAscii = classBytes.toString(Charsets.ISO_8859_1)
             withClue("$className has no TASTY attribute -- would arm the 3.8.4-only bare-.tasty trap") {
-                classAscii shouldContain "TASTY"
+                classBytes.shouldCarryTastyAttribute()
             }
 
             val expectedUuid = TastyAttributionPass.uuidOf(tastyBytes)
             expectedUuid shouldHaveSize 16
-            val classBytesList = classBytes.toList()
-            val uuidList = expectedUuid.toList()
-            val found = (0..classBytesList.size - uuidList.size).any { start ->
-                classBytesList.subList(start, start + uuidList.size) == uuidList
-            }
-            withClue("expected $tastyName's 16 UUID bytes to appear verbatim in $className") { found.shouldBeTrue() }
+            classBytes.shouldContainTastyUuid(expectedUuid)
         }
     }
 

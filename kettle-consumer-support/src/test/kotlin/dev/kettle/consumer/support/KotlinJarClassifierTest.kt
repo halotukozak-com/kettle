@@ -1,6 +1,7 @@
 package dev.kettle.consumer.support
 
-import io.kotest.assertions.withClue
+import dev.kettle.consumer.support.testing.shouldBeKotlinRuntimeJar
+import dev.kettle.consumer.support.testing.shouldNotBeKotlinRuntimeJar
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -37,9 +38,7 @@ class KotlinJarClassifierTest {
         ]
         ) {
             val jar = writeJar(dir, name, emptyMap())
-            withClue("expected isKotlinRuntimeJar($name) true on the filename-prefix signal alone") {
-                KotlinJarClassifier.isKotlinRuntimeJar(jar) shouldBe true
-            }
+            jar.shouldBeKotlinRuntimeJar()
             Files.delete(jar.toPath())
         }
     }
@@ -62,7 +61,7 @@ class KotlinJarClassifierTest {
                     ).toByteArray(Charsets.UTF_8),
             ),
         )
-        KotlinJarClassifier.isKotlinRuntimeJar(jar) shouldBe true
+        jar.shouldBeKotlinRuntimeJar()
     }
 
     // --- isKotlinRuntimeJar: signal 3, kotlin_module entry alone ---------------------------------
@@ -76,7 +75,7 @@ class KotlinJarClassifierTest {
             "whatever.jar",
             mapOf("META-INF/kotlin-stdlib-jdk8.kotlin_module" to ByteArray(0)),
         )
-        KotlinJarClassifier.isKotlinRuntimeJar(jar) shouldBe true
+        jar.shouldBeKotlinRuntimeJar()
     }
 
     // --- isKotlinRuntimeJar: negative cases ------------------------------------------------------
@@ -90,9 +89,7 @@ class KotlinJarClassifierTest {
             "arrow-core-jvm-2.2.3.jar",
             mapOf("arrow/core/Foo.class" to metadataCarryingClassBytes()),
         )
-        withClue("name/manifest/module signals all miss -- @Metadata presence is irrelevant to isKotlinRuntimeJar") {
-            KotlinJarClassifier.isKotlinRuntimeJar(jar) shouldBe false
-        }
+        jar.shouldNotBeKotlinRuntimeJar()
     }
 
     @Test
@@ -100,7 +97,7 @@ class KotlinJarClassifierTest {
         @TempDir dir: Path,
     ) {
         val jar = writeJar(dir, "scala3-library_3-3.3.8.jar", emptyMap())
-        KotlinJarClassifier.isKotlinRuntimeJar(jar) shouldBe false
+        jar.shouldNotBeKotlinRuntimeJar()
     }
 
     // kotlinx-coroutines-core was listed in the filename-prefix denylist pre-v1.7, when suspend fun/
@@ -114,12 +111,12 @@ class KotlinJarClassifierTest {
         @TempDir dir: Path,
     ) {
         val jar = writeJar(dir, "kotlinx-coroutines-core-1.8.0.jar", emptyMap())
-        KotlinJarClassifier.isKotlinRuntimeJar(jar) shouldBe false
+        jar.shouldNotBeKotlinRuntimeJar()
     }
 
     @Test
     fun `isKotlinRuntimeJar false for a non-existent file`() {
-        KotlinJarClassifier.isKotlinRuntimeJar(File("/no/such.jar")) shouldBe false
+        File("/no/such.jar").shouldNotBeKotlinRuntimeJar()
     }
 
     // --- carriesKotlinMetadata ----------------------------------------------------------------------

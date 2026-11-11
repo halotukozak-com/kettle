@@ -7,9 +7,11 @@ import dev.kettle.gradle.support.KmpGroundTruthSupport.compileKotlinTaskPaths
 import dev.kettle.gradle.support.KmpGroundTruthSupport.compilerArgs
 import dev.kettle.gradle.support.KmpGroundTruthSupport.multiplatformFlags
 import dev.kettle.gradle.support.KmpGroundTruthSupport.registeredAttributionTasks
+import dev.kettle.gradle.testing.shouldHaveSucceeded
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -19,7 +21,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
-import org.gradle.testkit.runner.TaskOutcome
 import org.gradle.testkit.runner.UnexpectedBuildFailure
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assumptions
@@ -200,31 +201,25 @@ class KettleKmpGroundTruthDualTargetTest {
     @Test
     fun `kettle attaches only to the jvm compilation of a jvm plus js module`() {
         val result = ensureJsBuilt()
-        withClue(result.output) { result.task(":compileKotlinJvm")?.outcome shouldBe TaskOutcome.SUCCESS }
+        result.shouldHaveSucceeded(":compileKotlinJvm")
         val nonJvmTask = nonJvmCompileTask(result, "Js")
-        withClue(result.output) { result.task(nonJvmTask)?.outcome shouldBe TaskOutcome.SUCCESS }
+        result.shouldHaveSucceeded(nonJvmTask)
 
         val tasksAll = ensureJsTasksAll()
         val registered = registeredAttributionTasks(tasksAll)
         // Both the jvmMain AND jvmTest compilations are platformType == jvm, so Kettle correctly attaches to
         // BOTH -- real measurement showed this is two tasks, not the one originally assumed. What matters is
         // that every registered attribution task is a JVM one, never the non-JVM target.
-        withClue("no kettleAttachTasty* task registered at all") {
-            registered.shouldNotBeEmpty()
-        }
-        withClue("a non-jvm attribution task was registered: $registered") {
-            registered.filter { "jvm" !in it.lowercase() }.shouldBeEmpty()
-        }
+        registered.shouldNotBeEmpty()
+        registered.filter { "jvm" !in it.lowercase() }.shouldBeEmpty()
 
         val jvmArgs = compilerArgs(result, ":compileKotlinJvm")
         jvmArgs.shouldNotBeNull() shouldContain "kettle-compiler-plugin"
 
-        for (task in compileKotlinTaskPaths(result).filter { it != ":compileKotlinJvm" }) {
+        compileKotlinTaskPaths(result).filter { it != ":compileKotlinJvm" }.forAll { task ->
             val args = compilerArgs(result, task)
-            withClue("non-jvm compile task $task unexpectedly carries the kettle compiler plugin: $args") {
-                if (args != null) {
-                    args shouldNotContain "kettle-compiler-plugin"
-                }
+            if (args != null) {
+                args shouldNotContain "kettle-compiler-plugin"
             }
         }
     }
@@ -233,7 +228,7 @@ class KettleKmpGroundTruthDualTargetTest {
     fun `the js compilation still compiles and carries no kettle output`() {
         val result = ensureJsBuilt()
         val nonJvmTask = nonJvmCompileTask(result, "Js")
-        withClue(result.output) { result.task(nonJvmTask)?.outcome shouldBe TaskOutcome.SUCCESS }
+        result.shouldHaveSucceeded(nonJvmTask)
 
         val dir = requireNotNull(jsDir)
         val outsideCount = tastyOutsideJvmDir(dir)
@@ -263,28 +258,22 @@ class KettleKmpGroundTruthDualTargetTest {
     @Test
     fun `kettle attaches only to the jvm compilation of a jvm plus linuxX64 module`() {
         val result = ensureLinuxX64Built()
-        withClue(result.output) { result.task(":compileKotlinJvm")?.outcome shouldBe TaskOutcome.SUCCESS }
+        result.shouldHaveSucceeded(":compileKotlinJvm")
         val nonJvmTask = nonJvmCompileTask(result, "LinuxX64")
-        withClue(result.output) { result.task(nonJvmTask)?.outcome shouldBe TaskOutcome.SUCCESS }
+        result.shouldHaveSucceeded(nonJvmTask)
 
         val tasksAll = ensureLinuxX64TasksAll()
         val registered = registeredAttributionTasks(tasksAll)
-        withClue("no kettleAttachTasty* task registered at all") {
-            registered.shouldNotBeEmpty()
-        }
-        withClue("a non-jvm attribution task was registered: $registered") {
-            registered.filter { "jvm" !in it.lowercase() }.shouldBeEmpty()
-        }
+        registered.shouldNotBeEmpty()
+        registered.filter { "jvm" !in it.lowercase() }.shouldBeEmpty()
 
         val jvmArgs = compilerArgs(result, ":compileKotlinJvm")
         jvmArgs.shouldNotBeNull() shouldContain "kettle-compiler-plugin"
 
-        for (task in compileKotlinTaskPaths(result).filter { it != ":compileKotlinJvm" }) {
+        compileKotlinTaskPaths(result).filter { it != ":compileKotlinJvm" }.forAll { task ->
             val args = compilerArgs(result, task)
-            withClue("non-jvm compile task $task unexpectedly carries the kettle compiler plugin: $args") {
-                if (args != null) {
-                    args shouldNotContain "kettle-compiler-plugin"
-                }
+            if (args != null) {
+                args shouldNotContain "kettle-compiler-plugin"
             }
         }
     }
@@ -293,7 +282,7 @@ class KettleKmpGroundTruthDualTargetTest {
     fun `the linuxX64 compilation still compiles and carries no kettle output`() {
         val result = ensureLinuxX64Built()
         val nonJvmTask = nonJvmCompileTask(result, "LinuxX64")
-        withClue(result.output) { result.task(nonJvmTask)?.outcome shouldBe TaskOutcome.SUCCESS }
+        result.shouldHaveSucceeded(nonJvmTask)
 
         val dir = requireNotNull(linuxX64Dir)
         val outsideCount = tastyOutsideJvmDir(dir)

@@ -1,6 +1,7 @@
 package dev.kettle.gradle.spike
 
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -348,12 +349,6 @@ class MillPluginPurityTest {
         ) {
             offenders shouldHaveSize 0
         }
-        for (token in kettlePluginSettingTokens) {
-            withClue(
-                "consumer build.mill contains a Kettle-plugin-specific token '$token' -- MILL-01 bar violated:\n$buildMillOnDisk",
-            ) {
-                buildMillOnDisk.lowercase() shouldNotContain token.lowercase()
-            }
-        }
+        kettlePluginSettingTokens.forAll { buildMillOnDisk.lowercase() shouldNotContain it.lowercase() }
     }
 }

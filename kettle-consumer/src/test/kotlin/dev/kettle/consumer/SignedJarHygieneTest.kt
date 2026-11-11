@@ -1,6 +1,5 @@
 package dev.kettle.consumer
 
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -65,11 +64,11 @@ class SignedJarHygieneTest {
             .shouldBeEmpty()
 
         val text = out.toString(Charsets.UTF_8)
-        withClue("regenerated manifest still carries a digest attribute") { text shouldNotContain "Digest" }
-        withClue("regenerated manifest still carries a Sealed attribute") { text shouldNotContain "Sealed" }
+        text shouldNotContain "Digest"
+        text shouldNotContain "Sealed"
 
         // Both per-entry sections held ONLY strippable attributes -> both dropped entirely.
-        withClue("expected all now-empty per-entry sections dropped") { parsed.entries.shouldBeEmpty() }
+        parsed.entries.shouldBeEmpty()
     }
 
     @Test
@@ -87,9 +86,7 @@ class SignedJarHygieneTest {
         val out = SignedJarHygiene.stripSignature(input)
         val parsed = Manifest(ByteArrayInputStream(out))
 
-        val kept = withClue("expected the section to survive because Content-Type remains") {
-            parsed.entries["kettle/signed/Ticket.class"].shouldNotBeNull()
-        }
+        val kept = parsed.entries["kettle/signed/Ticket.class"].shouldNotBeNull()
         kept.getValue("Content-Type") shouldBe "application/x-kettle"
         kept.keys.filter { it.toString().endsWith("-Digest") }.shouldBeEmpty()
     }
@@ -118,6 +115,6 @@ class SignedJarHygieneTest {
         )
         val once = SignedJarHygiene.stripSignature(input)
         val twice = SignedJarHygiene.stripSignature(once)
-        withClue("stripSignature must be idempotent once the manifest is clean") { once shouldBe twice }
+        once shouldBe twice
     }
 }

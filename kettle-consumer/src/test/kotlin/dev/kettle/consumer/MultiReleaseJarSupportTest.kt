@@ -2,12 +2,13 @@ package dev.kettle.consumer
 
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
+import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
+import dev.kettle.consumer.support.testing.shouldContainTastyUuid
+import dev.kettle.consumer.support.testing.shouldNotCarryTastyAttribute
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
@@ -50,8 +51,6 @@ class MultiReleaseJarSupportTest {
         return header + uuid
     }
 
-    private fun ByteArray.hasTasty(): Boolean = "TASTY" in toString(Charsets.ISO_8859_1)
-
     private fun write(path: Path, bytes: ByteArray) {
         Files.createDirectories(path.parent)
         Files.write(path, bytes)
@@ -85,18 +84,10 @@ class MultiReleaseJarSupportTest {
 
         report.patched shouldBe listOf(versioned)
         val patchedBytes = Files.readAllBytes(versioned)
-        withClue("versioned copy must carry a TASTY attribute after patching") {
-            patchedBytes.hasTasty().shouldBeTrue()
-        }
+        patchedBytes.shouldCarryTastyAttribute()
 
         // The 16 UUID bytes must appear verbatim in the patched class.
-        val uuidList = uuidA.toList()
-        val found = (0..patchedBytes.size - uuidList.size).any { s ->
-            patchedBytes.toList().subList(s, s + uuidList.size) == uuidList
-        }
-        withClue("expected the base .tasty's 16 UUID bytes verbatim in the patched versioned copy") {
-            found.shouldBeTrue()
-        }
+        patchedBytes.shouldContainTastyUuid(uuidA)
     }
 
     // ---- behaviour 2: idempotency -----------------------------------------------------------------
@@ -120,7 +111,7 @@ class MultiReleaseJarSupportTest {
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)
 
         report.alreadyAttributed shouldBe listOf(versioned)
-        withClue("an already-attributed copy must never be re-patched") { report.patched.shouldBeEmpty() }
+        report.patched.shouldBeEmpty()
         Files.readAllBytes(versioned) shouldBe before
     }
 
@@ -135,10 +126,10 @@ class MultiReleaseJarSupportTest {
 
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)
 
-        withClue("no base .tasty -> nothing patched") { report.patched.shouldBeEmpty() }
+        report.patched.shouldBeEmpty()
         report.skippedNoBaseTasty shouldBe listOf(versioned)
         Files.readAllBytes(versioned) shouldBe before
-        withClue("must not have added a TASTY attribute") { Files.readAllBytes(versioned).hasTasty().shouldBeFalse() }
+        Files.readAllBytes(versioned).shouldNotCarryTastyAttribute()
     }
 
     // ---- behaviour 4: no META-INF/versions -> pure no-op -----------------------------------------
@@ -185,28 +176,17 @@ class MultiReleaseJarSupportTest {
         val baseTasty = work.resolve("kettle/mrjar/Coupon.tasty")
 
         baseTasty.shouldExist()
-        withClue("base Coupon.class must carry a TASTY attribute") {
-            Files.readAllBytes(baseClass).hasTasty().shouldBeTrue()
-        }
-        withClue("versioned Coupon.class must carry a TASTY attribute") {
-            Files.readAllBytes(versionedClass).hasTasty().shouldBeTrue()
-        }
+        Files.readAllBytes(baseClass).shouldCarryTastyAttribute()
+        Files.readAllBytes(versionedClass).shouldCarryTastyAttribute()
 
-        val wantUuid = TastyAttributionPass.uuidOf(Files.readAllBytes(baseTasty)).toList()
-        for ([label, bytes] in [
-            "base" to Files.readAllBytes(baseClass),
-            "versioned" to Files.readAllBytes(versionedClass),
-        ]) {
-            val found = (0..bytes.size - 16).any { s -> bytes.toList().subList(s, s + 16) == wantUuid }
-            withClue("expected the base .tasty's 16 UUID bytes verbatim in the $label Coupon.class") {
-                found.shouldBeTrue()
-            }
-        }
+        val wantUuid = TastyAttributionPass.uuidOf(Files.readAllBytes(baseTasty))
+        Files.readAllBytes(baseClass).shouldContainTastyUuid(wantUuid)
+        Files.readAllBytes(versionedClass).shouldContainTastyUuid(wantUuid)
 
         d.multiReleaseVersionedCopies.patched.shouldExist {
             it.endsWith("META-INF/versions/9/kettle/mrjar/Coupon.class")
         }
-        println("[MultiReleaseJarSupportTest] base Coupon.tasty UUID bytes    = $wantUuid")
+        println("[MultiReleaseJarSupportTest] base Coupon.tasty UUID bytes    = ${wantUuid.toList()}")
         println("[MultiReleaseJarSupportTest] multiReleaseVersionedCopies     = ${d.multiReleaseVersionedCopies}")
     }
 

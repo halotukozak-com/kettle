@@ -37,15 +37,8 @@ class ConsumerToolClasspathResolverTest {
     @Test
     fun `the closure carries the external jars a directory glob would miss`() {
         val names = sharedResolution.map { it.fileName.toString() }
-        withClue("no asm-*.jar in the resolved closure -- the transitive resolution did not happen. entries: $names") {
-            names shouldExist { it.startsWith("asm-") && it.endsWith(".jar") }
-        }
-        withClue(
-            "no kotlin-metadata-jvm-*.jar in the resolved closure -- the transitive resolution did not " +
-                "happen. entries: $names",
-        ) {
-            names shouldExist { it.startsWith("kotlin-metadata-jvm-") && it.endsWith(".jar") }
-        }
+        names shouldExist { it.startsWith("asm-") && it.endsWith(".jar") }
+        names shouldExist { it.startsWith("kotlin-metadata-jvm-") && it.endsWith(".jar") }
     }
 
     @Test

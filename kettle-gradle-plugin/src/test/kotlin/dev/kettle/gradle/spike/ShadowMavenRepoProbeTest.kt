@@ -273,9 +273,7 @@ class ShadowMavenRepoProbeTest {
         warmRunResult.requireSuccess("warm-cache warm run")
 
         val hashAfter = LocalMavenRepoFixture.sha256(resolvedFooJar(warmRunResult.output))
-        withClue("the warm run's resolved foo-1.0.jar sha256 matches NEITHER source jar") {
-            hashAfter shouldBeIn listOf(originalSha256, shadowSha256)
-        }
+        hashAfter shouldBeIn listOf(originalSha256, shadowSha256)
         val outcome = if (hashAfter == shadowSha256) "SHADOW-WON-WARM" else "ORIGINAL-STILL-WINS-WARM"
 
         val evidence = buildString {

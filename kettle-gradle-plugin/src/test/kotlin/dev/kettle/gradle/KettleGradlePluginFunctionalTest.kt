@@ -1,6 +1,8 @@
 package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleSampleProject
+import dev.kettle.gradle.testing.shouldBeUpToDate
+import dev.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -9,7 +11,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.paths.shouldExist
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
-import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.charset.StandardCharsets
@@ -34,10 +35,8 @@ class KettleGradlePluginFunctionalTest {
     ) {
         val result = build(projectDir)
 
-        withClue(result.output) { result.task(":compileKotlin")?.outcome shouldBe TaskOutcome.SUCCESS }
-        withClue("the attribution task did not run — check compileAllTaskName wiring\n" + result.output) {
-            result.task(":kettleAttachTastyMain")?.outcome shouldBe TaskOutcome.SUCCESS
-        }
+        result.shouldHaveSucceeded(":compileKotlin")
+        result.shouldHaveSucceeded(":kettleAttachTastyMain")
 
         val produced = outputListing(projectDir)
         // The literal success criterion: the .class and the .tasty, same directory, same build.
@@ -60,9 +59,7 @@ class KettleGradlePluginFunctionalTest {
             .resolve(KettleSampleProject.PACKAGE_DIR)
 
         val tasty = Files.readAllBytes(classesDir.resolve("Widget.tasty"))
-        withClue("not a TASTY file — first bytes were " + tasty.take(4).joinToString { "%02X".format(it) }) {
-            tasty.copyOfRange(0, 4) shouldBe tastyMagic
-        }
+        tasty.copyOfRange(0, 4) shouldBe tastyMagic
 
         val widgetClass = Files.readAllBytes(classesDir.resolve("Widget.class")).toString(StandardCharsets.ISO_8859_1)
         withClue("kotlinc's own Widget.class was never attributed, so scalac would silently ignore Widget.tasty") {
@@ -79,9 +76,7 @@ class KettleGradlePluginFunctionalTest {
         // attributed ... patched=N created=N unchanged=N" success line on every run, which is not a
         // diagnostic. Only lines other than that one are unrepresentable-declaration warnings.
         val warnings = result.output.lines().filter { "Kettle:" in it && "Kettle: attributed" !in it }
-        withClue("the sample should be fully representable, but the build reported:\n" + warnings.joinToString("\n")) {
-            warnings.shouldBeEmpty()
-        }
+        warnings.shouldBeEmpty()
     }
 
     @Test
@@ -99,10 +94,8 @@ class KettleGradlePluginFunctionalTest {
 
         val second = runner(projectDir).build()
 
-        withClue(second.output) { second.task(":compileKotlin")?.outcome shouldBe TaskOutcome.UP_TO_DATE }
-        withClue("attribution must re-run even when compilation is up to date\n" + second.output) {
-            second.task(":kettleAttachTastyMain")?.outcome shouldBe TaskOutcome.SUCCESS
-        }
+        second.shouldBeUpToDate(":compileKotlin")
+        second.shouldHaveSucceeded(":kettleAttachTastyMain")
         Files.readAllBytes(classesDir.resolve("Widget.tasty")) shouldBe tastyAfterFirst
         withClue(
             "the TASTY attributes were appended a second time — TastyAttributionPass is not idempotent " +
@@ -118,9 +111,7 @@ class KettleGradlePluginFunctionalTest {
     ) {
         build(projectDir)
         val jar = projectDir.resolve("build/libs/kettle-sample.jar")
-        withClue("no jar was produced by the build") {
-            jar.shouldExist()
-        }
+        jar.shouldExist()
 
         val entries = java.util.zip.ZipFile(jar.toFile()).use { zip ->
             zip

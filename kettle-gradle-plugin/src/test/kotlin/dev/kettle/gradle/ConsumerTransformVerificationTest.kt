@@ -1,11 +1,10 @@
 package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
-import io.kotest.assertions.withClue
+import dev.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
-import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -76,12 +75,7 @@ class ConsumerTransformVerificationTest {
         Files.createDirectories(metadataFile.parent)
         Files.writeString(metadataFile, verificationMetadata)
 
-        withClue(
-            "the generated verification-metadata.xml must carry NO entry for the transform-derived jar — " +
-                "its absence is the invariant being proven",
-        ) {
-            verificationMetadata shouldNotContain "kettle-derived"
-        }
+        verificationMetadata shouldNotContain "kettle-derived"
 
         val result = GradleRunner
             .create()
@@ -90,11 +84,6 @@ class ConsumerTransformVerificationTest {
             .forwardOutput()
             .build()
 
-        withClue(
-            "compileScala did not succeed with dependency verification enabled — a verification entry for " +
-                "the Kettle-transformed artifact should NOT be required (23-RESEARCH.md Q5)\n" + result.output,
-        ) {
-            result.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS
-        }
+        result.shouldHaveSucceeded(":compileScala")
     }
 }

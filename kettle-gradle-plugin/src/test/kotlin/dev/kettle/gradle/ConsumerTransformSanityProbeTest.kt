@@ -1,13 +1,13 @@
 package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.testing.shouldHaveSucceeded
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.gradle.testkit.runner.GradleRunner
-import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -31,7 +31,7 @@ class ConsumerTransformSanityProbeTest {
             .forwardOutput()
             .build()
 
-        withClue(result.output) { result.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS }
+        result.shouldHaveSucceeded(":compileScala")
 
         val resolved = KettleConsumerSampleProject.resolvedCompileClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.toList() }
@@ -42,9 +42,7 @@ class ConsumerTransformSanityProbeTest {
         }
 
         val entries = ZipFile(derivedJar.toFile()).names
-        withClue("derived jar has no .tasty entry -- ConsumerMain did not run for real. entries: $entries") {
-            entries shouldExist { it.endsWith(".tasty") }
-        }
+        entries shouldExist { it.endsWith(".tasty") }
         entries shouldExist { it == "kettle/dataenum/Money.class" }
     }
 }

@@ -1,15 +1,14 @@
 package dev.kettle.consumer
 
+import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
+import dev.kettle.consumer.support.testing.shouldNotCarryTastyAttribute
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.util.ZipFile
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
-import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -106,18 +105,9 @@ class DerivedJarAssemblerTest {
             outJar = tmp.resolve("derived.jar"),
         )
 
-        val inputBytes = ZipFile(dataEnumSealedFixtureJar.toFile())
-            .getBytes("kettle/dataenum/Money.class")!!
-            .toString(Charsets.ISO_8859_1)
-        withClue("the INPUT jar's Money.class must not already carry a TASTY attribute") {
-            inputBytes shouldNotContain "TASTY"
-        }
-
-        val outputBytes =
-            ZipFile(result.jar.toFile()).getBytes("kettle/dataenum/Money.class")!!.toString(Charsets.ISO_8859_1)
-        withClue("expected the OUTPUT jar's Money.class to carry a TASTY attribute") {
-            outputBytes shouldContain "TASTY"
-        }
+        ZipFile(dataEnumSealedFixtureJar.toFile()).getBytes("kettle/dataenum/Money.class")!!
+            .shouldNotCarryTastyAttribute()
+        ZipFile(result.jar.toFile()).getBytes("kettle/dataenum/Money.class")!!.shouldCarryTastyAttribute()
     }
 
     @Test

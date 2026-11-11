@@ -53,9 +53,7 @@ class ConsumerTransformSubstitutionControlTest {
         ) {
             fixtureJar shouldNotEndWith "-kettle-derived.jar"
         }
-        withClue("reverting the attribute request must revert resolution to the ORIGINAL, un-derived jar") {
-            fixtureJar shouldBe
-                "${KettleConsumerSampleProject.FIXTURE_NAME}-${KettleConsumerSampleProject.FIXTURE_VERSION}.jar"
-        }
+        fixtureJar shouldBe
+            "${KettleConsumerSampleProject.FIXTURE_NAME}-${KettleConsumerSampleProject.FIXTURE_VERSION}.jar"
     }
 }

@@ -1,6 +1,5 @@
 package dev.kettle.consumer.support
 
-import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -97,9 +96,7 @@ class DerivedJarCacheTest {
 
         val found = cache.lookup(hash, kettleVersion, scalaVersion)
         val hit = found.shouldNotBeNull()
-        withClue("the second write must win") {
-            hit.readBytes() shouldBe second
-        }
+        hit.readBytes() shouldBe second
 
         val jarCount = Files.list(cacheRoot.toPath()).use { stream ->
             stream.filter { it.fileName.toString().endsWith(".jar") }.count()

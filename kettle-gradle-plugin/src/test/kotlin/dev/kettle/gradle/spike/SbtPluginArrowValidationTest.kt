@@ -1,6 +1,8 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.testing.shouldNotLeakToolEntry
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -290,12 +292,7 @@ private fun assertArrowClasspath(
     val eitherClassBytes = ZipFile(derivedArrowCore).getBytes("arrow/core/Either.class")
         ?: error("no arrow/core/Either.class in $derivedArrowCore")
     val tastyCarrying = "TASTY" in eitherClassBytes.toString(StandardCharsets.ISO_8859_1)
-    withClue(
-        "[$scopeName] the substituted Arrow entry's arrow/core/Either.class carries no TASTY attribute " +
-            "-- scalac would silently fall back to Java interop. entry: $derivedArrowCore",
-    ) {
-        tastyCarrying.shouldBeTrue()
-    }
+    eitherClassBytes.shouldCarryTastyAttribute()
 
     val originalAbsent = cp.none { it.endsWith("arrow-core-jvm-2.2.3.jar") }
     withClue("[$scopeName] the ORIGINAL arrow-core-jvm-2.2.3.jar is still on the classpath: $cp") {
@@ -322,9 +319,7 @@ private fun assertArrowClasspath(
     for (denied in TOOL_LEAK_DENYLIST) {
         val hits = cp.filter { denied in it }
         if (hits.isNotEmpty()) toolLeakFree = false
-        withClue("[$scopeName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits") {
-            hits shouldHaveSize 0
-        }
+        hits.shouldNotLeakToolEntry(denied, "[$scopeName] the classpath")
     }
 
     val siblingOutcome = recordArrowSiblingOutcomes(cp)

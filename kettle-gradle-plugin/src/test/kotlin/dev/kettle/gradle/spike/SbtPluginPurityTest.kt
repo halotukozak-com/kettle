@@ -1,6 +1,7 @@
 package dev.kettle.gradle.spike
 
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -65,9 +66,7 @@ class SbtPluginPurityTest {
         val descriptorKind = if (descriptor.name.endsWith(".pom")) "Maven-POM" else "Ivy-XML"
         val descriptorText = Files.readString(descriptor)
 
-        withClue("published $descriptorKind ($descriptor) does not declare kettle-consumer-support") {
-            descriptorText shouldContain "kettle-consumer-support"
-        }
+        descriptorText shouldContain "kettle-consumer-support"
         val consumerLines = descriptorText
             .lines()
             .withIndex()
@@ -274,17 +273,9 @@ class SbtPluginPurityTest {
         // The consumer's own build.sbt has NO Kettle-plugin-specific setting. The only
         // case-insensitive "kettle" line is the plain-Kotlin fixture coordinate kettle-dataenum-fixture.
         val kettleLines = buildSbtOnDisk.lines().withIndex().filter { (_, l) -> "kettle" in l.lowercase() }
-        withClue(
-            "consumer build.sbt has a 'kettle' line other than the plain-Kotlin fixture coordinate:\n$buildSbtOnDisk",
-        ) {
-            kettleLines.map { (_, l) -> l.trim() } shouldBe
-                listOf("""libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0"""")
-        }
-        for (token in kettlePluginSettingTokens) {
-            withClue("consumer build.sbt contains a Kettle-plugin-specific token '$token' -- SBT-01 bar violated") {
-                buildSbtOnDisk.lowercase() shouldNotContain token
-            }
-        }
+        kettleLines.map { (_, l) -> l.trim() } shouldBe
+            listOf("""libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0"""")
+        kettlePluginSettingTokens.forAll { buildSbtOnDisk.lowercase() shouldNotContain it }
 
         val addSbtPluginLines = pluginsSbtOnDisk.lines().filter { Regex("^addSbtPlugin\\(").containsMatchIn(it) }
         val resolverLines = pluginsSbtOnDisk.lines().filter { Regex("^resolvers \\+=").containsMatchIn(it) }

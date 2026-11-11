@@ -62,9 +62,7 @@ class SbtHostileNeighborProbeTest {
             libraryDependencies += "org.ow2.asm" % "asm" % "7.0"
         """.trimIndent() + "\n"
         Files.writeString(hostileSbt, hostileSbtContent)
-        withClue("hostile.sbt was not written to $hostileSbt") {
-            hostileSbt.shouldExist()
-        }
+        hostileSbt.shouldExist()
 
         val nameResult = ExternalLauncher.runSbt(projectDir, isolation, ["show name"])
         nameResult.requireSuccess("sbt show name (with the hostile global plugin present)")

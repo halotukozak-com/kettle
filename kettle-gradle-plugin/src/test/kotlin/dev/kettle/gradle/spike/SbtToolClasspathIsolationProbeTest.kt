@@ -1,9 +1,10 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.gradle.testing.shouldNotLeakToolEntry
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldExist
-import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -69,15 +70,9 @@ class SbtToolClasspathIsolationProbeTest {
         val compileCp = extractClasspathLine(compileCpResult.output)
         val runtimeCp = extractClasspathLine(runtimeCpResult.output)
 
-        for (denied in TOOL_LEAK_DENYLIST) {
-            val compileHits = compileCp.filter { denied in it }
-            withClue("TOOL_LEAK_DENYLIST entry '$denied' leaked onto Compile/fullClasspath: $compileHits") {
-                compileHits shouldHaveSize 0
-            }
-            val runtimeHits = runtimeCp.filter { denied in it }
-            withClue("TOOL_LEAK_DENYLIST entry '$denied' leaked onto Runtime/fullClasspath: $runtimeHits") {
-                runtimeHits shouldHaveSize 0
-            }
+        TOOL_LEAK_DENYLIST.forAll { denied ->
+            compileCp.filter { denied in it }.shouldNotLeakToolEntry(denied, "Compile/fullClasspath")
+            runtimeCp.filter { denied in it }.shouldNotLeakToolEntry(denied, "Runtime/fullClasspath")
         }
 
         withClue(
@@ -89,14 +84,8 @@ class SbtToolClasspathIsolationProbeTest {
         val tastyCoreObserved = compileCp.filter { "tasty" in it }
 
         val toolCpOutput = toolCpResolution.showOutput
-        withClue("show kettleToolClasspath did not list asm -- the isolated scope may not have genuinely resolved") {
-            toolCpOutput shouldContain "asm"
-        }
-        withClue(
-            "show kettleToolClasspath did not list kotlin-metadata -- the isolated scope may not have genuinely resolved",
-        ) {
-            toolCpOutput shouldContain "kotlin-metadata"
-        }
+        toolCpOutput shouldContain "asm"
+        toolCpOutput shouldContain "kotlin-metadata"
 
         val header =
             "sbt=${SbtScratchProject.DEFAULT_SBT_1X} scala=$scalaVersion usedFallback=${toolCpResolution.usedFallback}\n\n"
@@ -173,9 +162,7 @@ class SbtToolClasspathIsolationProbeTest {
         }
 
         val entries = ZipFile(derivedJar.toFile()).names
-        withClue("derived jar has no .tasty entry -- ConsumerMain did not run for real") {
-            entries shouldExist { it.endsWith(".tasty") }
-        }
+        entries shouldExist { it.endsWith(".tasty") }
         entries shouldExist { it == "kettle/dataenum/Money.class" }
 
         withClue(

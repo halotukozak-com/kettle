@@ -121,9 +121,7 @@ class MillClasspathOverrideProbeTest {
             showResult.requireSuccess("mill show probe.runClasspath")
 
             val entries = extractJsonArrayEntries(showResult.output)
-            withClue("mill show probe.runClasspath returned an empty JSON array:\n${showResult.output}") {
-                entries.shouldNotBeEmpty()
-            }
+            entries.shouldNotBeEmpty()
 
             val fooEntry = entries.firstOrNull { "foo-1.0" in it }
                 ?: throw AssertionError(

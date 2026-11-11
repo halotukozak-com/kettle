@@ -3,6 +3,7 @@ package dev.kettle.gradle
 import dev.kettle.gradle.support.KettleKmpSampleProject
 import dev.kettle.gradle.support.KmpGroundTruthSupport.compareStructure
 import dev.kettle.gradle.support.KmpGroundTruthSupport.compilerArgs
+import dev.kettle.gradle.testing.shouldHaveSucceeded
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import io.kotest.assertions.withClue
@@ -14,7 +15,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
-import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -77,27 +77,21 @@ class KettleKmpGroundTruthTest {
 
     @Test
     fun `a real multiplatform jvm compile runs with the kettle compiler plugin attached`() {
-        withClue(kmpResult.output) { kmpResult.task(":compileKotlinJvm")?.outcome shouldBe TaskOutcome.SUCCESS }
+        kmpResult.shouldHaveSucceeded(":compileKotlinJvm")
         val attribution = attributionTaskPath(kmpResult)
-        withClue(kmpResult.output) { kmpResult.task(attribution)?.outcome shouldBe TaskOutcome.SUCCESS }
+        kmpResult.shouldHaveSucceeded(attribution)
 
         val args = compilerArgs(kmpResult, ":compileKotlinJvm")
-        withClue("compiler args: $args\n" + kmpResult.output) {
-            args.shouldNotBeNull() shouldContain "kettle-compiler-plugin"
-        }
-        withClue("compiler args did not include the commonMain source file: $args") {
-            args.shouldNotBeNull() shouldContain "src/commonMain/kotlin/com/example/Api.kt"
-        }
+        args.shouldNotBeNull() shouldContain "kettle-compiler-plugin"
+        args.shouldNotBeNull() shouldContain "src/commonMain/kotlin/com/example/Api.kt"
     }
 
     @Test
     fun `the expect-only common file produces no jvm output while plain common code does`() {
         val produced = KettleKmpSampleProject.classesListing(kmpClassesDir())
-        withClue("the expect-only Api.kt leaked into JVM output: $produced") {
-            produced
-                .filter { it.startsWith("com/example/ApiKt") || it.startsWith("com/example/Api\$package") }
-                .shouldBeEmpty()
-        }
+        produced
+            .filter { it.startsWith("com/example/ApiKt") || it.startsWith("com/example/Api\$package") }
+            .shouldBeEmpty()
         produced shouldContain "com/example/Common\$package.tasty"
         produced shouldContain "com/example/Greeter.tasty"
         produced shouldContain "com/example/Formatter.tasty"
@@ -115,12 +109,8 @@ class KettleKmpGroundTruthTest {
             .classesListing(
                 controlClassesDir(),
             ).filter { it.startsWith("com/example/") }
-        withClue("tasty file sets differ.\nkmp: $kmpFiles\ncontrol: $controlFiles") {
-            kmpFiles.filter { it.endsWith(".tasty") } shouldBe controlFiles.filter { it.endsWith(".tasty") }
-        }
-        withClue("class file sets differ.\nkmp: $kmpFiles\ncontrol: $controlFiles") {
-            kmpFiles.filter { it.endsWith(".class") } shouldBe controlFiles.filter { it.endsWith(".class") }
-        }
+        kmpFiles.filter { it.endsWith(".tasty") } shouldBe controlFiles.filter { it.endsWith(".tasty") }
+        kmpFiles.filter { it.endsWith(".class") } shouldBe controlFiles.filter { it.endsWith(".class") }
     }
 
     @Test

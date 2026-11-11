@@ -1,7 +1,9 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.gradle.testing.shouldNotLeakToolEntry
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
@@ -141,9 +143,7 @@ class SbtPluginSubstitutionTest {
             allOutputs shouldExist { "Kettle: derived " in it }
         }
 
-        withClue("expected 'KETTLE-SBT-RUN=8' in the forked run output -- rung-3 real-JVM execution") {
-            runResult.output shouldContain "KETTLE-SBT-RUN=8"
-        }
+        runResult.output shouldContain "KETTLE-SBT-RUN=8"
 
         val header = "sbt=${SbtPluginFixture.SBT_1X} scala=$scalaVersion kettle=$kettleVersion\n\n"
 
@@ -199,9 +199,7 @@ private fun assertSubstitutedClasspath(
     scopeName: String,
     kotlinStdlibSha256: String,
 ): File {
-    withClue("[$scopeName] the ORIGINAL plain fixture jar is still on the classpath") {
-        cp.filter { it.endsWith("kettle-dataenum-fixture-1.0.jar") }.shouldBeEmpty()
-    }
+    cp.filter { it.endsWith("kettle-dataenum-fixture-1.0.jar") }.shouldBeEmpty()
 
     val derivedCandidates = cp
         .filter { it.endsWith(".jar") }
@@ -223,21 +221,15 @@ private fun assertSubstitutedClasspath(
 
     val kotlinStdlibEntries = cp.filter { "kotlin-stdlib" in it }
     withClue("[$scopeName] kotlin-stdlib missing from classpath: $cp") { kotlinStdlibEntries.shouldNotBeEmpty() }
-    kotlinStdlibEntries.forEach { entry ->
-        val sha = LocalMavenRepoFixture.sha256(Path.of(entry))
-        withClue(
-            "[$scopeName] kotlin-stdlib entry $entry is not byte-identical to the probe jar -- " +
-                "KotlinJarClassifier.isKotlinRuntimeJar did not pass it through unchanged",
-        ) {
-            sha shouldBe kotlinStdlibSha256
-        }
+    withClue(
+        "[$scopeName] kotlin-stdlib entries must be byte-identical to the probe jar -- " +
+            "KotlinJarClassifier.isKotlinRuntimeJar must pass them through unchanged",
+    ) {
+        kotlinStdlibEntries.forAll { LocalMavenRepoFixture.sha256(Path.of(it)) shouldBe kotlinStdlibSha256 }
     }
 
-    for (denied in TOOL_LEAK_DENYLIST) {
-        val hits = cp.filter { denied in it }
-        withClue("[$scopeName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits") {
-            hits shouldHaveSize 0
-        }
+    TOOL_LEAK_DENYLIST.forAll { denied ->
+        cp.filter { denied in it }.shouldNotLeakToolEntry(denied, "[$scopeName] the classpath")
     }
 
     return derivedJar

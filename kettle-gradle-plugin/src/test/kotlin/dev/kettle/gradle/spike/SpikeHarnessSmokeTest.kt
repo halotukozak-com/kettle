@@ -1,6 +1,5 @@
 package dev.kettle.gradle.spike
 
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -63,9 +62,7 @@ class SpikeHarnessSmokeTest {
         val result = ExternalLauncher.runSbt(projectDir, isolation, ["export Compile / fullClasspath"])
         result.requireSuccess("sbt export Compile / fullClasspath")
 
-        withClue("expected the fixture jar on Compile/fullClasspath") {
-            result.output shouldContain "kettle-dataenum-fixture-1.0.jar"
-        }
+        result.output shouldContain "kettle-dataenum-fixture-1.0.jar"
 
         ExternalLauncher.recordEvidence("26-01-sbt-harness-smoke.txt", result.output)
     }
@@ -81,9 +78,7 @@ class SpikeHarnessSmokeTest {
         val result = ExternalLauncher.runMill(projectDir, isolation, ["--version"])
         result.requireSuccess("mill --version")
 
-        withClue("expected a x.y.z version string in mill --version output") {
-            result.output shouldContain Regex("""\d+\.\d+\.\d+""")
-        }
+        result.output shouldContain Regex("""\d+\.\d+\.\d+""")
 
         ExternalLauncher.recordEvidence("26-01-mill-version.txt", result.output)
     }
@@ -109,12 +104,8 @@ class SpikeHarnessSmokeTest {
         val originalSha1 = LocalMavenRepoFixture.sha1(originalJar)
         val shadowBytesSha1 = LocalMavenRepoFixture.sha1(shadowJar)
 
-        withClue("expected the published .sha1 to equal the ORIGINAL jar's sha1") {
-            publishedSha1 shouldBe originalSha1
-        }
-        withClue("the published .sha1 must NOT equal the actually-published (SHADOW) bytes' own sha1") {
-            publishedSha1 shouldNotBe shadowBytesSha1
-        }
+        publishedSha1 shouldBe originalSha1
+        publishedSha1 shouldNotBe shadowBytesSha1
     }
 
     @Test
@@ -129,10 +120,8 @@ class SpikeHarnessSmokeTest {
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
         val result = ExternalLauncher.runSbt(emptyProjectDir, isolation, listOf("thisCommandDoesNotExist"))
 
-        withClue("a bogus sbt command must NOT be reported as success") { result.succeeded.shouldBeFalse() }
-        withClue("a failing launcher run must still carry captured output, never swallowed") {
-            result.output.shouldNotBeBlank()
-        }
+        result.succeeded.shouldBeFalse()
+        result.output.shouldNotBeBlank()
 
         ExternalLauncher.recordEvidence("26-01-loud-failure-control.txt", result.output)
     }

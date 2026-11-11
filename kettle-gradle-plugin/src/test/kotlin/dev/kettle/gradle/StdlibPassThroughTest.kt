@@ -1,18 +1,18 @@
 package dev.kettle.gradle
 
-import dev.kettle.consumer.support.KotlinJarClassifier
+import dev.kettle.consumer.support.testing.shouldBeKotlinRuntimeJar
+import dev.kettle.consumer.support.testing.shouldNotBeKotlinRuntimeJar
 import dev.kettle.gradle.consumer.KettleDerivedJarTransform
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldBeAFile
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import org.gradle.testkit.runner.GradleRunner
-import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -127,9 +127,7 @@ class StdlibPassThroughTest {
         ]
         ) {
             val jar = emptyJar(dir, name)
-            withClue("expected isKotlinRuntimeJar($name) to be true on the filename-prefix signal alone") {
-                KotlinJarClassifier.isKotlinRuntimeJar(jar.toFile()).shouldBeTrue()
-            }
+            jar.toFile().shouldBeKotlinRuntimeJar()
             Files.delete(jar)
         }
     }
@@ -148,9 +146,7 @@ class StdlibPassThroughTest {
         ]
         ) {
             val jar = emptyJar(dir, name)
-            withClue("expected isKotlinRuntimeJar($name) to be false -- none of the three signals should match") {
-                KotlinJarClassifier.isKotlinRuntimeJar(jar.toFile()).shouldBeFalse()
-            }
+            jar.toFile().shouldNotBeKotlinRuntimeJar()
             Files.delete(jar)
         }
     }
@@ -162,9 +158,7 @@ class StdlibPassThroughTest {
         @TempDir dir: Path,
     ) {
         val jar = jarWithRuntimeComponentManifest(dir, "totally-unrelated-name.jar")
-        withClue("a jar whose ONLY signal is a Kotlin-Runtime-Component: manifest line must still be denylisted") {
-            KotlinJarClassifier.isKotlinRuntimeJar(jar.toFile()).shouldBeTrue()
-        }
+        jar.toFile().shouldBeKotlinRuntimeJar()
     }
 
     // --- Signal 3: META-INF/kotlin-stdlib*.kotlin_module entry alone --------------------------------
@@ -174,9 +168,7 @@ class StdlibPassThroughTest {
         @TempDir dir: Path,
     ) {
         val jar = jarWithKotlinModuleEntry(dir, "another-unrelated-name.jar")
-        withClue("a jar whose ONLY signal is a META-INF/kotlin-stdlib*.kotlin_module entry must still be denylisted") {
-            KotlinJarClassifier.isKotlinRuntimeJar(jar.toFile()).shouldBeTrue()
-        }
+        jar.toFile().shouldBeKotlinRuntimeJar()
     }
 
     // --- All three signals on the REAL jar -----------------------------------------------------------
@@ -184,15 +176,9 @@ class StdlibPassThroughTest {
     @Test
     fun `isKotlinRuntimeJar is true for the real kotlin-stdlib jar, and each signal independently confirms it`() {
         val realJar = realKotlinStdlibJar
-        withClue("expected a real kotlin-stdlib jar file at $realJar") {
-            realJar.shouldBeAFile()
-        }
-        withClue("expected isKotlinRuntimeJar to be true for the real kotlin-stdlib jar $realJar") {
-            KotlinJarClassifier.isKotlinRuntimeJar(realJar.toFile()).shouldBeTrue()
-        }
-        withClue("sanity: the real jar's own filename should start with kotlin-stdlib -- got ${realJar.fileName}") {
-            realJar.fileName.toString() shouldStartWith "kotlin-stdlib"
-        }
+        realJar.shouldBeAFile()
+        realJar.toFile().shouldBeKotlinRuntimeJar()
+        realJar.fileName.toString() shouldStartWith "kotlin-stdlib"
     }
 
     // --- The load-bearing assertion: a real nested build, real kotlin-stdlib, byte-identical output -
@@ -216,9 +202,7 @@ class StdlibPassThroughTest {
             .forwardOutput()
             .build()
 
-        withClue("compileScala did not succeed with a real kotlin-stdlib on the classpath\n" + result.output) {
-            result.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS
-        }
+        result.shouldHaveSucceeded(":compileScala")
 
         val resolved = KettleConsumerSampleProject.resolvedRuntimeClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.sorted().toList() }
