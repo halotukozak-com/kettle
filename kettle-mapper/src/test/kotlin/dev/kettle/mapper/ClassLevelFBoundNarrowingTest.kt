@@ -11,6 +11,7 @@ import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Test
 
@@ -45,7 +46,7 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         classRefusals(result).shouldBeEmpty()
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
         typeParam.upperBound.isApplied.shouldBeTrue()
     }
@@ -64,7 +65,7 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         classRefusals(result).shouldBeEmpty()
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
         typeParam.upperBound.isApplied.shouldBeTrue()
     }
@@ -87,7 +88,7 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         classRefusals(result).shouldBeEmpty()
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
         typeParam.upperBound.isApplied.shouldBeTrue()
     }
@@ -111,7 +112,7 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         classRefusals(result).shouldBeEmpty()
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
         typeParam.upperBound.isApplied.shouldBeTrue()
     }
@@ -130,7 +131,7 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         classRefusals(result).shouldBeEmpty()
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
         typeParam.upperBound.isApplied.shouldBeFalse()
     }

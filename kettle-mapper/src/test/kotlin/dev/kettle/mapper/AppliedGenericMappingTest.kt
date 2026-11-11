@@ -11,6 +11,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -70,7 +71,7 @@ class AppliedGenericMappingTest {
         result.unsupported.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("take") }
         method.params[0].type.isApplied.shouldBeTrue()
@@ -90,7 +91,7 @@ class AppliedGenericMappingTest {
         result.unsupported.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("identity") }
         method.typeParams.map { it.name } shouldBe [NES("A")]

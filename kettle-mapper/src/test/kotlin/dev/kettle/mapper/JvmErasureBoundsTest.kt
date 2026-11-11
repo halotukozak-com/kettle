@@ -17,6 +17,7 @@ import dev.kettle.model.testing.shouldHaveRefusals
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -63,7 +64,7 @@ class JvmErasureBoundsTest {
         result.unsupported.shouldBeEmpty()
         val def = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("pick") }
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
@@ -112,7 +113,7 @@ class JvmErasureBoundsTest {
         result.unsupported.shouldBeEmpty()
         val def = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("pick") }
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
@@ -142,7 +143,7 @@ class JvmErasureBoundsTest {
         result.unsupported.shouldHaveRefusals(UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER, 1)
         result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods shouldHaveNoMethodNamed NES("pick")
     }
 

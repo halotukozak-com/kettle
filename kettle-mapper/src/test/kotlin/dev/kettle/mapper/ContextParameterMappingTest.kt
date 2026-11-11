@@ -16,6 +16,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -45,7 +46,7 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
@@ -72,7 +73,7 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.contextParams.map { it.name.toString() } shouldBe listOf("logger", "extra")
@@ -96,7 +97,7 @@ class ContextParameterMappingTest {
         unsupported.render() shouldContain "greet"
         val methods = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("plain")
     }
@@ -115,7 +116,7 @@ class ContextParameterMappingTest {
         val unsupported = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.NON_IDENTIFIER_NAME
         val methods = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("plain")
     }
@@ -141,7 +142,7 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
@@ -159,7 +160,7 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.contextParams.shouldBeEmpty()
@@ -190,7 +191,7 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
             .single()
         method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
@@ -212,7 +213,7 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("plus")
         methods.single().params shouldHaveSize 1
@@ -233,7 +234,7 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val names = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .map { it.name.toString() }
         // Proves the previous test's negative assertion is not vacuous: the SAME shape, minus the

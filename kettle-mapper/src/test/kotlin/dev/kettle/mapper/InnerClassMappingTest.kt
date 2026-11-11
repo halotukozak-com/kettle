@@ -18,6 +18,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -60,7 +61,7 @@ class InnerClassMappingTest {
 
         val nestedInner = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .nestedClasses
             .single { it.simpleName == NES("Inner") }
         val outerParam = nestedInner.ctorParams.first()
@@ -95,7 +96,7 @@ class InnerClassMappingTest {
 
         val mappedInner = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .nestedClasses
             .single { it.simpleName == NES("GInner") }
 
@@ -138,7 +139,7 @@ class InnerClassMappingTest {
 
         val mappedInner = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .nestedClasses
             .single { it.simpleName == NES("SInner") }
 
@@ -249,7 +250,7 @@ class InnerClassMappingTest {
         result.unsupported.shouldBeEmpty()
         result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .nestedClasses
             .shouldExist { it.simpleName == NES("Plain") }
     }
@@ -281,7 +282,7 @@ class InnerClassMappingTest {
         result.units shouldHaveSize 1
         val objectDef = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
         objectDef.nestedClasses.shouldExist { it.simpleName == NES("SiblingPlain") }
         objectDef.nestedClasses.filter { it.simpleName == NES("BadInner") }.shouldBeEmpty()
     }

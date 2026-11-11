@@ -15,6 +15,7 @@ import dev.kettle.model.testing.shouldHaveSingleRefusal
 import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -66,7 +67,7 @@ class FBoundedMethodTypeParamNarrowingTest {
         val classDef = result.units
             .single()
             .unit.classDef
-        requireNotNull(classDef)
+        classDef.shouldNotBeNull()
         val method = classDef.methods.single { it.name == NES("maxOf") }
         val typeParam = method.typeParams.single()
         typeParam.upperBound.simpleName shouldBe NES("Comparable")
@@ -97,7 +98,7 @@ class FBoundedMethodTypeParamNarrowingTest {
         val classDef = result.units
             .single()
             .unit.classDef
-        requireNotNull(classDef)
+        classDef.shouldNotBeNull()
         classDef.methods shouldHaveNoMethodNamed NES("pick")
     }
 
@@ -124,7 +125,7 @@ class FBoundedMethodTypeParamNarrowingTest {
         val classDef = result.units
             .single()
             .unit.classDef
-        requireNotNull(classDef)
+        classDef.shouldNotBeNull()
         classDef.methods shouldDeclareMethodNamed NES("greet")
     }
 
@@ -157,7 +158,7 @@ class FBoundedMethodTypeParamNarrowingTest {
         val classDef = result.units
             .single()
             .unit.classDef
-        requireNotNull(classDef)
+        classDef.shouldNotBeNull()
         classDef.methods shouldDeclareMethodNamed NES("update")
     }
 }

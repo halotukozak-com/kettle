@@ -76,7 +76,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
         val method = classDef.methods.single { it.name == NES("f") }
         val typeParam = method.typeParams.single()
         typeParam.upperBound.simpleName shouldBe NES("OUT")
@@ -103,7 +103,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
         classDef.isTrait.shouldBeTrue()
         val method = classDef.methods.single { it.name == NES("invoke") }
         val typeParam = method.typeParams.single()
@@ -132,7 +132,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
         val method = classDef.methods.single { it.name == NES("f") }
         val typeParam = method.typeParams.single()
         typeParam.upperBound.isApplied.shouldBeTrue()
@@ -165,7 +165,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
         classDef.methods shouldDeclareMethodNamed NES("f")
     }
 
@@ -195,7 +195,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         result.unsupported.shouldHaveNoRefusals()
         result.unsupported.shouldHaveRefusals(UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER, 0)
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
         classDef.methods shouldDeclareMethodNamed NES("update")
     }
 
@@ -219,7 +219,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
         classDef.methods shouldDeclareMethodNamed NES("f")
     }
 
@@ -282,7 +282,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
         classDef.methods shouldDeclareMethodNamed NES("f")
     }
 
@@ -308,7 +308,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
         val method = classDef.methods.single { it.name == NES("f") }
         val typeParam = method.typeParams.single()
         typeParam.upperBound.simpleName shouldBe NES("IN")

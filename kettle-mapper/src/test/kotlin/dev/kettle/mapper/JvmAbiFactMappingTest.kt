@@ -11,6 +11,7 @@ import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -43,7 +44,7 @@ class JvmAbiFactMappingTest {
         result.diagnostics.shouldBeEmpty()
         val valDef = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .values
             .single { it.name == NES("READY") }
         valDef.jvmGetterName.shouldBeNull()
@@ -70,7 +71,7 @@ class JvmAbiFactMappingTest {
         result.diagnostics.shouldBeEmpty()
         val valDef = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .values
             .single { it.name == NES("plain") }
         valDef.jvmGetterName shouldBe NES("getPlain")
@@ -97,7 +98,7 @@ class JvmAbiFactMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
         val primary = methods.single { it.name == NES("invoke") }
         val alias = methods.single { it.name == NES("apply") }
@@ -121,7 +122,7 @@ class JvmAbiFactMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
         methods.single { it.name == NES("plainFactory") }.jvmMethodName.shouldBeNull()
     }

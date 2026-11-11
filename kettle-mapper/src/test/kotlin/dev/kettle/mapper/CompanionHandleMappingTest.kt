@@ -13,6 +13,7 @@ import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -46,7 +47,7 @@ class CompanionHandleMappingTest {
 
         val objectDef = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
         val owner = Scala3TypeRef(PKG, NES("Widget"))
 
         val handleClass = objectDef.nestedClasses.single { it.simpleName == NES("Companion") }
@@ -78,7 +79,7 @@ class CompanionHandleMappingTest {
         val result = fileWith(PKG, body).mapped()
         result.diagnostics.shouldBeEmpty()
 
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units.single().unit.objectDef.shouldNotBeNull()
         objectDef.nestedClasses.shouldExist { it.simpleName == NES("Companion") }
         objectDef.values.shouldExist { it.name == NES("Companion") }
     }
@@ -98,7 +99,7 @@ class CompanionHandleMappingTest {
         val result = fileWith(PKG, point).mapped()
         result.diagnostics.shouldBeEmpty()
 
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units.single().unit.objectDef.shouldNotBeNull()
         objectDef.nestedClasses.shouldExist { it.simpleName == NES("Companion") }
         objectDef.values.shouldExist { it.name == NES("Companion") }
         objectDef.methods.shouldExist { it.name == NES("apply") }
@@ -128,7 +129,7 @@ class CompanionHandleMappingTest {
 
         val objectDef = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
         objectDef.nestedClasses.map { it.simpleName } shouldBe [NES("Inner"), NES("Companion")]
     }
 
@@ -146,7 +147,7 @@ class CompanionHandleMappingTest {
         val result = fileWith(PKG, widget).mapped()
         result.diagnostics.shouldBeEmpty()
 
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units.single().unit.objectDef.shouldNotBeNull()
         val owner = Scala3TypeRef(PKG, NES("Widget"))
 
         objectDef.nestedClasses.shouldExist { it.simpleName == NES("Factory") }
@@ -178,7 +179,7 @@ class CompanionHandleMappingTest {
         val result = fileWith(PKG, widget).mapped()
         result.diagnostics.shouldBeEmpty()
 
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units.single().unit.objectDef.shouldNotBeNull()
         val handleClass = objectDef.nestedClasses.single { it.simpleName == NES("Default") }
         handleClass.classParent shouldBe Scala3TypeRef(PKG, NES("Widget"))
     }
@@ -218,7 +219,7 @@ class CompanionHandleMappingTest {
         val result = fileWith(PKG, widget).mapped()
         result.diagnostics.shouldBeEmpty()
 
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units.single().unit.objectDef.shouldNotBeNull()
         objectDef.nestedClasses.map { it.simpleName } shouldBe [NES("Inner")]
         objectDef.values.filter { it.name == NES("Companion") }.shouldBeEmpty()
     }

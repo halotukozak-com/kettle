@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.ib")
@@ -64,7 +65,7 @@ class InternalNestedInterfaceAcceptanceTest {
 
         val comparisonOpClassDef = result.units
             .single { it.unit.rootName == NES("ComparisonOp") }
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
         comparisonOpClassDef.traitParents.shouldExist { it.simpleName == NES("OpBoolean") }
     }
 

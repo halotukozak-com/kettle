@@ -11,6 +11,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -75,7 +76,7 @@ class ExtensionOperatorAliasMapperTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("plus", "+")
 
@@ -109,7 +110,7 @@ class ExtensionOperatorAliasMapperTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("doubled", "plus", "+")
         val doubledMapped = methods.single { it.name == NES("doubled") }
@@ -132,7 +133,7 @@ class ExtensionOperatorAliasMapperTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
         withClue("no alias -- the early-return still fires whenever a context parameter is present") {
             methods.map { it.name.toString() } shouldBe listOf("plus")
@@ -160,7 +161,7 @@ class ExtensionOperatorAliasMapperTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("plus")
     }

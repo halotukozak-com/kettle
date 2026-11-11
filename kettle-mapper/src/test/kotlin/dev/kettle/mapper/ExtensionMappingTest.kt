@@ -45,8 +45,8 @@ class ExtensionMappingTest {
 
         result.diagnostics.shouldBeEmpty()
         val unit = result.units.single().unit
-        unit.objectDef!!.simpleName.toString() shouldEndWith $$"$package"
-        val method = unit.objectDef!!.methods.single()
+        unit.objectDef.shouldNotBeNull().simpleName.toString() shouldEndWith $$"$package"
+        val method = unit.objectDef.shouldNotBeNull().methods.single()
         method.receiverParam?.name?.toString() shouldBe "self"
         method.receiverParam?.type shouldBe Scala3TypeRef(PKG, NES("Box"))
         method.params.shouldBeEmpty()
@@ -67,7 +67,7 @@ class ExtensionMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.receiverParam.shouldNotBeNull()
@@ -88,7 +88,7 @@ class ExtensionMappingTest {
         result.diagnostics.shouldBeEmpty()
         val objectDef = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
         objectDef.methods
             .single()
             .receiverParam
@@ -115,7 +115,7 @@ class ExtensionMappingTest {
         result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
         val method = classDef.methods.single()
         method.receiverParam.shouldNotBeNull()
         method.receiverParam?.name?.toString() shouldBe "self"
@@ -140,7 +140,7 @@ class ExtensionMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
         methods shouldHaveSize 2
         methods.filterNot { it.name == NES("describe") }.shouldBeEmpty()
@@ -197,7 +197,7 @@ class ExtensionMappingTest {
                 valueParameters = [KValueParam(NES("self"), KTypeRef.INT)],
             )
         }
-        thrown.message!! shouldContain "collides"
+        thrown.message.shouldNotBeNull() shouldContain "collides"
     }
 
     @Test
@@ -209,7 +209,7 @@ class ExtensionMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.receiverParam.shouldBeNull()
@@ -230,7 +230,7 @@ class ExtensionMappingTest {
         result.diagnostics.shouldBeEmpty()
         val value = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .values
             .single()
         value.name.toString() shouldBe "size"
