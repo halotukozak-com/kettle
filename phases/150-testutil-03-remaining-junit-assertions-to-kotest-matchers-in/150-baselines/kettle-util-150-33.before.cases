@@ -1,0 +1,2 @@
+dev.kettle.util.DeepRecursiveTest#a three-argument mutual pair runs 20000 deep on a 256 KiB stack() PASS
+dev.kettle.util.DeepRecursiveTest#a two-argument mutual pair runs 20000 deep on a 256 KiB stack() PASS
