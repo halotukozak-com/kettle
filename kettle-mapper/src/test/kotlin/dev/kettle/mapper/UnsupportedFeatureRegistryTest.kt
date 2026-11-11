@@ -18,6 +18,7 @@ import dev.kettle.model.testing.shouldHaveConstruct
 import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
@@ -131,7 +132,7 @@ class UnsupportedFeatureRegistryTest {
         result.units shouldHaveSize 1
         val objectDef = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
         objectDef.methods.map { it.name.toString() } shouldBe listOf("ok")
 
         result.unsupported shouldHaveSize 1

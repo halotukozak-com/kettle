@@ -92,7 +92,7 @@ class PlatformTypeAliasMappingTest {
         result.unsupported.shouldBeEmpty()
         val objectDef = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
         objectDef.simpleName shouldBe NES($$"Tops$package")
         val alias = objectDef.typeAliases.single()
         alias.name shouldBe NES("AtomicRef")

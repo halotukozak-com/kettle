@@ -14,6 +14,7 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.fx")
@@ -58,7 +59,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
         val result = fileWith(PKG, outer).mapped()
         val classDef = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
 
         classDef.methods shouldHaveNoMethodNamed NES("f")
         classDef.methods shouldDeclareMethodNamed NES("g")
@@ -97,7 +98,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
         result.diagnostics.shouldBeEmpty()
         result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
             .shouldExist { it.name == NES("h") }
     }
@@ -138,7 +139,7 @@ class NestedTypeReferenceRefusalAcceptanceTest {
         val result = fileWith(PKG, a, b).mapped()
         val bClassDef = result.units
             .single { it.unit.rootName == NES("B") }
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
 
         bClassDef.methods shouldHaveNoMethodNamed NES("uses")
         result.unsupported.shouldExist { it.declarationName == NES("$PKG.B.uses") }
