@@ -1,0 +1,121 @@
+dev.kettle.emitter.OperatorAliasRuntimeBackingTest#ModuleFacadeRuntimeBacking really emits and calls a GETSTATIC_INSTANCE operator alias() PASS
+dev.kettle.emitter.OperatorAliasRuntimeBackingTest#apply augments the real root class with a real, executable alias method -- ALOAD_THIS() PASS
+dev.kettle.emitter.OperatorAliasRuntimeBackingTest#apply is Skipped when the real method genuinely does not exist on the host() PASS
+dev.kettle.emitter.OperatorAliasRuntimeBackingTest#apply skips one bad alias but still emits the other -- never aborts() PASS
+dev.kettle.emitter.OperatorAliasRuntimeBackingTest#emitBody's GETSTATIC_COMPANION_FIELD receiver really reaches a companion through its outer's named field() PASS
+dev.kettle.emitter.OperatorAliasRuntimeBackingTest#pass integration -- RuntimeBackingPass dispatches a OPERATOR_ALIAS sidecar to OperatorAliasRuntimeBacking(Path) PASS
+dev.kettle.emitter.OperatorAliasRuntimeBackingTest#verify accepts a genuinely-declared instance method with the exact descriptor() PASS
+dev.kettle.emitter.OperatorAliasRuntimeBackingTest#verify reports a null host class file() PASS
+dev.kettle.emitter.OperatorAliasRuntimeBackingTest#verify reports a real method that is declared STATIC, not an instance method() PASS
+dev.kettle.emitter.RuntimeBackingPassTest#a MODULE_FACADE implementing a JVM-sealed interface is added to its PermittedSubclasses(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#a MODULE_FACADE sidecar produces a real module class file and is deleted afterwards(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#a MODULE_FACADE sidecar whose host is missing is backed with an empty module and the miss reported(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#a final bridge two superclasses up is also honoured(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#a missing root class file is reported skipped and the sidecar is still deleted(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#a mutable bridged property keeps its Scala setter(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#a non-final inherited method of the same name still gets the accessor(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#a private final inherited method does not block the accessor(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#an ENUM-kind sidecar backs both the root and module class files(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#an accessor already bridged final by the direct superclass is not re-declared and the class still loads(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#an unreadable superclass leaves today's behaviour unchanged(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#only the bridged accessor is dropped when a class has several(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#run backs the root and module class files and deletes the sidecar(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#run on a nonexistent directory returns an empty report rather than throwing(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#running twice leaves both class files byte-identical(Path) PASS
+dev.kettle.emitter.RuntimeBackingPassTest#two nested-case-class sidecars in the same directory are both backed independently(Path) PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#COMPANION-02 -- NEGATIVE CONTROL, a plain factory with no JvmName divergence keeps its own name as hostName() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#COMPANION-02 -- the NEW alternate-name member's own forwarder ALSO targets the real JvmName host method() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#COMPANION-02 -- the apply operator alias targets the real JvmName host method, not the Kotlin operator name() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#COMPANION-02 -- the primary invoke member's forwarder targets its real JvmName host method() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#FIDELITY-09 -- a data class with a companion declaring nothing beyond apply-unapply gets no forwarders() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#FIDELITY-09 -- a data class's own companion method beyond apply-unapply gets a CASE_CLASS forwarder() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#FIDELITY-10 -- a facade's val property gets a forwarder whose hostName is the getter convention name() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#FIDELITY-11 -- a plain class with no properties at all still returns null, not a PLAIN_ACCESSORS spec() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#FIDELITY-11 -- a plain class's own constructor property gets a PLAIN_ACCESSORS spec with no companion needed() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#PLAIN_ACCESSORS spec render-parse round-trips() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a $default forwarder erases a bounded generic receiver to its bound, not Object() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a $default forwarder erases a bounded type parameter on a dropped parameter and the return to its bound() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a $default forwarder keeps an unbounded generic receiver erased to Object() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a Forwarder whose facade and host differ only by Nothing versus Void is accepted() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a Forwarder with an unexplained facade and host divergence is still rejected() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a companion's own operator member function gets GETSTATIC_COMPANION_FIELD receiver source() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a context parameter whose type has no JVM descriptor makes the forwarder SKIPPED, not wrongly emitted() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a def with no params, or whose last param is not vararg, keeps hostDescriptor equal to descriptor() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a default forwarder whose host name equals its name renders byte-identically to before() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a diverging default-forwarder host name survives render and parse() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a legacy defaultforward line without a host token parses with hostName equal to name() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a method with NO context parameters produces exactly the pre-CTXREC-01 descriptor -- regression() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a middle drop on a class member keeps the real declaration order after the receiver() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a mix of abstract and concrete properties backs only the concrete one() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a mixed alphanumeric-plus-symbolic alias name is encoded per character, the alphanumeric prefix left untouched() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a non-trailing drop of a leading FunctionN parameter keeps the real declaration order() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a non-trailing drop of a leading parameter keeps the real declaration order when the kept parameter is a FunctionN() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a plain class with no ctor properties still gets a DEFAULT_FORWARD spec when a method has a trailing default -- closes the pre-existing null gap() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a plain object's own method with a trailing default gets GETSTATIC_INSTANCE receiver source() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a plain object's own operator member function gets a MODULE_FACADE operatorAliases entry with GETSTATIC_INSTANCE receiver source() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a relocated companion apply's default forwarder targets the real host name, not apply() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a sidecar with no fieldforwarder line parses to an empty fieldForwarders list -- backward compatibility() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a sidecar with no leading_param token anywhere still parses every other receiver-source case unchanged() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a single context parameter is placed FIRST in the forwarder descriptor() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a top-level function's trailing-default overload gets a MODULE_FACADE defaultForwarders entry() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a trailing mixed-type drop keeps its descriptor unchanged() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a trailing vararg forwarder gets a Seq-shaped facade descriptor and the real array-shaped hostDescriptor() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a value-class-mangled default forwarder keeps targeting its Kotlin name() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#a vararg whose host array descriptor is not a reference array produces NO forwarder at all() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#allFor -- negative control, an ordinary getter-backed companion val stays on the unchanged FIDELITY-10 path() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#allFor gives a nested plain class a PLAIN_ACCESSORS spec, dollar-joined JVM name() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#allFor gives a nested plain class with no properties no spec at all() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#allFor gives a nested trait with values no PLAIN_ACCESSORS spec() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#allFor returns one CASE spec per nested case class, dollar-joined JVM names, plus the outer companion's own MODULE_FACADE spec() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#allFor routes a getter-less, JvmField-hoisted companion val to fieldForwarders on the OUTER class -- COMPANION-01() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#an @JvmName-renamed top-level function's default forwarder targets the JVM name() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#an @JvmName-renamed vararg forwarder gets a disambiguated facade name while hostName still targets the real @JvmName host method() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#an abstract-only property gets no accessor -- real crash guard for kotlin collections AbstractList() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#an ordinary class member method's trailing-default overload gets its own DEFAULT_FORWARD spec targeting the root class directly() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#an ordinary class member operator function gets its own OPERATOR_ALIAS spec targeting the root class directly() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#context, then receiver, then regular -- matching the measured kotlinc erasure order() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#of now returns the unit's OWN companion facade spec, never a nested one -- companion-facade gap closed 2026-08-29() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#of returns a CASE spec listing accessors in constructor order() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#of returns a MODULE_FACADE spec for a plain class's own companion -- neither case nor enum semantics() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#of returns a MODULE_FACADE spec for a plain object and for the package facade -- 08-05 closes the null gap() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#of returns an ENUM spec listing entries in ordinal order() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#parse of a rendered case-class spec round-trips() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#parse of a rendered enum spec round-trips() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#parse rejects text whose first line is not the format header() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#parse still accepts a pre-existing 8-part mangled forwarder line unchanged, with no vararg fields() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#propertyNameBridges backs an abstract CLASS's fresh abstract property -- AbstractBody-kindLike shape() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#propertyNameBridges backs an interface's abstract property whose real getter name differs -- Continuation-context shape() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#propertyNameBridges does NOT back an abstract CLASS's abstract override -- regression guard for AbstractList-size() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#render carries the optional companion suffix, and parse round-trips it -- FIDELITY-09() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#render carries the optional mangled token, and parse round-trips it -- VALCLASS-01() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#render produces one forwarder line per member, static and instance both readable, and parse round-trips it() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#render produces the exact case-class sidecar text() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#render produces the exact enum sidecar text() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#render uses the forwarder's hostName, not its name, when the two differ -- FIDELITY-10() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#render-parse round-trips a Nothing-Void-only forwarder's hostDescriptor with no vararg or directbridge suffix() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#render-parse round-trips a copyoverload line, including the empty-list sentinel() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#render-parse round-trips a defaultforward line carrying LOAD_LEADING_PARAM -- DEFAULTBRIDGE-01() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#render-parse round-trips a defaultforward line, with and without the companion suffix() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#render-parse round-trips a spec carrying a fieldForwarders entry -- COMPANION-01() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#render-parse round-trips a vararg forwarder's hostDescriptor and varargElementInternalName() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#render-parse round-trips an operatoralias line, with and without the companion suffix() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#the pre-existing nested case class still gets the same CASE spec after generalizing to plain classes() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#two context parameters are placed in order, both ahead of the regular parameter() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#two same-named vararg overloads whose Seq-shaped descriptors collide, but whose elements differ, get renamed to distinct JVM names with no diagnostic() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#two same-named vararg overloads whose elements share a simple name decline disambiguation and both revert to their array descriptors, with a diagnostic() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#vararg-collision renaming applies only to ordinary forwarders, never to an operator-alias's own name() PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#writeTo a case-class unit writes a kettle-backing sidecar and returns its path(Path) PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#writeTo a class combining constructor properties and a defaulted member method writes TWO DISTINCT sidecars, not one overwriting the other(Path) PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#writeTo a plain class-object unit now writes a MODULE_FACADE sidecar for its companion -- companion-facade gap closed 2026-08-29(Path) PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#writeTo a plain object-only unit now writes a MODULE_FACADE sidecar -- 08-05 closes the null gap(Path) PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#writeTo an enum unit writes a kettle-backing sidecar and returns its path(Path) PASS
+dev.kettle.emitter.RuntimeBackingSpecTest#writeTo an outer unit with a nested case class writes one disambiguated sidecar per spec(Path) PASS
+dev.kettle.emitter.Scala3ShapeGroundTruthTest#real scalac attributes TASTY onto the root class file, and the measurement is recorded() PASS
+dev.kettle.emitter.Scala3ShapeGroundTruthTest#the oracle version under test is the single matrix leg() PASS
+dev.kettle.emitter.Scala3TastyEmitterTest#emit is byte-identical to the manual pickle-assemble sequence for a class unit() PASS
+dev.kettle.emitter.Scala3TastyEmitterTest#emit is byte-identical to the manual pickle-assemble sequence for an object unit() PASS
+dev.kettle.emitter.Scala3TastyEmitterTest#emit produces bytes with the tasty magic header and the matching uuid() PASS
+dev.kettle.emitter.Scala3TastyEmitterTest#writeTo a class unit writes exactly the tasty and no class file(Path) PASS
+dev.kettle.emitter.Scala3TastyEmitterTest#writeTo a facade unit writes an attributed root class plus tasty plus module class plus a MODULE_FACADE sidecar(Path) PASS
+dev.kettle.emitter.Scala3TastyEmitterTest#writeTo an object unit writes the tasty plus an unattributed module class plus a MODULE_FACADE sidecar(Path) PASS
+dev.kettle.emitter.Scala3TastyEmitterTest#writeTo creates missing package directories(Path) PASS

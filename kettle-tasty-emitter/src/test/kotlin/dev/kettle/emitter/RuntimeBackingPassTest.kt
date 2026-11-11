@@ -35,11 +35,11 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -132,7 +132,9 @@ class RuntimeBackingPassTest {
 
         val report = TastyAttributionPass.run(tmp)
 
-        assertEquals(2, report.runtimeBacking.backed.size, "report was: $report")
+        withClue("report was: $report") {
+            report.runtimeBacking.backed shouldHaveSize 2
+        }
         report.runtimeBacking.skipped.shouldBeEmpty()
 
         val sidecars = Files.walk(tmp).use { stream ->
@@ -163,9 +165,11 @@ class RuntimeBackingPassTest {
 
         val second = TastyAttributionPass.run(tmp)
 
-        assertEquals(0, second.runtimeBacking.backed.size, "second run should back nothing new: $second")
-        assertArrayEquals(rootAfterFirst, Files.readAllBytes(tmp.resolve("kettle/sample/Point.class")))
-        assertArrayEquals(moduleAfterFirst, Files.readAllBytes(tmp.resolve($$"kettle/sample/Point$.class")))
+        withClue("second run should back nothing new: $second") {
+            second.runtimeBacking.backed.shouldBeEmpty()
+        }
+        Files.readAllBytes(tmp.resolve("kettle/sample/Point.class")) shouldBe rootAfterFirst
+        Files.readAllBytes(tmp.resolve($$"kettle/sample/Point$.class")) shouldBe moduleAfterFirst
     }
 
     private val colorSpec = RuntimeBackingSpec.EnumClass(
@@ -312,7 +316,9 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertEquals(2, report.backed.size, "report was: $report")
+        withClue("report was: $report") {
+            report.backed shouldHaveSize 2
+        }
         report.skipped.shouldBeEmpty()
         tmp.resolve("kettle/sample/Color.kettle-backing").shouldNotExist()
 
@@ -331,8 +337,8 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertEquals(0, report.backed.size)
-        assertEquals(1, report.skipped.size)
+        report.backed.shouldBeEmpty()
+        report.skipped shouldHaveSize 1
         report.skipped.single() shouldContain "Point.class not found"
         tmp.resolve("kettle/sample/Point.kettle-backing").shouldNotExist()
     }
@@ -342,7 +348,7 @@ class RuntimeBackingPassTest {
         @TempDir tmp: Path,
     ) {
         val report = RuntimeBackingPass.run(tmp.resolve("does/not/exist"))
-        assertEquals(0, report.backed.size)
+        report.backed.shouldBeEmpty()
         report.skipped.shouldBeEmpty()
     }
 
@@ -402,7 +408,9 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertEquals(1, report.backed.size, "report was: $report")
+        withClue("report was: $report") {
+            report.backed shouldHaveSize 1
+        }
         report.skipped.shouldBeEmpty()
         sidecarPath.shouldNotExist()
 
@@ -422,10 +430,10 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertEquals(1, report.backed.size,
-            $$"the module class itself (with a bare MODULE$) is still written: $$report"
-        )
-        assertEquals(1, report.skipped.size)
+        withClue($$"the module class itself (with a bare MODULE$) is still written: $$report") {
+            report.backed shouldHaveSize 1
+        }
+        report.skipped shouldHaveSize 1
         report.skipped.single() shouldContain "TopsKt"
         sidecarPath.shouldNotExist()
     }
@@ -501,7 +509,9 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertEquals(4, report.backed.size, "report was: $report")
+        withClue("report was: $report") {
+            report.backed shouldHaveSize 4
+        }
         report.skipped.shouldBeEmpty()
         tmp.resolve($$"kettle/sample/Either$Left.kettle-backing").shouldNotExist()
         tmp.resolve($$"kettle/sample/Either$Right.kettle-backing").shouldNotExist()
@@ -567,10 +577,8 @@ class RuntimeBackingPassTest {
         val report = RuntimeBackingPass.run(tmp)
 
         report.skipped.shouldBeEmpty()
-        assertEquals(
-            listOf("kettle/sample/Dot", "kettle/sample/Line", $$"kettle/sample/Dot$"),
-            permittedSubclassesOf(shapeClassFile),
-        )
+        permittedSubclassesOf(shapeClassFile) shouldBe
+            listOf("kettle/sample/Dot", "kettle/sample/Line", $$"kettle/sample/Dot$")
         withClue("the patched interface must be reported backed: $report") {
             report.backed shouldContain shapeClassFile
         }
@@ -784,7 +792,7 @@ class RuntimeBackingPassTest {
         withClue("Leaf must not re-declare the ancestor's final size()I bridge") {
             declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I").shouldBeFalse()
         }
-        assertEquals(7, loadLeafAndInvokeSize(tmp, 7))
+        loadLeafAndInvokeSize(tmp, 7) shouldBe 7
     }
 
     @Test
@@ -836,7 +844,7 @@ class RuntimeBackingPassTest {
         withClue("Leaf must not re-declare a final size()I bridge two superclasses up") {
             declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I").shouldBeFalse()
         }
-        assertEquals(7, loadLeafAndInvokeSize(tmp, 7))
+        loadLeafAndInvokeSize(tmp, 7) shouldBe 7
     }
 
     @Test
