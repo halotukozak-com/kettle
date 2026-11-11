@@ -1,0 +1,95 @@
+dev.kettle.plugin.ArrowModuleCompileSmokeTest#arrow coverage does not regress() PASS
+dev.kettle.plugin.ArrowModuleCompileSmokeTest#arrow raise source is compiled by kotlinc but accounted for in the tasty output() PASS
+dev.kettle.plugin.ArrowModuleCompileSmokeTest#every kettle warning is a categorised, located registry entry() PASS
+dev.kettle.plugin.ArrowModuleCompileSmokeTest#no kettle-backing sidecar survived into the output() PASS
+dev.kettle.plugin.ArrowModuleCompileSmokeTest#the whole vendored arrow module compiles and kettle does not abort() PASS
+dev.kettle.plugin.ConstructorDefaultAcceptanceTest#the emitted TASTY contains no DefaultConstructorMarker and no int mask(Path) PASS
+dev.kettle.plugin.DataClassAcceptanceTest#a Kotlin data class emits a tasty beside the class with no diagnostics(Path) PASS
+dev.kettle.plugin.DataClassAcceptanceTest#tasty-query sees the case-class protocol surface(Path) PASS
+dev.kettle.plugin.DataClassIrOriginTest#a data class has isData true and real equals, hashCode, toString, copy and componentN declarations before extraction() PASS
+dev.kettle.plugin.DataClassIrOriginTest#a data class with no fields at all is not representable -- Kotlin requires at least one primary-constructor parameter() PASS
+dev.kettle.plugin.DataClassIrOriginTest#a user-authored toString override is tagged with a different, user-defined origin() PASS
+dev.kettle.plugin.DataClassIrOriginTest#an enum class with constructor-arg entries is ENUM_CLASS with two ordered IrEnumEntry declarations, no anonymous body() PASS
+dev.kettle.plugin.DataClassIrOriginTest#copy and component1 carry the same origin whether or not the class also overrides toString() PASS
+dev.kettle.plugin.DataClassIrOriginTest#enum entries with a per-entry anonymous body have a non-null correspondingClass() PASS
+dev.kettle.plugin.DataClassIrOriginTest#synthesized equals, hashCode and toString are tagged with the measured synthesized-member origin() PASS
+dev.kettle.plugin.ExpectActualDefaultExtractionTest#every expect-only default reads hasDefault true in the multiplatform module -- positive anchor(Path) PASS
+dev.kettle.plugin.ExpectActualDefaultExtractionTest#hasDefault extraction is identical between the multiplatform compile and a plain control, across nine shapes(Path) PASS
+dev.kettle.plugin.ExpectActualDefaultExtractionTest#refusal parity for fetch, scale, and Conn's secondary constructor matches between the multiplatform and plain compiles(Path) PASS
+dev.kettle.plugin.ExpectActualDefaultExtractionTest#the multiplatform output's compiled classes carry the ordinary default-forwarder ABI(Path) PASS
+dev.kettle.plugin.FacadeJvmGroundTruthTest#a JvmMultifileClass facade carries the public statics, and part classes carry the implementations(Path) PASS
+dev.kettle.plugin.FacadeJvmGroundTruthTest#a file JvmName annotation renames the facade class(Path) PASS
+dev.kettle.plugin.FacadeJvmGroundTruthTest#a kotlin object compiles to Name dot class with an INSTANCE field and no dollar module class(Path) PASS
+dev.kettle.plugin.FacadeJvmGroundTruthTest#a plain kotlin file's top-level function lands on FileBaseKt as a public static(Path) PASS
+dev.kettle.plugin.FacadeJvmGroundTruthTest#an extension function compiles to a static whose first parameter is the receiver(Path) PASS
+dev.kettle.plugin.InnerClassIrProbeTest#a member returning the outer's captured type parameter bare is a dangling type-parameter reference today(Path) PASS
+dev.kettle.plugin.InnerClassIrProbeTest#a static nested class has NO outer constructor argument(Path) PASS
+dev.kettle.plugin.InnerClassIrProbeTest#a zero-arg inner class constructor takes only the outer(Path) PASS
+dev.kettle.plugin.InnerClassIrProbeTest#an inner class of a generic outer carries the captured outer type parameters(Path) PASS
+dev.kettle.plugin.InnerClassIrProbeTest#an inner class of a generic outer maps cleanly -- promoted type parameters, no located diagnostic(Path) PASS
+dev.kettle.plugin.InnerClassIrProbeTest#every supported inner class fixture -- including a generic outer -- produces no Kettle warning(Path) PASS
+dev.kettle.plugin.InnerClassIrProbeTest#real kotlinc's own verdict on an inner class type parameter shadowing its outer's name() PASS
+dev.kettle.plugin.InnerClassIrProbeTest#the extractor folds the outer instance in as the leading constructor parameter(Path) PASS
+dev.kettle.plugin.InnerClassIrProbeTest#the outer instance is the FIRST constructor argument in the emitted bytecode(Path) PASS
+dev.kettle.plugin.InnerClassIrProbeTest#the outer parameter's IR name is recorded(Path) PASS
+dev.kettle.plugin.InnerClassIrProbeTest#the static nested control extracts identically to today(Path) PASS
+dev.kettle.plugin.InnerClassIrProbeTest#the synthetic outer field is named this dollar 0(Path) PASS
+dev.kettle.plugin.InterfaceDelegationProbeTest#a generic supertype's forwarder carries a resolved or an erased type(Path) PASS
+dev.kettle.plugin.InterfaceDelegationProbeTest#kotlinc emits real forwarder methods and a delegate field on the delegating class(Path) PASS
+dev.kettle.plugin.InterfaceDelegationProbeTest#the delegate field never reaches the emitted TASTY(Path) PASS
+dev.kettle.plugin.InterfaceDelegationProbeTest#the delegated members survive IrModuleExtractor as ordinary eligible members(Path) PASS
+dev.kettle.plugin.IntersectionBoundDispatchAcceptanceTest#emits every intersection-bound declaration with no warnings or runtime-backing skips(Path) PASS
+dev.kettle.plugin.IrModuleExtractorTest#FIDELITY-09 -- a companion's own function records the real dollar-joined internal name, not the outer's() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a JvmMultifileClass file's jvmFacadeInternalName matches the measured MULTIFILE_FACADE_CLASS_NAME() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a bare enum class has no entries property -- entries is a synthesized property, not a function() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a bare enum class has no values, valueOf or entries in functions -- Kotlin's own enum statics are excluded() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a class in a package is extracted with its package, file name and kind() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a class member's jvmOwnerInternalName is the owning class's own internal name() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a class-member extension function extracts identically to the top-level case -- the dispatch receiver stays unrepresented() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a companion object is nested, OBJECT-kinded and marked companion, reachable via KClassDecl-companion() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a context parameter and an extension receiver both extract, without misclassification() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a context parameter with no own value parameters still extracts with hasParameterClause true() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a data class extracts isData true and ordered primary-constructor params() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a data class's synthesized equals, hashCode, toString, copy and componentN never reach functions() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a file with no top-level functions or properties has a null jvmFacadeInternalName() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a member function only sees Regular parameters, and an extension receiver is now populated instead of skipped() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a nested non-companion class is attached to its owner, not to the file() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a non-data class still has its primary-constructor params extracted, needed by Phase 5's sealed subtypes() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a non-extension function has no extensionReceiver and isExtension is false() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a non-sealed class still yields isSealed false and an empty sealedSubclasses() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a plain enum class extracts ENUM_CLASS with ordinal-ordered entries and no body overrides, and does not throw() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a plain file's jvmFacadeInternalName matches the measured PLAIN_FACADE_CLASS_NAME() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a plain function with a same-typed leading parameter extracts zero context parameters -- negative control() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a plain object is OBJECT and not a companion() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a property whose getter carries a context parameter is skipped, not emitted with the wrong arity() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a real Kotlin context parameter extracts into contextParameters with the real IR name, in scope() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a receiver-name collision with an own parameter is avoided, so construction never throws() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a sealed class root whose subclasses live in other files extracts isSealed and isAbstract true() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a sealed subclass declared inside the parent's own body is reported isTopLevel false() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a star projection against a contravariant parameter keeps its slot as kotlin Nothing on the IR path() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a star projection against an explicitly bounded covariant parameter is still dropped on the IR path() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a star projection against an invariant parameter is still dropped, no single type is sound for it on the IR path() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a star projection against an unbounded covariant parameter keeps its slot as kotlin Any on the IR path() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a star projection on a kotlin stdlib type is still dropped on the IR path() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a two-level sealed hierarchy reports direct children only at every level() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a user-authored toString override on a data class is preserved while the other synthesized members are still excluded() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a zero-arg extension function extracts a populated extensionReceiver with no valueParameters and no skipped kinds() PASS
+dev.kettle.plugin.IrModuleExtractorTest#a zero-parameter function still has a parameter clause, and var vs val controls isMutable() PASS
+dev.kettle.plugin.IrModuleExtractorTest#an annotation class is still out of Phase 4 scope, but is now SKIPPED rather than aborting the whole file() PASS
+dev.kettle.plugin.IrModuleExtractorTest#an at-file JvmName-renamed file's jvmFacadeInternalName matches the measured JVMNAME_FACADE_CLASS_NAME() PASS
+dev.kettle.plugin.IrModuleExtractorTest#an enum class with a constructor extracts entries, primaryConstructorParams and a matching property() PASS
+dev.kettle.plugin.IrModuleExtractorTest#an enum with per-entry anonymous bodies marks hasBodyOverride true and does not surface the entry classes as nested() PASS
+dev.kettle.plugin.IrModuleExtractorTest#an extension function no longer reports ExtensionReceiver as a skipped parameter kind() PASS
+dev.kettle.plugin.IrModuleExtractorTest#an extension function with its own value parameters keeps both the receiver and the regular parameter() PASS
+dev.kettle.plugin.IrModuleExtractorTest#an interface is extracted as INTERFACE and a class implementing it lists it as a super-interface() PASS
+dev.kettle.plugin.IrModuleExtractorTest#an object sealed subclass is reported isObject true and a data class subclass isObject false() PASS
+dev.kettle.plugin.IrModuleExtractorTest#an object-member extension function extracts identically to the top-level case() PASS
+dev.kettle.plugin.IrModuleExtractorTest#declaration-site variance survives extraction for out, in and invariant type parameters() PASS
+dev.kettle.plugin.IrModuleExtractorTest#generic classes carry declaration-site type parameters through to KTypeRef type-parameter refs() PASS
+dev.kettle.plugin.IrModuleExtractorTest#sealed interface subclasses declared in different files are discovered complete regardless of visit order() PASS
+dev.kettle.plugin.IrModuleExtractorTest#sealed subclass discovery does not depend on file visit order() PASS
+dev.kettle.plugin.IrModuleExtractorTest#superClass and superInterfaces are partitioned correctly regardless of declaration order() PASS
+dev.kettle.plugin.IrModuleExtractorTest#the receiver's emitted name is always a legal Scala identifier() PASS
+dev.kettle.plugin.IrModuleExtractorTest#top-level functions and properties are extracted directly and not nested in any class() PASS
+dev.kettle.plugin.IrModuleExtractorTest#two context parameters extract in Kotlin source order() PASS
+dev.kettle.plugin.NestedSubtypeAcceptanceTest#a nested subtype tasty is emitted(Path) PASS

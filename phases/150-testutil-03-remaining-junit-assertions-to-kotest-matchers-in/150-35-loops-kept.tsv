@@ -1,0 +1,24 @@
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ConstructorDefaultAcceptanceTest.kt	46	arrange	petla po klasach: dla kazdej odczyt TASTY przez inspektora (topLevelClass, declarations) i dopiero potem asercje; klauzule niosa fqn elementu i dump sygnatury
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationProbeTest.kt	251	arrange	petla czyta bajty kazdego pliku .tasty z dysku (Files.readAllBytes), asercja jest produktem ubocznym; klauzula nazywa plik
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CrossFileToplevelMergeTest.kt	376	arrange	kazda iteracja buduje nowy KModule i uruchamia mapper (mapped()), potem asercje na wyniku tej iteracji
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt	241	arrange	kazda iteracja buduje KClassDecl i uruchamia mapowanie (mapModuleWithClass) na elemencie
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataDataObjectExtractionTest.kt	38	arrange	petla czyta wpis klasy z jara i parsuje metadane (MetadataReader.read), z galezia error() gdy brak KotlinClassMetadata.Class
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataReaderTest.kt	29	arrange	petla czyta i parsuje kazdy wpis klasy z jara (coreEntry + MetadataReader.read), asercja typu metadanych jest produktem ubocznym
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/fixture/TastyDumpFixture.kt	149	state	kompiluje etapy po kolei, akumuluje stageOutDirs do nastepnego etapu i konczy return fail(...) przy bledzie; to kod fixture, nie asercja
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ArrowGlueFixtureHygieneTest.kt	42	arrange	petla czyta bajty kazdej klasy z jara i przekazuje nazwe wpisu do shouldBeFreeOfKettleMarkers(entryName)
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/CoreFixtureHygieneTest.kt	48	arrange	jak ArrowGlueFixtureHygieneTest: odczyt bajtow wpisu z jara per element
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/DataEnumSealedFixtureHygieneTest.kt	59	arrange	odczyt bajtow wpisu z jara per element, z galezia error() gdy wpisu brak
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ExtContextFixtureHygieneTest.kt	49	arrange	odczyt bajtow wpisu z jara per element
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/MrjarFixtureHygieneTest.kt	39	arrange	odczyt bajtow wpisu z jara per element
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/NestedClassifierFixtureHygieneTest.kt	51	arrange	odczyt bajtow wpisu z jara per element
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ReachFixtureHygieneTest.kt	43	arrange	odczyt bajtow wpisu z jara per element
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SignedFixtureHygieneTest.kt	57	arrange	petla po dwoch jarach: dla kazdego otwarcie ZipFile i petla po wpisach
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SignedFixtureHygieneTest.kt	59	arrange	odczyt bajtow wpisu z jara per element (getInputStream), nazwa wpisu i jara idzie do matchera
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SkewFixtureHygieneTest.kt	91	arrange	petla po jarach: otwarcie ZipFile per element; klauzula niesie etykiete jara
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SkewFixtureHygieneTest.kt	103	arrange	petla po jarach: otwarcie ZipFile per element
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SkewFixtureHygieneTest.kt	105	arrange	zagniezdzona w petli 103: klauzula niesie etykiete jara z petli zewnetrznej i kategorie; inspektor pokazalby tylko kategorie (wewnetrzna petla po wpisach zamieniona na shouldContainAll)
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SkewFixtureHygieneTest.kt	116	arrange	per jar odczyt klasy (classBytes) i parsowanie ASM, z galezia error() gdy brak metody
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SkewFixtureHygieneTest.kt	133	arrange	petla po jarach: otwarcie ZipFile per element
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SkewFixtureHygieneTest.kt	135	arrange	odczyt bajtow wpisu z jara per element; matcher dostaje etykiete jara i wpis
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SkewFixtureHygieneTest.kt	145	arrange	petla po jarach: otwarcie ZipFile per element; klauzule niosa etykiete jara
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionFixtureTest.kt	91	branch	singleOrNull + throw AssertionError z zrzutem pol (fields=...) gdy pola brak, dopiero potem asercje na polu

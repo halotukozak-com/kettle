@@ -1,0 +1,79 @@
+dev.kettle.testkit.ArrowGlueFixtureHygieneTest#no class in the fixture jar was produced by Kettle() PASS
+dev.kettle.testkit.ArrowGlueFixtureHygieneTest#the fixture jar exists and contains no dev-kettle entry() PASS
+dev.kettle.testkit.ArrowGlueFixtureHygieneTest#the fixture jar is genuinely unsigned and single-release() PASS
+dev.kettle.testkit.ArrowGlueFixtureHygieneTest#the glue class is present and no dev-kettle entry exists anywhere -- package is com-example-arrowglue() PASS
+dev.kettle.testkit.CoreFixtureHygieneTest#Greeter is an interface and EnglishGreeter is not() PASS
+dev.kettle.testkit.CoreFixtureHygieneTest#no class in the core fixture jar was produced by Kettle() PASS
+dev.kettle.testkit.CoreFixtureHygieneTest#the core fixture jar exists and contains no dev-kettle entry() PASS
+dev.kettle.testkit.CoreFixtureHygieneTest#the four locked rung-3 constructs are structurally present() PASS
+dev.kettle.testkit.CoreFixtureHygieneTest#the multifile facade shape is real, not simulated() PASS
+dev.kettle.testkit.DataEnumSealedFixtureHygieneTest#Palette's InnerClasses attribute lists only the bodied GREEN entry() PASS
+dev.kettle.testkit.DataEnumSealedFixtureHygieneTest#Shape and Polygon are abstract, their leaves are not, and the two-file split is real() PASS
+dev.kettle.testkit.DataEnumSealedFixtureHygieneTest#all ten locked class entries are present() PASS
+dev.kettle.testkit.DataEnumSealedFixtureHygieneTest#no class in the fixture jar was produced by Kettle() PASS
+dev.kettle.testkit.DataEnumSealedFixtureHygieneTest#the fixture jar exists and contains no dev-kettle entry() PASS
+dev.kettle.testkit.DataEnumSealedFixtureHygieneTest#the fixture jar is genuinely unsigned and single-release() PASS
+dev.kettle.testkit.ExtContextFixtureHygieneTest#no class in the fixture jar was produced by Kettle() PASS
+dev.kettle.testkit.ExtContextFixtureHygieneTest#the exact class-entry set is present -- Point, PointKt, WeighingKt, Logger, no companion() PASS
+dev.kettle.testkit.ExtContextFixtureHygieneTest#the fixture jar exists and contains no dev-kettle entry() PASS
+dev.kettle.testkit.ExtContextFixtureHygieneTest#the fixture jar is genuinely unsigned and single-release() PASS
+dev.kettle.testkit.MrjarFixtureHygieneTest#both the base and the META-INF versions 9 copy of Coupon exist() PASS
+dev.kettle.testkit.MrjarFixtureHygieneTest#the base and versioned Coupon class entries are byte-identical (API-identical by duplication)() PASS
+dev.kettle.testkit.MrjarFixtureHygieneTest#the fixture jar exists and no class in it was produced by Kettle() PASS
+dev.kettle.testkit.MrjarFixtureHygieneTest#the manifest carries Multi-Release true() PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#a consumer of a native case class and enum reaches for exactly the frozen member set(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#native case class Point declares the full Scala protocol member set(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#native case class companion Point$ carries MODULE$ and the Mirror Product surface(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#native enum companion Color$ carries per-case static fields and the Mirror Sum surface(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#native enum root implements scala reflect Enum(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#the native consumer executes and returns a real value(Path) PASS
+dev.kettle.testkit.NestedClassifierFixtureHygieneTest#no class in the fixture jar was produced by Kettle() PASS
+dev.kettle.testkit.NestedClassifierFixtureHygieneTest#the fixture jar exists and contains no dev-kettle entry() PASS
+dev.kettle.testkit.NestedClassifierFixtureHygieneTest#the fixture jar is genuinely unsigned and single-release() PASS
+dev.kettle.testkit.NestedClassifierFixtureHygieneTest#the nested-classifier class entries -- Node, Node's own Impl, Tree, and both sealed leaves -- are present() PASS
+dev.kettle.testkit.ReachFixtureHygieneTest#no class in the fixture jar was produced by Kettle() PASS
+dev.kettle.testkit.ReachFixtureHygieneTest#the fixture jar exists and contains no dev-kettle entry() PASS
+dev.kettle.testkit.ReachFixtureHygieneTest#the fixture jar is genuinely unsigned and single-release() PASS
+dev.kettle.testkit.ReachFixtureHygieneTest#the reach construct class entries are present() PASS
+dev.kettle.testkit.SignedFixtureHygieneTest#both fixture jars exist and carry no dev-kettle or TASTY bytes() PASS
+dev.kettle.testkit.SignedFixtureHygieneTest#the SIGNED jar genuinely carries a SF file, a signature block, and per-entry SHA-256-Digest attributes() PASS
+dev.kettle.testkit.SignedFixtureHygieneTest#the UNSIGNED base jar carries no signature file, no signature block, and no digest attributes() PASS
+dev.kettle.testkit.SkewFixtureHygieneTest#every jar carries one curated fixture per construct category() PASS
+dev.kettle.testkit.SkewFixtureHygieneTest#every kotlinc line's build carries a pairwise-different @Metadata mv array() PASS
+dev.kettle.testkit.SkewFixtureHygieneTest#every skew jar exists, carries kettle-skew-Pair2 and no dev-kettle entry() PASS
+dev.kettle.testkit.SkewFixtureHygieneTest#every skew jar is genuinely unsigned and single-release() PASS
+dev.kettle.testkit.SkewFixtureHygieneTest#no class in any skew jar was produced by Kettle() PASS
+dev.kettle.testkit.SkewFixtureHygieneTest#the suspend fn is compiled as a real suspend function by every kotlinc line() PASS
+dev.kettle.testkit.consumer.ActualTypeAliasConsumerProofTest#a real Scala 3 consumer compiles -Werror against the derived facade and executes on a real JVM(Path) PASS
+dev.kettle.testkit.consumer.ActualTypeAliasConsumerProofTest#derivation mentions no alias name as an unsupported or skipped entry, and both facades carry tasty(Path) PASS
+dev.kettle.testkit.consumer.ActualTypeAliasConsumerProofTest#the derived facade names the alias, not its expansion, confirmed by reading the real TASTY back(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's EagerEffect toResult overloads execute from a real Scala call(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's Raise DSL either with ensure and raise short-circuits from a real Scala call(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's Raise DSL recover returns the recovered value from a real Scala call(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's Result flatMap bridge is runtime-backed with the correct descriptor(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's context bind on a Result executes from a real Scala call(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's real context-parameter raise executes from a real Scala call through the derived facade(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's result builders return a genuine boxed kotlin Result through the derived facade(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#ResultRaise member bind executes on the patched real class(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real Comparison sort bounded-vararg overload is runtime-backed, not skipped(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real MemoizedDeepRecursiveFunction default-argument overload is runtime-backed, not skipped(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real Raise getValue and raise forwarders are runtime-backed, not skipped, for a Nothing-typed position(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real arrow-core-jvm derivation has no runtime-backing skips(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real arrow-core-jvm jar derives with zero front-end diagnostics or runtime-backing skips touching its required surface(Path) PASS
+dev.kettle.testkit.consumer.ArrowFxCoroutinesRealLibraryConsumerProofTest#CountDownLatch counts down and its suspend await completes through the bridge(Path) PASS
+dev.kettle.testkit.consumer.ArrowFxCoroutinesRealLibraryConsumerProofTest#parZip runs two suspend branches and combines them through the bridge(Path) PASS
+dev.kettle.testkit.consumer.ArrowFxCoroutinesRealLibraryConsumerProofTest#the ExitCase hierarchy is constructed and built through its companion factory(Path) PASS
+dev.kettle.testkit.consumer.ArrowFxCoroutinesRealLibraryConsumerProofTest#the real jar derives and the entry points this test drives are not refused(Path) PASS
+dev.kettle.testkit.consumer.AtomicfuRealLibraryConsumerProofTest#the real jar derives with every targeted actual declaration present(Path) PASS
+dev.kettle.testkit.consumer.CompanionFixtureTest#RED BASELINE - the companionFixture's companion surface has no real runtime backing yet(Path) PASS
+dev.kettle.testkit.consumer.CompanionFixtureTest#a Scala 3 consumer passes a Kotlin companion by its Companion name and executes on a real JVM(Path) PASS
+dev.kettle.testkit.consumer.CompanionFixtureTest#a Scala 3 consumer reads a JvmField-hoisted companion constant and executes on a real JVM(Path) PASS
+dev.kettle.testkit.consumer.CompanionFixtureTest#invoke-sugar and the real JvmName factory both compile and execute on a real JVM(Path) PASS
+dev.kettle.testkit.consumer.CompanionFixtureTest#the companionFixture jar carries the Witness companion field and the overloaded take pair() PASS
+dev.kettle.testkit.consumer.CompanionFixtureTest#the companionFixture jar really carries the JvmField-hoisted and JvmName-renamed shapes() PASS
+dev.kettle.testkit.consumer.CoreSurfaceProofTest#assembleReporting -- the measured Report for the whole core fixture, the merged multifile facade backed without conflict(Path) PASS
+dev.kettle.testkit.consumer.CoreSurfaceProofTest#the derived jar assembles from the real front-ends KModule with zero skips(Path) PASS
+dev.kettle.testkit.consumer.DataObjectFixtureTest#a data object nested in a sealed class body participates in an exhaustive match(Path) PASS
+dev.kettle.testkit.consumer.DataObjectFixtureTest#the dataObjectFixture jar really carries data object bytecode() PASS
+dev.kettle.testkit.consumer.ExposedCoreRealLibraryConsumerProofTest#the real jar derives and none of the DSL smoke call sites is skipped or refused(Path) PASS
+dev.kettle.testkit.consumer.KotlinxCollectionsImmutableRealLibraryConsumerProofTest#the real jar derives and none of the DSL smoke call sites is skipped or refused(Path) PASS

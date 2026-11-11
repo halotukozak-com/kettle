@@ -1,0 +1,20 @@
+dev.kettle.metadata.ClassifierRefNormalizationTest#Tree's sealed subclasses -- Leaf and Branch -- both resolve with the dot-joined nested name intact() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#Wrapper's superClass resolves to the NESTED Node-Impl -- classifierRef's nested-supertype path() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#a genuinely-absent classifier still diagnoses exactly once -- the fix narrows false positives only() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#kotlin reflect KFunctionN classifiers never diagnose -- same no-backing-class treatment as kotlin FunctionN() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#the clean nested-classifier fixture extracts with ZERO diagnostics -- no spurious unresolved-classifier noise() PASS
+dev.kettle.metadata.ClassifierRefNormalizationTest#toAsmInternalName is package-visible (internal) and still a lossless dot-to-dollar replace() PASS
+dev.kettle.metadata.MetadataDataObjectExtractionTest#kotlin-metadata reads a data object's isData and ClassKind() PASS
+dev.kettle.metadata.MetadataDataObjectExtractionTest#the real extraction front end produces a data object KClassDecl() PASS
+dev.kettle.metadata.MetadataModuleExtractionTest#Shapes kt groups exactly Greeter, Point and EnglishGreeter, one KFileDecl per source file() PASS
+dev.kettle.metadata.MetadataModuleExtractionTest#Shapes, Variance and Registry all have a null jvmFacadeInternalName -- no top-level declarations() PASS
+dev.kettle.metadata.MetadataModuleExtractionTest#Widget Companion does not appear as a top-level entry in any KFileDecl, only through nested() PASS
+dev.kettle.metadata.MetadataModuleExtractionTest#a Metadata-less class is a located refusal, not a crash -- other files still extract(Path) PASS
+dev.kettle.metadata.MetadataModuleExtractionTest#an exploded directory target works identically to the jar(Path) PASS
+dev.kettle.metadata.MetadataModuleExtractionTest#extract returns exactly the four fixture file groups, no facade or companion-derived file() PASS
+dev.kettle.metadata.MetadataModuleExtractionTest#extraction is deterministic -- two calls on the same jar produce equal, stably sorted KModules() PASS
+dev.kettle.metadata.MetadataModuleExtractionTest#the two JvmMultifileClass parts merge into ONE Utils kt KFileDecl carrying both halves() PASS
+dev.kettle.metadata.MetadataReaderTest#MetadataDiagnostics accumulates skips with subject, reason and location, in declaration order() PASS
+dev.kettle.metadata.MetadataReaderTest#a metadata-stripped class reads as a detectable null, never a crash() PASS
+dev.kettle.metadata.MetadataReaderTest#reads a multifile facade and its parts with the right KotlinClassMetadata subtype() PASS
+dev.kettle.metadata.MetadataReaderTest#reads an ordinary class through the single call site() PASS
