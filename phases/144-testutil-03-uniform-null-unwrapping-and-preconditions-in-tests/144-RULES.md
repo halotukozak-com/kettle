@@ -7,19 +7,62 @@ The locked user decisions are in `144-CONTEXT.md` and are not reopened.
 
 Planning census base: HEAD 263870b0 (before Phase 150 executes). Phase 150 rewrites the same test files (its `assertNotNull`
 rewrites already introduce `shouldNotBeNull()`), so every number below is a planning-time estimate; plan 144-01 re-measures at
-the HEAD it runs on, after Phase 150 is complete. Tools live in
+the HEAD it runs on (after 150-01), and every batch plan re-inventories its own files after the Phase 150 batches of its module
+have landed (section 0). Tools live in
 `.planning/phases/144-testutil-03-uniform-null-unwrapping-and-preconditions-in-tests/144-tools/` (`census.py`,
-`classify-error.py`, `batch-lists.py`, `residual.py`, `scope-tests.py`, `foreign-dirty.txt`, `batch-lists.tsv`). The Phase 143
+`classify-error.py`, `batch-lists.py`, `gen-plans.py`, `schedule.py`, `residual.py`, `scope-tests.py`, `foreign-dirty.txt`, `batch-lists.tsv`). The Phase 143
 parity tool is `.planning/phases/143-testutil-02-kotest-matchers/143-tools/test-counts.py` (`snapshot` and `compare`, always run
-with `python3 -I`).
+with `python3 -B -I`).
 
-## 0. Scheduling: Phase 144 runs AFTER Phase 150
+## 0. Scheduling: per-module gating behind Phase 150 (amendment 2026-11-11)
 
-Both phases edit the same test files, so no Phase 144 plan may start before Phase 150 is complete. The gate every plan checks
-in its Preconditions is the existence of `.planning/phases/150-testutil-03-remaining-junit-assertions-to-kotest-matchers-in/150-VERIFICATION.md`
-(written by plan 150-22, the last plan of Phase 150) and `150-22-SUMMARY.md`. A missing file means STOP and report; do not
-edit anything. Worktrees are cut from `master` HEAD at the start of each plan, so the 150 edits are always in the base.
-Within Phase 144, batch plans touch disjoint files and may share a wave (at most 3 executors per wave).
+Phase 144 and Phase 150 rewrite the same test files, so a Phase 144 plan never runs concurrently with a Phase 150 plan that edits
+a file it edits and never starts before the Phase 150 batch plans of its own module have landed. Gates (each is "the
+`150-NN-SUMMARY.md` exists", checked by an `ls` in the plan's Preconditions; STOP and report if one is missing):
+
+| Phase 144 plan(s) | Module(s) | Gated on Phase 150 plans | Also gated on |
+|-------------------|-----------|--------------------------|---------------|
+| 144-01 census | none edited | 150-01 only (re-measured per module later: every batch plan re-inventories its own files first) | - |
+| 144-02 matchers | kettle-model testFixtures, kettle-testkit main (new files only) | 150-02, 150-04, 150-05, 150-06 (reuse their catalogue, add only missing shapes) | 144-01 |
+| 144-03, 144-04 | kettle-gradle-plugin | 150-20 | 144-01 |
+| 144-05, 144-06, 144-07 | kettle-tasty-emitter | 150-07, 150-08, 150-09, 150-10 | 144-01 |
+| 144-08, 144-09, 144-10 | kettle-mapper | 150-11, 150-12, 150-13 | 144-01 |
+| 144-11, 144-12 | kettle-compiler-plugin | 150-14, 150-15 | 144-01, 144-02 |
+| 144-13 .. 144-16 | kettle-testkit | 150-16, 150-17 | 144-01, 144-02 |
+| 144-17 | kettle-metadata-frontend, kettle-model | 150-18, 150-19 | 144-01 |
+| 144-18 | kettle-consumer, kettle-consumer-support, kettle-util (parity-only run of kettle-gradle-plugin classes that use JarEntries) | 150-21 | 144-01 |
+| 144-19 closing | repo-wide | 150-22 (150-VERIFICATION.md exists) | 144-01 .. 144-18 |
+
+(Plan 150-22 itself touches only kettle-util `QualifiedNameTest.kt`, which no Phase 144 batch lists.) Worktrees are cut from
+`master` HEAD at the start of each plan, so the 150 edits of a module are always in its base. At most 3 executors run at the same
+time across BOTH phases (a wave of Phase 150 plus any Phase 144 plans placed beside it never exceeds 3).
+
+The `wave:` value in a Phase 144 frontmatter is a position in the COMBINED numbering used by Phase 150's own waves (150-02 and
+150-03 are wave 2, 150-04 .. 150-06 wave 3, 150-07 .. 150-09 wave 4, and so on up to 150-22 in wave 9); it was assigned by
+`144-tools/schedule.py --assign` as the earliest wave after all gates with a free slot under the cap of 3, so waves of Phase 144
+may be non-contiguous. `schedule.py --check` verifies, over ALL Phase 144 and Phase 150 plans, that any two plans whose
+`files_modified` overlap are ordered by (transitive) dependency, and prints the cap per wave. The combined table (generated, rerun
+the script after any plan change):
+
+| Wave | Plans (Phase 150 + Phase 144) | Count | Modules touched |
+|------|-------------------------------|-------|-----------------|
+| 1 | 150-01 | 1 |  |
+| 2 | 144-01 150-02 150-03 | 3 | kettle-compiler-plugin, kettle-gradle-plugin, kettle-mapper, kettle-metadata-frontend, kettle-model, kettle-tasty-emitter, kettle-testkit |
+| 3 | 150-04 150-05 150-06 | 3 | kettle-metadata-frontend, kettle-model, kettle-tasty-emitter, kettle-testkit |
+| 4 | 150-07 150-08 150-09 | 3 | kettle-tasty-emitter |
+| 5 | 150-10 150-11 150-12 | 3 | kettle-mapper, kettle-tasty-emitter |
+| 6 | 150-13 150-14 150-15 | 3 | kettle-compiler-plugin, kettle-mapper |
+| 7 | 150-16 150-17 150-18 | 3 | kettle-model, kettle-testkit |
+| 8 | 150-19 150-20 150-21 | 3 | kettle-consumer, kettle-consumer-support, kettle-gradle-plugin, kettle-metadata-frontend, kettle-util |
+| 9 | 144-02 144-05 150-22 | 3 | kettle-model, kettle-tasty-emitter, kettle-testkit, kettle-util |
+| 10 | 144-06 144-07 144-08 | 3 | kettle-mapper, kettle-tasty-emitter |
+| 11 | 144-03 144-09 144-10 | 3 | kettle-gradle-plugin, kettle-mapper |
+| 12 | 144-04 144-17 144-18 | 3 | kettle-consumer, kettle-consumer-support, kettle-gradle-plugin, kettle-metadata-frontend, kettle-model, kettle-util |
+| 13 | 144-11 144-12 144-13 | 3 | kettle-compiler-plugin, kettle-testkit |
+| 14 | 144-14 144-15 144-16 | 3 | kettle-testkit |
+| 15 | 144-19 | 1 |  |
+
+Cost of the cap: Phase 150's waves 3-8 already hold 3 plans each, so Phase 144 plans can only run in wave 2 (one free slot) and wave 9 onwards (two free slots beside 150-22) unless the orchestrator holds back later Phase 150 plans. Phase 144 therefore runs waves 9-15 after Phase 150 as currently planned; delaying a Phase 150 wave frees its three slots for ready Phase 144 batches of the same module group (rerun `schedule.py --assign`).
 
 ## 1. Scope
 
@@ -34,10 +77,8 @@ ledger only; so are the three files under `resources` directories (Kotlin held a
 Edited scope: tracked `.kt` files under `<module>/src/test/**` and `<module>/src/testFixtures/**`, excluding any `resources`
 directory. Anything under `src/main` (including `kettle-testkit/src/main`, a production helper source set) is not edited.
 
-STAYS (never rewrite, never count as a gap; each goes into a ledger with its reason):
-- UNREACHABLE: `error(..)` in an unreachable branch (`else -> error(..)`, `"x" -> error(..)` in a `when` over a closed set,
-  the tail of a function after an exhaustive loop or `try`, `error("unreachable")` after an `assumeTrue(false)`), because it is
-  control flow, not an assertion (decision 2).
+STAYS (never rewrite, never count as a gap; each goes into a ledger with its reason). Since the amendment of 2026-11-11 an
+`error(..)` in an unreachable branch is NOT a keep any more: it is replaced (section 5.4). Only the reasons below keep a site:
 - EXCEPTION-TYPE: a `check`/`require`/`error`/`!!`/`requireNotNull` whose thrown exception type is observed by a test
   (`shouldThrow<IllegalStateException>`, `shouldThrow<IllegalArgumentException>`, `shouldThrow<NullPointerException>`,
   `assertThrows`-style helper such as `dev.kettle.util.assertThrows`, `runCatching`, `catch (e: IllegalStateException)`). Changing
@@ -60,14 +101,15 @@ STAYS (never rewrite, never count as a gap; each goes into a ledger with its rea
    `.planning/ROADMAP.md`, `.planning/REQUIREMENTS.md`, `.planning/STATE.md`. Never push. Never post any GitHub comment.
 2. Run Gradle ONLY inside your own detached worktree under the session scratchpad (the directory named in your environment as the
    scratchpad; never `/tmp`), never in `/Users/bartlomiejkozak/IdeaProjects/kettle`. At most 3 executors run per wave.
-3. Foreign dirty files in the main tree are OFF-LIMITS (never edit, stage, stash, restore, or commit): PluginDeriveFixture.kt and
-   PluginDeriveFixtureFactoryTest.kt (kettle-compiler-plugin fixture; test sources with 30 and 3 census sites, so they are
-   DEFERRED to the closing plan), NestedClassRouting.kt (mapper), KotlinDecls.kt and Scala3Tree.kt (model), MinimalClassDef.kt
-   and QualifiedRef.kt (tasty-emitter), NonEmptyString.kt and QualifiedNameTest.kt (util), the staged deletion of kettle-util
-   `QualifiedName.kt`, plus untracked `.planning/phases/149-*` and `.planning/phases/150-*/.gitkeep` content. This list was
-   taken at planning time; the dirty set at execution time can differ, so snapshot `git status --short` before starting and again
-   before committing; every line that is not yours is foreign. The list is also in `144-tools/foreign-dirty.txt`. Worktrees are cut
-   from `master` HEAD and never contain the foreign edits.
+3. Foreign dirty files in the main tree are OFF-LIMITS (never edit, stage, stash, restore, or commit). Dirty test sources at the
+   replan (2026-11-11): `ContextParameterIrProbeTest.kt` and `ExtensionReceiverIrProbeTest.kt` (kettle-compiler-plugin; the first is
+   in batch 11). The earlier snapshot (PluginDeriveFixture.kt, PluginDeriveFixtureFactoryTest.kt, NestedClassRouting.kt,
+   KotlinDecls.kt, Scala3Tree.kt, MinimalClassDef.kt, QualifiedRef.kt, NonEmptyString.kt, QualifiedNameTest.kt, the staged deletion
+   of kettle-util `QualifiedName.kt`) was committed meanwhile but stays off-limits whenever it shows as dirty again; untracked
+   `.planning/phases/149-*` content likewise. The dirty set at execution time is the only truth: snapshot `git status --short`
+   before starting and again before committing; every line that is not yours is foreign. A batch file that is dirty at commit time
+   stays unmigrated (recorded under "Deferred: foreign-dirty") and plan 144-19 picks it up once clean. The list is also in
+   `144-tools/foreign-dirty.txt`. Worktrees are cut from `master` HEAD and never contain the foreign edits.
 4. Commit only with the temp-index recipe in section 4. Literal pathspecs only. Never `git commit -- $VAR`, never
    `git add -A` / `git add .`, never `--amend`. Verify with `git show --stat --format=%h HEAD` that only your paths appear.
 5. Every commit message ends with the trailer `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
@@ -235,15 +277,29 @@ exists. `{ "msg" }` messages follow section 8 (drop only when the message merely
 produced result. Both are converted (decision 2), except EXCEPTION-TYPE sites. A helper whose `require` guards an argument that
 a caller can pass wrongly by design (a test of that helper's argument validation) is EXCEPTION-TYPE by definition.
 
-### 5.4 `error(..)` (decision 2)
+### 5.4 `error(..)` (decision 2 as amended 2026-11-11: every test-side `error` is replaced)
 
-| Shape | Verdict |
-|-------|---------|
-| `x ?: error("m")` | CONVERT (5.2) |
-| `else -> error(..)`, `"name" -> error(..)` in `when`, `error("unreachable")` after a loop or `assumeTrue(false)`, a `when` fallthrough | KEEP: UNREACHABLE (ledger) |
-| `if (cond) error("m")` / `if (!cond) error("m")` | CONVERT as `check(!cond)` / `check(cond)` (5.3), message by section 8 |
-| `error("m")` as the last expression of a lookup helper that `return`s from inside a loop | KEEP: UNREACHABLE |
-| anything else | read it; CONVERT only when it is a test condition, otherwise KEEP with the reason written in the ledger |
+Every `error(..)` in a test source is converted unless it is an EXCEPTION-TYPE site (section 1). The replacement is chosen in this order:
+1. a Kotest matcher on the underlying value, 2. a domain matcher from the catalogue of section 10 (they exist to replace
+hand-written lookups and expectation blocks, each has its own test including the failure message), 3. `io.kotest.assertions.fail("m")`
+(type `Nothing`, keeps control flow) or `withClue("m") { ... }` where no value matcher fits.
+
+| Shape | Replacement |
+|-------|-------------|
+| `x ?: error("m")` | `withClue("m") { x.shouldNotBeNull() }` (5.2) |
+| `else -> error("m")` / `"name" -> error("m")` in a `when` that must stay exhaustive or an expression | `else -> fail("m")` (keeps the branch an expression of type `Nothing`) |
+| `error("unreachable")` after `Assumptions.assumeTrue(false, ..)` or a loop | `fail("unreachable")` |
+| `error("m")` as the tail of a lookup helper (`return` from inside a loop, then `error("x not found (found: $found)")`) | a catalogue lookup matcher (section 10) when the helper is a KModule or annotation lookup; otherwise restructure the helper to return a nullable result and finish with `withClue("m") { result.shouldNotBeNull() }`, or keep the loop and end with `fail("m")` |
+| `error("m")` inside a lambda such as `map.merge(k, v) { a, b -> error("..") }` | `fail("m")` (the lambda result type is `Nothing`, same as before) |
+| `error("no response ... transcript: $t")` with a diagnostic dump | `fail("...")` with the message text verbatim (lazy interpolation is not needed, a plain call evaluates it only on the failing path) |
+| `if (cond) error("m")` / `if (!cond) error("m")` | the matcher on the condition (5.3), message by section 8 |
+| a `when` branch such as `"productIterator" -> error("not needed by this test")` | `"productIterator" -> fail("not needed by this test")` |
+| a site inside a function whose caller is wrapped in `shouldThrow<IllegalStateException>`/`runCatching`/`catch` | EXCEPTION-TYPE: stays, ledger row |
+
+`fail` is `io.kotest.assertions.fail`. A member or top-level function named `fail` in scope (the fixture result builders in
+`PluginDeriveFixture`, `ScalaExecFixture`, `TastyDumpFixture`, `ConsumerFixture`, the sbt/Mill probes) shadows an imported top-level
+`fail`: call `io.kotest.assertions.fail(..)` fully qualified, or import with an alias, and verify with the compile that the resolved
+function is the Kotest one (a member `fail(message: String)` usually returns `Unit` or a result, not `Nothing`, which breaks `else ->` typing).
 
 ### 5.5 `assume*`
 
@@ -281,6 +337,12 @@ a caller can pass wrongly by design (a test of that helper's argument validation
 10. The Kotlin `check`/`require` overloads with a `Boolean` contract also smart-cast on `check(x != null)`; after the conversion
     the contract is gone (rule 1). Search the lines after every converted `check(x != null)` / `require(x is T)` for uses of `x`.
 11. Do not introduce a new `!!`, `requireNotNull`, `error` or `check` anywhere while editing. Do not change a production file.
+12. `fail` shadowing: a member or top-level `fail` declared in the file, its class hierarchy or its package wins over the import
+    `io.kotest.assertions.fail`. Check the resolution of every converted `error(..)`/`check(false)`; fully qualify when a clash exists.
+    A `fail(..)` that stays `Unit`-typed would turn an `else` branch into a non-exhaustive or wrongly typed expression.
+13. Lazy messages: `error("m")` evaluates `m` only when it fires, `withClue("m")` evaluates it at the call. Use `withClue({ ... })`
+    whenever the message is not a plain string literal (a template over a possibly failing expression, a function call, a
+    transcript dump); for a plain literal either form is fine.
 
 ## 7. Type-safety ledger (shouldBe is effectively untyped)
 
@@ -303,17 +365,33 @@ Drop a message only when it merely restates the compared values (the matcher pri
 
 The plan's committed `144-NN-keep.tsv` has one row per site that STAYS in the plan's files, as
 `path<TAB>kind<TAB>stripped line text<TAB>reason` (kind is the census kind: bang, reqnn, check, require, error, elvis_fail;
-reason is UNREACHABLE, EXCEPTION-TYPE or NPE-SUBJECT; a boolean-fallback site is rewritten, so it never appears here). `residual.py --ledger ...` consumes these files. The SUMMARY adds: Boolean fallback table, Type ledger
+reason is EXCEPTION-TYPE or NPE-SUBJECT only; an unreachable `error(..)` and a boolean-fallback site are rewritten, so they never appear here). `residual.py --ledger ...` consumes these files. The SUMMARY adds: Boolean fallback table, Type ledger
 (section 7), Exception-type sites examined (helper, wrapper found or not), Smart-cast rebinds (file, count), Name clashes found,
 Production-source sites seen (never edited).
 
-## 10. SUMMARY format (hand-written, committed with the plan)
+## 10. Domain matchers (plan 144-02) and reuse of the Phase 150 catalogue
+
+Domain matchers replace a hand-written lookup or expectation that ended in `error(..)`, `check(..)` or `requireNotNull(..)`,
+modelled on `kettle-testkit/src/main/kotlin/dev/kettle/testkit/ClassFactsMatchers.kt` (Kotest `Matcher<T>` factory, `infix` wrapper
+that applies `should`, `@IgnorableReturnValue` where callers ignore the result, a failure message that names the missing element
+and what was found, and a unit test of its own that checks both the pass case and the failure-message fragments). Sources of
+matchers, in the order a batch executor looks:
+1. the Matcher catalogue sections of the Phase 150 SUMMARYs 150-02 (UnsupportedFeature), 150-04 (Scala3 tree), 150-05 (KModule shapes,
+   MetadataDiagnostic) and 150-06 (ClassFacts, RuntimeBackingSpec). They are reused, never duplicated; their locations are
+   `dev.kettle.model.testing` (kettle-model testFixtures; visible to model, mapper, metadata-frontend, tasty-emitter and
+   compiler-plugin tests), `dev.kettle.testkit`, `dev.kettle.emitter.support`, `dev.kettle.metadata.support`.
+2. the Matcher catalogue of the SUMMARY of plan 144-02 (lookup matchers for KModule class/function by name and for annotation
+   values, only the shapes the Phase 150 catalogue lacks).
+3. Kotest's own matchers.
+A matcher must not assert less than the block it replaces: facts it does not cover stay as separate `shouldBe` lines.
+
+## 11. SUMMARY format (hand-written, committed with the plan)
 
 Sections, in this order: What changed (files, constructs rewritten per kind with counts before/after, scripted-rewrite disclosure
 with the shapes and the evidence that proves them: compile plus parity); Evidence (commit hash both worktrees were cut from, per
 module before/after totals table tests/failures/errors/skipped for the scoped run, `compare` exit code, compile `e:`/`w:` counts
 before and after); Residual (`residual.py` over the plan's files with the plan's keep ledger: `UNEXPLAINED 0`); Kept sites
-(ledger summary); Ledgers from section 9; Deferred: foreign-dirty; Deviations; Unverified (say what was not run: IDE inspections,
+(ledger summary); Ledgers from section 9; Matchers used from the catalogue (name, site count); Deferred: foreign-dirty; Deviations; Unverified (say what was not run: IDE inspections,
 a failing-assertion render of new `withClue`/matcher text, full-module runs).
 
 
@@ -322,4 +400,4 @@ a failing-assertion render of new `withClue`/matcher text, full-module runs).
 - Message evaluation: `error("m")` evaluates `m` only when the value is null, but `withClue("m")` evaluates it eagerly. Use the lazy form `withClue({ ... })` whenever the message is not a plain string literal.
 - EXCEPTION-TYPE survey: besides `shouldThrow<T>`, `runCatching` and `catch`, also search `assertFailsWith`, `assertFails`, `shouldThrowAny`, `shouldThrowExactly`, `shouldThrowMessage`, and grep `src/main` for `catch (e: Exception)` / `catch (_: Exception)` that a test-side lambda could run inside, because Kotest throws `AssertionError`, which those catches miss.
 - Waves are binding sequencing: the orchestrator runs plan waves in declared order even though batch plans list only 144-01 in `depends_on`.
-- Closing plan 18 diffs and full-module compares: scope the `src/main` diff and the BASE-versus-HEAD compares to the Phase 144 commits only (compare against a worktree with just the 144 edits reverted), so unrelated commits made in between do not cause false failures.
+- Closing plan 19 diffs and full-module compares: scope the `src/main` diff and the BASE-versus-HEAD compares to the Phase 144 commits only (compare against a worktree with just the 144 edits reverted), so unrelated commits made in between do not cause false failures.

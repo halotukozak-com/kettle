@@ -1,5 +1,10 @@
-# Files that were dirty or staged in the main tree when Phase 144 was planned. Test sources among them are deferred to the
-# closing plan, which migrates them only if they are clean by then. Paths without census sites are listed for completeness.
+# Files that were dirty or staged in the main tree during Phase 144 planning. A listed or unlisted file that is dirty at commit
+# time is never edited or committed by a batch; it stays unmigrated and plan 144-19 picks it up once clean. Re-run
+# `git status --short` at execution time: this list is a snapshot, not a filter, and batch-lists.py no longer defers anything.
+# 2026-11-11 (replan): dirty test sources
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ContextParameterIrProbeTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionReceiverIrProbeTest.kt
+# earlier snapshot (committed meanwhile in 4bd3dc62 but still treat as off-limits whenever they show as dirty)
 kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt
 kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixtureFactoryTest.kt
 kettle-util/src/test/kotlin/dev/kettle/util/QualifiedNameTest.kt
