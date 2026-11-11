@@ -3,10 +3,12 @@ package dev.kettle.gradle
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.paths.shouldBeADirectory
+import io.kotest.matchers.string.shouldContain
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.charset.StandardCharsets
@@ -91,16 +93,21 @@ class ConsumerTransformAcceptanceTest {
                         zip.names,
                 )
         }
-        assertTrue(
-            "TASTY" in moneyClassBytes.toString(StandardCharsets.ISO_8859_1),
+        withClue(
             "the resolved derived jar's kettle/dataenum/Money.class carries no TASTY attribute — " +
                 "scalac would silently ignore the generated .tasty and fall back to Java interop",
-        )
+        ) {
+            moneyClassBytes.toString(StandardCharsets.ISO_8859_1) shouldContain "TASTY"
+        }
 
         val scalaClassesDir = KettleConsumerSampleProject.scalaClassesDir(projectDir)
-        assertTrue(Files.isDirectory(scalaClassesDir)) {
-            val tree = Files.walk(projectDir.resolve("build/classes")).use { it.toList() }
-            "compileScala did not write to $scalaClassesDir — actual build/classes tree: $tree"
+        withClue(
+            {
+                val tree = Files.walk(projectDir.resolve("build/classes")).use { it.toList() }
+                "compileScala did not write to $scalaClassesDir — actual build/classes tree: $tree"
+            },
+        ) {
+            scalaClassesDir.shouldBeADirectory()
         }
 
         // The execute half: a real JVM runs the compiled Scala program against the resolved (transformed)

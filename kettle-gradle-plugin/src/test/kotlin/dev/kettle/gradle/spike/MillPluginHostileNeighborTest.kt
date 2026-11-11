@@ -1,7 +1,10 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.util.ZipFile
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -82,11 +85,12 @@ class MillPluginHostileNeighborTest {
         ).requireSuccess("mill show hostile.compileClasspath")
         val hostileCp = MillPluginFixture.resolveClasspathPaths(hostileCpResult.output)
         val asm70Regex = Regex("asm-7\\.0")
-        assertTrue(
-            hostileCp.any { asm70Regex.containsMatchIn(it) },
+        withClue(
             "hostile.compileClasspath does not contain a resolved asm-7.0 entry -- the hostile dependency " +
                 "was not actually resolved, proving nothing. entries: $hostileCp",
-        )
+        ) {
+            hostileCp shouldExist { asm70Regex.containsMatchIn(it) }
+        }
 
         // Invocation 2 -- SAME isolation object, so the SAME MILL_HOME, so the SAME daemon that just
         // resolved hostile's ASM 7.0 handles this invocation too. Still deliberately no --no-daemon.
@@ -190,7 +194,9 @@ class MillPluginHostileNeighborTest {
 
         ExternalLauncher.recordMillEvidence("28-03-mill01-hostile-neighbor.txt", evidence.toString())
 
-        assertTrue(verdictYes, "MILL-01 Test A (hostile-neighbor purity) failed -- see committed evidence:\n$failures")
+        withClue("MILL-01 Test A (hostile-neighbor purity) failed -- see committed evidence:\n$failures") {
+            verdictYes.shouldBeTrue()
+        }
     }
 
     @Test
@@ -238,11 +244,12 @@ class MillPluginHostileNeighborTest {
         val compileResult = run(
             ["probe.compile"],
         ).requireSuccess("mill probe.compile (Test B, triggers a real derivation)")
-        assertTrue(
-            "Kettle: derived " in compileResult.output,
+        withClue(
             "expected ConsumerMain's own banner 'Kettle: derived ' in the compile output -- the " +
                 "produced-by-a-subprocess half of the proof is missing:\n${compileResult.output}",
-        )
+        ) {
+            compileResult.output shouldContain "Kettle: derived "
+        }
 
         // Invocation 2 -- SAME isolation object, so the SAME MILL_HOME, so the SAME daemon that JUST
         // performed the derivation above handles this invocation too. Still deliberately no --no-daemon.
@@ -348,10 +355,11 @@ class MillPluginHostileNeighborTest {
             existing.trimEnd('\n') + "\n" + section,
         )
 
-        assertTrue(
-            verdictYes,
+        withClue(
             "MILL-01 Test B (decisive fork-proof across a persistent daemon) failed -- see committed evidence:\n$failures",
-        )
+        ) {
+            verdictYes.shouldBeTrue()
+        }
     }
 }
 

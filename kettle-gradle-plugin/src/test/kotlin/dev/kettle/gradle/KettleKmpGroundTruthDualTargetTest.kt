@@ -9,13 +9,19 @@ import dev.kettle.gradle.support.KmpGroundTruthSupport.multiplatformFlags
 import dev.kettle.gradle.support.KmpGroundTruthSupport.registeredAttributionTasks
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.gradle.testkit.runner.UnexpectedBuildFailure
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -203,21 +209,21 @@ class KettleKmpGroundTruthDualTargetTest {
         // Both the jvmMain AND jvmTest compilations are platformType == jvm, so Kettle correctly attaches to
         // BOTH -- real measurement showed this is two tasks, not the one originally assumed. What matters is
         // that every registered attribution task is a JVM one, never the non-JVM target.
-        assertTrue(registered.isNotEmpty(), "no kettleAttachTasty* task registered at all")
-        assertTrue(
-            registered.all { "jvm" in it.lowercase() },
-            "a non-jvm attribution task was registered: $registered",
-        )
+        withClue("no kettleAttachTasty* task registered at all") {
+            registered.shouldNotBeEmpty()
+        }
+        withClue("a non-jvm attribution task was registered: $registered") {
+            registered.filter { "jvm" !in it.lowercase() }.shouldBeEmpty()
+        }
 
         val jvmArgs = compilerArgs(result, ":compileKotlinJvm")
-        assertTrue(jvmArgs != null && "kettle-compiler-plugin" in jvmArgs, "jvm args: $jvmArgs")
+        jvmArgs.shouldNotBeNull() shouldContain "kettle-compiler-plugin"
 
         for (task in compileKotlinTaskPaths(result).filter { it != ":compileKotlinJvm" }) {
             val args = compilerArgs(result, task)
-            assertTrue(
-                args == null || "kettle-compiler-plugin" !in args,
-                "non-jvm compile task $task unexpectedly carries the kettle compiler plugin: $args",
-            )
+            withClue("non-jvm compile task $task unexpectedly carries the kettle compiler plugin: $args") {
+                args?.shouldNotContain("kettle-compiler-plugin")
+            }
         }
     }
 
@@ -261,21 +267,21 @@ class KettleKmpGroundTruthDualTargetTest {
 
         val tasksAll = ensureLinuxX64TasksAll()
         val registered = registeredAttributionTasks(tasksAll)
-        assertTrue(registered.isNotEmpty(), "no kettleAttachTasty* task registered at all")
-        assertTrue(
-            registered.all { "jvm" in it.lowercase() },
-            "a non-jvm attribution task was registered: $registered",
-        )
+        withClue("no kettleAttachTasty* task registered at all") {
+            registered.shouldNotBeEmpty()
+        }
+        withClue("a non-jvm attribution task was registered: $registered") {
+            registered.filter { "jvm" !in it.lowercase() }.shouldBeEmpty()
+        }
 
         val jvmArgs = compilerArgs(result, ":compileKotlinJvm")
-        assertTrue(jvmArgs != null && "kettle-compiler-plugin" in jvmArgs, "jvm args: $jvmArgs")
+        jvmArgs.shouldNotBeNull() shouldContain "kettle-compiler-plugin"
 
         for (task in compileKotlinTaskPaths(result).filter { it != ":compileKotlinJvm" }) {
             val args = compilerArgs(result, task)
-            assertTrue(
-                args == null || "kettle-compiler-plugin" !in args,
-                "non-jvm compile task $task unexpectedly carries the kettle compiler plugin: $args",
-            )
+            withClue("non-jvm compile task $task unexpectedly carries the kettle compiler plugin: $args") {
+                args?.shouldNotContain("kettle-compiler-plugin")
+            }
         }
     }
 
@@ -350,7 +356,9 @@ class KettleKmpGroundTruthDualTargetTest {
                 fqn,
                 isModule,
             )
-            assertTrue(equal, detail)
+            withClue(detail) {
+                equal.shouldBeTrue()
+            }
         }
     }
 

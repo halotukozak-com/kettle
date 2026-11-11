@@ -1,6 +1,7 @@
 package dev.kettle.gradle.spike
 
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -242,6 +243,8 @@ class MillPluginCacheNoOpTest {
 
         // If run 2 re-derives (or any other bar above is missed), do NOT relax the assertion -- the
         // evidence is already committed above; let this assertion FAIL.
-        assertTrue(verdictYes, "MILL-02 cache no-op check failed -- see committed evidence for detail:\n$failures")
+        withClue("MILL-02 cache no-op check failed -- see committed evidence for detail:\n$failures") {
+            verdictYes.shouldBeTrue()
+        }
     }
 }

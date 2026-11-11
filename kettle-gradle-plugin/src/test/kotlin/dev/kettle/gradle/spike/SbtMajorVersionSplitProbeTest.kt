@@ -1,6 +1,10 @@
 package dev.kettle.gradle.spike
 
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -29,10 +33,9 @@ class SbtMajorVersionSplitProbeTest {
             .requireSuccess("sbt 1.x plugin shell (pin=${SbtScratchProject.DEFAULT_SBT_1X})")
 
         val scala1x = extractLastVersionLine(result1x.output)
-        assertTrue(
-            scala1x != null && scala1x.startsWith("2.12."),
-            "sbt 1.x leg's measured scalaVersion was not a 2.12.x: measured='$scala1x'\n--- full output ---\n${result1x.output}",
-        )
+        withClue("sbt 1.x leg's measured scalaVersion was not a 2.12.x:\n--- full output ---\n${result1x.output}") {
+            scala1x.shouldNotBeNull() shouldStartWith "2.12."
+        }
         evidence.appendLine("sbt-1.x pin=${SbtScratchProject.DEFAULT_SBT_1X} scalaVersion=$scala1x")
         evidence.appendLine("sbt-1.x launcher: ${extractWelcomeLine(result1x.output) ?: "NOT FOUND in output"}")
         evidence.appendLine()
@@ -62,22 +65,24 @@ class SbtMajorVersionSplitProbeTest {
 
             if (result2x.succeeded) {
                 val scala2x = extractLastVersionLine(result2x.output)
-                assertTrue(
-                    scala2x != null && scala2x.startsWith("3."),
-                    "sbt 2.x leg succeeded but measured scalaVersion was not a 3.x: measured='$scala2x'\n--- full output ---\n${result2x.output}",
-                )
+                withClue(
+                    "sbt 2.x leg succeeded but measured scalaVersion was not a 3.x:\n--- full output ---\n${result2x.output}",
+                ) {
+                    scala2x.shouldNotBeNull() shouldStartWith "3."
+                }
                 evidence.appendLine("sbt-2.x pin=${SbtScratchProject.DEFAULT_SBT_2X} scalaVersion=$scala2x")
                 evidence.appendLine("sbt-2.x launcher: ${extractWelcomeLine(result2x.output) ?: "NOT FOUND in output"}")
             } else {
                 val blockedMarkers = ["download", "could not", "unknownhost", "connection", "unresolved", "timed out"]
                 val lowerOutput = result2x.output.lowercase()
                 val isGenuineBootstrapFailure = blockedMarkers.any { it in lowerOutput }
-                assertTrue(
-                    isGenuineBootstrapFailure,
+                withClue(
                     "sbt 2.x leg failed but the output matches NONE of the recognised bootstrap/network-failure " +
                         "markers ($blockedMarkers) -- an unclassified 2.x failure is not an acceptable " +
                         "'environment-blocked' excuse; it must be investigated and fixed.\n--- full output ---\n${result2x.output}",
-                )
+                ) {
+                    isGenuineBootstrapFailure.shouldBeTrue()
+                }
                 ExternalLauncher.recordEvidence("26-03-fc15-sbt2x-environment-blocked.txt", result2x.output)
                 evidence.appendLine("sbt-2.x pin=${SbtScratchProject.DEFAULT_SBT_2X} scalaVersion=ENVIRONMENT-BLOCKED")
                 evidence.appendLine(
@@ -128,11 +133,13 @@ class SbtMajorVersionSplitProbeTest {
         val crossSuffixRegex = Regex("""_(\d+(?:\.\d+)*)_(\d+\.\d+)""")
         val exactSuffixHits = jarPaths.filter { "_2.12_1.0" in it }
         val observedSuffixes = jarPaths.mapNotNull { crossSuffixRegex.find(it)?.value }.distinct()
-        assertTrue(
-            jarPaths.isNotEmpty() && (exactSuffixHits.isNotEmpty() || observedSuffixes.isNotEmpty()),
+        withClue(
             "sbt 1.x publish produced no jar artifact with any recognisable cross-version suffix under " +
                 "$pluginRepo: $jarPaths",
-        )
+        ) {
+            jarPaths.shouldNotBeEmpty()
+            (exactSuffixHits.isNotEmpty() || observedSuffixes.isNotEmpty()).shouldBeTrue()
+        }
         if (exactSuffixHits.isEmpty()) {
             evidence.appendLine(
                 "observed cross-suffix (NOT the expected _2.12_1.0 -- recorded as measured, not assumed): " +
@@ -184,13 +191,14 @@ class SbtMajorVersionSplitProbeTest {
                 else -> {
                     val resolutionMarkers = ["not found", "unresolved", "error downloading", "could not find"]
                     val matched = resolutionMarkers.any { consumerResult.output.contains(it, ignoreCase = true) }
-                    assertTrue(
-                        matched,
+                    withClue(
                         "sbt 2.x consumer build failed (the sbt 2.x engine itself bootstrapped fine -- a welcome " +
                             "banner was observed) but the output matches NONE of the recognised plugin-resolution " +
                             "-failure markers ($resolutionMarkers) -- an unclassified failure is not an acceptable " +
                             "outcome.\n--- full output ---\n${consumerResult.output}",
-                    )
+                    ) {
+                        matched.shouldBeTrue()
+                    }
                     "FC-1.5b: addSbtPlugin of a 1.x-suffixed artifact on an sbt 2.x build: FAILED-AS-EXPECTED"
                 }
             }

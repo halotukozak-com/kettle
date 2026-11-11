@@ -2,10 +2,12 @@ package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -33,19 +35,16 @@ class ConsumerTransformSanityProbeTest {
 
         val resolved = KettleConsumerSampleProject.resolvedCompileClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.toList() }
-        val derivedJar = files.singleOrNull { it.fileName.toString().endsWith("-kettle-derived.jar") }
-        assertTrue(
-            derivedJar != null,
+        val derivedJar = withClue(
             "expected exactly one *-kettle-derived.jar on the resolved compileClasspath, found: $files",
-        )
+        ) {
+            files.singleOrNull { it.fileName.toString().endsWith("-kettle-derived.jar") }.shouldNotBeNull()
+        }
 
-        val entries = ZipFile(derivedJar!!.toFile()).names
-        assertTrue(
-            entries.any {
-                it.endsWith(".tasty")
-            },
-            "derived jar has no .tasty entry -- ConsumerMain did not run for real. entries: $entries",
-        )
-        assertTrue(entries.any { it == "kettle/dataenum/Money.class" }, "derived jar entries: $entries")
+        val entries = ZipFile(derivedJar.toFile()).names
+        withClue("derived jar has no .tasty entry -- ConsumerMain did not run for real. entries: $entries") {
+            entries shouldExist { it.endsWith(".tasty") }
+        }
+        entries shouldExist { it == "kettle/dataenum/Money.class" }
     }
 }

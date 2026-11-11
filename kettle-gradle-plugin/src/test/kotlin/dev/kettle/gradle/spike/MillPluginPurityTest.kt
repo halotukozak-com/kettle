@@ -1,7 +1,12 @@
 package dev.kettle.gradle.spike
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldBeEmpty
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -49,12 +54,13 @@ class MillPluginPurityTest {
         } else {
             []
         }
-        assertTrue(
-            jars.isNotEmpty(),
+        withClue(
             "no *.jar at the measured coordinate ${publish.coordinate} (expected under $artifactDir)\n" +
                 "--- recursive listing of ${publish.repo.resolve("dev/kettle")} ---\n" +
                 listDevKettle(publish.repo),
-        )
+        ) {
+            jars.shouldNotBeEmpty()
+        }
 
         // 4. the published POM: kettle-consumer-support yes, kettle-consumer / tool transitives no.
         val pom = artifactDir.resolve("${publish.artifactName}-${MillPluginFixture.VERSION}.pom")
@@ -132,7 +138,9 @@ class MillPluginPurityTest {
         )
 
         // Assertions AFTER the evidence write, so a REFUTED measurement is still recorded verbatim.
-        assertTrue(supportPresent, "published POM ($pom) does not declare kettle-consumer-support:\n$pomText")
+        withClue("published POM ($pom) does not declare kettle-consumer-support:\n$pomText") {
+            supportPresent.shouldBeTrue()
+        }
         assertEquals(
             0,
             consumerLines.size,
@@ -140,36 +148,28 @@ class MillPluginPurityTest {
                 consumerLines.joinToString("\n") { (i, l) -> "  ${i + 1}: ${l.trim()}" },
         )
         for ((token, hits) in descriptorHits) {
-            assertTrue(
-                hits.isEmpty(),
+            withClue(
                 "published POM ($pom) contains forbidden token '$token' on line(s):\n" +
                     hits.joinToString("\n") { (i, l) -> "  ${i + 1}: ${l.trim()}" },
-            )
+            ) {
+                hits.shouldBeEmpty()
+            }
         }
-        assertTrue(
-            leakFindings.isEmpty(),
-            "TOOL_LEAK_DENYLIST/tasty-core entries leaked onto kettle-mill-plugin's own compileClasspath:\n$leakFindings\nfull classpath:\n${
-                cp.joinToString(
-                    "\n",
-                )
-            }",
-        )
-        assertTrue(
-            supportOnCp,
-            "kettle-consumer-support is NOT on kettle-mill-plugin's own compileClasspath -- 0 denylist hits would be vacuous:\n${
-                cp.joinToString(
-                    "\n",
-                )
-            }",
-        )
-        assertTrue(
-            millLibsOnCp,
-            "no mill-libs entry on kettle-mill-plugin's own compileClasspath -- the classpath may be empty/vacuous:\n${
-                cp.joinToString(
-                    "\n",
-                )
-            }",
-        )
+        withClue(
+            "TOOL_LEAK_DENYLIST/tasty-core entries leaked onto kettle-mill-plugin's own compileClasspath:\n$leakFindings\nfull classpath:\n${cp.joinToString("\n")}",
+        ) {
+            leakFindings.toString().shouldBeEmpty()
+        }
+        withClue(
+            "kettle-consumer-support is NOT on kettle-mill-plugin's own compileClasspath -- 0 denylist hits would be vacuous:\n${cp.joinToString("\n")}",
+        ) {
+            supportOnCp.shouldBeTrue()
+        }
+        withClue(
+            "no mill-libs entry on kettle-mill-plugin's own compileClasspath -- the classpath may be empty/vacuous:\n${cp.joinToString("\n")}",
+        ) {
+            millLibsOnCp.shouldBeTrue()
+        }
 
         ExternalLauncher.recordMillEvidence(
             "28-01-publish-path.txt",
@@ -287,18 +287,21 @@ class MillPluginPurityTest {
 
         // Assertions AFTER the evidence write.
         showResult.requireSuccess("mill show probe.kettleToolClasspath from a bare KettleModule consumer")
-        assertTrue(
-            hasAsm,
+        withClue(
             "show probe.kettleToolClasspath did not list asm -- the isolated scope did not resolve:\n$toolCpOutput",
-        )
-        assertTrue(
-            hasKotlinMetadata,
+        ) {
+            hasAsm.shouldBeTrue()
+        }
+        withClue(
             "show probe.kettleToolClasspath did not list kotlin-metadata -- the isolated scope did not resolve:\n$toolCpOutput",
-        )
-        assertTrue(
-            hasKettleConsumer,
+        ) {
+            hasKotlinMetadata.shouldBeTrue()
+        }
+        withClue(
             "show probe.kettleToolClasspath did not list kettle-consumer -- the isolated scope did not resolve:\n$toolCpOutput",
-        )
+        ) {
+            hasKettleConsumer.shouldBeTrue()
+        }
 
         // The consumer's own build.mill carries EXACTLY the four expected Kettle tokens and no others.
         val mvnDepsLines = buildMillOnDisk.lines().filter { Regex("^//\\| mvnDeps:").containsMatchIn(it) }
@@ -348,10 +351,11 @@ class MillPluginPurityTest {
                 "\nfull file:\n$buildMillOnDisk",
         )
         for (token in kettlePluginSettingTokens) {
-            assertTrue(
-                token.lowercase() !in buildMillOnDisk.lowercase(),
+            withClue(
                 "consumer build.mill contains a Kettle-plugin-specific token '$token' -- MILL-01 bar violated:\n$buildMillOnDisk",
-            )
+            ) {
+                buildMillOnDisk.lowercase() shouldNotContain token.lowercase()
+            }
         }
     }
 }

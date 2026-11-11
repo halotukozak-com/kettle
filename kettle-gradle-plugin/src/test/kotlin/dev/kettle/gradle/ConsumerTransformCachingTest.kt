@@ -1,10 +1,11 @@
 package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import io.kotest.assertions.withClue
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.net.URI
@@ -61,7 +62,9 @@ class ConsumerTransformCachingTest {
         KettleConsumerSampleProject.write(projectDir)
         val first = runner(projectDir, gradleUserHome, "compileScala").build()
         assertEquals(TaskOutcome.SUCCESS, first.task(":compileScala")?.outcome, first.output)
-        assertTrue(markerCount(first.output) >= 1, "first build never ran the transform:\n${first.output}")
+        withClue("first build never ran the transform:\n${first.output}") {
+            markerCount(first.output) shouldBeGreaterThanOrEqualTo 1
+        }
 
         val second = runner(projectDir, gradleUserHome, "compileScala").build()
         assertEquals(TaskOutcome.UP_TO_DATE, second.task(":compileScala")?.outcome, second.output)
@@ -126,17 +129,20 @@ class ConsumerTransformCachingTest {
         KettleConsumerSampleProject.write(projectA, fixtureJar = fixtureJar)
         val a = runner(projectA, gradleUserHome, "compileScala").build()
         assertEquals(TaskOutcome.SUCCESS, a.task(":compileScala")?.outcome, a.output)
-        assertTrue(markerCount(a.output) >= 1, "build A never ran the transform:\n${a.output}")
+        withClue("build A never ran the transform:\n${a.output}") {
+            markerCount(a.output) shouldBeGreaterThanOrEqualTo 1
+        }
 
         // Build B: a byte-different (same Money class) copy, SAME Gradle user home as build A.
         val bumped = bumpedCopyOf(fixtureJar, bumpDir.resolve("kettle-dataenum-fixture-bumped.jar"))
         KettleConsumerSampleProject.write(projectB, fixtureJar = bumped)
         val b = runner(projectB, gradleUserHome, "compileScala").build()
         assertEquals(TaskOutcome.SUCCESS, b.task(":compileScala")?.outcome, b.output)
-        assertTrue(
-            markerCount(b.output) >= 1,
+        withClue(
             "the new jar content hash was a cache HIT — the transform did not re-run for the changed jar:\n${b.output}",
-        )
+        ) {
+            markerCount(b.output) shouldBeGreaterThanOrEqualTo 1
+        }
     }
 
     @Test
@@ -150,15 +156,18 @@ class ConsumerTransformCachingTest {
         KettleConsumerSampleProject.write(projectLts, fixtureJar = fixtureJar, scalaVersion = "3.3.8")
         val lts = runner(projectLts, gradleUserHome, "compileScala").build()
         assertEquals(TaskOutcome.SUCCESS, lts.task(":compileScala")?.outcome, lts.output)
-        assertTrue(markerCount(lts.output) >= 1, "the 3.3.8 build never ran the transform:\n${lts.output}")
+        withClue("the 3.3.8 build never ran the transform:\n${lts.output}") {
+            markerCount(lts.output) shouldBeGreaterThanOrEqualTo 1
+        }
 
         KettleConsumerSampleProject.write(projectLatest, fixtureJar = fixtureJar, scalaVersion = "3.8.4")
         val latest = runner(projectLatest, gradleUserHome, "compileScala").build()
         assertEquals(TaskOutcome.SUCCESS, latest.task(":compileScala")?.outcome, latest.output)
-        assertTrue(
-            markerCount(latest.output) >= 1,
+        withClue(
             "the differing scalaVersion @Input parameter was a cache HIT — a broken cache key would " +
                 "share one derived jar across both Scala 3 legs:\n${latest.output}",
-        )
+        ) {
+            markerCount(latest.output) shouldBeGreaterThanOrEqualTo 1
+        }
     }
 }

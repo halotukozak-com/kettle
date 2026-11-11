@@ -1,6 +1,8 @@
 package dev.kettle.gradle.spike
 
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.net.URI
@@ -119,10 +121,9 @@ class MillClasspathOverrideProbeTest {
             showResult.requireSuccess("mill show probe.runClasspath")
 
             val entries = extractJsonArrayEntries(showResult.output)
-            assertTrue(
-                entries.isNotEmpty(),
-                "mill show probe.runClasspath returned an empty JSON array:\n${showResult.output}",
-            )
+            withClue("mill show probe.runClasspath returned an empty JSON array:\n${showResult.output}") {
+                entries.shouldNotBeEmpty()
+            }
 
             val fooEntry = entries.firstOrNull { "foo-1.0" in it }
                 ?: throw AssertionError(
@@ -130,11 +131,12 @@ class MillClasspathOverrideProbeTest {
                 )
             val destSegment = Regex("""([^/]+)/foo-1\.0[^/]*$""").find(fooEntry)?.groupValues?.get(1)
                 ?: throw AssertionError("could not extract the dest path segment preceding foo-1.0 from: $fooEntry")
-            assertTrue(
-                "runClasspath.dest" in fooEntry || "dest" in destSegment,
+            withClue(
                 "the overridden foo-1.0 PathRef ($fooEntry) does not point into the task's own dest dir " +
                     "(PITFALLS #7) -- observed segment: $destSegment",
-            )
+            ) {
+                ("runClasspath.dest" in fooEntry || "dest" in destSegment).shouldBeTrue()
+            }
 
             val compileResult = ExternalLauncher.runMill(projectDir, isolation, ["probe.compile"], extraFlags)
             compileResult.requireSuccess("mill probe.compile")

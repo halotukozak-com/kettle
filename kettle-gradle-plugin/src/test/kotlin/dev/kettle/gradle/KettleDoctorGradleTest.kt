@@ -2,11 +2,15 @@ package dev.kettle.gradle
 
 import dev.kettle.consumer.support.KettleDoctorReport
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldMatch
+import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -88,34 +92,44 @@ class KettleDoctorGradleTest {
 
     private fun assertReportBlocks(output: String, kotlinVersion: String) {
         val rows = output.lines().filter { it.trimStart().startsWith(KettleDoctorReport.LINE_PREFIX + " |") }
-        assertTrue(rows.isNotEmpty(), "expected at least one kettle-doctor row in output:\n$output")
+        withClue("expected at least one kettle-doctor row in output:\n$output") {
+            rows.shouldNotBeEmpty()
+        }
         for (rawLine in rows) {
             val line = rawLine.substring(rawLine.indexOf(KettleDoctorReport.LINE_PREFIX))
-            assertTrue(line.matches(rowPattern), "row did not match ROW_PATTERN, was: $line")
+            withClue("row did not match ROW_PATTERN, was: $line") {
+                line shouldMatch rowPattern
+            }
         }
 
         for (scope in ["compile", "runtime"]) {
             val scopeRows = rows
                 .map { it.substring(it.indexOf(KettleDoctorReport.LINE_PREFIX)) }
                 .filter { "scope=$scope" in it }
-            assertTrue(scopeRows.isNotEmpty(), "expected rows for scope=$scope in output:\n$output")
+            withClue("expected rows for scope=$scope in output:\n$output") {
+                scopeRows.shouldNotBeEmpty()
+            }
 
             val fixtureRow = scopeRows.single { KettleConsumerSampleProject.FIXTURE_NAME in it }
-            assertTrue(
-                "WOULD_SUBSTITUTE" in fixtureRow && "cache=TOOL_MANAGED" in fixtureRow,
-                "expected the fixture jar row to be WOULD_SUBSTITUTE / cache=TOOL_MANAGED, was: $fixtureRow",
-            )
+            withClue("expected the fixture jar row to be WOULD_SUBSTITUTE / cache=TOOL_MANAGED, was: $fixtureRow") {
+                fixtureRow shouldContain "WOULD_SUBSTITUTE"
+                fixtureRow shouldContain "cache=TOOL_MANAGED"
+            }
 
             val stdlibRow = scopeRows.single { "kotlin-stdlib-$kotlinVersion.jar" in it }
-            assertTrue(
-                "WOULD_SKIP_KOTLIN_RUNTIME" in stdlibRow && "cache=NOT_APPLICABLE" in stdlibRow,
+            withClue(
                 "expected the kotlin-stdlib row to be WOULD_SKIP_KOTLIN_RUNTIME / cache=NOT_APPLICABLE, was: $stdlibRow",
-            )
+            ) {
+                stdlibRow shouldContain "WOULD_SKIP_KOTLIN_RUNTIME"
+                stdlibRow shouldContain "cache=NOT_APPLICABLE"
+            }
         }
 
         val headers = output.lines().filter { it.trim().startsWith(KettleDoctorReport.LINE_PREFIX + ":") }
         assertEquals(2, headers.size, "expected one header per scope, got:\n$output")
-        assertTrue(headers.all { "tool=gradle" in it }, "expected tool=gradle in both headers, got: $headers")
+        withClue("expected tool=gradle in both headers, got: $headers") {
+            headers.filter { "tool=gradle" !in it }.shouldBeEmpty()
+        }
     }
 
     private fun assertNoDerivation(projectDir: Path, output: String) {
@@ -127,10 +141,11 @@ class KettleDoctorGradleTest {
         } else {
             []
         }
-        assertTrue(derivedJars.isEmpty(), "expected no *-kettle-derived.jar anywhere, found: $derivedJars")
-        assertFalse(
-            "dev.kettle.consumer.ConsumerMain" in output,
-            "kettleDoctor must never trigger the Kettle artifact transform / ConsumerMain, output:\n$output",
-        )
+        withClue("expected no *-kettle-derived.jar anywhere, found: $derivedJars") {
+            derivedJars.shouldBeEmpty()
+        }
+        withClue("kettleDoctor must never trigger the Kettle artifact transform / ConsumerMain, output:\n$output") {
+            output shouldNotContain "dev.kettle.consumer.ConsumerMain"
+        }
     }
 }

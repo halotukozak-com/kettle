@@ -3,10 +3,15 @@ package dev.kettle.gradle
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.paths.shouldBeADirectory
+import io.kotest.matchers.paths.shouldBeAFile
+import io.kotest.matchers.string.shouldContain
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -78,11 +83,12 @@ class ArrowTransformAcceptanceTest {
 
         val eitherClassBytes = ZipFile(derivedArrowCore.toFile()).getBytes("arrow/core/Either.class")
             ?: error("no arrow/core/Either.class in $derivedArrowCore")
-        assertTrue(
-            "TASTY" in eitherClassBytes.toString(StandardCharsets.ISO_8859_1),
+        withClue(
             "the substituted arrow-core-jvm derived jar's arrow/core/Either.class carries no TASTY " +
                 "attribute — scalac would silently fall back to Java interop",
-        )
+        ) {
+            eitherClassBytes.toString(StandardCharsets.ISO_8859_1) shouldContain "TASTY"
+        }
 
         // The glue library the consumer imports (com.example.arrowglue.*) must also be TASTY-carrying.
         val derivedGlue = files.singleOrNull {
@@ -105,18 +111,16 @@ class ArrowTransformAcceptanceTest {
         println("[ArrowTransformAcceptanceTest] Arrow sibling-jar derive-vs-passthrough outcome: $siblingOutcome")
 
         // kotlin-stdlib MUST have passed through unchanged (Task 1's denylist) — never derived.
-        assertTrue(
-            names.none { it.startsWith("kotlin-stdlib") && it.endsWith("-kettle-derived.jar") },
-            "kotlin-stdlib was derived — the Kotlin-runtime-jar denylist (24-03 Task 1) did not fire: $names",
-        )
-        assertTrue(
-            names.any { it.startsWith("kotlin-stdlib") },
-            "kotlin-stdlib is absent from the resolved runtimeClasspath entirely: $names",
-        )
+        withClue("kotlin-stdlib was derived — the Kotlin-runtime-jar denylist (24-03 Task 1) did not fire: $names") {
+            names.filter { it.startsWith("kotlin-stdlib") && it.endsWith("-kettle-derived.jar") }.shouldBeEmpty()
+        }
+        withClue("kotlin-stdlib is absent from the resolved runtimeClasspath entirely: $names") {
+            names shouldExist { it.startsWith("kotlin-stdlib") }
+        }
 
         val scalaClassesDir = KettleConsumerSampleProject.scalaClassesDir(projectDir)
-        assertTrue(Files.isDirectory(scalaClassesDir)) {
-            "compileScala did not write $scalaClassesDir"
+        withClue("compileScala did not write $scalaClassesDir") {
+            scalaClassesDir.shouldBeADirectory()
         }
 
         // The execute half: a real JVM runs the compiled Scala program against the full resolved
@@ -135,6 +139,6 @@ class ArrowTransformAcceptanceTest {
         )
 
         // touch derivedGlue so the unused-var lint stays quiet and the assertion above is load-bearing
-        assertTrue(Files.isRegularFile(derivedGlue))
+        derivedGlue.shouldBeAFile()
     }
 }
