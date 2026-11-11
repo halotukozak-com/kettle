@@ -240,3 +240,19 @@ tests/failures/errors/skipped for the scoped run, `compare` exit code, compile `
 (`git grep` of the plan's files for JUnit assertion calls, must be 0 or listed); Type ledger (section 7); Non-infix matchers;
 Matchers used from the catalogue (name, site count); Kept sites (none expected); Deferred: foreign-dirty; Deviations; Unverified
 (say what was not run: IDE inspections, a failing-assertion render of new `withClue`/matcher text, full-module runs).
+
+## 12. Inspectors and boolean assertions (added 2026-11-12, from reading kotest-assertions-core 6.2.6 sources)
+
+### 12.1 Inspectors (`io.kotest.inspectors`)
+- Every inspector runs the block for EVERY element (no stop at the first failure) and reports all of them: `N elements passed but expected M`, then `The following elements passed:` / `failed:` with `[index] element => assertion message` (10 each by default, `-Dkotest.assertions.output.max=N`). That is why `xs.forAll { ... }` beats `assertTrue(xs.all { ... })`, which only says `false`.
+- Mapping: `all { p }` -> `forAll { ... }`; `any { p }` -> `forAny { ... }`; `none { p }` / `filter { p }.shouldBeEmpty()` -> `forNone { ... }`; `count { p } == 1` -> `forOne { ... }`; `count { p } == n` -> `forExactly(n) { ... }`; `single { p }` followed by assertions on it -> `val x = xs.forSingle { ... }` (returns the element, no `!!`); `filter { p }.map { ... }` where `p` is an assertion -> `filterMatching { ... }.map { ... }`. Maps: `forAllKeys`, `forAllValues`, `forAnyKey`, `forAnyValue`, `forKeysExactly(n)`, `forValuesAtLeast(n)` and the entry forms `forAll`/`forAny`.
+- `forSome` means "at least one AND not all" (`All elements passed but expected < N`). It is NOT `any`; use `forAny` or `forAtLeastOne` for "exists".
+- Empty receivers: `forAll` and `forNone` pass vacuously on an empty collection; `forAny`, `forAtLeast(1)`, `forOne` and `forSingle` fail (`forSingle` says `... but it was empty`). When the old test relied on non-emptiness, add `shouldNotBeEmpty()` before `forAll`/`forNone`.
+- The block holds assertions only. A thrown exception of any type (including an NPE from test logic) is swallowed as that element's failure, and the block runs with collection mode `InspectorHard`, so do not nest `assertSoftly` inside it.
+- `Sequence`, `Array` and `CharSequence` are converted with `toList()` first; a `Sequence` is consumed.
+- The infix aliases `shouldForAll`/`shouldForAny`/`shouldForNone`... exist; use the plain `forAll { }` form, one style repo-wide.
+- Not yet measured: whether `-Xreturn-value-checker=full` warns on an ignored inspector result, and the rendered failure text. The first batch that uses an inspector measures both in a scratch test and records it in its SUMMARY (a `@IgnorableReturnValue` is not available on library functions; if it warns, bind the result or use the `should...` alias).
+
+### 12.2 Boolean assertions
+- `shouldBeTrue()` / `shouldBeFalse()` stay for values that really are a flag (`result.success`). `x should beTrue()` is not introduced: same message, longer, and a second style next to 846 existing `shouldBeTrue()`/`shouldBeFalse()` sites.
+- A predicate result on a domain object (`isX()`, `hasY()`, `contains`-style helpers) that recurs at three or more sites becomes a named matcher with a failure message (section 10); a one-off predicate with a Kotest matcher available (`startsWith`, `contains`, `isEmpty`) uses that matcher.
