@@ -1,0 +1,97 @@
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarAssemblyTest.kt:41	withClue("a root-level Point.class means the .tasty was written at the wrong package path") {	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarSubstitutionTest.kt:76	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarSubstitutionTest.kt:107	withClue("expected Money(3, \"EUR\").copy(amount = 5).amount == 5 on Scala ${ScalaOracle.scalaVersion}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarSubstitutionTest.kt:122	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarSubstitutionTest.kt:152	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExtensionOperatorAliasProofTest.kt:92	withClue("expected (Point(1, 1) + Point(2, 2)).x == 3 on Scala ${ScalaOracle.scalaVersion}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExtensionOperatorAliasProofTest.kt:126	withClue(	loop
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt:90	withClue("$label expected $expected on Scala ${ScalaOracle.scalaVersion}") {	loop
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt:97	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt:106	withClue(	loop
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt:133	withClue("unlocated front-end diagnostic: $diag") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt:292	withClue("expected new CachingRepo(InMemory).get(\"hello\") == 5 on Scala ${ScalaOracle.scalaVersion}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt:351	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt:514	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt:625	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt:210	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt:253	withClue("expected every derived .tasty entry (of $totalEntries total) to load under the real dotc reader") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt:351	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt:360	withClue("the enclosing-class-type-parameter-bound diagnostic must be ABSENT.\n\n${result.output}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt:505	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt:514	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt:523	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt:699	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt:842	withClue("RoutingHandler.Self references a sibling type parameter and must stay refused") {	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt:845	withClue("TemplatedRoute.F references a sibling type parameter and must stay refused") {	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt:848	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt:853	withClue("expected no Cyclic reference compiling the EnumParam consumer:\n${result.output}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt:856	withClue("expected no MatchError: 162 compiling the EnumParam consumer:\n${result.output}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/InnerClassConsumerProofTest.kt:54	withClue("unlocated front-end diagnostic: $diag") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/InnerClassConsumerProofTest.kt:84	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/InnerClassConsumerProofTest.kt:117	withClue("expected new Outer.Inner(o, 5).describe() == \"x:5\" on Scala ${ScalaOracle.scalaVersion}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/InnerClassConsumerProofTest.kt:163	withClue("each Inner must keep its own distinct outer on Scala ${ScalaOracle.scalaVersion}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/InnerClassConsumerProofTest.kt:227	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JacksonModuleKotlinRealLibraryConsumerProofTest.kt:136	withClue("unexpected jacksonObjectMapper mapperUnsupported shape: $mapperUnsupportedText") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonCompletionConsumerProofTest.kt:157	withClue("control probe outcome: $outcome") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonCompletionConsumerProofTest.kt:182	withClue("WsJsonProbe outcome: $outcome") { outcome?.getOrNull() shouldBe "ws={\"a\":1}" }	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonCompletionConsumerProofTest.kt:207	withClue("BodyJsonProbe outcome: $outcome") { outcome?.getOrNull() shouldBe "body={\"a\":1}" }	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonCompletionConsumerProofTest.kt:229	withClue("CompanionValueProbe outcome: $outcome") { outcome?.getOrNull() shouldBe "ws=true|body=true" }	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KoinCoreRealLibraryConsumerProofTest.kt:148	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KoinCoreRealLibraryConsumerProofTest.kt:160	withClue("expected zero KoinJavaComponent skip entries now the fix lands: ${d.skipped}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestAssertionsCoreRealLibraryConsumerProofTest.kt:119	withClue("expected a REIFIED_TYPE_PARAMETER refusal named '$name': $mapperUnsupportedText") {	loop
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinLoggingRealLibraryConsumerProofTest.kt:169	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:267	withClue("expected at least one k=4 MultiFileClassFacade in the real jar\n\n$content") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:274	withClue("expected LocalDateTimeKt to decode as MultiFileClassFacade (k=4), observed=$ldtDecoded\n\n$content") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:278	withClue("expected LocalDateTimeKt to have >=2 parts; observed=${ldtParts.map { it.internalName }}\n\n$content") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:281	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:293	withClue("expected LocalDateKt to decode as an ordinary FileFacade (k=2, Shape B), observed=${localDateKt.decoded}\n\n$content") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:296	withClue("expected LocalDateJvmKt to decode as an ordinary FileFacade (k=2, Shape B), observed=${localDateJvmKt.decoded}\n\n$content") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:341	withClue("expected at least one .tasty entry under kotlinx/datetime/ in the derived jar\n\n$content") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:371	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:377	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:465	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:471	withClue("expected real JVM execution to return \"MONDAY\" on Scala ${ScalaOracle.scalaVersion}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:584	withClue("expected no OverloadMarker-shaped diagnostic in the compiler output\n\n${result.output}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:587	withClue("expected no youShallNotPass-shaped diagnostic in the compiler output\n\n${result.output}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:590	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:596	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:607	withClue("expected zero runtime-backing skip mentioning OverloadMarker/youShallNotPass; full skipped list: ${d.skipped}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:700	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:706	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:811	withClue("expected compile to fail\n\n$content") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:817	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:823	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:829	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt:840	withClue("expected the measured real value if plus/minus turns out reachable\n\n$content") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeExpectActualShapesTest.kt:70	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxHtmlRealLibraryConsumerProofTest.kt:166	withClue("expected at least one kotlinx/html .tasty entry, found none in: $tastyKeys") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxHtmlRealLibraryConsumerProofTest.kt:174	withClue("expected jar entry '$hostEntry' to exist in ${d.jar}") {	loop
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxIoCoreRealLibraryConsumerProofTest.kt:117	withClue("the sealed-hierarchy refusals the owner check relies on as its positive control") {	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KtorClientCoreRealLibraryConsumerProofTest.kt:113	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KtorServerCoreRealLibraryConsumerProofTest.kt:120	withClue("a mapperUnsupported entry names route/routing exactly: ${d.mapperUnsupported.map { it.render() }}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MirrorFormalValidationTest.kt:144	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MirrorFormalValidationTest.kt:202	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MirrorFormalValidationTest.kt:236	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MockkRealLibraryConsumerProofTest.kt:123	withClue("internalMockkClass or internalEvery is refused: ${dsl.mapperUnsupported.map { it.render() }}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MoshiKotlinRealLibraryConsumerProofTest.kt:93	withClue("expected at least one KotlinJsonAdapterFactory .tasty entry, got: $tastyKeys") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileClassGroundTruthTest.kt:313	withClue("expected at least one facade method to forward via INVOKESTATIC to one of its own d1 parts: $partNames") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileClassGroundTruthTest.kt:394	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileClassGroundTruthTest.kt:421	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:140	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:147	withClue(content) { facades.single().first shouldBe "kettle/multifile/Merged.class" }	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:148	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:210	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:221	withClue("$failureContext\n\n$content") { merged.fileName shouldBe NES("Merged.kt") }	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:222	withClue("$failureContext\n\n$content") { merged.facadeBaseName shouldBe NES("Merged") }	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:223	withClue("$failureContext\n\n$content") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:226	withClue("$failureContext\n\n$content") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:229	withClue("$failureContext\n\n$content") { merged.jvmFacadeInternalName shouldBe NES("kettle/multifile/Merged") }	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:231	withClue("function ${it.name}'s jvmOwnerInternalName must be the shared facade. $failureContext") {	loop
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:236	withClue("property ${it.name}'s jvmOwnerInternalName must be the shared facade. $failureContext") {	loop
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:253	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:259	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:333	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:340	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:383	withClue("expected at least one .tasty entry under kettle/multifile/; entries=$tastyEntries") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt:386	withClue("expected no kettle/multifile/ entry in `skipped`; skipped=${d.skipped}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiReleaseJarAssemblerProofTest.kt:111	withClue("expected Coupon(\"SAVE10\").codeLength() == 6 on Scala ${ScalaOracle.scalaVersion}") {	dump
