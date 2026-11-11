@@ -122,6 +122,9 @@ object AstDecoder {
     /** Flat pre-order list of tag values — the cheapest structural assertion. */
     fun tags(asts: ByteArray): List<Int> = collect(decode(asts), [])
 
+    /** Flat pre-order tags of [node]: its own tag, then every descendant. */
+    fun tags(node: AstNode): List<Int> = collect([node], [])
+
     private fun collect(nodes: List<AstNode>, into: MutableList<Int>): MutableList<Int> = collectFunction(nodes, into)
 
     private val collectFunction: DeepRecursiveFunction2<List<AstNode>, MutableList<Int>, MutableList<Int>> =
@@ -134,8 +137,11 @@ object AstDecoder {
         }
 
     /** Indented rendering, one line per node — paste into a summary or a failure message. */
-    fun render(asts: ByteArray, names: List<String> = []): String =
-        buildString { decode(asts, names).forEach { renderNode(it, 0, this) } }
+    fun render(asts: ByteArray, names: List<String> = []): String = render(decode(asts, names))
+
+    fun render(node: AstNode): String = render([node])
+
+    fun render(nodes: List<AstNode>): String = buildString { nodes.forEach { renderNode(it, 0, this) } }
 
     private fun renderNode(
         node: AstNode,
