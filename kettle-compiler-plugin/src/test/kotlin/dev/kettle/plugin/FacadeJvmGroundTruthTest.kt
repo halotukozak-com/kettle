@@ -6,6 +6,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.maps.shouldContainKey
@@ -254,9 +255,7 @@ class FacadeJvmGroundTruthTest {
 
         members shouldContainKey MULTIFILE_FACADE_CLASS_NAME
         val facadeStatics = members.getValue(MULTIFILE_FACADE_CLASS_NAME).staticMethods
-        MULTIFILE_FACADE_STATIC_MEMBERS.forEach {
-            facadeStatics shouldContain it
-        }
+        facadeStatics shouldContainAll MULTIFILE_FACADE_STATIC_MEMBERS
 
         val partClassKeys = members.keys.filter { it.startsWith(MULTIFILE_PART_CLASS_NAME_PREFIX) }
         partClassKeys.shouldNotBeEmpty()

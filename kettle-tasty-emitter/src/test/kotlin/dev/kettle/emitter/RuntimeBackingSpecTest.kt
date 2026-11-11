@@ -28,6 +28,7 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -1204,7 +1205,7 @@ class RuntimeBackingSpecTest {
         spec.facade.defaultForwarders shouldHaveSize 2
         val dropBlockForwarder = spec.facade.defaultForwarders.single { it.mask == 2 }
         val dropBothForwarder = spec.facade.defaultForwarders.single { it.mask == 3 }
-        for (forwarder in listOf(dropBlockForwarder, dropBothForwarder)) {
+        listOf(dropBlockForwarder, dropBothForwarder).forAll { forwarder ->
             forwarder.defaultMethodDescriptor shouldBe
                 NES(
                     "(Lkettle/sample/TagConsumer;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;",
@@ -2149,10 +2150,8 @@ class RuntimeBackingSpecTest {
         val spec =
             RuntimeBackingSpec.of(facadeUnitForAll([noParams, nonVararg]))
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
-        for (forwarder in spec.facade.forwarders) {
-            withClue("forwarder was: $forwarder") {
-                forwarder.hostDescriptor shouldBe forwarder.descriptor
-            }
+        spec.facade.forwarders.forAll { forwarder ->
+            forwarder.hostDescriptor shouldBe forwarder.descriptor
             forwarder.shouldHaveNoVarargElement()
         }
     }
@@ -2202,8 +2201,8 @@ class RuntimeBackingSpecTest {
         spec.facade.forwarders shouldHaveSize 2
         spec.facade.forwarders.map { it.name }.toSet() shouldBe
             setOf(NES($$"routes$vararg$RoutingHttpHandler"), NES($$"routes$vararg$Pair"))
-        for (forwarder in spec.facade.forwarders) {
-            withClue("a disambiguated overload keeps its Seq-shaped facade descriptor -- forwarder was: $forwarder") {
+        spec.facade.forwarders.forAll { forwarder ->
+            withClue("a disambiguated overload keeps its Seq-shaped facade descriptor") {
                 forwarder.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)Lkettle/sample/RoutingHttpHandler;")
             }
             forwarder.shouldHaveVarargElement()
@@ -2242,11 +2241,11 @@ class RuntimeBackingSpecTest {
             RuntimeBackingSpec.of(facadeUnitForAll([routesByBoxA, routesByBoxB]))
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         spec.facade.forwarders shouldHaveSize 2
-        for (forwarder in spec.facade.forwarders) {
-            withClue("disambiguation declined -- the facade-visible name must stay unchanged -- forwarder was: $forwarder") {
+        spec.facade.forwarders.forAll { forwarder ->
+            withClue("disambiguation declined -- the facade-visible name must stay unchanged") {
                 forwarder.name shouldBe NES("routes")
             }
-            withClue("both must revert to their own array descriptor -- forwarder was: $forwarder") {
+            withClue("both must revert to their own array descriptor") {
                 forwarder.descriptor shouldBe forwarder.hostDescriptor
             }
             forwarder.shouldHaveNoVarargElement()
@@ -2284,8 +2283,8 @@ class RuntimeBackingSpecTest {
         spec.facade.forwarders shouldHaveSize 2
         spec.facade.forwarders.map { it.name }.toSet() shouldBe
             setOf(NES($$"merge$vararg$String"), NES($$"merge$vararg$Pair"))
-        for (forwarder in spec.facade.forwarders) {
-            withClue("disambiguation renames only the facade-visible name, never hostName -- forwarder was: $forwarder") {
+        spec.facade.forwarders.forAll { forwarder ->
+            withClue("disambiguation renames only the facade-visible name, never hostName") {
                 forwarder.hostName shouldBe NES("mergeImpl")
             }
         }
@@ -2310,8 +2309,8 @@ class RuntimeBackingSpecTest {
             RuntimeBackingSpec.of(facadeUnitForAll(listOf(aliasDef(stringType), aliasDef(pairType))))
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         spec.facade.operatorAliases shouldHaveSize 2
-        for (alias in spec.facade.operatorAliases) {
-            withClue("an operator alias's own name is never rewritten by vararg disambiguation -- alias was: $alias") {
+        spec.facade.operatorAliases.forAll { alias ->
+            withClue("an operator alias's own name is never rewritten by vararg disambiguation") {
                 alias.name shouldBe NES($$"$plus")
             }
         }

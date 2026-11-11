@@ -17,6 +17,7 @@ import dev.kettle.model.testing.shouldHaveRefusals
 import dev.kettle.model.testing.shouldHaveSingleRefusal
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -199,7 +200,7 @@ class DefaultArgumentMappingTest {
                 ["a", "c", "e", "g"],
             ]
         overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [null, 2, 8, 32, 10, 34, 40, 42]
-        overloads.filter { it.synthesis is Scala3DefaultForward }.forEach { overload ->
+        overloads.filter { it.synthesis is Scala3DefaultForward }.forAll { overload ->
             val keptNames = overload.params.map { it.name.toString() }.toSet()
             val expectedDropped = allNames.filterNot { it in keptNames }
             (overload.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe
@@ -260,10 +261,8 @@ class DefaultArgumentMappingTest {
         val overloads = result.facadeMethods().filter { it.name == NES("bridged") }
         val full = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "b", "c", "r", "e"] }
         full.directBridgeParamIndices shouldBe setOf(3)
-        for ((val params, val directBridgeParamIndices) in overloads) {
-            withClue("every bridged sibling must keep its bridge on r: ${params.map { it.name }}") {
-                directBridgeParamIndices.map { params[it].name.toString() } shouldBe ["r"]
-            }
+        overloads.forAll { (val params, val directBridgeParamIndices) ->
+            directBridgeParamIndices.map { params[it].name.toString() } shouldBe ["r"]
         }
         val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "r", "e"] }
         dropBoth.directBridgeParamIndices shouldBe setOf(1)
@@ -332,10 +331,8 @@ class DefaultArgumentMappingTest {
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("wide") }
         overloads shouldHaveSize 8
-        overloads.mapNotNull { (it.synthesis as? Scala3DefaultForward)?.mask }.forEach { mask ->
-            withClue("every synthesized mask must be a single bit over budget: $mask") {
-                Integer.bitCount(mask) shouldBe 1
-            }
+        overloads.mapNotNull { (it.synthesis as? Scala3DefaultForward)?.mask }.forAll { mask ->
+            Integer.bitCount(mask) shouldBe 1
         }
     }
 

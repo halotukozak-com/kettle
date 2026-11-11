@@ -19,6 +19,7 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.testing.shouldHaveConstruct
 import dev.kettle.util.NES
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
@@ -93,7 +94,7 @@ class CompanionFactoryRelocationTest {
         val reduced = applies.single { it.synthesis is Scala3DefaultForward }
         reduced.params.map { it.name.toString() } shouldBe ["width"]
 
-        for ((val jvmOwnerInternalName, val jvmOwnerIsStatic, val jvmMethodName) in applies) {
+        applies.forAll { (val jvmOwnerInternalName, val jvmOwnerIsStatic, val jvmMethodName) ->
             jvmMethodName shouldBe NES("Cfg")
             jvmOwnerInternalName shouldBe NES("kettle/sample/CfgFactoryKt")
             jvmOwnerIsStatic.shouldBeTrue()

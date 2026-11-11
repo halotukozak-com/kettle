@@ -6,6 +6,7 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -65,15 +66,19 @@ class DataClassAcceptanceTest {
         parents.shouldExist { "Serializable" in it }
 
         val declared = inspector.declaredNames(cls)
-        listOf("copy", "canEqual", "productArity", "productElement", "productElementName", "_1", "_2").forEach {
-            declared shouldContain it
-        }
+        declared shouldContainAll listOf(
+            "copy",
+            "canEqual",
+            "productArity",
+            "productElement",
+            "productElementName",
+            "_1",
+            "_2",
+        )
 
         val module = inspector.moduleClass("kettle.sample.Point")
         val moduleDeclared = inspector.declaredNames(module)
-        listOf("apply", "unapply", "fromProduct", "MirroredMonoType").forEach {
-            moduleDeclared shouldContain it
-        }
+        moduleDeclared shouldContainAll listOf("apply", "unapply", "fromProduct", "MirroredMonoType")
     }
 
 }

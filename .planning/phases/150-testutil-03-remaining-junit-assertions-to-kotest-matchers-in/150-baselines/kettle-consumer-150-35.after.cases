@@ -1,0 +1,5 @@
+dev.kettle.consumer.ConsumerMainTest#every skip and every front-end diagnostic is printed on its own line, never silent(Path) PASS
+dev.kettle.consumer.ConsumerMainTest#main with an extra classpath root argument still succeeds(Path) PASS
+dev.kettle.consumer.ConsumerMainTest#main with no arguments throws IllegalArgumentException naming the usage string() PASS
+dev.kettle.consumer.ConsumerMainTest#main with plainJar and outJar produces a derived jar and exits normally(Path) PASS
+dev.kettle.consumer.ConsumerMainTest#the printed report line names patched, created, backed and skipped counts(Path) PASS

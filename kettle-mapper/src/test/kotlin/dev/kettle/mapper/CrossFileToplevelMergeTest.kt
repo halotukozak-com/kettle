@@ -16,11 +16,13 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -293,7 +295,7 @@ class CrossFileToplevelMergeTest {
             .filter { it.name == NES("div") }
         overloads shouldHaveSize 4
 
-        for (receiver in [Scala3TypeRef(PKG, NES("Consumer")), Scala3TypeRef(PKG, NES("Html"))]) {
+        listOf(Scala3TypeRef(PKG, NES("Consumer")), Scala3TypeRef(PKG, NES("Html"))).forAll { receiver ->
             val receiverOverloads = overloads.filter { it.receiverParam?.type == receiver }
             receiverOverloads shouldHaveSize 2
             receiverOverloads.shouldExist { it.synthesis !is Scala3DefaultForward }
@@ -301,7 +303,7 @@ class CrossFileToplevelMergeTest {
         }
 
         val htmlOverloads = overloads.filter { it.receiverParam?.type == Scala3TypeRef(PKG, NES("Html")) }
-        htmlOverloads.forEach { it.jvmOwnerInternalName shouldBe NES("kettle/sample/SpecificKt") }
+        htmlOverloads.forAll { it.jvmOwnerInternalName shouldBe NES("kettle/sample/SpecificKt") }
     }
 
     @Test
@@ -476,13 +478,11 @@ class CrossFileToplevelMergeTest {
         collision.reason.toString() shouldContain
             "is declared as a top-level property in more than one file of package $PKG"
 
-        for (base in ["Alpha", "Beta"]) {
+        listOf("Alpha", "Beta").forAll { base ->
             val facade = result.units
                 .single { it.unit.rootName == NES($$"$$base$package") }
-                .unit.objectDef!!
-            withClue(base) {
-                facade.values.map { it.name.toString() } shouldBe listOf("tag")
-            }
+                .unit.objectDef.shouldNotBeNull()
+            facade.values.map { it.name.toString() } shouldBe listOf("tag")
         }
     }
 
@@ -514,10 +514,8 @@ class CrossFileToplevelMergeTest {
             .unit.objectDef!!
         facade("Gamma").methods.count { it.name == NES("tag") } shouldBe 1
         facade("Alpha").methods.filter { it.name == NES("tag") }.shouldBeEmpty()
-        for (base in ["Alpha", "Beta"]) {
-            withClue(base) {
-                facade(base).values.map { it.name.toString() } shouldBe listOf("tag")
-            }
+        listOf("Alpha", "Beta").forAll { base ->
+            facade(base).values.map { it.name.toString() } shouldBe listOf("tag")
         }
     }
 

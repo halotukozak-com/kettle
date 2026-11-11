@@ -3,6 +3,7 @@ package dev.kettle.consumer
 import dev.kettle.util.IO
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -80,9 +81,7 @@ class ConsumerMainTest {
             workRoot = Files.createTempDirectory("consumer-main-test-cross-check"),
             outJar = tmp.resolve("cross-check.jar"),
         )
-        for (skip in result.skipped) {
-            output shouldContain skip
-        }
+        output shouldContainAll result.skipped
         output.count { it.startsWith("Kettle: skipped ") } shouldBe result.skipped.size
     }
 }

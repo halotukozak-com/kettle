@@ -11,6 +11,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.util.NES
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
@@ -20,6 +21,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.dataobj")
@@ -104,9 +106,8 @@ class NestedObjectSealedChildTest {
             .unit.classDef!!
         classDef.isSealed.shouldBeTrue()
         classDef.annotations shouldHaveSize 2
-        classDef.annotations.forEach { annotation ->
-            val argument = annotation.argument
-            require(argument is TermOwnerArg) { "expected an owner-qualified TERM argument, got $annotation" }
+        classDef.annotations.forAll { annotation ->
+            val argument = annotation.argument.shouldBeInstanceOf<TermOwnerArg>()
             (argument.name == NES("Mem") || argument.name == NES("Str")).shouldBeTrue()
             argument.name.toString() shouldNotContain "."
         }

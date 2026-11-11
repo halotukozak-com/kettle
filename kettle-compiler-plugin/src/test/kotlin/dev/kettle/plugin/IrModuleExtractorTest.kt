@@ -9,7 +9,6 @@ import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleCompilationResult
 import dev.kettle.plugin.support.contextParametersFlagArgs
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -18,6 +17,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -344,9 +344,7 @@ class IrModuleExtractorTest {
         val file = extract("Point.kt", "package kettle.sample\ndata class Point(val x: Int, val y: Int)")
         val point = file.classes.single()
         val functionNames = point.functions.map { it.name.toString() }
-        for (synthesized in ["equals", "hashCode", "toString", "copy", "component1", "component2"]) {
-            functionNames shouldNotContain synthesized
-        }
+        functionNames shouldNotContainAnyOf listOf("equals", "hashCode", "toString", "copy", "component1", "component2")
     }
 
     @Test
@@ -364,9 +362,7 @@ class IrModuleExtractorTest {
         val named = file.classes.single()
         val functionNames = named.functions.map { it.name.toString() }
         functionNames shouldContain "toString"
-        for (synthesized in ["equals", "hashCode", "copy", "component1"]) {
-            functionNames shouldNotContain synthesized
-        }
+        functionNames shouldNotContainAnyOf listOf("equals", "hashCode", "copy", "component1")
     }
 
     @Test
@@ -428,9 +424,7 @@ class IrModuleExtractorTest {
         val file = extract("Color.kt", "package kettle.sample\nenum class Color { RED }")
         val color = file.classes.single()
         val functionNames = color.functions.map { it.name.toString() }
-        for (synthetic in listOf("values", "valueOf", "entries")) {
-            functionNames shouldNotContain synthetic
-        }
+        functionNames shouldNotContainAnyOf listOf("values", "valueOf", "entries")
     }
 
     @Test
@@ -624,11 +618,8 @@ class IrModuleExtractorTest {
     @Test
     fun `the receiver's emitted name is always a legal Scala identifier`() {
         val file = extract("Ext2.kt", extensionFixture)
-        for (fn in file.topLevelFunctions.filter { it.isExtension }) {
-            val name = fn.extensionReceiver!!.name.toString()
-            withClue("receiver name '$name' on ${fn.name} is not a legal identifier") {
-                name shouldMatch legalIdentifier
-            }
+        file.topLevelFunctions.filter { it.isExtension }.forAll { fn ->
+            fn.extensionReceiver.shouldNotBeNull().name.toString() shouldMatch legalIdentifier
         }
     }
 

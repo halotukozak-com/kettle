@@ -5,7 +5,7 @@ import dev.kettle.testkit.testing.shouldBeSingleReleaseJar
 import dev.kettle.testkit.testing.shouldBeUnsignedJar
 import dev.kettle.util.ZipFile
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
@@ -77,7 +77,7 @@ class NestedClassifierFixtureHygieneTest {
                 $$"kettle/nested/Tree$Leaf.class",
                 $$"kettle/nested/Tree$Branch.class",
             )
-            expected.forEach { names shouldContain it }
+            names shouldContainAll expected
         }
     }
 }

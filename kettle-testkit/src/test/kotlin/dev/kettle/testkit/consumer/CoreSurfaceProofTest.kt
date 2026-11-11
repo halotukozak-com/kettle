@@ -4,6 +4,7 @@ import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.testkit.ConsumerJarOracle
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -70,7 +71,7 @@ class CoreSurfaceProofTest {
         report.runtimeBacking.skipped.shouldBeEmpty()
 
         val patchedNames = report.patched.map { it.fileName.toString() }.toSet()
-        for (name in [
+        patchedNames shouldContainAll listOf(
             "Point.class",
             "Greeter.class",
             "EnglishGreeter.class",
@@ -78,9 +79,7 @@ class CoreSurfaceProofTest {
             "Sink.class",
             "Registry.class",
             "Widget.class",
-        ]) {
-            patchedNames shouldContain name
-        }
+        )
 
         // One synthesized $package module class is backed -- a thin INVOKESTATIC forwarder onto the same
         // real kettle/core/Utils host class -- and neither per-part module class exists any more (the real

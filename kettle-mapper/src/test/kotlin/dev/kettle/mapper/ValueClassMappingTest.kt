@@ -23,6 +23,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -720,7 +721,7 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef!!
-        listOf("scaled", "sum", "ping", "scaleBy", "withContext", "attempt").forEach { refusedName ->
+        listOf("scaled", "sum", "ping", "scaleBy", "withContext", "attempt").forAll { refusedName ->
             classDef.methods shouldHaveNoMethodNamed NES(refusedName)
         }
         val plus = classDef.methods.single { it.name == NES("plus") }

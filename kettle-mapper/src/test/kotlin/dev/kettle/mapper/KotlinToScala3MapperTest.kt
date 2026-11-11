@@ -24,6 +24,7 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.util.NES
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -402,8 +403,8 @@ class KotlinToScala3MapperTest {
                 .endsWith($$"$package")
         }
         facadeUnits.shouldNotBeEmpty()
-        facadeUnits.forEach { it.kettleMustCreateRootClassFile.shouldBeTrue() }
-        nonFacadeUnits.forEach { it.kettleMustCreateRootClassFile.shouldBeFalse() }
+        facadeUnits.forAll { it.kettleMustCreateRootClassFile.shouldBeTrue() }
+        nonFacadeUnits.forAll { it.kettleMustCreateRootClassFile.shouldBeFalse() }
     }
 
     @Test

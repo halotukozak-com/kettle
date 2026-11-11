@@ -5,7 +5,7 @@ import dev.kettle.testkit.testing.shouldBeSingleReleaseJar
 import dev.kettle.testkit.testing.shouldBeUnsignedJar
 import dev.kettle.util.ZipFile
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
@@ -62,15 +62,13 @@ class ReachFixtureHygieneTest {
         ZipFile(reachFixtureJarPath.toFile()).use { zip ->
             val names = zip.names
 
-            for (name in [
+            names shouldContainAll listOf(
                 "kettle/reach/NullableHolder.class",
                 "kettle/reach/Tree.class",
                 $$"kettle/reach/Tree$Leaf.class",
                 "kettle/reach/Repo.class",
                 "kettle/reach/CachingRepo.class",
-            ]) {
-                names shouldContain name
-            }
+            )
         }
     }
 }

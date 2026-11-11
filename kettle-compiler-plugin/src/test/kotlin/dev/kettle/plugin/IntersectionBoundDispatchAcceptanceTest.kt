@@ -2,6 +2,7 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.testing.shouldHaveNoEntryContaining
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -76,13 +77,9 @@ class IntersectionBoundDispatchAcceptanceTest {
         val out = fixture(tmp)
         val namesOfInterest = ["Pick", "Describe", "DescribeReversed", "MixedPick"]
 
-        for (n in namesOfInterest) {
-            out.kettleWarnings.shouldHaveNoEntryContaining(n)
-        }
+        namesOfInterest.forAll { out.kettleWarnings.shouldHaveNoEntryContaining(it) }
         val skipped = out.attribution.runtimeBacking.skipped
-        for (n in namesOfInterest) {
-            skipped.shouldHaveNoEntryContaining(n)
-        }
+        namesOfInterest.forAll { skipped.shouldHaveNoEntryContaining(it) }
 
         val mixedPickBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/MixedPick$.class"))
         methodDescriptors(mixedPickBytes, "pick") shouldContain "(Lkettle/sample/Animal;)Ljava/lang/String;"

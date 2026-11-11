@@ -3,8 +3,10 @@ package dev.kettle.plugin
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.plugin.support.ArrowEmittedClasspath
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.comparables.shouldBeGreaterThan
@@ -50,13 +52,10 @@ class ArrowModuleCompileSmokeTest {
     fun `every kettle warning is a categorised, located registry entry`() {
         val out = ArrowEmittedClasspath.output
         val knownLabels = UnsupportedConstruct.entries.map { it.label }
-        for (warning in out.kettleWarnings) {
+        out.kettleWarnings.forAll { warning ->
             warning shouldContain "[at "
             warning shouldContain Regex("; tracked as [^\\]]+]$")
-            withClue(
-                "expected the warning's construct label to be a known one; warning was: $warning " +
-                    "-- a free-text warning that escaped the registry must fail here",
-            ) {
+            withClue("a free-text warning that escaped the registry must fail here") {
                 knownLabels.shouldExist { "[$it; tracked as" in warning }
             }
         }
@@ -148,9 +147,7 @@ class ArrowModuleCompileSmokeTest {
         }
 
         val knownLabels = UnsupportedConstruct.entries.map { it.label }.toSet()
-        for (label in baseline.perConstructCounts.keys) {
-            knownLabels shouldContain label
-        }
+        knownLabels shouldContainAll baseline.perConstructCounts.keys
         baseline.perConstructCounts.values.sum() shouldBe baseline.unsupportedCount
     }
 }

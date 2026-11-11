@@ -2,6 +2,7 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
@@ -153,10 +154,9 @@ class DataClassIrOriginTest {
         )
         val point = module.findClass("Point")
 
-        for (name in ["equals", "hashCode", "toString"]) {
-            val origin = point.member(name).origin.toString()
-            withClue("$name origin was '$origin'; full declaration list:\n" + point.describeDeclarations()) {
-                origin shouldBe SYNTHESIZED_MEMBER_ORIGIN_NAME
+        withClue("full declaration list:\n" + point.describeDeclarations()) {
+            listOf("equals", "hashCode", "toString").forAll { name ->
+                point.member(name).origin.toString() shouldBe SYNTHESIZED_MEMBER_ORIGIN_NAME
             }
         }
     }
@@ -247,11 +247,9 @@ class DataClassIrOriginTest {
         withClue("enum entries were not RED, GREEN in that order; captured entries were:\n$entries") {
             entries.map { it.name } shouldBe listOf("RED", "GREEN")
         }
-        for (entry in entries) {
-            withClue("${entry.name}.initializerExpression was null") { entry.hasInitializer.shouldBeTrue() }
-            withClue("${entry.name}.correspondingClass was non-null for an entry with no anonymous body") {
-                entry.hasCorrespondingClass.shouldBeFalse()
-            }
+        entries.forAll { entry ->
+            entry.hasInitializer.shouldBeTrue()
+            entry.hasCorrespondingClass.shouldBeFalse()
         }
     }
 
@@ -269,11 +267,7 @@ class DataClassIrOriginTest {
         val entries = captureEnumEntries("State.kt", source, "State")
         entries.map { it.name } shouldBe listOf("WAITING", "TALKING")
 
-        for (entry in entries) {
-            withClue("${entry.name}.correspondingClass was null for an entry with an anonymous body override") {
-                entry.hasCorrespondingClass.shouldBeTrue()
-            }
-        }
+        entries.forAll { entry -> entry.hasCorrespondingClass.shouldBeTrue() }
     }
 
     @Test
