@@ -1,0 +1,22 @@
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ConstructorDefaultMappingTest.kt	withClue("expected exactly one <init> overload, got: $overloads") {	dump
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ConstructorDefaultMappingTest.kt	withClue("expected exactly one <init> overload, got: $overloads") {	dump
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CrossFileToplevelMergeTest.kt	withClue(functionBase) {	loop
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CrossFileToplevelMergeTest.kt	withClue(base) {	loop
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CrossFileToplevelMergeTest.kt	withClue("diagnostics: ${result.unsupported}") {	dump
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CrossFileToplevelMergeTest.kt	withClue(base) {	loop
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DefaultArgumentMappingTest.kt	withClue("every bridged sibling must keep its bridge on r: ${params.map { it.name }}") {	loop
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DefaultArgumentMappingTest.kt	withClue("every synthesized mask must be a single bit over budget: $mask") {	loop
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DefaultArgumentMappingTest.kt	withClue("exactly one run def must erase to (String): $sameErasure") {	dump
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DefaultArgumentMappingTest.kt	withClue("exactly one run2 def must erase to (Function0): $sameErasure2") {	dump
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ExtensionOperatorAliasMapperTest.kt	withClue("no alias -- the early-return still fires whenever a context parameter is present") {	reason
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/InnerClassMappingTest.kt	withClue("no duplicate type parameter names: $typeParamNames") {	dump
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmErasureBoundsTest.kt	withClue(name) { actual shouldBe expected }	loop
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmErasureBoundsTest.kt	withClue(shapeName) { actual shouldBe expected }	loop
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/Scala3TypeMappingTest.kt	withClue("mapping for $kotlinName") { ref.toScala3().dottedName shouldBe NES(scalaName) }	loop
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/Scala3TypeMappingTest.kt	withClue("kotlin.$name should erase to $expected") {	loop
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/SuspendMappingTest.kt	withClue("expected exactly two members named $name, got: $matches") {	dump
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt	withClue("a value class's own ctor param stays unerased, so the flag stays false") {	reason
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt	withClue("a derived value class must be abstract -- no public constructor") {	reason
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt	withClue("kotlin.Result's companion must NOT get a synthesized apply -- its constructor is private") {	reason
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt	withClue("a nullable Result<Int>? receiver must not be bridged -- kotlinc already boxes it") {	reason
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt	withClue("an abstract member has no forwarder to bridge") {	reason
