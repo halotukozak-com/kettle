@@ -6,12 +6,14 @@ import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.JvmErasure.descriptor
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import dev.kettle.util.onSmallStack
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
@@ -814,6 +816,49 @@ class Scala3TypeMappingTest {
         Scala3TypeMapping.unrepresentableReason(ref).shouldNotBeNull()
     }
 
+    @Test
+    fun `toScala3 maps a type-argument chain 20000 deep on a 256 KiB stack`() {
+        val ref = deepList(DEPTH, KTypeRef.INT)
+        onSmallStack(STACK_BYTES) {
+            var node: Scala3TypeRef = ref.toScala3()
+            var depth = 0
+            while (node.typeArguments.isNotEmpty()) {
+                node = node.typeArguments.single()
+                depth++
+            }
+            assertEquals(DEPTH, depth)
+            assertTrue(node.simpleName.toString() == "Int")
+        }
+    }
+
+    @Test
+    fun `unrepresentableReason accepts a representable chain 20000 deep on a 256 KiB stack`() {
+        val ref = deepList(DEPTH, KTypeRef.INT)
+        onSmallStack(STACK_BYTES) {
+            assertNull(Scala3TypeMapping.unrepresentableReason(ref))
+        }
+    }
+
+    @Test
+    fun `unrepresentableReason refuses a chain 20000 deep with an unrepresentable leaf`() {
+        val boxLeaf = KTypeRef(
+            NES("kettle.sample"),
+            NES("Box"),
+            isValueClass = true,
+            typeArguments = [KTypeRef.INT],
+            valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
+        )
+        val ref = deepList(DEPTH, boxLeaf)
+        onSmallStack(STACK_BYTES) {
+            assertTrue(Scala3TypeMapping.unrepresentableReason(ref).orEmpty().contains("Box"))
+        }
+    }
+
+    private fun deepList(depth: Int, leaf: KTypeRef): KTypeRef =
+        (1..depth).fold(leaf) { argument, _ ->
+            KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [argument])
+        }
+
     companion {
         fun primitiveArrayTable(): List<Array<Any>> = [
             arrayOf("ByteArray", "Byte", "[B"),
@@ -827,3 +872,6 @@ class Scala3TypeMappingTest {
         ]
     }
 }
+
+private const val STACK_BYTES = 262144L
+private const val DEPTH = 20000

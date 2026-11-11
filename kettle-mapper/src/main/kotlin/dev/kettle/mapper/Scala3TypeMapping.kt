@@ -229,35 +229,39 @@ object Scala3TypeMapping {
      * An ORDINARY dotted nested-class reference (`Either.Left`) is representable too — see
      * [ownerQualified]. Only a dot chain with a non-identifier segment stays refused.
      */
-    fun unrepresentableInfo(ref: KTypeRef): UnrepresentableInfo? = when {
-        // Only a value class declaring its own type parameter(s) stays refused; kotlin.Result is exempt.
-        ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME && ref.typeArguments.isNotEmpty() ->
-            UnrepresentableInfo(
-                UnsupportedConstruct.VALUE_CLASS,
-                "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
-                    "box/unbox ABI is not yet representable",
-            )
+    fun unrepresentableInfo(ref: KTypeRef): UnrepresentableInfo? = unrepresentableInfoOf(ref)
 
-        ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 ->
-            UnrepresentableInfo(
-                UnsupportedConstruct.APPLIED_GENERIC_TYPE,
-                "kotlin.Array must carry exactly one type argument to map to scala.Array; got " +
-                    "${ref.typeArguments.size}",
-            )
+    private val unrepresentableInfoOf = DeepRecursiveFunction<KTypeRef, UnrepresentableInfo?> { ref ->
+        when {
+            // Only a value class declaring its own type parameter(s) stays refused; kotlin.Result is exempt.
+            ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME && ref.typeArguments.isNotEmpty() ->
+                UnrepresentableInfo(
+                    UnsupportedConstruct.VALUE_CLASS,
+                    "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
+                        "box/unbox ABI is not yet representable",
+                )
 
-        '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) ->
-            UnrepresentableInfo(
-                UnsupportedConstruct.NESTED_TYPE_REFERENCE,
-                "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable",
-            )
+            ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 ->
+                UnrepresentableInfo(
+                    UnsupportedConstruct.APPLIED_GENERIC_TYPE,
+                    "kotlin.Array must carry exactly one type argument to map to scala.Array; got " +
+                        "${ref.typeArguments.size}",
+                )
 
-        // A type argument is itself a type reference and is subject to every rule above. Checked after
-        // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
-        // alias to a generic value class) are checked last.
-        else -> ref.typeArguments.firstNotNullOfOrNull { unrepresentableInfo(it) }
-            ?: ref.abbreviation
-                ?.typeArguments
-                ?.firstNotNullOfOrNull { unrepresentableInfo(it) }
+            '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) ->
+                UnrepresentableInfo(
+                    UnsupportedConstruct.NESTED_TYPE_REFERENCE,
+                    "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable",
+                )
+
+            // A type argument is itself a type reference and is subject to every rule above. Checked after
+            // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
+            // alias to a generic value class) are checked last.
+            else -> ref.typeArguments.firstNotNullOfOrNull { callRecursive(it) }
+                ?: ref.abbreviation
+                    ?.typeArguments
+                    ?.firstNotNullOfOrNull { callRecursive(it) }
+        }
     }
 
     fun unrepresentableReason(ref: KTypeRef): String? = unrepresentableInfo(ref)?.reason
@@ -323,41 +327,43 @@ object Scala3TypeMapping {
      * (`kotlin.collections.Map.Entry`, ...) are themselves nested classifiers, so a dotted name CAN be a
      * [BUILTINS] key. Anything dotted that misses the table still falls through to [ownerQualified] below.
      */
-    fun KTypeRef.toScala3(): Scala3TypeRef {
-        val reason = unrepresentableReason(this)
+    fun KTypeRef.toScala3(): Scala3TypeRef = toScala3(this)
+
+    private val toScala3 = DeepRecursiveFunction<KTypeRef, Scala3TypeRef> { ref ->
+        val reason = unrepresentableReason(ref)
         require(reason == null) { reason.orEmpty() }
         // A use site written through a platform-class alias (abbreviation != null) maps to the ALIAS name,
         // carrying the expansion (this ref, minus its own abbreviation) as aliasExpansion -- every erasure
         // function routes through that expansion, never this alias-named ref's own name. Checked first so
         // the existing body below runs completely unchanged when abbreviation is null.
-        val abbrev = abbreviation
+        val abbrev = ref.abbreviation
         if (abbrev != null) {
-            return Scala3TypeRef(
+            return@DeepRecursiveFunction Scala3TypeRef(
                 packageName = abbrev.packageName,
                 simpleName = abbrev.simpleName,
-                typeArguments = abbrev.typeArguments.map { it.toScala3() },
-                aliasExpansion = copy(abbreviation = null).toScala3(),
+                typeArguments = abbrev.typeArguments.map { callRecursive(it) },
+                aliasExpansion = callRecursive(ref.copy(abbreviation = null)),
                 aliasModule = $$"$${abbrev.facadeBaseName}$package",
             )
         }
-        val mappedArguments = typeArguments.map { it.toScala3() }
+        val mappedArguments = ref.typeArguments.map { callRecursive(it) }
         // A nullable Kotlin primitive (Int?, Boolean?, ...) boxes to a real, distinct java.lang.* class --
         // checked BEFORE the ordinary BUILTINS lookup so the ordinary (non-nullable) path below is
         // completely unchanged. The SAME table is reused for a non-nullable RETURN position that overrides
         // a generic supertype's own bare type parameter, bound here to a primitive -- real kotlinc's
         // specialized override is ALWAYS boxed there too (`Integer of()`, never `int of()`); the two
         // triggers never disagree where they could both apply, so a plain `||` is enough.
-        val nullableBox = ifOrNull(isNullable || overridesPrimitiveGenericSupertypeMember) {
-            NULLABLE_PRIMITIVE_BOXES[dottedName]
+        val nullableBox = ifOrNull(ref.isNullable || ref.overridesPrimitiveGenericSupertypeMember) {
+            NULLABLE_PRIMITIVE_BOXES[ref.dottedName]
         }
-        val builtin = BUILTINS[dottedName]
+        val builtin = BUILTINS[ref.dottedName]
         // One of Kotlin's 8 JVM-primitive-array types -> scala.Array[<element>], via the already-proven
         // Scala3TypeRef.array factory. Kept a SEPARATE lookup, not a BUILTINS row: the array target
         // already carries its element as its own single type argument (see PRIMITIVE_ARRAY_ELEMENTS).
-        val primitiveArrayElement = PRIMITIVE_ARRAY_ELEMENTS[dottedName]
-        return when {
+        val primitiveArrayElement = PRIMITIVE_ARRAY_ELEMENTS[ref.dottedName]
+        when {
             // A type-parameter ref reaching here has already been proven argument-free by unrepresentableReason.
-            isTypeParameterRef -> Scala3TypeRef.typeParam(simpleName)
+            ref.isTypeParameterRef -> Scala3TypeRef.typeParam(ref.simpleName)
 
             // Checked BEFORE the generic dotted-simpleName/ownerQualified branch below: a handful of
             // BUILTINS keys (kotlin.collections.Map.Entry, ...) are themselves nested classifiers, and must
@@ -367,17 +373,17 @@ object Scala3TypeMapping {
 
             builtin != null -> builtin.withTypeArguments(mappedArguments)
 
-            '.' in simpleName -> ownerQualified(packageName, simpleName, mappedArguments)
+            '.' in ref.simpleName -> ownerQualified(ref.packageName, ref.simpleName, mappedArguments)
 
             // kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
-            isKotlinFunctionType -> Scala3TypeRef(
+            ref.isKotlinFunctionType -> Scala3TypeRef(
                 packageName = KOTLIN_REAL_FUNCTION_PACKAGE,
-                simpleName = simpleName,
+                simpleName = ref.simpleName,
                 typeArguments = mappedArguments,
             )
 
             // KFunction<R> has exactly one type parameter, so only the return-type argument survives.
-            isKotlinReflectFunctionType() -> Scala3TypeRef(
+            ref.isKotlinReflectFunctionType() -> Scala3TypeRef(
                 packageName = NES("kotlin.reflect"),
                 simpleName = NES("KFunction"),
                 typeArguments = [mappedArguments.last()],
@@ -388,9 +394,13 @@ object Scala3TypeMapping {
             // Generic kotlin.Array<T> -> scala.Array[T], element mapped recursively. `single()` is safe:
             // unrepresentableReason already refuses every non-arity-1 shape before toScala3 can be reached
             // (see the `require` at the top of this function).
-            dottedName == GENERIC_ARRAY -> Scala3TypeRef.array(mappedArguments.single())
+            ref.dottedName == GENERIC_ARRAY -> Scala3TypeRef.array(mappedArguments.single())
 
-            else -> Scala3TypeRef(packageName = packageName, simpleName = simpleName, typeArguments = mappedArguments)
+            else -> Scala3TypeRef(
+                packageName = ref.packageName,
+                simpleName = ref.simpleName,
+                typeArguments = mappedArguments,
+            )
         }
     }
 }

@@ -20,6 +20,7 @@ dependencies {
     // `api`, not `implementation`: this module's public surface returns dev.kettle.model.scala3 types.
     api(project(":kettle-model"))
     implementation(project(":kettle-util"))
+    testImplementation(testFixtures(project(":kettle-util")))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotest.assertions.core)
     testRuntimeOnly(libs.junit.platform.launcher)
