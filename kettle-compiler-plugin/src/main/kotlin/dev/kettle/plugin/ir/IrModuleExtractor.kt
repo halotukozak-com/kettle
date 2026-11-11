@@ -27,6 +27,7 @@ import dev.kettle.util.DeepRecursiveFunction3
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.OUTER_BASE_NAME
+import dev.kettle.util.asExtension
 import dev.kettle.util.assume
 import dev.kettle.util.callRecursive
 import dev.kettle.util.freshName
@@ -677,7 +678,7 @@ class IrModuleExtractor {
         }
     }
 
-    private fun IrType.toKotlin(): KTypeRef = toKotlinFunction(this)
+    private val toKotlin: IrType.() -> KTypeRef = toKotlinFunction.asExtension()
 
     /**
      * True when [this] refers to `kotlin.Any` — used by [toKotlin] to decide whether a `@JvmInline value
