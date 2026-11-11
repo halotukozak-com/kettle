@@ -8,6 +8,7 @@ import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.ZipFile
@@ -18,10 +19,10 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Test
@@ -192,12 +193,7 @@ class Http4kConsumerProofTest {
                         feature.declarationName.toString().startsWith("org.http4k.server.ServerConfig")
                 )
         }
-        withClue(
-            "the http4k sealed data-object hierarchies (BodyMode/ServerConfig) must survive mapping intact -- " +
-                "no NESTED_CLASS/SEALED_HIERARCHY_NOT_EMITTABLE refusal may name them",
-        ) {
-            namedHierarchyRefusals.shouldBeEmpty()
-        }
+        namedHierarchyRefusals.shouldBeEmpty()
 
         // (b) The mapper does not refuse a `fun <R : OUT>` method bound by the enclosing class's type
         // parameter, so the refusal set must be empty.
@@ -360,9 +356,7 @@ class Http4kConsumerProofTest {
         ) {
             result.success.shouldBeTrue()
         }
-        withClue("anti-vacuity: compiled source must reference BiDiLens/Query/Path") {
-            referencesLensTypes.shouldBeTrue()
-        }
+        referencesLensTypes.shouldBeTrue()
         withClue("the enclosing-class-type-parameter-bound diagnostic must be ABSENT.\n\n${result.output}") {
             hasEnclosingClassDiagnostic.shouldBeFalse()
         }
@@ -515,12 +509,7 @@ class Http4kConsumerProofTest {
         ) {
             facts.superName shouldBe "org/http4k/lens/BiDiLensSpec"
         }
-        withClue(
-            "expected the QueryFacadeProbe consumer to compile -Werror on Scala " +
-                "${ScalaOracle.scalaVersion}\n\n${result.output}",
-        ) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         val executedValue = executionOutcome?.getOrNull()
         withClue(
             "expected real JVM execution of LensSpecKt.string(Query).required(...) to return the real, " +
@@ -537,13 +526,8 @@ class Http4kConsumerProofTest {
         ) {
             executionFailureMessage shouldNotContain "VerifyError"
         }
-        withClue(
-            "anti-vacuity: compiled probe source must textually reference LensSpecKt.string and " +
-                "org.http4k.lens.Query",
-        ) {
-            probeSrc shouldContain "LensSpecKt.string"
-            probeSrc shouldContain "org.http4k.lens.Query"
-        }
+        probeSrc shouldContain "LensSpecKt.string"
+        probeSrc shouldContain "org.http4k.lens.Query"
     }
 
     @Test
@@ -587,9 +571,7 @@ class Http4kConsumerProofTest {
                 appendLine(result.output)
             },
         )
-        withClue("expected referencing RoutingHttpHandler to compile after the A1 fix. Output:\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
     }
 
     /**
@@ -721,12 +703,7 @@ class Http4kConsumerProofTest {
         ) {
             appliedTypeCount shouldBe 2
         }
-        withClue(
-            "expected ZERO occurrences of the pre-fix APPLIEDtpt(162) tag at classParentApply's own " +
-                "position in RoutingHttpHandler.tasty; found $appliedTptCount",
-        ) {
-            appliedTptCount shouldBe 0
-        }
+        appliedTptCount shouldBe 0
 
         // Separate, honest, recorded-not-asserted evidence: the literal DSL-import shape an earlier
         // first-attempt narrative names. Real measurement found this snippet's compile outcome is IDENTICAL
@@ -861,9 +838,7 @@ class Http4kConsumerProofTest {
             },
         )
 
-        withClue("expected EnumParam.T to no longer be refused") {
-            classRefusals.filter { it == NES("org.http4k.lens.EnumParam.T") }.shouldBeEmpty()
-        }
+        classRefusals.filter { it == NES("org.http4k.lens.EnumParam.T") }.shouldBeEmpty()
         withClue("RoutingHandler.Self references a sibling type parameter and must stay refused") {
             classRefusals shouldContain NES("org.http4k.routing.RoutingHandler.Self")
         }
@@ -881,10 +856,6 @@ class Http4kConsumerProofTest {
         withClue("expected no MatchError: 162 compiling the EnumParam consumer:\n${result.output}") {
             hasMatchError162.shouldBeFalse()
         }
-        withClue(
-            "expected the EnumParam consumer to compile now that kotlin.Enum maps to java.lang.Enum:\n${result.output}",
-        ) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
     }
 }

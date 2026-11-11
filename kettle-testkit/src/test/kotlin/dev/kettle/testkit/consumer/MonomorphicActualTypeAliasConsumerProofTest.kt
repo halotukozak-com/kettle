@@ -5,8 +5,8 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
+import dev.kettle.testkit.testing.shouldCompile
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -73,18 +73,14 @@ class MonomorphicActualTypeAliasConsumerProofTest {
 
         val forbidden = ["Clock", "Lock", "FixedClock", "newClock", "newLock", "stamp"]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
-        forbidden.forEach { term ->
+        forbidden.forAll { term ->
             mapperUnsupportedText.filter { it.contains(term) }.shouldBeEmpty()
             d.skipped.filter { it.contains(term) }.shouldBeEmpty()
         }
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
-        withClue($$"expected a Clock$package.tasty entry; actual: $$tastyKeys") {
-            tastyKeys shouldContain $$"kettle/monoalias/Clock$package.tasty"
-        }
-        withClue($$"expected a ClockJvm$package.tasty entry; actual: $$tastyKeys") {
-            tastyKeys shouldContain $$"kettle/monoalias/ClockJvm$package.tasty"
-        }
+        tastyKeys shouldContain $$"kettle/monoalias/Clock$package.tasty"
+        tastyKeys shouldContain $$"kettle/monoalias/ClockJvm$package.tasty"
     }
 
     @Test
@@ -110,9 +106,7 @@ class MonomorphicActualTypeAliasConsumerProofTest {
         val result = ConsumerJarOracle.compileAgainst(mapOf("MonoAliasProbe.scala" to src), outDir, [d.jar])
         println("[MonomorphicActualTypeAliasConsumerProofTest] compile result.success=${result.success}")
         println("[MonomorphicActualTypeAliasConsumerProofTest] compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped),
@@ -139,9 +133,7 @@ class MonomorphicActualTypeAliasConsumerProofTest {
 
         println("KMP-03-CONSUMER-DECLARED: newLock=$newLockType newClock=$newClockType")
 
-        withClue("newLock declared type must name the jar-local alias: $newLockType") {
-            newLockType shouldContain "Lock"
-        }
+        newLockType shouldContain "Lock"
         // newClock's declared type is RECORDED, not asserted: Clock expands to FixedClock, a Kotlin-authored
         // class, which does not qualify for jar-locality alias-name preservation (that mechanism only fires
         // for expansions resolving to a Java or metadataless classifier) -- expected to expand normally,

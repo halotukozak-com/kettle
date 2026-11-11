@@ -4,8 +4,8 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
+import dev.kettle.testkit.testing.shouldCompile
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -126,7 +126,7 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
                 "encodeToString" in it || "decodeFromString" in it
             }.forEach { println("KOTLINX-SERIALIZATION-JSON-REIFIED: $it") }
 
-        forbiddenDeclarations.forEach { fqn ->
+        forbiddenDeclarations.forAll { fqn ->
             d.skipped.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
             mapperUnsupportedText.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
         }
@@ -165,9 +165,7 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
                 "result.success=${result.success}",
         )
         println("[KotlinxSerializationJsonRealLibraryConsumerProofTest] compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, extraRuntimeJars = siblings + listOf(fixtureJar)),

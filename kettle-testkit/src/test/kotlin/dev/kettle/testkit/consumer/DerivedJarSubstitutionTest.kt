@@ -4,9 +4,9 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -141,12 +141,7 @@ class DerivedJarSubstitutionTest {
             outDir,
             classpath = [derived.derivedJar, dataEnumSealedFixtureJar],
         )
-        withClue(
-            "expected the derived jar to WIN when it precedes the original on the classpath -- Scala " +
-                "${ScalaOracle.scalaVersion} output:\n${compiled.output}",
-        ) {
-            compiled.success.shouldBeTrue()
-        }
+        compiled.shouldCompile()
 
         // The ORDER actually under test is the one actually executed.
         val value = ScalaOracle.invokeObjectMethod(

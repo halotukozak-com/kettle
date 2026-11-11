@@ -4,6 +4,8 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
+import dev.kettle.testkit.testing.shouldContainClassEntry
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
@@ -84,9 +86,7 @@ class InnerClassConsumerProofTest {
             ) {
                 innerDiags.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
             }
-            withClue("Java-interop fallback: plain jar must carry Outer\$Inner.class") {
-                plainJarHasClass(reachFixtureJar, "kettle/reach/Outer\$Inner").shouldBeTrue()
-            }
+            reachFixtureJar.shouldContainClassEntry("kettle/reach/Outer\$Inner")
             println(
                 "[InnerClassConsumerProofTest] Outer.Inner LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: $innerDiags skips=$innerSkips",
             )
@@ -159,9 +159,7 @@ class InnerClassConsumerProofTest {
         val derived = DerivedJarResult(d.jar)
         val out = tmp.resolve("two-outers-out")
         val res = ConsumerJarOracle.compile(mapOf("TwoOutersConsumer.scala" to src), out, derived)
-        withClue("TwoOutersConsumer failed to compile on Scala ${ScalaOracle.scalaVersion}:\n${res.output}") {
-            res.success.shouldBeTrue()
-        }
+        res.shouldCompile()
         withClue("each Inner must keep its own distinct outer on Scala ${ScalaOracle.scalaVersion}") {
             ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.TwoOutersConsumer", "run") shouldBe "a:1|b:2"
         }
@@ -219,12 +217,7 @@ class InnerClassConsumerProofTest {
                     "${ScalaOracle.scalaVersion}:\n${res.output}",
             )
         }
-        withClue(
-            "expected NO unchecked-cast warning in the consumer compile output on Scala " +
-                "${ScalaOracle.scalaVersion}:\n${res.output}",
-        ) {
-            res.output shouldNotContain "unchecked"
-        }
+        res.output shouldNotContain "unchecked"
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar),
             out,

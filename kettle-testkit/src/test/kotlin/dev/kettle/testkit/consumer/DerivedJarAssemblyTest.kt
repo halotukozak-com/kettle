@@ -2,14 +2,15 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.testkit.testing.shouldCarryTastyAttribute
+import dev.kettle.testkit.testing.shouldCarryTastyUuid
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -34,13 +35,8 @@ class DerivedJarAssemblyTest {
             ).result
 
         val pointBytes = entryBytes(result.derivedJar, "kettle/sample/Point.class")
-        withClue("expected kettle/sample/Point.class in the derived jar") {
-            pointBytes.shouldNotBeNull()
-        }
-        val ascii = pointBytes!!.toString(Charsets.ISO_8859_1)
-        withClue("expected Point.class to carry a TASTY attribute") {
-            ascii shouldContain "TASTY"
-        }
+        pointBytes.shouldNotBeNull()
+        pointBytes.shouldCarryTastyAttribute("kettle/sample/Point.class")
 
         withClue("a root-level Point.class means the .tasty was written at the wrong package path") {
             ZipFile(result.derivedJar.toFile()).use { zip -> zip.getEntry("Point.class") != null }.shouldBeFalse()
@@ -48,7 +44,7 @@ class DerivedJarAssemblyTest {
 
         // Untouched classes (never referenced by ToyKModule) stay plain Java-interop — part of the
         // Blocker A answer too: only what Kettle was told about gets a TASTY attribute.
-        for (untouched in ["kettle/sample/Pair2.class", "kettle/sample/Color.class", "kettle/sample/Out.class"]) {
+        ["kettle/sample/Pair2.class", "kettle/sample/Color.class", "kettle/sample/Out.class"].forAll { untouched ->
             val bytes = entryBytes(result.derivedJar, untouched)
             bytes.shouldNotBeNull()
             bytes.toString(Charsets.ISO_8859_1) shouldNotContain "TASTY"
@@ -73,14 +69,7 @@ class DerivedJarAssemblyTest {
         val uuid = TastyAttributionPass.uuidOf(tastyBytes)
         uuid shouldHaveSize 16
 
-        val classAscii = classBytes.toList()
-        val uuidList = uuid.toList()
-        val found = (0..classAscii.size - uuidList.size).any { start ->
-            classAscii.subList(start, start + uuidList.size) == uuidList
-        }
-        withClue("expected Point.tasty's 16 UUID bytes to appear verbatim in Point.class") {
-            found.shouldBeTrue()
-        }
+        classBytes.shouldCarryTastyUuid(uuid.toList(), "kettle/sample/Point.class")
     }
 
     @Test

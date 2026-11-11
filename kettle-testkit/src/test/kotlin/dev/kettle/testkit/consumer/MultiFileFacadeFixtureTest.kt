@@ -152,28 +152,10 @@ class MultiFileFacadeFixtureTest {
         ) {
             parts shouldHaveSize 2
         }
-        withClue(
-            "every part's own classfile name must start with kettle/multifile/Merged__; observed=${
-                parts.map { it.first }
-            }",
-        ) {
-            parts.forAll { it.first shouldStartWith "kettle/multifile/Merged__" }
-        }
-        for ([name, facadeName] in partFacadeNames) {
-            withClue("$name's facadeClassName (xs) must name the facade") {
-                facadeName shouldBe "kettle/multifile/Merged"
-            }
-        }
-        withClue(
-            "the two parts' SourceFile attributes must differ and be exactly {MergeA.kt, MergeB.kt}; observed=$partSourceFiles",
-        ) {
-            partSourceFiles.toSet() shouldBe setOf("MergeA.kt", "MergeB.kt")
-        }
-        withClue(
-            "expected the union of both parts' functions to contain `render` TWICE (once per part); owners=$renderOwners",
-        ) {
-            renderOwners shouldHaveSize 2
-        }
+        parts.forAll { it.first shouldStartWith "kettle/multifile/Merged__" }
+        partFacadeNames.forAll { (_, facadeName) -> facadeName shouldBe "kettle/multifile/Merged" }
+        partSourceFiles.toSet() shouldBe setOf("MergeA.kt", "MergeB.kt")
+        renderOwners shouldHaveSize 2
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -245,12 +227,12 @@ class MultiFileFacadeFixtureTest {
             merged.topLevelProperties.map { it.name.toString() }.sorted() shouldBe listOf("commonTag", "jvmTag")
         }
         withClue("$failureContext\n\n$content") { merged.jvmFacadeInternalName shouldBe NES("kettle/multifile/Merged") }
-        merged.topLevelFunctions.forEach {
+        merged.topLevelFunctions.forAll {
             withClue("function ${it.name}'s jvmOwnerInternalName must be the shared facade. $failureContext") {
                 it.jvmOwnerInternalName shouldBe NES("kettle/multifile/Merged")
             }
         }
-        merged.topLevelProperties.forEach {
+        merged.topLevelProperties.forAll {
             withClue("property ${it.name}'s jvmOwnerInternalName must be the shared facade. $failureContext") {
                 it.jvmOwnerInternalName shouldBe NES("kettle/multifile/Merged")
             }
@@ -345,12 +327,8 @@ class MultiFileFacadeFixtureTest {
         }
         MultiFileEvidence.record("33-02-rung3", content)
 
-        withClue("the consumer must not name Kotlin's own multifile facade class") {
-            src shouldNotContain "Merged"
-        }
-        withClue("the consumer must not name Scala's synthesized module") {
-            src shouldNotContain $$"$package"
-        }
+        src shouldNotContain "Merged"
+        src shouldNotContain $$"$package"
 
         withClue(
             "expected the Scala consumer to compile -Werror on Scala ${ScalaOracle.scalaVersion}. Before the " +

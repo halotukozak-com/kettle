@@ -209,9 +209,7 @@ class MultiFileClassGroundTruthTest {
         val content = sb.toString()
         MultiFileEvidence.record("33-01-kotlinx-datetime-metadata-shape", content)
 
-        withClue("expected at least one k=4 MultiFileClassFacade in the real jar") {
-            facades.shouldNotBeEmpty()
-        }
+        facades.shouldNotBeEmpty()
         val ldt = facades.singleOrNull { it.internalName == "kotlinx/datetime/LocalDateTimeKt" }
             ?: error(
                 "expected kotlinx/datetime/LocalDateTimeKt among the measured facades: ${
@@ -222,17 +220,11 @@ class MultiFileClassGroundTruthTest {
             )
         val ldtDecoded = ldt.decoded as KotlinClassMetadata.MultiFileClassFacade
         val ldtParts = partsByFacade[ldt.internalName]?.map { it.internalName }?.toSet() ?: emptySet()
-        withClue("LocalDateTimeKt's own d1 part list must equal the parts actually observed sharing its xs") {
-            ldtParts shouldBe ldtDecoded.partClassNames.toSet()
+        ldtParts shouldBe ldtDecoded.partClassNames.toSet()
+        parts.forAll {
+            (it.decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName.shouldNotBeEmpty()
         }
-        withClue("every k=5 part's xs must be non-empty") {
-            parts.forAll {
-                (it.decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName.shouldNotBeEmpty()
-            }
-        }
-        withClue("expected at least one facade with two parts differing in SourceFile") {
-            differing.shouldNotBeEmpty()
-        }
+        differing.shouldNotBeEmpty()
     }
 
     /**
@@ -276,18 +268,10 @@ class MultiFileClassGroundTruthTest {
         val content = sb.toString()
         MultiFileEvidence.record("33-01-localdate-shape-b", content)
 
-        withClue("expected LocalDateKt to decode as FileFacade (k=2), observed=${localDateKt.decoded}") {
-            localDateKt.decoded.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>()
-        }
-        withClue("expected LocalDateJvmKt to decode as FileFacade (k=2), observed=${localDateJvmKt.decoded}") {
-            localDateJvmKt.decoded.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>()
-        }
-        withClue("expected LocalDateKt to carry no xs, observed=${localDateKt.xs}") {
-            localDateKt.xs.shouldBeNull()
-        }
-        withClue("expected LocalDateJvmKt to carry no xs, observed=${localDateJvmKt.xs}") {
-            localDateJvmKt.xs.shouldBeNull()
-        }
+        localDateKt.decoded.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>()
+        localDateJvmKt.decoded.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>()
+        localDateKt.xs.shouldBeNull()
+        localDateJvmKt.xs.shouldBeNull()
     }
 
     /**
@@ -424,9 +408,7 @@ class MultiFileClassGroundTruthTest {
                     }
                 }",
             )
-        withClue("merged Utils.kt's jvmFacadeInternalName") {
-            mergedUtils.jvmFacadeInternalName shouldBe NES("kettle/core/Utils")
-        }
+        mergedUtils.jvmFacadeInternalName shouldBe NES("kettle/core/Utils")
 
         // Every real multi-file-class facade (LocalDateTimeKt, DayOfWeekKt, MonthKt, LocalTimeKt, TimeZoneKt,
         // etc.) merges its parts into ONE KFileDecl, so no jvmFacadeInternalName group has >=2 members.

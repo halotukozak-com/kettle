@@ -5,9 +5,10 @@ import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCarryTastyAttribute
+import dev.kettle.testkit.testing.shouldCarryTastyUuid
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -58,10 +59,6 @@ class MultiReleaseJarAssemblerProofTest {
 
     private fun entryBytes(jar: Path, name: String): ByteArray =
         ZipFile(jar.toFile()).getBytes(name) ?: error("$name not found in $jar")
-
-    private fun uuidIn(haystack: ByteArray, needle: List<Byte>): Boolean = (0..haystack.size - needle.size).any { s ->
-        haystack.toList().subList(s, s + needle.size) == needle
-    }
 
     @Test
     fun `the derived MRJAR assembles with zero front-end diagnostics and zero runtime-backing skips`(
@@ -132,23 +129,13 @@ class MultiReleaseJarAssemblerProofTest {
 
         val baseClass = entryBytes(jar, baseEntry)
         val versionedClass = entryBytes(jar, versionedEntry)
-        withClue("base Coupon.class carries no TASTY attribute") {
-            baseClass.toString(Charsets.ISO_8859_1) shouldContain "TASTY"
-        }
-        withClue("versioned Coupon.class carries no TASTY attribute") {
-            versionedClass.toString(Charsets.ISO_8859_1) shouldContain "TASTY"
-        }
-        withClue("base Coupon.class does not carry the .tasty UUID bytes") {
-            uuidIn(baseClass, wantUuid).shouldBeTrue()
-        }
-        withClue("versioned Coupon.class does not carry the SAME .tasty UUID bytes") {
-            uuidIn(versionedClass, wantUuid).shouldBeTrue()
-        }
+        baseClass.shouldCarryTastyAttribute(baseEntry)
+        versionedClass.shouldCarryTastyAttribute(versionedEntry)
+        baseClass.shouldCarryTastyUuid(wantUuid, baseEntry)
+        versionedClass.shouldCarryTastyUuid(wantUuid, versionedEntry)
 
         val manifest = ZipFile(jar.toFile()).getBytes("META-INF/MANIFEST.MF")!!.toString(Charsets.UTF_8)
-        withClue("expected Multi-Release: true to survive assembly:\n$manifest") {
-            manifest shouldContain Regex("""(?im)^Multi-Release:\s*true\s*$""")
-        }
+        manifest shouldContain Regex("""(?im)^Multi-Release:\s*true\s*$""")
 
         // Recorded verbatim for the SUMMARY, per leg.
         println(

@@ -4,8 +4,9 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -97,7 +98,7 @@ class KotlinLoggingRealLibraryConsumerProofTest {
             "getName",
             "isInfoEnabled",
         ]
-        forbidden.forEach { term ->
+        forbidden.forAll { term ->
             d.skipped.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
             mapperUnsupportedText.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
             // frontEndDiagnostics entries are matched by their OWN `subject` field, excluding the
@@ -156,9 +157,7 @@ class KotlinLoggingRealLibraryConsumerProofTest {
             listOf(d.jar) + siblings,
         )
         println("[KotlinLoggingRealLibraryConsumerProofTest] SetterProbe compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, extraRuntimeJars = siblings),

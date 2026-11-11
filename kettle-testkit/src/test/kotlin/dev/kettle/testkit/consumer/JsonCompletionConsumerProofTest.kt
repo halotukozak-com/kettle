@@ -7,8 +7,8 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -153,16 +153,12 @@ class JsonCompletionConsumerProofTest {
             }
         """.trimIndent()
         val [result, outcome] = probe(tmp, "ControlProbe", src)
-        withClue("expected the Jackson-free control probe to compile -Werror\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         withClue("control probe outcome: $outcome") {
             outcome?.getOrNull() shouldBe
                 "control:POST|ContentType(value=application/json, directives=[(charset, utf-8)])"
         }
-        withClue("anti-vacuity: control must reference real http4k types") {
-            src shouldContain "ContentNegotiation.None"
-        }
+        src shouldContain "ContentNegotiation.None"
     }
 
     @Test
@@ -182,16 +178,10 @@ class JsonCompletionConsumerProofTest {
             }
         """.trimIndent()
         val [result, outcome] = probe(tmp, "WsJsonProbe", src)
-        withClue("expected json(WsMessage.Companion) to compile -Werror\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         withClue("WsJsonProbe outcome: $outcome") { outcome?.getOrNull() shouldBe "ws={\"a\":1}" }
-        withClue("expected the any-candidate-completion crash to be gone\n\n${result.output}") {
-            result.output shouldNotContain "Cannot resolve reference to type"
-        }
-        withClue("anti-vacuity: must reference WsMessage.Companion") {
-            src shouldContain "WsMessage.Companion"
-        }
+        result.output shouldNotContain "Cannot resolve reference to type"
+        src shouldContain "WsMessage.Companion"
     }
 
     @Test
@@ -213,13 +203,9 @@ class JsonCompletionConsumerProofTest {
             }
         """.trimIndent()
         val [result, outcome] = probe(tmp, "BodyJsonProbe", src)
-        withClue("expected json(Body.Companion, ...) to compile -Werror\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         withClue("BodyJsonProbe outcome: $outcome") { outcome?.getOrNull() shouldBe "body={\"a\":1}" }
-        withClue("anti-vacuity: must reference Body.Companion") {
-            src shouldContain "Body.Companion"
-        }
+        src shouldContain "Body.Companion"
     }
 
     @Test
@@ -239,13 +225,9 @@ class JsonCompletionConsumerProofTest {
             }
         """.trimIndent()
         val [result, outcome] = probe(tmp, "CompanionValueProbe", src)
-        withClue("expected bare .Companion value access to compile -Werror\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         withClue("CompanionValueProbe outcome: $outcome") { outcome?.getOrNull() shouldBe "ws=true|body=true" }
-        withClue("anti-vacuity: must reference both WsMessage.Companion and Body.Companion") {
-            src shouldContain "WsMessage.Companion"
-            src shouldContain "Body.Companion"
-        }
+        src shouldContain "WsMessage.Companion"
+        src shouldContain "Body.Companion"
     }
 }
