@@ -9,7 +9,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.NES
 import dev.kettle.util.onSmallStack
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.collections.shouldHaveSize
 import org.junit.jupiter.api.Test
 
 class DeepRuntimeBackingSpecTest {
@@ -48,7 +48,7 @@ class DeepRuntimeBackingSpecTest {
         val unit = unitOf(standaloneObjectChain(DEPTH))
         onSmallStack(STACK_BYTES) {
             val specs = RuntimeBackingSpec.allFor(unit)
-            assertEquals(DEPTH + 1, specs.size)
+            specs shouldHaveSize DEPTH + 1
         }
     }
 
@@ -57,7 +57,7 @@ class DeepRuntimeBackingSpecTest {
         val unit = unitOf(nestedCaseClassChain(DEPTH))
         onSmallStack(STACK_BYTES) {
             val specs = RuntimeBackingSpec.allFor(unit)
-            assertEquals(DEPTH + 1, specs.size)
+            specs shouldHaveSize DEPTH + 1
         }
     }
 

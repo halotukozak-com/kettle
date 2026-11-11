@@ -4,8 +4,7 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.util.NES
 import dev.kettle.util.onSmallStack
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
@@ -37,7 +36,7 @@ class DeepTypeNestingExtractionTest {
             current = current.typeArguments.single()
             levels++
         }
-        assertEquals(NES("Int"), current.simpleName)
+        current.simpleName shouldBe NES("Int")
         return levels
     }
 
@@ -46,7 +45,7 @@ class DeepTypeNestingExtractionTest {
         val type = nestedList(depth)
         onSmallStack(stackBytes) {
             val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { type.toKotlin() } }
-            assertTrue(depthOf(ref) == depth)
+            depthOf(ref) shouldBe depth
         }
     }
 }

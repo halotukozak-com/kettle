@@ -11,7 +11,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.NES
 import dev.kettle.util.onSmallStack
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import org.junit.jupiter.api.Test
 
 class DeepTreePicklerTest {
@@ -49,7 +49,7 @@ class DeepTreePicklerTest {
     private fun pickleOnSmallStack(unit: Scala3SourceUnit) {
         onSmallStack(STACK_BYTES) {
             val asts = Scala3TreePickler(NameTableWriter()).pickle(unit)
-            assertTrue(asts.size > DEPTH)
+            asts.size shouldBeGreaterThan DEPTH
         }
     }
 
@@ -94,9 +94,9 @@ class DeepTreePicklerTest {
         val asts = Scala3TreePickler(NameTableWriter()).pickle(unitOf(holder(values = [value])))
         onSmallStack(STACK_BYTES) {
             val roots = AstDecoder.decode(asts)
-            assertTrue(AstDecoder.tags(asts).size > DEPTH)
-            assertTrue(AstDecoder.render(asts).length > DEPTH)
-            assertTrue(roots.sumOf { flatTags(it).size } > DEPTH)
+            AstDecoder.tags(asts).size shouldBeGreaterThan DEPTH
+            AstDecoder.render(asts).length shouldBeGreaterThan DEPTH
+            roots.sumOf { flatTags(it).size } shouldBeGreaterThan DEPTH
         }
     }
 

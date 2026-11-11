@@ -4,6 +4,7 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.plugin.support.captureIrModule
 import dev.kettle.util.onSmallStack
+import io.kotest.matchers.shouldBe
 import org.jetbrains.kotlin.ir.builders.declarations.buildClass
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
@@ -12,8 +13,6 @@ import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.name.Name
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val STACK_BYTES = 262144L
@@ -53,8 +52,8 @@ class DeepIrNestingTest {
                 type = type.typeArguments.single()
                 depth++
             }
-            assertEquals(TYPE_DEPTH, depth)
-            assertTrue(type.simpleName.toString() == "Int")
+            depth shouldBe TYPE_DEPTH
+            type.simpleName.toString() shouldBe "Int"
         }
     }
 
@@ -79,7 +78,7 @@ class DeepIrNestingTest {
                 current = current.nested.single()
                 depth++
             }
-            assertEquals(NESTED_DEPTH, depth)
+            depth shouldBe NESTED_DEPTH
         }
     }
 }
