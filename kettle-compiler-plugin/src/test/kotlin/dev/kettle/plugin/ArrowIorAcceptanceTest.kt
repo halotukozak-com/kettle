@@ -4,8 +4,8 @@ import dev.kettle.plugin.support.ArrowEmittedClasspath
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
@@ -45,11 +45,7 @@ class ArrowIorAcceptanceTest {
         // -- it is refused because its real return type contains a @JvmInline
         // value class (NonEmptyList); excluded here by name so the remaining warning is the alias's own.
         val iorNelWarnings = ArrowEmittedClasspath.warningsMentioning("IorNel").filterNot { "toIorNel" in it }
-        assertEquals(
-            1,
-            iorNelWarnings.size,
-            "expected exactly one diagnostic — the generic-typealias refusal naming IorNel: $iorNelWarnings",
-        )
+        iorNelWarnings shouldHaveSize 1
         withClue("expected the IorNel diagnostic to be the located generic-typealias refusal: $iorNelWarnings") {
             iorNelWarnings.single() shouldContain "type alias arrow.core.IorNel"
             iorNelWarnings.single() shouldContain "type lambda"

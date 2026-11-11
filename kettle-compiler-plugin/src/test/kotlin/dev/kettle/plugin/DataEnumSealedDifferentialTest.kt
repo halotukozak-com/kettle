@@ -8,8 +8,8 @@ import dev.kettle.plugin.support.compileDifferentialFixture
 import dev.kettle.plugin.support.renameFunction
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -102,11 +102,7 @@ class DataEnumSealedDifferentialTest {
             newName = "label2",
         )
         val diff = KModuleNormalizer.describe(oracle, perturbed)
-        assertEquals(
-            1,
-            diff.size,
-            "expected exactly one line naming the perturbed construct, got: $diff",
-        )
+        diff shouldHaveSize 1
         withClue("expected the single divergence line to name Palette.label") {
             diff.single() shouldContain "Palette.label"
         }

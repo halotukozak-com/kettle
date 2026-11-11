@@ -9,7 +9,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -130,12 +130,12 @@ class ExtensionAmbiguityAcceptanceTest {
     @Test
     fun `the SIP-54 gate is decided by the resolved Scala version, not a hardcoded floor`() {
         val [floorMajor, floorMinor] = MEASURED_SIP54_MINIMUM_SCALA_MINOR
-        assertEquals(
-            ScalaVersions.atLeast(ScalaOracle.scalaVersion, floorMajor, floorMinor),
-            currentScalaHasSip54(),
+        withClue(
             "currentScalaHasSip54() must be exactly ScalaVersions.atLeast(<resolved version>, $floorMajor, " +
                 "$floorMinor) -- resolved version was ${ScalaOracle.scalaVersion}",
-        )
+        ) {
+            currentScalaHasSip54() shouldBe ScalaVersions.atLeast(ScalaOracle.scalaVersion, floorMajor, floorMinor)
+        }
         withClue("the documented 3.3.8 LTS floor must still evaluate as SIP-54-less") {
             ScalaVersions.atLeast("3.3.8", floorMajor, floorMinor).shouldBeFalse()
         }

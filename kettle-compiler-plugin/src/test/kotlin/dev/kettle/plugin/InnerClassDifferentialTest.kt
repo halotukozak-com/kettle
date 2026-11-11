@@ -16,8 +16,8 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -86,7 +86,7 @@ class InnerClassDifferentialTest {
         // GenericOuter's own non-inner shape still matches.
         val oracleGO = classIn(oracle, "GenericOuter")
         val metadataGO = classIn(metadata.module, "GenericOuter")
-        assertEquals(oracleGO.typeParameters.map { it.name }, metadataGO.typeParameters.map { it.name })
+        metadataGO.typeParameters.map { it.name } shouldBe oracleGO.typeParameters.map { it.name }
 
         // The NOW-ACCEPTED shape: map both trees through the shared mapper and compare the promoted
         // `View` byte-for-byte. The two front-ends' RAW pre-promotion outer-ctor-param type arguments
@@ -94,18 +94,9 @@ class InnerClassDifferentialTest {
         // `owner.typeParameters`, so the divergence must not survive mapping.
         val oracleMapped = mappedNestedClass(oracle, "GenericOuter", "View")
         val metadataMapped = mappedNestedClass(metadata.module, "GenericOuter", "View")
-        assertEquals(listOf(NES("T")), oracleMapped.typeParams.map { it.name }, "IR-mapped View.typeParams")
-        assertEquals(
-            oracleMapped.typeParams.map { it.name },
-            metadataMapped.typeParams.map { it.name },
-            "mapped View.typeParams must match byte-for-byte across front-ends",
-        )
-        assertEquals(
-            oracleMapped.ctorParams.map { it.name to it.type },
-            metadataMapped.ctorParams.map { it.name to it.type },
-            "mapped View.ctorParams (including the folded outer param's applied type arguments) must " +
-                "match byte-for-byte across front-ends",
-        )
+        oracleMapped.typeParams.map { it.name } shouldBe listOf(NES("T"))
+        metadataMapped.typeParams.map { it.name } shouldBe oracleMapped.typeParams.map { it.name }
+        metadataMapped.ctorParams.map { it.name to it.type } shouldBe oracleMapped.ctorParams.map { it.name to it.type }
     }
 
     @Test

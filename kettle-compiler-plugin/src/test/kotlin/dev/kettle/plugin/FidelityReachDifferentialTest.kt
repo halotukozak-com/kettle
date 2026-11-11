@@ -12,8 +12,8 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -59,12 +59,9 @@ class FidelityReachDifferentialTest {
         // Monomorphic typealias + alias-to-nested-type: the sealed Tree hierarchy and both aliases.
         assertClassesEqual(oracle, metadata.module, "Tree")
         val nameAlias = topLevelTypeAliasNamed(oracle, "Name")
-        assertEquals(nameAlias.target.dottedName, topLevelTypeAliasNamed(metadata.module, "Name").target.dottedName)
+        topLevelTypeAliasNamed(metadata.module, "Name").target.dottedName shouldBe nameAlias.target.dottedName
         val leafAlias = topLevelTypeAliasNamed(oracle, "LeafAlias")
-        assertEquals(
-            leafAlias.target.dottedName,
-            topLevelTypeAliasNamed(metadata.module, "LeafAlias").target.dottedName,
-        )
+        topLevelTypeAliasNamed(metadata.module, "LeafAlias").target.dottedName shouldBe leafAlias.target.dottedName
         // Class-member operator.
         assertClassesEqual(oracle, metadata.module, "Vec")
         // Delegated + mutable properties.

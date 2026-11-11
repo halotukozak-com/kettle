@@ -5,7 +5,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -93,10 +93,6 @@ class ActualTypeAliasAcceptanceTest {
         val kmpTasty = kmp.files.filter { it.endsWith(".tasty") }.sorted()
         val plainTasty = plain.files.filter { it.endsWith(".tasty") }.sorted()
         println("KMP-03-PLUGIN-PARITY: kmp=$kmpTasty plain=$plainTasty")
-        assertEquals(
-            plainTasty,
-            kmpTasty,
-            "expected the actual-typealias tasty set to equal the plain-typealias control's",
-        )
+        kmpTasty shouldBe plainTasty
     }
 }

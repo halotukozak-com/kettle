@@ -4,7 +4,7 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -109,10 +109,6 @@ class ActualDeclarationKindAcceptanceTest {
         val kmpTasty = kmp.files.filter { it.endsWith(".tasty") }
         val plainTasty = plain.files.filter { it.endsWith(".tasty") }
         println("KMP-02-PARITY-TASTY: kmp=$kmpTasty plain=$plainTasty")
-        assertEquals(
-            plainTasty,
-            kmpTasty,
-            "expected the multiplatform compile's .tasty set to equal the plain-JVM control's; kmp=$kmpTasty plain=$plainTasty",
-        )
+        kmpTasty shouldBe plainTasty
     }
 }

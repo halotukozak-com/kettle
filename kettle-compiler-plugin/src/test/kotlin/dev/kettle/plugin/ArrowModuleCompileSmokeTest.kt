@@ -10,8 +10,8 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
@@ -155,12 +155,7 @@ class ArrowModuleCompileSmokeTest {
         for (label in baseline.perConstructCounts.keys) {
             withClue("baseline names unknown construct label '$label'") { knownLabels shouldContain label }
         }
-        assertEquals(
-            baseline.unsupportedCount,
-            baseline.perConstructCounts.values.sum(),
-            "baseline's per-construct table (sum=${baseline.perConstructCounts.values.sum()}) does not add " +
-                "up to its own committed unsupportedCount (${baseline.unsupportedCount})",
-        )
+        baseline.perConstructCounts.values.sum() shouldBe baseline.unsupportedCount
     }
 }
 

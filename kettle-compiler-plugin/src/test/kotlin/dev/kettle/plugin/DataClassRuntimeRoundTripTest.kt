@@ -7,8 +7,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.paths.shouldExist
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -82,15 +81,11 @@ class DataClassRuntimeRoundTripTest {
         val [classesDir1, output1] = compileAndRun(tmp1)
         val [classesDir2, output2] = compileAndRun(tmp2)
 
-        assertEquals(output1, output2, "the executed result string must be identical across independent runs")
+        output2 shouldBe output1
 
         val consumerClass1 = tmp1.resolve("consumer").resolve("kettle/consumer/roundtrip/Consumer$.class")
         val consumerClass2 = tmp2.resolve("consumer").resolve("kettle/consumer/roundtrip/Consumer$.class")
-        assertArrayEquals(
-            Files.readAllBytes(consumerClass1),
-            Files.readAllBytes(consumerClass2),
-            "the compiled consumer's .class bytes must be byte-identical across independent runs",
-        )
+        Files.readAllBytes(consumerClass2) shouldBe Files.readAllBytes(consumerClass1)
         // Sanity: both runs really did compile against a real, non-empty Kettle-emitted classesDir.
         classesDir1.resolve("kettle/sample/Point$.class").shouldExist()
         classesDir2.resolve("kettle/sample/Point$.class").shouldExist()

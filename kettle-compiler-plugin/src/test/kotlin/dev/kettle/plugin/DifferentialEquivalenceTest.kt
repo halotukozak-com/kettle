@@ -13,8 +13,9 @@ import dev.kettle.util.plus
 import dev.kettle.util.substringAfterLast
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -127,14 +128,14 @@ class DifferentialEquivalenceTest {
                 it.jvmFacadeInternalName == NES("kettle/core/Utils")
             }.map { it.fileName }
             .toSet()
-        assertEquals(setOf(NES("UtilsA.kt"), NES("UtilsB.kt")), oracleUtilsFiles)
+        oracleUtilsFiles shouldBe setOf(NES("UtilsA.kt"), NES("UtilsB.kt"))
 
         val metadataUtilsFiles = metadata.module.files
             .filter {
                 it.jvmFacadeInternalName == NES("kettle/core/Utils")
             }.map { it.fileName }
             .toSet()
-        assertEquals(setOf(NES("Utils.kt")), metadataUtilsFiles)
+        metadataUtilsFiles shouldBe setOf(NES("Utils.kt"))
     }
 
     @Test
@@ -142,11 +143,7 @@ class DifferentialEquivalenceTest {
         val perturbed =
             renameFunction(metadata.module, "kettle.core", "Shapes.kt", "Point", oldName = "sum", newName = "sum2")
         val diff = KModuleNormalizer.describe(mergeMultifileFacades(oracle), perturbed)
-        assertEquals(
-            1,
-            diff.size,
-            "expected exactly one line naming the perturbed construct, got: $diff",
-        )
+        diff shouldHaveSize 1
         diff.single() shouldContain "Point.sum"
     }
 
@@ -158,7 +155,7 @@ class DifferentialEquivalenceTest {
     private fun assertFilesEqual(fileName: String) {
         val expected = fileIn(KModuleNormalizer.normalize(mergeMultifileFacades(oracle)), fileName)
         val actual = fileIn(KModuleNormalizer.normalize(metadata.module), fileName)
-        assertEquals(expected, actual, "file $fileName diverges between the IR oracle and the metadata path")
+        withClue("file $fileName diverges between the IR oracle and the metadata path") { actual shouldBe expected }
     }
 
     private fun fileIn(module: KModule, fileName: String): KFileDecl = module.files.single {

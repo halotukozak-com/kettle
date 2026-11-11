@@ -10,8 +10,9 @@ import dev.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -90,19 +91,19 @@ class EnumRuntimeBackingTest {
         val nativeRed = colorClass.getField("RED").get(null)
 
         val values = moduleClass.getMethod("values").invoke(module) as Array<*>
-        assertEquals(3, values.size)
+        values shouldHaveSize 3
 
         val green = moduleClass.getMethod("valueOf", String::class.java).invoke(module, "GREEN")
-        assertSame(colorClass.getField("GREEN").get(null), green)
+        green shouldBeSameInstanceAs colorClass.getField("GREEN").get(null)
 
         val red = moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType!!).invoke(module, 0)
-        assertSame(nativeRed, red)
+        red shouldBeSameInstanceAs nativeRed
 
-        assertEquals(0, moduleClass.getMethod("ordinal", colorClass).invoke(module, nativeRed))
+        moduleClass.getMethod("ordinal", colorClass).invoke(module, nativeRed) shouldBe 0
 
-        assertEquals(true, colorClass.getMethod("canEqual", Any::class.java).invoke(nativeRed, nativeRed))
-        assertEquals("RED", colorClass.getMethod("productPrefix").invoke(nativeRed))
-        assertEquals(0, colorClass.getMethod("productArity").invoke(nativeRed))
+        colorClass.getMethod("canEqual", Any::class.java).invoke(nativeRed, nativeRed) shouldBe true
+        colorClass.getMethod("productPrefix").invoke(nativeRed) shouldBe "RED"
+        colorClass.getMethod("productArity").invoke(nativeRed) shouldBe 0
     }
 
     @Test
