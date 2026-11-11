@@ -1,0 +1,12 @@
+# Files that were dirty or staged in the main tree when Phase 148 was planned (2026-11-11). Test sources among them are
+# deferred to the closing plan, which migrates them only if they are clean by then.
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixtureFactoryTest.kt
+kettle-util/src/test/kotlin/dev/kettle/util/QualifiedNameTest.kt
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/NestedClassRouting.kt
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt
+kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/model/MinimalClassDef.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/model/QualifiedRef.kt
+kettle-util/src/main/kotlin/dev/kettle/util/NonEmptyString.kt
+kettle-util/src/main/kotlin/dev/kettle/util/QualifiedName.kt
