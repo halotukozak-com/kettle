@@ -61,9 +61,9 @@ class WhenOverSealedAcceptanceTest {
     ) {
         val out = shapeFixture(tmp)
         withClue("unexpected Kettle diagnostics") { out.kettleWarnings.shouldBeEmpty() }
-        out.files.shouldContain("kettle/sample/Shape.tasty")
-        out.files.shouldContain("kettle/sample/Circle.tasty")
-        out.files.shouldContain("kettle/sample/Square.tasty")
-        out.files.shouldContain("kettle/sample/Describer.tasty")
+        out.files shouldContain "kettle/sample/Shape.tasty"
+        out.files shouldContain "kettle/sample/Circle.tasty"
+        out.files shouldContain "kettle/sample/Square.tasty"
+        out.files shouldContain "kettle/sample/Describer.tasty"
     }
 }

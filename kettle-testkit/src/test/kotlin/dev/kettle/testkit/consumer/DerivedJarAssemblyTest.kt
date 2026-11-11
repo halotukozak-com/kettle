@@ -71,7 +71,7 @@ class DerivedJarAssemblyTest {
         val classBytes = requireNotNull(entryBytes(result.derivedJar, "kettle/sample/Point.class"))
 
         val uuid = TastyAttributionPass.uuidOf(tastyBytes)
-        uuid.shouldHaveSize(16)
+        uuid shouldHaveSize 16
 
         val classAscii = classBytes.toList()
         val uuidList = uuid.toList()

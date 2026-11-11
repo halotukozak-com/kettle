@@ -59,7 +59,7 @@ class EnumClassCaseAcceptanceTest {
         val out = stateFixture(tmp)
         out.files shouldContain "kettle/sample/State.tasty"
         withClue("expected one dropped-body diagnostic per entry") {
-            out.kettleWarnings.filter { "anonymous-class body is dropped" in it }.shouldHaveAtLeastSize(2)
+            out.kettleWarnings.filter { "anonymous-class body is dropped" in it } shouldHaveAtLeastSize 2
         }
     }
 

@@ -70,7 +70,7 @@ class ValueClassMangledMemberAcceptanceTest {
             signatures.shouldExist { it.startsWith("lengthPlusOne-") && it.endsWith("(D)D") }
         }
         withClue("expected the new patched plain-named forwarder lengthPlusOne(D)D") {
-            signatures.shouldContain("lengthPlusOne(D)D")
+            signatures shouldContain "lengthPlusOne(D)D"
         }
         withClue("plain has no value-class erasure and must get no mangled sibling") {
             signatures.filter { it.startsWith("plain-") }.shouldBeEmpty()
