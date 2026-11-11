@@ -15,6 +15,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.BreakContext
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.asExtension
 import dev.kettle.util.dot
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
@@ -85,7 +86,7 @@ internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClas
         self.copy(typeArguments = self.typeArguments.map { callRecursive(it) })
     }
 
-    fun KTypeRef.renamed(): KTypeRef = renamedRef(this)
+    val renamed: KTypeRef.() -> KTypeRef = renamedRef.asExtension()
 
     val promoted = owner.typeParameters.map { param ->
         param.copy(
