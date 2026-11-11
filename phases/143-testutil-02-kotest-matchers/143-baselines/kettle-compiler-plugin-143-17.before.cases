@@ -1,0 +1,57 @@
+dev.kettle.plugin.AbstractMemberDefaultArgumentAcceptanceTest#-Xjvm-default=disable still resolves via the Svc DefaultImpls fallback(Path) PASS
+dev.kettle.plugin.AbstractMemberDefaultArgumentAcceptanceTest#[1] 1.8 PASS
+dev.kettle.plugin.AbstractMemberDefaultArgumentAcceptanceTest#[2] 21 PASS
+dev.kettle.plugin.AbstractMemberDefaultGroundTruthTest#jvmTarget = 1_8 -- bar$default and two$default live on the interface itself, baz$default on the abstract class(Path) PASS
+dev.kettle.plugin.AbstractMemberDefaultGroundTruthTest#jvmTarget = 21 -- the pinned compiler's default -jvm-default=all mode still hosts both bridges on the interface(Path) PASS
+dev.kettle.plugin.AbstractMemberDefaultGroundTruthTest#jvmTarget = 21 with -Xjvm-default=disable -- informational leg, the bridge moves to Svc DefaultImpls(Path) PASS
+dev.kettle.plugin.ActualDeclarationKindAcceptanceTest#multiplatform compile derives the same tasty set as a plain-JVM control(Path) PASS
+dev.kettle.plugin.ActualTypeAliasAcceptanceTest#an actual typealias produces no classfile of its own(Path) PASS
+dev.kettle.plugin.ActualTypeAliasAcceptanceTest#the actual typealias derives the same tasty set as an ordinary typealias(Path) PASS
+dev.kettle.plugin.ArrowEitherAcceptanceTest#what kettle emitted for arrow Either() PASS
+dev.kettle.plugin.ArrowExtensionFunctionAcceptanceTest#two same-named arrow extension functions exist on different receivers but real arrow cannot exercise EXT-02's dual-import resolution() PASS
+dev.kettle.plugin.ArrowExtensionFunctionAcceptanceTest#which arrow extension functions kettle emitted() PASS
+dev.kettle.plugin.ArrowIorAcceptanceTest#what kettle emitted for arrow Ior() PASS
+dev.kettle.plugin.ArrowModuleCompileSmokeTest#arrow coverage does not regress() PASS
+dev.kettle.plugin.ArrowModuleCompileSmokeTest#arrow raise source is compiled by kotlinc but accounted for in the tasty output() PASS
+dev.kettle.plugin.ArrowModuleCompileSmokeTest#every kettle warning is a categorised, located registry entry() PASS
+dev.kettle.plugin.ArrowModuleCompileSmokeTest#no kettle-backing sidecar survived into the output() PASS
+dev.kettle.plugin.ArrowModuleCompileSmokeTest#the whole vendored arrow module compiles and kettle does not abort() PASS
+dev.kettle.plugin.ArrowOptionAcceptanceTest#what kettle emitted for arrow Option() PASS
+dev.kettle.plugin.ArrowSourceFixtureTest#real arrow declarations reached kettle's IR extractor(Path) PASS
+dev.kettle.plugin.ArrowSourceFixtureTest#the vendored arrow subset compiles under a real kotlinc from disk(Path) PASS
+dev.kettle.plugin.ArrowSourceFixtureTest#the vendored arrow subset is non-empty and pinned() PASS
+dev.kettle.plugin.ConstructorDefaultAcceptanceTest#the emitted TASTY contains no DefaultConstructorMarker and no int mask(Path) PASS
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest#TODAY a primary-constructor parameter's hasDefault IS already populated at extraction(Path) PASS
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest#TODAY a secondary constructor is entirely absent from the extracted model(Path) PASS
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest#a NON-trailing defaulted primary-constructor parameter has the same ABI(Path) PASS
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest#a data class with a defaulted primary-constructor parameter has the same ABI shape(Path) PASS
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest#a defaulted primary constructor compiles a SECOND marker plus mask init overload(Path) PASS
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest#a secondary constructor with a default compiles its own marker plus mask init(Path) PASS
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest#no static init dollar-default method exists for a constructor(Path) PASS
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest#the mask plus marker constructor really computes the Kotlin default — proven by reflective execution(Path) PASS
+dev.kettle.plugin.ContextParameterIrProbeTest#a function with both a context parameter and an extension receiver carries exactly one of each() PASS
+dev.kettle.plugin.ContextParameterIrProbeTest#a plain function with the same first parameter type carries zero Context parameters -- negative control() PASS
+dev.kettle.plugin.ContextParameterIrProbeTest#context parameters compile with no extra compiler flag under the pinned kotlin-compiler() PASS
+dev.kettle.plugin.ContextParameterIrProbeTest#parameter order is Context before ExtensionReceiver before Regular() PASS
+dev.kettle.plugin.ContextParameterIrProbeTest#the context parameter's resolved IR name is measured, not assumed, and is a plain identifier() PASS
+dev.kettle.plugin.ContextParameterIrProbeTest#two context parameters preserve Kotlin source declaration order() PASS
+dev.kettle.plugin.CopyPartialApplicationAcceptanceTest#no Kettle warning and no runtime-backing skip is produced for any of these fixtures(Path) PASS
+dev.kettle.plugin.DataClassAcceptanceTest#a Kotlin data class emits a tasty beside the class with no diagnostics(Path) PASS
+dev.kettle.plugin.DataClassAcceptanceTest#tasty-query sees the case-class protocol surface(Path) PASS
+dev.kettle.plugin.DataClassIrOriginTest#a data class has isData true and real equals, hashCode, toString, copy and componentN declarations before extraction() PASS
+dev.kettle.plugin.DataClassIrOriginTest#a data class with no fields at all is not representable -- Kotlin requires at least one primary-constructor parameter() PASS
+dev.kettle.plugin.DataClassIrOriginTest#a user-authored toString override is tagged with a different, user-defined origin() PASS
+dev.kettle.plugin.DataClassIrOriginTest#an enum class with constructor-arg entries is ENUM_CLASS with two ordered IrEnumEntry declarations, no anonymous body() PASS
+dev.kettle.plugin.DataClassIrOriginTest#copy and component1 carry the same origin whether or not the class also overrides toString() PASS
+dev.kettle.plugin.DataClassIrOriginTest#enum entries with a per-entry anonymous body have a non-null correspondingClass() PASS
+dev.kettle.plugin.DataClassIrOriginTest#synthesized equals, hashCode and toString are tagged with the measured synthesized-member origin() PASS
+dev.kettle.plugin.DataClassRuntimeBackingTest#RuntimeContract missingFrom reports no Point or Point-companion entry(Path) PASS
+dev.kettle.plugin.DataClassRuntimeBackingTest#runtime backing runs with no skips and leaves no kettle-backing sidecar in the output(Path) PASS
+dev.kettle.plugin.DataClassRuntimeBackingTest#the emitted class files declare the full case-class protocol(Path) PASS
+dev.kettle.plugin.DataClassRuntimeBackingTest#the emitted classes execute correctly on a real JVM(Path) PASS
+dev.kettle.plugin.DataClassRuntimeRoundTripTest#RuntimeContract missingFrom is empty for the Point-owned contract after this round trip(Path) PASS
+dev.kettle.plugin.DataClassRuntimeRoundTripTest#the round trip is deterministic across fresh temp dirs(Path, Path) PASS
+dev.kettle.plugin.DataEnumSealedDifferentialTest#falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence() PASS
+dev.kettle.plugin.DataEnumSealedDifferentialTest#per-construct attribution -- data class, both enums (with hasBodyOverride), and the whole sealed hierarchy match independently() PASS
+dev.kettle.plugin.DataEnumSealedDifferentialTest#the IR oracle and the metadata front-end produce structurally equal KModules for the same compile() PASS
+dev.kettle.plugin.DataEnumSealedDifferentialTest#the metadata path reports zero diagnostics on the clean dataEnumSealed fixture() PASS
