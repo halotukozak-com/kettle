@@ -251,7 +251,7 @@ Matchers used from the catalogue (name, site count); Kept sites (none expected);
 - The block holds assertions only. A thrown exception of any type (including an NPE from test logic) is swallowed as that element's failure, and the block runs with collection mode `InspectorHard`, so do not nest `assertSoftly` inside it.
 - `Sequence`, `Array` and `CharSequence` are converted with `toList()` first; a `Sequence` is consumed.
 - The infix aliases `shouldForAll`/`shouldForAny`/`shouldForNone`... exist; use the plain `forAll { }` form, one style repo-wide.
-- Not yet measured: whether `-Xreturn-value-checker=full` warns on an ignored inspector result, and the rendered failure text. The first batch that uses an inspector measures both in a scratch test and records it in its SUMMARY (a `@IgnorableReturnValue` is not available on library functions; if it warns, bind the result or use the `should...` alias).
+- Not yet measured: whether `-Xreturn-value-checker=full` warns on an ignored inspector result, and the rendered failure text. The first batch that uses an inspector measures both in a scratch test and records it in its SUMMARY (if it warns, decide in that batch between binding the result and the `should...` alias, and record the choice here).
 
 ### 12.2 Boolean assertions
 - `shouldBeTrue()` / `shouldBeFalse()` stay for values that really are a flag (`result.success`). `x should beTrue()` is not introduced: same message, longer, and a second style next to 846 existing `shouldBeTrue()`/`shouldBeFalse()` sites.
