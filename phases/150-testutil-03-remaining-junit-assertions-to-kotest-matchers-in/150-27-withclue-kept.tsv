@@ -1,0 +1,91 @@
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/AbstractMemberDefaultGroundTruthTest.kt:224	withClue("measured: -Xjvm-default=disable removes both default bridges from the interface itself") {	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/AbstractMemberDefaultGroundTruthTest.kt:239	withClue("expected static '$member' on $host") { staticDefaults shouldContain member }	loop
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowEitherAcceptanceTest.kt:21	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowEitherAcceptanceTest.kt:29	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowEitherAcceptanceTest.kt:35	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowExtensionFunctionAcceptanceTest.kt:36	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowExtensionFunctionAcceptanceTest.kt:42	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowExtensionFunctionAcceptanceTest.kt:48	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowExtensionFunctionAcceptanceTest.kt:63	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowExtensionFunctionAcceptanceTest.kt:76	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowIorAcceptanceTest.kt:25	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowIorAcceptanceTest.kt:32	withClue("expected NO separate Both.tasty; files: " + ArrowEmittedClasspath.output.files) {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowIorAcceptanceTest.kt:41	withClue("IorNel is a typealias and must not have its own .tasty") {	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowIorAcceptanceTest.kt:49	withClue("expected the IorNel diagnostic to be the located generic-typealias refusal: $iorNelWarnings") {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowModuleCompileSmokeTest.kt:39	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowModuleCompileSmokeTest.kt:56	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowModuleCompileSmokeTest.kt:69	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowModuleCompileSmokeTest.kt:89	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowModuleCompileSmokeTest.kt:105	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowModuleCompileSmokeTest.kt:112	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowModuleCompileSmokeTest.kt:135	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowModuleCompileSmokeTest.kt:142	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowOptionAcceptanceTest.kt:33	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowOptionAcceptanceTest.kt:39	withClue("expected arrow/core/Some.tasty (Some is TOP-LEVEL in Option.kt); warnings: $warnings") {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowOptionAcceptanceTest.kt:42	withClue("expected arrow/core/None.tasty (None is TOP-LEVEL in Option.kt); warnings: $warnings") {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowSourceFixtureTest.kt:39	withClue("ARROW-PIN.md missing next to the vendored tree: $pin") { Files.exists(pin).shouldBeTrue() }	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowSourceFixtureTest.kt:54	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowSourceFixtureTest.kt:61	withClue("expected a real Either.class under $classesDir") {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowSourceFixtureTest.kt:79	val eitherFile = withClue("Either.kt was not found among extracted files: ${files.map { it.fileName }}") {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowSourceFixtureTest.kt:83	val eitherClass = withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ConstructorDefaultAcceptanceTest.kt:53	withClue("$fqn must declare at least the primary <init> plus one reduced-arity overload") {	loop
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ConstructorDefaultAcceptanceTest.kt:59	withClue(	loop
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ConstructorDefaultAcceptanceTest.kt:65	withClue(	loop
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ConstructorDefaultGroundTruthTest.kt:168	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ConstructorDefaultGroundTruthTest.kt:207	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt:132	withClue("Point.isData was false; declarations were:\n" + point.describeDeclarations()) {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt:158	withClue("$name origin was '$origin'; full declaration list:\n" + point.describeDeclarations()) {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt:179	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt:211	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt:219	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt:247	withClue("enum entries were not RED, GREEN in that order; captured entries were:\n$entries") {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt:251	withClue("${entry.name}.initializerExpression was null") { entry.hasInitializer.shouldBeTrue() }	loop
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt:252	withClue("${entry.name}.correspondingClass was non-null for an entry with no anonymous body") {	loop
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt:273	withClue("${entry.name}.correspondingClass was null for an entry with an anonymous body override") {	loop
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataEnumSealedDifferentialTest.kt:65	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentGroundTruthTest.kt:89	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentGroundTruthTest.kt:123	withClue("measured: dropped-parameter dummy value must be ignored") { withGarbage shouldBe "hello, bob" }	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentGroundTruthTest.kt:127	withClue("measured: an explicitly supplied value with mask=0 must be honoured") {	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentGroundTruthTest.kt:155	withClue("measured: 7 + real default 5 = 12, garbage newH must be ignored") { result shouldBe 12 }	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentGroundTruthTest.kt:179	withClue("measured: 1 + real default 10 + real default 100 = 111") { result shouldBe 111 }	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DifferentialEquivalenceTest.kt:86	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DifferentialEquivalenceTest.kt:158	withClue("file $fileName diverges between the IR oracle and the metadata path") { actual shouldBe expected }	loop
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExpectActualDefaultExtractionTest.kt:130	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExpectActualDefaultExtractionTest.kt:226	withClue("hasDefault extraction for $name") {	loop
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExpectActualDefaultExtractionTest.kt:316	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExpectActualDefaultExtractionTest.kt:321	withClue("expected a Kettle refusal for $declName containing '$reason'; mpp lines: $mppLines") {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionAmbiguityAcceptanceTest.kt:133	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionAmbiguityAcceptanceTest.kt:140	withClue("bumping kettleScalaLtsVersion to 3.4.0 must un-skip EXT-02's multi-source assertions") {	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionAmbiguityAcceptanceTest.kt:143	withClue("RELEASES.md names 3.9 as the next Scala 3 LTS line; it must clear the SIP-54 floor") {	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FacadeJvmGroundTruthTest.kt:218	withClue("a naive <FileBase>Kt derivation would wrongly still see TopsKt") {	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FacadeJvmGroundTruthTest.kt:263	withClue("measured: $members") { partClassKeys.toSet() shouldBe MULTIFILE_PART_CLASS_NAMES.toSet() }	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/GenericOverrideBoxingGroundTruthTest.kt:59	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassDifferentialTest.kt:128	withClue("unexpected mapper diagnostics for $outerSimpleName.$nestedSimpleName") {	loop
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassExtractionTest.kt:114	withClue("GOuter itself declares its own type parameter P, so GInner must be flagged isOuterGeneric") {	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassIrProbeTest.kt:262	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassIrProbeTest.kt:277	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassIrProbeTest.kt:283	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassIrProbeTest.kt:298	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassIrProbeTest.kt:315	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassIrProbeTest.kt:363	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassIrProbeTest.kt:399	withClue("expected the generic-outer inner class to map with no located diagnostic: ${mapped.diagnostics}") {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassIrProbeTest.kt:466	withClue("outerValue()'s return type drifted; measured: ${outerValue.returnType}") {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationProbeTest.kt:193	withClue("delegate field name drifted; measured fields: " + store.fields.map { it.name }) {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationProbeTest.kt:198	withClue("expected 4 forwarders; measured: " + store.methods.map { it.name }) { forwarders shouldHaveSize 4 }	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationProbeTest.kt:204	withClue("forwarders disagree on ACC_SYNTHETIC — the single boolean is ambiguous") {	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationProbeTest.kt:207	withClue("forwarders disagree on ACC_BRIDGE — the single boolean is ambiguous") { allBridge shouldBe anyBridge }	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationProbeTest.kt:208	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationProbeTest.kt:214	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationProbeTest.kt:250	withClue("no .tasty emitted under ${out.classesDir}") { tastyFiles.shouldNotBeEmpty() }	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationProbeTest.kt:253	withClue("emitted ${out.classesDir.relativize(tasty)} contains the ASCII bytes `delegate_0`") {	loop
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationProbeTest.kt:274	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/IrModuleExtractorTest.kt:629	withClue("receiver name '$name' on ${fn.name} is not a legal identifier") {	loop
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KReflectRichSurfaceAcceptanceTest.kt:26	withClue("expected a real kotlin-reflect jar at $kotlinReflectJar") {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KReflectRichSurfaceAcceptanceTest.kt:38	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NestedClassifierDifferentialTest.kt:71	withClue(	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NestedPlainClassPropertyAcceptanceTest.kt:90	withClue($$"expected a patched Outer$Inner.class, files were: $${out.files}") {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NestedPlainClassPropertyAcceptanceTest.kt:104	withClue(	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NothingErasureAcceptanceTest.kt:124	withClue("boom reference was: $boomRef; all refs were: $consumerRefs") {	dump
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/OverrideBoxingIrExtractionTest.kt:61	withClue("AppliedIntRepo.of() overrides GRepo<T>.of()'s bare T, bound to Int -- expected the flag set") {	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/OverrideBoxingIrExtractionTest.kt:74	withClue("AppliedStringRepo.of() is bound to a REFERENCE type argument -- no boxing conversion is needed") {	reason
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/OverrideBoxingIrExtractionTest.kt:81	withClue("PlainInt.bare() does not override anything -- the ordinary primitive-erasure path is unchanged") {	reason
