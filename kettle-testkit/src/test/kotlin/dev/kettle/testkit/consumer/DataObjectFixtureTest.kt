@@ -5,9 +5,9 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -96,16 +96,10 @@ class DataObjectFixtureTest {
         }
         val methodNames = node.methods.map { it.name }.toSet()
         ["equals", "hashCode", "toString"].forEach { m ->
-            withClue("a `data object` must carry a synthesised $m") {
-                methodNames shouldContain m
-            }
+            methodNames shouldContain m
         }
-        withClue("a `data object` must have NO componentN accessor") {
-            node.methods.filter { it.name.startsWith("component") }.shouldBeEmpty()
-        }
-        withClue("a `data object` must have NO copy method") {
-            node.methods.filter { it.name == "copy" }.shouldBeEmpty()
-        }
+        node.methods.filter { it.name.startsWith("component") }.shouldBeEmpty()
+        node.methods.filter { it.name == "copy" }.shouldBeEmpty()
     }
 
     @Test
@@ -147,19 +141,12 @@ class DataObjectFixtureTest {
             "31-01-fixture-nested-consumer",
             "Scala ${ScalaOracle.scalaVersion}\nsuccess=${result.success} errorCount=${result.errorCount}\n\n${result.output}",
         )
-        withClue(
-            "expected the nested-sealed exhaustive match over Body2.Mem/Body2.Str to compile -Werror on " +
-                "Scala ${ScalaOracle.scalaVersion}\n\n${result.output}",
-        ) {
-            result.success.shouldBeTrue()
-        }
-        withClue("expected real JVM execution of the Body2 match to return \"mem|str\"") {
-            ConsumerJarOracle.run(
-                DerivedJarResult(d.jar, d.skipped),
-                tmp.resolve("out-nested"),
-                "kettle.consumer.dataobj.Body2Consumer",
-                "run",
-            ) shouldBe "mem|str"
-        }
+        result.shouldCompile()
+        ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped),
+            tmp.resolve("out-nested"),
+            "kettle.consumer.dataobj.Body2Consumer",
+            "run",
+        ) shouldBe "mem|str"
     }
 }

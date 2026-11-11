@@ -1,7 +1,7 @@
 package dev.kettle.testkit
 
+import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
 import dev.kettle.util.ZipFile
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
@@ -10,7 +10,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
@@ -49,10 +48,7 @@ class CoreFixtureHygieneTest {
             for (entryName in classEntries) {
                 val bytes = zip.getBytes(entryName)!!
                 val text = bytes.toString(StandardCharsets.ISO_8859_1)
-                withClue(entryName) {
-                    text shouldNotContain "TASTY"
-                    text shouldNotContain "dev/kettle"
-                }
+                text.shouldBeFreeOfKettleMarkers(entryName)
             }
         }
     }

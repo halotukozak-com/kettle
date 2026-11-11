@@ -3,8 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -169,15 +168,11 @@ class CollectionsLoggingHtmlKoinCollisionTest {
         )
         println("[CollectionsLoggingHtmlKoinCollisionTest] combined compile result.success=${result.success}")
         println("[CollectionsLoggingHtmlKoinCollisionTest] combined compiler output:\n${result.output}")
-        withClue("expected the combined -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         // "Toplevel definition" is Dotty's own exact wording for the package-merge collision this check
         // exists to catch (see kettle-toplevel-name-collisions): its absence from a successful compile is
         // this check's own positive result, not merely an assumption.
-        withClue("expected zero package-merge collisions; compiler output:\n\n${result.output}") {
-            result.output shouldNotContain "Toplevel definition"
-        }
+        result.output shouldNotContain "Toplevel definition"
 
         val value = ScalaOracle.invokeObjectMethod(
             listOf(outDir) + derivedJars + unionSiblings + listOf(koinModuleFixtureJar),
@@ -185,12 +180,10 @@ class CollectionsLoggingHtmlKoinCollisionTest {
             "run",
         )
         println("WAVE2-COMBINED-E2E: $value")
-        withClue("the concatenation of each library's own already-passing call, run together on one shared classpath") {
-            value shouldBe
-                "[1, 2, 3]" + "|" + "[1, 2, 3, 4]" + "|" +
-                    "kettle.wave2.named" + "|" + "true" + "|" + "true" + "|" +
-                    "true" + "|" +
-                    "hello from koin"
-        }
+        value shouldBe
+            "[1, 2, 3]" + "|" + "[1, 2, 3, 4]" + "|" +
+                "kettle.wave2.named" + "|" + "true" + "|" + "true" + "|" +
+                "true" + "|" +
+                "hello from koin"
     }
 }

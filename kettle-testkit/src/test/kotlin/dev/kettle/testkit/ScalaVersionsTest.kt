@@ -63,9 +63,7 @@ class ScalaVersionsTest {
 
     @Test
     fun `parse returns the major minor pair for a well-formed version`() {
-        withClue("parse(\"3.3.8\") must return 3 to 3") {
-            ScalaVersions.parse("3.3.8") shouldBe ScalaVersions.Version(3, 3)
-        }
+        ScalaVersions.parse("3.3.8") shouldBe ScalaVersions.Version(3, 3)
     }
 
     @Test

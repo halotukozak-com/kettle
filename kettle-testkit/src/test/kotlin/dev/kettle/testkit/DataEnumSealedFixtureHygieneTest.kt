@@ -1,19 +1,21 @@
 package dev.kettle.testkit
 
+import dev.kettle.testkit.testing.shouldBeAbstract
+import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
+import dev.kettle.testkit.testing.shouldBeSingleReleaseJar
+import dev.kettle.testkit.testing.shouldBeUnsignedJar
+import dev.kettle.testkit.testing.shouldHaveSourceFile
+import dev.kettle.testkit.testing.shouldNotBeAbstract
 import dev.kettle.util.ZipFile
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -53,16 +55,11 @@ class DataEnumSealedFixtureHygieneTest {
     fun `no class in the fixture jar was produced by Kettle`() {
         ZipFile(dataEnumSealedFixtureJarPath.toFile()).use { zip ->
             val classEntries = zip.classFiles().names
-            withClue("no .class entries found in the jar") {
-                classEntries.shouldNotBeEmpty()
-            }
+            classEntries.shouldNotBeEmpty()
             for (entryName in classEntries) {
                 val bytes = zip.getBytes(entryName) ?: error("$entryName not found in jar")
                 val text = bytes.toString(StandardCharsets.ISO_8859_1)
-                withClue(entryName) {
-                    text shouldNotContain "TASTY"
-                    text shouldNotContain "dev/kettle"
-                }
+                text.shouldBeFreeOfKettleMarkers(entryName)
             }
         }
     }
@@ -70,14 +67,8 @@ class DataEnumSealedFixtureHygieneTest {
     @Test
     fun `the fixture jar is genuinely unsigned and single-release`() {
         val names = ZipFile(dataEnumSealedFixtureJarPath.toFile()).names
-        val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
-        withClue("jar must be unsigned") {
-            signatureEntries.shouldBeEmpty()
-        }
-        val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
-        withClue("jar must be single-release") {
-            mrjarEntries.shouldBeEmpty()
-        }
+        names.shouldBeUnsignedJar()
+        names.shouldBeSingleReleaseJar()
     }
 
     @Test
@@ -122,36 +113,16 @@ class DataEnumSealedFixtureHygieneTest {
         val square = classNode("kettle/dataenum/Square.class")
         val triangle = classNode("kettle/dataenum/Triangle.class")
 
-        withClue("Shape.class must carry ACC_ABSTRACT") {
-            (shape.access and Opcodes.ACC_ABSTRACT) shouldNotBe 0
-        }
-        withClue("Polygon.class must carry ACC_ABSTRACT") {
-            (polygon.access and Opcodes.ACC_ABSTRACT) shouldNotBe 0
-        }
-        withClue("Circle.class must not carry ACC_ABSTRACT") {
-            (circle.access and Opcodes.ACC_ABSTRACT) shouldBe 0
-        }
-        withClue("Square.class must not carry ACC_ABSTRACT") {
-            (square.access and Opcodes.ACC_ABSTRACT) shouldBe 0
-        }
-        withClue("Triangle.class must not carry ACC_ABSTRACT") {
-            (triangle.access and Opcodes.ACC_ABSTRACT) shouldBe 0
-        }
+        shape.shouldBeAbstract()
+        polygon.shouldBeAbstract()
+        circle.shouldNotBeAbstract()
+        square.shouldNotBeAbstract()
+        triangle.shouldNotBeAbstract()
 
-        withClue("Shape.class must report SourceFile=Shape.kt") {
-            shape.sourceFile shouldBe "Shape.kt"
-        }
-        withClue("Circle.class must report SourceFile=Shape.kt") {
-            circle.sourceFile shouldBe "Shape.kt"
-        }
-        withClue("Polygon.class must report SourceFile=Shape.kt") {
-            polygon.sourceFile shouldBe "Shape.kt"
-        }
-        withClue("Square.class must report SourceFile=ShapeExtras.kt") {
-            square.sourceFile shouldBe "ShapeExtras.kt"
-        }
-        withClue("Triangle.class must report SourceFile=ShapeExtras.kt") {
-            triangle.sourceFile shouldBe "ShapeExtras.kt"
-        }
+        shape shouldHaveSourceFile "Shape.kt"
+        circle shouldHaveSourceFile "Shape.kt"
+        polygon shouldHaveSourceFile "Shape.kt"
+        square shouldHaveSourceFile "ShapeExtras.kt"
+        triangle shouldHaveSourceFile "ShapeExtras.kt"
     }
 }

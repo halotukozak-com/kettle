@@ -159,9 +159,7 @@ class NativeScalaRuntimeShapeTest {
         facts.shouldHaveMethod("apply", "(II)Lkettle/gt/Point;")
         facts.shouldHaveMethod("unapply", "(Lkettle/gt/Point;)Lkettle/gt/Point;")
         facts.shouldHaveMethod("fromProduct", "(Lscala/Product;)Lkettle/gt/Point;")
-        withClue("the bridge method must be emitted too") {
-            facts.shouldHaveMethod("fromProduct", "(Lscala/Product;)Ljava/lang/Object;")
-        }
+        facts.shouldHaveMethod("fromProduct", "(Lscala/Product;)Ljava/lang/Object;")
         facts.interfaces shouldContain $$"scala/deriving/Mirror$Product"
     }
 
@@ -179,9 +177,7 @@ class NativeScalaRuntimeShapeTest {
         facts.shouldHaveMethod("valueOf", "(Ljava/lang/String;)Lkettle/gt/Color;")
         facts.shouldHaveMethod("fromOrdinal", "(I)Lkettle/gt/Color;")
         facts.shouldHaveMethod("ordinal", "(Lkettle/gt/Color;)I")
-        withClue("the bridge method must be emitted too") {
-            facts.shouldHaveMethod("ordinal", "(Ljava/lang/Object;)I")
-        }
+        facts.shouldHaveMethod("ordinal", "(Ljava/lang/Object;)I")
         facts.interfaces shouldContain $$"scala/deriving/Mirror$Sum"
     }
 
@@ -226,9 +222,7 @@ class NativeScalaRuntimeShapeTest {
         )
 
         val str = value.shouldBeInstanceOf<String>()
-        withClue("expected a non-blank result") {
-            str.shouldNotBeBlank()
-        }
+        str.shouldNotBeBlank()
         str shouldStartWith "Point(1,9)"
     }
 }

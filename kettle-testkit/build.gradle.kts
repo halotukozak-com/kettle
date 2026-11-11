@@ -3,6 +3,7 @@ import java.time.Duration
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
+    `java-test-fixtures`
 }
 
 kotlin {
@@ -960,6 +961,8 @@ dependencies {
     implementation(libs.tasty.query)
     implementation(libs.asm)
     api(libs.kotest.assertions.core)
+    testFixturesApi(libs.kotest.assertions.core)
+    testFixturesApi(libs.asm.tree)
 
     testImplementation(libs.junit.jupiter)
     testImplementation(testFixtures(project(":kettle-util")))
@@ -1109,6 +1112,11 @@ dependencies {
     "zincBumpFixtureV1Implementation"(kotlin("stdlib"))
     "zincBumpFixtureV2Implementation"(kotlin("stdlib"))
 }
+
+// Test fixtures stay a build-internal source set: kettle-testkit's artifact carries no test variant.
+val javaComponent = components["java"] as AdhocComponentWithVariants
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }
 
 tasks.test {
     useJUnitPlatform()

@@ -7,14 +7,13 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.shouldHaveMethod
+import dev.kettle.testkit.testing.shouldAllResolveToPackageFacade
 import dev.kettle.util.classBytesFromJar
 import io.kotest.assertions.withClue
-import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -321,21 +320,17 @@ class ArrowConsumerProofTest {
         d.skipped.filter { "Lscala/runtime/Nothing$;" in it }.shouldBeEmpty()
 
         val raiseKtFacts = ClassFileFacts.read(classBytesFromJar(d.jar, $$"arrow/core/raise/RaiseKt$package$.class"))
-        withClue("the facade's getValue must keep scalac's own Nothing$ parameter shape") {
-            raiseKtFacts.shouldHaveMethod(
-                "getValue",
-                $$"(Larrow/core/raise/RaiseAccumulate$Value;Lscala/runtime/Nothing$;Lkotlin/reflect/KProperty;)Ljava/lang/Object;",
-            )
-        }
+        raiseKtFacts.shouldHaveMethod(
+            "getValue",
+            $$"(Larrow/core/raise/RaiseAccumulate$Value;Lscala/runtime/Nothing$;Lkotlin/reflect/KProperty;)Ljava/lang/Object;",
+        )
         val raiseContextualKtFacts = ClassFileFacts.read(
             classBytesFromJar(d.jar, $$"arrow/core/raise/context/RaiseContextualKt$package$.class"),
         )
-        withClue("the facade's raise must keep scalac's own Nothing$ return shape") {
-            raiseContextualKtFacts.shouldHaveMethod(
-                "raise",
-                "(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;",
-            )
-        }
+        raiseContextualKtFacts.shouldHaveMethod(
+            "raise",
+            "(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;",
+        )
     }
 
     /**
@@ -408,11 +403,9 @@ class ArrowConsumerProofTest {
             it.name == "raise"
         }
         println("[ArrowConsumerProofTest] raise() references from the compiled consumer: $raiseRefs")
-        withClue("the compiled consumer must reference the package-facade raise with the Nothing$ return descriptor") {
-            raiseRefs.shouldExist {
-                it.ownerInternalName == $$"arrow/core/raise/context/RaiseContextualKt$package$" &&
-                    it.descriptor == "(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;"
-            }
+        raiseRefs.shouldExist {
+            it.ownerInternalName == $$"arrow/core/raise/context/RaiseContextualKt$package$" &&
+                it.descriptor == "(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;"
         }
     }
 
@@ -476,13 +469,7 @@ class ArrowConsumerProofTest {
                 eitherRefs.shouldExist { it.name == member }
             }
         }
-        withClue(
-            "every either/ensure/raise reference must resolve to Kettle's derived package-facade (an owner " +
-                "ending in \$package\$), never the bare RaiseKt/RaiseContextualKt host class " +
-                "(a bypass through plain Java interop)",
-        ) {
-            eitherRefs.forAll { it.ownerInternalName shouldEndWith $$"$package$" }
-        }
+        eitherRefs.shouldAllResolveToPackageFacade()
     }
 
     /**
@@ -540,13 +527,8 @@ class ArrowConsumerProofTest {
             it.name == "recover" || it.name == "ensure"
         }
         println("[ArrowConsumerProofTest] recover/ensure references from the compiled consumer: $recoverRefs")
-        withClue(
-            "every recover/ensure reference must resolve to Kettle's derived package-facade (an owner " +
-                "ending in \$package\$), never the bare RaiseKt host class",
-        ) {
-            recoverRefs.shouldNotBeEmpty()
-            recoverRefs.forAll { it.ownerInternalName shouldEndWith $$"$package$" }
-        }
+        recoverRefs.shouldNotBeEmpty()
+        recoverRefs.shouldAllResolveToPackageFacade()
     }
 
     /**
@@ -604,13 +586,8 @@ class ArrowConsumerProofTest {
             it.name == "result"
         }
         println("[ArrowConsumerProofTest] result references from the compiled consumer: $resultRefs")
-        withClue(
-            "every result reference must resolve to Kettle's derived package-facade (an owner ending " +
-                "in \$package\$), never the bare RaiseKt/RaiseContextualKt host class",
-        ) {
-            resultRefs.shouldNotBeEmpty()
-            resultRefs.forAll { it.ownerInternalName shouldEndWith $$"$package$" }
-        }
+        resultRefs.shouldNotBeEmpty()
+        resultRefs.shouldAllResolveToPackageFacade()
     }
 
     /**
@@ -694,13 +671,8 @@ class ArrowConsumerProofTest {
             it.name == "toResult" || it.name == "eagerEffect"
         }
         println("[ArrowConsumerProofTest] toResult/eagerEffect references from the compiled consumer: $toResultRefs")
-        withClue(
-            "every toResult/eagerEffect reference must resolve to Kettle's derived package-facade (an " +
-                "owner ending in \$package\$), never the bare RaiseKt host class",
-        ) {
-            toResultRefs.shouldNotBeEmpty()
-            toResultRefs.forAll { it.ownerInternalName shouldEndWith $$"$package$" }
-        }
+        toResultRefs.shouldNotBeEmpty()
+        toResultRefs.shouldAllResolveToPackageFacade()
 
         // Structurally excludes the pre-fix predicted silent miswire: the facade must declare BOTH the
         // 1-arg and 2-arg toResult descriptors distinctly, not one collapsed onto the other's shape.
@@ -711,12 +683,10 @@ class ArrowConsumerProofTest {
             ),
         )
         raiseKtFacts.shouldHaveMethod("toResult", "(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;")
-        withClue("the facade must declare the 2-arg toResult overload distinctly from the 1-arg one") {
-            raiseKtFacts.shouldHaveMethod(
-                "toResult",
-                "(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
-            )
-        }
+        raiseKtFacts.shouldHaveMethod(
+            "toResult",
+            "(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
+        )
     }
 
     /**
@@ -831,14 +801,9 @@ class ArrowConsumerProofTest {
             it.name == "bind"
         }
         println("[ArrowConsumerProofTest] member bind references from the compiled consumer: $bindRefs")
-        withClue(
-            "the compiled consumer must reference the real ResultRaise class's own bind member, " +
-                "never a package facade",
-        ) {
-            bindRefs.shouldExist {
-                it.ownerInternalName == "arrow/core/raise/ResultRaise" &&
-                    it.descriptor == "(Lkotlin/Result;)Ljava/lang/Object;"
-            }
+        bindRefs.shouldExist {
+            it.ownerInternalName == "arrow/core/raise/ResultRaise" &&
+                it.descriptor == "(Lkotlin/Result;)Ljava/lang/Object;"
         }
 
         val resultRaiseFacts = ClassFileFacts.read(

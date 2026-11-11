@@ -4,6 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
@@ -105,10 +106,8 @@ class A1FixtureProofTest {
         ) {
             badRefusals.shouldBeEmpty()
         }
-        withClue("every diagnostic that does exist must be LOCATED (never unlocated)") {
-            d.mapperUnsupported.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
-            d.frontEndDiagnostics.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
-        }
+        d.mapperUnsupported.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+        d.frontEndDiagnostics.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
     }
 
     // The Handshake/MediaType mechanism (selfAwareCtorParamTpt's applied branch).
@@ -153,20 +152,13 @@ class A1FixtureProofTest {
             },
         )
 
-        withClue(
-            "referencing kettle.a1.Concrete's primary-ctor applied List<String> value parameter must compile on " +
-                "Scala ${ScalaOracle.scalaVersion} after the A1 fix. Output:\n${result.output}",
-        ) {
-            result.success.shouldBeTrue()
-        }
-        withClue("expected real JVM execution of Concrete(List(\"a\",\"b\",\"c\")).count() to return 3") {
-            ConsumerJarOracle.run(
-                DerivedJarResult(d.jar, d.skipped),
-                tmp.resolve("out-concrete"),
-                "kettle.consumer.a1.ConcreteConsumer",
-                "run",
-            ) shouldBe 3
-        }
+        result.shouldCompile()
+        ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped),
+            tmp.resolve("out-concrete"),
+            "kettle.consumer.a1.ConcreteConsumer",
+            "run",
+        ) shouldBe 3
     }
 
     // The Wildcard mechanism (identTpt, applied trait-parent position), verified at compile level. JVM
@@ -234,13 +226,7 @@ class A1FixtureProofTest {
             },
         )
 
-        withClue(
-            "referencing kettle.a1.Marker (applied trait-parent position, the same mechanism as " +
-                "org.http4k.core.Wildcard) must compile on Scala ${ScalaOracle.scalaVersion} after the A1 fix. " +
-                "Output:\n${result.output}",
-        ) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         println(
             "[A1FixtureProofTest] Marker JVM execution on Scala ${ScalaOracle.scalaVersion}: $executionMarker " +
                 "(RECORDED, not hard-asserted -- see class KDoc)",
@@ -285,12 +271,8 @@ class A1FixtureProofTest {
             },
         )
 
-        withClue("method 2's probe source must literally name kettle.a1.Concrete") {
-            concreteProbeSrc shouldContain "kettle.a1.Concrete"
-        }
-        withClue("method 3's probe source must literally name kettle.a1.Marker") {
-            markerProbeSrc shouldContain "kettle.a1.Marker"
-        }
+        concreteProbeSrc shouldContain "kettle.a1.Concrete"
+        markerProbeSrc shouldContain "kettle.a1.Marker"
         withClue(
             "the plain (underived) a1Fixture jar must carry kettle/a1/Marker.class: " +
                 "the Java-interop fallback is intact either way",

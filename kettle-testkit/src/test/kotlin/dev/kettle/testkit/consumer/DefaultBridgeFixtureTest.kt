@@ -6,8 +6,8 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.paths.shouldExist
@@ -142,23 +142,15 @@ class DefaultBridgeFixtureTest {
             },
         )
 
-        withClue("expected derivation to produce a jar at ${d.jar}") {
-            d.jar.shouldExist()
-        }
+        d.jar.shouldExist()
         // The top-level functions in Zones.kt derive onto a per-facade "Zones$package.tasty" entry
         // (mirrors ExtensionMappingTest's own `$package` facade shape), not a plain "Zones.tasty".
-        withClue("anti-vacuity: expected a Zones-facade .tasty entry among derived entries; actual: $tastyKeys") {
-            tastyKeys.shouldExist { "Zones" in it }
-        }
+        tastyKeys.shouldExist { "Zones" in it }
 
         // Negative control: must succeed regardless -- describePlain is an ordinary non-extension
         // function, already callable via the unchanged default-argument mechanism.
-        withClue("expected describePlain to compile today\n\n${plainResult.output}") {
-            plainResult.success.shouldBeTrue()
-        }
-        withClue("describePlain -- negative control") {
-            plainOutcome?.getOrThrow() shouldBe "a!"
-        }
+        plainResult.shouldCompile()
+        plainOutcome?.getOrThrow() shouldBe "a!"
 
         // Permissive assertion: if the reduced-arity extension call happens to compile and run, it must
         // return the correct value; if it does not compile/execute, that is expected and this assertion is
@@ -167,9 +159,7 @@ class DefaultBridgeFixtureTest {
         // baseline shape -- the hard pin lives in DefaultArgumentMappingTest's mapper-level unit test
         // instead.
         if (reducedResult.success) {
-            withClue("Zone(\"z\").describe(\"p\") once the reduced-arity overload exists") {
-                reducedOutcome?.getOrThrow() shouldBe "p:z"
-            }
+            reducedOutcome?.getOrThrow() shouldBe "p:z"
         }
     }
 
@@ -249,12 +239,8 @@ class DefaultBridgeFixtureTest {
         )
 
         targetedSkips.shouldBeEmpty()
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
-        withClue("Zone(\"z\").describe(\"p\")") {
-            executionOutcomes.getValue("reduced").getOrThrow() shouldBe "p:z"
-        }
+        result.shouldCompile()
+        executionOutcomes.getValue("reduced").getOrThrow() shouldBe "p:z"
         withClue(
             "describePlain(\"a\") -- the NEGATIVE CONTROL, proving zero regression to the ordinary " +
                 "non-extension DEFARG mechanism, executed alongside the fix",
@@ -263,11 +249,7 @@ class DefaultBridgeFixtureTest {
         }
 
         // Anti-vacuity.
-        withClue("expected the compiled source to reference .describe(") {
-            src shouldContain ".describe("
-        }
-        withClue("expected a Zones-facade .tasty entry among derived entries; actual: $tastyKeys") {
-            tastyKeys.shouldExist { "Zones" in it }
-        }
+        src shouldContain ".describe("
+        tastyKeys.shouldExist { "Zones" in it }
     }
 }

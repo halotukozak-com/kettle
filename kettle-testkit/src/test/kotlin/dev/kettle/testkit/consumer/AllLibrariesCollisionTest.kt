@@ -3,8 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -194,10 +193,8 @@ class AllLibrariesCollisionTest {
             .sorted()
         println("ALL-LIBRARIES-SHARED-FACADE-PACKAGES: $sharedFacadePackages")
 
-        withClue("duplicate .class/.tasty entries across derived jars") { duplicateEntries.shouldBeEmpty() }
-        withClue("Scala packages receiving a package facade from more than one jar") {
-            sharedFacadePackages.shouldBeEmpty()
-        }
+        duplicateEntries.shouldBeEmpty()
+        sharedFacadePackages.shouldBeEmpty()
 
         // The union of all nine libraries' own resolved siblings, de-duplicated to one jar per artifact at
         // its highest version -- the real new risk no per-wave check could see: e.g. kotlin-reflect pinned
@@ -303,9 +300,7 @@ class AllLibrariesCollisionTest {
         )
         println("[AllLibrariesCollisionTest] combined compile result.success=${result.success}")
         println("[AllLibrariesCollisionTest] combined compiler output:\n${result.output}")
-        withClue("expected the combined -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         // "Toplevel definition" is Dotty's own exact wording for the package-merge collision this check
         // exists to catch (see kettle-toplevel-name-collisions): its absence from a successful compile is
         // this check's own positive result, not merely an assumption.
@@ -317,15 +312,13 @@ class AllLibrariesCollisionTest {
             "run",
         )
         println("ALL-LIBRARIES-COMBINED-E2E: $value")
-        withClue("the concatenation of each library's own already-passing call, run together on one shared classpath") {
-            value shouldBe
-                "users.id" + "|" + "[1,2,3]" + "|" + "5" + "|" +
-                    "[1, 2, 3]" + "|" + "[1, 2, 3, 4]" + "|" +
-                    "kettle.allwave.named" + "|" + "true" + "|" + "true" + "|" +
-                    "true" + "|" +
-                    "hello from koin" + "|" +
-                    "2024-01-01" + "|" + "2024-01-01" + "|" +
-                    "true" + "|" + "done"
-        }
+        value shouldBe
+            "users.id" + "|" + "[1,2,3]" + "|" + "5" + "|" +
+                "[1, 2, 3]" + "|" + "[1, 2, 3, 4]" + "|" +
+                "kettle.allwave.named" + "|" + "true" + "|" + "true" + "|" +
+                "true" + "|" +
+                "hello from koin" + "|" +
+                "2024-01-01" + "|" + "2024-01-01" + "|" +
+                "true" + "|" + "done"
     }
 }

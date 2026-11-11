@@ -1,7 +1,7 @@
 package dev.kettle.testkit
 
+import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
 import dev.kettle.util.ZipFile
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldExist
@@ -59,10 +59,7 @@ class SignedFixtureHygieneTest {
                 for (entry in zip.classFiles()) {
                     val text =
                         zip.getInputStream(entry).use { it.readBytes().toString(StandardCharsets.ISO_8859_1) }
-                    withClue("${entry.name} in $jar") {
-                        text shouldNotContain "TASTY"
-                        text shouldNotContain "dev/kettle"
-                    }
+                    text.shouldBeFreeOfKettleMarkers("${entry.name} in $jar")
                 }
                 zip.getEntry("kettle/signed/Ticket.class").shouldNotBeNull()
             }
@@ -72,15 +69,9 @@ class SignedFixtureHygieneTest {
     @Test
     fun `the UNSIGNED base jar carries no signature file, no signature block, and no digest attributes`() {
         val names = ZipFile(unsignedJar.toFile()).names
-        withClue("unsigned jar unexpectedly has a .SF entry") {
-            names.filter { sfRegex.matches(it) }.shouldBeEmpty()
-        }
-        withClue("unsigned jar unexpectedly has a signature block") {
-            names.filter { blockRegex.matches(it) }.shouldBeEmpty()
-        }
-        withClue("unsigned jar's MANIFEST.MF unexpectedly carries a per-entry digest attribute") {
-            manifestText(unsignedJar) shouldNotContain digestRegex
-        }
+        names.filter { sfRegex.matches(it) }.shouldBeEmpty()
+        names.filter { blockRegex.matches(it) }.shouldBeEmpty()
+        manifestText(unsignedJar) shouldNotContain digestRegex
     }
 
     @Test
@@ -88,8 +79,8 @@ class SignedFixtureHygieneTest {
         val names = ZipFile(signedJar.toFile()).names
         val sfEntries = names.filter { sfRegex.matches(it) }
         val blockEntries = names.filter { blockRegex.matches(it) }
-        withClue("expected exactly one META-INF/<ALIAS>.SF entry") { sfEntries shouldHaveSize 1 }
-        withClue("expected exactly one META-INF/<ALIAS>.(RSA|DSA|EC) entry") { blockEntries shouldHaveSize 1 }
+        sfEntries shouldHaveSize 1
+        blockEntries shouldHaveSize 1
 
         val manifest = manifestText(signedJar)
         val digestKind = digestRegex.find(manifest)?.value ?: "<none>"

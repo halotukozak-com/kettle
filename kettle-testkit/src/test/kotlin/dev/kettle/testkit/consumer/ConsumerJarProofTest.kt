@@ -3,6 +3,8 @@ package dev.kettle.testkit.consumer
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
+import dev.kettle.testkit.testing.shouldNotCompile
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -188,9 +190,7 @@ class ConsumerJarProofTest {
             tmp.resolve("out"),
             classpath = [corruptedJar],
         )
-        withClue("expected a mismatched TASTY UUID to fail compilation under -Werror") {
-            result.success.shouldBeFalse()
-        }
+        result.shouldNotCompile()
 
         // Real dotty does not say "UUID ... does not match" -- it reports the class/tasty pair as "out of
         // sync" as a warning ("Loaded TASTy file. Try cleaning the project to fix this issue"), promoted to
@@ -199,12 +199,7 @@ class ConsumerJarProofTest {
         // harness's default, not a cosmetic choice. Per-leg-tolerant regex, not an exact string (dotty's
         // wording is not pinned across every 3.x point release).
         val uuidMismatchRegex = Regex("(?i)out of sync with its tasty file|tasty.*uuid|uuid.*(does not match|mismatch)")
-        withClue(
-            "expected the observed error to mention the class/tasty pair being out of sync on Scala " +
-                "${ScalaOracle.scalaVersion}, got:\n${result.output}",
-        ) {
-            result.output shouldContain uuidMismatchRegex
-        }
+        result.output shouldContain uuidMismatchRegex
         println("[CSPIKE-01] UUID-mismatch error on ${ScalaOracle.scalaVersion}:\n${result.output}")
     }
 
@@ -372,22 +367,13 @@ class ConsumerJarProofTest {
             tmp.resolve("out-original-first"),
             classpath = [ConsumerJarOracle.toyFixtureJar, derived.derivedJar],
         )
-        withClue(
-            "expected the derived jar to LOSE when the original toy jar precedes it on the classpath -- " +
-                "got:\n${withOriginalFirst.output}",
-        ) {
-            withOriginalFirst.success.shouldBeFalse()
-        }
+        withOriginalFirst.shouldNotCompile()
 
         val derivedOnly = ConsumerJarOracle.compile(
             mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
             tmp.resolve("out-derived-only"),
             derived,
         )
-        withClue(
-            "expected p.x to compile with ONLY the derived jar on the classpath -- got:\n${derivedOnly.output}",
-        ) {
-            derivedOnly.success.shouldBeTrue()
-        }
+        derivedOnly.shouldCompile()
     }
 }

@@ -4,7 +4,6 @@ import dev.kettle.metadata.MetadataReader
 import dev.kettle.metadata.metadataAnnotation
 import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.util.classBytesFromJar
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -56,12 +55,8 @@ class ContextReceiverTypesMeasurementTest {
     fun `the -Xcontext-receivers CLI rejection is pinned as a dated, quoted citation of a prior measurement`() {
         val citedRejection = "error: experimental context receivers are superseded by context parameters.\n" +
             "Remove the '-Xcontext-receivers' compiler argument and migrate to the new syntax."
-        withClue("the pinned citation must contain the literal substring '-Xcontext-receivers'") {
-            citedRejection shouldContain "-Xcontext-receivers"
-        }
-        withClue("the pinned citation must contain the substring 'context parameters' (case-insensitive)") {
-            citedRejection shouldContainIgnoringCase "context parameters"
-        }
+        citedRejection shouldContain "-Xcontext-receivers"
+        citedRejection shouldContainIgnoringCase "context parameters"
         println("[ContextReceiverTypesMeasurementTest] pinned citation (dated measurement):")
         println(citedRejection)
     }
@@ -95,12 +90,7 @@ class ContextReceiverTypesMeasurementTest {
             "[ContextReceiverTypesMeasurementTest] MEASURED weight.contextReceiverTypes=${weight.contextReceiverTypes}",
         )
 
-        withClue(
-            "expected the real compiled weight function's KmFunction.contextParameters to be exactly " +
-                "['logger'], observed=$contextParamNames",
-        ) {
-            contextParamNames shouldBe listOf("logger")
-        }
+        contextParamNames shouldBe listOf("logger")
         weight.contextReceiverTypes.shouldBeEmpty()
     }
 }

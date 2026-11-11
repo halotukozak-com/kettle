@@ -1,8 +1,7 @@
 package dev.kettle.testkit
 
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
+import dev.kettle.testkit.testing.shouldCompile
+import dev.kettle.testkit.testing.shouldNotCompile
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.BeforeAll
@@ -36,9 +35,7 @@ class RealCompilerRoundTripTest {
             outDir = consumerOut,
             extraClasspath = [fixtureOut],
         )
-        withClue("consumer compilation failed:\n" + compiled.output) {
-            compiled.success.shouldBeTrue()
-        }
+        compiled.shouldCompile()
 
         val value = ScalaOracle.invokeObjectMethod(
             classpath = [consumerOut, fixtureOut],
@@ -58,9 +55,7 @@ class RealCompilerRoundTripTest {
             extraClasspath = [fixtureOut],
             options = ["-Werror"],
         )
-        withClue("exhaustive consumer must compile warning-free:\n" + control.output) {
-            control.success.shouldBeTrue()
-        }
+        control.shouldCompile()
 
         val nonExhaustive = ScalaOracle.compile(
             sources = mapOf("NonExhaustive.scala" to ConsumerFixtures.NON_EXHAUSTIVE_SOURCE),
@@ -68,9 +63,7 @@ class RealCompilerRoundTripTest {
             extraClasspath = [fixtureOut],
             options = ["-Werror"],
         )
-        withClue("non-exhaustive match must be rejected:\n" + nonExhaustive.output) {
-            nonExhaustive.success.shouldBeFalse()
-        }
+        nonExhaustive.shouldNotCompile()
     }
 
     @Test
@@ -82,9 +75,7 @@ class RealCompilerRoundTripTest {
             outDir = tmp.resolve("type-error"),
             extraClasspath = [fixtureOut],
         )
-        withClue("type error must be rejected:\n" + result.output) {
-            result.success.shouldBeFalse()
-        }
+        result.shouldNotCompile()
         result.errorCount shouldBeGreaterThanOrEqual 1
     }
 }

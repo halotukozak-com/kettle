@@ -6,6 +6,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -120,9 +121,7 @@ class CompanionFixtureTest {
                 it.name == "create" && it.desc == "(Ljava/lang/String;I)Lkettle/companion/Envelope;"
             }
         }
-        withClue($$"kettle/companion/Envelope$Companion.class must NOT declare any method named invoke") {
-            envelopeCompanion.methods.filter { it.name == "invoke" }.shouldBeEmpty()
-        }
+        envelopeCompanion.methods.filter { it.name == "invoke" }.shouldBeEmpty()
 
         // 5. Negative control: plainFactory keeps its own unchanged name.
         withClue(
@@ -200,15 +199,9 @@ class CompanionFixtureTest {
             },
         )
 
-        withClue("expected derivation to produce a jar at ${d.jar}") {
-            d.jar.shouldExist()
-        }
-        withClue(
-            "anti-vacuity: expected both Signal and Envelope among derived .tasty entries; actual: $tastyKeys",
-        ) {
-            tastyKeys shouldContain "kettle/companion/Signal.tasty"
-            tastyKeys shouldContain "kettle/companion/Envelope.tasty"
-        }
+        d.jar.shouldExist()
+        tastyKeys shouldContain "kettle/companion/Signal.tasty"
+        tastyKeys shouldContain "kettle/companion/Envelope.tasty"
         withClue(
             "expected either a non-empty runtime-backing skip list or a successful compile; " +
                 "skipped=${d.skipped} success=${result.success}",
@@ -287,26 +280,14 @@ class CompanionFixtureTest {
         val getterSkips = d.skipped.filter { "getREADY" in it || "getDONE" in it }
         getterSkips.shouldBeEmpty()
 
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
-        withClue("Signal.READY.code") {
-            executionOutcomes.getValue("readyCode").getOrThrow() shouldBe 1
-        }
-        withClue("Signal.DONE.code") {
-            executionOutcomes.getValue("doneCode").getOrThrow() shouldBe 2
-        }
-        withClue("Signal.PLAIN.code -- negative control") {
-            executionOutcomes.getValue("plainCode").getOrThrow() shouldBe 3
-        }
+        result.shouldCompile()
+        executionOutcomes.getValue("readyCode").getOrThrow() shouldBe 1
+        executionOutcomes.getValue("doneCode").getOrThrow() shouldBe 2
+        executionOutcomes.getValue("plainCode").getOrThrow() shouldBe 3
 
         // Anti-vacuity.
-        withClue("expected the compiled source to reference Signal.READY") {
-            src shouldContain "Signal.READY"
-        }
-        withClue("expected a Signal .tasty entry among derived entries; actual: $tastyKeys") {
-            tastyKeys.shouldExist { "Signal" in it }
-        }
+        src shouldContain "Signal.READY"
+        tastyKeys.shouldExist { "Signal" in it }
     }
 
     @Test
@@ -391,15 +372,11 @@ class CompanionFixtureTest {
             },
         )
 
-        withClue("expected the Witness.Companion consumer to compile -Werror\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         withClue("WitnessProbe outcome: $outcome") {
             outcome?.getOrNull() shouldBe "took:true|took-string:s|witness-tag"
         }
-        withClue("anti-vacuity: must reference Witness.Companion") {
-            src shouldContain "Witness.Companion"
-        }
+        src shouldContain "Witness.Companion"
     }
 
     @Test
@@ -480,9 +457,7 @@ class CompanionFixtureTest {
             containsNameCreate.shouldBeTrue()
         }
 
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         executionOutcomes.getValue("viaInvokeSugar").getOrThrow() shouldBe "a"
         executionOutcomes.getValue("viaRealJvmName").getOrThrow() shouldBe "b"
         withClue(
@@ -493,11 +468,7 @@ class CompanionFixtureTest {
         }
 
         // Anti-vacuity.
-        withClue("expected the compiled source to reference Envelope(\"a\", 1)") {
-            src shouldContain "Envelope(\"a\", 1)"
-        }
-        withClue("expected the compiled source to reference Envelope.create") {
-            src shouldContain "Envelope.create"
-        }
+        src shouldContain "Envelope(\"a\", 1)"
+        src shouldContain "Envelope.create"
     }
 }
