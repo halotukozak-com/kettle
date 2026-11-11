@@ -5,7 +5,6 @@ import dev.kettle.plugin.support.allFunctions
 import dev.kettle.plugin.support.contextParametersFlagArgs
 import dev.kettle.plugin.support.named
 import dev.kettle.plugin.support.qualifiedName
-import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
@@ -116,9 +115,7 @@ class ContextParameterIrProbeTest {
         val contextIndex = greet.parameters.indexOfFirst { it.kind == IrParameterKind.Context }
         val regularIndex = greet.parameters.indexOfFirst { it.kind == IrParameterKind.Regular }
         contextIndex shouldBe MEASURED_CONTEXT_PARAMETER_INDEX
-        withClue("expected the Context parameter to precede the Regular parameter") {
-            contextIndex shouldBeLessThan regularIndex
-        }
+        contextIndex shouldBeLessThan regularIndex
 
         val greetTwo = module.allFunctions().named("greetTwo")
         val greetTwoRegularIndex = greetTwo.parameters.indexOfFirst { it.kind == IrParameterKind.Regular }
@@ -126,16 +123,12 @@ class ContextParameterIrProbeTest {
             .withIndex()
             .filter { it.value.kind == IrParameterKind.Context }
             .map { it.index }
-        withClue("expected both Context parameters to precede the Regular parameter") {
-            greetTwoContextIndices.forAll { it shouldBeLessThan greetTwoRegularIndex }
-        }
+        greetTwoContextIndices.forAll { it shouldBeLessThan greetTwoRegularIndex }
 
         val described = module.allFunctions().named("described")
         val describedContextIndex = described.parameters.indexOfFirst { it.kind == IrParameterKind.Context }
         val describedReceiverIndex = described.parameters.indexOfFirst { it.kind == IrParameterKind.ExtensionReceiver }
-        withClue("expected the Context parameter to precede the ExtensionReceiver parameter") {
-            describedContextIndex shouldBeLessThan describedReceiverIndex
-        }
+        describedContextIndex shouldBeLessThan describedReceiverIndex
     }
 
     @Test
@@ -155,9 +148,7 @@ class ContextParameterIrProbeTest {
         described.parameters.count { it.kind == IrParameterKind.ExtensionReceiver } shouldBe 1
         val contextIndex = described.parameters.indexOfFirst { it.kind == IrParameterKind.Context }
         val receiverIndex = described.parameters.indexOfFirst { it.kind == IrParameterKind.ExtensionReceiver }
-        withClue("expected Context to be at a strictly lower index than ExtensionReceiver") {
-            contextIndex shouldBeLessThan receiverIndex
-        }
+        contextIndex shouldBeLessThan receiverIndex
     }
 
     @Test
