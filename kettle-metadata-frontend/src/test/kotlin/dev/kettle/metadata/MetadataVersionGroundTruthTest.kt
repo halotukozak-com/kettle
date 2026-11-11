@@ -31,7 +31,7 @@ class MetadataVersionGroundTruthTest {
 
     @Test
     fun `the reader ceiling of the pinned kotlin-metadata-jvm is 2,5,0`() {
-        withClue("JvmMetadataVersion.LATEST_STABLE_SUPPORTED must not be empty") { ceiling.shouldNotBeEmpty() }
+        ceiling.shouldNotBeEmpty()
         withClue(
             "the pinned kotlin-metadata-jvm's reader ceiling moved from [2, 5, 0] to $ceiling — " +
                 "re-measure the kotlinc-version-skew matrix and update the skew policy before bumping",
@@ -48,12 +48,8 @@ class MetadataVersionGroundTruthTest {
             )
         val bytes = classBytesFromJar(olderJar, "kettle/sample/Point.class")
         val node = classNodeOf(bytes)
-        val mv = withClue("expected an @Metadata annotation on the older-metadata toy's Point.class") {
-            node.metadataVersion().shouldNotBeNull()
-        }
-        withClue("expected the older-metadata toy's mv to start with [2, 0]") {
-            mv.take(2) shouldBe listOf(2, 0)
-        }
+        val mv = node.metadataVersion().shouldNotBeNull()
+        mv.take(2) shouldBe listOf(2, 0)
 
         val metadata = node.readMetadataLenient()
         val kmClass = withClue("expected KotlinClassMetadata.Class for kettle/sample/Point.class, mv=$mv") {
@@ -79,9 +75,7 @@ class MetadataVersionGroundTruthTest {
         val pinnedNode = classNodeOf(classBytesFromJar(PINNED_TOY_JAR, "kettle/sample/Point.class"))
 
         val olderMv = olderNode.metadataVersion()
-        val pinnedMv = withClue("expected an @Metadata annotation on the pinned toy's Point.class") {
-            pinnedNode.metadataVersion().shouldNotBeNull()
-        }
+        val pinnedMv = pinnedNode.metadataVersion().shouldNotBeNull()
 
         val olderClass = (olderNode.readMetadataLenient() as KotlinClassMetadata.Class).kmClass
         val pinnedClass = (pinnedNode.readMetadataLenient() as KotlinClassMetadata.Class).kmClass
@@ -106,7 +100,7 @@ class MetadataVersionGroundTruthTest {
         val tooNewMv = [99, 0, 0]
         val patched = patchMetadataVersion(pinnedBytes, tooNewMv)
         val patchedNode = classNodeOf(patched)
-        withClue("the mv patch itself did not take effect") { patchedNode.metadataVersion() shouldBe tooNewMv }
+        patchedNode.metadataVersion() shouldBe tooNewMv
 
         val outcome = runCatching {
             patchedNode.readMetadataLenient()
@@ -119,14 +113,8 @@ class MetadataVersionGroundTruthTest {
                 ) {
                     metadata.shouldBeInstanceOf<KotlinClassMetadata.Class>()
                 }.kmClass
-                withClue("OBSERVED: readLenient succeeded on a too-new mv=$tooNewMv but the class name is unreadable") {
-                    kmClass.name shouldBe "kettle/sample/Point"
-                }
-                withClue(
-                    "OBSERVED: readLenient succeeded on a too-new mv=$tooNewMv but constructor parameters are unreadable",
-                ) {
-                    kmClass.constructors.first().valueParameters.map { it.name } shouldBe listOf("x", "y")
-                }
+                kmClass.name shouldBe "kettle/sample/Point"
+                kmClass.constructors.first().valueParameters.map { it.name } shouldBe listOf("x", "y")
                 Unit
             },
             onFailure = { e ->
@@ -137,9 +125,7 @@ class MetadataVersionGroundTruthTest {
                     "OBSERVED: readLenient THROWS on mv=$tooNewMv (ceiling=$ceiling): " +
                         "${e::class.qualifiedName}: ${e.message}",
                 )
-                withClue("expected a non-null exception message for the too-new mv=$tooNewMv case") {
-                    e.message.shouldNotBeNull()
-                }
+                e.message.shouldNotBeNull()
                 Unit
             },
         )
@@ -167,9 +153,7 @@ class MetadataVersionGroundTruthTest {
         val stripped = stripMetadata(pinnedBytes)
         val strippedNode = classNodeOf(stripped)
 
-        withClue("expected stripMetadata to remove the @Metadata annotation entirely") {
-            strippedNode.metadataAnnotation().shouldBeNull()
-        }
+        strippedNode.metadataAnnotation().shouldBeNull()
         withClue(
             "expected readMetadataLenient() to return null for a @Metadata-stripped class — this null is " +
                 "what the front-end turns into the located refusal 'class has no @Metadata — " +
@@ -189,9 +173,7 @@ class MetadataVersionGroundTruthTest {
         // available at the single-class ASM-read layer this module operates at.
         val javaClassBytes = classBytesFromJar(PINNED_TOY_JAR, "kettle/sample/Point.class").let(::stripMetadata)
         val node = classNodeOf(javaClassBytes)
-        withClue("a stripped class and a plain Java class both present no @Metadata annotation") {
-            node.metadataAnnotation().shouldBeNull()
-        }
+        node.metadataAnnotation().shouldBeNull()
         withClue(
             "OBSERVED: a Java class and a stripped Kotlin class are indistinguishable at the single-class " +
                 "ASM-read layer — both produce a null read. Telling them apart requires jar-level heuristics, " +

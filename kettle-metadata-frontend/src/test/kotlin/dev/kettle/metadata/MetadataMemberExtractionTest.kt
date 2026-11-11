@@ -5,6 +5,8 @@ import dev.kettle.metadata.support.shouldHaveSingleDiagnostic
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.model.testing.shouldNotOverridePrimitiveGenericSupertypeMember
+import dev.kettle.model.testing.shouldOverridePrimitiveGenericSupertypeMember
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -212,16 +214,8 @@ class MetadataMemberExtractionTest {
         }
 
         decl?.name shouldBe NES("get")
-        withClue(
-            "expected no diagnostic for a kept DELEGATION function; got: ${h.diagnostics.all}",
-        ) {
-            h.diagnostics.all.shouldBeEmpty()
-        }
-        withClue(
-            "CachingRepo.get's real descriptor (Ljava/lang/String;)I returns unboxed I -- expected no box flag",
-        ) {
-            decl!!.returnType.overridesPrimitiveGenericSupertypeMember.shouldBeFalse()
-        }
+        h.diagnostics.all.shouldBeEmpty()
+        decl!!.returnType.shouldNotOverridePrimitiveGenericSupertypeMember()
     }
 
     @Test
@@ -238,11 +232,7 @@ class MetadataMemberExtractionTest {
             h.extractor.extractFunction(of, NES("kettle/reach/IntRepo"))
         }
 
-        withClue(
-            "IntRepo.of's real descriptor ()Ljava/lang/Integer; is this member's own boxed Int -- expected the flag",
-        ) {
-            decl?.returnType?.overridesPrimitiveGenericSupertypeMember shouldBe true
-        }
+        decl?.returnType.shouldOverridePrimitiveGenericSupertypeMember()
     }
 
     @Test
@@ -262,18 +252,10 @@ class MetadataMemberExtractionTest {
         }
 
         decl?.name shouldBe NES("uses")
-        withClue(
-            "a DELEGATION property forwarder overrides the interface member it forwards -- expected isOverride",
-        ) {
-            decl?.isOverride shouldBe true
-        }
+        decl?.isOverride shouldBe true
         decl?.isMutable shouldBe true
         decl?.jvmGetterName shouldBe NES("getUses")
-        withClue(
-            "getUses()I returns unboxed I -- expected no box flag",
-        ) {
-            decl!!.type.overridesPrimitiveGenericSupertypeMember.shouldBeFalse()
-        }
+        decl!!.type.shouldNotOverridePrimitiveGenericSupertypeMember()
     }
 
     @Test
@@ -292,11 +274,7 @@ class MetadataMemberExtractionTest {
 
         decl?.name shouldBe NES("v")
         decl?.isOverride shouldBe true
-        withClue(
-            "getV()Ljava/lang/Integer; boxes this property's own declared Int return -- expected the flag",
-        ) {
-            decl?.type?.overridesPrimitiveGenericSupertypeMember shouldBe true
-        }
+        decl?.type.shouldOverridePrimitiveGenericSupertypeMember()
     }
 
     @Test
@@ -313,11 +291,7 @@ class MetadataMemberExtractionTest {
         }
 
         decl?.name shouldBe NES("f")
-        withClue(
-            "the declared return is kotlin/Int but the real descriptor boxes Long, not Int -- a box of a " + "different primitive is not this member's own box, expected no flag",
-        ) {
-            decl!!.returnType.overridesPrimitiveGenericSupertypeMember.shouldBeFalse()
-        }
+        decl!!.returnType.shouldNotOverridePrimitiveGenericSupertypeMember()
     }
 
     @Test
@@ -334,12 +308,8 @@ class MetadataMemberExtractionTest {
             h.extractor.extractProperty(w, NES("kettle/deleg/Whatever"))
         }
 
-        withClue(
-            "a non-DELEGATION (DECLARATION) member must not pick up the DELEGATION-scoped box rule",
-        ) {
-            decl!!.type.overridesPrimitiveGenericSupertypeMember.shouldBeFalse()
-        }
-        decl!!.isOverride.shouldBeFalse()
+        decl!!.type.shouldNotOverridePrimitiveGenericSupertypeMember()
+        decl.isOverride.shouldBeFalse()
     }
 
     @Test

@@ -2,7 +2,6 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -25,8 +24,8 @@ class JvmAbiFactThreadingTest {
     fun `Signal Companion READY is JvmField-hoisted -- no getter, a real field named READY`() {
         val ready = signalCompanion.properties.single { it.name == "READY" }
 
-        withClue("library fact: no compiled getter for an @JvmField property") { ready.getterName.shouldBeNull() }
-        withClue("library fact: the real backing-field name") { ready.fieldName shouldBe NES("READY") }
+        ready.getterName.shouldBeNull()
+        ready.fieldName shouldBe NES("READY")
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             extractor.extractProperty(ready, NES($$"kettle/companion/Signal$Companion"))!!
@@ -67,12 +66,12 @@ class JvmAbiFactThreadingTest {
     fun `Envelope Companion invoke keeps its Kotlin source name, but carries the real JvmName-renamed method name create`() {
         val invoke = envelopeCompanion.functions.single { it.name == "invoke" }
 
-        withClue("library fact: the real @JvmName-compiled method name") { invoke.jvmName shouldBe NES("create") }
+        invoke.jvmName shouldBe NES("create")
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             extractor.extractFunction(invoke, NES($$"kettle/companion/Envelope$Companion"))!!
         }
-        withClue("the Kotlin source name is unchanged") { decl.name shouldBe NES("invoke") }
+        decl.name shouldBe NES("invoke")
         decl.jvmMethodName shouldBe NES("create")
     }
 

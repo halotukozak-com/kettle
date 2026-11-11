@@ -3,7 +3,6 @@ package dev.kettle.metadata
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -34,11 +33,7 @@ class DataEnumSealedExtractionTest {
     fun `Money extracts with functions EMPTY -- all six Kotlin-synthesized members filtered -- and both constructor params intact`() {
         val money = classNamed(extract(), "Money")
 
-        withClue(
-            "expected Money.functions empty, got ${money.functions.map { it.name }}",
-        ) {
-            money.functions.shouldBeEmpty()
-        }
+        money.functions.shouldBeEmpty()
         money.primaryConstructorParams.map { it.name } shouldBe [NES("amount"), NES("currency")]
         money.properties.map { it.name.toString() }.toSet() shouldBe setOf("amount", "currency")
     }
@@ -67,16 +62,8 @@ class DataEnumSealedExtractionTest {
         val palette = classNamed(result, "Palette")
         val suit = classNamed(result, "Suit")
 
-        withClue(
-            "expected Palette.properties empty, got ${palette.properties.map { it.name }}",
-        ) {
-            palette.properties.shouldBeEmpty()
-        }
-        withClue(
-            "expected Suit.properties empty, got ${suit.properties.map { it.name }}",
-        ) {
-            suit.properties.shouldBeEmpty()
-        }
+        palette.properties.shouldBeEmpty()
+        suit.properties.shouldBeEmpty()
     }
 
     @Test
@@ -107,15 +94,15 @@ class DataEnumSealedExtractionTest {
             extractor.extractFunction(values, NES("kettle/dataenum/NotAData"), owner = nonDataOwner)
         }
 
-        withClue("a non-data owner's own 'copy' member must survive the filter") { copyDecl.shouldNotBeNull() }
-        withClue("a non-data owner's own 'values' member must survive the filter") { valuesDecl.shouldNotBeNull() }
+        copyDecl.shouldNotBeNull()
+        valuesDecl.shouldNotBeNull()
     }
 
     @Test
     fun `every filtered synthesized member is dropped SILENTLY -- MetadataModuleExtractor's diagnostics stay EMPTY for the clean fixture`() {
         val result = extract()
 
-        withClue("expected zero diagnostics, got ${result.diagnostics}") { result.diagnostics.shouldBeEmpty() }
+        result.diagnostics.shouldBeEmpty()
     }
 
     // --- Task 2: KEnumEntry.hasBodyOverride via the ASM InnerClasses fallback ---

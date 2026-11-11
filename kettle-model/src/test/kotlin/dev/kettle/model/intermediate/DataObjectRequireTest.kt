@@ -3,7 +3,6 @@ package dev.kettle.model.intermediate
 import dev.kettle.model.testing.shouldHaveKind
 import dev.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -45,11 +44,7 @@ class DataObjectRequireTest {
     fun `isData CLASS with zero primary-constructor params still throws -- a data class needs at least one param`() {
         val exception = shouldThrow<IllegalArgumentException> { decl(KPlainClass(isData = true)) }
         val message = exception.message.shouldNotBeNull()
-        withClue(
-            "expected the :404 message, got: ${exception.message}",
-        ) {
-            message shouldContain "has no primary-constructor parameters"
-        }
+        message shouldContain "has no primary-constructor parameters"
     }
 
     // isData on an INTERFACE or ENUM_CLASS shape can no longer be constructed -- isData is a constructor
@@ -70,7 +65,7 @@ class DataObjectRequireTest {
                 Unit
             },
             onFailure = { e ->
-                withClue("expected IllegalArgumentException, got $e") { e.shouldBeInstanceOf<IllegalArgumentException>() }
+                e.shouldBeInstanceOf<IllegalArgumentException>()
                 Unit
             },
         )

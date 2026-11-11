@@ -1,5 +1,6 @@
 plugins {
     id("org.jetbrains.kotlin.jvm")
+    `java-test-fixtures`
 }
 
 kotlin {
@@ -32,7 +33,15 @@ dependencies {
     testImplementation(libs.kotest.assertions.core)
     testImplementation(testFixtures(project(":kettle-model")))
     testRuntimeOnly(libs.junit.platform.launcher)
+
+    testFixturesApi(libs.kotest.assertions.core)
+    testFixturesApi(project(":kettle-model"))
 }
+
+// Test fixtures stay a build-internal source set: kettle-metadata-frontend's published artifact carries no test variant.
+val javaComponent = components["java"] as AdhocComponentWithVariants
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }
 
 enableJUnit5ClassLevelParallelism()
 

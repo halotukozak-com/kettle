@@ -1,9 +1,10 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.model.testing.shouldHaveDispatchableTwin
+import dev.kettle.model.testing.shouldNotHaveDispatchableTwin
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -27,20 +28,14 @@ class ValueClassMetadataExtractionTest {
         val decl = extractor.extractClass(resolved.classFile, resolved.kmClass)
 
         requireNotNull(decl) { "Duration must no longer be dropped at extraction" }
-        withClue("Duration's own KClassDecl must carry isValueClass=true") { decl.isValueClass.shouldBeTrue() }
-        withClue("Duration's real primary constructor is internal") {
-            decl.primaryConstructorVisibility shouldBe KVisibility.INTERNAL
-        }
+        decl.isValueClass.shouldBeTrue()
+        decl.primaryConstructorVisibility shouldBe KVisibility.INTERNAL
 
         val compareTo = decl.functions.single { it.name == NES("compareTo") }
-        withClue("compareTo (a real declared Comparable override) must carry hasDispatchableTwin=true") {
-            compareTo.hasDispatchableTwin.shouldBeTrue()
-        }
+        compareTo.shouldHaveDispatchableTwin()
 
         val plus = decl.functions.single { it.name == NES("plus") }
-        withClue("plus (an ordinary arithmetic member) must carry hasDispatchableTwin=false") {
-            plus.hasDispatchableTwin.shouldBeFalse()
-        }
+        plus.shouldNotHaveDispatchableTwin()
 
         val equals = decl.functions.single { it.name == NES("equals") }
         withClue(
@@ -49,7 +44,7 @@ class ValueClassMetadataExtractionTest {
                 "still resolve true by also checking the bare declared name, under which the real " +
                 "instance equals(Object) genuinely exists; jvmMethodName=${equals.jvmMethodName}",
         ) {
-            equals.hasDispatchableTwin.shouldBeTrue()
+            equals.shouldHaveDispatchableTwin()
         }
     }
 }

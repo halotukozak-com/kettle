@@ -2,7 +2,6 @@ package dev.kettle.model.intermediate
 
 import dev.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
@@ -44,7 +43,7 @@ class InnerClassDeclTest {
                 "an inner class of a generic outer captures the outer's type parameters, which Kettle does not represent",
             ),
         )
-        withClue(feature.render()) { feature.render() shouldContain "[inner class; tracked as INNER-01]" }
+        feature.render() shouldContain "[inner class; tracked as INNER-01]"
         UnsupportedConstruct.INNER_CLASS.label shouldBe "inner class"
     }
 }
