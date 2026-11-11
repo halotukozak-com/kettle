@@ -1,8 +1,5 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.support.AstDecoder
-import dev.kettle.emitter.support.AstNode
-import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -22,48 +19,11 @@ import java.nio.file.Path
  * `scala-variance-invariant-typeparam-no-flag` (`kettle-tasty-emitter/src/test/resources/tastyDumpFixtures/`).
  */
 class Scala3ShapeGroundTruthTest {
-    private data class Compiled(
-        val names: List<String>,
-        val asts: ByteArray,
-        val outDir: Path,
-    ) {
-        val tree: List<AstNode> get() = AstDecoder.decode(asts, names)
-        val root: AstNode get() = tree.single()
-
-        override fun equals(other: Any?): Boolean {
-            if (this === other) return true
-            if (other !is Compiled) return false
-
-            if (names != other.names) return false
-            if (!asts.contentEquals(other.asts)) return false
-            if (outDir != other.outDir) return false
-            if (tree != other.tree) return false
-            if (root != other.root) return false
-
-            return true
-        }
-
-        override fun hashCode(): Int {
-            var result = names.hashCode()
-            result = 31 * result + asts.contentHashCode()
-            result = 31 * result + outDir.hashCode()
-            result = 31 * result + tree.hashCode()
-            result = 31 * result + root.hashCode()
-            return result
-        }
-    }
-
-    /** Compiles [source] and decodes the ASTs of the `.tasty` at [tastyRelPath]. */
-    private fun compile(
-        fileName: String,
-        source: String,
-        tastyRelPath: String,
-    ): Compiled {
+    private fun compile(fileName: String, source: String): Path {
         val out = Files.createTempDirectory("kettle-shape")
         val result = ScalaOracle.compile(mapOf(fileName to source), out)
         check(result.success) { "reference compile failed:\n" + result.output }
-        val layout = TastyDump.parse(Files.readAllBytes(out.resolve(tastyRelPath)))
-        return Compiled(layout.names, layout.section("ASTs")!!.bytes, out)
+        return out
     }
 
     @Test
@@ -71,25 +31,24 @@ class Scala3ShapeGroundTruthTest {
         fun carriesTasty(path: Path): Boolean =
             Files.exists(path) && "TASTY" in Files.readAllBytes(path).toString(Charsets.ISO_8859_1)
 
-        val solo = compile("Solo.scala", "package kettle.ref\n\nobject Solo\n", "kettle/ref/Solo.tasty")
-        val pair = compile("Pair.scala", "package kettle.ref\n\nclass Pair\nobject Pair\n", "kettle/ref/Pair.tasty")
+        val solo = compile("Solo.scala", "package kettle.ref\n\nobject Solo\n")
+        val pair = compile("Pair.scala", "package kettle.ref\n\nclass Pair\nobject Pair\n")
         val tops = compile(
             "Tops.scala",
             "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",
-            $$"kettle/ref/Tops$package.tasty",
         )
 
         // The root class file — the one whose base name matches the .tasty — always carries the attribute.
-        carriesTasty(solo.outDir.resolve("kettle/ref/Solo.class")).shouldBeTrue()
-        carriesTasty(pair.outDir.resolve("kettle/ref/Pair.class")).shouldBeTrue()
-        carriesTasty(tops.outDir.resolve($$"kettle/ref/Tops$package.class")).shouldBeTrue()
+        carriesTasty(solo.resolve("kettle/ref/Solo.class")).shouldBeTrue()
+        carriesTasty(pair.resolve("kettle/ref/Pair.class")).shouldBeTrue()
+        carriesTasty(tops.resolve($$"kettle/ref/Tops$package.class")).shouldBeTrue()
 
         // Record, do not assume, whether the module class file carries it too. Whatever this prints is
         // what Kettle's emitter must mirror; paste the three booleans into the plan summary.
         println(
-            "TASTY-attribute placement: Solo$=" + carriesTasty(solo.outDir.resolve("kettle/ref/Solo$.class")) +
-                " Pair$=" + carriesTasty(pair.outDir.resolve("kettle/ref/Pair$.class")) +
-                $$" Tops$package$=" + carriesTasty(tops.outDir.resolve($$"kettle/ref/Tops$package$.class")),
+            "TASTY-attribute placement: Solo$=" + carriesTasty(solo.resolve("kettle/ref/Solo$.class")) +
+                " Pair$=" + carriesTasty(pair.resolve("kettle/ref/Pair$.class")) +
+                $$" Tops$package$=" + carriesTasty(tops.resolve($$"kettle/ref/Tops$package$.class")),
         )
     }
 

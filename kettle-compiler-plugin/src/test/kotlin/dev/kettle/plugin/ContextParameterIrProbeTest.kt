@@ -11,7 +11,6 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeLessThan
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
-import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -30,7 +29,6 @@ import org.junit.jupiter.api.Test
  *
  * Measured 2026-08-28 against `kotlin-compiler:2.4.0`.
  */
-@OptIn(UnsafeDuringIrConstructionAPI::class)
 class ContextParameterIrProbeTest {
     private fun captureIrModule(
         fileName: String,
@@ -139,9 +137,8 @@ class ContextParameterIrProbeTest {
         val greetTwoRegularIndex = greetTwo.parameters.indexOfFirst { it.kind == IrParameterKind.Regular }
         val greetTwoContextIndices = greetTwo.parameters
             .withIndex()
-            .filter {
-                it.value.kind == IrParameterKind.Context
-            }.map { it.index }
+            .filter { it.value.kind == IrParameterKind.Context }
+            .map { it.index }
         withClue("expected both Context parameters to precede the Regular parameter") {
             greetTwoContextIndices.forAll { it shouldBeLessThan greetTwoRegularIndex }
         }
