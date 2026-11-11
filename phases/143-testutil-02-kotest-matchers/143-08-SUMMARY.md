@@ -80,7 +80,9 @@ the 143-07 ones.
 
 ## Commits
 
-See the commit that adds this file (`test(143-08): migrate kettle-mapper batch 2 of 3 to Kotest matchers`).
+- 61263f1a test(143-08): migrate kettle-mapper batch 2 of 3 sources to Kotest matchers (17 files)
+- 45d31179 test(143-08): this summary (first commit of the pair; the sources went in 61263f1a because a shell glitch
+  committed the summary alone first)
 
 ## Kept-sites ledger
 
