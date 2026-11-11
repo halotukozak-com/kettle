@@ -14,6 +14,19 @@ suspend fun <A, B, C, R> DeepRecursiveScope<Triple<A, B, C>, R>.callRecursive(
     c: C,
 ): R = callRecursive(Triple(a, b, c))
 
+suspend fun <T, R, A, B, S> DeepRecursiveScope<T, R>.callRecursive(
+    function: DeepRecursiveFunction2<A, B, S>,
+    a: A,
+    b: B,
+): S = function.callRecursive(Pair(a, b))
+
+suspend fun <T, R, A, B, C, S> DeepRecursiveScope<T, R>.callRecursive(
+    function: DeepRecursiveFunction3<A, B, C, S>,
+    a: A,
+    b: B,
+    c: C,
+): S = function.callRecursive(Triple(a, b, c))
+
 @Suppress("UnusedReceiverParameter", "unused")
 @Deprecated(
     level = DeprecationLevel.ERROR,

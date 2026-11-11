@@ -21,6 +21,20 @@ import dev.kettle.util.dot
  * `Scala3TreePickler.ownerReference`/`ownerModuleTypeRef`) instead of that unsupported type projection.
  */
 
+private val dottedNameFunction: DeepRecursiveFunction<Scala3TypeRef, NonEmptyString> = DeepRecursiveFunction { ref ->
+    when (ref) {
+        is Scala3TypeRef.Nested -> callRecursive(ref.owner) dot ref.simpleName
+        is Scala3TypeRef.TopLevel -> ref.packageName dot ref.simpleName
+        is Scala3TypeRef.Alias -> ref.packageName dot ref.simpleName
+        is Scala3TypeRef.TypeParam -> ref.simpleName
+    }
+}
+
+private val toStringFunction: DeepRecursiveFunction<Scala3TypeRef, String> = DeepRecursiveFunction { ref ->
+    ref.dottedName.toString() +
+        if (ref.typeArguments.isEmpty()) "" else ref.typeArguments.map { callRecursive(it) }.joinToString(", ", "[", "]")
+}
+
 /** Scala 3 declaration-site variance. Encoded as a COVARIANT/CONTRAVARIANT flag, or no flag at all. */
 enum class Scala3Variance { INVARIANT, COVARIANT, CONTRAVARIANT }
 
@@ -101,13 +115,7 @@ sealed class Scala3TypeRef {
         override val owner: Scala3TypeRef? get() = null
     }
 
-    val dottedName: NonEmptyString
-        get() = when (this) {
-            is Nested -> owner.dottedName dot simpleName
-            is TopLevel -> packageName dot simpleName
-            is Alias -> packageName dot simpleName
-            is TypeParam -> simpleName
-        }
+    val dottedName: NonEmptyString get() = dottedNameFunction(this)
 
     /** True when this ref is owner-qualified — a member type of another type, not a top-level type. */
     val isNested: Boolean get() = this is Nested
@@ -127,8 +135,7 @@ sealed class Scala3TypeRef {
         is Alias -> copy(typeArguments = typeArguments)
     }
 
-    final override fun toString(): String =
-        dottedName.toString() + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "[", "]")
+    final override fun toString(): String = toStringFunction(this)
 
     companion {
         private val scalaPkg = NES("scala")

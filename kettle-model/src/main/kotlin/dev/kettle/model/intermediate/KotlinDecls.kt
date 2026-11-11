@@ -30,6 +30,11 @@ enum class KDeclKind { CLASS, INTERFACE, OBJECT, ENUM_CLASS }
 /** Kotlin visibility, kept whole so later phases can filter without re-extracting. */
 enum class KVisibility { PUBLIC, PROTECTED, INTERNAL, PRIVATE }
 
+private val toStringFunction: DeepRecursiveFunction<KTypeRef, String> = DeepRecursiveFunction { ref ->
+    ref.dottedName.toString() +
+        if (ref.typeArguments.isEmpty()) "" else ref.typeArguments.map { callRecursive(it) }.joinToString(", ", "<", ">")
+}
+
 /**
  * A reference to a type by name: a package-rooted [Named] type, or a [TypeParam] reference to an enclosing
  * declaration's type parameter, which has no package.
@@ -106,8 +111,7 @@ data class KTypeRef(
     /** `kotlin.String`, or just `T` for a type-parameter reference. */
     val dottedName: NonEmptyString get() = packageName dot simpleName
 
-    override fun toString(): String =
-        dottedName.toString() + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "<", ">")
+    override fun toString(): String = toStringFunction(this)
 
     companion {
         private val kotlinPkg = NES("kotlin")

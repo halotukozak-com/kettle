@@ -1,7 +1,9 @@
 package dev.kettle.model.scala3
 
 import dev.kettle.model.scala3.JvmErasure.descriptor
+import dev.kettle.model.scala3.JvmErasure.internalNameOf
 import dev.kettle.util.NES
+import dev.kettle.util.onSmallStack
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -143,4 +145,27 @@ class JvmErasureTest {
         val nested = (1..depth).fold(Scala3TypeRef.INT) { element, _ -> Scala3TypeRef.array(element) }
         assertEquals(NES("[".repeat(depth) + "I"), nested.descriptor())
     }
+
+    @Test
+    fun `descriptor follows an array element chain 20000 deep on a 256 KiB stack`() {
+        val ref = (1..DEPTH).fold(Scala3TypeRef.INT) { element, _ ->
+            Scala3TypeRef(NES("scala"), NES("Array"), typeArguments = [element])
+        }
+        onSmallStack(STACK_BYTES) {
+            assertEquals("[".repeat(DEPTH) + "I", ref.descriptor().toString())
+        }
+    }
+
+    @Test
+    fun `internalNameOf follows an owner chain 20000 deep on a 256 KiB stack`() {
+        val ref = (1..DEPTH).fold(Scala3TypeRef(NES("p"), NES("Root"))) { owner, _ ->
+            Scala3TypeRef.Nested(owner, NES("a"))
+        }
+        onSmallStack(STACK_BYTES) {
+            assertEquals("p/Root" + "\$a".repeat(DEPTH), internalNameOf(ref).toString())
+        }
+    }
 }
+
+private const val STACK_BYTES = 262144L
+private const val DEPTH = 20000
