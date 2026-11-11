@@ -1,7 +1,13 @@
 package dev.kettle.testkit
 
+import dev.kettle.testkit.shouldHaveField
+import dev.kettle.testkit.shouldHaveMethod
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.string.shouldNotBeBlank
+import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -136,13 +142,10 @@ class NativeScalaRuntimeShapeTest {
             "productIterator" to "()Lscala/collection/Iterator;",
             "productElementNames" to "()Lscala/collection/Iterator;",
         ]) {
-            assertTrue(
-                facts.hasMethod(name, descriptor),
-                "missing $name$descriptor, declared were: " + facts.methodSignatures,
-            )
+            facts.shouldHaveMethod(name, descriptor)
         }
-        assertTrue("scala/Product" in facts.interfaces, "interfaces were: " + facts.interfaces)
-        assertTrue("java/io/Serializable" in facts.interfaces, "interfaces were: " + facts.interfaces)
+        facts.interfaces shouldContain "scala/Product"
+        facts.interfaces shouldContain "java/io/Serializable"
     }
 
     @Test
@@ -152,24 +155,14 @@ class NativeScalaRuntimeShapeTest {
         val outDir = compileShapes(tmp)
         val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Point$")
 
-        assertTrue(facts.hasField("MODULE$", "Lkettle/gt/Point$;"), "fields were: " + facts.fields)
-        assertTrue(facts.hasMethod("apply", "(II)Lkettle/gt/Point;"), "methods were: " + facts.methodSignatures)
-        assertTrue(
-            facts.hasMethod("unapply", "(Lkettle/gt/Point;)Lkettle/gt/Point;"),
-            "methods were: " + facts.methodSignatures,
-        )
-        assertTrue(
-            facts.hasMethod("fromProduct", "(Lscala/Product;)Lkettle/gt/Point;"),
-            "methods were: " + facts.methodSignatures,
-        )
-        assertTrue(
-            facts.hasMethod("fromProduct", "(Lscala/Product;)Ljava/lang/Object;"),
-            "expected the bridge method too, methods were: " + facts.methodSignatures,
-        )
-        assertTrue(
-            $$"scala/deriving/Mirror$Product" in facts.interfaces,
-            "interfaces were: " + facts.interfaces,
-        )
+        facts.shouldHaveField("MODULE$", "Lkettle/gt/Point$;")
+        facts.shouldHaveMethod("apply", "(II)Lkettle/gt/Point;")
+        facts.shouldHaveMethod("unapply", "(Lkettle/gt/Point;)Lkettle/gt/Point;")
+        facts.shouldHaveMethod("fromProduct", "(Lscala/Product;)Lkettle/gt/Point;")
+        withClue("the bridge method must be emitted too") {
+            facts.shouldHaveMethod("fromProduct", "(Lscala/Product;)Ljava/lang/Object;")
+        }
+        facts.interfaces shouldContain $$"scala/deriving/Mirror$Product"
     }
 
     @Test
@@ -180,23 +173,16 @@ class NativeScalaRuntimeShapeTest {
         val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Color$")
 
         ["Red", "Green", "Blue"].forEach { case ->
-            assertTrue(facts.hasField(case, "Lkettle/gt/Color;"), "fields were: " + facts.fields)
+            facts.shouldHaveField(case, "Lkettle/gt/Color;")
         }
-        assertTrue(facts.hasMethod("values", "()[Lkettle/gt/Color;"), "methods were: " + facts.methodSignatures)
-        assertTrue(
-            facts.hasMethod("valueOf", "(Ljava/lang/String;)Lkettle/gt/Color;"),
-            "methods were: " + facts.methodSignatures,
-        )
-        assertTrue(
-            facts.hasMethod("fromOrdinal", "(I)Lkettle/gt/Color;"),
-            "methods were: " + facts.methodSignatures,
-        )
-        assertTrue(facts.hasMethod("ordinal", "(Lkettle/gt/Color;)I"), "methods were: " + facts.methodSignatures)
-        assertTrue(
-            facts.hasMethod("ordinal", "(Ljava/lang/Object;)I"),
-            "expected the bridge method too, methods were: " + facts.methodSignatures,
-        )
-        assertTrue($$"scala/deriving/Mirror$Sum" in facts.interfaces, "interfaces were: " + facts.interfaces)
+        facts.shouldHaveMethod("values", "()[Lkettle/gt/Color;")
+        facts.shouldHaveMethod("valueOf", "(Ljava/lang/String;)Lkettle/gt/Color;")
+        facts.shouldHaveMethod("fromOrdinal", "(I)Lkettle/gt/Color;")
+        facts.shouldHaveMethod("ordinal", "(Lkettle/gt/Color;)I")
+        withClue("the bridge method must be emitted too") {
+            facts.shouldHaveMethod("ordinal", "(Ljava/lang/Object;)I")
+        }
+        facts.interfaces shouldContain $$"scala/deriving/Mirror$Sum"
     }
 
     @Test
@@ -206,7 +192,7 @@ class NativeScalaRuntimeShapeTest {
         val outDir = compileShapes(tmp)
         val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Color")
 
-        assertTrue("scala/reflect/Enum" in facts.interfaces, "interfaces were: " + facts.interfaces)
+        facts.interfaces shouldContain "scala/reflect/Enum"
     }
 
     @Test
@@ -239,9 +225,10 @@ class NativeScalaRuntimeShapeTest {
             methodName = "run",
         )
 
-        assertTrue(value is String, "expected a String, got: $value")
-        val str = value as String
-        assertTrue(str.isNotBlank(), "expected a non-blank result")
-        assertTrue(str.startsWith("Point(1,9)"), "expected the result to start with 'Point(1,9)', got: $str")
+        val str = value.shouldBeInstanceOf<String>()
+        withClue("expected a non-blank result") {
+            str.shouldNotBeBlank()
+        }
+        str shouldStartWith "Point(1,9)"
     }
 }

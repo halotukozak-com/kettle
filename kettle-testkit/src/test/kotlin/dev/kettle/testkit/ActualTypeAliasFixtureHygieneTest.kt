@@ -4,9 +4,10 @@ import dev.kettle.metadata.MetadataReader
 import dev.kettle.metadata.metadataAnnotation
 import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.metadata.KmClassifier
@@ -47,18 +48,11 @@ class ActualTypeAliasFixtureHygieneTest {
     fun `the fixture jar contains exactly the expected class inventory, and the expect class produces no JVM class`() {
         val names = ZipFile(jar.toFile()).classFiles().names
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED class inventory: $names")
-        assertTrue(
-            "kettle/aliasfix/AtomicsKt.class" in names,
-            "expected a kettle/aliasfix/AtomicsKt.class (the common-file facade): $names",
-        )
-        assertTrue(
-            "kettle/aliasfix/AtomicsJvmKt.class" in names,
-            "expected a kettle/aliasfix/AtomicsJvmKt.class (the jvm-file facade): $names",
-        )
-        assertFalse(
-            names.any { it.startsWith("kettle/aliasfix/AtomicRef") },
-            "the expect class AtomicRef must produce NO JVM class of its own: $names",
-        )
+        names shouldContain "kettle/aliasfix/AtomicsKt.class"
+        names shouldContain "kettle/aliasfix/AtomicsJvmKt.class"
+        withClue("the expect class AtomicRef must produce NO JVM class of its own") {
+            names.filter { it.startsWith("kettle/aliasfix/AtomicRef") }.shouldBeEmpty()
+        }
     }
 
     @Test

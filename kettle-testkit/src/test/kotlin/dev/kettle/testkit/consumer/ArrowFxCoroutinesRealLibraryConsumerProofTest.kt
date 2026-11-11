@@ -4,8 +4,13 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -90,32 +95,27 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
         println("ARROWFX-FRONTEND-DIAGNOSTICS: ${d.frontEndDiagnostics.size}")
         println("ARROWFX-REFUSED-NAMES: ${refused.distinct().sorted()}")
 
-        assertTrue(d.skipped.isEmpty(), "the headline jar skipped entries: ${d.skipped}")
+        d.skipped.shouldBeEmpty()
         val entries = DerivedTastyInspector.tastyEntries(d.jar).keys
         for (entry in listOf(
             "arrow/fx/coroutines/ExitCase.tasty",
             "arrow/fx/coroutines/CountDownLatch.tasty",
         )) {
-            assertTrue(entry in entries, "no derived $entry in $entries")
+            entries shouldContain entry
         }
         // Refusals carry the source-file facade name (ParZip, not ParZipKt). parZip really is refused (a suspend
         // function with a default-valued parameter), so the exact-name check below demonstrably can match; the
         // test therefore reaches parZip through the plain Java static, not the derived Scala surface.
-        assertTrue("ParZip.parZip" in refused, "expected the ParZip.parZip refusal key format to match")
-        assertTrue(
-            refused.none { it.startsWith("ExitCase") || it.startsWith("CountDownLatch") },
-            "a driven declaration is refused: ${d.mapperUnsupported.map { it.render() }}",
-        )
+        withClue("expected the ParZip.parZip refusal key format to match") {
+            refused shouldContain "ParZip.parZip"
+        }
+        refused.filter { it.startsWith("ExitCase") || it.startsWith("CountDownLatch") }.shouldBeEmpty()
         val drivenSubjects = setOf("ExitCase", "arrow/fx/coroutines/ExitCase", "CountDownLatch", "arrow/fx/coroutines/CountDownLatch")
-        assertTrue(
-            d.frontEndDiagnostics.none { it.subject in drivenSubjects },
-            "a driven declaration has a front-end diagnostic: ${d.frontEndDiagnostics}",
-        )
-        assertTrue(
-            d.frontEndDiagnostics.isNotEmpty() &&
-                d.frontEndDiagnostics.all { it.subject == "errorOrNull" || it.reason.contains("ANNOTATION_CLASS") },
-            "an unexpected front-end diagnostic: ${d.frontEndDiagnostics}",
-        )
+        d.frontEndDiagnostics.filter { it.subject in drivenSubjects }.shouldBeEmpty()
+        d.frontEndDiagnostics.shouldNotBeEmpty()
+        d.frontEndDiagnostics.forAll {
+            (it.subject == "errorOrNull" || it.reason.contains("ANNOTATION_CLASS")).shouldBeTrue()
+        }
     }
 
     @Test

@@ -1,9 +1,16 @@
 package dev.kettle.testkit
 
 import dev.kettle.util.ZipFile
-import org.junit.jupiter.api.Assertions.assertFalse
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
@@ -26,10 +33,10 @@ class CoreFixtureHygieneTest {
     @Test
     fun `the core fixture jar exists and contains no dev-kettle entry`() {
         assertNotNull(System.getProperty("kettle.coreFixture.jar"))
-        assertTrue(Files.exists(coreFixtureJarPath), "core fixture jar does not exist: $coreFixtureJarPath")
+        coreFixtureJarPath.shouldExist()
         ZipFile(coreFixtureJarPath.toFile()).use { zip ->
             val names = zip.names
-            assertTrue(names.none { "dev/kettle" in it }, "found a dev/kettle entry: $names")
+            names.filter { "dev/kettle" in it }.shouldBeEmpty()
         }
     }
 
@@ -38,12 +45,14 @@ class CoreFixtureHygieneTest {
         ZipFile(coreFixtureJarPath.toFile()).use { zip ->
             val names = zip.names
             val classEntries = names.filter { it.endsWith(".class") }
-            assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar: $names")
+            classEntries.shouldNotBeEmpty()
             for (entryName in classEntries) {
                 val bytes = zip.getBytes(entryName)!!
                 val text = bytes.toString(StandardCharsets.ISO_8859_1)
-                assertFalse("TASTY" in text, "$entryName unexpectedly contains the ASCII bytes 'TASTY'")
-                assertFalse("dev/kettle" in text, "$entryName unexpectedly contains 'dev/kettle'")
+                withClue(entryName) {
+                    text shouldNotContain "TASTY"
+                    text shouldNotContain "dev/kettle"
+                }
             }
         }
     }
@@ -52,14 +61,11 @@ class CoreFixtureHygieneTest {
     fun `the four locked rung-3 constructs are structurally present`() {
         ZipFile(coreFixtureJarPath.toFile()).use { zip ->
             val names = zip.names
-            assertTrue("kettle/core/Point.class" in names, "missing kettle/core/Point.class: $names")
-            assertTrue("kettle/core/Crate.class" in names, "missing kettle/core/Crate.class: $names")
-            assertTrue("kettle/core/Sink.class" in names, "missing kettle/core/Sink.class: $names")
-            assertTrue("kettle/core/Registry.class" in names, "missing kettle/core/Registry.class: $names")
-            assertTrue(
-                $$"kettle/core/Widget$Companion.class" in names,
-                $$"missing kettle/core/Widget$Companion.class: $$names",
-            )
+            names shouldContain "kettle/core/Point.class"
+            names shouldContain "kettle/core/Crate.class"
+            names shouldContain "kettle/core/Sink.class"
+            names shouldContain "kettle/core/Registry.class"
+            names shouldContain $$"kettle/core/Widget$Companion.class"
         }
     }
 
@@ -67,12 +73,9 @@ class CoreFixtureHygieneTest {
     fun `the multifile facade shape is real, not simulated`() {
         ZipFile(coreFixtureJarPath.toFile()).use { zip ->
             val names = zip.names
-            assertTrue("kettle/core/Utils.class" in names, "missing kettle/core/Utils.class: $names")
+            names shouldContain "kettle/core/Utils.class"
             val partNames = names.filter { Regex("""^kettle/core/Utils__.+\.class$""").matches(it) }
-            assertTrue(
-                partNames.size == 2,
-                "expected exactly two kettle/core/Utils__*.class part entries, measured: $partNames (full jar: $names)",
-            )
+            partNames shouldHaveSize 2
         }
     }
 
@@ -81,18 +84,12 @@ class CoreFixtureHygieneTest {
         ZipFile(coreFixtureJarPath.toFile()).use { zip ->
             val greeterBytes = zip.getBytes("kettle/core/Greeter.class") ?: error("Greeter.class not found in jar")
             val greeterAccess = ClassReader(greeterBytes).access
-            assertTrue(
-                (greeterAccess and Opcodes.ACC_INTERFACE) != 0,
-                "kettle/core/Greeter.class does not carry ACC_INTERFACE (access=$greeterAccess)",
-            )
+            (greeterAccess and Opcodes.ACC_INTERFACE) shouldNotBe 0
 
             val implBytes =
                 zip.getBytes("kettle/core/EnglishGreeter.class") ?: error("EnglishGreeter.class not found in jar")
             val implAccess = ClassReader(implBytes).access
-            assertFalse(
-                (implAccess and Opcodes.ACC_INTERFACE) != 0,
-                "kettle/core/EnglishGreeter.class unexpectedly carries ACC_INTERFACE (access=$implAccess)",
-            )
+            (implAccess and Opcodes.ACC_INTERFACE) shouldBe 0
         }
     }
 }

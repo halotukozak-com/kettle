@@ -6,8 +6,14 @@ import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -88,31 +94,21 @@ class A1FixtureProofTest {
         val d = deriveRecording(tmp, "34.1-01-a1fixture-derivation")
         val entries = DerivedTastyInspector.tastyEntries(d.jar)
 
-        assertTrue(
-            "kettle/a1/Marker.tasty" in entries.keys,
-            "expected kettle/a1/Marker.tasty among derived entries; kettle/a1/ entries present: " +
-                "${entries.keys.filter { it.startsWith("kettle/a1/") }.sorted()}",
-        )
-        assertTrue(
-            "kettle/a1/Concrete.tasty" in entries.keys,
-            "expected kettle/a1/Concrete.tasty among derived entries; kettle/a1/ entries present: " +
-                "${entries.keys.filter { it.startsWith("kettle/a1/") }.sorted()}",
-        )
+        entries.keys shouldContain "kettle/a1/Marker.tasty"
+        entries.keys shouldContain "kettle/a1/Concrete.tasty"
         val badRefusals = d.mapperUnsupported.filter {
             "Marker" in it.declarationName || "Concrete" in it.declarationName
         }
-        assertTrue(
-            badRefusals.isEmpty(),
-            "the A1 bug is malformed EMISSION, not a mapper refusal -- expected NO mapperUnsupported entry " +
-                "naming Marker or Concrete. Offending entries: ${badRefusals.map { it.render() }}",
-        )
-        assertTrue(
-            d.mapperUnsupported.all { it.location.fileName != NES("<unknown>") } &&
-                d.frontEndDiagnostics.all { it.location.fileName != NES("<unknown>") },
-            "every diagnostic that does exist must be LOCATED (never unlocated): " +
-                "mapperUnsupported=${d.mapperUnsupported.map { it.render() }} " +
-                "frontEndDiagnostics=${d.frontEndDiagnostics}",
-        )
+        withClue(
+            "the A1 bug is malformed EMISSION, not a mapper refusal: " +
+                "expected NO mapperUnsupported entry naming Marker or Concrete",
+        ) {
+            badRefusals.shouldBeEmpty()
+        }
+        withClue("every diagnostic that does exist must be LOCATED (never unlocated)") {
+            d.mapperUnsupported.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+            d.frontEndDiagnostics.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+        }
     }
 
     // The Handshake/MediaType mechanism (selfAwareCtorParamTpt's applied branch).
@@ -157,12 +153,12 @@ class A1FixtureProofTest {
             },
         )
 
-        assertTrue(
-            result.success,
-            "expected referencing kettle.a1.Concrete's primary-ctor applied List<String> value parameter to " +
-                "compile on Scala ${ScalaOracle.scalaVersion} after the A1 fix (RED by design pre-fix -- " +
-                "34.1-02 flips this GREEN). Output:\n${result.output}",
-        )
+        withClue(
+            "referencing kettle.a1.Concrete's primary-ctor applied List<String> value parameter must compile on " +
+                "Scala ${ScalaOracle.scalaVersion} after the A1 fix. Output:\n${result.output}",
+        ) {
+            result.success.shouldBeTrue()
+        }
         assertEquals(
             3,
             ConsumerJarOracle.run(
@@ -240,12 +236,13 @@ class A1FixtureProofTest {
             },
         )
 
-        assertTrue(
-            result.success,
-            "expected referencing kettle.a1.Marker (applied trait-parent position, the SAME mechanism as " +
-                "org.http4k.core.Wildcard) to compile on Scala ${ScalaOracle.scalaVersion} after the A1 fix " +
-                "(RED by design pre-fix -- fixed to flip this GREEN at compile level). Output:\n${result.output}",
-        )
+        withClue(
+            "referencing kettle.a1.Marker (applied trait-parent position, the same mechanism as " +
+                "org.http4k.core.Wildcard) must compile on Scala ${ScalaOracle.scalaVersion} after the A1 fix. " +
+                "Output:\n${result.output}",
+        ) {
+            result.success.shouldBeTrue()
+        }
         println(
             "[A1FixtureProofTest] Marker JVM execution on Scala ${ScalaOracle.scalaVersion}: $executionMarker " +
                 "(RECORDED, not hard-asserted -- see class KDoc)",
@@ -290,23 +287,23 @@ class A1FixtureProofTest {
             },
         )
 
-        assertTrue(
-            "kettle.a1.Concrete" in concreteProbeSrc,
-            "method 2's probe source must literally name kettle.a1.Concrete",
-        )
-        assertTrue(
-            "kettle.a1.Marker" in markerProbeSrc,
-            "method 3's probe source must literally name kettle.a1.Marker",
-        )
-        assertTrue(
-            plainJarHasMarker,
-            "the plain (underived) a1Fixture jar must carry kettle/a1/Marker.class -- the Java-interop " +
-                "fallback is intact either way",
-        )
-        assertTrue(
-            plainJarHasConcrete,
-            "the plain (underived) a1Fixture jar must carry kettle/a1/Concrete.class -- the Java-interop " +
-                "fallback is intact either way",
-        )
+        withClue("method 2's probe source must literally name kettle.a1.Concrete") {
+            concreteProbeSrc shouldContain "kettle.a1.Concrete"
+        }
+        withClue("method 3's probe source must literally name kettle.a1.Marker") {
+            markerProbeSrc shouldContain "kettle.a1.Marker"
+        }
+        withClue(
+            "the plain (underived) a1Fixture jar must carry kettle/a1/Marker.class: " +
+                "the Java-interop fallback is intact either way",
+        ) {
+            plainJarHasMarker.shouldBeTrue()
+        }
+        withClue(
+            "the plain (underived) a1Fixture jar must carry kettle/a1/Concrete.class: " +
+                "the Java-interop fallback is intact either way",
+        ) {
+            plainJarHasConcrete.shouldBeTrue()
+        }
     }
 }

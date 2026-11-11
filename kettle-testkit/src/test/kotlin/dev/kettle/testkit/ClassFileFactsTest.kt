@@ -1,7 +1,10 @@
 package dev.kettle.testkit
 
+import dev.kettle.testkit.shouldHaveField
+import dev.kettle.testkit.shouldHaveMethod
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -39,7 +42,7 @@ class ClassFileFactsTest {
 
         assertEquals("kettle/factsfixture/Point", facts.internalName)
         assertEquals("java/lang/Object", facts.superName)
-        assertTrue("scala/Product" in facts.interfaces, "interfaces were: " + facts.interfaces)
+        facts.interfaces shouldContain "scala/Product"
     }
 
     @Test
@@ -49,11 +52,8 @@ class ClassFileFactsTest {
         val outDir = compileFixture(tmp)
         val facts = ClassFileFacts.read(outDir.resolve("kettle/factsfixture/Point.class"))
 
-        assertTrue(facts.hasMethod("x", "()I"), "method signatures were: " + facts.methodSignatures)
-        assertTrue(
-            facts.hasMethod("copy", "(II)Lkettle/factsfixture/Point;"),
-            "method signatures were: " + facts.methodSignatures,
-        )
+        facts.shouldHaveMethod("x", "()I")
+        facts.shouldHaveMethod("copy", "(II)Lkettle/factsfixture/Point;")
     }
 
     @Test
@@ -63,7 +63,7 @@ class ClassFileFactsTest {
         val outDir = compileFixture(tmp)
         val facts = ClassFileFacts.read(outDir.resolve("kettle/factsfixture/Point.class"))
 
-        assertTrue(facts.hasField("x", "I"), "fields were: " + facts.fields)
+        facts.shouldHaveField("x", "I")
     }
 
     @Test
@@ -73,14 +73,11 @@ class ClassFileFactsTest {
         val outDir = compileFixture(tmp)
         val refs = ClassFileFacts.referencesFrom(outDir, "kettle/factsfixture/")
 
-        assertTrue(
-            MemberRef(
-                RefKind.METHOD,
-                "kettle/factsfixture/Point$",
-                "apply",
-                "(II)Lkettle/factsfixture/Point;",
-            ) in refs,
-            "refs were: $refs",
+        refs shouldContain MemberRef(
+            RefKind.METHOD,
+            "kettle/factsfixture/Point$",
+            "apply",
+            "(II)Lkettle/factsfixture/Point;",
         )
     }
 
@@ -91,10 +88,7 @@ class ClassFileFactsTest {
         val outDir = compileFixture(tmp)
         val refs = ClassFileFacts.referencesFrom(outDir, "kettle/factsfixture/")
 
-        assertTrue(
-            refs.any { it.kind == RefKind.FIELD && it.ownerInternalName == "kettle/factsfixture/Point$" },
-            "expected a FIELD ref on Point\$, refs were: $refs",
-        )
+        refs.shouldExist { it.kind == RefKind.FIELD && it.ownerInternalName == "kettle/factsfixture/Point$" }
     }
 
     @Test
@@ -104,10 +98,7 @@ class ClassFileFactsTest {
         val outDir = tempDirWithMirrorConsumer(tmp)
         val refs = ClassFileFacts.referencesFrom(outDir, "scala/deriving/")
 
-        assertTrue(
-            refs.any { it.kind == RefKind.INTERFACE_METHOD && it.name == "fromProduct" },
-            "expected an INTERFACE_METHOD ref named fromProduct, refs were: $refs",
-        )
+        refs.shouldExist { it.kind == RefKind.INTERFACE_METHOD && it.name == "fromProduct" }
     }
 
     private fun tempDirWithMirrorConsumer(tmp: Path): Path {
@@ -143,7 +134,7 @@ class ClassFileFactsTest {
 
         val all = ClassFileFacts.readAll(outDir)
 
-        assertTrue("kettle/factsfixture/Point" in all.keys, "keys were: " + all.keys)
-        assertTrue("kettle/factsfixture/Use$" in all.keys, "keys were: " + all.keys)
+        all.keys shouldContain "kettle/factsfixture/Point"
+        all.keys shouldContain "kettle/factsfixture/Use$"
     }
 }

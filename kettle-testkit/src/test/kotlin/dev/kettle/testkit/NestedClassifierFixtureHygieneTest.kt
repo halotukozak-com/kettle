@@ -1,9 +1,13 @@
 package dev.kettle.testkit
 
 import dev.kettle.util.ZipFile
-import org.junit.jupiter.api.Assertions.assertFalse
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -28,16 +32,13 @@ class NestedClassifierFixtureHygieneTest {
     @Test
     fun `the fixture jar exists and contains no dev-kettle entry`() {
         assertNotNull(System.getProperty("kettle.nestedClassifierFixture.jar"))
-        assertTrue(
-            Files.exists(nestedClassifierFixtureJarPath),
-            "nested-classifier fixture jar does not exist: $nestedClassifierFixtureJarPath",
-        )
+        nestedClassifierFixtureJarPath.shouldExist()
         ZipFile(nestedClassifierFixtureJarPath.toFile()).use { zip ->
             val names = zip
                 .names
                 .toSet()
                 .toList()
-            assertTrue(names.none { "dev/kettle" in it }, "found a dev/kettle entry: $names")
+            names.filter { "dev/kettle" in it }.shouldBeEmpty()
         }
     }
 
@@ -45,12 +46,16 @@ class NestedClassifierFixtureHygieneTest {
     fun `no class in the fixture jar was produced by Kettle`() {
         ZipFile(nestedClassifierFixtureJarPath.toFile()).use { zip ->
             val classEntries = zip.classFiles().names
-            assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar")
+            withClue("no .class entries found in the jar") {
+                classEntries.shouldNotBeEmpty()
+            }
             for (entryName in classEntries) {
                 val bytes = zip.getBytes(entryName)!!
                 val text = bytes.toString(StandardCharsets.ISO_8859_1)
-                assertFalse("TASTY" in text, "$entryName unexpectedly contains the ASCII bytes 'TASTY'")
-                assertFalse("dev/kettle" in text, "$entryName unexpectedly contains 'dev/kettle'")
+                withClue(entryName) {
+                    text shouldNotContain "TASTY"
+                    text shouldNotContain "dev/kettle"
+                }
             }
         }
     }
@@ -60,12 +65,13 @@ class NestedClassifierFixtureHygieneTest {
         ZipFile(nestedClassifierFixtureJarPath.toFile()).use { zip ->
             val names = zip.names
             val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
-            assertTrue(signatureEntries.isEmpty(), "found signing entries, jar must be unsigned: $signatureEntries")
+            withClue("jar must be unsigned") {
+                signatureEntries.shouldBeEmpty()
+            }
             val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
-            assertTrue(
-                mrjarEntries.isEmpty(),
-                "found META-INF/versions/ entries, jar must be single-release: $mrjarEntries",
-            )
+            withClue("jar must be single-release") {
+                mrjarEntries.shouldBeEmpty()
+            }
         }
     }
 
@@ -81,7 +87,7 @@ class NestedClassifierFixtureHygieneTest {
                 $$"kettle/nested/Tree$Leaf.class",
                 $$"kettle/nested/Tree$Branch.class",
             )
-            expected.forEach { assertTrue(it in names, "missing $it: $names") }
+            expected.forEach { names shouldContain it }
         }
     }
 }

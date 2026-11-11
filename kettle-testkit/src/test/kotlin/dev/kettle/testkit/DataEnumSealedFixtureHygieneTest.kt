@@ -1,10 +1,17 @@
 package dev.kettle.testkit
 
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
@@ -38,24 +45,25 @@ class DataEnumSealedFixtureHygieneTest {
     @Test
     fun `the fixture jar exists and contains no dev-kettle entry`() {
         assertNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar"))
-        assertTrue(
-            Files.exists(dataEnumSealedFixtureJarPath),
-            "data/enum/sealed fixture jar does not exist: $dataEnumSealedFixtureJarPath",
-        )
+        dataEnumSealedFixtureJarPath.shouldExist()
         val names = ZipFile(dataEnumSealedFixtureJarPath.toFile()).names
-        assertTrue(names.none { "dev/kettle" in it }, "found a dev/kettle entry: $names")
+        names.filter { "dev/kettle" in it }.shouldBeEmpty()
     }
 
     @Test
     fun `no class in the fixture jar was produced by Kettle`() {
         ZipFile(dataEnumSealedFixtureJarPath.toFile()).use { zip ->
             val classEntries = zip.classFiles().names
-            assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar")
+            withClue("no .class entries found in the jar") {
+                classEntries.shouldNotBeEmpty()
+            }
             for (entryName in classEntries) {
                 val bytes = zip.getBytes(entryName) ?: error("$entryName not found in jar")
                 val text = bytes.toString(StandardCharsets.ISO_8859_1)
-                assertFalse("TASTY" in text, "$entryName unexpectedly contains the ASCII bytes 'TASTY'")
-                assertFalse("dev/kettle" in text, "$entryName unexpectedly contains 'dev/kettle'")
+                withClue(entryName) {
+                    text shouldNotContain "TASTY"
+                    text shouldNotContain "dev/kettle"
+                }
             }
         }
     }
@@ -64,12 +72,13 @@ class DataEnumSealedFixtureHygieneTest {
     fun `the fixture jar is genuinely unsigned and single-release`() {
         val names = ZipFile(dataEnumSealedFixtureJarPath.toFile()).names
         val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
-        assertTrue(signatureEntries.isEmpty(), "found signing entries, jar must be unsigned: $signatureEntries")
+        withClue("jar must be unsigned") {
+            signatureEntries.shouldBeEmpty()
+        }
         val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
-        assertTrue(
-            mrjarEntries.isEmpty(),
-            "found META-INF/versions/ entries, jar must be single-release: $mrjarEntries",
-        )
+        withClue("jar must be single-release") {
+            mrjarEntries.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -88,7 +97,7 @@ class DataEnumSealedFixtureHygieneTest {
             "kettle/dataenum/Triangle.class",
         ]
         for (it in expected) {
-            assertTrue(it in names, "missing $it: $names")
+            names shouldContain it
         }
     }
 
@@ -98,18 +107,9 @@ class DataEnumSealedFixtureHygieneTest {
         val innerClassNames = node.innerClasses.map { it.name }
         // The bodied entry compiles to its own anonymous subclass, listed in the owner's own ASM
         // InnerClasses record; the plain entries are not.
-        assertTrue(
-            $$"kettle/dataenum/Palette$GREEN" in innerClassNames,
-            $$"expected kettle/dataenum/Palette$GREEN in InnerClasses, got $$innerClassNames",
-        )
-        assertFalse(
-            $$"kettle/dataenum/Palette$RED" in innerClassNames,
-            $$"did not expect kettle/dataenum/Palette$RED in InnerClasses, got $$innerClassNames",
-        )
-        assertFalse(
-            $$"kettle/dataenum/Palette$BLUE" in innerClassNames,
-            $$"did not expect kettle/dataenum/Palette$BLUE in InnerClasses, got $$innerClassNames",
-        )
+        innerClassNames shouldContain $$"kettle/dataenum/Palette$GREEN"
+        innerClassNames shouldNotContain $$"kettle/dataenum/Palette$RED"
+        innerClassNames shouldNotContain $$"kettle/dataenum/Palette$BLUE"
         // Record the shape so a future kotlinc change to this InnerClasses record fails here, not later
         // against a confusing downstream symptom.
         println("MEASURED Palette InnerClasses: $innerClassNames")
@@ -123,11 +123,21 @@ class DataEnumSealedFixtureHygieneTest {
         val square = classNode("kettle/dataenum/Square.class")
         val triangle = classNode("kettle/dataenum/Triangle.class")
 
-        assertTrue((shape.access and Opcodes.ACC_ABSTRACT) != 0, "Shape.class must carry ACC_ABSTRACT")
-        assertTrue((polygon.access and Opcodes.ACC_ABSTRACT) != 0, "Polygon.class must carry ACC_ABSTRACT")
-        assertFalse((circle.access and Opcodes.ACC_ABSTRACT) != 0, "Circle.class must not carry ACC_ABSTRACT")
-        assertFalse((square.access and Opcodes.ACC_ABSTRACT) != 0, "Square.class must not carry ACC_ABSTRACT")
-        assertFalse((triangle.access and Opcodes.ACC_ABSTRACT) != 0, "Triangle.class must not carry ACC_ABSTRACT")
+        withClue("Shape.class must carry ACC_ABSTRACT") {
+            (shape.access and Opcodes.ACC_ABSTRACT) shouldNotBe 0
+        }
+        withClue("Polygon.class must carry ACC_ABSTRACT") {
+            (polygon.access and Opcodes.ACC_ABSTRACT) shouldNotBe 0
+        }
+        withClue("Circle.class must not carry ACC_ABSTRACT") {
+            (circle.access and Opcodes.ACC_ABSTRACT) shouldBe 0
+        }
+        withClue("Square.class must not carry ACC_ABSTRACT") {
+            (square.access and Opcodes.ACC_ABSTRACT) shouldBe 0
+        }
+        withClue("Triangle.class must not carry ACC_ABSTRACT") {
+            (triangle.access and Opcodes.ACC_ABSTRACT) shouldBe 0
+        }
 
         assertEquals("Shape.kt", shape.sourceFile, "Shape.class must report SourceFile=Shape.kt")
         assertEquals("Shape.kt", circle.sourceFile, "Circle.class must report SourceFile=Shape.kt")

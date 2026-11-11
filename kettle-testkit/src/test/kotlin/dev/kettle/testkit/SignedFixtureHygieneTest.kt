@@ -1,9 +1,14 @@
 package dev.kettle.testkit
 
 import dev.kettle.util.ZipFile
-import org.junit.jupiter.api.Assertions.assertFalse
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -48,23 +53,19 @@ class SignedFixtureHygieneTest {
     fun `both fixture jars exist and carry no dev-kettle or TASTY bytes`() {
         assertNotNull(System.getProperty("kettle.signedFixture.jar"))
         assertNotNull(System.getProperty("kettle.signedFixture.signedJar.jar"))
-        assertTrue(Files.exists(unsignedJar), "unsigned signed-fixture jar does not exist: $unsignedJar")
-        assertTrue(Files.exists(signedJar), "signed signed-fixture jar does not exist: $signedJar")
+        unsignedJar.shouldExist()
+        signedJar.shouldExist()
         for (jar in [unsignedJar, signedJar]) {
             ZipFile(jar.toFile()).use { zip ->
                 for (entry in zip.classFiles()) {
                     val text =
                         zip.getInputStream(entry).use { it.readBytes().toString(StandardCharsets.ISO_8859_1) }
-                    assertFalse("TASTY" in text, "${entry.name} in $jar unexpectedly contains 'TASTY'")
-                    assertFalse(
-                        "dev/kettle" in text,
-                        "${entry.name} in $jar unexpectedly contains 'dev/kettle'",
-                    )
+                    withClue("${entry.name} in $jar") {
+                        text shouldNotContain "TASTY"
+                        text shouldNotContain "dev/kettle"
+                    }
                 }
-                assertTrue(
-                    zip.getEntry("kettle/signed/Ticket.class") != null,
-                    "expected kettle/signed/Ticket.class in $jar",
-                )
+                zip.getEntry("kettle/signed/Ticket.class").shouldNotBeNull()
             }
         }
     }
@@ -72,12 +73,15 @@ class SignedFixtureHygieneTest {
     @Test
     fun `the UNSIGNED base jar carries no signature file, no signature block, and no digest attributes`() {
         val names = ZipFile(unsignedJar.toFile()).names
-        assertTrue(names.none { sfRegex.matches(it) }, "unsigned jar unexpectedly has a .SF entry: $names")
-        assertTrue(names.none { blockRegex.matches(it) }, "unsigned jar unexpectedly has a signature block: $names")
-        assertFalse(
-            digestRegex.containsMatchIn(manifestText(unsignedJar)),
-            "unsigned jar's MANIFEST.MF unexpectedly carries a per-entry digest attribute",
-        )
+        withClue("unsigned jar unexpectedly has a .SF entry") {
+            names.filter { sfRegex.matches(it) }.shouldBeEmpty()
+        }
+        withClue("unsigned jar unexpectedly has a signature block") {
+            names.filter { blockRegex.matches(it) }.shouldBeEmpty()
+        }
+        withClue("unsigned jar's MANIFEST.MF unexpectedly carries a per-entry digest attribute") {
+            manifestText(unsignedJar) shouldNotContain digestRegex
+        }
     }
 
     @Test
@@ -85,8 +89,8 @@ class SignedFixtureHygieneTest {
         val names = ZipFile(signedJar.toFile()).names
         val sfEntries = names.filter { sfRegex.matches(it) }
         val blockEntries = names.filter { blockRegex.matches(it) }
-        assertTrue(sfEntries.size == 1, "expected exactly one META-INF/<ALIAS>.SF entry, got: $names")
-        assertTrue(blockEntries.size == 1, "expected exactly one META-INF/<ALIAS>.(RSA|DSA|EC) entry, got: $names")
+        withClue("expected exactly one META-INF/<ALIAS>.SF entry") { sfEntries shouldHaveSize 1 }
+        withClue("expected exactly one META-INF/<ALIAS>.(RSA|DSA|EC) entry") { blockEntries shouldHaveSize 1 }
 
         val manifest = manifestText(signedJar)
         val digestKind = digestRegex.find(manifest)?.value ?: "<none>"
@@ -95,9 +99,6 @@ class SignedFixtureHygieneTest {
         println("[SignedFixtureHygieneTest] jarsigner produced signature block: ${blockEntries.single()}")
         println("[SignedFixtureHygieneTest] jarsigner per-entry digest attribute: $digestKind")
 
-        assertTrue(
-            digestRegex.containsMatchIn(manifest),
-            "expected the signed jar's MANIFEST.MF to carry per-entry <hash>-Digest attributes:\n$manifest",
-        )
+        manifest shouldContain digestRegex
     }
 }
