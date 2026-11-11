@@ -2,11 +2,12 @@ package dev.kettle.gradle.spike
 
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldBeEmpty
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -71,20 +72,20 @@ class SbtPluginPurityTest {
             .lines()
             .withIndex()
             .filter { (val value) -> kettleConsumerNotSupport.containsMatchIn(value) }
-        assertEquals(
-            0,
-            consumerLines.size,
+        withClue(
             "published $descriptorKind ($descriptor) references kettle-consumer (not -support) on line(s):\n" +
                 consumerLines.joinToString("\n") { (index, value) -> "  ${index + 1}: ${value.trim()}" },
-        )
+        ) {
+            consumerLines shouldHaveSize 0
+        }
         for (token in descriptorDenylist) {
             val hits = descriptorText.lines().withIndex().filter { (val value) -> token in value }
-            assertEquals(
-                0,
-                hits.size,
+            withClue(
                 "published $descriptorKind ($descriptor) contains forbidden token '$token' on line(s):\n" +
                     hits.joinToString("\n") { (index, value) -> "  ${index + 1}: ${value.trim()}" },
-            )
+            ) {
+                hits shouldHaveSize 0
+            }
         }
 
         // 5. the plugin's OWN Compile / dependencyClasspath, measured
@@ -273,11 +274,12 @@ class SbtPluginPurityTest {
         // The consumer's own build.sbt has NO Kettle-plugin-specific setting. The only
         // case-insensitive "kettle" line is the plain-Kotlin fixture coordinate kettle-dataenum-fixture.
         val kettleLines = buildSbtOnDisk.lines().withIndex().filter { (_, l) -> "kettle" in l.lowercase() }
-        assertEquals(
-            listOf("""libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0""""),
-            kettleLines.map { (_, l) -> l.trim() },
+        withClue(
             "consumer build.sbt has a 'kettle' line other than the plain-Kotlin fixture coordinate:\n$buildSbtOnDisk",
-        )
+        ) {
+            kettleLines.map { (_, l) -> l.trim() } shouldBe
+                listOf("""libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0"""")
+        }
         for (token in kettlePluginSettingTokens) {
             withClue("consumer build.sbt contains a Kettle-plugin-specific token '$token' -- SBT-01 bar violated") {
                 buildSbtOnDisk.lowercase() shouldNotContain token
@@ -286,15 +288,11 @@ class SbtPluginPurityTest {
 
         val addSbtPluginLines = pluginsSbtOnDisk.lines().filter { Regex("^addSbtPlugin\\(").containsMatchIn(it) }
         val resolverLines = pluginsSbtOnDisk.lines().filter { Regex("^resolvers \\+=").containsMatchIn(it) }
-        assertEquals(
-            1,
-            addSbtPluginLines.size,
-            "project/plugins.sbt must have exactly one addSbtPlugin( line:\n$pluginsSbtOnDisk",
-        )
-        assertEquals(
-            1,
-            resolverLines.size,
-            "project/plugins.sbt must have exactly one 'resolvers +=' line:\n$pluginsSbtOnDisk",
-        )
+        withClue("project/plugins.sbt must have exactly one addSbtPlugin( line:\n$pluginsSbtOnDisk") {
+            addSbtPluginLines shouldHaveSize 1
+        }
+        withClue("project/plugins.sbt must have exactly one 'resolvers +=' line:\n$pluginsSbtOnDisk") {
+            resolverLines shouldHaveSize 1
+        }
     }
 }

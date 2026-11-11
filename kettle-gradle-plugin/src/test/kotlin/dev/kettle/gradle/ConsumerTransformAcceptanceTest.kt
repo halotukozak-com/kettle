@@ -4,11 +4,12 @@ import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldBeADirectory
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.charset.StandardCharsets
@@ -66,22 +67,18 @@ class ConsumerTransformAcceptanceTest {
             .forwardOutput()
             .build()
 
-        assertEquals(
-            TaskOutcome.SUCCESS,
-            result.task(":compileScala")?.outcome,
-            "compileScala did not succeed inside the nested build\n" + result.output,
-        )
+        withClue("compileScala did not succeed inside the nested build\n" + result.output) {
+            result.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS
+        }
 
         // ROADMAP criterion 4's positive half: exactly ONE derived jar on the resolved runtimeClasspath
         // for the fixture dependency — substitution (one entry per dependency), not a prepend (two).
         val resolved = KettleConsumerSampleProject.resolvedRuntimeClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.sorted().toList() }
         val derivedJars = files.filter { it.fileName.toString().endsWith("-kettle-derived.jar") }
-        assertEquals(
-            1,
-            derivedJars.size,
-            "expected exactly one *-kettle-derived.jar on the resolved runtimeClasspath, found: $files",
-        )
+        withClue("expected exactly one *-kettle-derived.jar on the resolved runtimeClasspath, found: $files") {
+            derivedJars shouldHaveSize 1
+        }
         val derivedJar = derivedJars.single()
 
         // The resolved jar's own Money.class entry must carry the TASTY class-file attribute
@@ -117,12 +114,12 @@ class ConsumerTransformAcceptanceTest {
             CONSUMER_FQN,
             "run",
         )
-        assertEquals(
-            8,
-            executed,
+        withClue(
             "a real JVM executed the compiled Scala program against the transform-derived jar but did " +
                 "not return 8 (Money(5,\"USD\").copy(amount = 8) pattern-matched back to 8); got " +
                 "$executed (${executed?.javaClass?.name})",
-        )
+        ) {
+            executed shouldBe 8
+        }
     }
 }

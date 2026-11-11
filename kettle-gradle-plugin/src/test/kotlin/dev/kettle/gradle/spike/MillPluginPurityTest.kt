@@ -3,10 +3,10 @@ package dev.kettle.gradle.spike
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.string.shouldBeEmpty
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -141,12 +141,12 @@ class MillPluginPurityTest {
         withClue("published POM ($pom) does not declare kettle-consumer-support:\n$pomText") {
             supportPresent.shouldBeTrue()
         }
-        assertEquals(
-            0,
-            consumerLines.size,
+        withClue(
             "published POM ($pom) references kettle-consumer (not -support) on line(s):\n" +
                 consumerLines.joinToString("\n") { (i, l) -> "  ${i + 1}: ${l.trim()}" },
-        )
+        ) {
+            consumerLines shouldHaveSize 0
+        }
         for ((token, hits) in descriptorHits) {
             withClue(
                 "published POM ($pom) contains forbidden token '$token' on line(s):\n" +
@@ -307,30 +307,28 @@ class MillPluginPurityTest {
         val mvnDepsLines = buildMillOnDisk.lines().filter { Regex("^//\\| mvnDeps:").containsMatchIn(it) }
         val repositoriesLines = buildMillOnDisk.lines().filter { Regex("^//\\| repositories:").containsMatchIn(it) }
         val importLines = buildMillOnDisk.lines().filter { Regex("^import dev\\.kettle\\.mill\\.").containsMatchIn(it) }
-        assertEquals(1, mvnDepsLines.size, "build.mill must have exactly one '//| mvnDeps:' line:\n$buildMillOnDisk")
-        assertEquals(
-            1,
-            repositoriesLines.size,
-            "build.mill must have exactly one '//| repositories:' line:\n$buildMillOnDisk",
-        )
-        assertEquals(
-            1,
-            importLines.size,
-            "build.mill must have exactly one 'import dev.kettle.mill.' line:\n$buildMillOnDisk",
-        )
+        withClue("build.mill must have exactly one '//| mvnDeps:' line:\n$buildMillOnDisk") {
+            mvnDepsLines shouldHaveSize 1
+        }
+        withClue("build.mill must have exactly one '//| repositories:' line:\n$buildMillOnDisk") {
+            repositoriesLines shouldHaveSize 1
+        }
+        withClue("build.mill must have exactly one 'import dev.kettle.mill.' line:\n$buildMillOnDisk") {
+            importLines shouldHaveSize 1
+        }
 
         val expectedKettleLines = (mvnDepsLines + repositoriesLines + importLines).toSet()
         val kettleModuleTokenLines = buildMillOnDisk.lines().withIndex().filter { (_, l) ->
             "KettleModule" in l && l !in expectedKettleLines
         }
-        assertEquals(
-            1,
-            kettleModuleTokenLines.size,
+        withClue(
             "expected exactly ONE 'KettleModule' occurrence outside the four header/import lines (the mixin " +
                 "itself), found ${kettleModuleTokenLines.size}:\n" +
                 kettleModuleTokenLines.joinToString("\n") { (i, l) -> "  ${i + 1}: ${l.trim()}" } +
                 "\nfull file:\n$buildMillOnDisk",
-        )
+        ) {
+            kettleModuleTokenLines shouldHaveSize 1
+        }
 
         // The fixture coordinate `kettle-dataenum-fixture` is a plain Kotlin library, not a Kettle setting
         // -- excluded deliberately, the exact same carve-out `SbtToolClasspathIsolationProbeTest`'s sister
@@ -342,14 +340,14 @@ class MillPluginPurityTest {
             l !in allowedLines &&
                 l.trim() != fixtureCoordinateLine
         }
-        assertEquals(
-            0,
-            offenders.size,
+        withClue(
             "consumer build.mill has a case-insensitive 'kettle' line beyond the four expected header/" +
                 "import/mixin lines and the plain-Kotlin fixture coordinate:\n" +
                 offenders.joinToString("\n") { (i, l) -> "  ${i + 1}: ${l.trim()}" } +
                 "\nfull file:\n$buildMillOnDisk",
-        )
+        ) {
+            offenders shouldHaveSize 0
+        }
         for (token in kettlePluginSettingTokens) {
             withClue(
                 "consumer build.mill contains a Kettle-plugin-specific token '$token' -- MILL-01 bar violated:\n$buildMillOnDisk",

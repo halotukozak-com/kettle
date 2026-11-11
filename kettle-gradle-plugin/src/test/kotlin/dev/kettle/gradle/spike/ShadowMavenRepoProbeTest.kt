@@ -3,9 +3,9 @@ package dev.kettle.gradle.spike
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -36,11 +36,11 @@ class ShadowMavenRepoProbeTest {
         val shadowJar = LocalMavenRepoFixture.buildMarkerJar(work, "SHADOW")
         val originalSha256 = LocalMavenRepoFixture.sha256(originalJar)
         val shadowSha256 = LocalMavenRepoFixture.sha256(shadowJar)
-        assertNotEquals(
-            originalSha256,
-            shadowSha256,
+        withClue(
             "a probe over accidentally-identical bytes proves nothing -- the two marker jars must be byte-divergent",
-        )
+        ) {
+            shadowSha256 shouldNotBe originalSha256
+        }
 
         LocalMavenRepoFixture.publishJar(repoRoot = originalRepo, artifact = "foo", version = "1.0", jar = originalJar)
         LocalMavenRepoFixture.publishJar(repoRoot = shadowRepo, artifact = "foo", version = "1.0", jar = shadowJar)
@@ -255,11 +255,7 @@ class ShadowMavenRepoProbeTest {
         }
 
         val hashBefore = LocalMavenRepoFixture.sha256(resolvedFooJar(coldRunResult.output))
-        assertEquals(
-            originalSha256,
-            hashBefore,
-            "the cold run (original-only) did not resolve the original jar -- the warm-up itself did not genuinely cache it",
-        )
+        hashBefore shouldBe originalSha256
 
         // --- Warm run (shadow prepended) -- SAME projectDir, SAME warmCache, SAME isolation root. ---
         SbtScratchProject.writeShadowRepoProbe(

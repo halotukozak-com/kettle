@@ -2,10 +2,10 @@ package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -90,11 +90,11 @@ class ConsumerTransformVerificationTest {
             .forwardOutput()
             .build()
 
-        assertEquals(
-            TaskOutcome.SUCCESS,
-            result.task(":compileScala")?.outcome,
+        withClue(
             "compileScala did not succeed with dependency verification enabled — a verification entry for " +
                 "the Kettle-transformed artifact should NOT be required (23-RESEARCH.md Q5)\n" + result.output,
-        )
+        ) {
+            result.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS
+        }
     }
 }

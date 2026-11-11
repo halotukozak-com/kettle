@@ -1,7 +1,8 @@
 package dev.kettle.gradle.spike
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -59,11 +60,9 @@ class MillBspExportProbeTest {
             .requireSuccess("mill show probe.compileClasspath")
         val controlCp = MillPluginFixture.resolveClasspathPaths(controlResult.output)
         val controlVisibility = classifyKettleSubstitution(controlCp)
-        assertEquals(
-            SubstitutionVisibility.VISIBLE,
-            controlVisibility,
-            "positive control (show probe.compileClasspath) was not VISIBLE -- full classpath: $controlCp",
-        )
+        withClue("positive control (show probe.compileClasspath) was not VISIBLE -- full classpath: $controlCp") {
+            controlVisibility shouldBe SubstitutionVisibility.VISIBLE
+        }
 
         // (b) BSP install -- discovery only, neither attempt working is not fatal.
         val bspInstallFlagResult = run(["--bsp-install"])
@@ -113,12 +112,12 @@ class MillBspExportProbeTest {
                 "broken, not a NO-GO:\n$primaryAttemptLabel\n${fallbackAttemptLabel.orEmpty()}"
         }
         val millVisibility = classifyKettleSubstitution(jarUris(session.scalacOptionsResponse))
-        assertNotEquals(
-            SubstitutionVisibility.ABSENT,
-            millVisibility,
+        withClue(
             "Mill BSP layer: neither the original nor the derived jar appeared anywhere -- the measurement " +
                 "itself is broken, not a NO-GO finding",
-        )
+        ) {
+            millVisibility shouldNotBe SubstitutionVisibility.ABSENT
+        }
 
         // Best-effort: never leave a Mill daemon outliving the test.
         run(["shutdown"])

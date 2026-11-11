@@ -1,11 +1,12 @@
 package dev.kettle.gradle.spike
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -21,11 +22,7 @@ class ConsumerToolClasspathResolverTest {
             sharedResolution.size shouldBeGreaterThanOrEqualTo 10
         }
         val missing = sharedResolution.filterNot { Files.isRegularFile(it) }
-        assertEquals(
-            emptyList<Path>(),
-            missing,
-            "resolver returned paths that are not files on disk -- a silently empty or phantom classpath",
-        )
+        missing.shouldBeEmpty()
     }
 
     @Test
@@ -34,11 +31,7 @@ class ConsumerToolClasspathResolverTest {
             val name = it.fileName.toString()
             name.startsWith("kettle-consumer-") && name.endsWith(".jar")
         }
-        assertEquals(
-            1,
-            consumerJars.size,
-            "expected exactly one kettle-consumer-*.jar from the published POM, got: $consumerJars",
-        )
+        consumerJars shouldHaveSize 1
     }
 
     @Test
@@ -59,7 +52,7 @@ class ConsumerToolClasspathResolverTest {
     fun `an unresolvable version fails loudly instead of returning an empty list`(
         @TempDir workDir: Path,
     ) {
-        assertThrows<Throwable> {
+        shouldThrow<Throwable> {
             ConsumerToolClasspathResolver.resolve(
                 workDir = workDir,
                 kettleTestRepo = kettleTestRepo,

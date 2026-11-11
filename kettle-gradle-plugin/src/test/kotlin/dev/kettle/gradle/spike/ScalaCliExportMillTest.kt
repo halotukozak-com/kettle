@@ -4,11 +4,12 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotStartWith
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -188,12 +189,12 @@ class ScalaCliExportMillTest {
                         "kettle/dataenum/Money.class" in names && names.any { it.endsWith(".tasty") }
                     }
             }
-        assertEquals(
-            1,
-            derivedCandidates.size,
+        withClue(
             "expected exactly one derived (TASTY-carrying) jar on project.runClasspath, found " +
                 "${derivedCandidates.size}: ${derivedCandidates.map { it.name }} -- full classpath: $runCp",
-        )
+        ) {
+            derivedCandidates shouldHaveSize 1
+        }
         val derivedJar = derivedCandidates.single()
 
         val kotlinStdlibProbeJar = Path.of(
@@ -204,16 +205,18 @@ class ScalaCliExportMillTest {
         val kotlinStdlibEntries = runCp.filter { "kotlin-stdlib" in it }
         withClue("kotlin-stdlib missing from project.runClasspath: $runCp") { kotlinStdlibEntries.shouldNotBeEmpty() }
         kotlinStdlibEntries.forEach { entry ->
-            assertEquals(
-                kotlinStdlibSha256,
-                LocalMavenRepoFixture.sha256(Path.of(entry)),
+            withClue(
                 "kotlin-stdlib entry $entry is not byte-identical to the probe jar -- " +
                     "KotlinJarClassifier.isKotlinRuntimeJar did not pass it through unchanged",
-            )
+            ) {
+                LocalMavenRepoFixture.sha256(Path.of(entry)) shouldBe kotlinStdlibSha256
+            }
         }
         for (denied in TOOL_LEAK_DENYLIST) {
             val hits = runCp.filter { denied in it }
-            assertEquals(0, hits.size, "TOOL_LEAK_DENYLIST entry '$denied' leaked onto project.runClasspath: $hits")
+            withClue("TOOL_LEAK_DENYLIST entry '$denied' leaked onto project.runClasspath: $hits") {
+                hits shouldHaveSize 0
+            }
         }
 
         // Run assertion -- substring, NOT an exact line match (Mill prefixes forked output lines with its own

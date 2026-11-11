@@ -1,10 +1,11 @@
 package dev.kettle.gradle
 
 import dev.kettle.model.KettlePluginCoordinates
+import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.gradle.testfixtures.ProjectBuilder
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import java.util.Properties
 
@@ -15,24 +16,26 @@ class KettleGradlePluginTest {
 
     @Test
     fun `the compiler plugin id is the shared constant, not a literal`() {
-        assertEquals(KettlePluginCoordinates.PLUGIN_ID, KettleGradlePlugin().getCompilerPluginId())
+        KettleGradlePlugin().getCompilerPluginId() shouldBe KettlePluginCoordinates.PLUGIN_ID
     }
 
     @Test
     fun `the plugin artifact is the published compiler plugin coordinate at this build's version`() {
         val artifact = KettleGradlePlugin().getPluginArtifact()
-        assertEquals("dev.kettle", artifact.groupId)
-        assertEquals("kettle-compiler-plugin", artifact.artifactId)
-        assertEquals(expectedVersion, artifact.version)
+        artifact.groupId shouldBe "dev.kettle"
+        artifact.artifactId shouldBe "kettle-compiler-plugin"
+        artifact.version shouldBe expectedVersion
     }
 
     @Test
     fun `the generated version resource ships inside the plugin jar`() {
         val stream = KettleGradlePlugin::class.java
             .getResourceAsStream(KettleGradlePlugin.VERSION_RESOURCE)
-        assertNotNull(stream, "${KettleGradlePlugin.VERSION_RESOURCE} missing from the runtime classpath")
-        val properties = Properties().also { p -> stream!!.use { p.load(it) } }
-        assertEquals(expectedVersion, properties.getProperty("version"))
+        val resource = withClue("${KettleGradlePlugin.VERSION_RESOURCE} missing from the runtime classpath") {
+            stream.shouldNotBeNull()
+        }
+        val properties = Properties().also { p -> resource.use { p.load(it) } }
+        properties.getProperty("version") shouldBe expectedVersion
     }
 
     @Test
@@ -40,13 +43,14 @@ class KettleGradlePluginTest {
         val descriptor = javaClass.getResource(
             "/META-INF/gradle-plugins/${KettlePluginCoordinates.GRADLE_PLUGIN_ID}.properties",
         )
-        assertNotNull(
-            descriptor,
+        val descriptorUrl = withClue(
             "no descriptor for id '${KettlePluginCoordinates.GRADLE_PLUGIN_ID}' — the gradlePlugin { } " +
                 "block in build.gradle.kts has drifted from KettlePluginCoordinates.GRADLE_PLUGIN_ID",
-        )
-        val properties = Properties().also { p -> descriptor!!.openStream().use { p.load(it) } }
-        assertEquals("dev.kettle.gradle.KettleGradlePlugin", properties.getProperty("implementation-class"))
+        ) {
+            descriptor.shouldNotBeNull()
+        }
+        val properties = Properties().also { p -> descriptorUrl.openStream().use { p.load(it) } }
+        properties.getProperty("implementation-class") shouldBe "dev.kettle.gradle.KettleGradlePlugin"
     }
 
     @Test
@@ -55,10 +59,8 @@ class KettleGradlePluginTest {
         val tasksBefore = project.tasks.names.toSet()
         project.pluginManager.apply(KettleGradlePlugin::class.java)
         project.plugins.hasPlugin(KettleGradlePlugin::class.java).shouldBeTrue()
-        assertEquals(
-            tasksBefore,
-            project.tasks.names.toSet(),
-            "all wiring must be per-compilation; apply() must not register tasks",
-        )
+        withClue("all wiring must be per-compilation; apply() must not register tasks") {
+            project.tasks.names.toSet() shouldBe tasksBefore
+        }
     }
 }

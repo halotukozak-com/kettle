@@ -14,6 +14,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.BuildResult
@@ -21,7 +22,6 @@ import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.gradle.testkit.runner.UnexpectedBuildFailure
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -200,9 +200,9 @@ class KettleKmpGroundTruthDualTargetTest {
     @Test
     fun `kettle attaches only to the jvm compilation of a jvm plus js module`() {
         val result = ensureJsBuilt()
-        assertEquals(TaskOutcome.SUCCESS, result.task(":compileKotlinJvm")?.outcome, result.output)
+        withClue(result.output) { result.task(":compileKotlinJvm")?.outcome shouldBe TaskOutcome.SUCCESS }
         val nonJvmTask = nonJvmCompileTask(result, "Js")
-        assertEquals(TaskOutcome.SUCCESS, result.task(nonJvmTask)?.outcome, result.output)
+        withClue(result.output) { result.task(nonJvmTask)?.outcome shouldBe TaskOutcome.SUCCESS }
 
         val tasksAll = ensureJsTasksAll()
         val registered = registeredAttributionTasks(tasksAll)
@@ -233,11 +233,11 @@ class KettleKmpGroundTruthDualTargetTest {
     fun `the js compilation still compiles and carries no kettle output`() {
         val result = ensureJsBuilt()
         val nonJvmTask = nonJvmCompileTask(result, "Js")
-        assertEquals(TaskOutcome.SUCCESS, result.task(nonJvmTask)?.outcome, result.output)
+        withClue(result.output) { result.task(nonJvmTask)?.outcome shouldBe TaskOutcome.SUCCESS }
 
         val dir = requireNotNull(jsDir)
         val outsideCount = tastyOutsideJvmDir(dir)
-        assertEquals(0, outsideCount, "found a .tasty file outside the jvm classes dir in the js variant build")
+        outsideCount shouldBe 0
     }
 
     @Test
@@ -263,9 +263,9 @@ class KettleKmpGroundTruthDualTargetTest {
     @Test
     fun `kettle attaches only to the jvm compilation of a jvm plus linuxX64 module`() {
         val result = ensureLinuxX64Built()
-        assertEquals(TaskOutcome.SUCCESS, result.task(":compileKotlinJvm")?.outcome, result.output)
+        withClue(result.output) { result.task(":compileKotlinJvm")?.outcome shouldBe TaskOutcome.SUCCESS }
         val nonJvmTask = nonJvmCompileTask(result, "LinuxX64")
-        assertEquals(TaskOutcome.SUCCESS, result.task(nonJvmTask)?.outcome, result.output)
+        withClue(result.output) { result.task(nonJvmTask)?.outcome shouldBe TaskOutcome.SUCCESS }
 
         val tasksAll = ensureLinuxX64TasksAll()
         val registered = registeredAttributionTasks(tasksAll)
@@ -293,11 +293,11 @@ class KettleKmpGroundTruthDualTargetTest {
     fun `the linuxX64 compilation still compiles and carries no kettle output`() {
         val result = ensureLinuxX64Built()
         val nonJvmTask = nonJvmCompileTask(result, "LinuxX64")
-        assertEquals(TaskOutcome.SUCCESS, result.task(nonJvmTask)?.outcome, result.output)
+        withClue(result.output) { result.task(nonJvmTask)?.outcome shouldBe TaskOutcome.SUCCESS }
 
         val dir = requireNotNull(linuxX64Dir)
         val outsideCount = tastyOutsideJvmDir(dir)
-        assertEquals(0, outsideCount, "found a .tasty file outside the jvm classes dir in the linuxX64 variant build")
+        outsideCount shouldBe 0
     }
 
     @Test
@@ -341,11 +341,9 @@ class KettleKmpGroundTruthDualTargetTest {
             .classesListing(
                 singleClassesDir,
             ).filter { it.startsWith("com/example/") }
-        assertEquals(
-            singleFiles.filter { it.endsWith(".tasty") },
-            variantFiles.filter { it.endsWith(".tasty") },
-            "tasty file sets differ.\nvariant: $variantFiles\nsingle: $singleFiles",
-        )
+        withClue("tasty file sets differ.\nvariant: $variantFiles\nsingle: $singleFiles") {
+            variantFiles.filter { it.endsWith(".tasty") } shouldBe singleFiles.filter { it.endsWith(".tasty") }
+        }
 
         val variantInspector = TastyInspector.open(
             listOf(variantClassesDir, kotlinStdlibJar) + ScalaOracle.classpathEntries,

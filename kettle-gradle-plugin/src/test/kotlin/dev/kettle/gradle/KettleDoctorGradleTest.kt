@@ -4,13 +4,14 @@ import dev.kettle.consumer.support.KettleDoctorReport
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldMatch
 import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -43,11 +44,9 @@ class KettleDoctorGradleTest {
             .forwardOutput()
             .build()
 
-        assertEquals(
-            TaskOutcome.SUCCESS,
-            result.task(":kettleDoctor")?.outcome,
-            "kettleDoctor did not succeed\n" + result.output,
-        )
+        withClue("kettleDoctor did not succeed\n" + result.output) {
+            result.task(":kettleDoctor")?.outcome shouldBe TaskOutcome.SUCCESS
+        }
 
         assertReportBlocks(result.output, kotlinVersion)
         assertNoDerivation(projectDir, result.output)
@@ -79,11 +78,9 @@ class KettleDoctorGradleTest {
             .forwardOutput()
             .build()
 
-        assertEquals(
-            TaskOutcome.SUCCESS,
-            second.task(":kettleDoctor")?.outcome,
-            "kettleDoctor did not succeed under the configuration cache\n" + second.output,
-        )
+        withClue("kettleDoctor did not succeed under the configuration cache\n" + second.output) {
+            second.task(":kettleDoctor")?.outcome shouldBe TaskOutcome.SUCCESS
+        }
         assertReportBlocks(second.output, kotlinVersion)
         assertNoDerivation(projectDir, second.output)
     }
@@ -126,7 +123,7 @@ class KettleDoctorGradleTest {
         }
 
         val headers = output.lines().filter { it.trim().startsWith(KettleDoctorReport.LINE_PREFIX + ":") }
-        assertEquals(2, headers.size, "expected one header per scope, got:\n$output")
+        withClue("expected one header per scope, got:\n$output") { headers shouldHaveSize 2 }
         withClue("expected tool=gradle in both headers, got: $headers") {
             headers.filter { "tool=gradle" !in it }.shouldBeEmpty()
         }

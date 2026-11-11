@@ -2,9 +2,10 @@ package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotEndWith
 import org.gradle.testkit.runner.GradleRunner
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -40,11 +41,9 @@ class ConsumerTransformSubstitutionControlTest {
         val files = Files.list(resolved).use { it.sorted().toList() }
 
         val fixtureFiles = files.filter { it.fileName.toString().startsWith(KettleConsumerSampleProject.FIXTURE_NAME) }
-        assertEquals(
-            1,
-            fixtureFiles.size,
-            "expected exactly one resolved artifact for the fixture dependency, found: $files\n" + result.output,
-        )
+        withClue("expected exactly one resolved artifact for the fixture dependency, found: $files\n" + result.output) {
+            fixtureFiles shouldHaveSize 1
+        }
         val fixtureJar = fixtureFiles.single().fileName.toString()
         withClue(
             "the fixture dependency still resolved to '$fixtureJar' after the runtimeClasspath attribute " +
@@ -54,10 +53,9 @@ class ConsumerTransformSubstitutionControlTest {
         ) {
             fixtureJar shouldNotEndWith "-kettle-derived.jar"
         }
-        assertEquals(
-            "${KettleConsumerSampleProject.FIXTURE_NAME}-${KettleConsumerSampleProject.FIXTURE_VERSION}.jar",
-            fixtureJar,
-            "reverting the attribute request must revert resolution to the ORIGINAL, un-derived jar",
-        )
+        withClue("reverting the attribute request must revert resolution to the ORIGINAL, un-derived jar") {
+            fixtureJar shouldBe
+                "${KettleConsumerSampleProject.FIXTURE_NAME}-${KettleConsumerSampleProject.FIXTURE_VERSION}.jar"
+        }
     }
 }

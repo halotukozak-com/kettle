@@ -4,9 +4,10 @@ import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -278,12 +279,12 @@ private fun assertArrowClasspath(
         f.isFile &&
             ZipFile(f).use { zip -> zip.getEntry("arrow/core/Either.class") != null }
     }
-    assertEquals(
-        1,
-        arrowCoreCandidates.size,
+    withClue(
         "[$scopeName] expected exactly one entry carrying arrow/core/Either.class, found " +
             "${arrowCoreCandidates.size}: ${arrowCoreCandidates.map { it.name }} -- full classpath: $cp",
-    )
+    ) {
+        arrowCoreCandidates shouldHaveSize 1
+    }
     val derivedArrowCore = arrowCoreCandidates.single()
 
     val eitherClassBytes = ZipFile(derivedArrowCore).getBytes("arrow/core/Either.class")
@@ -309,19 +310,21 @@ private fun assertArrowClasspath(
     kotlinStdlibEntries.forEach { entry ->
         val sha = LocalMavenRepoFixture.sha256(Path.of(entry))
         if (sha != kotlinStdlibSha256) kotlinStdlibMatch = false
-        assertEquals(
-            kotlinStdlibSha256,
-            sha,
+        withClue(
             "[$scopeName] kotlin-stdlib entry $entry is not byte-identical to the probe jar -- " +
                 "KotlinJarClassifier.isKotlinRuntimeJar did not pass it through unchanged",
-        )
+        ) {
+            sha shouldBe kotlinStdlibSha256
+        }
     }
 
     var toolLeakFree = true
     for (denied in TOOL_LEAK_DENYLIST) {
         val hits = cp.filter { denied in it }
         if (hits.isNotEmpty()) toolLeakFree = false
-        assertEquals(0, hits.size, "[$scopeName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits")
+        withClue("[$scopeName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits") {
+            hits shouldHaveSize 0
+        }
     }
 
     val siblingOutcome = recordArrowSiblingOutcomes(cp)

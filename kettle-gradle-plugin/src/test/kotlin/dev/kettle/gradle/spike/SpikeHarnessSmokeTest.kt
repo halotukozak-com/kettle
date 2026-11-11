@@ -2,11 +2,11 @@ package dev.kettle.gradle.spike
 
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeBlank
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -122,10 +122,7 @@ class SpikeHarnessSmokeTest {
         @TempDir isolationDir: Path,
         @TempDir emptyProjectDir: Path,
     ) {
-        assertNull(
-            ExternalLauncher.launcherOrNull("kettle.spike.nonexistentLauncher"),
-            "a system property that was never set must resolve to no launcher",
-        )
+        ExternalLauncher.launcherOrNull("kettle.spike.nonexistentLauncher").shouldBeNull()
 
         ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 

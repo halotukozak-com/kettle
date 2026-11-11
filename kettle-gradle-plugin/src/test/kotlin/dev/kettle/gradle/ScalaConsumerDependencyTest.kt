@@ -8,9 +8,9 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -94,13 +94,11 @@ class ScalaConsumerDependencyTest {
                 .withArguments("jar", "--stacktrace")
                 .forwardOutput()
                 .build()
-            assertEquals(TaskOutcome.SUCCESS, result.task(":compileKotlin")?.outcome, result.output)
-            assertEquals(
-                TaskOutcome.SUCCESS,
-                result.task(":kettleAttachTastyMain")?.outcome,
-                "the attribution task did not run as a real Gradle task\n" + result.output,
-            )
-            assertEquals(TaskOutcome.SUCCESS, result.task(":jar")?.outcome, result.output)
+            withClue(result.output) { result.task(":compileKotlin")?.outcome shouldBe TaskOutcome.SUCCESS }
+            withClue("the attribution task did not run as a real Gradle task\n" + result.output) {
+                result.task(":kettleAttachTastyMain")?.outcome shouldBe TaskOutcome.SUCCESS
+            }
+            withClue(result.output) { result.task(":jar")?.outcome shouldBe TaskOutcome.SUCCESS }
             return KettleSampleProject.jarFile(projectDir)
         }
 
@@ -193,7 +191,7 @@ class ScalaConsumerDependencyTest {
                 e,
             )
         }
-        assertEquals("3/-4|7|point", result)
+        result shouldBe "3/-4|7|point"
     }
 
     @Test

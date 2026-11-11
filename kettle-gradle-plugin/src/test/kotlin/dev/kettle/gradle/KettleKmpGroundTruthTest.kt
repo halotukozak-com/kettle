@@ -9,13 +9,13 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -77,9 +77,9 @@ class KettleKmpGroundTruthTest {
 
     @Test
     fun `a real multiplatform jvm compile runs with the kettle compiler plugin attached`() {
-        assertEquals(TaskOutcome.SUCCESS, kmpResult.task(":compileKotlinJvm")?.outcome, kmpResult.output)
+        withClue(kmpResult.output) { kmpResult.task(":compileKotlinJvm")?.outcome shouldBe TaskOutcome.SUCCESS }
         val attribution = attributionTaskPath(kmpResult)
-        assertEquals(TaskOutcome.SUCCESS, kmpResult.task(attribution)?.outcome, kmpResult.output)
+        withClue(kmpResult.output) { kmpResult.task(attribution)?.outcome shouldBe TaskOutcome.SUCCESS }
 
         val args = compilerArgs(kmpResult, ":compileKotlinJvm")
         withClue("compiler args: $args\n" + kmpResult.output) {
@@ -115,16 +115,12 @@ class KettleKmpGroundTruthTest {
             .classesListing(
                 controlClassesDir(),
             ).filter { it.startsWith("com/example/") }
-        assertEquals(
-            controlFiles.filter { it.endsWith(".tasty") },
-            kmpFiles.filter { it.endsWith(".tasty") },
-            "tasty file sets differ.\nkmp: $kmpFiles\ncontrol: $controlFiles",
-        )
-        assertEquals(
-            controlFiles.filter { it.endsWith(".class") },
-            kmpFiles.filter { it.endsWith(".class") },
-            "class file sets differ.\nkmp: $kmpFiles\ncontrol: $controlFiles",
-        )
+        withClue("tasty file sets differ.\nkmp: $kmpFiles\ncontrol: $controlFiles") {
+            kmpFiles.filter { it.endsWith(".tasty") } shouldBe controlFiles.filter { it.endsWith(".tasty") }
+        }
+        withClue("class file sets differ.\nkmp: $kmpFiles\ncontrol: $controlFiles") {
+            kmpFiles.filter { it.endsWith(".class") } shouldBe controlFiles.filter { it.endsWith(".class") }
+        }
     }
 
     @Test
@@ -150,7 +146,7 @@ class KettleKmpGroundTruthTest {
 
     @Test
     fun `kmp and plain jvm builds report the same kettle diagnostics`() {
-        assertEquals(kettleDiagnostics(controlResult), kettleDiagnostics(kmpResult))
+        kettleDiagnostics(kmpResult) shouldBe kettleDiagnostics(controlResult)
     }
 
     @Test
