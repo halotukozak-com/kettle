@@ -77,16 +77,14 @@ internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClas
         }
     }
 
-    val renamedRef = DeepRecursiveFunction<KTypeRef, KTypeRef> { ref ->
+    val renamed: KTypeRef.() -> KTypeRef = DeepRecursiveFunction<KTypeRef, KTypeRef> { ref ->
         val self = if (ref.isTypeParameterRef && ref.simpleName in renames) {
             ref.copy(simpleName = renames.getValue(ref.simpleName))
         } else {
             ref
         }
         self.copy(typeArguments = self.typeArguments.map { callRecursive(it) })
-    }
-
-    val renamed: KTypeRef.() -> KTypeRef = renamedRef.asExtension()
+    }.asExtension()
 
     val promoted = owner.typeParameters.map { param ->
         param.copy(
