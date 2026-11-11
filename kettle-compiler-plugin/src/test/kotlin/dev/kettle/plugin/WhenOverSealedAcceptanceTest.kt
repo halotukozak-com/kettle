@@ -2,7 +2,9 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -58,10 +60,10 @@ class WhenOverSealedAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = shapeFixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue("kettle/sample/Shape.tasty" in out.files, "files were: " + out.files)
-        assertTrue("kettle/sample/Circle.tasty" in out.files, "files were: " + out.files)
-        assertTrue("kettle/sample/Square.tasty" in out.files, "files were: " + out.files)
-        assertTrue("kettle/sample/Describer.tasty" in out.files, "files were: " + out.files)
+        withClue("unexpected Kettle diagnostics") { out.kettleWarnings.shouldBeEmpty() }
+        out.files.shouldContain("kettle/sample/Shape.tasty")
+        out.files.shouldContain("kettle/sample/Circle.tasty")
+        out.files.shouldContain("kettle/sample/Square.tasty")
+        out.files.shouldContain("kettle/sample/Describer.tasty")
     }
 }

@@ -1,8 +1,11 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -63,18 +66,15 @@ class ValueClassMangledMemberAcceptanceTest {
         val out = KettleEmittedClasspath.from(tmp, "Ruler.kt" to RULER_FIXTURE.trimIndent())
         val signatures = methodSignatures(Files.readAllBytes(out.classesDir.resolve("kettle/sample/Ruler.class")))
 
-        assertTrue(
-            signatures.any { it.startsWith("lengthPlusOne-") && it.endsWith("(D)D") },
-            "expected a real, untouched kotlinc-mangled lengthPlusOne-<hash>(D)D; got: ${signatures.sorted()}",
-        )
-        assertTrue(
-            signatures.contains("lengthPlusOne(D)D"),
-            "expected the new patched plain-named forwarder lengthPlusOne(D)D; got: ${signatures.sorted()}",
-        )
-        assertTrue(
-            signatures.none { it.startsWith("plain-") },
-            "plain has no value-class erasure and must get no mangled sibling; got: ${signatures.sorted()}",
-        )
+        withClue("expected a real, untouched kotlinc-mangled lengthPlusOne-<hash>(D)D") {
+            signatures.shouldExist { it.startsWith("lengthPlusOne-") && it.endsWith("(D)D") }
+        }
+        withClue("expected the new patched plain-named forwarder lengthPlusOne(D)D") {
+            signatures.shouldContain("lengthPlusOne(D)D")
+        }
+        withClue("plain has no value-class erasure and must get no mangled sibling") {
+            signatures.filter { it.startsWith("plain-") }.shouldBeEmpty()
+        }
         assertEquals(
             1,
             signatures.count { it == "plain(I)I" },

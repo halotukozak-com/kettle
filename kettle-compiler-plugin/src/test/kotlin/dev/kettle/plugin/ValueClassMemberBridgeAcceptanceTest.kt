@@ -5,9 +5,14 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.readMethodStaticness
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.maps.shouldContainKey
+import io.kotest.matchers.maps.shouldNotContainKey
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -166,21 +171,18 @@ class ValueClassMemberBridgeAcceptanceTest {
             "scaled(I)D",
             "compareTo(D)I",
         ].forEach { nameDescriptor ->
-            assertTrue(
-                rootMethods.containsKey(nameDescriptor),
-                "expected Distance.class to declare $nameDescriptor; got: ${rootMethods.keys.sorted()}",
-            )
-            assertFalse(
-                rootMethods.getValue(nameDescriptor),
-                "$nameDescriptor must be a non-static instance bridge; got static",
-            )
+            withClue("expected Distance.class to declare $nameDescriptor") {
+                rootMethods.shouldContainKey(nameDescriptor)
+            }
+            withClue("$nameDescriptor must be a non-static instance bridge; got static") {
+                rootMethods.getValue(nameDescriptor).shouldBeFalse()
+            }
         }
 
         val moduleMethods = readMethodStaticness(out.classesDir.resolve("kettle/sample/Distance$.class"))
-        assertTrue(
-            moduleMethods.keys.any { it.startsWith("apply(") },
-            $$"Distance$.class must declare a companion apply; got: $${moduleMethods.keys.sorted()}",
-        )
+        withClue($$"Distance$.class must declare a companion apply") {
+            moduleMethods.keys.shouldExist { it.startsWith("apply(") }
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------
@@ -201,14 +203,15 @@ class ValueClassMemberBridgeAcceptanceTest {
                 )
             }
         }
-        assertTrue(
-            badRefusals.isEmpty(),
+        withClue(
             "expected zero refusals for Duration's arithmetic/compareTo members; got:\n${
                 badRefusals.map {
                     it.render()
                 }
             }",
-        )
+        ) {
+            badRefusals.shouldBeEmpty()
+        }
         // Scoped to this test's own documented target (arithmetic + compareTo), matching badRefusals
         // above -- NOT every member-bridge skip the real Duration class happens to sweep in. A property
         // whose OWN type recursively erases to the SAME value class (`absoluteValue: Duration`, real
@@ -221,38 +224,35 @@ class ValueClassMemberBridgeAcceptanceTest {
         val badMemberBridgeSkips = memberBridgeSkips.filter { skip ->
             [".plus", ".minus", ".times", ".div", ".unaryMinus", ".compareTo"].any { it in skip }
         }
-        assertTrue(
-            badMemberBridgeSkips.isEmpty(),
-            "expected zero value-class member bridge skips for arithmetic/compareTo; got:\n$badMemberBridgeSkips",
-        )
+        withClue("expected zero value-class member bridge skips for arithmetic/compareTo") {
+            badMemberBridgeSkips.shouldBeEmpty()
+        }
 
         val derivedMethods = readJarEntryMethodStaticness(derived.jar, "kotlin/time/Duration.class")
         DURATION_BRIDGE_SIGNATURES.forEach { sig ->
-            assertTrue(
-                derivedMethods.containsKey(sig),
-                "expected the derived Duration.class to declare $sig; got: ${derivedMethods.keys.sorted()}",
-            )
-            assertFalse(derivedMethods.getValue(sig), "$sig must be a non-static instance bridge; got static")
+            withClue("expected the derived Duration.class to declare $sig") {
+                derivedMethods.shouldContainKey(sig)
+            }
+            withClue("$sig must be a non-static instance bridge; got static") {
+                derivedMethods.getValue(sig).shouldBeFalse()
+            }
         }
 
         // Negative control: the ORIGINAL stdlib Duration.class declares none of the nine bridge signatures --
         // the bridge, not something pre-existing, is what makes each call work.
         val originalMethods = readJarEntryMethodStaticness(kotlinStdlibJar, "kotlin/time/Duration.class")
         DURATION_BRIDGE_SIGNATURES.forEach { sig ->
-            assertFalse(
-                originalMethods.containsKey(sig),
-                "the ORIGINAL stdlib Duration.class must NOT declare $sig; got: ${originalMethods.keys.sorted()}",
-            )
+            withClue("the ORIGINAL stdlib Duration.class must NOT declare $sig") {
+                originalMethods.shouldNotContainKey(sig)
+            }
         }
         // Sanity: the shape-2 target really exists -- a real, non-static, name-mangled compareTo(J)I.
-        assertTrue(
-            originalMethods.entries.any { (key, isStatic) ->
+        withClue("expected the original stdlib Duration.class to declare a real non-static compareTo-<hash>(J)I") {
+            originalMethods.entries.shouldExist { (key, isStatic) ->
                 key.startsWith("compareTo-") && key.endsWith("(J)I") &&
                     !isStatic
-            },
-            "expected the original stdlib Duration.class to declare a real non-static compareTo-<hash>(J)I; got: " +
-                originalMethods.keys.sorted(),
-        )
+            }
+        }
     }
 
     @Test
@@ -264,10 +264,9 @@ class ValueClassMemberBridgeAcceptanceTest {
             tmp.resolve("helper"),
             "DurationHelper.kt" to DURATION_HELPER_FIXTURE.trimIndent(),
         )
-        assertTrue(
-            helperOut.kettleWarnings.isEmpty(),
-            "fiveSecondsBoxed/threeSeconds/wholeSeconds must derive with zero diagnostics; got:\n${helperOut.kettleWarnings}",
-        )
+        withClue("fiveSecondsBoxed/threeSeconds/wholeSeconds must derive with zero diagnostics") {
+            helperOut.kettleWarnings.shouldBeEmpty()
+        }
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
         val compiled = ScalaOracle.compile(
@@ -276,11 +275,12 @@ class ValueClassMemberBridgeAcceptanceTest {
             extraClasspath = [helperOut.classesDir, derived.jar, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(
-            compiled.success,
+        withClue(
             "Duration arithmetic/compareTo consumer must compile under -Werror (derived jar before stdlib, " +
                 "so scalac reads Duration's TASTY):\n" + compiled.output,
-        )
+        ) {
+            compiled.success.shouldBeTrue()
+        }
 
         val expected = "8,2,15,2,1,2,-5|" + (5.seconds / 3.seconds).toString()
         val greenClasspath = [consumerOut, helperOut.classesDir, derived.jar, kotlinStdlibJar]
@@ -305,7 +305,9 @@ class ValueClassMemberBridgeAcceptanceTest {
             extraClasspath = [helperOut.classesDir, derived.jar, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(compiled.success, "Duration compareTo consumer must compile under -Werror:\n" + compiled.output)
+        withClue("Duration compareTo consumer must compile under -Werror:\n" + compiled.output) {
+            compiled.success.shouldBeTrue()
+        }
 
         // RED: the ORIGINAL stdlib Duration.class wins the run classpath -- the mangled instance
         // compareTo-<hash>(J)I is real, but nothing named plain `compareTo(J)I` exists on it.
