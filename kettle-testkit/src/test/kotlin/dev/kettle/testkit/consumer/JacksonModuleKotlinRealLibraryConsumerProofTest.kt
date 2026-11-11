@@ -3,7 +3,11 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -102,24 +106,18 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
         // entry (confirmed: no separate `KotlinModule$Builder.tasty` key exists in the derived jar's own
         // tasty listing above, only `KotlinModule.tasty`), so a Builder-specific skip would still show up
         // as a declaration on `KotlinModule`, not a bare member name match.
-        assertTrue(
-            d.skipped.none { "KotlinModule" in it || "KotlinFeature" in it },
-            "a skip entry mentions KotlinModule/KotlinFeature: ${d.skipped}",
-        )
-        assertTrue(
-            d.mapperUnsupported.none {
+        d.skipped.filter { "KotlinModule" in it || "KotlinFeature" in it }.shouldBeEmpty()
+        d.mapperUnsupported
+            .filter {
                 // Match the declaration's OWNER only (text before the first '.'), never a bare substring:
                 // `Extensions.registerKotlinModule` itself contains the substring "KotlinModule" in its
                 // OWN member name, which a plain `.contains("KotlinModule")` would wrongly flag.
                 val owner = it.declarationName.toString().substringBefore('.')
                 owner == "KotlinModule" || owner == "KotlinFeature"
-            },
-            "a mapperUnsupported entry's owner is KotlinModule/KotlinFeature: $mapperUnsupportedText",
-        )
-        assertTrue(
-            d.frontEndDiagnostics.none { "KotlinModule" in it.subject || "KotlinFeature" in it.subject },
-            "a frontEndDiagnostics entry mentions KotlinModule/KotlinFeature: ${d.frontEndDiagnostics}",
-        )
+            }.shouldBeEmpty()
+        d.frontEndDiagnostics
+            .filter { "KotlinModule" in it.subject || "KotlinFeature" in it.subject }
+            .shouldBeEmpty()
 
         // The `jacksonObjectMapper` facade member: measured exactly one, ambiguously-named
         // "Extensions.jacksonObjectMapper" mapperUnsupported entry, but its own reason text names it as
@@ -135,10 +133,9 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
         }
         println("JACKSON-MODULE-KOTLIN-FACADE-FIDELITY: ${jacksonObjectMapperEntries.size}")
         jacksonObjectMapperEntries.forEach { println("  ${it.render()}") }
-        assertTrue(
-            jacksonObjectMapperEntries.size <= 1 &&
-                jacksonObjectMapperEntries.all { "omitting its defaulted parameter" in it.reason },
-            "unexpected jacksonObjectMapper mapperUnsupported shape: $mapperUnsupportedText",
-        )
+        withClue("unexpected jacksonObjectMapper mapperUnsupported shape: $mapperUnsupportedText") {
+            jacksonObjectMapperEntries.size shouldBeLessThanOrEqual 1
+            jacksonObjectMapperEntries.forAll { it.reason.toString() shouldContain "omitting its defaulted parameter" }
+        }
     }
 }

@@ -4,9 +4,10 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -72,11 +73,12 @@ class DerivedJarSubstitutionTest {
             tmp.resolve("out-control-a"),
             classpath = [dataEnumSealedFixtureJar],
         )
-        assertFalse(
-            result.success,
+        withClue(
             "expected the ORIGINAL plain fixture jar alone to FAIL -Werror compilation " +
                 "(no Scala apply/copy surface on a plain Kotlin class) on Scala ${ScalaOracle.scalaVersion}",
-        )
+        ) {
+            result.success.shouldBeFalse()
+        }
         println(
             "[DerivedJarSubstitutionTest] Control A (${ScalaOracle.scalaVersion}) compiler output:\n${result.output}",
         )
@@ -119,11 +121,12 @@ class DerivedJarSubstitutionTest {
             tmp.resolve("out-control-c"),
             classpath = [dataEnumSealedFixtureJar, derived.derivedJar],
         )
-        assertFalse(
-            result.success,
+        withClue(
             "expected the derived jar to LOSE when the ORIGINAL jar precedes it on the classpath -- " +
                 "delivery must be substitution, never prepending. Scala ${ScalaOracle.scalaVersion} output:\n${result.output}",
-        )
+        ) {
+            result.success.shouldBeFalse()
+        }
         println(
             "[DerivedJarSubstitutionTest] Control C (${ScalaOracle.scalaVersion}) compiler output:\n${result.output}",
         )
@@ -140,11 +143,12 @@ class DerivedJarSubstitutionTest {
             outDir,
             classpath = [derived.derivedJar, dataEnumSealedFixtureJar],
         )
-        assertTrue(
-            compiled.success,
+        withClue(
             "expected the derived jar to WIN when it precedes the original on the classpath -- Scala " +
                 "${ScalaOracle.scalaVersion} output:\n${compiled.output}",
-        )
+        ) {
+            compiled.success.shouldBeTrue()
+        }
 
         // The ORDER actually under test is the one actually executed.
         val value = ScalaOracle.invokeObjectMethod(

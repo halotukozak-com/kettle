@@ -4,7 +4,10 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -50,14 +53,8 @@ class DataEnumSealedProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        assertTrue(
-            d.frontEndDiagnostics.isEmpty(),
-            "expected zero front-end diagnostics on the clean data/enum/sealed fixture, got: ${d.frontEndDiagnostics}",
-        )
-        assertTrue(
-            d.skipped.isEmpty(),
-            "expected zero runtime-backing skips, got: ${d.skipped}",
-        )
+        d.frontEndDiagnostics.shouldBeEmpty()
+        d.skipped.shouldBeEmpty()
 
         println("[DataEnumSealedProofTest] TastyAttributionPass.Report for the whole data/enum/sealed fixture:")
         println("  patched=${d.report.patched.map { it.fileName }}")
@@ -87,11 +84,13 @@ class DataEnumSealedProofTest {
         """.trimIndent()
         val outDir = tmp.resolve("out-mirror-sum")
         val compiled = ConsumerJarOracle.compile(mapOf("MirrorSumConsumer.scala" to src), outDir, derived)
-        assertTrue(compiled.success, "Mirror.SumOf[Shape] consumer must compile -Werror:\n${compiled.output}")
+        withClue("Mirror.SumOf[Shape] consumer must compile -Werror:\n${compiled.output}") {
+            compiled.success.shouldBeTrue()
+        }
         val value = ConsumerJarOracle.run(derived, outDir, "kettle.consumer.MirrorSumConsumer", "run")
         println(
             "[DataEnumSealedProofTest] measured Mirror.SumOf[Shape].ordinal(Circle(1)) on Scala ${ScalaOracle.scalaVersion}: $value",
         )
-        assertTrue(value is Int, "expected a concrete Int ordinal, got: $value")
+        value.shouldBeInstanceOf<Int>()
     }
 }

@@ -13,10 +13,17 @@ import dev.kettle.util.NonEmptyString
 import dev.kettle.util.ZipFile
 import dev.kettle.util.substringBeforeLast
 import dotty.tools.tasty.TastyFormat
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
@@ -137,18 +144,8 @@ class Http4kConsumerProofTest {
         val d = deriveRecording(tmp, "31-02-http4k-derivation")
         val entries = DerivedTastyInspector.tastyEntries(d.jar)
 
-        assertTrue(
-            "org/http4k/core/BodyMode.tasty" in entries.keys,
-            "expected org/http4k/core/BodyMode.tasty among derived entries; derived .tasty key set size = " +
-                "${entries.size}; org/http4k/core/ entries present: " +
-                "${entries.keys.filter { it.startsWith("org/http4k/core/") }.sorted()}",
-        )
-        assertTrue(
-            "org/http4k/core/Wildcard.tasty" in entries.keys,
-            "expected org/http4k/core/Wildcard.tasty among derived entries; derived .tasty key set size " +
-                "= ${entries.size}; org/http4k/core/ entries present: " +
-                "${entries.keys.filter { it.startsWith("org/http4k/core/") }.sorted()}",
-        )
+        entries.keys shouldContain "org/http4k/core/BodyMode.tasty"
+        entries.keys shouldContain "org/http4k/core/Wildcard.tasty"
     }
 
     @Test
@@ -195,12 +192,12 @@ class Http4kConsumerProofTest {
                         feature.declarationName.toString().startsWith("org.http4k.server.ServerConfig")
                 )
         }
-        assertTrue(
-            namedHierarchyRefusals.isEmpty(),
-            "the http4k sealed data-object hierarchies (BodyMode/ServerConfig) must survive " +
-                "mapping intact -- no NESTED_CLASS/SEALED_HIERARCHY_NOT_EMITTABLE refusal may name them. " +
-                "Offending entries: ${namedHierarchyRefusals.map { it.render() }}",
-        )
+        withClue(
+            "the http4k sealed data-object hierarchies (BodyMode/ServerConfig) must survive mapping intact -- " +
+                "no NESTED_CLASS/SEALED_HIERARCHY_NOT_EMITTABLE refusal may name them",
+        ) {
+            namedHierarchyRefusals.shouldBeEmpty()
+        }
 
         // (b) The mapper does not refuse a `fun <R : OUT>` method bound by the enclosing class's type
         // parameter, so the refusal set must be empty.
@@ -231,12 +228,7 @@ class Http4kConsumerProofTest {
             "org/http4k/lens/LensInjector.tasty",
             "org/http4k/lens/BiDiLens.tasty",
         ]
-        assertTrue(
-            expectedTastyPaths.all { it in entries.keys },
-            "expected all three enclosing-bound org.http4k.lens.* types ($expectedTastyPaths) to " +
-                "emit real .tasty entries; derived .tasty key set size = ${entries.size}; org/http4k/lens/ " +
-                "entries present: ${entries.keys.filter { it.startsWith("org/http4k/lens/") }.sorted()}",
-        )
+        entries.keys shouldContainAll expectedTastyPaths
     }
 
     @Test
@@ -262,13 +254,9 @@ class Http4kConsumerProofTest {
         )
 
         // SC3 says the WHOLE jar -- no allow-list, no skip-set, no filterNot over entry names.
-        assertTrue(
-            failures.isEmpty(),
-            "expected every derived .tasty entry (of $totalEntries total) to load under the real dotc " +
-                "reader (${tastySweep.readerDescription}) with no failures; found " +
-                "${failures.size}:\n" +
-                failures.joinToString("\n") { "${it.entry} (${it.byteLength} bytes): ${it.detail}" },
-        )
+        withClue("expected every derived .tasty entry (of $totalEntries total) to load under the real dotc reader") {
+            failures.shouldBeEmpty()
+        }
     }
 
     /**
@@ -364,18 +352,20 @@ class Http4kConsumerProofTest {
             },
         )
 
-        assertTrue(
-            result.success,
+        withClue(
             "expected BiDiLens.inject plus Query.string()/Path.of() DSL construction to compile -Werror on " +
                 "Scala ${ScalaOracle.scalaVersion}. Real JVM execution of this exact rung is separately " +
                 "blocked by two other gaps -- see this test's own KDoc and " +
                 "evidence/37-04-lens-rung3-scala-3.8.4.txt.\n\n${result.output}",
-        )
-        assertTrue(referencesLensTypes, "anti-vacuity: compiled source must reference BiDiLens/Query/Path")
-        assertFalse(
-            hasEnclosingClassDiagnostic,
-            "the enclosing-class-type-parameter-bound diagnostic must be ABSENT.\n\n${result.output}",
-        )
+        ) {
+            result.success.shouldBeTrue()
+        }
+        withClue("anti-vacuity: compiled source must reference BiDiLens/Query/Path") {
+            referencesLensTypes.shouldBeTrue()
+        }
+        withClue("the enclosing-class-type-parameter-bound diagnostic must be ABSENT.\n\n${result.output}") {
+            hasEnclosingClassDiagnostic.shouldBeFalse()
+        }
     }
 
     /**
@@ -525,11 +515,12 @@ class Http4kConsumerProofTest {
                 "org/http4k/lens/BiDiLensSpec (37-04's own pre-fix baseline recorded java/lang/Object -- " +
                 "see evidence/37-04-lens-rung3-scala-3.8.4.txt); measured: ${facts.superName}",
         )
-        assertTrue(
-            result.success,
+        withClue(
             "expected the QueryFacadeProbe consumer to compile -Werror on Scala " +
                 "${ScalaOracle.scalaVersion}\n\n${result.output}",
-        )
+        ) {
+            result.success.shouldBeTrue()
+        }
         val executedValue = executionOutcome?.getOrNull()
         assertEquals(
             "query",
@@ -540,16 +531,19 @@ class Http4kConsumerProofTest {
 
         val executionFailureMessage =
             executionOutcome?.exceptionOrNull()?.let { e -> e.cause?.message ?: e.message }.orEmpty()
-        assertFalse(
-            "VerifyError" in executionFailureMessage,
+        withClue(
             "the VerifyError this test disproves ('Type org/http4k/lens/Query$ ... is not assignable to " +
                 "org/http4k/lens/BiDiLensSpec') must be ABSENT from execution; outcome: $executionOutcome",
-        )
-        assertTrue(
-            "LensSpecKt.string" in probeSrc && "org.http4k.lens.Query" in probeSrc,
+        ) {
+            executionFailureMessage shouldNotContain "VerifyError"
+        }
+        withClue(
             "anti-vacuity: compiled probe source must textually reference LensSpecKt.string and " +
                 "org.http4k.lens.Query",
-        )
+        ) {
+            probeSrc shouldContain "LensSpecKt.string"
+            probeSrc shouldContain "org.http4k.lens.Query"
+        }
     }
 
     @Test
@@ -593,10 +587,9 @@ class Http4kConsumerProofTest {
                 appendLine(result.output)
             },
         )
-        assertTrue(
-            result.success,
-            "expected referencing RoutingHttpHandler to compile after the A1 fix. Output:\n${result.output}",
-        )
+        withClue("expected referencing RoutingHttpHandler to compile after the A1 fix. Output:\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
     }
 
     /**
@@ -868,30 +861,30 @@ class Http4kConsumerProofTest {
             },
         )
 
-        assertTrue(
-            classRefusals.none { it == NES("org.http4k.lens.EnumParam.T") },
-            "expected EnumParam.T to no longer be refused; classRefusals were: $classRefusals",
-        )
-        assertTrue(
-            NES("org.http4k.routing.RoutingHandler.Self") in classRefusals,
-            "RoutingHandler.Self references a sibling type parameter and must stay refused; classRefusals were: $classRefusals",
-        )
-        assertTrue(
-            NES("org.http4k.routing.TemplatedRoute.F") in classRefusals,
-            "TemplatedRoute.F references a sibling type parameter and must stay refused; classRefusals were: $classRefusals",
-        )
-        assertTrue(
-            paramMetaTastyPresent,
+        withClue("expected EnumParam.T to no longer be refused") {
+            classRefusals.filter { it == NES("org.http4k.lens.EnumParam.T") }.shouldBeEmpty()
+        }
+        withClue("RoutingHandler.Self references a sibling type parameter and must stay refused") {
+            classRefusals shouldContain NES("org.http4k.routing.RoutingHandler.Self")
+        }
+        withClue("TemplatedRoute.F references a sibling type parameter and must stay refused") {
+            classRefusals shouldContain NES("org.http4k.routing.TemplatedRoute.F")
+        }
+        withClue(
             "expected org/http4k/lens/ParamMeta.tasty (EnumParam's owning unit) to be derived; entries: ${entries.keys}",
-        )
-        assertFalse(
-            hasCyclicReference,
-            "expected no Cyclic reference compiling the EnumParam consumer:\n${result.output}",
-        )
-        assertFalse(hasMatchError162, "expected no MatchError: 162 compiling the EnumParam consumer:\n${result.output}")
-        assertTrue(
-            result.success,
+        ) {
+            paramMetaTastyPresent.shouldBeTrue()
+        }
+        withClue("expected no Cyclic reference compiling the EnumParam consumer:\n${result.output}") {
+            hasCyclicReference.shouldBeFalse()
+        }
+        withClue("expected no MatchError: 162 compiling the EnumParam consumer:\n${result.output}") {
+            hasMatchError162.shouldBeFalse()
+        }
+        withClue(
             "expected the EnumParam consumer to compile now that kotlin.Enum maps to java.lang.Enum:\n${result.output}",
-        )
+        ) {
+            result.success.shouldBeTrue()
+        }
     }
 }

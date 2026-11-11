@@ -6,9 +6,15 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.lang.reflect.InvocationTargetException
@@ -85,18 +91,20 @@ class FidelityReachProofTest {
         } else {
             val allLocated = diag.all { it.location.fileName != NES("<unknown>") } &&
                 unsupported.all { it.location.fileName != NES("<unknown>") }
-            assertTrue(
-                allLocated,
+            withClue(
                 "$label LOCATED SKIP: every diagnostic must name a real source file: diag=$diag unsupported=${
                     unsupported.map {
                         it.render()
                     }
                 }",
-            )
-            assertTrue(
-                plainJarHasClass(reachFixtureJar, fallbackClassInternalName),
+            ) {
+                allLocated.shouldBeTrue()
+            }
+            withClue(
                 "$label LOCATED SKIP: Java-interop fallback requires the plain jar still carries $fallbackClassInternalName.class",
-            )
+            ) {
+                plainJarHasClass(reachFixtureJar, fallbackClassInternalName).shouldBeTrue()
+            }
             println(
                 "[FidelityReachProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: diag=$diag unsupported=${
                     unsupported.map {
@@ -118,14 +126,11 @@ class FidelityReachProofTest {
         println("  mapperUnsupported = ${d.mapperUnsupported.map { it.render() }}")
         println("  report.runtimeBacking.backed = ${d.report.runtimeBacking.backed.map { it.fileName }}")
         // Every front-end diagnostic must be located (never a silent, unlocated gap).
-        assertTrue(
-            d.frontEndDiagnostics.all {
-                it.location.fileName != NES(
-                    "<unknown>",
-                ) || it.subject == "<module>"
-            },
-            "unlocated front-end diagnostic: ${d.frontEndDiagnostics}",
-        )
+        d.frontEndDiagnostics.forAll { diag ->
+            withClue("unlocated front-end diagnostic: $diag") {
+                (diag.location.fileName != NES("<unknown>") || diag.subject == "<module>").shouldBeTrue()
+            }
+        }
     }
 
     // --- 1. Nullable types / nullable-primitive boxing -----------------------------------------------
@@ -254,23 +259,10 @@ class FidelityReachProofTest {
             "CachingRepo" in it.declarationName.toString() ||
                 "Repo" in it.declarationName.toString()
         }
-        assertTrue(
-            delegSkips.isEmpty(),
-            "expected zero runtime-backing skips for interface delegation, got: $delegSkips",
-        )
-        assertTrue(
-            mapperRefusals.isEmpty(),
-            "expected zero mapper refusals for interface delegation, got: ${
-                mapperRefusals.map {
-                    it.render()
-                }
-            }",
-        )
+        delegSkips.shouldBeEmpty()
+        mapperRefusals.shouldBeEmpty()
         val delegationMemberDiag = d.frontEndDiagnostics.filter { "MemberKind.DELEGATION" in it.reason }
-        assertTrue(
-            delegationMemberDiag.isEmpty(),
-            "kotlinc's interface-delegation forwarders must be extracted as declared members, not dropped: $delegationMemberDiag",
-        )
+        delegationMemberDiag.shouldBeEmpty()
         println(
             "[FidelityReachProofTest] CachingRepo DELEGATION-member diagnostics: $delegationMemberDiag",
         )
@@ -334,17 +326,15 @@ class FidelityReachProofTest {
                     )
                 }
         if (located.isNotEmpty()) {
-            assertTrue(
-                located.all { it.location.fileName != NES("<unknown>") },
-                "the generic-supertype delegation refusal must be LOCATED: $located",
-            )
+            withClue("the generic-supertype delegation refusal must be LOCATED: $located") {
+                located.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+            }
             println(
                 "[FidelityReachProofTest] IntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )
-            assertTrue(
-                plainJarHasClass(reachFixtureJar, "kettle/reach/IntRepo"),
-                "Java-interop fallback: plain jar must still carry IntRepo.class",
-            )
+            withClue("Java-interop fallback: plain jar must still carry IntRepo.class") {
+                plainJarHasClass(reachFixtureJar, "kettle/reach/IntRepo").shouldBeTrue()
+            }
             return
         }
         // No derive-time diagnostic on the metadata path: prove the consumer compile now SUCCEEDS -- the
@@ -361,23 +351,22 @@ class FidelityReachProofTest {
         """.trimIndent()
         val out = tmp.resolve("gdeleg-out")
         val res = ConsumerJarOracle.compile(mapOf("GenericDelegConsumer.scala" to src), out, DerivedJarResult(d.jar))
-        assertTrue(
-            res.success,
+        withClue(
             "generic-supertype interface delegation (class IntRepo : GRepo<Int> by g) now compiles -- the " +
                 "APPLIEDtpt/162 applied-parent gap is FIXED. If this fails again, the applied-parent " +
                 "tag-selection fix regressed.\n\n${res.output}",
-        )
-        assertFalse(
-            "scala.MatchError: 162" in res.output,
-            "the APPLIEDtpt/162 crash must stay ABSENT.\n\n${res.output}",
-        )
+        ) {
+            res.success.shouldBeTrue()
+        }
+        withClue("the APPLIEDtpt/162 crash must stay ABSENT.\n\n${res.output}") {
+            res.output shouldNotContain "scala.MatchError: 162"
+        }
         println(
             "[FidelityReachProofTest] IntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}",
         )
-        assertTrue(
-            plainJarHasClass(reachFixtureJar, "kettle/reach/IntRepo"),
-            "Java-interop fallback: plain jar must still carry IntRepo.class",
-        )
+        withClue("Java-interop fallback: plain jar must still carry IntRepo.class") {
+            plainJarHasClass(reachFixtureJar, "kettle/reach/IntRepo").shouldBeTrue()
+        }
         // Real JVM execution, RECORDED not hard-asserted (mirrors ValueClassConsumerProofTest's AppliedIntRepo
         // treatment): expected value 7 (new IntRepo(new G).of()), but a generic-bridge boxing mismatch is a
         // real, live risk for this exact applied-parent-plus-delegation shape.
@@ -529,15 +518,15 @@ class FidelityReachProofTest {
         """.trimIndent()
         val out = tmp.resolve("prefs-apply-out")
         val res = ConsumerJarOracle.compile(mapOf("PrefsApplyConsumer.scala" to src), out, DerivedJarResult(d.jar))
-        assertFalse(
-            res.success,
+        withClue(
             "expected the companion-apply arbitrary-subset form Prefs(fontSize = 20) to FAIL to compile " +
                 "(documented v1.1 gap) on Scala ${ScalaOracle.scalaVersion}, but it succeeded:\n${res.output}",
-        )
-        assertTrue(
-            plainJarHasClass(reachFixtureJar, "kettle/reach/Prefs"),
-            "Java-interop fallback: plain jar must still carry Prefs.class",
-        )
+        ) {
+            res.success.shouldBeFalse()
+        }
+        withClue("Java-interop fallback: plain jar must still carry Prefs.class") {
+            plainJarHasClass(reachFixtureJar, "kettle/reach/Prefs").shouldBeTrue()
+        }
         println(
             "[FidelityReachProofTest] Prefs(fontSize = 20) REFUSED (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}",
         )
@@ -628,7 +617,9 @@ class FidelityReachProofTest {
         """.trimIndent()
         val fullOut = tmp.resolve("nested-full-out")
         val fullRes = ConsumerJarOracle.compile(mapOf("NestedFullConsumer.scala" to fullSrc), fullOut, derived)
-        assertTrue(fullRes.success, "full-arity new DefaultsOuter.Nested(5, 7) must compile:\n${fullRes.output}")
+        withClue("full-arity new DefaultsOuter.Nested(5, 7) must compile:\n${fullRes.output}") {
+            fullRes.success.shouldBeTrue()
+        }
         assertEquals(
             "kettle.reach.DefaultsOuter\$Nested",
             ConsumerJarOracle.run(derived, fullOut, "kettle.consumer.reach.NestedFullConsumer", "run"),
@@ -644,15 +635,15 @@ class FidelityReachProofTest {
         """.trimIndent()
         val omitOut = tmp.resolve("nested-omit-out")
         val omitRes = ConsumerJarOracle.compile(mapOf("NestedOmitConsumer.scala" to omitSrc), omitOut, derived)
-        assertFalse(
-            omitRes.success,
+        withClue(
             "expected new DefaultsOuter.Nested(5) (omitting the defaulted w) to FAIL to compile on Scala " +
                 "${ScalaOracle.scalaVersion} -- nested-class default args are the v1.1 boundary, but it succeeded:\n${omitRes.output}",
-        )
-        assertTrue(
-            plainJarHasClass(reachFixtureJar, "kettle/reach/DefaultsOuter\$Nested"),
-            "Java-interop fallback: the plain jar must still carry DefaultsOuter\$Nested.class",
-        )
+        ) {
+            omitRes.success.shouldBeFalse()
+        }
+        withClue("Java-interop fallback: the plain jar must still carry DefaultsOuter\$Nested.class") {
+            plainJarHasClass(reachFixtureJar, "kettle/reach/DefaultsOuter\$Nested").shouldBeTrue()
+        }
         println(
             "[FidelityReachProofTest] DefaultsOuter.Nested REFUSED (full-arity ships, omitting call fails loudly) " +
                 "on Scala ${ScalaOracle.scalaVersion}",

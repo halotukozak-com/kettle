@@ -5,9 +5,13 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -45,14 +49,11 @@ class InnerClassConsumerProofTest {
         println("  runtimeBacking.skipped = ${d.skipped}")
         println("  mapperUnsupported = ${d.mapperUnsupported.map { it.render() }}")
         // Every front-end diagnostic must be located (never a silent, unlocated gap).
-        assertTrue(
-            d.frontEndDiagnostics.all {
-                it.location.fileName != NES(
-                    "<unknown>",
-                ) || it.subject == "<module>"
-            },
-            "unlocated front-end diagnostic: ${d.frontEndDiagnostics}",
-        )
+        d.frontEndDiagnostics.forAll { diag ->
+            withClue("unlocated front-end diagnostic: $diag") {
+                (diag.location.fileName != NES("<unknown>") || diag.subject == "<module>").shouldBeTrue()
+            }
+        }
     }
 
     /**
@@ -79,14 +80,14 @@ class InnerClassConsumerProofTest {
         val innerSkips = d.skipped.filter { ("Inner" in it || "Outer" in it) && "View" !in it }
 
         if (innerDiags.isNotEmpty() || innerSkips.isNotEmpty()) {
-            assertTrue(
-                innerDiags.all { it.location.fileName != NES("<unknown>") },
+            withClue(
                 "Outer.Inner LOCATED SKIP: every diagnostic must name a real source file: $innerDiags skips=$innerSkips",
-            )
-            assertTrue(
-                plainJarHasClass(reachFixtureJar, "kettle/reach/Outer\$Inner"),
-                "Java-interop fallback: plain jar must carry Outer\$Inner.class",
-            )
+            ) {
+                innerDiags.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+            }
+            withClue("Java-interop fallback: plain jar must carry Outer\$Inner.class") {
+                plainJarHasClass(reachFixtureJar, "kettle/reach/Outer\$Inner").shouldBeTrue()
+            }
             println(
                 "[InnerClassConsumerProofTest] Outer.Inner LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: $innerDiags skips=$innerSkips",
             )
@@ -161,10 +162,9 @@ class InnerClassConsumerProofTest {
         val derived = DerivedJarResult(d.jar)
         val out = tmp.resolve("two-outers-out")
         val res = ConsumerJarOracle.compile(mapOf("TwoOutersConsumer.scala" to src), out, derived)
-        assertTrue(
-            res.success,
-            "TwoOutersConsumer failed to compile on Scala ${ScalaOracle.scalaVersion}:\n${res.output}",
-        )
+        withClue("TwoOutersConsumer failed to compile on Scala ${ScalaOracle.scalaVersion}:\n${res.output}") {
+            res.success.shouldBeTrue()
+        }
         assertEquals(
             "a:1|b:2",
             ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.TwoOutersConsumer", "run"),
@@ -224,11 +224,12 @@ class InnerClassConsumerProofTest {
                     "${ScalaOracle.scalaVersion}:\n${res.output}",
             )
         }
-        assertFalse(
-            "unchecked" in res.output,
+        withClue(
             "expected NO unchecked-cast warning in the consumer compile output on Scala " +
                 "${ScalaOracle.scalaVersion}:\n${res.output}",
-        )
+        ) {
+            res.output shouldNotContain "unchecked"
+        }
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar),
             out,

@@ -3,8 +3,10 @@ package dev.kettle.testkit.consumer
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -79,13 +81,13 @@ class DerivedStdlibSelfConsistencyTest {
     @Test
     fun `every class in the derived stdlib jar loads without a linkage error`() {
         val failures = loadScan(derivedStdlibJar)
-        assertTrue(failures.isEmpty(), "linkage failures in $derivedStdlibJar: $failures")
+        failures.shouldBeEmpty()
     }
 
     @Test
     fun `the real stdlib jar loads cleanly under the same scan`() {
         val failures = loadScan(ConsumerJarOracle.kotlinStdlibJar)
-        assertTrue(failures.isEmpty(), "linkage failures in ${ConsumerJarOracle.kotlinStdlibJar} (control): $failures")
+        failures.shouldBeEmpty()
     }
 
     @Test
@@ -119,10 +121,9 @@ class DerivedStdlibSelfConsistencyTest {
 
         val compileResult = ConsumerJarOracle.compileAgainst(source, outDir, [derivedStdlibJar])
         println("[DerivedStdlibSelfConsistencyTest] S1 compile output:\n${compileResult.output}")
-        assertTrue(
-            compileResult.success,
-            "compile failed (errorCount=${compileResult.errorCount}):\n${compileResult.output}",
-        )
+        withClue("compile failed (errorCount=${compileResult.errorCount}):\n${compileResult.output}") {
+            compileResult.success.shouldBeTrue()
+        }
 
         val result = ScalaOracle.invokeObjectMethod(
             [outDir, derivedStdlibJar],

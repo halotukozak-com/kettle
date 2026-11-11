@@ -7,9 +7,11 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -151,13 +153,17 @@ class JsonCompletionConsumerProofTest {
             }
         """.trimIndent()
         val [result, outcome] = probe(tmp, "ControlProbe", src)
-        assertTrue(result.success, "expected the Jackson-free control probe to compile -Werror\n\n${result.output}")
+        withClue("expected the Jackson-free control probe to compile -Werror\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
         assertEquals(
             "control:POST|ContentType(value=application/json, directives=[(charset, utf-8)])",
             outcome?.getOrNull(),
             "control probe outcome: $outcome",
         )
-        assertTrue("ContentNegotiation.None" in src, "anti-vacuity: control must reference real http4k types")
+        withClue("anti-vacuity: control must reference real http4k types") {
+            src shouldContain "ContentNegotiation.None"
+        }
     }
 
     @Test
@@ -177,13 +183,16 @@ class JsonCompletionConsumerProofTest {
             }
         """.trimIndent()
         val [result, outcome] = probe(tmp, "WsJsonProbe", src)
-        assertTrue(result.success, "expected json(WsMessage.Companion) to compile -Werror\n\n${result.output}")
+        withClue("expected json(WsMessage.Companion) to compile -Werror\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
         assertEquals("ws={\"a\":1}", outcome?.getOrNull(), "WsJsonProbe outcome: $outcome")
-        assertFalse(
-            "Cannot resolve reference to type" in result.output,
-            "expected the any-candidate-completion crash to be gone\n\n${result.output}",
-        )
-        assertTrue("WsMessage.Companion" in src, "anti-vacuity: must reference WsMessage.Companion")
+        withClue("expected the any-candidate-completion crash to be gone\n\n${result.output}") {
+            result.output shouldNotContain "Cannot resolve reference to type"
+        }
+        withClue("anti-vacuity: must reference WsMessage.Companion") {
+            src shouldContain "WsMessage.Companion"
+        }
     }
 
     @Test
@@ -205,9 +214,13 @@ class JsonCompletionConsumerProofTest {
             }
         """.trimIndent()
         val [result, outcome] = probe(tmp, "BodyJsonProbe", src)
-        assertTrue(result.success, "expected json(Body.Companion, ...) to compile -Werror\n\n${result.output}")
+        withClue("expected json(Body.Companion, ...) to compile -Werror\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
         assertEquals("body={\"a\":1}", outcome?.getOrNull(), "BodyJsonProbe outcome: $outcome")
-        assertTrue("Body.Companion" in src, "anti-vacuity: must reference Body.Companion")
+        withClue("anti-vacuity: must reference Body.Companion") {
+            src shouldContain "Body.Companion"
+        }
     }
 
     @Test
@@ -227,11 +240,13 @@ class JsonCompletionConsumerProofTest {
             }
         """.trimIndent()
         val [result, outcome] = probe(tmp, "CompanionValueProbe", src)
-        assertTrue(result.success, "expected bare .Companion value access to compile -Werror\n\n${result.output}")
+        withClue("expected bare .Companion value access to compile -Werror\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
         assertEquals("ws=true|body=true", outcome?.getOrNull(), "CompanionValueProbe outcome: $outcome")
-        assertTrue(
-            "WsMessage.Companion" in src && "Body.Companion" in src,
-            "anti-vacuity: must reference both WsMessage.Companion and Body.Companion",
-        )
+        withClue("anti-vacuity: must reference both WsMessage.Companion and Body.Companion") {
+            src shouldContain "WsMessage.Companion"
+            src shouldContain "Body.Companion"
+        }
     }
 }

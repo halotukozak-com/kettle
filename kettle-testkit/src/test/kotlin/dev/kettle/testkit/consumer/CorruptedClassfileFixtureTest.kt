@@ -4,8 +4,8 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -95,12 +95,7 @@ class CorruptedClassfileFixtureTest {
             frames.last().byteLength,
             "the trailing KettlePadding section must be zero-length (section list: $sectionNames)",
         )
-        assertTrue(
-            sectionNames.drop(1).none { it in ["ASTs", "Positions", "Comments", "Attributes"] },
-            "the trailing section must NOT reuse one of dotc's four standard section names " +
-                "(TastyFormat.scala:394-397) -- naming it \"Positions\" would hand dotc's real " +
-                "PositionsSectionUnpickler a zero-length reader and crash it (section list: $sectionNames)",
-        )
+        sectionNames.drop(1).filter { it in ["ASTs", "Positions", "Comments", "Attributes"] }.shouldBeEmpty()
     }
 
     @Test

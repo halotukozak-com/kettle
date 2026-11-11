@@ -2,7 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -95,14 +95,8 @@ class ExposedCoreRealLibraryConsumerProofTest {
         println("EXPOSED-CORE-UNSUPPORTED: ${d.mapperUnsupported.size}")
         mapperUnsupportedText.forEach { println("  $it") }
         forbiddenDeclarations.forEach { fqn ->
-            assertTrue(
-                d.skipped.none { declarationNameOf(it) == fqn },
-                "a skip entry's own declaration is '$fqn': ${d.skipped}",
-            )
-            assertTrue(
-                mapperUnsupportedText.none { declarationNameOf(it) == fqn },
-                "an unsupported entry's own declaration is '$fqn': $mapperUnsupportedText",
-            )
+            d.skipped.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
+            mapperUnsupportedText.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
         }
     }
 }

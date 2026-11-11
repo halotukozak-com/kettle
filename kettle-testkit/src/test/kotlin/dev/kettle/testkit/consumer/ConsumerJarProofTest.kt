@@ -4,9 +4,13 @@ import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.BufferedOutputStream
@@ -120,7 +124,7 @@ class ConsumerJarProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derivedJar(tmp)
-        assertTrue(derived.skipped.isEmpty(), "expected no runtime-backing skips, got: ${derived.skipped}")
+        derived.skipped.shouldBeEmpty()
     }
 
     @Test
@@ -182,7 +186,9 @@ class ConsumerJarProofTest {
             tmp.resolve("out"),
             classpath = [corruptedJar],
         )
-        assertFalse(result.success, "expected a mismatched TASTY UUID to fail compilation under -Werror")
+        withClue("expected a mismatched TASTY UUID to fail compilation under -Werror") {
+            result.success.shouldBeFalse()
+        }
 
         // Real dotty does not say "UUID ... does not match" -- it reports the class/tasty pair as "out of
         // sync" as a warning ("Loaded TASTy file. Try cleaning the project to fix this issue"), promoted to
@@ -191,11 +197,12 @@ class ConsumerJarProofTest {
         // harness's default, not a cosmetic choice. Per-leg-tolerant regex, not an exact string (dotty's
         // wording is not pinned across every 3.x point release).
         val uuidMismatchRegex = Regex("(?i)out of sync with its tasty file|tasty.*uuid|uuid.*(does not match|mismatch)")
-        assertTrue(
-            uuidMismatchRegex.containsMatchIn(result.output),
+        withClue(
             "expected the observed error to mention the class/tasty pair being out of sync on Scala " +
                 "${ScalaOracle.scalaVersion}, got:\n${result.output}",
-        )
+        ) {
+            result.output shouldContain uuidMismatchRegex
+        }
         println("[CSPIKE-01] UUID-mismatch error on ${ScalaOracle.scalaVersion}:\n${result.output}")
     }
 
@@ -220,10 +227,9 @@ class ConsumerJarProofTest {
         val pointTastyBytes = requireNotNull(ZipFile(derived.derivedJar.toFile()).getBytes("kettle/sample/Point.tasty"))
         val unpatchedPointClassBytes =
             requireNotNull(ZipFile(ConsumerJarOracle.toyFixtureJar.toFile()).getBytes("kettle/sample/Point.class"))
-        assertFalse(
-            "TASTY" in unpatchedPointClassBytes.toString(Charsets.ISO_8859_1),
-            "test setup bug: the toy fixture's own Point.class should never carry a TASTY attribute",
-        )
+        withClue("test setup bug: the toy fixture's own Point.class should never carry a TASTY attribute") {
+            unpatchedPointClassBytes.toString(Charsets.ISO_8859_1) shouldNotContain "TASTY"
+        }
 
         val bareJar = tmp.resolve("bare-tasty.jar")
         writeJar(
@@ -246,12 +252,13 @@ class ConsumerJarProofTest {
         check(ScalaOracle.scalaVersion == "3.9.0") {
             "unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up"
         }
-        assertTrue(
-            fieldResult.success,
+        withClue(
             "MEASURED divergence from the former 3.3.8 leg, RE-CONFIRMED from 3.8.4: expected p.x to " +
                 "actually COMPILE against a bare .tasty (the standalone-.tasty COMPILE-time mode first " +
                 "measured on 3.8.4 survives into 3.9.0) -- got:\n${fieldResult.output}",
-        )
+        ) {
+            fieldResult.success.shouldBeTrue()
+        }
 
         // Regardless of the compile-time leg divergence above: if it compiled, RUNG-3 EXECUTION must still
         // fail -- no PlainAccessorRuntimeBacking-added x() accessor exists on the untouched .class.
@@ -263,17 +270,19 @@ class ConsumerJarProofTest {
                     "run",
                 )
             }
-            assertTrue(
-                thrown.isFailure,
+            withClue(
                 "expected RUNG-3 EXECUTION to fail against a bare .tasty with an unattributed, unbacked " +
                     "sibling .class on ${ScalaOracle.scalaVersion} -- it must never silently return a value",
-            )
+            ) {
+                thrown.isFailure.shouldBeTrue()
+            }
             val cause = thrown.exceptionOrNull()?.cause
             println("[CSPIKE-01] bare .tasty EXECUTION on ${ScalaOracle.scalaVersion} threw: $cause")
-            assertTrue(
-                cause is NoSuchMethodError || cause is NoClassDefFoundError,
+            withClue(
                 "expected a NoSuchMethodError (missing runtime-backed accessor) on ${ScalaOracle.scalaVersion}, got: $cause",
-            )
+            ) {
+                (cause is NoSuchMethodError || cause is NoClassDefFoundError).shouldBeTrue()
+            }
         }
 
         // The Java-interop shape (getX(), real on the unpatched .class): once the .tasty resolves on
@@ -301,13 +310,14 @@ class ConsumerJarProofTest {
         check(ScalaOracle.scalaVersion == "3.9.0") {
             "unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up"
         }
-        assertFalse(
-            javaShapeResult.success,
+        withClue(
             "MEASURED divergence from the former 3.3.8 leg, RE-CONFIRMED from 3.8.4: expected " +
                 "p.getX() to FAIL to compile against a bare .tasty on 3.9.0 -- once the .tasty " +
                 "resolves, it eclipses the real .class's own Java-interop shape entirely (ToyKModule's " +
                 "own TASTY never declared getX) -- got:\n${javaShapeResult.output}",
-        )
+        ) {
+            javaShapeResult.success.shouldBeFalse()
+        }
 
         // A narrower question than the implicit default-resolution behaviour above: does 3.9.0 advertise a
         // named CLI flag for classpath-level tasty resolution (distinct from the known single-file
@@ -333,11 +343,12 @@ class ConsumerJarProofTest {
                     .distinct()
                     .toList()
                 val classpathModeFlags = matches.filterNot { it == "-from-tasty" }
-                assertTrue(
-                    classpathModeFlags.isEmpty(),
+                withClue(
                     "found what looks like a NAMED classpath-level tasty-resolution flag on 3.9.0: " +
                         "$classpathModeFlags -- -help output:\n${helpResult.output}",
-                )
+                ) {
+                    classpathModeFlags.shouldBeEmpty()
+                }
                 println(
                     "[CSPIKE-01] 3.9.0 -help output scanned for a standalone-.tasty classpath-resolution " +
                         "flag; all matches (informational, includes the known -from-tasty COMPILE mode): $matches",
@@ -359,20 +370,22 @@ class ConsumerJarProofTest {
             tmp.resolve("out-original-first"),
             classpath = [ConsumerJarOracle.toyFixtureJar, derived.derivedJar],
         )
-        assertFalse(
-            withOriginalFirst.success,
+        withClue(
             "expected the derived jar to LOSE when the original toy jar precedes it on the classpath -- " +
                 "got:\n${withOriginalFirst.output}",
-        )
+        ) {
+            withOriginalFirst.success.shouldBeFalse()
+        }
 
         val derivedOnly = ConsumerJarOracle.compile(
             mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
             tmp.resolve("out-derived-only"),
             derived,
         )
-        assertTrue(
-            derivedOnly.success,
+        withClue(
             "expected p.x to compile with ONLY the derived jar on the classpath -- got:\n${derivedOnly.output}",
-        )
+        ) {
+            derivedOnly.success.shouldBeTrue()
+        }
     }
 }
