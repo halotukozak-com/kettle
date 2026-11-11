@@ -22,7 +22,7 @@ class Scala3ShapeGroundTruthTest {
     private fun compile(fileName: String, source: String): Path {
         val out = Files.createTempDirectory("kettle-shape")
         val result = ScalaOracle.compile(mapOf(fileName to source), out)
-        check(result.success) { "reference compile failed:\n" + result.output }
+        withClue({ "reference compile failed:\n" + result.output }) { result.success.shouldBeTrue() }
         return out
     }
 

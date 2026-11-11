@@ -219,25 +219,25 @@ class RuntimeBackingSpecTest {
 
     @Test
     fun `render produces the exact case-class sidecar text`() {
-        val spec = RuntimeBackingSpec.of(caseUnit)!!
+        val spec = RuntimeBackingSpec.of(caseUnit).shouldNotBeNull()
         RuntimeBackingSpec.render(spec) shouldBe expectedCaseText
     }
 
     @Test
     fun `render produces the exact enum sidecar text`() {
-        val spec = RuntimeBackingSpec.of(enumUnit)!!
+        val spec = RuntimeBackingSpec.of(enumUnit).shouldNotBeNull()
         RuntimeBackingSpec.render(spec) shouldBe expectedEnumText
     }
 
     @Test
     fun `parse of a rendered case-class spec round-trips`() {
-        val spec = RuntimeBackingSpec.of(caseUnit)!!
+        val spec = RuntimeBackingSpec.of(caseUnit).shouldNotBeNull()
         RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
     }
 
     @Test
     fun `parse of a rendered enum spec round-trips`() {
-        val spec = RuntimeBackingSpec.of(enumUnit)!!
+        val spec = RuntimeBackingSpec.of(enumUnit).shouldNotBeNull()
         RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
     }
 
@@ -546,7 +546,7 @@ class RuntimeBackingSpecTest {
         val ex = shouldThrow<IllegalArgumentException> {
             RuntimeBackingSpec.parse("not-a-header\nkind case\n")
         }
-        ex.message!! shouldContain "kettle-backing 1"
+        ex.message.shouldNotBeNull() shouldContain "kettle-backing 1"
     }
 
     // scalac keeps Lscala/runtime/Nothing$; on the facade side while kotlinc's real host erases Nothing to
@@ -674,7 +674,7 @@ class RuntimeBackingSpecTest {
         // spec instead. Now `allFor` lists the unit's OWN companion facade spec first, so of() returns
         // THAT -- matching its own documented contract ("for unit's OWN root/companion pair only -- never
         // a nested one"), a genuine improvement, not a regression to explain away.
-        val spec = RuntimeBackingSpec.of(eitherUnit)!!
+        val spec = RuntimeBackingSpec.of(eitherUnit).shouldNotBeNull()
         spec.simpleName.toString() shouldBe "Either"
         spec.shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
     }
@@ -2259,7 +2259,7 @@ class RuntimeBackingSpecTest {
         withClue("varargCollisionDiagnostics was: ${spec.facade.varargCollisionDiagnostics}") {
             diagnostic.shouldNotBeNull()
         }
-        diagnostic!! shouldContain "routes"
+        diagnostic.shouldNotBeNull() shouldContain "routes"
         diagnostic shouldContain "could not be given"
     }
 

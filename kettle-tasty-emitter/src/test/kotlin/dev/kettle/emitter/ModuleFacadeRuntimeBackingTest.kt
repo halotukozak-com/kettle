@@ -34,6 +34,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -85,7 +86,7 @@ class ModuleFacadeRuntimeBackingTest {
                     AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                     NES("greet"),
                     NES("(Ljava/lang/String;)Ljava/lang/String;"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitTypeInsn(Opcode.NEW, NES("java/lang/StringBuilder"))
@@ -145,7 +146,7 @@ class ModuleFacadeRuntimeBackingTest {
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("greet"),
                     NES("(I)Ljava/lang/String;"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitLdcInsn("wrong")
@@ -174,7 +175,7 @@ class ModuleFacadeRuntimeBackingTest {
                 NES(descriptor),
             )
 
-            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
@@ -189,7 +190,7 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
 
-            with(visitMethod(AccessFlag.PUBLIC, NES("hi"), NES("()Ljava/lang/String;"))!!) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("hi"), NES("()Ljava/lang/String;")).shouldNotBeNull()) {
                 visitCode()
                 visitLdcInsn("hi")
                 visitInsn(Opcode.ARETURN)
@@ -197,7 +198,7 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
 
-            with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V"))!!) {
+            with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitTypeInsn(Opcode.NEW, NES(internalName))
                 visitInsn(Opcode.DUP)
@@ -238,7 +239,7 @@ class ModuleFacadeRuntimeBackingTest {
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("sum"),
                     NES("(JD)Ljava/lang/String;"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitVarInsn(Opcode.LLOAD, 0)
@@ -274,10 +275,10 @@ class ModuleFacadeRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Empty$package$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -312,11 +313,11 @@ class ModuleFacadeRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         write(tmp, "kettle/sample/TopsKt", hostBytes)
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Tops$package$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -351,11 +352,11 @@ class ModuleFacadeRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         write(tmp, "kettle/sample/Solo", hostBytes)
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Solo$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -390,11 +391,11 @@ class ModuleFacadeRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         write(tmp, "kettle/sample/MathHost", hostBytes)
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Math$package$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -428,12 +429,12 @@ class ModuleFacadeRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers shouldHaveSize 1
         val single = result.value.skippedMembers.single()
         single shouldContain "kettle/sample/TopsKt"
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Tops$package$")
 
@@ -468,11 +469,11 @@ class ModuleFacadeRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers shouldHaveSize 1
 
         write(tmp, "kettle/sample/TopsKt", hostBytes)
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Tops$package$")
 
@@ -503,7 +504,7 @@ class ModuleFacadeRuntimeBackingTest {
                 NES(companionDescriptor),
             )
 
-            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
@@ -518,7 +519,7 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
 
-            with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V"))!!) {
+            with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitTypeInsn(Opcode.NEW, NES(companionInternalName))
                 visitInsn(Opcode.DUP)
@@ -556,7 +557,7 @@ class ModuleFacadeRuntimeBackingTest {
                 superName = NES("java/lang/Object"),
             )
 
-            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
@@ -571,7 +572,7 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
 
-            with(visitMethod(AccessFlag.PUBLIC, NES("origin"), NES("()Ljava/lang/String;"))!!) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("origin"), NES("()Ljava/lang/String;")).shouldNotBeNull()) {
                 visitCode()
                 visitLdcInsn("origin")
                 visitInsn(Opcode.ARETURN)
@@ -622,12 +623,12 @@ class ModuleFacadeRuntimeBackingTest {
                 else -> null
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         write(tmp, outerInternalName, outerBytes)
         write(tmp, companionInternalName, companionBytes)
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Point$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -655,10 +656,10 @@ class ModuleFacadeRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         write(tmp, "kettle/sample/Solo", hostBytes)
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val hostClass = loader.loadClass("kettle.sample.Solo")
         val facadeClass = loader.loadClass("kettle.sample.Solo$")
@@ -695,7 +696,7 @@ class ModuleFacadeRuntimeBackingTest {
                         AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                         NES(name),
                         NES("(D)D"),
-                    )!!,
+                    ).shouldNotBeNull(),
                 ) {
                     visitCode()
                     visitVarInsn(Opcode.DLOAD, 0)
@@ -739,11 +740,11 @@ class ModuleFacadeRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         write(tmp, "kettle/sample/MetersKt", hostBytes)
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Meters$package$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -768,7 +769,7 @@ class ModuleFacadeRuntimeBackingTest {
             )
             for (name in ["plain", "stretchX-y"]) {
                 with(
-                    visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES(name), NES("(D)D"))!!,
+                    visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES(name), NES("(D)D")).shouldNotBeNull(),
                 ) {
                     visitCode()
                     visitVarInsn(Opcode.DLOAD, 0)
@@ -785,13 +786,13 @@ class ModuleFacadeRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers shouldHaveSize 1
         val skipped = result.value.skippedMembers.single()
         skipped shouldContain "name-mangled"
         skipped shouldContain "found 0"
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Meters$package$")
         shouldThrow<NoSuchMethodException> {
             moduleClass.getMethod("stretch", Double::class.javaPrimitiveType)
@@ -813,7 +814,7 @@ class ModuleFacadeRuntimeBackingTest {
             )
             for (name in ["stretch-abc123", "stretch-def456"]) {
                 with(
-                    visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES(name), NES("(D)D"))!!,
+                    visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES(name), NES("(D)D")).shouldNotBeNull(),
                 ) {
                     visitCode()
                     visitVarInsn(Opcode.DLOAD, 0)
@@ -830,11 +831,11 @@ class ModuleFacadeRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers shouldHaveSize 1
         result.value.skippedMembers.single() shouldContain "found 2"
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Meters$package$")
         shouldThrow<NoSuchMethodException> {
             moduleClass.getMethod("stretch", Double::class.javaPrimitiveType)
@@ -868,10 +869,10 @@ class ModuleFacadeRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
         write(tmp, "kettle/sample/TopsKt", hostBytes)
-        write(tmp, exactSpec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, exactSpec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Tops$package$")
         val module = moduleClass.getField("MODULE$").get(null)
         moduleClass.getMethod("greet", String::class.java).invoke(module, "world") shouldBe "hi world"
@@ -893,9 +894,9 @@ class ModuleFacadeRuntimeBackingTest {
         // hostClassBytes returns null for EVERY host, including spec.rootInternalName itself -- exactly the
         // real shape a `$package` facade has (Kettle's own synthetic name, which kotlinc never writes).
         val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Empty$package$")
 
@@ -926,7 +927,7 @@ class ModuleFacadeRuntimeBackingTest {
                         AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.VARARGS,
                         NES(methodName),
                         NES("([Ljava/lang/String;)I"),
-                    )!!,
+                    ).shouldNotBeNull(),
                 ) {
                     visitCode()
                     visitVarInsn(Opcode.ALOAD, 0)
@@ -973,7 +974,7 @@ class ModuleFacadeRuntimeBackingTest {
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == NES("kettle/sample/VarargKt")) { hostBytes }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         val facts = ClassFileFacts.read(result.value.moduleBytes)
@@ -985,7 +986,7 @@ class ModuleFacadeRuntimeBackingTest {
         countArray.descriptor shouldBe "([Ljava/lang/String;)I"
         countArray shouldNotHaveAccessFlag AccessFlag.VARARGS.underlying
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val refs = ClassFileFacts.referencesFrom(tmp, "")
         refs.shouldExist {
             it.kind == RefKind.METHOD &&
@@ -1028,7 +1029,7 @@ class ModuleFacadeRuntimeBackingTest {
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == NES("kettle/sample/VarargKt")) { hostBytes }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         val reason = withClue("skips were: ${result.value.skippedMembers}") {
             result.value.skippedMembers.singleOrNull { "echo" in it }.shouldNotBeNull()
         }
@@ -1057,7 +1058,7 @@ class ModuleFacadeRuntimeBackingTest {
                         AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.VARARGS,
                         NES("merge"),
                         NES(descriptor),
-                    )!!,
+                    ).shouldNotBeNull(),
                 ) {
                     visitCode()
                     visitVarInsn(Opcode.ALOAD, 0)
@@ -1108,7 +1109,7 @@ class ModuleFacadeRuntimeBackingTest {
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == NES("kettle/sample/MergeKt")) { hostBytes }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         val facts = ClassFileFacts.read(result.value.moduleBytes)
@@ -1118,7 +1119,7 @@ class ModuleFacadeRuntimeBackingTest {
         val mergePair = facts.methods.single { it.name == $$"merge$vararg$Pair" }
         mergePair.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val refs = ClassFileFacts.referencesFrom(tmp, "")
         refs.shouldExist {
             it.kind == RefKind.METHOD &&
@@ -1163,7 +1164,7 @@ class ModuleFacadeRuntimeBackingTest {
             NES("kettle/sample/Meta"),
             superName = NES("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
@@ -1189,7 +1190,7 @@ class ModuleFacadeRuntimeBackingTest {
             NES("kettle/sample/Fn"),
             superName = NES("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
@@ -1203,7 +1204,7 @@ class ModuleFacadeRuntimeBackingTest {
             visitMaxs(0, 0)
             visitEnd()
         }
-        with(visitMethod(AccessFlag.PUBLIC, NES("tag"), NES("()Ljava/lang/String;"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("tag"), NES("()Ljava/lang/String;")).shouldNotBeNull()) {
             visitCode()
             visitLdcInsn("fn-tag")
             visitInsn(Opcode.ARETURN)
@@ -1240,7 +1241,7 @@ class ModuleFacadeRuntimeBackingTest {
                 AccessFlag.PUBLIC,
                 NES("<init>"),
                 NES("(Ljava/lang/String;Lkettle/sample/Meta;)V"),
-            )!!,
+            ).shouldNotBeNull(),
         ) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
@@ -1277,7 +1278,7 @@ class ModuleFacadeRuntimeBackingTest {
                 AccessFlag.PUBLIC or AccessFlag.FINAL,
                 NES("getLocation"),
                 NES("()Ljava/lang/String;"),
-            )!!,
+            ).shouldNotBeNull(),
         ) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
@@ -1297,7 +1298,7 @@ class ModuleFacadeRuntimeBackingTest {
                 AccessFlag.PROTECTED or AccessFlag.FINAL,
                 NES("getParamMeta"),
                 NES("()Lkettle/sample/Meta;"),
-            )!!,
+            ).shouldNotBeNull(),
         ) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
@@ -1344,7 +1345,7 @@ class ModuleFacadeRuntimeBackingTest {
                     AccessFlag.PUBLIC,
                     NES("<init>"),
                     NES("(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
@@ -1376,7 +1377,7 @@ class ModuleFacadeRuntimeBackingTest {
                         AccessFlag.PUBLIC,
                         NES("<init>"),
                         NES("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"),
-                    )!!,
+                    ).shouldNotBeNull(),
                 ) {
                     visitCode()
                     visitVarInsn(Opcode.ALOAD, 0)
@@ -1386,7 +1387,7 @@ class ModuleFacadeRuntimeBackingTest {
                 }
             }
             if (extraCtor == ExtraCtor.PLAIN) {
-                with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
+                with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
                     visitCode()
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitInsn(Opcode.RETURN)
@@ -1407,7 +1408,7 @@ class ModuleFacadeRuntimeBackingTest {
                         NES(
                             "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;ILkotlin/jvm/internal/DefaultConstructorMarker;)V",
                         ),
-                    )!!,
+                    ).shouldNotBeNull(),
                 ) {
                     visitCode()
                     visitVarInsn(Opcode.ALOAD, 0)
@@ -1436,7 +1437,7 @@ class ModuleFacadeRuntimeBackingTest {
                         AccessFlag.PUBLIC,
                         NES("<init>"),
                         NES("(Ljava/lang/String;Lkettle/sample/Meta;)V"),
-                    )!!,
+                    ).shouldNotBeNull(),
                 ) {
                     visitCode()
                     visitVarInsn(Opcode.ALOAD, 0)
@@ -1466,7 +1467,7 @@ class ModuleFacadeRuntimeBackingTest {
                         AccessFlag.PUBLIC or AccessFlag.STATIC,
                         NES($$"access$getFn$p"),
                         NES("(Lkettle/sample/SpecBase;)Lkettle/sample/Fn;"),
-                    )!!,
+                    ).shouldNotBeNull(),
                 ) {
                     visitCode()
                     visitVarInsn(Opcode.ALOAD, 0)
@@ -1487,7 +1488,7 @@ class ModuleFacadeRuntimeBackingTest {
                     AccessFlag.PUBLIC or AccessFlag.FINAL,
                     NES("describe"),
                     NES("()Ljava/lang/String;"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitTypeInsn(Opcode.NEW, NES("java/lang/StringBuilder"))
@@ -1574,7 +1575,7 @@ class ModuleFacadeRuntimeBackingTest {
             NES("Lkettle/sample/Q;"),
         )
 
-        with(visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("()V"))!!) {
+        with(visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitLdcInsn("query")
@@ -1608,7 +1609,7 @@ class ModuleFacadeRuntimeBackingTest {
             visitEnd()
         }
 
-        with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V"))!!) {
+        with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitTypeInsn(Opcode.NEW, NES("kettle/sample/Q"))
             visitInsn(Opcode.DUP)
@@ -1734,13 +1735,13 @@ class ModuleFacadeRuntimeBackingTest {
         val fixtures = specFixtureBytes()
         val spec = specQSpec()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Q$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -1765,7 +1766,7 @@ class ModuleFacadeRuntimeBackingTest {
         val fixtures = specFixtureBytes(extraCtor = ExtraCtor.KOTLIN_DEFAULT_DISPATCH)
         val spec = specQSpec()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
@@ -1774,7 +1775,7 @@ class ModuleFacadeRuntimeBackingTest {
         descriptor shouldBe "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Q$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -1799,7 +1800,7 @@ class ModuleFacadeRuntimeBackingTest {
         val fixtures = specFixtureBytes(extraCtor = ExtraCtor.KOTLIN_DEFAULT_DISPATCH_PLUS_KETTLE_REDUCED_ARITY)
         val spec = specQSpec()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
@@ -1808,7 +1809,7 @@ class ModuleFacadeRuntimeBackingTest {
         descriptor shouldBe "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Q$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -1823,7 +1824,7 @@ class ModuleFacadeRuntimeBackingTest {
     fun `PRECEDENCE -- the DefaultConstructorMarker tier still wins over a genuinely getter-satisfiable ctor`() {
         val fixtures = mapOf("kettle/sample/SpecBase" to specBaseBytes(ExtraCtor.MARKER))
         val result = ModuleFacadeRuntimeBacking.apply(specQSpec()) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
         owner shouldBe "kettle/sample/SpecBase"
@@ -1834,7 +1835,7 @@ class ModuleFacadeRuntimeBackingTest {
     fun `PRECEDENCE -- the plain no-arg tier still wins second over a genuinely getter-satisfiable ctor`() {
         val fixtures = mapOf("kettle/sample/SpecBase" to specBaseBytes(ExtraCtor.PLAIN))
         val result = ModuleFacadeRuntimeBacking.apply(specQSpec()) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
         owner shouldBe "kettle/sample/SpecBase"
@@ -1849,7 +1850,7 @@ class ModuleFacadeRuntimeBackingTest {
             NES("kettle/sample/AmbigParent"),
             superName = NES("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/lang/String;)V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/lang/String;)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
@@ -1888,7 +1889,7 @@ class ModuleFacadeRuntimeBackingTest {
                     AccessFlag.PUBLIC or AccessFlag.FINAL,
                     NES(name),
                     NES("()Ljava/lang/String;"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitLdcInsn(name)
@@ -1920,10 +1921,10 @@ class ModuleFacadeRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.AmbigHost$")
         moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }
@@ -1938,7 +1939,7 @@ class ModuleFacadeRuntimeBackingTest {
             superName = NES("java/lang/Object"),
         )
         with(
-            visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Lkettle/sample/Unmatched;)V"))!!,
+            visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Lkettle/sample/Unmatched;)V")).shouldNotBeNull(),
         ) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
@@ -1977,7 +1978,7 @@ class ModuleFacadeRuntimeBackingTest {
                 AccessFlag.PUBLIC or AccessFlag.FINAL,
                 NES("getLocation"),
                 NES("()Ljava/lang/String;"),
-            )!!,
+            ).shouldNotBeNull(),
         ) {
             visitCode()
             visitLdcInsn("lonely")
@@ -2008,10 +2009,10 @@ class ModuleFacadeRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.LonelyHost$")
         moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }
@@ -2026,7 +2027,7 @@ class ModuleFacadeRuntimeBackingTest {
             NES("kettle/sample/AbstractParent"),
             superName = NES("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/lang/String;)V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/lang/String;)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
@@ -2062,7 +2063,7 @@ class ModuleFacadeRuntimeBackingTest {
                 AccessFlag.PUBLIC or AccessFlag.FINAL,
                 NES("getLocation"),
                 NES("()Ljava/lang/String;"),
-            )!!,
+            ).shouldNotBeNull(),
         ) {
             visitCode()
             visitLdcInsn("abstract-host")
@@ -2093,10 +2094,10 @@ class ModuleFacadeRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.AbstractHost$")
         moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }
@@ -2111,7 +2112,7 @@ class ModuleFacadeRuntimeBackingTest {
             NES("kettle/sample/SoloParent"),
             superName = NES("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/lang/String;)V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/lang/String;)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
@@ -2145,10 +2146,10 @@ class ModuleFacadeRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.NoSingleton$package$")
         moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }
@@ -2162,7 +2163,7 @@ class ModuleFacadeRuntimeBackingTest {
             NES("kettle/sample/MultiCtorParent"),
             superName = NES("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/lang/String;)V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/lang/String;)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
@@ -2177,7 +2178,7 @@ class ModuleFacadeRuntimeBackingTest {
             visitEnd()
         }
 
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(I)V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(I)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
@@ -2216,7 +2217,7 @@ class ModuleFacadeRuntimeBackingTest {
                 AccessFlag.PUBLIC or AccessFlag.FINAL,
                 NES("getLocation"),
                 NES("()Ljava/lang/String;"),
-            )!!,
+            ).shouldNotBeNull(),
         ) {
             visitCode()
             visitLdcInsn("multi")
@@ -2247,10 +2248,10 @@ class ModuleFacadeRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.MultiCtorHost$")
         moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }
@@ -2267,13 +2268,13 @@ class ModuleFacadeRuntimeBackingTest {
         val fixtures = specFixtureBytes(withAccessor = false)
         val spec = specQSpec()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass("kettle.sample.Q$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -2293,7 +2294,7 @@ class ModuleFacadeRuntimeBackingTest {
     fun `PRECEDENCE -- a real access$get bridge still wins over a reflective private-field read`() {
         val fixtures = specFixtureBytes(withAccessor = true)
         val result = ModuleFacadeRuntimeBacking.apply(specQSpec()) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val insns = initMethodInsnsOf(result.value.moduleBytes)
         insns shouldContain $$"kettle/sample/SpecBase.access$getFn$p"
@@ -2312,7 +2313,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("a"), NES("Ljava/util/List;"))
         visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("b"), NES("Ljava/util/List;"))
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/util/List;)V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/util/List;)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
@@ -2366,10 +2367,10 @@ class ModuleFacadeRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.TwinHost$")
         moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }
@@ -2385,7 +2386,7 @@ class ModuleFacadeRuntimeBackingTest {
             superName = NES("java/lang/Object"),
         )
         visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("n"), NES("I"))
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(I)V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(I)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
@@ -2439,10 +2440,10 @@ class ModuleFacadeRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
-        write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.PrimHost$")
         moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }

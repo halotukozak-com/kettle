@@ -7,6 +7,7 @@ import dev.kettle.emitter.classfile.ClassFileEditor
 import dev.kettle.emitter.classfile.DefaultReceiverSource
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.OperatorAliasRuntimeBacking
+import dev.kettle.emitter.classfile.RootBytesWithSkips
 import dev.kettle.emitter.classfile.RuntimeBackingPass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.render
@@ -21,6 +22,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
@@ -192,7 +194,7 @@ class OperatorAliasRuntimeBackingTest {
         )
         val hostBytes = stubBoxBytes()
         val result = OperatorAliasRuntimeBacking.apply(spec, hostBytes)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
 
         val loader = platformClassLoaderOf("kettle/sample/Box" to result.value.rootBytes)
@@ -220,7 +222,7 @@ class OperatorAliasRuntimeBackingTest {
             operatorAliases = [alias],
         )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "invoke"
     }
 
@@ -241,7 +243,7 @@ class OperatorAliasRuntimeBackingTest {
             operatorAliases = [good, bad],
         )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped shouldHaveSize 1
         result.value.skipped.single() shouldContain "doesNotExist"
 
@@ -322,12 +324,12 @@ class OperatorAliasRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         val loader = platformClassLoaderOf(
             "kettle/sample/OpsHost" to hostBytes,
-            spec.moduleInternalName!!.toString() to result.value.moduleBytes,
+            spec.moduleInternalName.shouldNotBeNull().toString() to result.value.moduleBytes,
         )
         val moduleClass = loader.loadClass("kettle.sample.OpsHost$")
         val module = moduleClass.getField("MODULE$").get(null)
@@ -439,7 +441,7 @@ class OperatorAliasRuntimeBackingTest {
         Files.write(classFile, rootBytes)
 
         val expected = OperatorAliasRuntimeBacking.apply(spec, rootBytes)
-        check(expected is BackingResult.Backed) { "expected Backed, got $expected" }
+        expected.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val sidecar = tempDir.resolve("kettle/sample/Box.operator_alias.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
