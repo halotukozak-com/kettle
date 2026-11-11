@@ -63,4 +63,53 @@ class ClassFactsMatchersTest {
         shouldThrow<AssertionError> { facts.shouldNotHaveField("x", "I") }
         shouldThrow<AssertionError> { facts.shouldHaveMethod("y", "()I") }
     }
+
+    @Test
+    fun `shouldHaveInternalName passes for the class name, returns the receiver and reports a mismatch`() {
+        (facts shouldHaveInternalName "kettle/gt/Point") shouldBe facts
+
+        shouldThrow<AssertionError> { facts shouldHaveInternalName "kettle/gt/Other" }
+            .message.orEmpty() shouldContain "class should be named kettle/gt/Other but was kettle/gt/Point"
+    }
+
+    @Test
+    fun `shouldHaveSuperName passes for the super class, accepts null and reports a mismatch`() {
+        (facts shouldHaveSuperName "java/lang/Object") shouldBe facts
+        (rootFacts shouldHaveSuperName null) shouldBe rootFacts
+
+        shouldThrow<AssertionError> { facts shouldHaveSuperName "kettle/gt/Base" }
+            .message.orEmpty() shouldContain "kettle/gt/Point should extend kettle/gt/Base but extended java/lang/Object"
+        shouldThrow<AssertionError> { facts shouldHaveSuperName null }
+            .message.orEmpty() shouldContain "kettle/gt/Point should extend null but extended java/lang/Object"
+        shouldThrow<AssertionError> { rootFacts shouldHaveSuperName "java/lang/Object" }
+            .message.orEmpty() shouldContain "java/lang/Object should extend java/lang/Object but extended null"
+    }
+
+    @Test
+    fun `shouldHaveAccessFlag and shouldNotHaveAccessFlag check one flag and report the raw access`() {
+        val publicFinal = DeclaredMember("x", "()I", PUBLIC or FINAL)
+
+        (publicFinal shouldHaveAccessFlag PUBLIC) shouldBe publicFinal
+        (publicFinal shouldNotHaveAccessFlag STATIC) shouldBe publicFinal
+
+        shouldThrow<AssertionError> { publicFinal shouldHaveAccessFlag STATIC }
+            .message.orEmpty() shouldContain "x()I should have access flag 0x8 but access was 0x11"
+        shouldThrow<AssertionError> { publicFinal shouldNotHaveAccessFlag FINAL }
+            .message.orEmpty() shouldContain "x()I should not have access flag 0x10 but access was 0x11"
+    }
+
+    private val rootFacts = ClassFacts(
+        internalName = "java/lang/Object",
+        superName = null,
+        interfaces = [],
+        access = 0,
+        methods = [],
+        fields = [],
+    )
+
+    private companion object {
+        const val PUBLIC = 0x0001
+        const val STATIC = 0x0008
+        const val FINAL = 0x0010
+    }
 }
