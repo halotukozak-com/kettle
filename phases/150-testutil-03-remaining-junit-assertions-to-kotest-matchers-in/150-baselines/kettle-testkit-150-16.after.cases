@@ -1,0 +1,175 @@
+dev.kettle.testkit.ActualTypeAliasFixtureHygieneTest#AtomicRef, Lock and Label are each declared as a KmTypeAlias on the expected facade() PASS
+dev.kettle.testkit.ActualTypeAliasFixtureHygieneTest#newLock, labelOf and names use sites are measured() PASS
+dev.kettle.testkit.ActualTypeAliasFixtureHygieneTest#newRef, readRef and jvmRef use-site types are measured and the jvm-file use site carries an abbreviatedType() PASS
+dev.kettle.testkit.ActualTypeAliasFixtureHygieneTest#the fixture jar contains exactly the expected class inventory, and the expect class produces no JVM class() PASS
+dev.kettle.testkit.ArrowGlueFixtureHygieneTest#no class in the fixture jar was produced by Kettle() PASS
+dev.kettle.testkit.ArrowGlueFixtureHygieneTest#the fixture jar exists and contains no dev-kettle entry() PASS
+dev.kettle.testkit.ArrowGlueFixtureHygieneTest#the fixture jar is genuinely unsigned and single-release() PASS
+dev.kettle.testkit.ArrowGlueFixtureHygieneTest#the glue class is present and no dev-kettle entry exists anywhere -- package is com-example-arrowglue() PASS
+dev.kettle.testkit.ClassFileFactsTest#declared fields include x(Path) PASS
+dev.kettle.testkit.ClassFileFactsTest#declared methods include x and copy(Path) PASS
+dev.kettle.testkit.ClassFileFactsTest#readAll walks subdirectories and ignores non-class files(Path) PASS
+dev.kettle.testkit.ClassFileFactsTest#reading Point class returns internal name, superclass and interfaces(Path) PASS
+dev.kettle.testkit.ClassFileFactsTest#referencesFrom finds the companion apply call(Path) PASS
+dev.kettle.testkit.ClassFileFactsTest#referencesFrom includes field references for getstatic and getfield(Path) PASS
+dev.kettle.testkit.ClassFileFactsTest#referencesFrom includes interface method references for invokeinterface(Path) PASS
+dev.kettle.testkit.ConsumerJarOracleKotlinStdlibJarTest#kotlinStdlibJar is the real published kotlin-stdlib jar by sha256, not the derived copy() PASS
+dev.kettle.testkit.ConsumerJarOracleKotlinStdlibJarTest#the test classpath also carries kettle-runtime's derived stdlib jar() PASS
+dev.kettle.testkit.ConsumerJarOracleSmokeTest#the harness compiles and executes a Scala 3 consumer against the plain toy jar(Path) PASS
+dev.kettle.testkit.ConsumerJarOracleSmokeTest#the harness reports the running Scala version() PASS
+dev.kettle.testkit.ConsumerJarOracleSmokeTest#without a TASTY attribute the Kotlin property is NOT visible as a Scala field(Path) PASS
+dev.kettle.testkit.CoreFixtureHygieneTest#Greeter is an interface and EnglishGreeter is not() PASS
+dev.kettle.testkit.CoreFixtureHygieneTest#no class in the core fixture jar was produced by Kettle() PASS
+dev.kettle.testkit.CoreFixtureHygieneTest#the core fixture jar exists and contains no dev-kettle entry() PASS
+dev.kettle.testkit.CoreFixtureHygieneTest#the four locked rung-3 constructs are structurally present() PASS
+dev.kettle.testkit.CoreFixtureHygieneTest#the multifile facade shape is real, not simulated() PASS
+dev.kettle.testkit.DataEnumSealedFixtureHygieneTest#Palette's InnerClasses attribute lists only the bodied GREEN entry() PASS
+dev.kettle.testkit.DataEnumSealedFixtureHygieneTest#Shape and Polygon are abstract, their leaves are not, and the two-file split is real() PASS
+dev.kettle.testkit.DataEnumSealedFixtureHygieneTest#all ten locked class entries are present() PASS
+dev.kettle.testkit.DataEnumSealedFixtureHygieneTest#no class in the fixture jar was produced by Kettle() PASS
+dev.kettle.testkit.DataEnumSealedFixtureHygieneTest#the fixture jar exists and contains no dev-kettle entry() PASS
+dev.kettle.testkit.DataEnumSealedFixtureHygieneTest#the fixture jar is genuinely unsigned and single-release() PASS
+dev.kettle.testkit.ExtContextFixtureHygieneTest#no class in the fixture jar was produced by Kettle() PASS
+dev.kettle.testkit.ExtContextFixtureHygieneTest#the exact class-entry set is present -- Point, PointKt, WeighingKt, Logger, no companion() PASS
+dev.kettle.testkit.ExtContextFixtureHygieneTest#the fixture jar exists and contains no dev-kettle entry() PASS
+dev.kettle.testkit.ExtContextFixtureHygieneTest#the fixture jar is genuinely unsigned and single-release() PASS
+dev.kettle.testkit.MrjarFixtureHygieneTest#both the base and the META-INF versions 9 copy of Coupon exist() PASS
+dev.kettle.testkit.MrjarFixtureHygieneTest#the base and versioned Coupon class entries are byte-identical (API-identical by duplication)() PASS
+dev.kettle.testkit.MrjarFixtureHygieneTest#the fixture jar exists and no class in it was produced by Kettle() PASS
+dev.kettle.testkit.MrjarFixtureHygieneTest#the manifest carries Multi-Release true() PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#a consumer of a native case class and enum reaches for exactly the frozen member set(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#native case class Point declares the full Scala protocol member set(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#native case class companion Point$ carries MODULE$ and the Mirror Product surface(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#native enum companion Color$ carries per-case static fields and the Mirror Sum surface(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#native enum root implements scala reflect Enum(Path) PASS
+dev.kettle.testkit.NativeScalaRuntimeShapeTest#the native consumer executes and returns a real value(Path) PASS
+dev.kettle.testkit.NestedClassifierFixtureHygieneTest#no class in the fixture jar was produced by Kettle() PASS
+dev.kettle.testkit.NestedClassifierFixtureHygieneTest#the fixture jar exists and contains no dev-kettle entry() PASS
+dev.kettle.testkit.NestedClassifierFixtureHygieneTest#the fixture jar is genuinely unsigned and single-release() PASS
+dev.kettle.testkit.NestedClassifierFixtureHygieneTest#the nested-classifier class entries -- Node, Node's own Impl, Tree, and both sealed leaves -- are present() PASS
+dev.kettle.testkit.ReachFixtureHygieneTest#no class in the fixture jar was produced by Kettle() PASS
+dev.kettle.testkit.ReachFixtureHygieneTest#the fixture jar exists and contains no dev-kettle entry() PASS
+dev.kettle.testkit.ReachFixtureHygieneTest#the fixture jar is genuinely unsigned and single-release() PASS
+dev.kettle.testkit.ReachFixtureHygieneTest#the reach construct class entries are present() PASS
+dev.kettle.testkit.RealCompilerRoundTripTest#consumer compiles against emitted output and produces the expected runtime value(Path) PASS
+dev.kettle.testkit.RealCompilerRoundTripTest#consumer with a type error against the emitted API is rejected(Path) PASS
+dev.kettle.testkit.RealCompilerRoundTripTest#exhaustive match compiles under -Werror but a non-exhaustive one does not(Path) PASS
+dev.kettle.testkit.ScalaOracleSmokeTest#compiles the placeholder fixture and writes tasty beside class output(Path) PASS
+dev.kettle.testkit.ScalaOracleSmokeTest#oracle jars match the requested scala 3 version() PASS
+dev.kettle.testkit.ScalaOracleSmokeTest#reports errors for source that does not typecheck(Path) PASS
+dev.kettle.testkit.ScalaVersionsTest#3_10_0 clears a 3_4 floor -- the two-digit-minor trap a lexicographic comparison gets wrong() PASS
+dev.kettle.testkit.ScalaVersionsTest#3_3_8 lacks SIP-54 -- the current LTS floor is genuinely below the 3_4 gate() PASS
+dev.kettle.testkit.ScalaVersionsTest#3_3_9 is a patch bump inside 3_3_x and never crosses the floor() PASS
+dev.kettle.testkit.ScalaVersionsTest#3_4_0 is the exact boundary and clears the 3_4 gate() PASS
+dev.kettle.testkit.ScalaVersionsTest#3_7_0-RC1 does not throw and compares on its numeric prefix() PASS
+dev.kettle.testkit.ScalaVersionsTest#3_8_4 -- today's Next matrix leg -- clears the 3_4 gate() PASS
+dev.kettle.testkit.ScalaVersionsTest#3_9_0 clears a 3_9 floor -- RELEASES_md names 3_9 as the next LTS line() PASS
+dev.kettle.testkit.ScalaVersionsTest#4_0_0 always clears a 3_x floor -- a major bump always clears a minor gate() PASS
+dev.kettle.testkit.ScalaVersionsTest#parse returns the major minor pair for a well-formed version() PASS
+dev.kettle.testkit.ScalaVersionsTest#parse throws IllegalArgumentException naming the offending string for a malformed version() PASS
+dev.kettle.testkit.SignedFixtureHygieneTest#both fixture jars exist and carry no dev-kettle or TASTY bytes() PASS
+dev.kettle.testkit.SignedFixtureHygieneTest#the SIGNED jar genuinely carries a SF file, a signature block, and per-entry SHA-256-Digest attributes() PASS
+dev.kettle.testkit.SignedFixtureHygieneTest#the UNSIGNED base jar carries no signature file, no signature block, and no digest attributes() PASS
+dev.kettle.testkit.SkewFixtureHygieneTest#every jar carries one curated fixture per construct category() PASS
+dev.kettle.testkit.SkewFixtureHygieneTest#every kotlinc line's build carries a pairwise-different @Metadata mv array() PASS
+dev.kettle.testkit.SkewFixtureHygieneTest#every skew jar exists, carries kettle-skew-Pair2 and no dev-kettle entry() PASS
+dev.kettle.testkit.SkewFixtureHygieneTest#every skew jar is genuinely unsigned and single-release() PASS
+dev.kettle.testkit.SkewFixtureHygieneTest#no class in any skew jar was produced by Kettle() PASS
+dev.kettle.testkit.SkewFixtureHygieneTest#the suspend fn is compiled as a real suspend function by every kotlinc line() PASS
+dev.kettle.testkit.TastyQueryReadBackTest#exposes companion object members() PASS
+dev.kettle.testkit.TastyQueryReadBackTest#exposes declared members from the semantic model() PASS
+dev.kettle.testkit.TastyQueryReadBackTest#exposes sealed hierarchy parent linkage() PASS
+dev.kettle.testkit.TastyQueryReadBackTest#exposes the case-class flag, which only TASTY carries() PASS
+dev.kettle.testkit.TastyQueryReadBackTest#fails loudly for a class that was never emitted() PASS
+dev.kettle.testkit.TastyQueryReadBackTest#resolves the emitted class symbol() PASS
+dev.kettle.testkit.ToyFixtureHygieneTest#no class in the toy fixture jar was produced by Kettle() PASS
+dev.kettle.testkit.ToyFixtureHygieneTest#the toy fixture jar exists and contains the plain Kotlin classes() PASS
+dev.kettle.testkit.ToyFixtureHygieneTest#the toy fixture source set declares no dev-kettle dependency() PASS
+dev.kettle.testkit.consumer.A1FixtureProofTest#a primary-constructor value parameter of an applied generic type no longer crashes the reader(Path) PASS
+dev.kettle.testkit.consumer.A1FixtureProofTest#an applied interface in a class's own PARENT position no longer crashes the reader(Path) PASS
+dev.kettle.testkit.consumer.A1FixtureProofTest#the a1 fixture jar derives cleanly with both trigger shapes present(Path) PASS
+dev.kettle.testkit.consumer.A1FixtureProofTest#the a1 fixture probes are not vacuous() PASS
+dev.kettle.testkit.consumer.ActualTypeAliasConsumerProofTest#a real Scala 3 consumer compiles -Werror against the derived facade and executes on a real JVM(Path) PASS
+dev.kettle.testkit.consumer.ActualTypeAliasConsumerProofTest#derivation mentions no alias name as an unsupported or skipped entry, and both facades carry tasty(Path) PASS
+dev.kettle.testkit.consumer.ActualTypeAliasConsumerProofTest#the derived facade names the alias, not its expansion, confirmed by reading the real TASTY back(Path) PASS
+dev.kettle.testkit.consumer.AllLibrariesCollisionTest#all nine derivable sweep libraries are checked together for namespace collision and a combined consumer compiles(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's EagerEffect toResult overloads execute from a real Scala call(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's Raise DSL either with ensure and raise short-circuits from a real Scala call(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's Raise DSL recover returns the recovered value from a real Scala call(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's Result flatMap bridge is runtime-backed with the correct descriptor(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's context bind on a Result executes from a real Scala call(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's real context-parameter raise executes from a real Scala call through the derived facade(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's result builders return a genuine boxed kotlin Result through the derived facade(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#ResultRaise member bind executes on the patched real class(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real Comparison sort bounded-vararg overload is runtime-backed, not skipped(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real MemoizedDeepRecursiveFunction default-argument overload is runtime-backed, not skipped(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real Raise getValue and raise forwarders are runtime-backed, not skipped, for a Nothing-typed position(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real arrow-core-jvm derivation has no runtime-backing skips(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real arrow-core-jvm jar derives with zero front-end diagnostics or runtime-backing skips touching its required surface(Path) PASS
+dev.kettle.testkit.consumer.ArrowFxCoroutinesRealLibraryConsumerProofTest#CountDownLatch counts down and its suspend await completes through the bridge(Path) PASS
+dev.kettle.testkit.consumer.ArrowFxCoroutinesRealLibraryConsumerProofTest#parZip runs two suspend branches and combines them through the bridge(Path) PASS
+dev.kettle.testkit.consumer.ArrowFxCoroutinesRealLibraryConsumerProofTest#the ExitCase hierarchy is constructed and built through its companion factory(Path) PASS
+dev.kettle.testkit.consumer.ArrowFxCoroutinesRealLibraryConsumerProofTest#the real jar derives and the entry points this test drives are not refused(Path) PASS
+dev.kettle.testkit.consumer.CliktRealLibraryConsumerProofTest#a Scala subclass of CliktCommand registers an argument and an option and parses real values(Path) PASS
+dev.kettle.testkit.consumer.CliktRealLibraryConsumerProofTest#the real jar derives and the entry points this test drives are not refused(Path) PASS
+dev.kettle.testkit.consumer.CollectionsLoggingHtmlKoinCollisionTest#the four derived jars are checked together for namespace collision and a combined consumer compiles(Path) PASS
+dev.kettle.testkit.consumer.Community2AllEightCollisionTest#the eight derived jars are checked together for namespace collision and a combined consumer compiles(Path) PASS
+dev.kettle.testkit.consumer.CompanionFixtureTest#RED BASELINE - the companionFixture's companion surface has no real runtime backing yet(Path) PASS
+dev.kettle.testkit.consumer.CompanionFixtureTest#a Scala 3 consumer passes a Kotlin companion by its Companion name and executes on a real JVM(Path) PASS
+dev.kettle.testkit.consumer.CompanionFixtureTest#a Scala 3 consumer reads a JvmField-hoisted companion constant and executes on a real JVM(Path) PASS
+dev.kettle.testkit.consumer.CompanionFixtureTest#invoke-sugar and the real JvmName factory both compile and execute on a real JVM(Path) PASS
+dev.kettle.testkit.consumer.CompanionFixtureTest#the companionFixture jar carries the Witness companion field and the overloaded take pair() PASS
+dev.kettle.testkit.consumer.CompanionFixtureTest#the companionFixture jar really carries the JvmField-hoisted and JvmName-renamed shapes() PASS
+dev.kettle.testkit.consumer.ConsumerJarProofTest#a Scala 3 consumer compiles -Werror and executes against the derived jar(Path) PASS
+dev.kettle.testkit.consumer.ConsumerJarProofTest#a bare tasty with no TASTY attribute on its sibling class never rung-3-executes(Path) PASS
+dev.kettle.testkit.consumer.ConsumerJarProofTest#a mismatched TASTY UUID produces the loud dotty error(Path) PASS
+dev.kettle.testkit.consumer.ConsumerJarProofTest#runtime backing skipped nothing for the toy(Path) PASS
+dev.kettle.testkit.consumer.ConsumerJarProofTest#the generated TASTY, not the Java shape, is what scalac resolved(Path) PASS
+dev.kettle.testkit.consumer.ConsumerJarProofTest#with the original jar first the derived jar loses — delivery must be substitution(Path) PASS
+dev.kettle.testkit.consumer.ContextReceiverTypesMeasurementTest#the -Xcontext-receivers CLI rejection is pinned as a dated, quoted citation of a prior measurement() PASS
+dev.kettle.testkit.consumer.ContextReceiverTypesMeasurementTest#the real compiled weight function shows contextParameters populated and contextReceiverTypes empty() PASS
+dev.kettle.testkit.consumer.CoroutinesDatetimeCollisionTest#the two wave-3 derived jars are checked together for namespace collision and a combined consumer compiles(Path) PASS
+dev.kettle.testkit.consumer.CorruptedClassfileFixtureTest#a Scala 3 consumer loads and executes the ABSTRACT-terminated fixture through real scalac(Path) PASS
+dev.kettle.testkit.consumer.CorruptedClassfileFixtureTest#the synthetic fixture's derived ASTs section ends on the TASTY ABSTRACT tag(Path) PASS
+dev.kettle.testkit.consumer.CorruptedClassfileFixtureTest#the synthetic fixture's derived tasty carries a trailing zero-length non-standard section(Path) PASS
+dev.kettle.testkit.consumer.CorruptedClassfileFixtureTest#the synthetic fixture's derived tasty file no longer ends on a lookahead-sensitive modifier byte(Path) PASS
+dev.kettle.testkit.consumer.DataObjectFixtureTest#a data object nested in a sealed class body participates in an exhaustive match(Path) PASS
+dev.kettle.testkit.consumer.DataObjectFixtureTest#the dataObjectFixture jar really carries data object bytecode() PASS
+dev.kettle.testkit.consumer.DefaultBridgeFixtureTest#RED BASELINE - the defaultBridgeFixture's extension-function default overload does not exist yet(Path) PASS
+dev.kettle.testkit.consumer.DefaultBridgeFixtureTest#an extension function's reduced-arity default overload compiles and executes on a real JVM(Path) PASS
+dev.kettle.testkit.consumer.DerivedJarSubstitutionTest#Control A -- the flip -- original jar alone fails to compile, no Scala apply-copy surface(Path) PASS
+dev.kettle.testkit.consumer.DerivedJarSubstitutionTest#Control B -- substitution -- derived jar alone compiles and executes(Path) PASS
+dev.kettle.testkit.consumer.DerivedJarSubstitutionTest#Control C -- order matters -- original jar first fails the same way as Control A(Path) PASS
+dev.kettle.testkit.consumer.DerivedJarSubstitutionTest#Control D -- derived-first coexistence -- derived jar wins and executes even with the original transitively present(Path) PASS
+dev.kettle.testkit.consumer.DerivedStdlibSelfConsistencyTest#a Scala consumer mutates a derived ArrayDeque through its AbstractMutableList supertype(Path) PASS
+dev.kettle.testkit.consumer.DerivedStdlibSelfConsistencyTest#every class in the derived stdlib jar loads without a linkage error() PASS
+dev.kettle.testkit.consumer.DerivedStdlibSelfConsistencyTest#the real stdlib jar loads cleanly under the same scan() PASS
+dev.kettle.testkit.consumer.ExtensionOperatorAliasProofTest#PointKt class and WeighingKt class -- the real hosts of plus doubled weight -- are byte-unchanged(Path) PASS
+dev.kettle.testkit.consumer.ExtensionOperatorAliasProofTest#p1 + p2 resolves and executes via the real derived jar -- empty skip list(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#a class-member operator resolves symbolically and executes -- Vec plus(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#a companion operator-invoke factory and a plain companion factory execute -- Widget(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#a delegated val and a mutable var round-trip getter and setter -- Config(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#a monomorphic typealias resolves transparently where String is expected -- Name(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#a nested-class default-argument case is REFUSED, not fixed -- DefaultsOuter Nested(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#a top-level function with a nullable ref parameter and nullable return -- firstNonBlank(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#an alias to a nested type resolves and pattern-matches as Tree_Leaf -- LeafAlias(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#companion-apply plus arbitrary-subset default omission is REFUSED, not fixed -- Prefs apply fontSize(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#constructor default-argument omission -- Prefs via new, positional trailing drops(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#copy() partial with the rest kept from the receiver -- Prefs, shipped omission shapes(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#generic-supertype interface delegation now compiles -- APPLIEDtpt 162 to APPLIEDtype 161(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#interface delegation is zero front-end code and executes -- CachingRepo by backing(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#non-trailing default value kept while a later default is omitted -- greet with loud only(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#nullable ref T-question used as Scala T, nullable Int-question boxed -- NullableHolder(Path) PASS
+dev.kettle.testkit.consumer.FidelityReachProofTest#the reach fixture derives -- diagnostics, skips, and mapper-unsupported dump(Path) PASS
+dev.kettle.testkit.consumer.Http4kConsumerProofTest#a Scala 3 consumer compiles and executes against real http4k Lens generic methods(Path) PASS
+dev.kettle.testkit.consumer.Http4kConsumerProofTest#every derived http4k-core tasty loads under the real dotc reader(Path) PASS
+dev.kettle.testkit.consumer.Http4kConsumerProofTest#org http4k routing RoutingHttpHandler no longer crashes the reader(Path) PASS
+dev.kettle.testkit.consumer.Http4kConsumerProofTest#org http4k routing RoutingHttpHandler's own classParentApply bytes now write tag 161, not 162(Path) PASS
+dev.kettle.testkit.consumer.Http4kConsumerProofTest#real http4k's class-level f-bounded EnumParam derives and a Scala 3 consumer compiles against it(Path) PASS
+dev.kettle.testkit.consumer.Http4kConsumerProofTest#the derived http4k Query facade really extends BiDiLensSpec and executes on a real JVM(Path) PASS
+dev.kettle.testkit.consumer.Http4kConsumerProofTest#the real http4k-core jar derives and carries BodyMode and Wildcard tasty entries(Path) PASS
+dev.kettle.testkit.consumer.Http4kConsumerProofTest#the real http4k-core jar's sealed data object hierarchies survive mapping(Path) PASS
+dev.kettle.testkit.consumer.InnerClassConsumerProofTest#a Scala consumer constructs Outer_Inner with the folded outer param and reads both states -- SHIPPED(Path) PASS
+dev.kettle.testkit.consumer.InnerClassConsumerProofTest#an inner class of a generic outer constructs with an explicit type argument and reads the bare captured type parameter -- SHIPPED(Path) PASS
+dev.kettle.testkit.consumer.InnerClassConsumerProofTest#the inner-class slice derives -- front-end diagnostics, skips, and mapper-unsupported dump(Path) PASS
+dev.kettle.testkit.consumer.InnerClassConsumerProofTest#two Inner instances of two different Outers keep their own distinct outer -- SHIPPED(Path) PASS
