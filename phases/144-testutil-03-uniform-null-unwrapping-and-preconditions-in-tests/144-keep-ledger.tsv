@@ -1,0 +1,20 @@
+# Phase 144 keep ledger: path<TAB>kind<TAB>stripped line text<TAB>reason (EXCEPTION-TYPE only)
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	check	check(unknownKeys.isEmpty()) { "$setupFile has unknown key(s) $unknownKeys; known keys: $KNOWN_KEYS" }	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	check	check(expect != PluginDeriveExpect.COMPILE_SUCCESS || entryPoint == null) {	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	check	check(expect != PluginDeriveExpect.COMPILE_SUCCESS || !Files.exists(setupFile.resolveSibling("expected.check"))) {	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	check	check(unknown.isEmpty()) { "$setupFile's $key has unknown token(s) $unknown; known: $known" }	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	check	check((kotlincArgs.isEmpty() && jvmTarget == null) || (mode == PluginDeriveMode.IR_PLUGIN && !arrowCore)) {	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	check	check(!expectBlank || expect in BLANK_CHECKABLE) {	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	reqnn	val match = checkNotNull(ENTRY.matchEntire(entry.trim())) {	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	check	check(min != null || max != null) { "$setupFile's expectWarningCount entry '$entry' has no bound" }	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	check	check(min == null || max == null || min <= max) { "$setupFile's expectWarningCount entry '$entry' has min > max" }	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	reqnn	checkNotNull(observation.kettleWarnings) { "this fixture's mode does not expose Kettle warnings" }	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	reqnn	checkNotNull(observation.derivedSkips) { "this fixture's mode does not expose derived-jar skips" }	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	reqnn	val files = checkNotNull(observation.files) { "this fixture's mode does not expose emitted files" }	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	reqnn	val files = checkNotNull(observation.files) { "this fixture's mode does not expose emitted files" }	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	check	check(unknown.isEmpty()) { "$setupFile's emitChecks has unknown token(s) $unknown; known: $CHECK_TOKENS" }	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	check	check(scope == null || "no-runtime-backing-skips" in tokens) {	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	check	check(expectedWarnings.isEmpty() || "no-kettle-warnings" !in tokens) {	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	error	else -> error("unknown classpath token '$token'")	EXCEPTION-TYPE
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	check	check(spec.kotlincArgs.isEmpty() && spec.jvmTarget == null) {	EXCEPTION-TYPE
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/BspProbeSupport.kt	error	error(	EXCEPTION-TYPE

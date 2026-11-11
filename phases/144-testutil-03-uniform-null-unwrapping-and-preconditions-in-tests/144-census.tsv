@@ -1,0 +1,327 @@
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt	PROD	kettle-compiler-plugin	4	{'require': 1, 'elvis_err': 2, 'error': 2, 'reqnn': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/AbstractMemberDefaultArgumentAcceptanceTest.kt	TEST	kettle-compiler-plugin	1	{'reqnn': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowModuleCompileSmokeTest.kt	TEST	kettle-compiler-plugin	3	{'reqnn': 3}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ConstructorDefaultGroundTruthTest.kt	TEST	kettle-compiler-plugin	3	{'bang': 3}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ContextParameterIrProbeTest.kt	TEST	kettle-compiler-plugin	2	{'check': 1, 'elvis_err': 1, 'error': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt	TEST	kettle-compiler-plugin	4	{'elvis_err': 4, 'error': 4}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassRuntimeBackingTest.kt	TEST	kettle-compiler-plugin	6	{'bang': 6}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataEnumSealedDifferentialTest.kt	TEST	kettle-compiler-plugin	1	{'elvis_err': 1, 'error': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DifferentialEquivalenceTest.kt	TEST	kettle-compiler-plugin	2	{'elvis_err': 1, 'error': 1, 'reqnn': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/EnumRuntimeBackingTest.kt	TEST	kettle-compiler-plugin	1	{'bang': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FidelityReachDifferentialTest.kt	TEST	kettle-compiler-plugin	1	{'elvis_err': 1, 'error': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/GenericOverrideBoxingGroundTruthTest.kt	TEST	kettle-compiler-plugin	2	{'check': 2}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassDifferentialTest.kt	TEST	kettle-compiler-plugin	1	{'elvis_err': 1, 'error': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/IrModuleExtractorTest.kt	TEST	kettle-compiler-plugin	11	{'check': 8, 'reqnn': 1, 'bang': 2}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/JvmStaticObjectMemberAcceptanceTest.kt	TEST	kettle-compiler-plugin	1	{'elvis_err': 1, 'error': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KReflectRichSurfaceAcceptanceTest.kt	TEST	kettle-compiler-plugin	2	{'elvis_err': 1, 'error': 1, 'bang': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KReflectTypeAcceptanceTest.kt	TEST	kettle-compiler-plugin	1	{'elvis_err': 1, 'error': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KettleTastyPipelineTest.kt	TEST	kettle-compiler-plugin	2	{'bang': 1, 'check': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NestedClassifierDifferentialTest.kt	TEST	kettle-compiler-plugin	1	{'elvis_err': 1, 'error': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NothingErasureAcceptanceTest.kt	TEST	kettle-compiler-plugin	3	{'elvis_err': 3, 'error': 3}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/OverrideBoxingIrExtractionTest.kt	TEST	kettle-compiler-plugin	1	{'check': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendAbiGroundTruthTest.kt	TEST	kettle-compiler-plugin	1	{'error': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendClassMemberRuntimeRoundTripTest.kt	TEST	kettle-compiler-plugin	7	{'elvis_err': 7, 'error': 7}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendDetectionDifferentialTest.kt	TEST	kettle-compiler-plugin	2	{'check': 1, 'error': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendOverloadRuntimeRoundTripTest.kt	TEST	kettle-compiler-plugin	4	{'elvis_err': 1, 'error': 1, 'bang': 2, 'check': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/TypeAliasExtractionTest.kt	TEST	kettle-compiler-plugin	1	{'check': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassAcceptanceTest.kt	TEST	kettle-compiler-plugin	1	{'reqnn': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassIrProbeTest.kt	TEST	kettle-compiler-plugin	7	{'elvis_err': 7, 'error': 7}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassMemberBridgeAcceptanceTest.kt	TEST	kettle-compiler-plugin	2	{'elvis_err': 2, 'error': 2}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassMemberPositionAcceptanceTest.kt	TEST	kettle-compiler-plugin	4	{'reqnn': 4}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/VarargIrProbeTest.kt	TEST	kettle-compiler-plugin	1	{'check': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	TEST	kettle-compiler-plugin	30	{'error': 3, 'check': 17, 'reqnn': 10}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixtureFactoryTest.kt	TEST	kettle-compiler-plugin	3	{'elvis_err': 1, 'error': 1, 'check': 2, 'assume': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ir/DeepIrNestingTest.kt	TEST	kettle-compiler-plugin	2	{'reqnn': 2}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/ArrowSourceFixture.kt	TEST	kettle-compiler-plugin	1	{'reqnn': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/DifferentialSupport.kt	TEST	kettle-compiler-plugin	2	{'check': 1, 'error': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/IrProbeSupport.kt	TEST	kettle-compiler-plugin	4	{'check': 1, 'elvis_err': 3, 'error': 3}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KettleCompilationMatchersTest.kt	TEST	kettle-compiler-plugin	1	{'bang': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KettleEmittedClasspath.kt	TEST	kettle-compiler-plugin	2	{'check': 2}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/PlainFixtureJar.kt	TEST	kettle-compiler-plugin	1	{'check': 1}
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/NonEmptyList.kt	FIXT	kettle-compiler-plugin	1	{'require': 1}
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/NonEmptySet.kt	FIXT	kettle-compiler-plugin	1	{'require': 1}
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/raise/RaiseAccumulate.kt	FIXT	kettle-compiler-plugin	2	{'elvis_err': 2, 'error': 2}
+kettle-consumer-support/src/main/kotlin/dev/kettle/consumer/support/KettleDoctorReport.kt	PROD	kettle-consumer-support	2	{'require': 2}
+kettle-consumer/src/main/kotlin/dev/kettle/consumer/ConsumerMain.kt	PROD	kettle-consumer	1	{'require': 1}
+kettle-consumer/src/main/kotlin/dev/kettle/consumer/DerivedJarAssembler.kt	PROD	kettle-consumer	2	{'bang': 1, 'check': 1}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/ConsumerMainTest.kt	TEST	kettle-consumer	1	{'elvis_err': 1, 'error': 1}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/DerivedJarAssemblerTest.kt	TEST	kettle-consumer	4	{'elvis_err': 2, 'error': 2, 'bang': 2}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/DeterministicAssemblyTest.kt	TEST	kettle-consumer	3	{'elvis_err': 1, 'error': 1, 'bang': 2}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/MultiReleaseJarSupportTest.kt	TEST	kettle-consumer	3	{'require': 1, 'elvis_err': 1, 'error': 1, 'bang': 1}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/PerUnitEmissionRobustnessTest.kt	TEST	kettle-consumer	2	{'check': 1, 'elvis_err': 1, 'error': 1}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/PermittedSubclassesDisagreementTest.kt	TEST	kettle-consumer	6	{'elvis_err': 1, 'error': 1, 'bang': 5}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/SealedRefusalTest.kt	TEST	kettle-consumer	4	{'elvis_err': 1, 'error': 1, 'bang': 3}
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleConsumerGradlePlugin.kt	PROD	kettle-gradle-plugin	3	{'elvis_err': 3, 'error': 3}
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleGradlePlugin.kt	PROD	kettle-gradle-plugin	2	{'elvis_err': 2, 'error': 2}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ArrowTransformAcceptanceTest.kt	TEST	kettle-gradle-plugin	3	{'elvis_err': 3, 'error': 3}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformAcceptanceTest.kt	TEST	kettle-gradle-plugin	1	{'elvis_err': 1, 'error': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformCachingTest.kt	TEST	kettle-gradle-plugin	1	{'reqnn': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleDoctorGradleTest.kt	TEST	kettle-gradle-plugin	2	{'reqnn': 2}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleGradlePluginTest.kt	TEST	kettle-gradle-plugin	1	{'reqnn': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleKmpGroundTruthDualTargetTest.kt	TEST	kettle-gradle-plugin	13	{'reqnn': 12, 'assume': 2, 'elvis_err': 1, 'error': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleKmpGroundTruthTest.kt	TEST	kettle-gradle-plugin	2	{'reqnn': 1, 'elvis_err': 1, 'error': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/StdlibPassThroughTest.kt	TEST	kettle-gradle-plugin	2	{'reqnn': 2}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/BspProbeSupport.kt	TEST	kettle-gradle-plugin	1	{'error': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ConsumerToolClasspathResolver.kt	TEST	kettle-gradle-plugin	2	{'require': 1, 'check': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ConsumerToolClasspathResolverTest.kt	TEST	kettle-gradle-plugin	2	{'reqnn': 2}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ExternalLauncher.kt	TEST	kettle-gradle-plugin	7	{'check': 1, 'assume': 1, 'bang': 1, 'reqnn': 5}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/KettleDoctorCrossToolTest.kt	TEST	kettle-gradle-plugin	4	{'reqnn': 3, 'check': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/LocalMavenRepoFixture.kt	TEST	kettle-gradle-plugin	4	{'reqnn': 1, 'error': 2, 'elvis_err': 1, 'check': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillBspExportProbeTest.kt	TEST	kettle-gradle-plugin	4	{'reqnn': 3, 'check': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillClasspathOverrideProbeTest.kt	TEST	kettle-gradle-plugin	2	{'reqnn': 1, 'check': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginArrowValidationTest.kt	TEST	kettle-gradle-plugin	5	{'assume': 1, 'error': 2, 'reqnn': 3, 'elvis_err': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginCacheNoOpTest.kt	TEST	kettle-gradle-plugin	3	{'reqnn': 3}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	TEST	kettle-gradle-plugin	6	{'reqnn': 2, 'check': 3, 'elvis_err': 1, 'error': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginHostileNeighborTest.kt	TEST	kettle-gradle-plugin	7	{'reqnn': 6, 'elvis_err': 1, 'error': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	TEST	kettle-gradle-plugin	4	{'assume': 2, 'error': 2, 'reqnn': 2}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginSubstitutionTest.kt	TEST	kettle-gradle-plugin	3	{'reqnn': 3}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtBspExportProbeTest.kt	TEST	kettle-gradle-plugin	8	{'reqnn': 3, 'elvis_err': 1, 'error': 1, 'check': 4}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtHostileNeighborProbeTest.kt	TEST	kettle-gradle-plugin	4	{'reqnn': 4}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtMajorVersionSplitProbeTest.kt	TEST	kettle-gradle-plugin	1	{'reqnn': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginArrowValidationTest.kt	TEST	kettle-gradle-plugin	4	{'reqnn': 3, 'elvis_err': 1, 'error': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginCacheNoOpTest.kt	TEST	kettle-gradle-plugin	3	{'reqnn': 3}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	TEST	kettle-gradle-plugin	2	{'reqnn': 1, 'error': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginHostileNeighborTest.kt	TEST	kettle-gradle-plugin	7	{'reqnn': 6, 'elvis_err': 1, 'error': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginPurityTest.kt	TEST	kettle-gradle-plugin	2	{'reqnn': 2}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginSubstitutionTest.kt	TEST	kettle-gradle-plugin	4	{'reqnn': 4}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtToolClasspathIsolationProbeTest.kt	TEST	kettle-gradle-plugin	10	{'reqnn': 9, 'check': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtZincRecompileSetProbeTest.kt	TEST	kettle-gradle-plugin	10	{'reqnn': 5, 'check': 4, 'elvis_err': 1, 'error': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportMillTest.kt	TEST	kettle-gradle-plugin	4	{'reqnn': 4}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportSbtTest.kt	TEST	kettle-gradle-plugin	5	{'reqnn': 4, 'elvis_err': 1, 'error': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ShadowMavenRepoProbeTest.kt	TEST	kettle-gradle-plugin	4	{'reqnn': 3, 'check': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SpikeHarnessSmokeTest.kt	TEST	kettle-gradle-plugin	5	{'reqnn': 5}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ToolFixtureSupport.kt	TEST	kettle-gradle-plugin	2	{'reqnn': 2}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt	TEST	kettle-gradle-plugin	8	{'reqnn': 8}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleKmpSampleProject.kt	TEST	kettle-gradle-plugin	6	{'reqnn': 6}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleSampleProject.kt	TEST	kettle-gradle-plugin	4	{'reqnn': 3, 'require': 1}
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/CompanionSynthesis.kt	PROD	kettle-mapper	1	{'reqnn': 1}
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/ModuleMapping.kt	PROD	kettle-mapper	3	{'reqnn': 3}
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt	PROD	kettle-mapper	1	{'require': 1}
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/SealedHierarchySynthesis.kt	PROD	kettle-mapper	1	{'reqnn': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/AbstractPropertyTargetNameTest.kt	TEST	kettle-mapper	4	{'bang': 4}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/AppliedGenericMappingTest.kt	TEST	kettle-mapper	2	{'bang': 2}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ClassLevelFBoundNarrowingTest.kt	TEST	kettle-mapper	5	{'bang': 5}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CompanionFactoryRelocationTest.kt	TEST	kettle-mapper	13	{'bang': 13}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CompanionHandleMappingTest.kt	TEST	kettle-mapper	7	{'bang': 7}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ConstructorDefaultMappingTest.kt	TEST	kettle-mapper	1	{'bang': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ContextParameterMappingTest.kt	TEST	kettle-mapper	9	{'bang': 9}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CrossFileToplevelMergeTest.kt	TEST	kettle-mapper	16	{'bang': 16}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DataClassMappingTest.kt	TEST	kettle-mapper	13	{'bang': 13}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DefaultArgumentMappingTest.kt	TEST	kettle-mapper	2	{'bang': 2}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/EnclosingClassTypeParamBoundRefusalTest.kt	TEST	kettle-mapper	8	{'bang': 8}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/EnumMappingTest.kt	TEST	kettle-mapper	7	{'bang': 7}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ExtensionMappingTest.kt	TEST	kettle-mapper	9	{'bang': 9}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ExtensionOperatorAliasMapperTest.kt	TEST	kettle-mapper	4	{'bang': 4}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/FBoundedMethodTypeParamNarrowingTest.kt	TEST	kettle-mapper	4	{'reqnn': 4}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/InnerClassMappingTest.kt	TEST	kettle-mapper	5	{'bang': 5}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/InternalNestedInterfaceAcceptanceTest.kt	TEST	kettle-mapper	1	{'bang': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmAbiFactMappingTest.kt	TEST	kettle-mapper	4	{'bang': 4}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmErasureBoundsTest.kt	TEST	kettle-mapper	3	{'bang': 3}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmNameAlternateMemberTest.kt	TEST	kettle-mapper	1	{'bang': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmStaticObjectMemberMappingTest.kt	TEST	kettle-mapper	4	{'bang': 4}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/KotlinToScala3MapperTest.kt	TEST	kettle-mapper	31	{'bang': 31}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/NestedClassMappingTest.kt	TEST	kettle-mapper	16	{'bang': 14, 'reqnn': 2}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/NestedObjectSealedChildTest.kt	TEST	kettle-mapper	7	{'reqnn': 2, 'bang': 5}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/NestedTypeReferenceRefusalAcceptanceTest.kt	TEST	kettle-mapper	3	{'bang': 3}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/OperatorAliasMappingTest.kt	TEST	kettle-mapper	6	{'bang': 6}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/PermittedSubclassesPrecedenceTest.kt	TEST	kettle-mapper	1	{'bang': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/PlatformTypeAliasMappingTest.kt	TEST	kettle-mapper	1	{'bang': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/SealedMappingTest.kt	TEST	kettle-mapper	25	{'bang': 25}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/SuspendMappingTest.kt	TEST	kettle-mapper	17	{'bang': 17}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/TypeAliasMappingTest.kt	TEST	kettle-mapper	3	{'bang': 3}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/UnsupportedFeatureRegistryTest.kt	TEST	kettle-mapper	1	{'bang': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt	TEST	kettle-mapper	45	{'bang': 45}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/VarargMappingTest.kt	TEST	kettle-mapper	1	{'bang': 1}
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/ClasspathIndex.kt	PROD	kettle-metadata-frontend	1	{'elvis_err': 1, 'error': 1}
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataClassExtractor.kt	PROD	kettle-metadata-frontend	1	{'require': 1}
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt	PROD	kettle-metadata-frontend	2	{'reqnn': 2}
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataTypeMapperImpl.kt	PROD	kettle-metadata-frontend	1	{'reqnn': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/ClassifierRefNormalizationTest.kt	TEST	kettle-metadata-frontend	1	{'elvis_err': 1, 'error': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/CollectionSupertypeClassifierExtractionTest.kt	TEST	kettle-metadata-frontend	2	{'elvis_err': 1, 'error': 1, 'reqnn': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/CoreFixtureJars.kt	TEST	kettle-metadata-frontend	8	{'elvis_err': 8, 'error': 8}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/DeepNestedClassExtractionTest.kt	TEST	kettle-metadata-frontend	1	{'reqnn': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/JvmAbiFactThreadingTest.kt	TEST	kettle-metadata-frontend	7	{'bang': 7}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/KmpLibraryMetadataSkewTest.kt	TEST	kettle-metadata-frontend	4	{'elvis_err': 4, 'error': 4}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataClassExtractionTest.kt	TEST	kettle-metadata-frontend	8	{'bang': 8}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataDataObjectExtractionTest.kt	TEST	kettle-metadata-frontend	3	{'elvis_err': 3, 'error': 3}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataFixtures.kt	TEST	kettle-metadata-frontend	4	{'elvis_err': 4, 'error': 4}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataMemberExtractionTest.kt	TEST	kettle-metadata-frontend	20	{'bang': 20}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataTypeMappingTest.kt	TEST	kettle-metadata-frontend	5	{'bang': 5}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataVersionGroundTruthTest.kt	TEST	kettle-metadata-frontend	3	{'elvis_fail': 2, 'bang': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/OverrideBoxingMetadataExtractionTest.kt	TEST	kettle-metadata-frontend	1	{'bang': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/PropertyOverrideExtractionTest.kt	TEST	kettle-metadata-frontend	3	{'elvis_err': 1, 'error': 1, 'reqnn': 1, 'check': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/StaticOnlyObjectExtractionTest.kt	TEST	kettle-metadata-frontend	2	{'elvis_err': 1, 'error': 1, 'reqnn': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/SynthesizedMemberKindProbeTest.kt	TEST	kettle-metadata-frontend	1	{'elvis_err': 1, 'error': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/ValueClassMetadataExtractionTest.kt	TEST	kettle-metadata-frontend	1	{'reqnn': 1}
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt	PROD	kettle-model	17	{'require': 17}
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt	PROD	kettle-model	1	{'require': 1}
+kettle-model/src/main/kotlin/dev/kettle/model/scala3/JvmErasure.kt	PROD	kettle-model	1	{'require': 1}
+kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt	PROD	kettle-model	36	{'require': 35, 'reqnn': 1}
+kettle-model/src/test/kotlin/dev/kettle/model/intermediate/KotlinDeclsTest.kt	TEST	kettle-model	10	{'bang': 10}
+kettle-model/src/test/kotlin/dev/kettle/model/scala3/Scala3TreeTest.kt	TEST	kettle-model	8	{'bang': 8}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/Scala3TastyEmitter.kt	PROD	kettle-tasty-emitter	1	{'reqnn': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CaseClassRuntimeBacking.kt	PROD	kettle-tasty-emitter	1	{'reqnn': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ClassFileEditor.kt	PROD	kettle-tasty-emitter	2	{'require': 2}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ClassMemberTable.kt	PROD	kettle-tasty-emitter	2	{'reqnn': 2}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CompanionClassWriter.kt	PROD	kettle-tasty-emitter	3	{'require': 2, 'elvis_err': 1, 'error': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CtorDefaultForwarderRuntimeBacking.kt	PROD	kettle-tasty-emitter	1	{'require': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/DefaultForwarderRuntimeBacking.kt	PROD	kettle-tasty-emitter	1	{'require': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/DirectBoxBridgeRuntimeBacking.kt	PROD	kettle-tasty-emitter	1	{'error': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/EnumRuntimeBacking.kt	PROD	kettle-tasty-emitter	1	{'reqnn': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/InlineBodyTransplantRuntimeBacking.kt	PROD	kettle-tasty-emitter	1	{'bang': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt	PROD	kettle-tasty-emitter	1	{'require': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/KettleClassFileWriter.kt	PROD	kettle-tasty-emitter	1	{'require': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ModuleFacadeRuntimeBacking.kt	PROD	kettle-tasty-emitter	1	{'reqnn': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBacking.kt	PROD	kettle-tasty-emitter	1	{'error': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingPass.kt	PROD	kettle-tasty-emitter	4	{'reqnn': 4}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSidecarFormat.kt	PROD	kettle-tasty-emitter	3	{'require': 3}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt	PROD	kettle-tasty-emitter	2	{'require': 2}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpecBuilders.kt	PROD	kettle-tasty-emitter	5	{'bang': 1, 'reqnn': 3, 'require': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpecCodec.kt	PROD	kettle-tasty-emitter	14	{'require': 10, 'reqnn': 4}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/TastyAttributionMain.kt	PROD	kettle-tasty-emitter	1	{'require': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/model/QualifiedRef.kt	PROD	kettle-tasty-emitter	2	{'require': 2}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/ClassPickler.kt	PROD	kettle-tasty-emitter	3	{'require': 3}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt	PROD	kettle-tasty-emitter	9	{'reqnn': 4, 'require': 4, 'error': 1}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/TastyFileWriter.kt	PROD	kettle-tasty-emitter	2	{'require': 2}
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/stdlib/StdlibSymbols.kt	PROD	kettle-tasty-emitter	1	{'require': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt	TEST	kettle-tasty-emitter	2	{'bang': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ArrowShapeGroundTruthTest.kt	TEST	kettle-tasty-emitter	1	{'check': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassRuntimeBackingTest.kt	TEST	kettle-tasty-emitter	10	{'bang': 2, 'error': 2, 'check': 6}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassShapeAcceptanceTest.kt	TEST	kettle-tasty-emitter	1	{'bang': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassFileEditorTest.kt	TEST	kettle-tasty-emitter	13	{'bang': 13}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt	TEST	kettle-tasty-emitter	4	{'bang': 4}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassPicklerTest.kt	TEST	kettle-tasty-emitter	3	{'error': 1, 'check': 1, 'bang': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionClassWriterTest.kt	TEST	kettle-tasty-emitter	1	{'check': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt	TEST	kettle-tasty-emitter	1	{'check': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CtorDefaultForwarderRuntimeBackingTest.kt	TEST	kettle-tasty-emitter	1	{'check': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/DefaultForwarderRuntimeBackingTest.kt	TEST	kettle-tasty-emitter	8	{'bang': 4, 'elvis_err': 3, 'error': 3, 'check': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumRuntimeBackingTest.kt	TEST	kettle-tasty-emitter	8	{'bang': 4, 'check': 4}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasGroundTruthTest.kt	TEST	kettle-tasty-emitter	3	{'check': 2, 'bang': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/JvmDescriptorsTest.kt	TEST	kettle-tasty-emitter	2	{'bang': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/KettleClassFileWriterTest.kt	TEST	kettle-tasty-emitter	1	{'error': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MinimalClassRoundTripTest.kt	TEST	kettle-tasty-emitter	1	{'check': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ModuleFacadeRuntimeBackingTest.kt	TEST	kettle-tasty-emitter	98	{'bang': 68, 'check': 30}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MutableObjectRuntimeBackingTest.kt	TEST	kettle-tasty-emitter	1	{'elvis_err': 1, 'error': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/OperatorAliasRuntimeBackingTest.kt	TEST	kettle-tasty-emitter	6	{'check': 5, 'bang': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingPassTest.kt	TEST	kettle-tasty-emitter	8	{'bang': 8}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt	TEST	kettle-tasty-emitter	7	{'bang': 7}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3ShapeGroundTruthTest.kt	TEST	kettle-tasty-emitter	1	{'check': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt	TEST	kettle-tasty-emitter	21	{'bang': 21}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SuspendOverloadShapeAcceptanceTest.kt	TEST	kettle-tasty-emitter	3	{'bang': 2, 'reqnn': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SuspendRuntimeBackingTest.kt	TEST	kettle-tasty-emitter	18	{'bang': 9, 'check': 9}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyEmitterTest.kt	TEST	kettle-tasty-emitter	1	{'bang': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt	TEST	kettle-tasty-emitter	4	{'check': 1, 'bang': 3}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt	TEST	kettle-tasty-emitter	4	{'check': 4}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt	TEST	kettle-tasty-emitter	2	{'check': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/VarargOverloadDisambiguationSuspendTest.kt	TEST	kettle-tasty-emitter	4	{'reqnn': 4}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/VarargOverloadDisambiguationTest.kt	TEST	kettle-tasty-emitter	10	{'reqnn': 8, 'bang': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/DirectBoxBridgeRuntimeBackingSpecTest.kt	TEST	kettle-tasty-emitter	12	{'bang': 4, 'error': 1, 'check': 7}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/InlineBodyTransplantRuntimeBackingTest.kt	TEST	kettle-tasty-emitter	13	{'bang': 9, 'check': 4}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBackingSpecTest.kt	TEST	kettle-tasty-emitter	5	{'elvis_err': 1, 'error': 1, 'reqnn': 2, 'check': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/PropertyNameBridgeClassHostTest.kt	TEST	kettle-tasty-emitter	1	{'check': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassErasureBridgeRuntimeBackingTest.kt	TEST	kettle-tasty-emitter	20	{'bang': 6, 'check': 14}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassMemberBridgeRuntimeBackingTest.kt	TEST	kettle-tasty-emitter	19	{'bang': 2, 'check': 17}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassRuntimeBackingSpecTest.kt	TEST	kettle-tasty-emitter	8	{'bang': 3, 'check': 4, 'reqnn': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/fixture/ScalaExecFixture.kt	TEST	kettle-tasty-emitter	2	{'check': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/fixture/ScalaExecFixtureFactoryTest.kt	TEST	kettle-tasty-emitter	3	{'elvis_err': 1, 'error': 1, 'check': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/fixture/TastyDumpFixture.kt	TEST	kettle-tasty-emitter	7	{'error': 4, 'check': 2, 'bang': 1, 'elvis_err': 3}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/fixture/TastyDumpFixtureFactoryTest.kt	TEST	kettle-tasty-emitter	3	{'elvis_err': 1, 'error': 1, 'check': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/EmittedDependency.kt	TEST	kettle-tasty-emitter	1	{'bang': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/JavaClassStub.kt	TEST	kettle-tasty-emitter	2	{'elvis_err': 1, 'error': 1, 'check': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/RuntimeBackingTestSupport.kt	TEST	kettle-tasty-emitter	1	{'check': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/TastyDump.kt	TEST	kettle-tasty-emitter	1	{'require': 1}
+kettle-tasty-emitter/src/testFixtures/kotlin/dev/kettle/emitter/support/AstDecoder.kt	TEST	kettle-tasty-emitter	1	{'require': 1}
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ConsumerJarOracle.kt	PROD	kettle-testkit	9	{'elvis_err': 2, 'error': 2, 'check': 7}
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/FixtureDescription.kt	PROD	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/FixtureDirectories.kt	PROD	kettle-testkit	2	{'require': 1, 'elvis_err': 1, 'error': 1}
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaOracle.kt	PROD	kettle-testkit	4	{'elvis_err': 4, 'error': 4}
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaVersions.kt	PROD	kettle-testkit	1	{'require': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ActualTypeAliasFixtureHygieneTest.kt	TEST	kettle-testkit	7	{'elvis_err': 5, 'error': 5, 'check': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ArrowGlueFixtureHygieneTest.kt	TEST	kettle-testkit	2	{'elvis_err': 1, 'error': 1, 'bang': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ClassFileFactsTest.kt	TEST	kettle-testkit	2	{'check': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ConsumerJarOracleKotlinStdlibJarTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/CoreFixtureHygieneTest.kt	TEST	kettle-testkit	4	{'elvis_err': 3, 'error': 3, 'bang': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/DataEnumSealedFixtureHygieneTest.kt	TEST	kettle-testkit	3	{'elvis_err': 3, 'error': 3}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ExtContextFixtureHygieneTest.kt	TEST	kettle-testkit	2	{'elvis_err': 1, 'error': 1, 'bang': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/FixtureHygieneSupport.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/MrjarFixtureHygieneTest.kt	TEST	kettle-testkit	5	{'elvis_err': 1, 'error': 1, 'bang': 4}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/NativeScalaRuntimeShapeTest.kt	TEST	kettle-testkit	2	{'check': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/NestedClassifierFixtureHygieneTest.kt	TEST	kettle-testkit	2	{'elvis_err': 1, 'error': 1, 'bang': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ReachFixtureHygieneTest.kt	TEST	kettle-testkit	2	{'elvis_err': 1, 'error': 1, 'bang': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/RealCompilerRoundTripTest.kt	TEST	kettle-testkit	2	{'check': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SignedFixtureHygieneTest.kt	TEST	kettle-testkit	3	{'elvis_err': 2, 'error': 2, 'bang': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SkewFixtureHygieneTest.kt	TEST	kettle-testkit	9	{'elvis_err': 7, 'error': 8, 'bang': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/TastyQueryReadBackTest.kt	TEST	kettle-testkit	2	{'check': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ToyFixtureHygieneTest.kt	TEST	kettle-testkit	3	{'elvis_err': 3, 'error': 3}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/A1FixtureProofTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ActualTypeAliasConsumerProofTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/AllLibrariesCollisionTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt	TEST	kettle-testkit	7	{'elvis_err': 3, 'error': 3, 'check': 4}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowFxCoroutinesRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	3	{'elvis_err': 3, 'error': 3}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/AtomicfuRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CliktRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CollectionsLoggingHtmlKoinCollisionTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CollisionClasspathHelpers.kt	TEST	kettle-testkit	3	{'bang': 1, 'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Community2AllEightCollisionTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionFixtureTest.kt	TEST	kettle-testkit	2	{'elvis_err': 1, 'error': 1, 'bang': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ConsumerJarProofTest.kt	TEST	kettle-testkit	9	{'bang': 1, 'require': 1, 'elvis_err': 1, 'error': 1, 'reqnn': 4, 'check': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ContextReceiverTypesMeasurementTest.kt	TEST	kettle-testkit	3	{'elvis_err': 3, 'error': 3}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CoreSurfaceProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 1, 'error': 1, 'check': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CorruptedClassfileFixtureTest.kt	TEST	kettle-testkit	4	{'elvis_err': 2, 'error': 2, 'check': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataEnumSealedProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 1, 'error': 1, 'check': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataObjectFixtureTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DefaultBridgeFixtureTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DeriveWithEvidence.kt	TEST	kettle-testkit	1	{'reqnn': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarAssembler.kt	TEST	kettle-testkit	2	{'check': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarAssemblyTest.kt	TEST	kettle-testkit	2	{'reqnn': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarSubstitutionTest.kt	TEST	kettle-testkit	3	{'elvis_err': 1, 'error': 1, 'check': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedStdlibSelfConsistencyTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedTastyInspector.kt	TEST	kettle-testkit	2	{'elvis_err': 1, 'error': 1, 'check': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedTastyLoadSweep.kt	TEST	kettle-testkit	2	{'require': 1, 'bang': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExposedCoreRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExtensionContextParamProofTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExtensionOperatorAliasProofTest.kt	TEST	kettle-testkit	4	{'elvis_err': 1, 'error': 1, 'check': 1, 'reqnn': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt	TEST	kettle-testkit	4	{'elvis_err': 3, 'error': 3, 'bang': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/InnerClassConsumerProofTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1, 'assume': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JacksonModuleKotlinRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonCompletionConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonReflectiveLibrariesCollisionTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KoinCoreRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestAssertionsCoreRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinLoggingRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxCollectionsImmutableRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	TEST	kettle-testkit	3	{'elvis_err': 3, 'error': 3}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeExpectActualShapesTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxHtmlRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxIoCoreRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	3	{'elvis_err': 3, 'error': 3}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KtorClientCoreRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KtorServerCoreRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	4	{'elvis_err': 4, 'error': 4}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MirrorFormalValidationTest.kt	TEST	kettle-testkit	4	{'elvis_err': 1, 'error': 2, 'check': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MockkRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MonomorphicActualTypeAliasConsumerProofTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MoshiKotlinRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileClassGroundTruthTest.kt	TEST	kettle-testkit	10	{'bang': 1, 'elvis_err': 8, 'error': 8, 'check': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiReleaseJarAssemblerProofTest.kt	TEST	kettle-testkit	4	{'elvis_err': 2, 'error': 2, 'check': 1, 'bang': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkHttpConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkioRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/PermittedSubclassesRealLibraryTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt	TEST	kettle-testkit	3	{'elvis_err': 3, 'error': 3}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SerializationCoreRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SignedJarAssemblerProofTest.kt	TEST	kettle-testkit	2	{'elvis_err': 1, 'error': 1, 'check': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	TEST	kettle-testkit	4	{'elvis_err': 2, 'error': 2, 'bang': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt	TEST	kettle-testkit	2	{'reqnn': 1, 'require': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TooNewMetadataVersionAssemblyTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ValueClassConsumerProofTest.kt	TEST	kettle-testkit	1	{'elvis_err': 1, 'error': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt	TEST	kettle-testkit	12	{'elvis_err': 2, 'error': 2, 'bang': 2, 'reqnn': 8}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	TEST	kettle-testkit	9	{'elvis_err': 7, 'error': 9}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Wave1CollisionTest.kt	TEST	kettle-testkit	2	{'elvis_err': 2, 'error': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/fixture/ConsumerFixture.kt	TEST	kettle-testkit	8	{'check': 2, 'error': 6, 'elvis_err': 5}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/fixture/ConsumerFixtureFactoryTest.kt	TEST	kettle-testkit	3	{'elvis_err': 1, 'error': 1, 'check': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt	TEST	kettle-testkit	2	{'error': 2, 'elvis_err': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseOracle.kt	TEST	kettle-testkit	2	{'check': 1, 'elvis_err': 1, 'error': 1}
+kettle-util/src/main/kotlin/dev/kettle/util/NonEmptyString.kt	PROD	kettle-util	1	{'require': 1}
+kettle-util/src/testFixtures/kotlin/dev/kettle/util/JarEntries.kt	TEST	kettle-util	1	{'elvis_err': 1, 'error': 1}

@@ -1,0 +1,71 @@
+# Phase 144 production and resource ledger: path<TAB>scope<TAB>kinds<TAB>reason. Never edited by any plan.
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt	PROD	{'require': 1, 'elvis_err': 2, 'error': 2, 'reqnn': 1}	out of scope, not edited
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/NonEmptyList.kt	FIXT	{'require': 1}	out of scope, not edited (Kotlin held as test input data under a resources directory)
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/NonEmptySet.kt	FIXT	{'require': 1}	out of scope, not edited (Kotlin held as test input data under a resources directory)
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/raise/RaiseAccumulate.kt	FIXT	{'elvis_err': 2, 'error': 2}	out of scope, not edited (Kotlin held as test input data under a resources directory)
+kettle-consumer-support/src/main/kotlin/dev/kettle/consumer/support/KettleDoctorReport.kt	PROD	{'require': 2}	out of scope, not edited
+kettle-consumer/src/main/kotlin/dev/kettle/consumer/ConsumerMain.kt	PROD	{'require': 1}	out of scope, not edited
+kettle-consumer/src/main/kotlin/dev/kettle/consumer/DerivedJarAssembler.kt	PROD	{'bang': 1, 'check': 1}	out of scope, not edited
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleConsumerGradlePlugin.kt	PROD	{'elvis_err': 3, 'error': 3}	out of scope, not edited
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleGradlePlugin.kt	PROD	{'elvis_err': 2, 'error': 2}	out of scope, not edited
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/CompanionSynthesis.kt	PROD	{'reqnn': 1}	out of scope, not edited
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/ModuleMapping.kt	PROD	{'reqnn': 3}	out of scope, not edited
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt	PROD	{'require': 1}	out of scope, not edited
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/SealedHierarchySynthesis.kt	PROD	{'reqnn': 1}	out of scope, not edited
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/ClasspathIndex.kt	PROD	{'elvis_err': 1, 'error': 1}	out of scope, not edited
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataClassExtractor.kt	PROD	{'require': 1}	out of scope, not edited
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt	PROD	{'reqnn': 2}	out of scope, not edited
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataTypeMapperImpl.kt	PROD	{'reqnn': 1}	out of scope, not edited
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt	PROD	{'require': 17}	out of scope, not edited
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt	PROD	{'require': 1}	out of scope, not edited
+kettle-model/src/main/kotlin/dev/kettle/model/scala3/JvmErasure.kt	PROD	{'require': 1}	out of scope, not edited
+kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt	PROD	{'require': 35, 'reqnn': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/Scala3TastyEmitter.kt	PROD	{'reqnn': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CaseClassRuntimeBacking.kt	PROD	{'reqnn': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ClassFileEditor.kt	PROD	{'require': 2}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ClassMemberTable.kt	PROD	{'reqnn': 2}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CompanionClassWriter.kt	PROD	{'require': 2, 'elvis_err': 1, 'error': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CtorDefaultForwarderRuntimeBacking.kt	PROD	{'require': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/DefaultForwarderRuntimeBacking.kt	PROD	{'require': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/DirectBoxBridgeRuntimeBacking.kt	PROD	{'error': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/EnumRuntimeBacking.kt	PROD	{'reqnn': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/InlineBodyTransplantRuntimeBacking.kt	PROD	{'bang': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt	PROD	{'require': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/KettleClassFileWriter.kt	PROD	{'require': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ModuleFacadeRuntimeBacking.kt	PROD	{'reqnn': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBacking.kt	PROD	{'error': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingPass.kt	PROD	{'reqnn': 4}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSidecarFormat.kt	PROD	{'require': 3}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt	PROD	{'require': 2}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpecBuilders.kt	PROD	{'bang': 1, 'reqnn': 3, 'require': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpecCodec.kt	PROD	{'require': 10, 'reqnn': 4}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/TastyAttributionMain.kt	PROD	{'require': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/model/QualifiedRef.kt	PROD	{'require': 2}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/ClassPickler.kt	PROD	{'require': 3}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt	PROD	{'reqnn': 4, 'require': 4, 'error': 1}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/TastyFileWriter.kt	PROD	{'require': 2}	out of scope, not edited
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/stdlib/StdlibSymbols.kt	PROD	{'require': 1}	out of scope, not edited
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ConsumerJarOracle.kt	PROD	{'elvis_err': 2, 'error': 2, 'check': 7}	out of scope, not edited
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/FixtureDescription.kt	PROD	{'elvis_err': 1, 'error': 1}	out of scope, not edited
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/FixtureDirectories.kt	PROD	{'require': 1, 'elvis_err': 1, 'error': 1}	out of scope, not edited
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaOracle.kt	PROD	{'elvis_err': 4, 'error': 4}	out of scope, not edited
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaVersions.kt	PROD	{'require': 1}	out of scope, not edited
+kettle-util/src/main/kotlin/dev/kettle/util/NonEmptyString.kt	PROD	{'require': 1}	out of scope, not edited
+# per-site rows: kettle-testkit/src/main assertions or helpers made on behalf of tests
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ConsumerJarOracle.kt:102	check	check(derived.skipped.isEmpty()) { "runtime-backing skipped non-empty: ${derived.skipped}" }	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ConsumerJarOracle.kt:104	check	check(result.success) { "compile failed (errorCount=${result.errorCount}):\n${result.output}" }	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ConsumerJarOracle.kt:106	check	check(value == expected) { "expected $expected but got $value. Compiler output:\n${result.output}" }	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ConsumerJarOracle.kt:128	check	check(derived.skipped.isEmpty()) { "runtime-backing skipped non-empty: ${derived.skipped}" }	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ConsumerJarOracle.kt:131	check	check(result.success) { "compile failed (errorCount=${result.errorCount}):\n${result.output}" }	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ConsumerJarOracle.kt:133	check	check(value == expected) { "expected $expected but got $value. Compiler output:\n${result.output}" }	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ConsumerJarOracle.kt:33	error	?: error("$TOY_FIXTURE_JAR_PROPERTY is not set — the test task must inject the toy fixture jar")	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ConsumerJarOracle.kt:34	check	Path.of(raw).also { check(Files.exists(it)) { "toy fixture jar does not exist: $it" } }	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ConsumerJarOracle.kt:75	error	?: error("expected exactly one real kotlin-stdlib-X.Y.Z.jar on java.class.path, found $candidates")	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/FixtureDescription.kt:14	error	?: error("$setupFile is missing required key 'description'")	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/FixtureDirectories.kt:24	require	fun require(key: String): String = properties.getProperty(key)?.trim()?.ifBlank { null }	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/FixtureDirectories.kt:25	error	?: error("$setupFile is missing required key '$key'")	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaOracle.kt:133	error	} ?: error("dotc Driver.process returned null")	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaOracle.kt:35	error	?: error(	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaOracle.kt:48	error	?: error("System property $VERSION_PROPERTY is not set. Run via Gradle: ./gradlew :kettle-testkit:test")	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaOracle.kt:57	error	?: error("No jar starting with '$prefix' on the oracle classpath: $classpathEntries")	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaVersions.kt:25	require	require(match != null) { "Not a Scala version string: '$version'" }	produkcyjny helper testkit-main, poza zakresem wg CONTEXT
