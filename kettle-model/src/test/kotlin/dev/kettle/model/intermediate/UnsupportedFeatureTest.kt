@@ -1,14 +1,14 @@
 package dev.kettle.model.intermediate
 
 import dev.kettle.util.NES
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 
 /**
  * Proves the reusable, NOT-Arrow-specific unsupported-feature registry: [KSourceLocation]'s rendering and
@@ -19,22 +19,22 @@ import org.junit.jupiter.api.assertThrows
 class UnsupportedFeatureTest {
     @Test
     fun `KSourceLocation toString includes the line number`() {
-        assertEquals("Either.kt:488", KSourceLocation(NES("Either.kt"), 488).toString())
+        KSourceLocation(NES("Either.kt"), 488).toString() shouldBe "Either.kt:488"
     }
 
     @Test
     fun `KSourceLocation UNKNOWN renders as just the placeholder file name`() {
-        assertEquals("<unknown>", KSourceLocation.UNKNOWN.toString())
+        KSourceLocation.UNKNOWN.toString() shouldBe "<unknown>"
     }
 
     @Test
     fun `KSourceLocation rejects a negative line`() {
-        assertThrows<IllegalArgumentException> { KSourceLocation(NES("x"), -1) }
+        shouldThrow<IllegalArgumentException> { KSourceLocation(NES("x"), -1) }
     }
 
     @Test
     fun `KSourceLocation rejects a blank file name`() {
-        assertThrows<IllegalArgumentException> { KSourceLocation(NES(""), 1) }
+        shouldThrow<IllegalArgumentException> { KSourceLocation(NES(""), 1) }
     }
 
     @Test
@@ -81,21 +81,21 @@ class UnsupportedFeatureTest {
 
     @Test
     fun `constructing with a blank declarationKind throws`() {
-        assertThrows<IllegalArgumentException> {
+        shouldThrow<IllegalArgumentException> {
             UnsupportedFeature(UnsupportedConstruct.OTHER, NES(""), NES("kettle.sample.foo"), NES("reason"))
         }
     }
 
     @Test
     fun `constructing with a blank declarationName throws`() {
-        assertThrows<IllegalArgumentException> {
+        shouldThrow<IllegalArgumentException> {
             UnsupportedFeature(UnsupportedConstruct.OTHER, NES("function"), NES(""), NES("reason"))
         }
     }
 
     @Test
     fun `constructing with a blank reason throws`() {
-        assertThrows<IllegalArgumentException> {
+        shouldThrow<IllegalArgumentException> {
             UnsupportedFeature(UnsupportedConstruct.OTHER, NES("function"), NES("kettle.sample.foo"), NES(""))
         }
     }

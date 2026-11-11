@@ -1,13 +1,13 @@
 package dev.kettle.model.intermediate
 
 import dev.kettle.util.NES
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 
 /**
  * [KClassDecl.isInner] / [KClassDecl.isOuterGeneric] and the [UnsupportedConstruct.INNER_CLASS] registry
@@ -29,7 +29,7 @@ class InnerClassDeclTest {
 
     @Test
     fun `isOuterGeneric without isInner throws from init`() {
-        assertThrows<IllegalArgumentException> {
+        shouldThrow<IllegalArgumentException> {
             KPlainClass(isInner = false, isOuterGeneric = true)
         }
     }
@@ -45,6 +45,6 @@ class InnerClassDeclTest {
             ),
         )
         withClue(feature.render()) { feature.render() shouldContain "[inner class; tracked as INNER-01]" }
-        assertEquals("inner class", UnsupportedConstruct.INNER_CLASS.label)
+        UnsupportedConstruct.INNER_CLASS.label shouldBe "inner class"
     }
 }
