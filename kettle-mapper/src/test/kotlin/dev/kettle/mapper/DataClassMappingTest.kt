@@ -47,7 +47,7 @@ class DataClassMappingTest {
     @Test
     fun `data class maps to a Scala3ClassDef with isCase and Product Serializable traitParents`() {
         val unit = mapOne(PKG, pointDecl())
-        val classDef = unit.classDef!!
+        val classDef = unit.classDef.shouldNotBeNull()
         classDef.isCase.shouldBeTrue()
         classDef.ctorParams shouldBe
             listOf(
@@ -67,7 +67,7 @@ class DataClassMappingTest {
         // single non-final drop [1] -- whose erased key copy(I) duplicates [0]'s and is SILENTLY DROPPED
         // (both fields are Int; the first-seen-wins rule keeps only the trailing-suffix drop). So `copy`
         // appears three times: full-arity, drop-y ([0]), and zero-arg ([]).
-        unit.classDef!!.methods.map { it.name.toString() } shouldBe
+        unit.classDef.shouldNotBeNull().methods.map { it.name.toString() } shouldBe
             listOf(
                 "copy",
                 "copy",
@@ -88,7 +88,7 @@ class DataClassMappingTest {
     @Test
     fun `synthesized member signatures match spec`() {
         val unit = mapOne(PKG, pointDecl())
-        val methods = unit.classDef!!.methods
+        val methods = unit.classDef.shouldNotBeNull().methods
         // `associateBy { it.name }` would silently keep only the LAST `copy`; assert every `copy` overload
         // explicitly instead.
         val copies = methods.filter { it.name == NES("copy") }
@@ -126,7 +126,7 @@ class DataClassMappingTest {
             ],
         )
         val unit = mapOne(PKG, personDecl)
-        val copies = unit.classDef!!.methods.filter { it.name == NES("copy") }
+        val copies = unit.classDef.shouldNotBeNull().methods.filter { it.name == NES("copy") }
         copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices } shouldBe
             listOf(null, [0], emptyList<Int>(), [1])
         copies.map { c -> c.params.map { it.name.toString() } } shouldBe
@@ -155,7 +155,7 @@ class DataClassMappingTest {
     fun `data class with a kotlin superclass maps classParent and still appends Product Serializable`() {
         val superRef = KTypeRef(PKG, NES("Base"))
         val unit = mapOne(PKG, pointDecl(superClass = superRef))
-        val classDef = unit.classDef!!
+        val classDef = unit.classDef.shouldNotBeNull()
         classDef.classParent shouldBe Scala3TypeRef(PKG, NES("Base"))
         classDef.traitParents shouldContain Scala3TypeRef.PRODUCT
         classDef.traitParents shouldContain Scala3TypeRef.SERIALIZABLE
@@ -191,7 +191,7 @@ class DataClassMappingTest {
         )
         val decl = pointDecl().copy(nested = [companion])
         val unit = mapOne(PKG, decl)
-        val names = unit.objectDef!!.methods.map { it.name }
+        val names = unit.objectDef.shouldNotBeNull().methods.map { it.name }
         names shouldContain NES("create")
         names shouldContain NES("apply")
         names shouldContain NES("unapply")
@@ -209,7 +209,7 @@ class DataClassMappingTest {
         val decl = pointDecl().copy(nested = listOf(companion))
         val result = fileWith(PKG, decl).mapped()
         val unit = result.units.single().unit
-        unit.objectDef!!.methods.count { it.name == NES("apply") } shouldBe 1
+        unit.objectDef.shouldNotBeNull().methods.count { it.name == NES("apply") } shouldBe 1
         result.diagnostics.shouldExist { "apply" in it }
     }
 
@@ -239,7 +239,7 @@ class DataClassMappingTest {
             superClass = KTypeRef.ANY,
         )
         val unit = mapOne(PKG, decl)
-        val classDef = unit.classDef!!
+        val classDef = unit.classDef.shouldNotBeNull()
         classDef.isCase.shouldBeFalse()
         classDef.caseAccessors.shouldBeEmpty()
         classDef.methods.shouldBeEmpty()
@@ -249,14 +249,14 @@ class DataClassMappingTest {
     @Test
     fun `data class companion carries the Mirror Product trait parent`() {
         val unit = mapOne(PKG, pointDecl())
-        val objectDef = unit.objectDef!!
+        val objectDef = unit.objectDef.shouldNotBeNull()
         objectDef.traitParents shouldContain Scala3TypeRef.MIRROR_PRODUCT
     }
 
     @Test
     fun `data class companion carries a MirroredMonoType alias to the class`() {
         val unit = mapOne(PKG, pointDecl())
-        val objectDef = unit.objectDef!!
+        val objectDef = unit.objectDef.shouldNotBeNull()
         val pointRef = Scala3TypeRef(PKG, NES("Point"))
         objectDef.typeAliases shouldContain Scala3TypeAlias(NES("MirroredMonoType"), pointRef)
     }
@@ -264,7 +264,7 @@ class DataClassMappingTest {
     @Test
     fun `data class companion carries fromProduct`() {
         val unit = mapOne(PKG, pointDecl())
-        val objectDef = unit.objectDef!!
+        val objectDef = unit.objectDef.shouldNotBeNull()
         val pointRef = Scala3TypeRef(PKG, NES("Point"))
         val fromProduct = objectDef.methods.single { it.name == NES("fromProduct") }
         fromProduct.returnType shouldBe pointRef
@@ -281,7 +281,7 @@ class DataClassMappingTest {
             functions = [create],
         )
         val unit = mapOne(PKG, pointDecl().copy(nested = [companion]))
-        val objectDef = unit.objectDef!!
+        val objectDef = unit.objectDef.shouldNotBeNull()
         objectDef.traitParents shouldContain Scala3TypeRef.MIRROR_PRODUCT
         objectDef.typeAliases shouldContain Scala3TypeAlias(NES("MirroredMonoType"), Scala3TypeRef(PKG, NES("Point")))
         val names = objectDef.methods.map { it.name }
@@ -308,7 +308,7 @@ class DataClassMappingTest {
             nested = listOf(companion),
         )
         val unit = mapOne(PKG, decl)
-        val objectDef = unit.objectDef!!
+        val objectDef = unit.objectDef.shouldNotBeNull()
         objectDef.traitParents shouldNotContain Scala3TypeRef.MIRROR_PRODUCT
         objectDef.typeAliases.filter { it.name == NES("MirroredMonoType") }.shouldBeEmpty()
         objectDef.methods.filter { it.name == NES("fromProduct") }.shouldBeEmpty()

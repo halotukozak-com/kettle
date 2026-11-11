@@ -67,7 +67,7 @@ class DefaultArgumentMappingTest {
         return KModule([file]).mapped()
     }
 
-    private fun MappedModule.methods(): List<Scala3DefDef> = units.single().unit.classDef!!.methods
+    private fun MappedModule.methods(): List<Scala3DefDef> = units.single().unit.classDef.shouldNotBeNull().methods
 
     // The top-level/file-facade sibling of mapHolder/methods above -- mirrors ExtensionMappingTest's own
     // topLevelFunctions helper shape.
@@ -78,7 +78,7 @@ class DefaultArgumentMappingTest {
 
     private fun MappedModule.facadeMethods(): List<Scala3DefDef> = units
         .single()
-        .unit.objectDef!!
+        .unit.objectDef.shouldNotBeNull()
         .methods
 
     @Test

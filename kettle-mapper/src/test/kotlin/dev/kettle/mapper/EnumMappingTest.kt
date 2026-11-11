@@ -21,6 +21,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -48,7 +49,7 @@ class EnumMappingTest {
     @Test
     fun `enum class maps to an enum root with ENUM SEALED ABSTRACT and scala reflect Enum parent`() {
         val unit = mapOne(PKG, colorDecl())
-        val classDef = unit.classDef!!
+        val classDef = unit.classDef.shouldNotBeNull()
         classDef.isEnum.shouldBeTrue()
         classDef.isSealed.shouldBeTrue()
         classDef.isAbstract.shouldBeTrue()
@@ -59,7 +60,7 @@ class EnumMappingTest {
     @Test
     fun `enum root carries one Child annotation per entry in ordinal order`() {
         val unit = mapOne(PKG, colorDecl())
-        val annotations = unit.classDef!!.annotations
+        val annotations = unit.classDef.shouldNotBeNull().annotations
         annotations shouldHaveSize 3
         annotations.forAll { it.type shouldBe Scala3TypeRef.CHILD_ANNOTATION }
         annotations.map { (it.argument as TermOwnerArg).name } shouldBe listOf(NES("RED"), NES("GREEN"), NES("BLUE"))
@@ -68,7 +69,7 @@ class EnumMappingTest {
     @Test
     fun `enum companion enumCases match entries with 0-based ordinals`() {
         val unit = mapOne(PKG, colorDecl())
-        unit.objectDef!!.enumCases shouldBe
+        unit.objectDef.shouldNotBeNull().enumCases shouldBe
             listOf(
                 Scala3EnumCase(NES("RED"), 0, colorRef),
                 Scala3EnumCase(NES("GREEN"), 1, colorRef),
@@ -79,7 +80,7 @@ class EnumMappingTest {
     @Test
     fun `enum companion carries values valueOf fromOrdinal ordinal scaffolding`() {
         val unit = mapOne(PKG, colorDecl())
-        val methods = unit.objectDef!!.methods.associateBy { it.name }
+        val methods = unit.objectDef.shouldNotBeNull().methods.associateBy { it.name }
         methods.keys.shouldContainAll(NES("values"), NES("valueOf"), NES("fromOrdinal"), NES("ordinal"))
         val values = methods.getValue(NES("values"))
         values.hasParamClause.shouldBeFalse()
@@ -92,7 +93,7 @@ class EnumMappingTest {
     @Test
     fun `enum companion has Mirror Sum traitParent and MirroredMonoType alias`() {
         val unit = mapOne(PKG, colorDecl())
-        val objectDef = unit.objectDef!!
+        val objectDef = unit.objectDef.shouldNotBeNull()
         objectDef.traitParents shouldContain Scala3TypeRef.MIRROR_SUM
         objectDef.typeAliases shouldContain Scala3TypeAlias(NES("MirroredMonoType"), colorRef)
     }
@@ -106,7 +107,7 @@ class EnumMappingTest {
                 properties = [KPropertyDecl(NES("rgb"), KTypeRef.INT)],
             ),
         )
-        val classDef = unit.classDef!!
+        val classDef = unit.classDef.shouldNotBeNull()
         classDef.ctorParams.map { it.name.toString() } shouldBe listOf("rgb")
         classDef.values.shouldExist { it.name == NES("rgb") }
         classDef.caseAccessors.shouldBeEmpty()
@@ -124,7 +125,7 @@ class EnumMappingTest {
         )
         val result = fileWith(PKG, decl).mapped()
         val unit = result.units.single().unit
-        unit.objectDef!!.enumCases shouldHaveSize 2
+        unit.objectDef.shouldNotBeNull().enumCases shouldHaveSize 2
         result.diagnostics.shouldExist { "anonymous-class body is dropped" in it }
     }
 

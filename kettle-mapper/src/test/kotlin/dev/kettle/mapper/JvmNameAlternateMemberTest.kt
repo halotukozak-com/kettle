@@ -11,6 +11,7 @@ import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -35,7 +36,7 @@ class JvmNameAlternateMemberTest {
         result.diagnostics.shouldBeEmpty()
         return result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
     }
 

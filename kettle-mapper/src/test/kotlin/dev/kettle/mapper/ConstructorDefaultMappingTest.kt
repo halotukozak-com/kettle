@@ -17,6 +17,7 @@ import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -38,7 +39,7 @@ class ConstructorDefaultMappingTest {
         return KModule([file]).mapped()
     }
 
-    private fun MappedModule.classDef(): Scala3ClassDef = units.single().unit.classDef!!
+    private fun MappedModule.classDef(): Scala3ClassDef = units.single().unit.classDef.shouldNotBeNull()
 
     private fun MappedModule.ctorOverloads(): List<Scala3DefDef> = classDef().methods.filter {
         it.name == NES("<init>")

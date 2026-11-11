@@ -15,6 +15,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.jvmstatic")
@@ -45,7 +46,7 @@ class JvmStaticObjectMemberMappingTest {
         result.diagnostics.shouldBeEmpty()
         val value = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .values
             .single { it.name == NES("answer") }
         value.jvmOwnerIsStatic.shouldBeTrue()
@@ -71,7 +72,7 @@ class JvmStaticObjectMemberMappingTest {
         result.diagnostics.shouldBeEmpty()
         val value = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .values
             .single { it.name == NES("plain") }
         value.jvmOwnerIsStatic.shouldBeFalse()
@@ -104,7 +105,7 @@ class JvmStaticObjectMemberMappingTest {
         result.diagnostics.shouldBeEmpty()
         val value = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .values
             .single { it.name == NES("shared") }
         value.jvmOwnerIsStatic.shouldBeFalse()
@@ -129,7 +130,7 @@ class JvmStaticObjectMemberMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .filter { it.name == NES("get") }
         methods.size shouldBeGreaterThanOrEqual 2
