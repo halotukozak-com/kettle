@@ -1,7 +1,12 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import org.junit.jupiter.api.Assertions.assertTrue
+import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.testkit.shouldHaveMethod
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -74,64 +79,38 @@ class NestedPlainClassPropertyAcceptanceTest {
         return found
     }
 
-    private fun hasMethod(
-        classBytes: ByteArray,
-        name: String,
-        descriptor: String,
-    ): Boolean {
-        var found = false
-        ClassReader(classBytes).accept(
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    methodName: String,
-                    methodDescriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    if (methodName == name && methodDescriptor == descriptor) found = true
-                    return null
-                }
-            },
-            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-        )
-        return found
-    }
-
     @Test
     fun `the patched Outer Inner class file has real accessor methods, and doubled reads through kotlinc's own getDoubled`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        out.kettleWarnings.shouldBeEmpty()
 
         val innerClassFile = out.classesDir.resolve($$"kettle/sample/Outer$Inner.class")
-        assertTrue(Files.exists(innerClassFile), $$"expected a patched Outer$Inner.class, files were: $${out.files}")
+        withClue($$"expected a patched Outer$Inner.class, files were: $${out.files}") {
+            Files.exists(innerClassFile).shouldBeTrue()
+        }
         val innerBytes = Files.readAllBytes(innerClassFile)
 
-        assertTrue(hasMethod(innerBytes, "count", "()I"), "expected a real count()I accessor")
-        assertTrue(hasMethod(innerBytes, "doubled", "()I"), "expected a real doubled()I accessor")
-        assertTrue(
-            hasMethod(innerBytes, "label", "()Ljava/lang/String;"),
-            "expected a real label()Ljava/lang/String; accessor",
-        )
-        assertTrue(
-            hasMethod(innerBytes, $$"label_$eq", "(Ljava/lang/String;)V"),
-            $$"expected a real label_$eq(String)V setter",
-        )
+        val innerFacts = ClassFileFacts.read(innerBytes)
+        innerFacts.shouldHaveMethod("count", "()I")
+        innerFacts.shouldHaveMethod("doubled", "()I")
+        innerFacts.shouldHaveMethod("label", "()Ljava/lang/String;")
+        innerFacts.shouldHaveMethod($$"label_$eq", "(Ljava/lang/String;)V")
 
         // doubled has no backing field (a computed property) -- its patched accessor must read through
         // kotlinc's OWN real compiled getDoubled(), not a nonexistent field.
         val doubledInvokes = invokesIn(innerBytes, "doubled", "()I")
-        assertTrue(
-            doubledInvokes.any {
+        withClue(
+            $$"expected doubled()I to INVOKEVIRTUAL kettle/sample/Outer$Inner.getDoubled()I; invokes were: $$doubledInvokes",
+        ) {
+            doubledInvokes.shouldExist {
                 it.opcode == Opcodes.INVOKEVIRTUAL &&
                     it.owner == $$"kettle/sample/Outer$Inner" &&
                     it.name == "getDoubled" &&
                     it.descriptor == "()I"
-            },
-            $$"expected doubled()I to INVOKEVIRTUAL kettle/sample/Outer$Inner.getDoubled()I; invokes were: $$doubledInvokes",
-        )
+            }
+        }
 
         val groundTruthDir = Path.of("build/ground-truth/nested-plain-accessor")
         Files.createDirectories(groundTruthDir)

@@ -2,8 +2,8 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.contextParametersFlagArgs
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.intellij.lang.annotations.Language
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -64,7 +64,7 @@ class ResultValueClassRuntimeRoundTripTest {
          *  that duplicate attempt once a `DIRECT_BOX_BRIDGE` actually backs the same def, so this fixture
          *  produces zero diagnostics -- not merely the previously-tolerated, always-expected skip set. */
         fun assertNoSkips(skipped: List<String>) {
-            assertTrue(skipped.isEmpty(), "unexpected runtime-backing skips: $skipped")
+            skipped.shouldBeEmpty()
         }
     }
 
@@ -73,7 +73,7 @@ class ResultValueClassRuntimeRoundTripTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        out.kettleWarnings.shouldBeEmpty()
         assertNoSkips(out.attribution.runtimeBacking.skipped)
     }
 
@@ -86,7 +86,7 @@ class ResultValueClassRuntimeRoundTripTest {
         println("kettleWarnings: ${out.kettleWarnings}")
         // Empty kettleWarnings also proves no refusal fires for a context-parameter function sharing a
         // receiver -- the refusal gates run ahead of emission, so a warning would have appeared here.
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        out.kettleWarnings.shouldBeEmpty()
         assertNoSkips(out.attribution.runtimeBacking.skipped)
     }
 }

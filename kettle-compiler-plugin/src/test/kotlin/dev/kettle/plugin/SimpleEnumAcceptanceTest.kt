@@ -4,8 +4,11 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -39,16 +42,15 @@ class SimpleEnumAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = colorFixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
+        out.kettleWarnings.shouldBeEmpty()
         // Regression guard: IrModuleExtractor used to throw UnsupportedOperationException on
         // ClassKind.ENUM_CLASS, crashing IrGenerationExtension.generate and failing the whole Kotlin build.
-        assertFalse(
-            "UnsupportedOperationException" in out.compilerMessages,
-            "the pre-04-03 enum crash regressed:\n" + out.compilerMessages,
-        )
-        assertTrue("kettle/sample/Color.tasty" in out.files, "files were: " + out.files)
-        assertTrue("kettle/sample/Color.class" in out.files, "files were: " + out.files)
-        assertTrue("kettle/sample/Color$.class" in out.files, "files were: " + out.files)
+        withClue("the pre-04-03 enum crash regressed") {
+            out.compilerMessages shouldNotContain "UnsupportedOperationException"
+        }
+        out.files shouldContain "kettle/sample/Color.tasty"
+        out.files shouldContain "kettle/sample/Color.class"
+        out.files shouldContain "kettle/sample/Color$.class"
     }
 
     @Test
@@ -60,12 +62,12 @@ class SimpleEnumAcceptanceTest {
         val cls = inspector.topLevelClass("kettle.sample.Color")
 
         val parents = inspector.parentNames(cls)
-        assertTrue(parents.any { "Enum" in it }, "parents were: $parents")
+        parents.shouldExist { "Enum" in it }
 
         val module = inspector.moduleClass("kettle.sample.Color")
         val declared = inspector.declaredNames(module)
         listOf("RED", "GREEN", "BLUE", "values", "valueOf", "fromOrdinal", "ordinal", "MirroredMonoType").forEach {
-            assertTrue(it in declared, "missing declared member $it, declared were: $declared")
+            declared shouldContain it
         }
     }
 
@@ -93,10 +95,10 @@ class SimpleEnumAcceptanceTest {
                 fun topLevel(x: Int): Int = x
                 """.trimIndent(),
         )
-        assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue("kettle/mixed/Point.tasty" in out.files, "files were: " + out.files)
-        assertTrue("kettle/mixed/Shade.tasty" in out.files, "files were: " + out.files)
-        assertTrue("kettle/mixed/Registry.tasty" in out.files, "files were: " + out.files)
-        assertTrue($$"kettle/mixed/Mixed$package.tasty" in out.files, "files were: " + out.files)
+        out.kettleWarnings.shouldBeEmpty()
+        out.files shouldContain "kettle/mixed/Point.tasty"
+        out.files shouldContain "kettle/mixed/Shade.tasty"
+        out.files shouldContain "kettle/mixed/Registry.tasty"
+        out.files shouldContain $$"kettle/mixed/Mixed$package.tasty"
     }
 }

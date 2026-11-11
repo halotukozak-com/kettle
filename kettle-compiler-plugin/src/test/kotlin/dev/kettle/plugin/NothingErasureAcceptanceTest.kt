@@ -4,10 +4,13 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.ZipFile
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -93,20 +96,11 @@ class NothingErasureAcceptanceTest {
         println("Nothing-erasure derive: frontEndDiagnostics=${derived.frontEndDiagnostics}")
         println("Nothing-erasure derive: mapperUnsupported=${derived.mapperUnsupported}")
         println("Nothing-erasure derive: runtimeBacking.skipped=${derived.report.runtimeBacking.skipped}")
-        assertTrue(derived.skipped.isEmpty(), "expected no derived-jar skips; got: ${derived.skipped}")
-        assertTrue(
-            derived.frontEndDiagnostics.isEmpty(),
-            "expected no front-end diagnostics; got: ${derived.frontEndDiagnostics}",
-        )
-        assertTrue(
-            derived.mapperUnsupported.isEmpty(),
-            "expected no mapper-unsupported entries; got: ${derived.mapperUnsupported}",
-        )
-        assertTrue(
-            derived.report.runtimeBacking.skipped
-                .isEmpty(),
-            "expected no runtime-backing skips; got: ${derived.report.runtimeBacking.skipped}",
-        )
+        derived.skipped.shouldBeEmpty()
+        derived.frontEndDiagnostics.shouldBeEmpty()
+        derived.mapperUnsupported.shouldBeEmpty()
+        derived.report.runtimeBacking.skipped
+            .shouldBeEmpty()
         return NothingErasureFixture(plainJar, derived)
     }
 
@@ -123,7 +117,7 @@ class NothingErasureAcceptanceTest {
             extraClasspath = [derived.jar, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(compiled.success, "consumer must compile under -Werror:\n" + compiled.output)
+        withClue("consumer must compile under -Werror:\n" + compiled.output) { compiled.success.shouldBeTrue() }
 
         val consumerRefs = ClassFileFacts.referencesFrom(consumerOut, "kettle/nothing/")
         val boomRef = consumerRefs.singleOrNull { it.name == "boom" }
@@ -137,10 +131,7 @@ class NothingErasureAcceptanceTest {
             it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
         } ?: error("no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}")
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
-        assertTrue(
-            facadeFacts.hasMethod("boom", "(Ljava/lang/String;)Lscala/runtime/Nothing$;"),
-            "facade ($facadeEntry) methods were: ${facadeFacts.methodSignatures}",
-        )
+        facadeFacts.shouldHaveMethod("boom", "(Ljava/lang/String;)Lscala/runtime/Nothing$;")
     }
 
     // Kettle types a Kotlin `Nothing?` parameter as Scala `Nothing`, so a Scala caller cannot pass `null`
@@ -154,27 +145,15 @@ class NothingErasureAcceptanceTest {
 
         val hostEntry = jarEntryNames(plainJar).single { it == "kettle/nothing/NothingShapesKt.class" }
         val hostFacts = ClassFileFacts.read(readJarEntryBytes(plainJar, hostEntry))
-        assertTrue(
-            hostFacts.hasMethod("pick", "(Ljava/lang/Object;Ljava/lang/Void;)Ljava/lang/Object;"),
-            "host methods were: ${hostFacts.methodSignatures}",
-        )
-        assertTrue(
-            hostFacts.hasMethod("pickInt", "(ILjava/lang/Void;)I"),
-            "host methods were: ${hostFacts.methodSignatures}",
-        )
+        hostFacts.shouldHaveMethod("pick", "(Ljava/lang/Object;Ljava/lang/Void;)Ljava/lang/Object;")
+        hostFacts.shouldHaveMethod("pickInt", "(ILjava/lang/Void;)I")
 
         val facadeEntry = jarEntryNames(derived.jar).singleOrNull {
             it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
         } ?: error("no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}")
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
-        assertTrue(
-            facadeFacts.hasMethod("pick", "(Ljava/lang/Object;Lscala/runtime/Nothing$;)Ljava/lang/Object;"),
-            "facade ($facadeEntry) methods were: ${facadeFacts.methodSignatures}",
-        )
-        assertTrue(
-            facadeFacts.hasMethod("pickInt", "(ILscala/runtime/Nothing$;)I"),
-            "facade ($facadeEntry) methods were: ${facadeFacts.methodSignatures}",
-        )
+        facadeFacts.shouldHaveMethod("pick", "(Ljava/lang/Object;Lscala/runtime/Nothing$;)Ljava/lang/Object;")
+        facadeFacts.shouldHaveMethod("pickInt", "(ILscala/runtime/Nothing$;)I")
 
         // scala.runtime.Nothing$ is declared in the plain `scala-library` jar (the Scala 2-heritage
         // runtime support classes Scala 3 still depends on for this), not `scala3-library_3` --
