@@ -4,7 +4,6 @@ import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyList
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.dot
-import dev.kettle.util.qualifiedName
 
 /**
  * The Scala 3 shape Kettle intends to emit, in target terms rather than Kotlin terms.
@@ -105,8 +104,8 @@ sealed class Scala3TypeRef {
     val dottedName: NonEmptyString
         get() = when (this) {
             is Nested -> owner.dottedName dot simpleName
-            is TopLevel -> qualifiedName(packageName, simpleName)
-            is Alias -> qualifiedName(packageName, simpleName)
+            is TopLevel -> packageName dot simpleName
+            is Alias -> packageName dot simpleName
             is TypeParam -> simpleName
         }
 
@@ -272,7 +271,7 @@ data class Scala3Param(
 /**
  * A method: `DEFDEF <name> <typeParams> (<params> | EMPTYCLAUSE | nothing) <returnType>`.
  *
- * [hasParamClause] is separate because the two zero-param shapes pickle differently: `def greet(): String`
+ * `hasParamClause` is separate because the two zero-param shapes pickle differently: `def greet(): String`
  * emits one EMPTYCLAUSE byte, `def name: String` emits none. Collapsing them changes the signature.
  *
  * No body field, permanently: TASTY drives the caller's typechecking; the JVM resolves the call by
@@ -282,7 +281,7 @@ data class Scala3Param(
  * Kettle's own synthesized module/facade stubs (`KettleClassFileWriter.emptyClass()`) need a real `MODULE$`
  * plus per-member forwarders (`ModuleFacadeRuntimeBacking`) or a top-level call throws `NoSuchFieldError`.
  *
- * [receiverParam] is extension-method parameter clause 1: zero own params ->
+ * `receiverParam` is extension-method parameter clause 1: zero own params ->
  * `PARAM(receiver), EMPTYCLAUSE, <returnType>, EXTENSION`; N own params -> `PARAM(receiver), SPLITCLAUSE,
  * PARAM x N, <returnType>, EXTENSION`. SPLITCLAUSE separates the receiver clause from a non-empty own
  * clause only. EXTENSION is written last, like `Scala3TreePickler.pickleClass()`'s other trailing flags.
@@ -760,7 +759,7 @@ data class Scala3ClassDef(
     /** This case class's accessors, matching [ctorParams] one-to-one; empty when [kind] is not [Scala3CaseClass]. */
     val caseAccessors: List<Scala3ValDef> get() = (kind as? Scala3CaseClass)?.caseAccessors.orEmpty()
 
-    val fullName: NonEmptyString get() = qualifiedName(packageName, simpleName)
+    val fullName: NonEmptyString get() = packageName dot simpleName
 
     /** Number of constructor parameters / case accessors — Scala's `ProductN` arity. */
     val arity: Int get() = ctorParams.size
@@ -878,7 +877,7 @@ data class Scala3ObjectDef(
     /** The module class name, e.g. `Solo$` — an OBJECTCLASS name-table entry over [simpleName]. */
     val moduleClassName: NonEmptyString get() = NES("$simpleName$")
 
-    val fullName: NonEmptyString get() = qualifiedName(packageName, simpleName)
+    val fullName: NonEmptyString get() = packageName dot simpleName
 }
 
 /**
@@ -925,5 +924,5 @@ data class Scala3SourceUnit(
     /** The module class file, e.g. `kettle/emitted/Pair$.class`. Null when there is no object. */
     val moduleClassPath: String? get() = objectDef?.let { "$dir${it.moduleClassName}.class" }
 
-    val fullName: NonEmptyString get() = qualifiedName(packageName, rootName)
+    val fullName: NonEmptyString get() = packageName dot rootName
 }

@@ -10,7 +10,6 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.SetupProperties
-import dev.kettle.testkit.discoverFixtureDirs
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -27,7 +26,20 @@ import kotlin.io.path.readText
  * (`kettle-testkit`) for the shape neither it nor `TastyDumpFixture` can express: the Kotlin SOURCE
  * itself, not a pre-built library jar, is what must be derived.
  */
-enum class PluginDeriveMode { IR_PLUGIN, DERIVED_JAR }
+enum class PluginDeriveMode {
+    IR_PLUGIN, DERIVED_JAR;
+
+    companion {
+        fun parse(value: String) = when (value) {
+            "new-plugin-derive" -> IR_PLUGIN
+            "new-plugin-derive(derived-jar-mode)" -> DERIVED_JAR
+            else -> error(
+                "$value's mode must be 'new-plugin-derive' or 'new-plugin-derive(derived-jar-mode)'",
+            )
+        }
+    }
+
+}
 
 enum class PluginDeriveExpect {
     /** Compiles and runs clean; the entry point's return value (via `toString()`) must equal `expected.check`'s content. */
@@ -48,7 +60,18 @@ enum class PluginDeriveExpect {
 
     /** The consumer must compile (under its `scalaOptions`); nothing is executed, so no `entryPoint` and no
      *  `expected.check` exist for it. */
-    COMPILE_SUCCESS,
+    COMPILE_SUCCESS;
+
+    companion {
+        fun parse(value: String) = when (value) {
+            "success" -> SUCCESS
+            "compile-error" -> COMPILE_ERROR
+            "crash" -> CRASH
+            "runtime-error" -> RUNTIME_ERROR
+            "compile-success" -> COMPILE_SUCCESS
+            else -> error("$value's expect must be success|compile-error|crash|runtime-error|compile-success")
+        }
+    }
 }
 
 class PluginDeriveFixtureSpec(
@@ -107,21 +130,9 @@ class PluginDeriveFixtureSpec(
             val unknownKeys = props.stringPropertyNames() - KNOWN_KEYS.toSet()
             check(unknownKeys.isEmpty()) { "$setupFile has unknown key(s) $unknownKeys; known keys: $KNOWN_KEYS" }
 
-            val mode = when (setup.require("mode")) {
-                "new-plugin-derive" -> PluginDeriveMode.IR_PLUGIN
-                "new-plugin-derive(derived-jar-mode)" -> PluginDeriveMode.DERIVED_JAR
-                else -> error(
-                    "$setupFile's mode must be 'new-plugin-derive' or 'new-plugin-derive(derived-jar-mode)'",
-                )
-            }
-            val expect = when (setup.require("expect").lowercase()) {
-                "success" -> PluginDeriveExpect.SUCCESS
-                "compile-error" -> PluginDeriveExpect.COMPILE_ERROR
-                "crash" -> PluginDeriveExpect.CRASH
-                "runtime-error" -> PluginDeriveExpect.RUNTIME_ERROR
-                "compile-success" -> PluginDeriveExpect.COMPILE_SUCCESS
-                else -> error("$setupFile's expect must be success|compile-error|crash|runtime-error|compile-success")
-            }
+            val mode = PluginDeriveMode.parse(setup.require("mode"))
+            val expect = PluginDeriveExpect.parse(setup.require("expect").lowercase())
+
             val entryPoint = props.getProperty("entryPoint")?.trim()?.ifBlank { null }
             check(expect != PluginDeriveExpect.COMPILE_SUCCESS || entryPoint == null) {
                 "$setupFile sets entryPoint but expect=compile-success executes nothing"
@@ -276,7 +287,8 @@ data class EmitChecks(
             if (skips.isNotEmpty()) found += "expected no runtime-backing skips; got: $skips"
         }
         if (noDerivedSkips) {
-            val skipped = checkNotNull(observation.derivedSkips) { "this fixture's mode does not expose derived-jar skips" }
+            val skipped =
+                checkNotNull(observation.derivedSkips) { "this fixture's mode does not expose derived-jar skips" }
             if (skipped.isNotEmpty()) found += "expected no derived-jar skips; got: $skipped"
         }
         if (expectFiles.isNotEmpty() || expectNoFiles.isNotEmpty()) {
@@ -303,7 +315,8 @@ data class EmitChecks(
             }
             val matchedIndices = mutableSetOf<Int>()
             for (expected in expectedWarnings) {
-                val matches = warnings.indices.filter { index -> expected.all { line -> lineMatches(line, warnings[index]) } }
+                val matches =
+                    warnings.indices.filter { index -> expected.all { line -> lineMatches(line, warnings[index]) } }
                 if (matches.size == 1) {
                     matchedIndices += matches.single()
                 } else {
@@ -318,7 +331,14 @@ data class EmitChecks(
     }
 
     companion {
-        val NONE = EmitChecks(false, false, null, [], [], [])
+        val NONE = EmitChecks(
+            noKettleWarnings = false,
+            noRuntimeBackingSkips = false,
+            runtimeBackingSkipScope = null,
+            noWarningsMentioning = [],
+            classesWithoutTasty = [],
+            expectedWarnings = [],
+        )
 
         private const val REGEX_PREFIX = "re:"
         private val CHECK_TOKENS = ["no-kettle-warnings", "no-runtime-backing-skips", "no-derived-skips"]
@@ -357,7 +377,8 @@ data class EmitChecks(
             check(expectedWarnings.isEmpty() || "no-kettle-warnings" !in tokens) {
                 "$setupFile combines emitChecks=no-kettle-warnings with an expected.warnings file"
             }
-            expectedWarnings.flatten().filter { it.startsWith(REGEX_PREFIX) }.forEach { Regex(it.removePrefix(REGEX_PREFIX)) }
+            expectedWarnings.flatten().filter { it.startsWith(REGEX_PREFIX) }
+                .forEach { val _ = Regex(it.removePrefix(REGEX_PREFIX)) }
             return EmitChecks(
                 noKettleWarnings = "no-kettle-warnings" in tokens,
                 noRuntimeBackingSkips = "no-runtime-backing-skips" in tokens,
@@ -389,13 +410,14 @@ class PluginDeriveFixtureResult(
 
 object PluginDeriveFixtureRunner {
     /**
-     * Derives [dir]'s literal Kotlin source per [spec] and returns the single classpath entry (a
-     * `classesDir` for [PluginDeriveMode.IR_PLUGIN]/[arrowCore], a jar for [PluginDeriveMode.DERIVED_JAR]) a
+     * Derives `dir`'s literal Kotlin source per `spec` and returns the single classpath entry (a
+     * `classesDir` for [PluginDeriveMode.IR_PLUGIN]/`arrowCore`, a jar for [PluginDeriveMode.DERIVED_JAR]) a
      * real `scalac` can consume.
      */
     private class Derivation(val classpathEntry: Path, val observation: EmitObservation)
 
-    private fun KettleEmittedOutput.observe() = EmitObservation(kettleWarnings, attribution.runtimeBacking.skipped, files)
+    private fun KettleEmittedOutput.observe() =
+        EmitObservation(kettleWarnings, attribution.runtimeBacking.skipped, files)
 
     private fun consumerJars(tokens: List<String>): List<Path> = tokens.flatMap { token ->
         when (token) {
@@ -620,5 +642,4 @@ object PluginDeriveFixtureRunner {
         }
     }
 
-    fun discover(root: Path): List<Path> = discoverFixtureDirs(root)
 }

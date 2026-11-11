@@ -32,27 +32,18 @@ internal fun innerRefusalReason(owner: KClassDecl, inner: KClassDecl): String? =
     // mapTopLevelClass BEFORE this refusal pass) before it ever reaches here, so this only guards the
     // structurally-impossible case where an isInner class's own outer-ctor-param-first invariant did
     // not hold -- mirrors mapClassDef's isValueClass backstop.
-    inner.isOuterGeneric && inner.primaryConstructorParams.isEmpty() -> {
-        "an inner class of a generic outer is missing its folded outer constructor parameter, so the " +
-            "outer's captured type parameters could not be promoted onto its own declared list"
-    }
+    inner.isOuterGeneric && inner.primaryConstructorParams.isEmpty() ->
+        "an inner class of a generic outer is missing its folded outer constructor parameter, so the outer's captured type parameters could not be promoted onto its own declared list"
 
-    inner.isData -> {
-        "an inner `data class` would expose the folded-in outer instance as a data component of the " +
-            "synthesized copy/componentN/Mirror surface; not representable"
-    }
+    inner.isData ->
+        "an inner `data class` would expose the folded-in outer instance as a data component of the synthesized copy/componentN/Mirror surface; not representable"
 
-    owner.isCompanion || owner.kind == KDeclKind.OBJECT -> {
+    owner.isCompanion || owner.kind == KDeclKind.OBJECT ->
         "an inner class declared inside a companion object or an `object` is not supported"
-    }
 
-    inner.nested.any { it.isInner } -> {
-        "a multi-level nested inner class (Outer.Middle.Inner) is not supported; only single-level is"
-    }
+    inner.nested.any { it.isInner } -> "a multi-level nested inner class (Outer.Middle.Inner) is not supported; only single-level is"
 
-    else -> {
-        null
-    }
+    else -> null
 }
 
 /**
@@ -183,12 +174,7 @@ private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
         .mapNotNull { inner -> innerRefusalReason(this, inner)?.let { inner to it } }
     for ([bad, reason] in refusedInner) {
         context(bad.location) {
-            mapper.refuse(
-                UnsupportedConstruct.INNER_CLASS,
-                "inner class",
-                bad.fullName,
-                reason,
-            )
+            mapper.refuse(UnsupportedConstruct.INNER_CLASS, "inner class", bad.fullName, reason)
         }
     }
     return nestedDecls - refusedInner.map { it.first }.toSet()
@@ -284,11 +270,7 @@ private fun KClassDecl.buildCompanionObjectDef(
         val prefix = "$simpleName."
         val bareName = sub.type.simpleName.removePrefix(prefix)
         sub.isTopLevel ||
-            (
-                sub.type.simpleName
-                    .startsWith(prefix) &&
-                    (bareName in nestedSimpleNames || bareName in nestedSealedChildNames)
-                )
+            (sub.type.simpleName.startsWith(prefix) && (bareName in nestedSimpleNames || bareName in nestedSealedChildNames))
     }
 
     val classDef = mapClassDef(pkg, childIsEmittable).nn()

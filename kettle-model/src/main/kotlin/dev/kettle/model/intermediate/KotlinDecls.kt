@@ -2,7 +2,7 @@ package dev.kettle.model.intermediate
 
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
-import dev.kettle.util.qualifiedName
+import dev.kettle.util.dot
 import dev.kettle.util.replace
 import dev.kettle.util.replaceFirstChar
 import dev.kettle.util.substringAfterLast
@@ -104,7 +104,7 @@ data class KTypeRef(
     val isTypeParameterRef: Boolean get() = shape is TypeParam
 
     /** `kotlin.String`, or just `T` for a type-parameter reference. */
-    val dottedName: NonEmptyString get() = qualifiedName(packageName, simpleName)
+    val dottedName: NonEmptyString get() = packageName dot simpleName
 
     override fun toString(): String =
         dottedName.toString() + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "<", ">")
@@ -586,7 +586,7 @@ data class KClassDecl(
         }
     val enumEntries: List<KEnumEntry> get() = (shape as? KEnumClass)?.entries.orEmpty()
 
-    val fullName: NonEmptyString get() = qualifiedName(packageName, simpleName)
+    val fullName: NonEmptyString get() = packageName dot simpleName
 
     /** The companion object declared inside this class, if any. */
     val companion: KClassDecl? get() = nested.firstOrNull { it.isCompanion }
