@@ -489,26 +489,31 @@ companion fun RuntimeBackingSpec.of(unit: Scala3SourceUnit): RuntimeBackingSpec?
  * object's own [Scala3ObjectDef.nestedObjects] for symmetry with [nestedSpecsFor]'s own recursion,
  * even though the current mapper never nests one two levels deep.
  */
-private fun standaloneNestedModuleSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> {
-    val pairedNames = objectDef.nestedClasses.map { it.simpleName }.toSet()
-    val ownerRef = Scala3TypeRef(objectDef.packageName, objectDef.simpleName)
-    return objectDef.nestedObjects.filterNot { it.simpleName in pairedNames }.flatMap { nested ->
-        val nestedRef = Scala3TypeRef(null, nested.simpleName, owner = ownerRef)
-        val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
-        val facade = RuntimeBackingSpec.facadeForwarders(nested)
-        val ownSpec = ModuleFacade(
-            rootInternalName = nestedRootInternalName,
-            moduleInternalName = NES("$nestedRootInternalName$"),
-            simpleName = nested.simpleName,
-            facade = facade,
-            parentInternalName = nested.classParent
-                .takeIf { it != Scala3TypeRef.OBJECT }
-                ?.let { JvmDescriptors.internalNameOf(it) },
-            interfaceInternalNames = nested.traitParents.map { JvmDescriptors.internalNameOf(it) },
-        )
-        [ownSpec] + nestedSpecsFor(nested)
+private fun standaloneNestedModuleSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
+    standaloneNestedModuleSpecsForFunction(objectDef)
+
+private val standaloneNestedModuleSpecsForFunction:
+    DeepRecursiveFunction<Scala3ObjectDef, List<RuntimeBackingSpec>> =
+    DeepRecursiveFunction { objectDef ->
+        val pairedNames = objectDef.nestedClasses.map { it.simpleName }.toSet()
+        val ownerRef = Scala3TypeRef(objectDef.packageName, objectDef.simpleName)
+        objectDef.nestedObjects.filterNot { it.simpleName in pairedNames }.flatMap { nested ->
+            val nestedRef = Scala3TypeRef(null, nested.simpleName, owner = ownerRef)
+            val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
+            val facade = RuntimeBackingSpec.facadeForwarders(nested)
+            val ownSpec = ModuleFacade(
+                rootInternalName = nestedRootInternalName,
+                moduleInternalName = NES("$nestedRootInternalName$"),
+                simpleName = nested.simpleName,
+                facade = facade,
+                parentInternalName = nested.classParent
+                    .takeIf { it != Scala3TypeRef.OBJECT }
+                    ?.let { JvmDescriptors.internalNameOf(it) },
+                interfaceInternalNames = nested.traitParents.map { JvmDescriptors.internalNameOf(it) },
+            )
+            [ownSpec] + nestedSpecsForFunction.callRecursive(nested)
+        }
     }
-}
 
 /**
  * The [PlainAccessors] spec for a class's own constructor `val`/`var` properties — shared by the
@@ -560,41 +565,45 @@ private fun plainAccessorsSpec(
  * function's own KDoc). Also yields one spec per STANDALONE nested singleton — see
  * [standaloneNestedModuleSpecsFor].
  */
-private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
-    objectDef.nestedClasses.flatMap { cls ->
-        val nestedRef = Scala3TypeRef(null, cls.simpleName, owner = requireNotNull(cls.owner))
-        val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
-        val ownSpecs = when {
-            cls.isCase -> {
-                [
-                    CaseClass(
-                        rootInternalName = nestedRootInternalName,
-                        moduleInternalName = NES("$nestedRootInternalName$"),
-                        simpleName = cls.simpleName,
-                        accessors = cls.caseAccessors.map {
-                            Accessor(it.name, JvmDescriptors.descriptorOf(it.type))
-                        },
-                        // Partial `copy` is TOP-LEVEL-data-class only (see
-                        // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
-                        // class never carries a Scala3DefDef whose synthesis is Scala3CopyOverload, so no
-                        // entry is produced here.
-                        copyOverloads = cls.methods.mapNotNull { m -> m.synthesis as? Scala3CopyOverload }
-                            .map { CopyOverload(it.suppliedIndices) },
-                    ),
-                ]
-            }
+private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> = nestedSpecsForFunction(objectDef)
 
-            !cls.isEnum && !cls.isTrait && cls.values.any { !it.isAbstract && !it.valueClassMemberBridge } -> {
-                [plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values)]
-            }
+private val nestedSpecsForFunction: DeepRecursiveFunction<Scala3ObjectDef, List<RuntimeBackingSpec>> =
+    DeepRecursiveFunction { objectDef ->
+        objectDef.nestedClasses.flatMap { cls ->
+            val nestedRef = Scala3TypeRef(null, cls.simpleName, owner = requireNotNull(cls.owner))
+            val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
+            val ownSpecs = when {
+                cls.isCase -> {
+                    [
+                        CaseClass(
+                            rootInternalName = nestedRootInternalName,
+                            moduleInternalName = NES("$nestedRootInternalName$"),
+                            simpleName = cls.simpleName,
+                            accessors = cls.caseAccessors.map {
+                                Accessor(it.name, JvmDescriptors.descriptorOf(it.type))
+                            },
+                            // Partial `copy` is TOP-LEVEL-data-class only (see
+                            // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
+                            // class never carries a Scala3DefDef whose synthesis is Scala3CopyOverload, so no
+                            // entry is produced here.
+                            copyOverloads = cls.methods.mapNotNull { m -> m.synthesis as? Scala3CopyOverload }
+                                .map { CopyOverload(it.suppliedIndices) },
+                        ),
+                    ]
+                }
 
-            else -> {
-                []
+                !cls.isEnum && !cls.isTrait && cls.values.any { !it.isAbstract && !it.valueClassMemberBridge } -> {
+                    [plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values)]
+                }
+
+                else -> {
+                    []
+                }
             }
-        }
-        val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
-        ownSpecs + (nestedCompanion?.let { nestedSpecsFor(it) }.orEmpty())
-    } + standaloneNestedModuleSpecsFor(objectDef)
+            val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
+            ownSpecs + (nestedCompanion?.let { nestedSpecsForFunction.callRecursive(it) }.orEmpty())
+        } + standaloneNestedModuleSpecsForFunction.callRecursive(objectDef)
+    }
 
 /**
  * One [Forwarder] per public member of [objectDef], targeting the real Kotlin JVM host [Task 1/2][
