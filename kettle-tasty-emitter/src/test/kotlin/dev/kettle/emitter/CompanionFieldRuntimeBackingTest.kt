@@ -26,6 +26,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 
 
@@ -185,7 +186,7 @@ class CompanionFieldRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
         declaresMethod(result.value.moduleBytes, "READY", "()Lkettle/companion/Signal;").shouldBeTrue()
     }

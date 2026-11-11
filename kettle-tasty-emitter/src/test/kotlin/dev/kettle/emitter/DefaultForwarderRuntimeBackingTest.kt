@@ -27,6 +27,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -276,7 +277,7 @@ class DefaultForwarderRuntimeBackingTest {
         }
         visit(ClassFileVersion.V1_8, classAccess, NES(internalName), superName = NES("java/lang/Object"))
         if (!isInterface) {
-            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
@@ -292,7 +293,7 @@ class DefaultForwarderRuntimeBackingTest {
                 AccessFlag.PUBLIC or AccessFlag.STATIC,
                 NES("bar\$default"),
                 NES("(L$internalName;IILjava/lang/Object;)Ljava/lang/String;"),
-            )!!,
+            ).shouldNotBeNull(),
         ) {
             visitCode()
             visitInsn(Opcode.ACONST_NULL)
@@ -366,8 +367,7 @@ class DefaultForwarderRuntimeBackingTest {
         val spec = defaultForwarderSpec(root.toString())
         val result =
             DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = true, internalName = root.toString()))
-        val backed = result as? BackingResult.Backed<RootBytesWithSkips>
-            ?: error("expected Backed, got $result")
+        val backed = result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
         val bar = facts.methods.single { it.name == "bar" && it.descriptor == "()Ljava/lang/String;" }
@@ -384,8 +384,7 @@ class DefaultForwarderRuntimeBackingTest {
         val spec = defaultForwarderSpec(root.toString())
         val result =
             DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = false, internalName = root.toString()))
-        val backed = result as? BackingResult.Backed<RootBytesWithSkips>
-            ?: error("expected Backed, got $result")
+        val backed = result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
         itf shouldBe false
@@ -441,7 +440,7 @@ class DefaultForwarderRuntimeBackingTest {
             NES(internalName),
             superName = NES("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
@@ -449,7 +448,7 @@ class DefaultForwarderRuntimeBackingTest {
             visitMaxs(1, 1)
             visitEnd()
         }
-        with(visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES(methodName), NES(descriptor))!!) {
+        with(visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES(methodName), NES(descriptor)).shouldNotBeNull()) {
             visitCode()
             visitInsn(Opcode.ACONST_NULL)
             visitInsn(Opcode.ARETURN)
@@ -489,8 +488,7 @@ class DefaultForwarderRuntimeBackingTest {
             "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
         )
         val result = DefaultForwarderRuntimeBacking.apply(spec, rootBytes)
-        val backed = result as? BackingResult.Backed<RootBytesWithSkips>
-            ?: error("expected Backed, got $result")
+        val backed = result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
         val applyMethod = facts.methods.single { it.name == "apply" && it.descriptor == "(I)Lkettle/sample/Cfg;" }
@@ -543,7 +541,7 @@ class DefaultForwarderRuntimeBackingTest {
             tempDir.resolve("$host.class").takeIf(Files::exists)?.let(Files::readAllBytes)
         }
         val expected = DefaultForwarderRuntimeBacking.apply(spec, rootBytes, hostClassBytes)
-        check(expected is BackingResult.Backed) { "expected Backed, got $expected" }
+        expected.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val sidecar = tempDir.resolve("$root.default_forward.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())

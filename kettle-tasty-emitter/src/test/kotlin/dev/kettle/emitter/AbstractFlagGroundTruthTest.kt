@@ -28,6 +28,7 @@ import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.ref")
@@ -52,14 +53,14 @@ class AbstractFlagGroundTruthTest {
     private fun templateOf(asts: ByteArray, names: List<String>): AstNode {
         val root = AstDecoder.decode(asts, names).single()
         val typedef = root.children.first { it.tag == TastyFormat.TYPEDEF() }
-        return typedef.child(TastyFormat.TEMPLATE())!!
+        return typedef.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
     }
 
     /** The sole companion/module-class TEMPLATE of an object-only [Scala3SourceUnit]. */
     private fun moduleClassTemplateOf(asts: ByteArray, names: List<String>): AstNode {
         val root = AstDecoder.decode(asts, names).single()
         val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() }
-        return moduleClass.child(TastyFormat.TEMPLATE())!!
+        return moduleClass.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
     }
 
     // ---- fixture: one class carrying every member kind this fix touches -----------------------

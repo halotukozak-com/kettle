@@ -17,6 +17,7 @@ import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -51,13 +52,13 @@ class ClassLevelFBoundShapeAcceptanceTest {
         names: List<String>,
     ): List<String> = descendants(node)
         .filter { it.tag == TastyFormat.TYPEREFsymbol() }
-        .map { AstAddress.definitionAt(asts, names, it.nameRef!!) }
+        .map { AstAddress.definitionAt(asts, names, it.nameRef.shouldNotBeNull()) }
 
     @Test
     fun `Sorter's class-level type parameter pickles with the native address-based self-reference shape`() {
         val bytes = Scala3TastyEmitter().emit(SORTER_UNIT).tastyBytes
         val layout = TastyDump.parse(bytes)
-        val asts = layout.section("ASTs")!!.bytes
+        val asts = layout.section("ASTs").shouldNotBeNull().bytes
         val root = AstDecoder.decode(asts, layout.names).single()
         val typeParamT = classLevelTypeParamT(root, "Sorter")
         val tags = flatTags(typeParamT)
@@ -81,7 +82,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
     fun `Builder's CRTP class-level type parameter pickles with the native address-based shape`() {
         val bytes = Scala3TastyEmitter().emit(BUILDER_UNIT).tastyBytes
         val layout = TastyDump.parse(bytes)
-        val asts = layout.section("ASTs")!!.bytes
+        val asts = layout.section("ASTs").shouldNotBeNull().bytes
         val root = AstDecoder.decode(asts, layout.names).single()
         val typeParamT = classLevelTypeParamT(root, "Builder")
         val tags = flatTags(typeParamT)
@@ -167,7 +168,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
     fun `a non-self-referential class-level applied bound writes no TYPEREFsymbol`() {
         val bytes = Scala3TastyEmitter().emit(LABELED_UNIT).tastyBytes
         val layout = TastyDump.parse(bytes)
-        val asts = layout.section("ASTs")!!.bytes
+        val asts = layout.section("ASTs").shouldNotBeNull().bytes
         val root = AstDecoder.decode(asts, layout.names).single()
 
         withClue(

@@ -3,6 +3,7 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.util.NES
+import io.kotest.assertions.fail
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
@@ -29,7 +30,7 @@ class KettleClassFileWriterTest {
             } else if (tag == 7) {
                 buffer.short // name index
             } else {
-                error("unexpected tag $tag in test fixture")
+                fail("unexpected tag $tag in test fixture")
             }
             index++
         }

@@ -3,6 +3,7 @@ package dev.kettle.emitter
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -78,7 +79,9 @@ class ArrowShapeGroundTruthTest {
     fun `a nested class declared inside a class body`() {
         val out = Files.createTempDirectory("kettle-arrow-layout")
         val result = ScalaOracle.compile(mapOf("Outer.scala" to OUTER_SOURCE), out)
-        check(result.success) { "reference compile failed:\n" + result.output }
+        withClue("reference compile failed:\n" + result.output) {
+            result.success.shouldBeTrue()
+        }
         val actualLayout = Files.walk(out).use { paths ->
             paths.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.toList()
         }.sorted()
