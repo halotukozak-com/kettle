@@ -141,6 +141,7 @@ dependencies {
 
     testImplementation("org.jetbrains.kotlin:kotlin-compiler:$kotlinVersion") // tests need the compiler on the runtime classpath
     testImplementation(libs.kctfork.core)
+    testImplementation(libs.kotest.assertions.core)
     kettlePluginTestDeps("testImplementation", "testRuntimeOnly")
 
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")

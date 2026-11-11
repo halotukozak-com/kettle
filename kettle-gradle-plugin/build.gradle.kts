@@ -125,6 +125,7 @@ dependencies {
     testImplementation(project(":kettle-util"))
     testImplementation(libs.tasty.query) // TastyInspector's ClassSymbol return type is otherwise unresolvable
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotest.assertions.core)
     testRuntimeOnly(libs.junit.platform.launcher)
 
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
