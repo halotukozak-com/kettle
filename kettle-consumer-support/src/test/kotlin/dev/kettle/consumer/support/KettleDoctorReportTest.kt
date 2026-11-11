@@ -1,6 +1,6 @@
 package dev.kettle.consumer.support
 
-import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -122,7 +122,7 @@ class KettleDoctorReportTest {
 
         val entries = KettleDoctorReport.of([directory, textFile], kettleVersion, scalaVersion, cache = null)
 
-        for (entry in entries) {
+        entries.forAll { entry ->
             entry.decision shouldBe DoctorDecision.WOULD_SKIP_NOT_A_JAR
             entry.cacheStatus shouldBe DoctorCacheStatus.NOT_APPLICABLE
         }
@@ -136,9 +136,7 @@ class KettleDoctorReportTest {
         @TempDir parent: File,
     ) {
         val cacheRoot = File(parent, "never-created")
-        withClue("precondition: cache root absent before") {
-            cacheRoot.exists() shouldBe false
-        }
+        cacheRoot.exists() shouldBe false
         val cache = DerivedJarCache(cacheRoot)
 
         val stdlibJar = writeJar(dir, "kotlin-stdlib-2.4.0.jar", emptyMap())
@@ -149,9 +147,7 @@ class KettleDoctorReportTest {
 
         entries.map { it.fileName } shouldBe
             listOf("kotlin-stdlib-2.4.0.jar", "widget-lib-1.0.jar", "plain-java-1.0.jar")
-        withClue("of() must never create or write under the cache root") {
-            cacheRoot.exists() shouldBe false
-        }
+        cacheRoot.exists() shouldBe false
     }
 
     // --- render: fixed line format -------------------------------------------------------------------
@@ -167,14 +163,12 @@ class KettleDoctorReportTest {
         val rendered = KettleDoctorReport.render("sbt", "compile", entries)
         val lines = rendered.lines()
 
-        withClue("one header + one row per entry, was:\n$rendered") { lines shouldHaveSize 3 }
+        lines shouldHaveSize 3
         lines[0] shouldMatch Regex(
             "^kettle-doctor: tool=(gradle|sbt|mill) scope=(compile|runtime) entries=\\d+ substitute=\\d+ skip=\\d+$",
         )
         val rowPattern = Regex(KettleDoctorReport.ROW_PATTERN)
-        for (row in lines.drop(1)) {
-            row shouldMatch rowPattern
-        }
+        lines.drop(1).forAll { it shouldMatch rowPattern }
         lines[0] shouldBe "kettle-doctor: tool=sbt scope=compile entries=2 substitute=1 skip=1"
     }
 

@@ -34,6 +34,7 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotest.assertions.core)
     testImplementation(testFixtures(project(":kettle-util")))
+    testImplementation(testFixtures(project(":kettle-consumer-support")))
     testImplementation(libs.kctfork.core)
     // PerUnitEmissionRobustnessTest forges one compiled unit's
     // @kotlin.Metadata annotation (via kotlin-metadata-jvm's KmClass read/mutate/write round trip, over an

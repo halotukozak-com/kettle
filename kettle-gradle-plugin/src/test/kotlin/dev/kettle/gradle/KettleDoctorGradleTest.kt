@@ -2,7 +2,9 @@ package dev.kettle.gradle
 
 import dev.kettle.consumer.support.KettleDoctorReport
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -11,7 +13,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldMatch
 import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
-import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -44,9 +45,7 @@ class KettleDoctorGradleTest {
             .forwardOutput()
             .build()
 
-        withClue("kettleDoctor did not succeed\n" + result.output) {
-            result.task(":kettleDoctor")?.outcome shouldBe TaskOutcome.SUCCESS
-        }
+        result.shouldHaveSucceeded(":kettleDoctor")
 
         assertReportBlocks(result.output, kotlinVersion)
         assertNoDerivation(projectDir, result.output)
@@ -78,9 +77,7 @@ class KettleDoctorGradleTest {
             .forwardOutput()
             .build()
 
-        withClue("kettleDoctor did not succeed under the configuration cache\n" + second.output) {
-            second.task(":kettleDoctor")?.outcome shouldBe TaskOutcome.SUCCESS
-        }
+        second.shouldHaveSucceeded(":kettleDoctor")
         assertReportBlocks(second.output, kotlinVersion)
         assertNoDerivation(projectDir, second.output)
     }
@@ -92,12 +89,7 @@ class KettleDoctorGradleTest {
         withClue("expected at least one kettle-doctor row in output:\n$output") {
             rows.shouldNotBeEmpty()
         }
-        for (rawLine in rows) {
-            val line = rawLine.substring(rawLine.indexOf(KettleDoctorReport.LINE_PREFIX))
-            withClue("row did not match ROW_PATTERN, was: $line") {
-                line shouldMatch rowPattern
-            }
-        }
+        rows.map { it.substring(it.indexOf(KettleDoctorReport.LINE_PREFIX)) }.forAll { it shouldMatch rowPattern }
 
         for (scope in ["compile", "runtime"]) {
             val scopeRows = rows
@@ -124,9 +116,7 @@ class KettleDoctorGradleTest {
 
         val headers = output.lines().filter { it.trim().startsWith(KettleDoctorReport.LINE_PREFIX + ":") }
         withClue("expected one header per scope, got:\n$output") { headers shouldHaveSize 2 }
-        withClue("expected tool=gradle in both headers, got: $headers") {
-            headers.filter { "tool=gradle" !in it }.shouldBeEmpty()
-        }
+        headers.filter { "tool=gradle" !in it }.shouldBeEmpty()
     }
 
     private fun assertNoDerivation(projectDir: Path, output: String) {
@@ -138,11 +128,7 @@ class KettleDoctorGradleTest {
         } else {
             []
         }
-        withClue("expected no *-kettle-derived.jar anywhere, found: $derivedJars") {
-            derivedJars.shouldBeEmpty()
-        }
-        withClue("kettleDoctor must never trigger the Kettle artifact transform / ConsumerMain, output:\n$output") {
-            output shouldNotContain "dev.kettle.consumer.ConsumerMain"
-        }
+        derivedJars.shouldBeEmpty()
+        output shouldNotContain "dev.kettle.consumer.ConsumerMain"
     }
 }

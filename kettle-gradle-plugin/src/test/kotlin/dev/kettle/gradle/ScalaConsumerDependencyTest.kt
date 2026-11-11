@@ -1,6 +1,7 @@
 package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleSampleProject
+import dev.kettle.gradle.testing.shouldHaveSucceeded
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
@@ -10,7 +11,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import org.gradle.testkit.runner.GradleRunner
-import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -94,11 +94,9 @@ class ScalaConsumerDependencyTest {
                 .withArguments("jar", "--stacktrace")
                 .forwardOutput()
                 .build()
-            withClue(result.output) { result.task(":compileKotlin")?.outcome shouldBe TaskOutcome.SUCCESS }
-            withClue("the attribution task did not run as a real Gradle task\n" + result.output) {
-                result.task(":kettleAttachTastyMain")?.outcome shouldBe TaskOutcome.SUCCESS
-            }
-            withClue(result.output) { result.task(":jar")?.outcome shouldBe TaskOutcome.SUCCESS }
+            result.shouldHaveSucceeded(":compileKotlin")
+            result.shouldHaveSucceeded(":kettleAttachTastyMain")
+            result.shouldHaveSucceeded(":jar")
             return KettleSampleProject.jarFile(projectDir)
         }
 
@@ -129,16 +127,10 @@ class ScalaConsumerDependencyTest {
         val entries = ZipFile(jar.toFile()).names
         entries shouldContain "com/example/Point.class"
         entries shouldContain "com/example/Point.tasty"
-        withClue("the Kettle-authored, runtime-backed module class is missing -- jar entries: $entries") {
-            entries shouldContain $$"com/example/Point$.class"
-        }
-        withClue("the top-level-declarations facade tasty is missing -- jar entries: $entries") {
-            entries shouldContain $$"com/example/Library$package.tasty"
-        }
+        entries shouldContain $$"com/example/Point$.class"
+        entries shouldContain $$"com/example/Library$package.tasty"
         val sidecars = entries.filter { it.endsWith(".kettle-backing") }
-        withClue("a .kettle-backing sidecar leaked into the published jar: $sidecars\nall entries: $entries") {
-            sidecars.shouldBeEmpty()
-        }
+        sidecars.shouldBeEmpty()
     }
 
     @Test
@@ -246,8 +238,6 @@ class ScalaConsumerDependencyTest {
         ) {
             entries shouldContain "com/example/Point.class"
         }
-        withClue("the stripped jar still has .tasty entries, so it is not a valid negative control: $entries") {
-            entries.filter { it.endsWith(".tasty") }.shouldBeEmpty()
-        }
+        entries.filter { it.endsWith(".tasty") }.shouldBeEmpty()
     }
 }

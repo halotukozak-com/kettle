@@ -1,6 +1,8 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.testing.shouldNotLeakToolEntry
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -285,12 +287,7 @@ private fun assertMillArrowClasspath(
     val eitherClassBytes = ZipFile(derivedArrowCore).getBytes("arrow/core/Either.class")
         ?: error("no arrow/core/Either.class in $derivedArrowCore")
     val tastyCarrying = "TASTY" in eitherClassBytes.toString(StandardCharsets.ISO_8859_1)
-    withClue(
-        "[$targetName] the substituted Arrow entry's arrow/core/Either.class carries no TASTY attribute " +
-            "-- scalac would silently fall back to Java interop. entry: $derivedArrowCore",
-    ) {
-        tastyCarrying.shouldBeTrue()
-    }
+    eitherClassBytes.shouldCarryTastyAttribute()
 
     val originalAbsent = cp.none { it.endsWith("arrow-core-jvm-2.2.3.jar") }
     withClue("[$targetName] the ORIGINAL arrow-core-jvm-2.2.3.jar is still on the classpath: $cp") {
@@ -311,11 +308,7 @@ private fun assertMillArrowClasspath(
     }
     var kotlinStdlibMatch = true
     kotlinStdlibEntries.forEach { entry ->
-        withClue(
-            "[$targetName] kotlin-stdlib entry is under a .dest dir -- it was derived, not passed through: $entry",
-        ) {
-            entry shouldNotContain ".dest"
-        }
+        entry shouldNotContain ".dest"
         val sha = LocalMavenRepoFixture.sha256(Path.of(entry))
         if (sha != kotlinStdlibSha256) kotlinStdlibMatch = false
         withClue(
@@ -334,13 +327,11 @@ private fun assertMillArrowClasspath(
             cp.filter { denied in it }
         }
         if (hits.isNotEmpty()) toolLeakFree = false
-        withClue("[$targetName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits") {
-            hits shouldHaveSize 0
-        }
+        hits.shouldNotLeakToolEntry(denied, "[$targetName] the classpath")
     }
     val tastyCoreHits = cp.filter { "tasty-core" in it }
     if (tastyCoreHits.isNotEmpty()) toolLeakFree = false
-    withClue("[$targetName] tasty-core leaked onto the classpath: $tastyCoreHits") { tastyCoreHits shouldHaveSize 0 }
+    tastyCoreHits.shouldNotLeakToolEntry("tasty-core", "[$targetName] the classpath")
 
     val siblingOutcome = recordMillArrowSiblingOutcomes(cp)
 

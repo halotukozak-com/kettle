@@ -1,15 +1,15 @@
 package dev.kettle.gradle
 
+import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.testing.shouldHaveSucceeded
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldBeADirectory
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import org.gradle.testkit.runner.GradleRunner
-import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.charset.StandardCharsets
@@ -67,9 +67,7 @@ class ConsumerTransformAcceptanceTest {
             .forwardOutput()
             .build()
 
-        withClue("compileScala did not succeed inside the nested build\n" + result.output) {
-            result.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS
-        }
+        result.shouldHaveSucceeded(":compileScala")
 
         // ROADMAP criterion 4's positive half: exactly ONE derived jar on the resolved runtimeClasspath
         // for the fixture dependency — substitution (one entry per dependency), not a prepend (two).
@@ -90,12 +88,7 @@ class ConsumerTransformAcceptanceTest {
                         zip.names,
                 )
         }
-        withClue(
-            "the resolved derived jar's kettle/dataenum/Money.class carries no TASTY attribute — " +
-                "scalac would silently ignore the generated .tasty and fall back to Java interop",
-        ) {
-            moneyClassBytes.toString(StandardCharsets.ISO_8859_1) shouldContain "TASTY"
-        }
+        moneyClassBytes.shouldCarryTastyAttribute()
 
         val scalaClassesDir = KettleConsumerSampleProject.scalaClassesDir(projectDir)
         withClue(

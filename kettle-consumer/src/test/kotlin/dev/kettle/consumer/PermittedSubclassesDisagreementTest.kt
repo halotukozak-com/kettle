@@ -92,22 +92,18 @@ class PermittedSubclassesDisagreementTest {
         val shapeDecl = result.module.files
             .flatMap { it.classes }
             .single { it.simpleName == NES("Shape") }
-        withClue("expected the real fixture's Shape to carry a non-empty PermittedSubclasses") {
-            shapeDecl.permittedSubclasses.shouldNotBeEmpty()
-        }
+        shapeDecl.permittedSubclasses.shouldNotBeEmpty()
 
         val mapped = result.module.mapped()
-        withClue("expected no PermittedSubclasses-related refusal on the clean fixture") {
-            mapped.unsupported.filter { "PermittedSubclasses" in it.reason }.shouldBeEmpty()
-        }
+        mapped.unsupported.filter { "PermittedSubclasses" in it.reason }.shouldBeEmpty()
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }
             .unit.classDef!!
         val polygonClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Polygon") }
             .unit.classDef!!
-        withClue("expected Shape to stay sealed") { shapeClassDef.isSealed.shouldBeTrue() }
-        withClue("expected Polygon to stay sealed") { polygonClassDef.isSealed.shouldBeTrue() }
+        shapeClassDef.isSealed.shouldBeTrue()
+        polygonClassDef.isSealed.shouldBeTrue()
 
         sha256(dataEnumSealedFixtureJar) shouldBe originalHashBefore
     }
@@ -130,12 +126,12 @@ class PermittedSubclassesDisagreementTest {
         withClue("expected exactly one Shape refusal, got: ${mapped.unsupported}") { refusals shouldHaveSize 1 }
         val reason = refusals.single().reason.toString()
         reason shouldContain "PermittedSubclasses"
-        withClue("expected reason to name the removed entry") { reason shouldContain removed }
+        reason shouldContain removed
 
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }
             .unit.classDef!!
-        withClue("expected Shape to be emitted unsealed") { shapeClassDef.isSealed.shouldBeFalse() }
+        shapeClassDef.isSealed.shouldBeFalse()
 
         sha256(dataEnumSealedFixtureJar) shouldBe originalHashBefore
     }
@@ -161,7 +157,7 @@ class PermittedSubclassesDisagreementTest {
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }
             .unit.classDef!!
-        withClue("expected Shape to be emitted unsealed") { shapeClassDef.isSealed.shouldBeFalse() }
+        shapeClassDef.isSealed.shouldBeFalse()
 
         sha256(dataEnumSealedFixtureJar) shouldBe originalHashBefore
     }

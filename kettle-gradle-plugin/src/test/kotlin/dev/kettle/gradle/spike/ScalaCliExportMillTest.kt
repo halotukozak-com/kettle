@@ -1,7 +1,9 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.gradle.testing.shouldNotLeakToolEntry
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
@@ -75,10 +77,10 @@ class ScalaCliExportMillTest {
             ).requireSuccess("scala-cli export --mill")
 
         // Assert + record the measured export shape.
-        withClue("exported .mill-version missing") { exportDir.resolve(".mill-version").shouldExist() }
-        withClue("exported build.mill missing") { exportDir.resolve("build.mill").shouldExist() }
-        withClue("exported mill launcher missing") { exportDir.resolve("mill").shouldExist() }
-        withClue("exported project/src/Main.scala missing") { exportDir.resolve("project/src/Main.scala").shouldExist() }
+        exportDir.resolve(".mill-version").shouldExist()
+        exportDir.resolve("build.mill").shouldExist()
+        exportDir.resolve("mill").shouldExist()
+        exportDir.resolve("project/src/Main.scala").shouldExist()
 
         val exportedTree = Files.walk(exportDir).use { stream ->
             stream
@@ -176,9 +178,7 @@ class ScalaCliExportMillTest {
         // `ref:v0:<hash>:` / `qref:v1:<hash>:` prefix; a naive File(entry) on the raw ref-string is never a
         // real file.
         val runCp = MillPluginFixture.resolveClasspathPaths(cpResult.output)
-        withClue("the ORIGINAL plain fixture jar is still on project.runClasspath") {
-            runCp.filter { it.endsWith("kettle-dataenum-fixture-1.0.jar") }.shouldBeEmpty()
-        }
+        runCp.filter { it.endsWith("kettle-dataenum-fixture-1.0.jar") }.shouldBeEmpty()
         val derivedCandidates = runCp
             .filter { it.endsWith(".jar") }
             .map { File(it) }
@@ -204,26 +204,19 @@ class ScalaCliExportMillTest {
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
         val kotlinStdlibEntries = runCp.filter { "kotlin-stdlib" in it }
         withClue("kotlin-stdlib missing from project.runClasspath: $runCp") { kotlinStdlibEntries.shouldNotBeEmpty() }
-        kotlinStdlibEntries.forEach { entry ->
-            withClue(
-                "kotlin-stdlib entry $entry is not byte-identical to the probe jar -- " +
-                    "KotlinJarClassifier.isKotlinRuntimeJar did not pass it through unchanged",
-            ) {
-                LocalMavenRepoFixture.sha256(Path.of(entry)) shouldBe kotlinStdlibSha256
-            }
+        withClue(
+            "kotlin-stdlib entries must be byte-identical to the probe jar -- " +
+                "KotlinJarClassifier.isKotlinRuntimeJar must pass them through unchanged",
+        ) {
+            kotlinStdlibEntries.forAll { LocalMavenRepoFixture.sha256(Path.of(it)) shouldBe kotlinStdlibSha256 }
         }
-        for (denied in TOOL_LEAK_DENYLIST) {
-            val hits = runCp.filter { denied in it }
-            withClue("TOOL_LEAK_DENYLIST entry '$denied' leaked onto project.runClasspath: $hits") {
-                hits shouldHaveSize 0
-            }
+        TOOL_LEAK_DENYLIST.forAll { denied ->
+            runCp.filter { denied in it }.shouldNotLeakToolEntry(denied, "project.runClasspath")
         }
 
         // Run assertion -- substring, NOT an exact line match (Mill prefixes forked output lines with its own
         // "[<taskId>] " marker, MEASURED in 28-02).
-        withClue("expected 'KETTLE-SCALACLI-MILL-RUN=8' in the run output") {
-            runResult.output shouldContain "KETTLE-SCALACLI-MILL-RUN=8"
-        }
+        runResult.output shouldContain "KETTLE-SCALACLI-MILL-RUN=8"
         val bothOutputs = [cpResult.output, runResult.output]
         withClue(
             "neither 'Kettle: derived ' nor 'Kettle: cache hit ' appeared across the two Mill outputs -- " +

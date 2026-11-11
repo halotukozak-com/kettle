@@ -6,7 +6,6 @@ import dev.kettle.metadata.MetadataReader
 import dev.kettle.metadata.metadataAnnotation
 import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.util.ZipFile
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
@@ -154,7 +153,7 @@ class PerUnitEmissionRobustnessTest {
     ) {
         val result = derive(tmp) // if this throws, per-unit isolation is broken
         result.jar.shouldExist()
-        withClue("expected exactly one located skip, got: ${result.skipped}") { result.skipped shouldHaveSize 1 }
+        result.skipped shouldHaveSize 1
     }
 
     @Test
@@ -168,13 +167,9 @@ class PerUnitEmissionRobustnessTest {
         out shouldContain "kettle/robustness/GoodOne.tasty"
         out shouldContain "kettle/robustness/GoodTwo.tasty"
         out shouldContain "kettle/robustness/GoodThree.tasty"
-        withClue("the skipped unit must not have emitted a .tasty") {
-            out shouldNotContain "kettle/robustness/LensInjector.tasty"
-        }
-        withClue("derived jar dropped an input .class entry") { out shouldContain "kettle/robustness/GoodOne.class" }
-        withClue("the skipped unit's ORIGINAL .class must still ship") {
-            out shouldContain "kettle/robustness/LensInjector.class"
-        }
+        out shouldNotContain "kettle/robustness/LensInjector.tasty"
+        out shouldContain "kettle/robustness/GoodOne.class"
+        out shouldContain "kettle/robustness/LensInjector.class"
     }
 
     @Test
@@ -182,11 +177,9 @@ class PerUnitEmissionRobustnessTest {
         @TempDir tmp: Path,
     ) {
         val skip = derive(tmp).skipped.single()
-        withClue("skip message must match RuntimeBackingPass's 'kettle: ' convention") {
-            skip shouldStartWith "kettle: "
-        }
-        withClue("skip message must NAME the failed unit") { skip shouldContain "kettle.robustness.LensInjector" }
-        withClue("skip message must name the causing exception type") { skip shouldContain "IllegalArgumentException" }
+        skip shouldStartWith "kettle: "
+        skip shouldContain "kettle.robustness.LensInjector"
+        skip shouldContain "IllegalArgumentException"
     }
 }
 

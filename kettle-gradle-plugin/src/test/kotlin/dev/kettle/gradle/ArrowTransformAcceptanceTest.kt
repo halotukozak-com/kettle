@@ -1,6 +1,8 @@
 package dev.kettle.gradle
 
+import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.testing.shouldHaveSucceeded
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
@@ -9,9 +11,7 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.paths.shouldBeADirectory
 import io.kotest.matchers.paths.shouldBeAFile
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import org.gradle.testkit.runner.GradleRunner
-import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -62,9 +62,7 @@ class ArrowTransformAcceptanceTest {
             .forwardOutput()
             .build()
 
-        withClue("compileScala did not succeed inside the nested Arrow build\n" + result.output) {
-            result.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS
-        }
+        result.shouldHaveSucceeded(":compileScala")
 
         val resolved = KettleConsumerSampleProject.resolvedRuntimeClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.sorted().toList() }
@@ -81,12 +79,7 @@ class ArrowTransformAcceptanceTest {
 
         val eitherClassBytes = ZipFile(derivedArrowCore.toFile()).getBytes("arrow/core/Either.class")
             ?: error("no arrow/core/Either.class in $derivedArrowCore")
-        withClue(
-            "the substituted arrow-core-jvm derived jar's arrow/core/Either.class carries no TASTY " +
-                "attribute — scalac would silently fall back to Java interop",
-        ) {
-            eitherClassBytes.toString(StandardCharsets.ISO_8859_1) shouldContain "TASTY"
-        }
+        eitherClassBytes.shouldCarryTastyAttribute()
 
         // The glue library the consumer imports (com.example.arrowglue.*) must also be TASTY-carrying.
         val derivedGlue = files.singleOrNull {
@@ -112,14 +105,10 @@ class ArrowTransformAcceptanceTest {
         withClue("kotlin-stdlib was derived — the Kotlin-runtime-jar denylist (24-03 Task 1) did not fire: $names") {
             names.filter { it.startsWith("kotlin-stdlib") && it.endsWith("-kettle-derived.jar") }.shouldBeEmpty()
         }
-        withClue("kotlin-stdlib is absent from the resolved runtimeClasspath entirely: $names") {
-            names shouldExist { it.startsWith("kotlin-stdlib") }
-        }
+        names shouldExist { it.startsWith("kotlin-stdlib") }
 
         val scalaClassesDir = KettleConsumerSampleProject.scalaClassesDir(projectDir)
-        withClue("compileScala did not write $scalaClassesDir") {
-            scalaClassesDir.shouldBeADirectory()
-        }
+        scalaClassesDir.shouldBeADirectory()
 
         // The execute half: a real JVM runs the compiled Scala program against the full resolved
         // (transformed) runtimeClasspath — the derived arrow-core-jvm + derived glue + the (passed-through

@@ -31,9 +31,7 @@ class KettleGradlePluginTest {
     fun `the generated version resource ships inside the plugin jar`() {
         val stream = KettleGradlePlugin::class.java
             .getResourceAsStream(KettleGradlePlugin.VERSION_RESOURCE)
-        val resource = withClue("${KettleGradlePlugin.VERSION_RESOURCE} missing from the runtime classpath") {
-            stream.shouldNotBeNull()
-        }
+        val resource = stream.shouldNotBeNull()
         val properties = Properties().also { p -> resource.use { p.load(it) } }
         properties.getProperty("version") shouldBe expectedVersion
     }

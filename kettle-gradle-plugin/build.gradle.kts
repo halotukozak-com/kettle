@@ -3,6 +3,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 plugins {
     id("org.jetbrains.kotlin.jvm")
     `java-gradle-plugin`
+    `java-test-fixtures`
 }
 
 kotlin {
@@ -126,7 +127,11 @@ dependencies {
     testImplementation(libs.tasty.query) // TastyInspector's ClassSymbol return type is otherwise unresolvable
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotest.assertions.core)
+    testImplementation(testFixtures(project(":kettle-consumer-support")))
     testRuntimeOnly(libs.junit.platform.launcher)
+
+    testFixturesApi(libs.kotest.assertions.core)
+    testFixturesApi(gradleTestKit())
 
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
@@ -149,6 +154,11 @@ dependencies {
         project(mapOf("path" to ":kettle-testkit", "configuration" to "zincBumpFixtureV2Elements")),
     )
 }
+
+// Test fixtures stay a build-internal source set: kettle-gradle-plugin's published artifact carries no test variant.
+val javaComponent = components["java"] as AdhocComponentWithVariants
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }
 
 // The functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
 // they must already be in the build-local repo (configured in the root build file) when the test starts.

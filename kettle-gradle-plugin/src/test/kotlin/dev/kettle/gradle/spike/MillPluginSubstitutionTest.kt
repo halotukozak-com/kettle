@@ -1,7 +1,9 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.gradle.testing.shouldNotLeakToolEntry
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
@@ -90,20 +92,8 @@ class MillPluginSubstitutionTest {
         withClue("kotlin-stdlib missing from runClasspath: $runCp") {
             runStdlib.shouldNotBeEmpty()
         }
-        compileStdlib.forEach {
-            withClue(
-                "kotlin-stdlib entry on compileClasspath is under a .dest dir -- it was derived, not passed through: $it",
-            ) {
-                it shouldNotContain ".dest"
-            }
-        }
-        runStdlib.forEach {
-            withClue(
-                "kotlin-stdlib entry on runClasspath is under a .dest dir -- it was derived, not passed through: $it",
-            ) {
-                it shouldNotContain ".dest"
-            }
-        }
+        compileStdlib.forAll { it shouldNotContain ".dest" }
+        runStdlib.forAll { it shouldNotContain ".dest" }
         val compileStdlibSha = LocalMavenRepoFixture.sha256(Path.of(compileStdlib.single()))
         val runStdlibSha = LocalMavenRepoFixture.sha256(Path.of(runStdlib.single()))
         withClue(
@@ -122,11 +112,7 @@ class MillPluginSubstitutionTest {
 
         // Mill prefixes each line of task output with its own "[<taskId>] " marker (e.g. "[77] KETTLE-MILL-RUN=8"),
         // so a substring check (mirroring the sbt sister's assertion) is used rather than an exact-line match.
-        withClue(
-            "expected 'KETTLE-MILL-RUN=8' in the forked run output -- rung-3 real-JVM execution. output:\n${runResult.output}",
-        ) {
-            runResult.output shouldContain "KETTLE-MILL-RUN=8"
-        }
+        runResult.output shouldContain "KETTLE-MILL-RUN=8"
 
         val buildMillText = Files.readString(projectDir.resolve("build.mill"))
         val header = "mill=${MillPluginFixture.MILL_VERSION} scala=$scalaVersion kettle=$kettleVersion\n\n"
@@ -216,25 +202,17 @@ private fun assertSubstitutedClasspath(
     }
     val derivedJar = derivedCandidates.single()
 
-    withClue(
-        "[$targetName] the derived jar's path is not rooted under a .dest directory (PITFALLS #7): ${derivedJar.path}",
-    ) {
-        derivedJar.path shouldContain ".dest"
-    }
+    derivedJar.path shouldContain ".dest"
 
-    for (denied in TOOL_LEAK_DENYLIST) {
+    TOOL_LEAK_DENYLIST.forAll { denied ->
         val hits = if (denied == "kettle-consumer") {
             cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
         } else {
             cp.filter { denied in it }
         }
-        withClue("[$targetName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits") {
-            hits shouldHaveSize 0
-        }
+        hits.shouldNotLeakToolEntry(denied, "[$targetName] the classpath")
     }
-    withClue("[$targetName] tasty-core leaked onto the classpath: ${cp.filter { "tasty-core" in it }}") {
-        cp.count { "tasty-core" in it } shouldBe 0
-    }
+    cp.filter { "tasty-core" in it }.shouldNotLeakToolEntry("tasty-core", "[$targetName] the classpath")
 
     return derivedJar
 }

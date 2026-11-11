@@ -1,7 +1,9 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.gradle.testing.shouldNotLeakToolEntry
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
@@ -74,9 +76,9 @@ class ScalaCliExportSbtTest {
             ).requireSuccess("scala-cli export --sbt")
 
         // Step 5: assert + record the measured export shape.
-        withClue("exported build.sbt missing") { exportDir.resolve("build.sbt").shouldExist() }
-        withClue("exported project/build.properties missing") { exportDir.resolve("project/build.properties").shouldExist() }
-        withClue("exported src/main/scala/Main.scala missing") { exportDir.resolve("src/main/scala/Main.scala").shouldExist() }
+        exportDir.resolve("build.sbt").shouldExist()
+        exportDir.resolve("project/build.properties").shouldExist()
+        exportDir.resolve("src/main/scala/Main.scala").shouldExist()
         withClue(
             "scala-cli export --sbt produced a project/plugins.sbt -- 29-RESEARCH measured it absent; the docs' " +
                 "'create it from scratch' step must be revisited",
@@ -145,9 +147,7 @@ class ScalaCliExportSbtTest {
         ) {
             negativeControl.succeeded.shouldBeFalse()
         }
-        withClue("expected 'unapply' or 'copy' in the negative control's failure output") {
-            ["unapply", "copy"] shouldExist { it in negativeControl.output }
-        }
+        ["unapply", "copy"] shouldExist { it in negativeControl.output }
 
         // Step 9: apply the plugin -- the two documented edits. project/plugins.sbt is EXACTLY the two
         // lines SbtPluginFixture.writeConsumer itself produces; build.sbt is APPENDED to, never rewritten,
@@ -191,9 +191,7 @@ class ScalaCliExportSbtTest {
 
         // Step 11: classpath assertions.
         val runtimeCp = extractClasspathLine(runtimeCpResult.output)
-        withClue("the ORIGINAL plain fixture jar is still on the Runtime classpath") {
-            runtimeCp.filter { it.endsWith("kettle-dataenum-fixture-1.0.jar") }.shouldBeEmpty()
-        }
+        runtimeCp.filter { it.endsWith("kettle-dataenum-fixture-1.0.jar") }.shouldBeEmpty()
         val derivedCandidates = runtimeCp
             .filter { it.endsWith(".jar") }
             .map { File(it) }
@@ -219,29 +217,20 @@ class ScalaCliExportSbtTest {
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
         val kotlinStdlibEntries = runtimeCp.filter { "kotlin-stdlib" in it }
         withClue("kotlin-stdlib missing from the Runtime classpath: $runtimeCp") { kotlinStdlibEntries.shouldNotBeEmpty() }
-        kotlinStdlibEntries.forEach { entry ->
-            withClue(
-                "kotlin-stdlib entry $entry is not byte-identical to the probe jar -- " +
-                    "KotlinJarClassifier.isKotlinRuntimeJar did not pass it through unchanged",
-            ) {
-                LocalMavenRepoFixture.sha256(Path.of(entry)) shouldBe kotlinStdlibSha256
-            }
+        withClue(
+            "kotlin-stdlib entries must be byte-identical to the probe jar -- " +
+                "KotlinJarClassifier.isKotlinRuntimeJar must pass them through unchanged",
+        ) {
+            kotlinStdlibEntries.forAll { LocalMavenRepoFixture.sha256(Path.of(it)) shouldBe kotlinStdlibSha256 }
         }
-        for (denied in TOOL_LEAK_DENYLIST) {
-            val hits = runtimeCp.filter { denied in it }
-            withClue("TOOL_LEAK_DENYLIST entry '$denied' leaked onto the Runtime classpath: $hits") {
-                hits shouldHaveSize 0
-            }
+        TOOL_LEAK_DENYLIST.forAll { denied ->
+            runtimeCp.filter { denied in it }.shouldNotLeakToolEntry(denied, "the Runtime classpath")
         }
 
         // Step 12: run assertion.
-        withClue("expected 'KETTLE-SCALACLI-RUN=8' in the forked run output") {
-            runResult.output shouldContain "KETTLE-SCALACLI-RUN=8"
-        }
+        runResult.output shouldContain "KETTLE-SCALACLI-RUN=8"
         val allOutputs = [compileResult.output, runtimeCpResult.output, runResult.output]
-        withClue("ConsumerMain's own banner 'Kettle: derived ' never appeared across the compile/classpath/run outputs") {
-            allOutputs shouldExist { "Kettle: derived " in it }
-        }
+        allOutputs shouldExist { "Kettle: derived " in it }
 
         // Step 13: three evidence files, each prefixed with the same header.
         val header = "scala-cli=${exportResult.command.first()} sbt=${SbtPluginFixture.SBT_1X} scala=$scalaVersion " +

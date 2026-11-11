@@ -115,12 +115,8 @@ class SbtZincRecompileSetProbeTest {
         val kettleDerivedBefore = findDerivedJar(kettleLeg.cpBefore)
         val kettleDerivedAfter = findDerivedJar(kettleLeg.cpAfter)
 
-        withClue("control leg cpBefore missing the plain 1.0 fixture jar") {
-            controlLeg.cpBefore shouldExist { it.endsWith("kettle-zincbump-fixture-1.0.jar") }
-        }
-        withClue("control leg cpAfter missing the plain 1.1 fixture jar") {
-            controlLeg.cpAfter shouldExist { it.endsWith("kettle-zincbump-fixture-1.1.jar") }
-        }
+        controlLeg.cpBefore shouldExist { it.endsWith("kettle-zincbump-fixture-1.0.jar") }
+        controlLeg.cpAfter shouldExist { it.endsWith("kettle-zincbump-fixture-1.1.jar") }
 
         val derivedJarPathChanged = kettleDerivedBefore.absolutePath != kettleDerivedAfter.absolutePath
         val ledgerTastyBefore = sha256OfEntry(kettleDerivedBefore, "kettle/zincbump/Ledger.tasty")

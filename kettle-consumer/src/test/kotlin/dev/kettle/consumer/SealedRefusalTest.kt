@@ -99,7 +99,7 @@ class SealedRefusalTest {
         }
         val reasons = squareDiagnostics.map { it.reason }.toSet()
         reasons.shouldExist { "unresolved sealed subclass" in it }
-        withClue("measured double-report") { reasons.shouldExist { "unresolved classifier" in it } }
+        reasons.shouldExist { "unresolved classifier" in it }
 
         // Skip-with-warning, never abort: every OTHER class in the fixture still extracts.
         val extractedSimpleNames = result.module.files
@@ -110,9 +110,7 @@ class SealedRefusalTest {
             NES(it)
         }
         extractedSimpleNames shouldContainAll expectedSurvivors
-        withClue("Square's own top-level declaration must be absent -- its .class entry was never in the jar at all") {
-            extractedSimpleNames shouldNotContain NES("Square")
-        }
+        extractedSimpleNames shouldNotContain NES("Square")
     }
 
     @Test
@@ -130,9 +128,7 @@ class SealedRefusalTest {
             sealedRefusals shouldHaveSize 1
         }
         val refusal = sealedRefusals.single()
-        withClue("expected the refusal to name Polygon (the hierarchy level that lost a child)") {
-            refusal.declarationName.toString() shouldContain "Polygon"
-        }
+        refusal.declarationName.toString() shouldContain "Polygon"
 
         val rendered = refusal.render()
         rendered.shouldNotBeBlank()
@@ -152,25 +148,14 @@ class SealedRefusalTest {
                 mapped.units.singleOrNull { it.unit.classDef?.simpleName == NES("Polygon") }.shouldNotBeNull()
             }
         val polygonClassDef = polygonUnit.unit.classDef!!
-        withClue(
-            "expected Polygon to be emitted UNSEALED (emitSealed = decl.isSealed && sealedReason == null) " +
-                "rather than carry a dangling @Child",
-        ) {
-            polygonClassDef.isSealed.shouldBeFalse()
-        }
-        withClue(
-            "expected zero annotations on an unsealed Polygon -- no dangling @Child pointing at the missing Square",
-        ) {
-            polygonClassDef.annotations.shouldBeEmpty()
-        }
+        polygonClassDef.isSealed.shouldBeFalse()
+        polygonClassDef.annotations.shouldBeEmpty()
 
-        withClue("no mapped unit may reference the missing Square -- it was never extracted into the module at all") {
-            mapped.units
-                .filter {
-                    it.unit.rootName == NES("Square") ||
-                        it.unit.classDef?.simpleName == NES("Square")
-                }.shouldBeEmpty()
-        }
+        mapped.units
+            .filter {
+                it.unit.rootName == NES("Square") ||
+                    it.unit.classDef?.simpleName == NES("Square")
+            }.shouldBeEmpty()
     }
 
     /**
@@ -197,13 +182,8 @@ class SealedRefusalTest {
         val shapeClassDef = shapeUnit.unit.classDef!!
 
         val shapeRefusal = mapped.unsupported.any { "Shape" in it.declarationName.toString() }
-        withClue("measured: Shape itself is not named in any refusal") { shapeRefusal.shouldBeFalse() }
-        withClue(
-            "measured: the refusal does NOT cascade up a two-level hierarchy -- Shape (level 1) stays sealed " +
-                "even though Polygon (level 2, its direct child) is demoted to unsealed",
-        ) {
-            shapeClassDef.isSealed.shouldBeTrue()
-        }
+        shapeRefusal.shouldBeFalse()
+        shapeClassDef.isSealed.shouldBeTrue()
         println(
             "[SealedRefusalTest] measured cascade behavior: Shape.isSealed=${shapeClassDef.isSealed} " +
                 "(refusal does NOT cascade from Polygon up to Shape)",
@@ -244,7 +224,7 @@ class SealedRefusalTest {
             .single()
             .declarationName
             .toString() shouldContain "Polygon"
-        withClue("expected assembly to succeed (never abort) and produce a derived jar") { result.jar.shouldExist() }
+        result.jar.shouldExist()
         println(
             "[SealedRefusalTest] measured: DerivedJarAssembler.assemble() does NOT throw on this input -- " +
                 "it surfaces the refusal via mapperUnsupported=${result.mapperUnsupported} and still produces a jar",

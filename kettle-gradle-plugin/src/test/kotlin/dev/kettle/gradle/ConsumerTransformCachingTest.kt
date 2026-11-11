@@ -1,11 +1,12 @@
 package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.testing.shouldBeUpToDate
+import dev.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.shouldBe
 import org.gradle.testkit.runner.GradleRunner
-import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.net.URI
@@ -61,13 +62,13 @@ class ConsumerTransformCachingTest {
     ) {
         KettleConsumerSampleProject.write(projectDir)
         val first = runner(projectDir, gradleUserHome, "compileScala").build()
-        withClue(first.output) { first.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS }
+        first.shouldHaveSucceeded(":compileScala")
         withClue("first build never ran the transform:\n${first.output}") {
             markerCount(first.output) shouldBeGreaterThanOrEqualTo 1
         }
 
         val second = runner(projectDir, gradleUserHome, "compileScala").build()
-        withClue(second.output) { second.task(":compileScala")?.outcome shouldBe TaskOutcome.UP_TO_DATE }
+        second.shouldBeUpToDate(":compileScala")
         withClue("the transform re-ran on an unchanged second build:\n${second.output}") {
             markerCount(second.output) shouldBe 0
         }
@@ -85,7 +86,7 @@ class ConsumerTransformCachingTest {
         Files.writeString(unrelated, "package kettle.consumer.transform\nobject Unrelated\n")
 
         val second = runner(projectDir, gradleUserHome, "compileScala").build()
-        withClue(second.output) { second.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS }
+        second.shouldHaveSucceeded(":compileScala")
         withClue("an unrelated source touch re-ran the transform:\n${second.output}") {
             markerCount(second.output) shouldBe 0
         }
@@ -124,7 +125,7 @@ class ConsumerTransformCachingTest {
         // Build A: the original fixture jar populates the shared isolated transform cache.
         KettleConsumerSampleProject.write(projectA, fixtureJar = fixtureJar)
         val a = runner(projectA, gradleUserHome, "compileScala").build()
-        withClue(a.output) { a.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS }
+        a.shouldHaveSucceeded(":compileScala")
         withClue("build A never ran the transform:\n${a.output}") {
             markerCount(a.output) shouldBeGreaterThanOrEqualTo 1
         }
@@ -133,7 +134,7 @@ class ConsumerTransformCachingTest {
         val bumped = bumpedCopyOf(fixtureJar, bumpDir.resolve("kettle-dataenum-fixture-bumped.jar"))
         KettleConsumerSampleProject.write(projectB, fixtureJar = bumped)
         val b = runner(projectB, gradleUserHome, "compileScala").build()
-        withClue(b.output) { b.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS }
+        b.shouldHaveSucceeded(":compileScala")
         withClue(
             "the new jar content hash was a cache HIT — the transform did not re-run for the changed jar:\n${b.output}",
         ) {
@@ -151,14 +152,14 @@ class ConsumerTransformCachingTest {
         // version the plugin forwards to the transform as an @Input parameter — SAME Gradle user home.
         KettleConsumerSampleProject.write(projectLts, fixtureJar = fixtureJar, scalaVersion = "3.3.8")
         val lts = runner(projectLts, gradleUserHome, "compileScala").build()
-        withClue(lts.output) { lts.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS }
+        lts.shouldHaveSucceeded(":compileScala")
         withClue("the 3.3.8 build never ran the transform:\n${lts.output}") {
             markerCount(lts.output) shouldBeGreaterThanOrEqualTo 1
         }
 
         KettleConsumerSampleProject.write(projectLatest, fixtureJar = fixtureJar, scalaVersion = "3.8.4")
         val latest = runner(projectLatest, gradleUserHome, "compileScala").build()
-        withClue(latest.output) { latest.task(":compileScala")?.outcome shouldBe TaskOutcome.SUCCESS }
+        latest.shouldHaveSucceeded(":compileScala")
         withClue(
             "the differing scalaVersion @Input parameter was a cache HIT — a broken cache key would " +
                 "share one derived jar across both Scala 3 legs:\n${latest.output}",
