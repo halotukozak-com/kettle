@@ -7,6 +7,7 @@ import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.ZipFile
 import dev.kettle.util.classBytesFromJar
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
@@ -142,16 +143,14 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         // Scoped to each entry's OWN declaration name, not the whole free-text message -- a skip about an
         // unrelated member could legitimately mention one of these words as part of ITS OWN description
         // without that member itself being the forbidden declaration.
-        noSkip.forEach { term ->
+        noSkip.forAll { term ->
             d.skipped.filter { htmlDeclarationNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
         }
-        noUnsupported.forEach { term ->
+        noUnsupported.forAll { term ->
             mapperUnsupportedText.filter { htmlDeclarationNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
         }
         val defaultSkips = d.skipped.filter { "kotlinx/html/" in it && $$"$default(" in it }
-        withClue($$"expected no kotlinx/html $default skip at all, found: $$defaultSkips") {
-            defaultSkips.shouldBeEmpty()
-        }
+        defaultSkips.shouldBeEmpty()
     }
 
     @Test
@@ -167,12 +166,7 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         withClue("expected at least one kotlinx/html .tasty entry, found none in: $tastyKeys") {
             kotlinxHtmlTastyKeys.shouldNotBeEmpty()
         }
-        withClue(
-            "expected every kotlinx/html .tasty entry sanitized like kotlinc names a hyphenated file, " +
-                "found: ${kotlinxHtmlTastyKeys.filter { '-' in it }}",
-        ) {
-            kotlinxHtmlTastyKeys.filter { '-' in it }.shouldBeEmpty()
-        }
+        kotlinxHtmlTastyKeys.filter { '-' in it }.shouldBeEmpty()
         tastyKeys shouldContain $$"kotlinx/html/Gen_consumer_tags$package.tasty"
 
         val hostEntry = $$"kotlinx/html/Gen_consumer_tags$package$.class"
@@ -191,19 +185,15 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
                 .filter { packageObjectPattern.matches(it) }
                 .toList()
         }
-        withClue("expected at least one kotlinx/html package-object class entry, found none in the derived jar") {
-            packageObjectEntries.shouldNotBeEmpty()
-        }
+        packageObjectEntries.shouldNotBeEmpty()
 
         fun hostsOf(methodName: String): List<String> = packageObjectEntries.filter { entry ->
             ClassFileFacts.read(classBytesFromJar(d.jar, entry)).methodSignatures.any { it.startsWith("$methodName(") }
         }
 
-        ["body", "div", "p"].forEach { tag ->
+        ["body", "div", "p"].forAll { tag ->
             val hosts = hostsOf(tag)
-            withClue("expected '$tag' to be declared by exactly one derived package object, found: $hosts") {
-                hosts shouldBe listOf(hostEntry)
-            }
+            hosts shouldBe listOf(hostEntry)
         }
 
         val hostFacts = ClassFileFacts.read(classBytesFromJar(d.jar, hostEntry))
@@ -248,10 +238,6 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         val htmlDefaultCollisions = mapperUnsupportedText.filter {
             htmlDeclarationNameOf(it) == "html" && "tracked as FIDELITY-01" in it
         }
-        withClue(
-            "expected html's own default-argument-overload collision count unchanged, found: $htmlDefaultCollisions",
-        ) {
-            htmlDefaultCollisions shouldHaveSize 2
-        }
+        htmlDefaultCollisions shouldHaveSize 2
     }
 }

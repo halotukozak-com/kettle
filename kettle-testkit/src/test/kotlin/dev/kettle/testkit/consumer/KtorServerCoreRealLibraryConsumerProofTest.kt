@@ -116,9 +116,7 @@ class KtorServerCoreRealLibraryConsumerProofTest {
             .map { it.declarationName.toString() }
             .filter { it.startsWith("RoutingBuilder.") }
         println("KTOR-SERVER-CORE-ROUTINGBUILDER-REFUSALS: $routingBuilderRefusals")
-        withClue("expected the RoutingBuilder.* refusal key format to match") {
-            routingBuilderRefusals.shouldNotBeEmpty()
-        }
+        routingBuilderRefusals.shouldNotBeEmpty()
         withClue("a mapperUnsupported entry names route/routing exactly: ${d.mapperUnsupported.map { it.render() }}") {
             d.mapperUnsupported.filter {
                 it.declarationName.toString() in listOf("RoutingBuilder.route", "RoutingRoot.routing")

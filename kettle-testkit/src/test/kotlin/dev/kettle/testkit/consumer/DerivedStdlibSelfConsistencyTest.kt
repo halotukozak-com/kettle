@@ -2,9 +2,8 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
 import dev.kettle.util.urlClassLoaderOf
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -121,9 +120,7 @@ class DerivedStdlibSelfConsistencyTest {
 
         val compileResult = ConsumerJarOracle.compileAgainst(source, outDir, [derivedStdlibJar])
         println("[DerivedStdlibSelfConsistencyTest] S1 compile output:\n${compileResult.output}")
-        withClue("compile failed (errorCount=${compileResult.errorCount}):\n${compileResult.output}") {
-            compileResult.success.shouldBeTrue()
-        }
+        compileResult.shouldCompile()
 
         val result = ScalaOracle.invokeObjectMethod(
             [outDir, derivedStdlibJar],

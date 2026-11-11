@@ -4,8 +4,9 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -96,20 +97,20 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
         d.skipped.forEach { println("  $it") }
         println("KOTLINX-IO-UNSUPPORTED: ${d.mapperUnsupported.size}")
         mapperUnsupportedText.forEach { println("  $it") }
-        forbiddenDeclarations.forEach { fqn ->
+        forbiddenDeclarations.forAll { fqn ->
             d.skipped.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
         }
 
         // Skip entries of a whole class are class-qualified, so they are gated per owner as well.
         val forbiddenSkipOwners = ["kotlinx/io/Buffer", "kotlinx/io/Utf8Kt"]
-        forbiddenSkipOwners.forEach { owner ->
+        forbiddenSkipOwners.forAll { owner ->
             d.skipped.filter { declarationNameOf(it) == owner }.shouldBeEmpty()
         }
 
         // Unsupported entries carry Kettle's dotted declaration name; the class-level sealed-hierarchy
         // entries are named for the sealed type itself.
         val forbiddenOwners = ["kotlinx.io.Buffer", "kotlinx.io.Utf8Kt"]
-        forbiddenOwners.forEach { owner ->
+        forbiddenOwners.forAll { owner ->
             mapperUnsupportedNames.filter { it == owner || it.startsWith("$owner.") }.shouldBeEmpty()
         }
         // Positive control: the three known refusals are still reported, so the check above can fail.
@@ -142,9 +143,7 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
         val outDir = tmp.resolve("out-byte")
         val result = ConsumerJarOracle.compileAgainst(mapOf("ByteProbe.scala" to src), outDir, listOf(d.jar) + siblings)
         println("[KotlinxIoCoreRealLibraryConsumerProofTest] ByteProbe compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, extraRuntimeJars = siblings),
@@ -153,12 +152,7 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTLINX-IO-E2E-1: $value")
-        withClue(
-            "a single written byte must read back as the same value, and the buffer must report itself " +
-                "exhausted once that one byte is consumed",
-        ) {
-            value shouldBe "65|true"
-        }
+        value shouldBe "65|true"
     }
 
     @Test
@@ -188,9 +182,7 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
         val outDir = tmp.resolve("out-index")
         val result = ConsumerJarOracle.compileAgainst(mapOf("IndexProbe.scala" to src), outDir, listOf(d.jar) + siblings)
         println("[KotlinxIoCoreRealLibraryConsumerProofTest] IndexProbe compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, extraRuntimeJars = siblings),
@@ -199,12 +191,7 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTLINX-IO-E2E-2: $value")
-        withClue(
-            "peeking the first byte by index must return the first written value without consuming it, " +
-                "leaving the buffer's own size unchanged at 2",
-        ) {
-            value shouldBe "10|2"
-        }
+        value shouldBe "10|2"
     }
 
     @Test
@@ -232,9 +219,7 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
         val outDir = tmp.resolve("out-utf8")
         val result = ConsumerJarOracle.compileAgainst(mapOf("Utf8Probe.scala" to src), outDir, listOf(d.jar) + siblings)
         println("[KotlinxIoCoreRealLibraryConsumerProofTest] Utf8Probe compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, extraRuntimeJars = siblings),
@@ -243,8 +228,6 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTLINX-IO-E2E-3: $value")
-        withClue("the written text must read back exactly, round-tripping through the real Utf8Kt facade") {
-            value shouldBe "hi"
-        }
+        value shouldBe "hi"
     }
 }

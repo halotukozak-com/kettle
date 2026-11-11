@@ -4,8 +4,8 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -96,9 +96,7 @@ class MirrorFormalValidationTest {
         """.trimIndent()
         val outDir = tmp.resolve("out-mirror-sum-circle")
         val compiled = ConsumerJarOracle.compile(mapOf("MirrorSumCircleConsumer.scala" to src), outDir, derived)
-        withClue("Mirror.SumOf[Shape] consumer must compile -Werror on Scala ${ScalaOracle.scalaVersion}:\n${compiled.output}") {
-            compiled.success.shouldBeTrue()
-        }
+        compiled.shouldCompile()
         val value = ConsumerJarOracle.run(derived, outDir, "kettle.consumer.MirrorSumCircleConsumer", "run")
         // Recorded verbatim for the SUMMARY, per leg -- the measured ordinal, not a copied literal.
         println(
@@ -123,9 +121,7 @@ class MirrorFormalValidationTest {
         """.trimIndent()
         val outDir = tmp.resolve("out-mirror-sum-discrim")
         val compiled = ConsumerJarOracle.compile(mapOf("MirrorSumDiscriminationConsumer.scala" to src), outDir, derived)
-        withClue("Mirror.SumOf discrimination consumer must compile -Werror on Scala ${ScalaOracle.scalaVersion}:\n${compiled.output}") {
-            compiled.success.shouldBeTrue()
-        }
+        compiled.shouldCompile()
         val circle = ConsumerJarOracle.run(
             derived,
             outDir,
@@ -143,10 +139,8 @@ class MirrorFormalValidationTest {
             "[MirrorFormalValidationTest] measured Mirror.SumOf[Shape] ordinals on Scala " +
                 "${ScalaOracle.scalaVersion}: Circle(1)=$circle Square(2)=$square",
         )
-        withClue("expected concrete Int ordinals, got Circle=$circle Square=$square") {
-            circle.shouldBeInstanceOf<Int>()
-            square.shouldBeInstanceOf<Int>()
-        }
+        circle.shouldBeInstanceOf<Int>()
+        square.shouldBeInstanceOf<Int>()
         withClue(
             "ordinal must genuinely discriminate cases, not degenerate to a constant, on Scala ${ScalaOracle.scalaVersion}",
         ) {

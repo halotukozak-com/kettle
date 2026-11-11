@@ -3,9 +3,10 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -86,14 +87,12 @@ class KtorClientCoreRealLibraryConsumerProofTest {
         val d = derive(tmp)
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
-        for (key in [
+        tastyKeys shouldContainAll listOf(
             $$"io/ktor/client/engine/ProxyConfigJvm$package.tasty",
             "io/ktor/client/engine/ProxyBuilder.tasty",
             "io/ktor/client/network/sockets/ConnectTimeoutException.tasty",
             $$"io/ktor/client/network/sockets/TimeoutExceptions$package.tasty",
-        ]) {
-            tastyKeys shouldContain key
-        }
+        )
         // The two dotted units each have exactly one public top-level member (measured via javap): record
         // whether they derived a facade of their own, either way.
         val platformStaticConfigKey = $$"io/ktor/client/io/PlatformStaticConfig_jvm$package.tasty"
@@ -135,7 +134,7 @@ class KtorClientCoreRealLibraryConsumerProofTest {
         mapperUnsupportedText.forEach { println("  $it") }
         // Scoped to each entry's own declaration name (see AtomicfuRealLibraryConsumerProofTest's
         // declarationNameOf for the identical rationale).
-        forbidden.forEach { term ->
+        forbidden.forAll { term ->
             d.skipped.filter { term in declarationNameOf(it).substringAfterLast('.') }.shouldBeEmpty()
             mapperUnsupportedText.filter { term in declarationNameOf(it).substringAfterLast('.') }.shouldBeEmpty()
         }

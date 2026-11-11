@@ -102,8 +102,6 @@ class MoshiKotlinRealLibraryConsumerProofTest {
         val mapped = extracted.module.mapped()
         val expectedSidecarCount = mapped.units.sumOf { RuntimeBackingSpec.allFor(it.unit).size }
         println("MOSHI-KOTLIN-EXPECTED-SIDECAR-COUNT: $expectedSidecarCount")
-        withClue("expected zero RuntimeBackingSpec sidecars for moshi-kotlin's own two plain classes") {
-            expectedSidecarCount shouldBe 0
-        }
+        expectedSidecarCount shouldBe 0
     }
 }

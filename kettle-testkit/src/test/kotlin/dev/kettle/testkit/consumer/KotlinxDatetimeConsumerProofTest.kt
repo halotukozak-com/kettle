@@ -9,11 +9,11 @@ import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
 import dev.kettle.util.ZipFile
 import dev.kettle.util.catchToNull
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -580,12 +580,7 @@ class KotlinxDatetimeConsumerProofTest {
         }
         DefaultBridgeEvidence.record("39-03-kotlinxdatetime-rung3", content)
 
-        withClue(
-            "expected the atStartOfDayIn/toInstant reduced-arity consumer to compile -Werror on Scala " +
-                "${ScalaOracle.scalaVersion} without constructing OverloadMarker.\n\n${result.output}",
-        ) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         withClue("expected no OverloadMarker-shaped diagnostic in the compiler output\n\n${result.output}") {
             overloadMarkerPresent.shouldBeFalse()
         }
@@ -607,12 +602,8 @@ class KotlinxDatetimeConsumerProofTest {
 
         // Anti-vacuity: the compiled source really references both targets, and no runtime-backing skip
         // mentions the OverloadMarker/youShallNotPass sentinel this method proves is no longer needed.
-        withClue("expected the compiled source to reference atStartOfDayIn") {
-            src shouldContain "atStartOfDayIn"
-        }
-        withClue("expected the compiled source to reference toInstant") {
-            src shouldContain "toInstant"
-        }
+        src shouldContain "atStartOfDayIn"
+        src shouldContain "toInstant"
         withClue("expected zero runtime-backing skip mentioning OverloadMarker/youShallNotPass; full skipped list: ${d.skipped}") {
             overloadMarkerSkips.shouldBeEmpty()
         }
@@ -704,12 +695,7 @@ class KotlinxDatetimeConsumerProofTest {
         }
         MultiFileEvidence.record("kotlinx-datetime-instant-clock-construction", content)
 
-        withClue(
-            "expected the Clock.System.now/Instant.Companion.fromEpochSeconds consumer to compile -Werror " +
-                "on Scala ${ScalaOracle.scalaVersion}\n\n${result.output}",
-        ) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         val liveEpochSeconds = liveOutcome?.getOrThrow() as Long
         withClue(
             "expected Clock.System.now().epochSeconds to exceed a fixed past-timestamp floor (never asserting " +

@@ -5,6 +5,8 @@ import dev.kettle.metadata.MetadataDiagnostic
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
+import dev.kettle.testkit.testing.shouldContainClassEntry
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
@@ -104,7 +106,7 @@ class FidelityReachProofTest {
             withClue(
                 "$label LOCATED SKIP: Java-interop fallback requires the plain jar still carries $fallbackClassInternalName.class",
             ) {
-                plainJarHasClass(reachFixtureJar, fallbackClassInternalName).shouldBeTrue()
+                reachFixtureJar.shouldContainClassEntry(fallbackClassInternalName)
             }
             println(
                 "[FidelityReachProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: diag=$diag unsupported=${
@@ -325,15 +327,11 @@ class FidelityReachProofTest {
                     )
                 }
         if (located.isNotEmpty()) {
-            withClue("the generic-supertype delegation refusal must be LOCATED: $located") {
-                located.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
-            }
+            located.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
             println(
                 "[FidelityReachProofTest] IntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )
-            withClue("Java-interop fallback: plain jar must still carry IntRepo.class") {
-                plainJarHasClass(reachFixtureJar, "kettle/reach/IntRepo").shouldBeTrue()
-            }
+            reachFixtureJar.shouldContainClassEntry("kettle/reach/IntRepo")
             return
         }
         // No derive-time diagnostic on the metadata path: prove the consumer compile now SUCCEEDS -- the
@@ -357,15 +355,11 @@ class FidelityReachProofTest {
         ) {
             res.success.shouldBeTrue()
         }
-        withClue("the APPLIEDtpt/162 crash must stay ABSENT.\n\n${res.output}") {
-            res.output shouldNotContain "scala.MatchError: 162"
-        }
+        res.output shouldNotContain "scala.MatchError: 162"
         println(
             "[FidelityReachProofTest] IntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}",
         )
-        withClue("Java-interop fallback: plain jar must still carry IntRepo.class") {
-            plainJarHasClass(reachFixtureJar, "kettle/reach/IntRepo").shouldBeTrue()
-        }
+        reachFixtureJar.shouldContainClassEntry("kettle/reach/IntRepo")
         // Real JVM execution, RECORDED not hard-asserted (mirrors ValueClassConsumerProofTest's AppliedIntRepo
         // treatment): expected value 7 (new IntRepo(new G).of()), but a generic-bridge boxing mismatch is a
         // real, live risk for this exact applied-parent-plus-delegation shape.
@@ -523,9 +517,7 @@ class FidelityReachProofTest {
         ) {
             res.success.shouldBeFalse()
         }
-        withClue("Java-interop fallback: plain jar must still carry Prefs.class") {
-            plainJarHasClass(reachFixtureJar, "kettle/reach/Prefs").shouldBeTrue()
-        }
+        reachFixtureJar.shouldContainClassEntry("kettle/reach/Prefs")
         println(
             "[FidelityReachProofTest] Prefs(fontSize = 20) REFUSED (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}",
         )
@@ -616,9 +608,7 @@ class FidelityReachProofTest {
         """.trimIndent()
         val fullOut = tmp.resolve("nested-full-out")
         val fullRes = ConsumerJarOracle.compile(mapOf("NestedFullConsumer.scala" to fullSrc), fullOut, derived)
-        withClue("full-arity new DefaultsOuter.Nested(5, 7) must compile:\n${fullRes.output}") {
-            fullRes.success.shouldBeTrue()
-        }
+        fullRes.shouldCompile()
         ConsumerJarOracle.run(derived, fullOut, "kettle.consumer.reach.NestedFullConsumer", "run") shouldBe
             "kettle.reach.DefaultsOuter\$Nested"
 
@@ -638,9 +628,7 @@ class FidelityReachProofTest {
         ) {
             omitRes.success.shouldBeFalse()
         }
-        withClue("Java-interop fallback: the plain jar must still carry DefaultsOuter\$Nested.class") {
-            plainJarHasClass(reachFixtureJar, "kettle/reach/DefaultsOuter\$Nested").shouldBeTrue()
-        }
+        reachFixtureJar.shouldContainClassEntry("kettle/reach/DefaultsOuter\$Nested")
         println(
             "[FidelityReachProofTest] DefaultsOuter.Nested REFUSED (full-arity ships, omitting call fails loudly) " +
                 "on Scala ${ScalaOracle.scalaVersion}",

@@ -5,9 +5,10 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
+import dev.kettle.testkit.testing.shouldNotCompile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
@@ -104,7 +105,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             Triple("io/kotest/matchers/string", "Matchers", "shouldBeEmpty"),
             Triple("io/kotest/matchers/string", "Matchers", "shouldBeBlank"),
         ]
-        for ((packagePath, facade, member) in calledMembers) {
+        calledMembers.forAll { (packagePath, facade, member) ->
             d.mapperUnsupported.filter { it.declarationName.toString() == "$facade.$member" }.shouldBeEmpty()
             d.skipped
                 .filter { declarationNameOf(it) == $$"$$packagePath/$$facade$package$.$$member" }
@@ -114,7 +115,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
 
         // The reified no-arg overloads sharing the KClass-taking overload's report name are refused as the
         // expected, permanent reified boundary -- asserted present, not absent.
-        for (name in ["Matchers.shouldBeInstanceOf", "Matchers.shouldBeTypeOf"]) {
+        ["Matchers.shouldBeInstanceOf", "Matchers.shouldBeTypeOf"].forAll { name ->
             withClue("expected a REIFIED_TYPE_PARAMETER refusal named '$name': $mapperUnsupportedText") {
                 d.mapperUnsupported.shouldExist {
                     it.declarationName.toString() == name && it.construct == UnsupportedConstruct.REIFIED_TYPE_PARAMETER
@@ -152,9 +153,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             listOf(d.jar) + siblings,
         )
         println("[KotestAssertionsCoreRealLibraryConsumerProofTest] StringProbe compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
@@ -164,10 +163,10 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-1: $value")
         val parts = (value as String).split("|")
-        withClue("shouldBe(\"alpha\") returns the real matched receiver value") { parts[0] shouldBe "alpha" }
-        withClue("shouldContain(\"lph\") returns the real receiver String") { parts[1] shouldBe "alpha" }
-        withClue("shouldBeEmpty() returns the real (empty) receiver String") { parts[2] shouldBe "" }
-        withClue("shouldBeBlank() returns the real (blank) receiver String") { parts[3] shouldBe "   " }
+        parts[0] shouldBe "alpha"
+        parts[1] shouldBe "alpha"
+        parts[2] shouldBe ""
+        parts[3] shouldBe "   "
     }
 
     @Test
@@ -200,9 +199,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             listOf(d.jar) + siblings,
         )
         println("[KotestAssertionsCoreRealLibraryConsumerProofTest] SizeProbe compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
@@ -211,7 +208,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-2: $value")
-        withClue("shouldHaveSize(3) returns the real receiver List[1,2,3]") { value shouldBe "1,2,3" }
+        value shouldBe "1,2,3"
     }
 
     @Test
@@ -242,9 +239,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         println(
             "[KotestAssertionsCoreRealLibraryConsumerProofTest] InstanceOfProbe compiler output:\n${result.output}",
         )
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
@@ -253,7 +248,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-3: $value")
-        withClue("the KClass-taking shouldBeInstanceOf returns the real matched value") { value shouldBe "alpha" }
+        value shouldBe "alpha"
     }
 
     @Test
@@ -287,13 +282,9 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             "[KotestAssertionsCoreRealLibraryConsumerProofTest] BoundaryProbe compiler output:\n${result.output}",
         )
         // Refused before TASTY, so the only visible overloads all take a KClass argument.
-        withClue("expected the reified no-arg spelling to fail -Werror compile\n\n${result.output}") {
-            result.success.shouldBeFalse()
-        }
-        withClue("expected the measured not-a-member / overloaded-alternatives error\n\n${result.output}") {
-            result.output shouldContain "value shouldBeInstanceOf is not a member of AnyRef"
-            result.output shouldContain
-                "<overloaded io.kotest.matchers.types.shouldBeInstanceOf> does not take parameters"
-        }
+        result.shouldNotCompile()
+        result.output shouldContain "value shouldBeInstanceOf is not a member of AnyRef"
+        result.output shouldContain
+            "<overloaded io.kotest.matchers.types.shouldBeInstanceOf> does not take parameters"
     }
 }

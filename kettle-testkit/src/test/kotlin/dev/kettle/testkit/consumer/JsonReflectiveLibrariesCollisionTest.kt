@@ -3,8 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -178,15 +177,11 @@ class JsonReflectiveLibrariesCollisionTest {
         )
         println("[JsonReflectiveLibrariesCollisionTest] combined compile result.success=${result.success}")
         println("[JsonReflectiveLibrariesCollisionTest] combined compiler output:\n${result.output}")
-        withClue("expected the combined -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         // "Toplevel definition" is Dotty's own exact wording for the package-merge collision this check
         // exists to catch (see kettle-toplevel-name-collisions): its absence from a successful compile is
         // this check's own positive result, not merely an assumption.
-        withClue("expected zero package-merge collisions; compiler output:\n\n${result.output}") {
-            result.output shouldNotContain "Toplevel definition"
-        }
+        result.output shouldNotContain "Toplevel definition"
 
         val value = ScalaOracle.invokeObjectMethod(
             listOf(outDir, exposedDerived.jar, kxJsonDerived.jar, jacksonDerived.jar) +
@@ -195,8 +190,6 @@ class JsonReflectiveLibrariesCollisionTest {
             "run",
         )
         println("JSON-WAVE-COMBINED-E2E: $value")
-        withClue("the concatenation of each library's own already-passing call, run together on one shared classpath") {
-            value shouldBe "users.id" + "|" + "[1,2,3]" + "|" + "5"
-        }
+        value shouldBe "users.id" + "|" + "[1,2,3]" + "|" + "5"
     }
 }
