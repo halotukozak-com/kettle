@@ -1,0 +1,12 @@
+dev.kettle.testkit.ClassFactsMatchersTest#a declared field satisfies haveField() PASS
+dev.kettle.testkit.ClassFactsMatchersTest#a declared method fails shouldNot haveMethod() PASS
+dev.kettle.testkit.ClassFactsMatchersTest#a declared method satisfies haveMethod() PASS
+dev.kettle.testkit.ClassFactsMatchersTest#a missing field fails with the class, the field and the declared fields() PASS
+dev.kettle.testkit.ClassFactsMatchersTest#a missing method fails with the class, the signature and the declared methods() PASS
+dev.kettle.testkit.ClassFactsMatchersTest#the shouldHave wrappers return the receiver and the negations reject present members() PASS
+dev.kettle.testkit.consumer.ContextReceiverTypesMeasurementTest#the -Xcontext-receivers CLI rejection is pinned as a dated, quoted citation of a prior measurement() PASS
+dev.kettle.testkit.consumer.ContextReceiverTypesMeasurementTest#the real compiled weight function shows contextParameters populated and contextReceiverTypes empty() PASS
+dev.kettle.testkit.consumer.DerivedJarAssemblyTest#no kettle-backing sidecar reaches the derived jar(Path) PASS
+dev.kettle.testkit.consumer.DerivedJarAssemblyTest#runtime backing reported no skips(Path) PASS
+dev.kettle.testkit.consumer.DerivedJarAssemblyTest#the derived jar carries a tasty whose UUID matches the TASTY attribute of its sibling class(Path) PASS
+dev.kettle.testkit.consumer.DerivedJarAssemblyTest#the derived jar patches kotlincs own Point class at its real package path(Path) PASS
