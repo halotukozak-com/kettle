@@ -959,6 +959,7 @@ dependencies {
     implementation(project(":kettle-util"))
     implementation(libs.tasty.query)
     implementation(libs.asm)
+    api(libs.kotest.assertions.core)
 
     testImplementation(libs.junit.jupiter)
     testImplementation(testFixtures(project(":kettle-util")))
