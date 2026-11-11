@@ -6,7 +6,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -120,14 +120,7 @@ class OkHttpConsumerProofTest {
         ) {
             abstractTerminated.size shouldBeGreaterThanOrEqual 3
         }
-        abstractTerminatedEntries.forEach { name ->
-            withClue(
-                "expected $name to still be ABSTRACT-terminated in the derived ASTs section; " +
-                    "actual ABSTRACT-terminated set: ${abstractTerminated.keys.sorted()}",
-            ) {
-                abstractTerminated.keys shouldContain name
-            }
-        }
+        abstractTerminated.keys shouldContainAll abstractTerminatedEntries
 
         val sectionViolations = entries.entries
             .mapNotNull { [name, bytes] ->

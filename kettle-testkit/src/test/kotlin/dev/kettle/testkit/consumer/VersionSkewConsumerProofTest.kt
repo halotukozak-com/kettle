@@ -21,7 +21,6 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -197,9 +196,7 @@ class VersionSkewConsumerProofTest {
             )
         } else {
             // OUTCOME (b): cleanly skipped-with-diagnostic -- LOCATED + Java-interop fallback, no crash.
-            withClue("$label OUTCOME (b) requires at least one located diagnostic or skip") {
-                (otherDiagnostics.size + d.skipped.size) shouldBeGreaterThan 0
-            }
+            (otherDiagnostics.size + d.skipped.size) shouldBeGreaterThan 0
             val allLocated = otherDiagnostics.all { it.location.fileName != NES("<unknown>") }
             withClue(
                 "$label OUTCOME (b): every front-end diagnostic must name a real source file (located, never a " +
@@ -260,35 +257,21 @@ class VersionSkewConsumerProofTest {
      */
     @Test
     fun `the real older-line kotlinc routes were used -- the synthetic -Xmetadata-version fallback was not needed`() {
-        withClue("the real kotlinc 2.1.x skew jar must exist: $kt21Jar") {
-            kt21Jar.shouldExist()
-        }
-        withClue("the real kotlinc 2.0.x skew jar must exist: $kt20Jar") {
-            kt20Jar.shouldExist()
-        }
-        withClue("the real kotlinc 1.9.x skew jar must exist: $kt19Jar") {
-            kt19Jar.shouldExist()
-        }
+        kt21Jar.shouldExist()
+        kt20Jar.shouldExist()
+        kt19Jar.shouldExist()
         val kt19Mv = pair2MetadataVersion(kt19Jar)
         val kt20Mv = pair2MetadataVersion(kt20Jar)
         val kt21Mv = pair2MetadataVersion(kt21Jar)
         val kt24Mv = pair2MetadataVersion(kt24Jar)
-        withClue("the real kotlinc 1.9.x build must carry a genuine mv=[1,9,0]") { kt19Mv shouldBe listOf(1, 9, 0) }
-        withClue("the real kotlinc 2.0.x build must carry a genuine mv=[2,0,0]") { kt20Mv shouldBe listOf(2, 0, 0) }
-        withClue("the real kotlinc 2.1.x build must carry a genuine mv=[2,1,0]") { kt21Mv shouldBe listOf(2, 1, 0) }
+        kt19Mv shouldBe listOf(1, 9, 0)
+        kt20Mv shouldBe listOf(2, 0, 0)
+        kt21Mv shouldBe listOf(2, 1, 0)
         withClue("the pinned kotlinc build must carry a major-2 mv, got $kt24Mv") { kt24Mv.first() shouldBe 2 }
-        withClue("kt20 and kt19 mv arrays must differ: kt20=$kt20Mv kt19=$kt19Mv") {
-            kt20Mv shouldNotBe kt19Mv
-        }
-        withClue("kt20 and kt24 mv arrays must differ: kt20=$kt20Mv kt24=$kt24Mv") {
-            kt20Mv shouldNotBe kt24Mv
-        }
-        withClue("kt21 and kt20 mv arrays must differ: kt21=$kt21Mv kt20=$kt20Mv") {
-            kt21Mv shouldNotBe kt20Mv
-        }
-        withClue("kt21 and kt24 mv arrays must differ: kt21=$kt21Mv kt24=$kt24Mv") {
-            kt21Mv shouldNotBe kt24Mv
-        }
+        kt20Mv shouldNotBe kt19Mv
+        kt20Mv shouldNotBe kt24Mv
+        kt21Mv shouldNotBe kt20Mv
+        kt21Mv shouldNotBe kt24Mv
         // The synthetic technique remains the permanent, documented fallback in kettle-metadata-frontend:
         //   MetadataVersionGroundTruthTest  (-Xmetadata-version / ASM mv-patch, run via
         //   `./gradlew :kettle-metadata-frontend:test --tests "*MetadataVersionGroundTruthTest*"`).

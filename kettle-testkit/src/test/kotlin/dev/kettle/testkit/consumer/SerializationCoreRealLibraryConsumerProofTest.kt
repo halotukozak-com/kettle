@@ -2,7 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Test
@@ -83,12 +83,7 @@ class SerializationCoreRealLibraryConsumerProofTest {
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
         val mergedFacadeKey = $$"kotlinx/serialization/SerializersKt$package.tasty"
         println("KMP-06-SERIALIZATION-MULTIFILE-TASTY: $mergedFacadeKey")
-        withClue(
-            "expected exactly one merged $mergedFacadeKey entry (both multifile halves merged); " +
-                "all tasty keys=$tastyKeys",
-        ) {
-            tastyKeys shouldContain mergedFacadeKey
-        }
+        tastyKeys shouldContain mergedFacadeKey
 
         // Scoped to each entry's OWN fully-qualified owner.member declaration (not a bare member-name
         // match): the real jar genuinely has an UNRELATED `serializer` family on a different facade
@@ -105,7 +100,7 @@ class SerializationCoreRealLibraryConsumerProofTest {
         d.skipped.forEach { println("  $it") }
         println("KMP-06-SERIALIZATION-UNSUPPORTED: ${d.mapperUnsupported.size}")
         mapperUnsupportedText.forEach { println("  $it") }
-        forbiddenDeclarations.forEach { fqn ->
+        forbiddenDeclarations.forAll { fqn ->
             d.skipped.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
             mapperUnsupportedText.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
         }

@@ -4,12 +4,13 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
-import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -90,7 +91,7 @@ class OkioRealLibraryConsumerProofTest {
         // Skip entries name a whole class (`kettle: okio/Buffer has ...`), so they are gated per owner.
         // ByteString's own entry is deliberately absent: it concerns the runtime backing of its `size`
         // property, which the byte-string probes below read back and assert directly.
-        for (owner in ["okio/Buffer", "okio/Okio__OkioKt"]) {
+        ["okio/Buffer", "okio/Okio__OkioKt"].forAll { owner ->
             d.skipped.filter { declarationNameOf(it) == owner }.shouldBeEmpty()
         }
 
@@ -108,11 +109,7 @@ class OkioRealLibraryConsumerProofTest {
             "okio.ByteString.size",
             "Okio.use",
         ]
-        for (name in forbiddenMapperNames) {
-            withClue("an unsupported entry's own declaration is '$name': $mapperUnsupportedText") {
-                mapperUnsupportedNames shouldNotContain name
-            }
-        }
+        mapperUnsupportedNames shouldNotContainAnyOf forbiddenMapperNames
 
         // Known gap: the mapper refuses a vararg whose element type is a JVM primitive, so the
         // `of(vararg data: Byte)` factory is never emitted and the vararg probe below cannot compile.
@@ -125,7 +122,7 @@ class OkioRealLibraryConsumerProofTest {
 
         // frontEndDiagnostics entries are matched by their own `subject` field, a bare member name.
         val forbiddenMemberNames = forbiddenMapperNames.map { it.substringAfterLast('.') }.distinct()
-        forbiddenMemberNames.forEach { name ->
+        forbiddenMemberNames.forAll { name ->
             d.frontEndDiagnostics.filter { diag -> diag.subject == name }.shouldBeEmpty()
         }
     }
@@ -157,9 +154,7 @@ class OkioRealLibraryConsumerProofTest {
             listOf(d.jar) + siblings,
         )
         println("[OkioRealLibraryConsumerProofTest] BufferProbe compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
@@ -169,8 +164,8 @@ class OkioRealLibraryConsumerProofTest {
         )
         println("OKIO-E2E-1: $value")
         val parts = (value as String).split("|")
-        withClue("Buffer.size after writeUtf8(\"hello\")") { parts[0] shouldBe "5" }
-        withClue("Buffer.readUtf8() after writeUtf8(\"hello\")") { parts[1] shouldBe "hello" }
+        parts[0] shouldBe "5"
+        parts[1] shouldBe "hello"
     }
 
     @Test
@@ -199,9 +194,7 @@ class OkioRealLibraryConsumerProofTest {
             listOf(d.jar) + siblings,
         )
         println("[OkioRealLibraryConsumerProofTest] ByteProbe compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
@@ -210,7 +203,7 @@ class OkioRealLibraryConsumerProofTest {
             "run",
         )
         println("OKIO-E2E-2: $value")
-        withClue("Buffer.readByte() after writeByte(65)") { value shouldBe "65" }
+        value shouldBe "65"
     }
 
     @Test
@@ -245,9 +238,7 @@ class OkioRealLibraryConsumerProofTest {
         withClue("the vararg call compiled; replace this tripwire with the value assertions") {
             result.success.shouldBeFalse()
         }
-        withClue("expected the missing-vararg-overload error\n\n${result.output}") {
-            result.output shouldContain "None of the overloaded alternatives of method of in object ByteString"
-        }
+        result.output shouldContain "None of the overloaded alternatives of method of in object ByteString"
     }
 
     @Test
@@ -274,9 +265,7 @@ class OkioRealLibraryConsumerProofTest {
             listOf(d.jar) + siblings,
         )
         println("[OkioRealLibraryConsumerProofTest] EncodeProbe compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
@@ -286,8 +275,8 @@ class OkioRealLibraryConsumerProofTest {
         )
         println("OKIO-E2E-4: $value")
         val parts = (value as String).split("|")
-        withClue("ByteString.encodeUtf8(\"test\").utf8()") { parts[0] shouldBe "test" }
-        withClue("ByteString.encodeUtf8(\"test\").size") { parts[1] shouldBe "4" }
+        parts[0] shouldBe "test"
+        parts[1] shouldBe "4"
     }
 
     @Test
@@ -316,9 +305,7 @@ class OkioRealLibraryConsumerProofTest {
             listOf(d.jar) + siblings,
         )
         println("[OkioRealLibraryConsumerProofTest] UseProbe compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
@@ -327,6 +314,6 @@ class OkioRealLibraryConsumerProofTest {
             "run",
         )
         println("OKIO-E2E-5: $value")
-        withClue("use(buffer) { ... } must return the block's own value") { value shouldBe "done" }
+        value shouldBe "done"
     }
 }

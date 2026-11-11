@@ -1,6 +1,9 @@
 package dev.kettle.testkit.spike
 
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldCompile
+import dev.kettle.testkit.testing.shouldContainPath
+import dev.kettle.testkit.testing.shouldNotCompile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -56,49 +59,29 @@ class ContextReuseCanaryTest {
         ContextReuseOracle(ContextStrategy.ISOLATED).use { isolated ->
             val outDir = tmp.resolve("smoke-isolated")
             val ok = isolated.compile(mapOf("Smoke.scala" to smokeSource("c0smoke")), outDir)
-            withClue("[isolated] smoke compile must succeed:\n${ok.output}") {
-                ok.success.shouldBeTrue()
-            }
+            ok.shouldCompile()
             withClue("[isolated] smoke compile must report no errors:\n${ok.output}") { ok.errorCount shouldBe 0 }
-            withClue("[isolated] smoke compile must write c0smoke/Smoke.tasty under $outDir, found: ${listing(outDir)}") {
-                outDir.resolve("c0smoke/Smoke.tasty").shouldExist()
-            }
+            outDir.shouldContainPath("c0smoke/Smoke.tasty")
 
             val broken = isolated.compile(mapOf("Broken.scala" to BROKEN_SOURCE), tmp.resolve("smoke-isolated-broken"))
-            withClue("[isolated] a deliberately broken source must not compile:\n${broken.output}") {
-                broken.success.shouldBeFalse()
-            }
-            withClue("[isolated] the reporter must carry dotc's own 'Not found' text:\n${broken.output}") {
-                broken.output shouldContain "Not found"
-            }
+            broken.shouldNotCompile()
+            broken.output shouldContain "Not found"
         }
 
         ContextReuseOracle(ContextStrategy.REUSE).use { reused ->
             val outA = tmp.resolve("smoke-reuse-a")
             val a = reused.compile(mapOf("SmokeA.scala" to smokeSource("c0smokeA")), outA)
-            withClue("[reuse] first compile must succeed:\n${a.output}") {
-                a.success.shouldBeTrue()
-            }
-            withClue("[reuse] first compile must write c0smokeA/Smoke.tasty under $outA, found: ${listing(outA)}") {
-                outA.resolve("c0smokeA/Smoke.tasty").shouldExist()
-            }
+            a.shouldCompile()
+            outA.shouldContainPath("c0smokeA/Smoke.tasty")
 
             val outB = tmp.resolve("smoke-reuse-b")
             val b = reused.compile(mapOf("SmokeB.scala" to smokeSource("c0smokeB")), outB)
-            withClue("[reuse] second compile on the same shared ContextBase must succeed:\n${b.output}") {
-                b.success.shouldBeTrue()
-            }
-            withClue("[reuse] the second compile must route output to its OWN -d directory $outB, found: ${listing(outB)}") {
-                outB.resolve("c0smokeB/Smoke.tasty").shouldExist()
-            }
+            b.shouldCompile()
+            outB.shouldContainPath("c0smokeB/Smoke.tasty")
 
             val broken = reused.compile(mapOf("Broken.scala" to BROKEN_SOURCE), tmp.resolve("smoke-reuse-broken"))
-            withClue("[reuse] a deliberately broken source must not compile:\n${broken.output}") {
-                broken.success.shouldBeFalse()
-            }
-            withClue("[reuse] the reporter must carry dotc's own 'Not found' text:\n${broken.output}") {
-                broken.output shouldContain "Not found"
-            }
+            broken.shouldNotCompile()
+            broken.output shouldContain "Not found"
         }
     }
 
@@ -187,17 +170,9 @@ class ContextReuseCanaryTest {
                 sources = mapOf("Artifact.scala" to C2_ARTIFACT),
                 outDir = artifactDir,
             )
-            withClue("canary 2: the two-arg c2kf.Sample artifact must compile:\n${artifact.output}") {
-                artifact.success.shouldBeTrue()
-            }
+            artifact.shouldCompile()
         }
-        val artifactTasty = artifactDir.resolve("c2kf/Sample.tasty")
-        withClue(
-            "canary 2: the artifact must really exist at $artifactTasty before any consumer depends on it, " +
-                "found: ${listing(artifactDir)}",
-        ) {
-            artifactTasty.shouldExist()
-        }
+        artifactDir.shouldContainPath("c2kf/Sample.tasty")
 
         ContextReuseOracle(ContextStrategy.ISOLATED).use { control ->
             val consumer = control.compile(
@@ -220,9 +195,7 @@ class ContextReuseCanaryTest {
             sources = mapOf("Stale.scala" to C2_STALE),
             outDir = tmp.resolve("stale"),
         )
-        withClue("[mode=$classMode] canary 2: the one-arg c2kf.Sample must compile:\n${stale.output}") {
-            stale.success.shouldBeTrue()
-        }
+        stale.shouldCompile()
 
         val consumer = oracle.compile(
             sources = mapOf("Consumer.scala" to C2_CONSUMER),
@@ -299,9 +272,7 @@ class ContextReuseCanaryTest {
         }
         Files.createDirectories(reportPath.parent)
         Files.writeString(reportPath, report)
-        withClue("the benchmark report must be written to $reportPath") {
-            reportPath.shouldExist()
-        }
+        reportPath.shouldExist()
     }
 
     private class BenchWindow(
@@ -336,9 +307,7 @@ class ContextReuseCanaryTest {
         val started = System.nanoTime()
         val result = target.compile(mapOf("Bench.scala" to benchSource(pkg)), tmp.resolve(pkg))
         val elapsed = (System.nanoTime() - started) / 1_000_000
-        withClue("benchmark compile of package $pkg must succeed:\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         return elapsed
     }
 
@@ -356,14 +325,6 @@ class ContextReuseCanaryTest {
         package $pkg
         final case class Smoke(a: Int)
         """.trimIndent()
-
-    private fun listing(dir: Path): List<String> = if (!Files.exists(dir)) {
-        []
-    } else {
-        Files.walk(dir).use { paths ->
-            paths.filter(Files::isRegularFile).map { dir.relativize(it).toString() }.toList()
-        }
-    }
 
     companion {
         /** Where the benchmark report goes; supplied by `kettle-testkit/build.gradle.kts`. */

@@ -9,6 +9,9 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.ScalaVersions
+import dev.kettle.testkit.testing.shouldCompile
+import dev.kettle.testkit.testing.shouldNotReferenceOwner
+import dev.kettle.testkit.testing.shouldReferenceMember
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -159,11 +162,6 @@ class VarargFixtureTest {
         } else {
             []
         }
-        val directRefsToEchoKt = directRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
-        val directRefsToSeqEcho = directRefs.filter {
-            it.ownerInternalName == facadeInternalName && it.name == "echo" &&
-                it.descriptor == "(Lscala/collection/immutable/Seq;)I"
-        }
 
         // (f) record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
         VarargEvidence.record(
@@ -225,9 +223,7 @@ class VarargFixtureTest {
         withClue("expected leadingVararg to stay refused (non-last vararg); mapperUnsupported was: ${d.mapperUnsupported}") {
             leadingVarargRefused.shouldBeTrue()
         }
-        withClue("unexpected vararg collision diagnostics: $collisionDiagnostics") {
-            collisionDiagnostics.shouldBeEmpty()
-        }
+        collisionDiagnostics.shouldBeEmpty()
 
         requireNotNull(echoMember) { "expected the facade to declare echo; methods were: ${facts.methodSignatures}" }
         requireNotNull(
@@ -238,45 +234,23 @@ class VarargFixtureTest {
         }
         echoMember.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
         echoPairsMember.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
-        withClue("countArray is not a vararg -- unchanged") {
-            countArrayMember.descriptor shouldBe "([Ljava/lang/String;)I"
-        }
-        withClue("no facade method may carry the varargs access flag: $varargsFlaggedMembers") {
-            varargsFlaggedMembers.shouldBeEmpty()
-        }
+        countArrayMember.descriptor shouldBe "([Ljava/lang/String;)I"
+        varargsFlaggedMembers.shouldBeEmpty()
 
-        withClue("expected the direct T* call to compile\n\n${directResult.output}") {
-            directResult.success.shouldBeTrue()
-        }
-        withClue("echo(\"a\", \"b\", \"c\")") { directOutcome?.getOrThrow() shouldBe 3 }
+        directResult.shouldCompile()
+        directOutcome?.getOrThrow() shouldBe 3
 
-        withClue("expected the spread call ($spreadCall) to compile\n\n${spreadResult.output}") {
-            spreadResult.success.shouldBeTrue()
-        }
-        withClue("$spreadCall over a 2-element array") { spreadOutcome?.getOrThrow() shouldBe 2 }
+        spreadResult.shouldCompile()
+        spreadOutcome?.getOrThrow() shouldBe 2
 
-        withClue("expected the parametrized-element T* call to compile\n\n${pairResult.output}") {
-            pairResult.success.shouldBeTrue()
-        }
-        withClue("echoPairs(Pair(\"a\", 1), Pair(\"b\", 2))") { pairOutcome?.getOrThrow() shouldBe 2 }
+        pairResult.shouldCompile()
+        pairOutcome?.getOrThrow() shouldBe 2
 
-        withClue("expected the array-free negative control to compile\n\n${controlResult.output}") {
-            controlResult.success.shouldBeTrue()
-        }
-        withClue("plain(\"abcd\") -- the array-free negative control") { controlOutcome?.getOrThrow() shouldBe 4 }
+        controlResult.shouldCompile()
+        controlOutcome?.getOrThrow() shouldBe 4
 
-        withClue(
-            "expected the direct probe's own call site to reach $facadeInternalName.echo" +
-                "(Lscala/collection/immutable/Seq;)I -- dotc's own measured erasure; refs were: $directRefs",
-        ) {
-            directRefsToSeqEcho.shouldNotBeEmpty()
-        }
-        withClue(
-            "the consumer must reach the real method only through Kettle's own facade, never EchoKt directly; " +
-                "refs to EchoKt were: $directRefsToEchoKt",
-        ) {
-            directRefsToEchoKt.shouldBeEmpty()
-        }
+        directRefs.shouldReferenceMember(facadeInternalName, "echo", "(Lscala/collection/immutable/Seq;)I")
+        directRefs.shouldNotReferenceOwner("kettle/vararg/EchoKt")
     }
 
     @Test
@@ -370,16 +344,6 @@ class VarargFixtureTest {
         } else {
             []
         }
-        val mergeStringRefsToEchoKt = mergeStringRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
-        val mergePairRefsToEchoKt = mergePairRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
-        val mergeStringRefsToFacade = mergeStringRefs.filter {
-            it.ownerInternalName == facadeInternalName && it.name == $$"merge$vararg$String" &&
-                it.descriptor == "(Lscala/collection/immutable/Seq;)I"
-        }
-        val mergePairRefsToFacade = mergePairRefs.filter {
-            it.ownerInternalName == facadeInternalName && it.name == $$"merge$vararg$Pair" &&
-                it.descriptor == "(Lscala/collection/immutable/Seq;)I"
-        }
 
         // (f) record EVERYTHING before any assertion -- this SAME base name overwrites deriveRecording's
         // own earlier write, so the derivation result line is repeated here rather than lost (reaching
@@ -441,49 +405,29 @@ class VarargFixtureTest {
         }
         mergeStringMember.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
         mergePairMember.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
-        withClue("the facade must never declare a bare, ambiguous 'merge' -- members were: $bareMergeMembers") {
-            bareMergeMembers.shouldBeEmpty()
-        }
+        bareMergeMembers.shouldBeEmpty()
 
-        withClue("expected merge(String*) T* call to compile\n\n${mergeStringResult.output}") {
-            mergeStringResult.success.shouldBeTrue()
-        }
-        withClue("merge(\"a\", \"b\", \"c\")") { mergeStringOutcome?.getOrThrow() shouldBe 3 }
+        mergeStringResult.shouldCompile()
+        mergeStringOutcome?.getOrThrow() shouldBe 3
 
-        withClue("expected merge(Pair*) T* call to compile\n\n${mergePairResult.output}") {
-            mergePairResult.success.shouldBeTrue()
-        }
-        withClue("merge(Pair(\"a\", 1))") { mergePairOutcome?.getOrThrow() shouldBe 10 }
+        mergePairResult.shouldCompile()
+        mergePairOutcome?.getOrThrow() shouldBe 10
 
-        withClue("expected the spread call ($mergeSpreadCall) to compile\n\n${mergeSpreadResult.output}") {
-            mergeSpreadResult.success.shouldBeTrue()
-        }
-        withClue("$mergeSpreadCall over a 3-element array") { mergeSpreadOutcome?.getOrThrow() shouldBe 3 }
+        mergeSpreadResult.shouldCompile()
+        mergeSpreadOutcome?.getOrThrow() shouldBe 3
 
-        withClue(
-            $$"expected the MergeString probe's own call site to reach $$facadeInternalName.merge$vararg$String" +
-                "(Lscala/collection/immutable/Seq;)I -- refs were: $mergeStringRefs",
-        ) {
-            mergeStringRefsToFacade.shouldNotBeEmpty()
-        }
-        withClue(
-            $$"expected the MergePair probe's own call site to reach $$facadeInternalName.merge$vararg$Pair" +
-                "(Lscala/collection/immutable/Seq;)I -- refs were: $mergePairRefs",
-        ) {
-            mergePairRefsToFacade.shouldNotBeEmpty()
-        }
-        withClue(
-            "the MergeString consumer must reach the real method only through Kettle's own facade, never EchoKt " +
-                "directly; refs to EchoKt were: $mergeStringRefsToEchoKt",
-        ) {
-            mergeStringRefsToEchoKt.shouldBeEmpty()
-        }
-        withClue(
-            "the MergePair consumer must reach the real method only through Kettle's own facade, never EchoKt " +
-                "directly; refs to EchoKt were: $mergePairRefsToEchoKt",
-        ) {
-            mergePairRefsToEchoKt.shouldBeEmpty()
-        }
+        mergeStringRefs.shouldReferenceMember(
+            facadeInternalName,
+            $$"merge$vararg$String",
+            "(Lscala/collection/immutable/Seq;)I",
+        )
+        mergePairRefs.shouldReferenceMember(
+            facadeInternalName,
+            $$"merge$vararg$Pair",
+            "(Lscala/collection/immutable/Seq;)I",
+        )
+        mergeStringRefs.shouldNotReferenceOwner("kettle/vararg/EchoKt")
+        mergePairRefs.shouldNotReferenceOwner("kettle/vararg/EchoKt")
     }
 
     /** Reads `kettle/vararg/EchoKt.class` directly out of the plain (pre-derivation) fixture jar -- the real,
@@ -594,7 +538,6 @@ class VarargFixtureTest {
         } else {
             []
         }
-        val sortedRefsToEchoKt = sortedRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
         val sortedRefsToSeqSortedOf = sortedRefs.filter {
             it.ownerInternalName == facadeInternalName && it.name == "sortedOf" &&
                 "Lscala/collection/immutable/Seq;" in it.descriptor
@@ -669,40 +612,22 @@ class VarargFixtureTest {
         requireNotNull(totalLengthMember) {
             "expected the facade to declare totalLength; methods were: ${facts.methodSignatures}"
         }
-        withClue("sortedOf facade descriptor was ${sortedOfMember.descriptor}") {
-            sortedOfMember.descriptor shouldContain "Lscala/collection/immutable/Seq;"
-        }
-        withClue("maxOfAll facade descriptor was ${maxOfAllMember.descriptor}") {
-            maxOfAllMember.descriptor shouldContain "Lscala/collection/immutable/Seq;"
-        }
-        withClue("totalLength facade descriptor was ${totalLengthMember.descriptor}") {
-            totalLengthMember.descriptor shouldContain "Lscala/collection/immutable/Seq;"
-        }
-        withClue("no facade method may carry the varargs access flag: $varargsFlaggedMembers") {
-            varargsFlaggedMembers.shouldBeEmpty()
-        }
+        sortedOfMember.descriptor shouldContain "Lscala/collection/immutable/Seq;"
+        maxOfAllMember.descriptor shouldContain "Lscala/collection/immutable/Seq;"
+        totalLengthMember.descriptor shouldContain "Lscala/collection/immutable/Seq;"
+        varargsFlaggedMembers.shouldBeEmpty()
 
-        withClue("expected the sortedOf T* call to compile\n\n${sortedResult.output}") {
-            sortedResult.success.shouldBeTrue()
-        }
-        withClue("sortedOf(\"c\", \"a\", \"b\").toString") { sortedOutcome?.getOrThrow() shouldBe "[a, b, c]" }
+        sortedResult.shouldCompile()
+        sortedOutcome?.getOrThrow() shouldBe "[a, b, c]"
 
-        withClue("expected the maxOfAll T* call to compile\n\n${maxResult.output}") {
-            maxResult.success.shouldBeTrue()
-        }
-        withClue("maxOfAll(\"b\", \"d\", \"a\")") { maxOutcome?.getOrThrow() shouldBe "d" }
+        maxResult.shouldCompile()
+        maxOutcome?.getOrThrow() shouldBe "d"
 
-        withClue("expected the spread call ($maxSpreadCall) to compile\n\n${maxSpreadResult.output}") {
-            maxSpreadResult.success.shouldBeTrue()
-        }
-        withClue("$maxSpreadCall over a 3-element array plus a leading bounded param") {
-            maxSpreadOutcome?.getOrThrow() shouldBe "z"
-        }
+        maxSpreadResult.shouldCompile()
+        maxSpreadOutcome?.getOrThrow() shouldBe "z"
 
-        withClue("expected the totalLength T* call to compile\n\n${lengthResult.output}") {
-            lengthResult.success.shouldBeTrue()
-        }
-        withClue("totalLength(\"ab\", \"cde\")") { lengthOutcome?.getOrThrow() shouldBe 5 }
+        lengthResult.shouldCompile()
+        lengthOutcome?.getOrThrow() shouldBe 5
 
         withClue(
             "expected the Sorted probe's own call site to reach $facadeInternalName.sortedOf with a Seq-shaped " +
@@ -710,11 +635,6 @@ class VarargFixtureTest {
         ) {
             sortedRefsToSeqSortedOf.shouldNotBeEmpty()
         }
-        withClue(
-            "the consumer must reach the real method only through Kettle's own facade, never EchoKt directly; " +
-                "refs to EchoKt were: $sortedRefsToEchoKt",
-        ) {
-            sortedRefsToEchoKt.shouldBeEmpty()
-        }
+        sortedRefs.shouldNotReferenceOwner("kettle/vararg/EchoKt")
     }
 }

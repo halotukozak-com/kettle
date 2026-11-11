@@ -4,16 +4,17 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldBeFinal
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
-import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -165,7 +166,7 @@ class RequestBodyFixtureTest {
             },
         )
 
-        ["([B)", "([I)", "([J)", "([S)", "([F)", "([D)", "([Z)", "([C)"].forEach { desc ->
+        ["([B)", "([I)", "([J)", "([S)", "([F)", "([D)", "([Z)", "([C)"].forAll { desc ->
             withClue(
                 "AllArrays must declare a method whose single parameter descriptor is $desc; " +
                     "actual methods=$allArrayDescriptors",
@@ -184,21 +185,10 @@ class RequestBodyFixtureTest {
                 (it.access and Opcodes.ACC_ABSTRACT) != 0
             }.map { it.name }
             .toSet()
-        ["contentTypeLike", "writeToLike", "getKindLike"].forEach { m ->
-            withClue("AbstractBody.$m must be ACC_ABSTRACT in the real compiled bytecode; abstract methods=$abstractMethodNames") {
-                abstractMethodNames shouldContain m
-            }
-        }
-        ["contentLengthLike", "isDuplexLike", "isOneShotLike", "sha256Like"].forEach { m ->
-            withClue(
-                "AbstractBody.$m must NOT be ACC_ABSTRACT in the real compiled bytecode (it has a real body); " +
-                    "abstract methods=$abstractMethodNames",
-            ) {
-                abstractMethodNames shouldNotContain m
-            }
-        }
+        abstractMethodNames shouldContainAll ["contentTypeLike", "writeToLike", "getKindLike"]
+        abstractMethodNames shouldNotContainAnyOf ["contentLengthLike", "isDuplexLike", "isOneShotLike", "sha256Like"]
         withClue("AbstractBody.sha256Like must be ACC_FINAL (Kotlin methods are final by default); methods=$abstractBodyMethods") {
-            (abstractBody.methods.single { it.name == "sha256Like" }.access and Opcodes.ACC_FINAL) shouldNotBe 0
+            abstractBody.methods.single { it.name == "sha256Like" }.shouldBeFinal()
         }
     }
 
@@ -259,14 +249,12 @@ class RequestBodyFixtureTest {
         ) {
             result.success.shouldBeTrue()
         }
-        withClue("expected real JVM execution of all three ByteBody.create overloads to return \"s:hello|b:3|i:4\"") {
-            ConsumerJarOracle.run(
-                DerivedJarResult(d.jar, d.skipped),
-                tmp.resolve("out-bytebody"),
-                "kettle.consumer.requestbody.ByteBodyConsumer",
-                "run",
-            ) shouldBe "s:hello|b:3|i:4"
-        }
+        ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped),
+            tmp.resolve("out-bytebody"),
+            "kettle.consumer.requestbody.ByteBodyConsumer",
+            "run",
+        ) shouldBe "s:hello|b:3|i:4"
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -325,14 +313,12 @@ class RequestBodyFixtureTest {
         ) {
             result.success.shouldBeTrue()
         }
-        withClue("expected real JVM execution of the clean create(String) overload to return \"s:hello\"") {
-            ConsumerJarOracle.run(
-                DerivedJarResult(d.jar, d.skipped),
-                tmp.resolve("out-bytebody-clean"),
-                "kettle.consumer.requestbody.ByteBodyCleanConsumer",
-                "run",
-            ) shouldBe "s:hello"
-        }
+        ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped),
+            tmp.resolve("out-bytebody-clean"),
+            "kettle.consumer.requestbody.ByteBodyCleanConsumer",
+            "run",
+        ) shouldBe "s:hello"
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -418,14 +404,12 @@ class RequestBodyFixtureTest {
         ) {
             result.success.shouldBeTrue()
         }
-        withClue("expected real JVM execution of all eight primitive-array methods to return \"1|2|3|4|5|6|7|8\"") {
-            ConsumerJarOracle.run(
-                DerivedJarResult(d.jar, d.skipped),
-                tmp.resolve("out-allarrays"),
-                "kettle.consumer.requestbody.AllArraysConsumer",
-                "run",
-            ) shouldBe "1|2|3|4|5|6|7|8"
-        }
+        ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped),
+            tmp.resolve("out-allarrays"),
+            "kettle.consumer.requestbody.AllArraysConsumer",
+            "run",
+        ) shouldBe "1|2|3|4|5|6|7|8"
         withClue(
             "after the fix, the derived AllArrays.tasty name table must carry `Array` and NONE of the eight " +
                 "kotlin `<X>Array` simple names; leaked=$leakedArrayNames runs=$nameRuns",
@@ -529,17 +513,12 @@ class RequestBodyFixtureTest {
         ) {
             result.success.shouldBeTrue()
         }
-        withClue(
-            "expected real JVM execution of the subclass to return " +
-                "\"text/plain|-1|false|false|sha256:t1|t1|label:t1|k\"",
-        ) {
-            ConsumerJarOracle.run(
-                DerivedJarResult(d.jar, d.skipped),
-                tmp.resolve("out-abstractbody"),
-                "kettle.consumer.requestbody.AbstractBodyConsumer",
-                "run",
-            ) shouldBe "text/plain|-1|false|false|sha256:t1|t1|label:t1|k"
-        }
+        ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped),
+            tmp.resolve("out-abstractbody"),
+            "kettle.consumer.requestbody.AbstractBodyConsumer",
+            "run",
+        ) shouldBe "text/plain|-1|false|false|sha256:t1|t1|label:t1|k"
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -588,8 +567,6 @@ class RequestBodyFixtureTest {
         ) {
             result.success.shouldBeFalse()
         }
-        withClue("the rejection must name `kindLike` as the unimplemented member; actual output:\n${result.output}") {
-            result.output shouldContain "kindLike"
-        }
+        result.output shouldContain "kindLike"
     }
 }
