@@ -16,6 +16,7 @@ import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
 import dev.kettle.emitter.asm.Type
 import dev.kettle.emitter.support.instructionsOf
 import dev.kettle.emitter.support.isStaticMethod
+import dev.kettle.emitter.support.shouldHaveRootAndModule
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -33,12 +34,11 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.maps.shouldContainKey
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -80,9 +80,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 unit,
             ).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
             .single()
-        assertEquals("kettle/sample/Ruler", spec.rootInternalName.toString())
-        assertNull(spec.moduleInternalName?.toString())
-        assertEquals(
+        spec.shouldHaveRootAndModule("kettle/sample/Ruler", null)
+        spec.valueClassErasureForwarders shouldBe
             listOf(
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     NES("lengthPlusOne"),
@@ -90,31 +89,27 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                     NES("kettle/sample/Ruler"),
                     NES("lengthPlusOne"),
                 ),
-            ),
-            spec.valueClassErasureForwarders,
-        )
+            )
     }
 
     @Test
     fun `a member with no value-class erasure gets no VALUE_CLASS_ERASURE_BRIDGE spec`() {
         val unit = rulerUnit(mangled = false)
-        assertNull(
-            RuntimeBackingSpec
-                .allFor(unit)
-                .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
-                .firstOrNull(),
-        )
+        RuntimeBackingSpec
+            .allFor(unit)
+            .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
+            .firstOrNull()
+            .shouldBeNull()
     }
 
     @Test
     fun `the same marked member on a value class root gets no VALUE_CLASS_ERASURE_BRIDGE spec`() {
         val unit = rulerUnit(mangled = true, isValueClass = true)
-        assertNull(
-            RuntimeBackingSpec
-                .allFor(unit)
-                .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
-                .firstOrNull(),
-        )
+        RuntimeBackingSpec
+            .allFor(unit)
+            .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
+            .firstOrNull()
+            .shouldBeNull()
     }
 
     @Test
@@ -138,7 +133,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 ),
             ],
         )
-        assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
     }
 
     // ---- ValueClassErasureBridgeRuntimeBacking: synthetic real class files, real ASM resolution ----
@@ -278,15 +273,13 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, methods = [StubMethod("lengthPlusOne-WBzxQrk", "(D)D")])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("lengthPlusOne", "(D)D")), root)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals(
+        instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.DLOAD} 1",
                 "INVOKEVIRTUAL $ROOT.lengthPlusOne-WBzxQrk(D)D",
                 "INSN_${Opcode.DRETURN}",
-            ),
-            instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D"),
-        )
+            )
         isStaticMethod(result.value.rootBytes, "lengthPlusOne", "(D)D").shouldBeFalse()
         result.value.skipped.shouldBeEmpty()
     }
@@ -296,16 +289,14 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, methods = [StubMethod("scaled-Qq1", "(DI)D")])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("scaled", "(DI)D")), root)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals(
+        instructionsOf(result.value.rootBytes, "scaled", "(DI)D") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.DLOAD} 1",
                 "VAR_${Opcode.ILOAD} 3",
                 "INVOKEVIRTUAL $ROOT.scaled-Qq1(DI)D",
                 "INSN_${Opcode.DRETURN}",
-            ),
-            instructionsOf(result.value.rootBytes, "scaled", "(DI)D"),
-        )
+            )
     }
 
     @Test
@@ -335,7 +326,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val originalPlain = instructionsOf(root, "plain", "(I)I")
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("lengthPlusOne", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped (plain is not in the spec at all), got $result" }
-        assertEquals(originalPlain, instructionsOf(root, "plain", "(I)I"), "plain's own body must stay untouched")
+        withClue("plain's own body must stay untouched") {
+            instructionsOf(root, "plain", "(I)I") shouldBe originalPlain
+        }
     }
 
     @Test
@@ -361,11 +354,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         ) {
             result.value.skipped.shouldBeEmpty()
         }
-        assertEquals(
-            originalLengthPlusOne,
-            instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D"),
-            "lengthPlusOne's own body must stay untouched",
-        )
+        withClue("lengthPlusOne's own body must stay untouched") {
+            instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D") shouldBe originalLengthPlusOne
+        }
     }
 
     // ---- PlainAccessorRuntimeBacking: kotlinc's mangled getter/setter fallback (Task 3) ----
@@ -382,14 +373,12 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, methods = listOf(StubMethod("getLm-OiqZhf4", "()D")))
         val result = PlainAccessorRuntimeBacking.apply(accessorSpec("lm", "D"), root)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals(
+        instructionsOf(result.value, "lm", "()D") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "INVOKEVIRTUAL $ROOT.getLm-OiqZhf4()D",
                 "INSN_${Opcode.DRETURN}",
-            ),
-            instructionsOf(result.value, "lm", "()D"),
-        )
+            )
     }
 
     @Test
@@ -410,14 +399,12 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         )
         val result = PlainAccessorRuntimeBacking.apply(accessorSpec("lm", "D"), root)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals(
+        instructionsOf(result.value, "lm", "()D") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "INVOKEVIRTUAL $ROOT.getLm()D",
                 "INSN_${Opcode.DRETURN}",
-            ),
-            instructionsOf(result.value, "lm", "()D"),
-        )
+            )
     }
 
     // ---- allFor: erasedCtorDescriptor ----
@@ -447,42 +434,40 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 unit,
             ).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
             .single()
-        assertEquals("(D)V", spec.erasedCtorDescriptor?.toString())
+        spec.erasedCtorDescriptor?.toString() shouldBe "(D)V"
         spec.valueClassErasureForwarders.shouldBeEmpty()
     }
 
     @Test
     fun `allFor builds no VALUE_CLASS_ERASURE_BRIDGE spec when the ctor param did not erase`() {
         val unit = boxUnit(valueClassErasedCtor = false)
-        assertNull(
-            RuntimeBackingSpec
-                .allFor(unit)
-                .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
-                .firstOrNull(),
-        )
+        RuntimeBackingSpec
+            .allFor(unit)
+            .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
+            .firstOrNull()
+            .shouldBeNull()
     }
 
     @Test
     fun `allFor builds no erasedCtorDescriptor spec for an abstract host -- nothing a real new could call`() {
         val unit = boxUnit(valueClassErasedCtor = true, isAbstract = true)
-        assertNull(
+        withClue("an abstract host has no erased ctor-descriptor spec and no forwarders, so no spec at all") {
             RuntimeBackingSpec
                 .allFor(unit)
                 .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
-                .firstOrNull(),
-            "an abstract host has no erased ctor-descriptor spec and no forwarders, so no spec at all",
-        )
+                .firstOrNull()
+                .shouldBeNull()
+        }
     }
 
     @Test
     fun `allFor builds no erasedCtorDescriptor spec for a sealed host`() {
         val unit = boxUnit(valueClassErasedCtor = true, isSealed = true)
-        assertNull(
-            RuntimeBackingSpec
-                .allFor(unit)
-                .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
-                .firstOrNull(),
-        )
+        RuntimeBackingSpec
+            .allFor(unit)
+            .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
+            .firstOrNull()
+            .shouldBeNull()
     }
 
     @Test
@@ -493,7 +478,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             simpleName = NES("Box"),
             erasedCtorDescriptor = NES("(D)V"),
         )
-        assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
     }
 
     // ---- ClassFileEditor.widenToPublic ----
@@ -513,23 +498,19 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val widenedCtorAccess = accessFlagsOf(widened, "<init>", "(D)V")!!
         withClue("the widened ctor must be public") { widenedCtorAccess.isPublic.shouldBeTrue() }
         withClue("the widened ctor must no longer be private") { widenedCtorAccess.isPrivate.shouldBeFalse() }
-        assertEquals(
-            AccessFlag.PUBLIC or AccessFlag.SYNTHETIC,
-            accessFlagsOf(widened, "<init>", "(D$MARKER_DESC)V"),
-            "the marker twin's own access must stay untouched",
-        )
-        assertEquals(
-            originalOther,
-            instructionsOf(widened, "other", "(I)I"),
-            "an unrelated method's body must stay untouched",
-        )
+        withClue("the marker twin's own access must stay untouched") {
+            accessFlagsOf(widened, "<init>", "(D$MARKER_DESC)V") shouldBe (AccessFlag.PUBLIC or AccessFlag.SYNTHETIC)
+        }
+        withClue("an unrelated method's body must stay untouched") {
+            instructionsOf(widened, "other", "(I)I") shouldBe originalOther
+        }
     }
 
     @Test
     fun `widenToPublic is a byte-for-byte no-op when the key is absent`() {
         val root = buildRootBytes(ROOT, methods = [StubMethod("other", "(I)I")])
         val result = ClassFileEditor.widenToPublic(root, "<init>(D)V")
-        assertNull(accessFlagsOf(result, "<init>", "(D)V"))
+        accessFlagsOf(result, "<init>", "(D)V").shouldBeNull()
     }
 
     // ---- ValueClassErasureBridgeRuntimeBacking.apply: constructor widening ----
@@ -643,9 +624,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val report = RuntimeBackingPass.run(tempDir)
         withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
         report.verified.shouldBeEmpty()
-        assertEquals(listOf(classFile), report.backed)
-        assertEquals(expected.value.skipped, report.skipped)
-        assertArrayEquals(expected.value.rootBytes, Files.readAllBytes(classFile))
+        report.backed shouldBe listOf(classFile)
+        report.skipped shouldBe expected.value.skipped
+        Files.readAllBytes(classFile) shouldBe expected.value.rootBytes
     }
 
     companion {

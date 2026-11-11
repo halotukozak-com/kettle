@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.support.shouldHaveRootAndModule
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
@@ -8,14 +9,14 @@ import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldNotExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertInstanceOf
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
@@ -100,18 +101,18 @@ class ClassMemberSuspendRuntimeBackingTest {
         val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)
-        val spec = assertInstanceOf<RuntimeBackingSpec.SuspendForward>(specs.single())
-        assertEquals("kettle/sample/Counter", spec.rootInternalName.toString())
-        assertNull(spec.moduleInternalName?.toString())
+        val spec = specs.single()
+            .shouldBeInstanceOf<RuntimeBackingSpec.SuspendForward>()
+            .shouldHaveRootAndModule("kettle/sample/Counter", null)
 
         val forwarder = spec.suspendForwarders.single()
-        assertEquals("answer", forwarder.name.toString())
-        assertEquals("answer", forwarder.hostName.toString())
-        assertEquals("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;", forwarder.descriptor.toString())
-        assertEquals(forwarder.descriptor, forwarder.hostDescriptor)
-        assertEquals("kettle/sample/Counter", forwarder.hostInternalName.toString())
-        assertEquals(false, forwarder.hostIsStatic)
-        assertEquals(RuntimeBackingSpec.HostNameResolution.EXACT, forwarder.hostNameResolution)
+        forwarder.name.toString() shouldBe "answer"
+        forwarder.hostName.toString() shouldBe "answer"
+        forwarder.descriptor.toString() shouldBe "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        forwarder.hostDescriptor shouldBe forwarder.descriptor
+        forwarder.hostInternalName.toString() shouldBe "kettle/sample/Counter"
+        forwarder.hostIsStatic.shouldBeFalse()
+        forwarder.hostNameResolution shouldBe RuntimeBackingSpec.HostNameResolution.EXACT
     }
 
     @Test
@@ -143,21 +144,15 @@ class ClassMemberSuspendRuntimeBackingTest {
         val unit = Scala3SourceUnit(pkg, NES("UserDao"), classDef)
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
-        assertEquals(listOf("count", "greet"), spec.suspendForwarders.map { it.name.toString() })
-        assertEquals(
-            "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            spec.suspendForwarders
-                .single { it.name == NES("count") }
-                .descriptor
-                .toString(),
-        )
-        assertEquals(
-            "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            spec.suspendForwarders
-                .single { it.name == NES("greet") }
-                .descriptor
-                .toString(),
-        )
+        spec.suspendForwarders.map { it.name.toString() } shouldBe listOf("count", "greet")
+        spec.suspendForwarders
+            .single { it.name == NES("count") }
+            .descriptor
+            .toString() shouldBe "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        spec.suspendForwarders
+            .single { it.name == NES("greet") }
+            .descriptor
+            .toString() shouldBe "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
     }
 
     @Test
@@ -195,10 +190,8 @@ class ClassMemberSuspendRuntimeBackingTest {
 
         report.skipped.shouldBeEmpty()
         report.backed.shouldBeEmpty()
-        assertEquals(
-            listOf("kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
-            report.verified,
-        )
+        report.verified shouldBe
+            listOf("kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
         Files.readAllBytes(classFile) shouldBe classBytes
         sidecar.shouldNotExist()
     }
@@ -242,7 +235,7 @@ class ClassMemberSuspendRuntimeBackingTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertEquals(1, report.skipped.size, "skips were: ${report.skipped}")
+        report.skipped shouldHaveSize 1
         val reason = report.skipped.single()
         reason shouldContain "suspend forwarder"
         reason shouldContain "kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
@@ -297,7 +290,7 @@ class ClassMemberSuspendRuntimeBackingTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertEquals(1, report.skipped.size, "skips were: ${report.skipped}")
+        report.skipped shouldHaveSize 1
         report.skipped.single() shouldContain "an instance method"
     }
 
@@ -350,10 +343,8 @@ class ClassMemberSuspendRuntimeBackingTest {
         val report = RuntimeBackingPass.run(tmp)
 
         report.skipped.shouldBeEmpty()
-        assertEquals(
-            listOf("kettle/sample/UserDao.count(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
-            report.verified,
-        )
+        report.verified shouldBe
+            listOf("kettle/sample/UserDao.count(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
     }
 
     @Test
@@ -368,6 +359,6 @@ class ClassMemberSuspendRuntimeBackingTest {
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val parsed = RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec))
-        assertEquals(spec, parsed)
+        parsed shouldBe spec
     }
 }

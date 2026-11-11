@@ -8,6 +8,7 @@ import dev.kettle.emitter.asm.ClassReader
 import dev.kettle.emitter.asm.ClassVisitor
 import dev.kettle.emitter.asm.MethodVisitor
 import dev.kettle.emitter.asm.Opcode
+import dev.kettle.emitter.support.shouldHaveRootAndModule
 import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
@@ -21,12 +22,11 @@ import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.Opcodes
@@ -99,9 +99,8 @@ class ValueClassRuntimeBackingSpecTest {
     fun `allFor builds a VALUE_CLASS spec with the underlying field as its lone accessor`() {
         val unit = mapMeters()
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
-        assertEquals("kettle/sample/Meters", spec.rootInternalName.toString())
-        assertEquals("kettle/sample/Meters\$", spec.moduleInternalName?.toString())
-        assertEquals(listOf(RuntimeBackingSpec.Accessor(NES("v"), NES("D"))), spec.accessors)
+        spec.shouldHaveRootAndModule("kettle/sample/Meters", "kettle/sample/Meters\$")
+        spec.accessors shouldBe listOf(RuntimeBackingSpec.Accessor(NES("v"), NES("D")))
     }
 
     @Test
@@ -118,7 +117,7 @@ class ValueClassRuntimeBackingSpecTest {
     @Test
     fun `a non-public-constructor value class gets no VALUE_CLASS spec at all`() {
         val unit = mapMeters(KVisibility.INTERNAL)
-        assertNull(RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().firstOrNull())
+        RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().firstOrNull().shouldBeNull()
     }
 
     @Test
@@ -134,14 +133,12 @@ class ValueClassRuntimeBackingSpecTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
 
         val insns = instructionsOf(result.value.moduleBytes, "apply", "(D)Lkettle/sample/Meters;")
-        assertEquals(
+        insns shouldBe
             listOf(
                 "VAR_${Opcodes.DLOAD} 1",
                 "INVOKESTATIC kettle/sample/Meters.box-impl(D)Lkettle/sample/Meters;",
                 "INSN_${Opcodes.ARETURN}",
-            ),
-            insns,
-        )
+            )
     }
 
     private fun mapNestedOuter(): Scala3SourceUnit {
@@ -166,18 +163,16 @@ class ValueClassRuntimeBackingSpecTest {
                 mapNestedOuter(),
             ).filterIsInstance<RuntimeBackingSpec.ValueClass>()
             .single()
-        assertEquals(listOf(RuntimeBackingSpec.Accessor(NES("i"), NES("I"))), spec.accessors)
+        spec.accessors shouldBe listOf(RuntimeBackingSpec.Accessor(NES("i"), NES("I")))
         val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!, []) {}
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals(
+        instructionsOf(result.value.moduleBytes, "apply", "(I)Lkettle/sample/Outer;") shouldBe
             listOf(
                 "VAR_${Opcodes.ILOAD} 1",
                 "INVOKESTATIC kettle/sample/Outer.box-impl(I)Lkettle/sample/Outer;",
                 "INSN_${Opcodes.ARETURN}",
-            ),
-            instructionsOf(result.value.moduleBytes, "apply", "(I)Lkettle/sample/Outer;"),
-        )
+            )
     }
 
     @Test
@@ -222,9 +217,9 @@ class ValueClassRuntimeBackingSpecTest {
         val report = RuntimeBackingPass.run(tempDir)
         withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
         report.verified.shouldBeEmpty()
-        assertEquals(listOf(moduleClassFile), report.backed)
-        assertEquals(emptyList<String>(), report.skipped)
-        assertArrayEquals(expected.value.moduleBytes, Files.readAllBytes(moduleClassFile))
+        report.backed shouldBe listOf(moduleClassFile)
+        report.skipped.shouldBeEmpty()
+        Files.readAllBytes(moduleClassFile) shouldBe expected.value.moduleBytes
     }
 
     companion {
