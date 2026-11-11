@@ -1,0 +1,228 @@
+dev.kettle.emitter.AbstractFlagGroundTruthTest#a concrete method carries exactly one UNITconst placeholder immediately after its return-type node() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#a concrete val carries exactly one UNITconst placeholder immediately after its type node() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#a concrete val carries no ABSTRACT flag() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#a mutable var's synthesized x_= setter always carries the placeholder, immediately before MUTABLE and FIELDaccessor() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#an abstract method also carries the explicit ABSTRACT flag, a concrete one does not() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#an abstract method carries no UNITconst placeholder -- its rhs stays empty exactly as before() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#an abstract val carries no UNITconst placeholder and carries the explicit ABSTRACT flag() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#caseAccessor stays byte-unchanged -- a PARAM node carrying only CASEaccessor, no UNITconst, no ABSTRACT() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#enumCaseValDef stays byte-unchanged -- exactly CASE STATIC ENUM, no UNITconst, no isAbstract fact exists for it() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#moduleConstructor stays byte-unchanged -- EMPTYCLAUSE, typeRef(Unit), STABLE, no UNITconst() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#moduleValue stays byte-unchanged -- a real constructorApply initializer, no UNITconst inserted() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#primaryConstructor stays byte-unchanged -- clause, typeRef(Unit), STABLE, no UNITconst, no ABSTRACT() PASS
+dev.kettle.emitter.AbstractFlagGroundTruthTest#the placeholder appears in exactly one position -- immediately after the type node -- across every concrete member kind() PASS
+dev.kettle.emitter.ArrowShapeGroundTruthTest#a nested class declared inside a class body() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#DEFARG-01 -- reduced-arity copy overloads exist and source omitted fields via GETFIELD() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#apply augments the root class with the full case-class protocol() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#apply constructs a Point with the given fields() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#apply is idempotent when run against its own output() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#apply returns Skipped when no constructor matches the real field descriptors() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#apply returns Skipped with the field name when a declared accessor has no matching field() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#augmented Point executes x, _2, copy, canEqual, productArity, productElement() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#fromProduct on a reference-typed accessor uses CHECKCAST not BoxesRunTime() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#fromProduct unboxes primitive elements and constructs a Point() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#moduleClass declares MODULE dollar and the case-class protocol methods() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#moduleClass emits a companion field-backed handle forwarder with no skips() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#productElement out of range throws IndexOutOfBoundsException() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#productElementName out of range throws IndexOutOfBoundsException() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#productIterator yields 1 then 2() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#toString returns the simple name() PASS
+dev.kettle.emitter.CaseClassRuntimeBackingTest#unapply returns the very same instance() PASS
+dev.kettle.emitter.ClassFileEditorTest#a HostPrivateField with a primitive descriptor is refused() PASS
+dev.kettle.emitter.ClassFileEditorTest#a branching method body verifies and executes(Path) PASS
+dev.kettle.emitter.ClassFileEditorTest#a module class can extend a parent whose only constructor takes real arguments(Path) PASS
+dev.kettle.emitter.ClassFileEditorTest#a module class can source a super-constructor argument from a real private field with no getter(Path) PASS
+dev.kettle.emitter.ClassFileEditorTest#a module class exposes a non-null MODULE dollar(Path) PASS
+dev.kettle.emitter.ClassFileEditorTest#a super-init argument plan that does not match the super constructor descriptor is refused, never emitted() PASS
+dev.kettle.emitter.ClassFileEditorTest#addPermittedSubclass appends to an existing PermittedSubclasses attribute() PASS
+dev.kettle.emitter.ClassFileEditorTest#addPermittedSubclass does nothing when the parent has no PermittedSubclasses attribute at all() PASS
+dev.kettle.emitter.ClassFileEditorTest#addPermittedSubclass is a no-op when the name is already listed() PASS
+dev.kettle.emitter.ClassFileEditorTest#an augmented class still accepts TASTY attributes() PASS
+dev.kettle.emitter.ClassFileEditorTest#augment is idempotent by declared-member set() PASS
+dev.kettle.emitter.ClassFileEditorTest#augmenting a class adds interfaces and methods and keeps the originals() PASS
+dev.kettle.emitter.ClassFileEditorTest#the DefaultConstructorMarker super-init shape still emits and loads(Path) PASS
+dev.kettle.emitter.ClassLevelFBoundShapeAcceptanceTest#Builder's CRTP class-level type parameter pickles with the native address-based shape() PASS
+dev.kettle.emitter.ClassLevelFBoundShapeAcceptanceTest#Sorter's class-level type parameter pickles with the native address-based self-reference shape() PASS
+dev.kettle.emitter.ClassLevelFBoundShapeAcceptanceTest#a non-self-referential class-level applied bound writes no TYPEREFsymbol() PASS
+dev.kettle.emitter.ClassLevelFBoundShapeAcceptanceTest#real scalac compiles a Scala subclass and consumer of Kettle's CRTP Builder(Path) PASS
+dev.kettle.emitter.ClassLevelFBoundShapeAcceptanceTest#real scalac compiles a consumer of Kettle's class-level f-bounded Sorter(Path) PASS
+dev.kettle.emitter.ClassPicklerTest#Bar pickles into the golden ASTs bytes and the golden name table() PASS
+dev.kettle.emitter.ClassPicklerTest#Kettle's tag sequence matches real scalac's, modulo SHAREDtype and the SourceFile annotation() PASS
+dev.kettle.emitter.ClassPicklerTest#a scala Any parent produces the same tag sequence with different name refs() PASS
+dev.kettle.emitter.ClassPicklerTest#a trait parent is rejected() PASS
+dev.kettle.emitter.ClassPicklerTest#more than one parent is rejected() PASS
+dev.kettle.emitter.ClassPicklerTest#the section is a single PACKAGE node whose declared length covers the rest() PASS
+dev.kettle.emitter.CompanionClassWriterTest#a UUID that is not 16 bytes is rejected(Path) PASS
+dev.kettle.emitter.CompanionClassWriterTest#patched class carries TASTY and Scala attributes(Path) PASS
+dev.kettle.emitter.CompanionClassWriterTest#patched class still loads and instantiates on a plain JVM(Path) PASS
+dev.kettle.emitter.CompanionClassWriterTest#real scalac output already pairs the class TASTY attribute with the tasty header UUID(Path) PASS
+dev.kettle.emitter.CompanionFieldRuntimeBackingTest#ModuleFacadeRuntimeBacking really emits a field-backed forwarder with no skips() PASS
+dev.kettle.emitter.CompanionFieldRuntimeBackingTest#emitBody emits exactly GETSTATIC owner-field-descriptor then ARETURN() PASS
+dev.kettle.emitter.CompanionFieldRuntimeBackingTest#verify accepts a genuinely-declared public static field with the exact name and descriptor() PASS
+dev.kettle.emitter.CompanionFieldRuntimeBackingTest#verify reports a descriptor mismatch -- never emit bytecode that lies() PASS
+dev.kettle.emitter.CompanionFieldRuntimeBackingTest#verify reports a field that exists with the right name and descriptor but is not ACC_STATIC() PASS
+dev.kettle.emitter.CompanionFieldRuntimeBackingTest#verify reports a field that genuinely does not exist on the host() PASS
+dev.kettle.emitter.CompanionFieldRuntimeBackingTest#verify reports a null host class file() PASS
+dev.kettle.emitter.CtorDefaultForwarderRuntimeBackingTest#a NON-trailing constructor drop interleaves the dummy at its original position() PASS
+dev.kettle.emitter.CtorDefaultForwarderRuntimeBackingTest#a trailing constructor drop delegates with the dummy last() PASS
+dev.kettle.emitter.CtorDefaultForwarderRuntimeBackingTest#a wide constructor parameter advances local slots by its real JVM size() PASS
+dev.kettle.emitter.CtorDefaultForwarderRuntimeBackingTest#pass integration -- RuntimeBackingPass dispatches a CTOR_DEFAULT_FORWARD sidecar to CtorDefaultForwarderRuntimeBacking(Path) PASS
+dev.kettle.emitter.CtorDefaultForwarderRuntimeBackingTest#verify skips -- never crashes -- when the real marker+mask constructor is absent() PASS
+dev.kettle.emitter.DefaultForwarderRuntimeBackingTest#a DEFAULT_FORWARD spec applied to an interface root emits a non-abstract method whose INVOKESTATIC is interface-flagged() PASS
+dev.kettle.emitter.DefaultForwarderRuntimeBackingTest#a NON-trailing drop through an extension receiver keeps the dummy at its original position, slots shifted by the receiver() PASS
+dev.kettle.emitter.DefaultForwarderRuntimeBackingTest#a NON-trailing single drop puts the dummy at the dropped parameter's original position() PASS
+dev.kettle.emitter.DefaultForwarderRuntimeBackingTest#a non-trailing drop of a wide (long) parameter advances local slots correctly() PASS
+dev.kettle.emitter.DefaultForwarderRuntimeBackingTest#a trailing single drop emits byte-identical bytecode to the pre-DEFARG-02 shape() PASS
+dev.kettle.emitter.DefaultForwarderRuntimeBackingTest#an extension-function forwarder loads its own receiver from local slot 1, never this or GETSTATIC -- DEFAULTBRIDGE-01() PASS
+dev.kettle.emitter.DefaultForwarderRuntimeBackingTest#an instance-method forwarder still loads its receiver first() PASS
+dev.kettle.emitter.DefaultForwarderRuntimeBackingTest#pass integration -- RuntimeBackingPass dispatches a DEFAULT_FORWARD sidecar to DefaultForwarderRuntimeBacking(Path) PASS
+dev.kettle.emitter.DefaultForwarderRuntimeBackingTest#the default call targets hostName while the method keeps its own name() PASS
+dev.kettle.emitter.DefaultForwarderRuntimeBackingTest#the same DEFAULT_FORWARD spec applied to a CLASS root still emits itf = false -- regression guard() PASS
+dev.kettle.emitter.DefaultForwarderRuntimeBackingTest#verify looks up hostName's default, not name's() PASS
+dev.kettle.emitter.EnclosingClassTypeParamBoundShapeAcceptanceTest#a CLASS-level type parameter bound that names no resolvable scope still throws() PASS
+dev.kettle.emitter.EnclosingClassTypeParamBoundShapeAcceptanceTest#a method type parameter bounded by an APPLIED type over the enclosing class's type parameter resolves(Path) PASS
+dev.kettle.emitter.EnclosingClassTypeParamBoundShapeAcceptanceTest#scalac resolves a method type parameter bounded by the enclosing class's own type parameter(Path) PASS
+dev.kettle.emitter.EnumRuntimeBackingTest#Color dollar case fields are reference-equal to kotlinc's own real enum constants() PASS
+dev.kettle.emitter.EnumRuntimeBackingTest#apply augments the root class with the enum protocol and the module class() PASS
+dev.kettle.emitter.EnumRuntimeBackingTest#apply is idempotent when run against its own output() PASS
+dev.kettle.emitter.EnumRuntimeBackingTest#apply returns Skipped naming the missing enum constant when a declared entry has no matching field() PASS
+dev.kettle.emitter.EnumRuntimeBackingTest#augmented Color executes canEqual, productArity, productElement, productPrefix, ordinal() PASS
+dev.kettle.emitter.EnumRuntimeBackingTest#fromOrdinal resolves a known index and throws IndexOutOfBoundsException for an unknown one() PASS
+dev.kettle.emitter.EnumRuntimeBackingTest#moduleClass declares MODULE dollar and the enum protocol methods() PASS
+dev.kettle.emitter.EnumRuntimeBackingTest#ordinal returns the JVM-native ordinal and the bridge delegates to it() PASS
+dev.kettle.emitter.EnumRuntimeBackingTest#valueOf resolves a known name and throws for an unknown one() PASS
+dev.kettle.emitter.EnumRuntimeBackingTest#values returns the three instances in ordinal order() PASS
+dev.kettle.emitter.ExtensionGroundTruthTest#TastyFormat EXTENSION is the measured modifier byte 36() PASS
+dev.kettle.emitter.ExtensionGroundTruthTest#two same-named extension methods on DIFFERENT receiver types resolve per the measured per-version SIP-54 capability() PASS
+dev.kettle.emitter.ExtensionGroundTruthTest#two same-named extension methods on the SAME receiver type are still genuinely diagnosed, with a per-version-measured message() PASS
+dev.kettle.emitter.GenericTypeAliasGroundTruthTest#the generic alias is transparent to a real set-then-get round trip through a separately-compiled use site() PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#a Kettle-emitted generic type alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#a cross-package name-based reference to a generic alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#a same-package name-based reference to a generic alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#a same-package name-based reference to a monomorphic alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#an alias reference erases through its expansion, never its own name() PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#the emitted generic alias is really read back, preserving its own name, not silently expanded(Path) PASS
+dev.kettle.emitter.JvmDescriptorsTest#SCALA_IMMUTABLE_SEQ erases to the exact descriptor dotc's own repeated-parameter erasure produces() PASS
+dev.kettle.emitter.JvmDescriptorsTest#[10] scala.Any PASS
+dev.kettle.emitter.JvmDescriptorsTest#[11] scala.AnyRef PASS
+dev.kettle.emitter.JvmDescriptorsTest#[12] java.lang.Object PASS
+dev.kettle.emitter.JvmDescriptorsTest#[13] scala.Null PASS
+dev.kettle.emitter.JvmDescriptorsTest#[14] java.lang.String PASS
+dev.kettle.emitter.JvmDescriptorsTest#[15] scala.Array[java.lang.String] PASS
+dev.kettle.emitter.JvmDescriptorsTest#[16] T PASS
+dev.kettle.emitter.JvmDescriptorsTest#[1] MethodAB, [bounds.A, bounds.B], (Lbounds/A;)Lbounds/A; PASS
+dev.kettle.emitter.JvmDescriptorsTest#[1] MethodAB, bounds.A, (Lbounds/A;)Lbounds/A; PASS
+dev.kettle.emitter.JvmDescriptorsTest#[1] scala.Int PASS
+dev.kettle.emitter.JvmDescriptorsTest#[1] scala.Int, I PASS
+dev.kettle.emitter.JvmDescriptorsTest#[2] MethodBA, [bounds.B, bounds.A], (Lbounds/B;)Lbounds/B; PASS
+dev.kettle.emitter.JvmDescriptorsTest#[2] MethodBA, bounds.B, (Lbounds/B;)Lbounds/B; PASS
+dev.kettle.emitter.JvmDescriptorsTest#[2] scala.Long PASS
+dev.kettle.emitter.JvmDescriptorsTest#[2] scala.Long, J PASS
+dev.kettle.emitter.JvmDescriptorsTest#[3] MethodMixedInterfaceFirst, [bounds.A, bounds.Base], (Lbounds/Base;)Lbounds/Base; PASS
+dev.kettle.emitter.JvmDescriptorsTest#[3] MethodMixedInterfaceFirst, bounds.Base, (Lbounds/Base;)Lbounds/Base; PASS
+dev.kettle.emitter.JvmDescriptorsTest#[3] scala.Short PASS
+dev.kettle.emitter.JvmDescriptorsTest#[3] scala.Short, S PASS
+dev.kettle.emitter.JvmDescriptorsTest#[4] MethodMixedClassFirst, [bounds.Base, bounds.A], (Lbounds/Base;)Lbounds/Base; PASS
+dev.kettle.emitter.JvmDescriptorsTest#[4] MethodMixedClassFirst, bounds.Base, (Lbounds/Base;)Lbounds/Base; PASS
+dev.kettle.emitter.JvmDescriptorsTest#[4] scala.Byte PASS
+dev.kettle.emitter.JvmDescriptorsTest#[4] scala.Byte, B PASS
+dev.kettle.emitter.JvmDescriptorsTest#[5] MethodFBoundPlusInterface, java.lang.Comparable[T], (Ljava/lang/Comparable;)Ljava/lang/Comparable; PASS
+dev.kettle.emitter.JvmDescriptorsTest#[5] scala.Boolean PASS
+dev.kettle.emitter.JvmDescriptorsTest#[5] scala.Boolean, Z PASS
+dev.kettle.emitter.JvmDescriptorsTest#[6] ControlUnbounded, null, (Ljava/lang/Object;)Ljava/lang/Object; PASS
+dev.kettle.emitter.JvmDescriptorsTest#[6] scala.Char PASS
+dev.kettle.emitter.JvmDescriptorsTest#[6] scala.Char, C PASS
+dev.kettle.emitter.JvmDescriptorsTest#[7] ControlSingleBound, bounds.A, (Lbounds/A;)Lbounds/A; PASS
+dev.kettle.emitter.JvmDescriptorsTest#[7] scala.Float PASS
+dev.kettle.emitter.JvmDescriptorsTest#[7] scala.Float, F PASS
+dev.kettle.emitter.JvmDescriptorsTest#[8] scala.Double PASS
+dev.kettle.emitter.JvmDescriptorsTest#[8] scala.Double, D PASS
+dev.kettle.emitter.JvmDescriptorsTest#[9] scala.Unit PASS
+dev.kettle.emitter.JvmDescriptorsTest#[9] scala.Unit, V PASS
+dev.kettle.emitter.JvmDescriptorsTest#a bound that is itself a bare type parameter does not infinitely recurse() PASS
+dev.kettle.emitter.JvmDescriptorsTest#a bounded type parameter erases to its bound's raw erasure() PASS
+dev.kettle.emitter.JvmDescriptorsTest#a bounded type parameter used as an array element erases to its bound's bracketed descriptor() PASS
+dev.kettle.emitter.JvmDescriptorsTest#a nested applied type erases to its raw head descriptor, dropping arguments recursively() PASS
+dev.kettle.emitter.JvmDescriptorsTest#a plain reference type erases to its slash-qualified descriptor() PASS
+dev.kettle.emitter.JvmDescriptorsTest#a type parameter bounded by a non-self-referencing ordinary type erases to that type() PASS
+dev.kettle.emitter.JvmDescriptorsTest#a type-parameter ref erases to Object, the erasure of an unbounded parameter() PASS
+dev.kettle.emitter.JvmDescriptorsTest#an applied type argument that is a type parameter erases to Object, not a crash() PASS
+dev.kettle.emitter.JvmDescriptorsTest#an applied type whose simpleName is not Array erases to its raw head descriptor() PASS
+dev.kettle.emitter.JvmDescriptorsTest#an array element bounded by a non-self-referencing type erases to that bound() PASS
+dev.kettle.emitter.JvmDescriptorsTest#an array element whose bound is itself a bare type parameter does not infinitely recurse() PASS
+dev.kettle.emitter.JvmDescriptorsTest#an array of a reference type erases to its bracketed element descriptor() PASS
+dev.kettle.emitter.JvmDescriptorsTest#an array with other-than-one type argument throws() PASS
+dev.kettle.emitter.JvmDescriptorsTest#an owner-qualified nested ref erases to its dollar-joined internal name() PASS
+dev.kettle.emitter.JvmDescriptorsTest#an unbounded type parameter array element still erases to bracketed Object() PASS
+dev.kettle.emitter.JvmDescriptorsTest#an unbounded type parameter still erases to Object, with no map or an empty one() PASS
+dev.kettle.emitter.JvmDescriptorsTest#boxedInternalName maps every primitive to its box type and null for a reference descriptor() PASS
+dev.kettle.emitter.JvmDescriptorsTest#boxesRunTimeUnboxMethod maps every primitive and null for a reference descriptor() PASS
+dev.kettle.emitter.JvmDescriptorsTest#descriptorOf dollar-joins a one-level nested ref() PASS
+dev.kettle.emitter.JvmDescriptorsTest#generic kotlin Array erases to a JVM array descriptor() PASS
+dev.kettle.emitter.JvmDescriptorsTest#internalNameOf dollar-joins a one-level nested ref() PASS
+dev.kettle.emitter.JvmDescriptorsTest#internalNameOf dollar-joins a two-level nested ref() PASS
+dev.kettle.emitter.JvmDescriptorsTest#internalNameOf returns the slash-qualified internal name() PASS
+dev.kettle.emitter.JvmDescriptorsTest#java lang String erases to its binary-name descriptor() PASS
+dev.kettle.emitter.JvmDescriptorsTest#kotlinc host mode erases scala Nothing to java lang Void() PASS
+dev.kettle.emitter.JvmDescriptorsTest#kotlinc host mode reaches Nothing through a type alias() PASS
+dev.kettle.emitter.JvmDescriptorsTest#methodDescriptor composes parameter descriptors and a return descriptor() PASS
+dev.kettle.emitter.JvmDescriptorsTest#methodDescriptor in kotlinc host mode erases a Nothing return and parameter to Void() PASS
+dev.kettle.emitter.JvmDescriptorsTest#methodDescriptor threads the bounds map into a vararg array element, matching Arrow's real sort descriptor() PASS
+dev.kettle.emitter.JvmDescriptorsTest#methodDescriptor threads the bounds map through params AND return type() PASS
+dev.kettle.emitter.JvmDescriptorsTest#methodDescriptor with no params still composes correctly() PASS
+dev.kettle.emitter.JvmDescriptorsTest#scala Any and java lang Object both erase to Object() PASS
+dev.kettle.emitter.JvmDescriptorsTest#scala Nothing keeps scalac's own erasure on the facade side() PASS
+dev.kettle.emitter.JvmDescriptorsTest#scala Null stays scalac's own erasure in host mode too() PASS
+dev.kettle.emitter.JvmDescriptorsTest#scala repeated is a signature-only type -- descriptorOf refuses to erase it() PASS
+dev.kettle.emitter.JvmDescriptorsTest#the live mapper plus descriptorsOf pipeline erases a Comparable-bounded vararg element to Comparable() PASS
+dev.kettle.emitter.KettleClassFileWriterTest#CompanionClassWriter can attribute an emptyClass output with TASTY and Scala() PASS
+dev.kettle.emitter.KettleClassFileWriterTest#emptyClass accepts a name containing a dollar sign and a name with no package() PASS
+dev.kettle.emitter.KettleClassFileWriterTest#emptyClass rejects a dotted name() PASS
+dev.kettle.emitter.KettleClassFileWriterTest#emptyClass returns bytes with the correct magic, major version, this_class and super_class() PASS
+dev.kettle.emitter.KettleClassFileWriterTest#internalName joins package and simple name with slashes, or returns the bare name() PASS
+dev.kettle.emitter.MinimalClassRoundTripTest#a consumer that misuses the emitted type is rejected(Path) PASS
+dev.kettle.emitter.MinimalClassRoundTripTest#a real Scala 3 compiler accepts emitted TASTY as a classpath dependency(Path) PASS
+dev.kettle.emitter.MinimalClassRoundTripTest#the compiled consumer executes and returns the expected runtime value(Path) PASS
+dev.kettle.emitter.MinimalClassRoundTripTest#the consumer resolves from TASTY, not from the companion class file(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#DECLINE -- a host with no real class file falls back to java lang Object(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#DECLINE -- a primitive parameter with no getter or bridge never takes the private-field path(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#DECLINE -- ambiguous getter candidates fall back to java lang Object(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#DECLINE -- an abstract parent falls back to java lang Object(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#DECLINE -- more than one accessible arguments-taking parent ctor falls back to java lang Object(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#DECLINE -- two private fields matching one parameter type fall back to java lang Object(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#DECLINE -- zero matching getter candidates fall back to java lang Object(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#FIDELITY-13 -- a $package facade with no real host class gets no equals override(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#FIDELITY-13 -- the facade recognizes any instance of its real host class as equal(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#GETTERSOURCED -- a Kettle-patched reduced-arity ctor sibling never shadows the real full-arity one(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#GETTERSOURCED -- a Kotlin default-arg dispatch sibling ctor never shadows the real getter-satisfiable one(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#GETTERSOURCED -- a real parent whose only ctor takes args resolves via matching getters and copies real inherited state(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#PRECEDENCE -- a real access$get bridge still wins over a reflective private-field read() PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#PRECEDENCE -- the DefaultConstructorMarker tier still wins over a genuinely getter-satisfiable ctor() PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#PRECEDENCE -- the plain no-arg tier still wins second over a genuinely getter-satisfiable ctor() PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#PRIVATEFIELD -- a parent ctor parameter with no getter or bridge resolves via the real private field and copies real inherited state(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#VALCLASS-01 -- a value-class-mangled forwarder resolves the real hashed name and really calls it(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#VALCLASS-01 -- an EXACT forwarder against the same host is byte-identical to the pre-change output(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#VALCLASS-01 -- more than one matching mangled candidate is skipped with a located reason, never emitted(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#VALCLASS-01 -- zero matching mangled candidates is skipped with a located reason, never emitted(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#a forwarder whose descriptor does not match the host is skipped, not emitted(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#a forwarder whose host class is missing is skipped, not emitted(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#a forwarder with long and double parameters loads the right slots(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#a static forwarder really calls the host(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#a vararg forwarder declares the Seq-shaped descriptor, never ACC_VARARGS, and bridges to the real array host(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#a vararg forwarder is SKIPPED with a reason quoting the host array descriptor when the real host declares no such method(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#an instance forwarder reaches the host through INSTANCE(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#companion-facade gap (found 2026-08-29) -- a companion forwarder reaches its host through the OUTER class's named field, never an INSTANCE field on the companion itself(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#the built module class exposes a real MODULE dollar(Path) PASS
+dev.kettle.emitter.ModuleFacadeRuntimeBackingTest#two disambiguated vararg forwarders are both emitted under their distinct facade names, both Seq-shaped, both bridging to the real single-named host method(Path) PASS
+dev.kettle.emitter.MutableObjectRuntimeBackingTest#assigning MixedMutableAndImmutableObjectFixture immutable fails to compile, never a runtime crash(Path) PASS
+dev.kettle.emitter.MutableObjectRuntimeBackingTest#assigning MixedMutableAndImmutableObjectFixture mutable compiles and executes, round-tripping the real assigned value(Path) PASS
+dev.kettle.emitter.MutableObjectRuntimeBackingTest#assigning MutableObjectFixture x compiles and executes, round-tripping the real assigned value(Path) PASS
+dev.kettle.emitter.MutableObjectRuntimeBackingTest#the read path round-trips correctly for both fixtures, pre-fix(Path) PASS
+dev.kettle.emitter.NameTableWriterTest#ASTs is interned at index 0 without being asked for() PASS
+dev.kettle.emitter.NameTableWriterTest#a module constructor signature can name an OBJECTCLASS result() PASS
+dev.kettle.emitter.NameTableWriterTest#dotted names nest left-associatively() PASS
+dev.kettle.emitter.NameTableWriterTest#names are interned, not duplicated() PASS
+dev.kettle.emitter.NameTableWriterTest#objectClass appends a tag 23 entry carrying the base name ref() PASS
+dev.kettle.emitter.NameTableWriterTest#signedRef and signed agree byte-for-byte for a dotted result() PASS
+dev.kettle.emitter.NameTableWriterTest#the Bar fixture name table matches the byte-level reference measured from scalac() PASS
+dev.kettle.emitter.NameTableWriterTest#the emitter target version is pinned to the LTS floor and drifts from the tasty-core artifact() PASS

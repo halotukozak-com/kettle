@@ -17,8 +17,8 @@ import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -63,18 +63,18 @@ class ClassLevelFBoundShapeAcceptanceTest {
         val tags = flatTags(typeParamT)
         val targets = symbolRefTargets(typeParamT, asts, layout.names)
 
-        assertEquals(
-            NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS,
-            tags,
+        withClue(
             "Kettle's Sorter class-level TYPEPARAM 'T' preorder tag sequence must match real dotc's own " +
                 "address-based shape:\n" + render(typeParamT),
-        )
-        assertEquals(
-            NATIVE_SORTER_SYMBOL_REF_TARGETS,
-            targets,
+        ) {
+            tags shouldBe NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS
+        }
+        withClue(
             "every TYPEREFsymbol inside Kettle's Sorter class-level TYPEPARAM must resolve to the same " +
                 "definition nodes real dotc's own does. Got: $targets\n" + render(typeParamT),
-        )
+        ) {
+            targets shouldBe NATIVE_SORTER_SYMBOL_REF_TARGETS
+        }
     }
 
     @Test
@@ -93,18 +93,18 @@ class ClassLevelFBoundShapeAcceptanceTest {
         // again rather than cache it -- so this one position is a fresh TYPEREFsymbol(116)+TERMREFpkg(64)
         // pair instead of a single 61, functionally identical (both address the same not-yet-complete
         // Builder TYPEDEF; real scalac accepts and reads either form, proven by the compile tests below).
-        assertEquals(
-            KETTLE_CRTP_CLASS_FBOUND_TYPEPARAM_TAGS,
-            tags,
+        withClue(
             "Kettle's Builder (CRTP) class-level TYPEPARAM 'T' preorder tag sequence must match real dotc's " +
                 "own address-based shape (fresh, not SHAREDtype-deduped):\n" + render(typeParamT),
-        )
-        assertEquals(
-            KETTLE_CRTP_SYMBOL_REF_TARGETS,
-            targets,
+        ) {
+            tags shouldBe KETTLE_CRTP_CLASS_FBOUND_TYPEPARAM_TAGS
+        }
+        withClue(
             "every TYPEREFsymbol inside Kettle's Builder class-level TYPEPARAM must resolve to the same " +
                 "definition nodes real dotc's own does. Got: $targets\n" + render(typeParamT),
-        )
+        ) {
+            targets shouldBe KETTLE_CRTP_SYMBOL_REF_TARGETS
+        }
     }
 
     @Test

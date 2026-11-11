@@ -8,18 +8,19 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.support.scalaRuntimeClassLoaderOf
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.shouldHaveField
+import dev.kettle.testkit.shouldHaveInternalName
 import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.NES
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertSame
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import java.lang.reflect.InvocationHandler
@@ -193,7 +194,7 @@ class CaseClassRuntimeBackingTest {
         val bytes = CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor)
         val facts = ClassFileFacts.read(bytes)
 
-        assertEquals("kettle/sample/Point$", facts.internalName)
+        facts shouldHaveInternalName "kettle/sample/Point$"
         facts.interfaces shouldContain $$"scala/deriving/Mirror$Product"
         facts.interfaces shouldContain "java/io/Serializable"
         facts shouldHaveField ("MODULE$" to "Lkettle/sample/Point$;")
@@ -249,8 +250,8 @@ class CaseClassRuntimeBackingTest {
             .invoke(module, 1, 2)
 
         val pointClass = loader.loadClass("kettle.sample.Point")
-        assertEquals(1, pointClass.getMethod("getX").invoke(instance))
-        assertEquals(2, pointClass.getMethod("getY").invoke(instance))
+        pointClass.getMethod("getX").invoke(instance) shouldBe 1
+        pointClass.getMethod("getY").invoke(instance) shouldBe 2
     }
 
     @Test
@@ -271,7 +272,7 @@ class CaseClassRuntimeBackingTest {
 
         val result = moduleClass.getMethod("unapply", pointClass).invoke(module, instance)
 
-        assertSame(instance, result)
+        result shouldBeSameInstanceAs instance
     }
 
     @Test
@@ -284,7 +285,7 @@ class CaseClassRuntimeBackingTest {
         val moduleClass = loader.loadClass("kettle.sample.Point$")
         val module = moduleClass.getField("MODULE$").get(null)
 
-        assertEquals("Point", moduleClass.getMethod("toString").invoke(module))
+        moduleClass.getMethod("toString").invoke(module) shouldBe "Point"
     }
 
     @Test
@@ -302,8 +303,8 @@ class CaseClassRuntimeBackingTest {
         val instance = moduleClass.getMethod("fromProduct", productClass).invoke(module, proxy)
 
         val pointClass = loader.loadClass("kettle.sample.Point")
-        assertEquals(7, pointClass.getMethod("getX").invoke(instance))
-        assertEquals(8, pointClass.getMethod("getY").invoke(instance))
+        pointClass.getMethod("getX").invoke(instance) shouldBe 7
+        pointClass.getMethod("getY").invoke(instance) shouldBe 8
     }
 
     @Test
@@ -321,7 +322,7 @@ class CaseClassRuntimeBackingTest {
         val instance = moduleClass.getMethod("fromProduct", productClass).invoke(module, proxy)
 
         val namedClass = loader.loadClass("kettle.sample.Named")
-        assertEquals("hi", namedClass.getMethod("getName").invoke(instance))
+        namedClass.getMethod("getName").invoke(instance) shouldBe "hi"
     }
 
     // ---- Task 2: augmenting kotlinc's root class ----
@@ -348,21 +349,21 @@ class CaseClassRuntimeBackingTest {
         interfaceNames shouldContain "scala.Product"
         interfaceNames shouldContain "java.io.Serializable"
 
-        assertNotNull(pointClass.getMethod("x"))
-        assertNotNull(pointClass.getMethod("y"))
-        assertNotNull(pointClass.getMethod("_1"))
-        assertNotNull(pointClass.getMethod("_2"))
-        assertNotNull(pointClass.getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType))
-        assertNotNull(pointClass.getMethod("canEqual", Any::class.java))
-        assertNotNull(pointClass.getMethod("productArity"))
-        assertNotNull(pointClass.getMethod("productPrefix"))
-        assertNotNull(pointClass.getMethod("productElement", Int::class.javaPrimitiveType))
-        assertNotNull(pointClass.getMethod("productElementName", Int::class.javaPrimitiveType))
-        assertNotNull(pointClass.getMethod("productIterator"))
-        assertNotNull(pointClass.getMethod("productElementNames"))
+        pointClass.getMethod("x").shouldNotBeNull()
+        pointClass.getMethod("y").shouldNotBeNull()
+        pointClass.getMethod("_1").shouldNotBeNull()
+        pointClass.getMethod("_2").shouldNotBeNull()
+        pointClass.getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).shouldNotBeNull()
+        pointClass.getMethod("canEqual", Any::class.java).shouldNotBeNull()
+        pointClass.getMethod("productArity").shouldNotBeNull()
+        pointClass.getMethod("productPrefix").shouldNotBeNull()
+        pointClass.getMethod("productElement", Int::class.javaPrimitiveType).shouldNotBeNull()
+        pointClass.getMethod("productElementName", Int::class.javaPrimitiveType).shouldNotBeNull()
+        pointClass.getMethod("productIterator").shouldNotBeNull()
+        pointClass.getMethod("productElementNames").shouldNotBeNull()
         // originals survive
-        assertNotNull(pointClass.getMethod("getX"))
-        assertNotNull(pointClass.getMethod("getY"))
+        pointClass.getMethod("getX").shouldNotBeNull()
+        pointClass.getMethod("getY").shouldNotBeNull()
     }
 
     @Test
@@ -374,19 +375,19 @@ class CaseClassRuntimeBackingTest {
                 Int::class.javaPrimitiveType,
             ).newInstance(1, 2)
 
-        assertEquals(1, pointClass.getMethod("x").invoke(instance))
-        assertEquals(2, pointClass.getMethod("_2").invoke(instance))
+        pointClass.getMethod("x").invoke(instance) shouldBe 1
+        pointClass.getMethod("_2").invoke(instance) shouldBe 2
         val copy = pointClass
             .getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
             .invoke(instance, 3, 4)
-        assertEquals(3, pointClass.getMethod("x").invoke(copy))
-        assertEquals(4, pointClass.getMethod("y").invoke(copy))
-        assertEquals(true, pointClass.getMethod("canEqual", Any::class.java).invoke(instance, instance))
-        assertEquals(false, pointClass.getMethod("canEqual", Any::class.java).invoke(instance, "s"))
-        assertEquals(2, pointClass.getMethod("productArity").invoke(instance))
-        assertEquals(1, pointClass.getMethod("productElement", Int::class.javaPrimitiveType).invoke(instance, 0))
-        assertEquals("y", pointClass.getMethod("productElementName", Int::class.javaPrimitiveType).invoke(instance, 1))
-        assertEquals("Point", pointClass.getMethod("productPrefix").invoke(instance))
+        pointClass.getMethod("x").invoke(copy) shouldBe 3
+        pointClass.getMethod("y").invoke(copy) shouldBe 4
+        pointClass.getMethod("canEqual", Any::class.java).invoke(instance, instance) shouldBe true
+        pointClass.getMethod("canEqual", Any::class.java).invoke(instance, "s") shouldBe false
+        pointClass.getMethod("productArity").invoke(instance) shouldBe 2
+        pointClass.getMethod("productElement", Int::class.javaPrimitiveType).invoke(instance, 0) shouldBe 1
+        pointClass.getMethod("productElementName", Int::class.javaPrimitiveType).invoke(instance, 1) shouldBe "y"
+        pointClass.getMethod("productPrefix").invoke(instance) shouldBe "Point"
     }
 
     @Test
@@ -414,20 +415,20 @@ class CaseClassRuntimeBackingTest {
 
         // copy(Int): supplies x, omits y -- y must come from the receiver's CURRENT field, not a dummy.
         val dropY = pointClass.getMethod("copy", Int::class.javaPrimitiveType).invoke(instance, 10)
-        assertEquals(10, pointClass.getMethod("x").invoke(dropY))
-        assertEquals(4, pointClass.getMethod("y").invoke(dropY))
+        pointClass.getMethod("x").invoke(dropY) shouldBe 10
+        pointClass.getMethod("y").invoke(dropY) shouldBe 4
 
         // copy(): supplies nothing -- both fields come from the receiver.
         val zeroArg = pointClass.getMethod("copy").invoke(instance)
-        assertEquals(3, pointClass.getMethod("x").invoke(zeroArg))
-        assertEquals(4, pointClass.getMethod("y").invoke(zeroArg))
+        pointClass.getMethod("x").invoke(zeroArg) shouldBe 3
+        pointClass.getMethod("y").invoke(zeroArg) shouldBe 4
 
         // the full-arity copy is unchanged and still present.
         val full = pointClass
             .getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
             .invoke(instance, 7, 8)
-        assertEquals(7, pointClass.getMethod("x").invoke(full))
-        assertEquals(8, pointClass.getMethod("y").invoke(full))
+        pointClass.getMethod("x").invoke(full) shouldBe 7
+        pointClass.getMethod("y").invoke(full) shouldBe 8
     }
 
     @Test
@@ -440,7 +441,7 @@ class CaseClassRuntimeBackingTest {
             ).newInstance(1, 2)
         val method = pointClass.getMethod("productElement", Int::class.javaPrimitiveType)
 
-        val ex = assertThrows<InvocationTargetException> { method.invoke(instance, 5) }
+        val ex = shouldThrow<InvocationTargetException> { method.invoke(instance, 5) }
         ex.cause.shouldBeInstanceOf<IndexOutOfBoundsException>()
     }
 
@@ -454,7 +455,7 @@ class CaseClassRuntimeBackingTest {
             ).newInstance(1, 2)
         val method = pointClass.getMethod("productElementName", Int::class.javaPrimitiveType)
 
-        val ex = assertThrows<InvocationTargetException> { method.invoke(instance, -1) }
+        val ex = shouldThrow<InvocationTargetException> { method.invoke(instance, -1) }
         ex.cause.shouldBeInstanceOf<IndexOutOfBoundsException>()
     }
 
@@ -476,7 +477,7 @@ class CaseClassRuntimeBackingTest {
         while (hasNext.invoke(iterator) as Boolean) {
             values += next.invoke(iterator)
         }
-        assertEquals(listOf(1, 2), values)
+        values shouldBe listOf(1, 2)
     }
 
     @Test
@@ -487,10 +488,8 @@ class CaseClassRuntimeBackingTest {
         val second = CaseClassRuntimeBacking.apply(pointSpec, first.value.rootBytes)
         check(second is BackingResult.Backed)
 
-        assertEquals(
-            ClassFileFacts.read(first.value.rootBytes).methodSignatures,
-            ClassFileFacts.read(second.value.rootBytes).methodSignatures,
-        )
+        ClassFileFacts.read(second.value.rootBytes).methodSignatures shouldBe
+            ClassFileFacts.read(first.value.rootBytes).methodSignatures
     }
 
     @Test

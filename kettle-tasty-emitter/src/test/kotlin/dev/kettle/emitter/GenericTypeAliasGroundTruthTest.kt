@@ -4,7 +4,7 @@ import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
@@ -115,6 +115,6 @@ class GenericTypeAliasGroundTruthTest {
             "kettle.ref.AliasProbe",
             "run",
         )
-        assertEquals("b", invoked, "expected the generic alias to be transparent end-to-end; got: $invoked")
+        withClue("expected the generic alias to be transparent end-to-end; got: $invoked") { invoked shouldBe "b" }
     }
 }

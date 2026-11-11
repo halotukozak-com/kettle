@@ -15,23 +15,25 @@ import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
+import dev.kettle.testkit.shouldHaveSuperName
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertSame
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.util.CheckClassAdapter
 import java.io.PrintWriter
@@ -278,7 +280,7 @@ class ModuleFacadeRuntimeBackingTest {
         val moduleClass = loader.loadClass($$"kettle.sample.Empty$package$")
         val module = moduleClass.getField("MODULE$").get(null)
 
-        assertNotNull(module)
+        module.shouldNotBeNull()
         moduleClass.isInstance(module).shouldBeTrue()
     }
 
@@ -318,7 +320,7 @@ class ModuleFacadeRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("greet", String::class.java).invoke(module, "world")
-        assertEquals("hi world", returned)
+        returned shouldBe "hi world"
     }
 
     @Test
@@ -357,7 +359,7 @@ class ModuleFacadeRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("hi").invoke(module)
-        assertEquals("hi", returned)
+        returned shouldBe "hi"
     }
 
     @Test
@@ -400,7 +402,7 @@ class ModuleFacadeRuntimeBackingTest {
             .invoke(module, 7L, 2.5)
         // A naive slot++ (instead of slot += Type.size) would read the double's low half where the long's
         // second slot sits, producing garbage instead of 9.5.
-        assertEquals("9.5", returned)
+        returned shouldBe "9.5"
     }
 
     @Test
@@ -425,7 +427,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
+        withClue("skips were: ${result.value.skippedMembers}") { result.value.skippedMembers shouldHaveSize 1 }
         val single = result.value.skippedMembers.single()
         single shouldContain "kettle/sample/TopsKt"
 
@@ -433,7 +435,7 @@ class ModuleFacadeRuntimeBackingTest {
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Tops$package$")
 
-        assertThrows<NoSuchMethodException> {
+        shouldThrow<NoSuchMethodException> {
             moduleClass.getMethod("greet", String::class.java)
         }
     }
@@ -465,14 +467,14 @@ class ModuleFacadeRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
+        withClue("skips were: ${result.value.skippedMembers}") { result.value.skippedMembers shouldHaveSize 1 }
 
         write(tmp, "kettle/sample/TopsKt", hostBytes)
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Tops$package$")
 
-        assertThrows<NoSuchMethodException> {
+        shouldThrow<NoSuchMethodException> {
             moduleClass.getMethod("greet", String::class.java)
         }
     }
@@ -629,7 +631,7 @@ class ModuleFacadeRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("origin").invoke(module)
-        assertEquals("origin", returned)
+        returned shouldBe "origin"
     }
 
     @Test
@@ -753,7 +755,7 @@ class ModuleFacadeRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("stretch", Double::class.javaPrimitiveType).invoke(module, 3.0)
-        assertEquals(6.0, returned)
+        returned shouldBe 6.0
     }
 
     @Test
@@ -790,14 +792,14 @@ class ModuleFacadeRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
+        withClue("skips were: ${result.value.skippedMembers}") { result.value.skippedMembers shouldHaveSize 1 }
         val skipped = result.value.skippedMembers.single()
         skipped shouldContain "name-mangled"
         skipped shouldContain "found 0"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Meters$package$")
-        assertThrows<NoSuchMethodException> {
+        shouldThrow<NoSuchMethodException> {
             moduleClass.getMethod("stretch", Double::class.javaPrimitiveType)
         }
     }
@@ -835,12 +837,12 @@ class ModuleFacadeRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
+        withClue("skips were: ${result.value.skippedMembers}") { result.value.skippedMembers shouldHaveSize 1 }
         result.value.skippedMembers.single() shouldContain "found 2"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Meters$package$")
-        assertThrows<NoSuchMethodException> {
+        shouldThrow<NoSuchMethodException> {
             moduleClass.getMethod("stretch", Double::class.javaPrimitiveType)
         }
     }
@@ -878,7 +880,7 @@ class ModuleFacadeRuntimeBackingTest {
         write(tmp, exactSpec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Tops$package$")
         val module = moduleClass.getField("MODULE$").get(null)
-        assertEquals("hi world", moduleClass.getMethod("greet", String::class.java).invoke(module, "world"))
+        moduleClass.getMethod("greet", String::class.java).invoke(module, "world") shouldBe "hi world"
     }
 
     @Test
@@ -903,7 +905,7 @@ class ModuleFacadeRuntimeBackingTest {
         val loader = classpathLoader(tmp)
         val moduleClass = loader.loadClass($$"kettle.sample.Empty$package$")
 
-        assertThrows<NoSuchMethodException> {
+        shouldThrow<NoSuchMethodException> {
             moduleClass.getDeclaredMethod("equals", Any::class.java)
         }
     }
@@ -982,16 +984,14 @@ class ModuleFacadeRuntimeBackingTest {
 
         val facts = ClassFileFacts.read(result.value.moduleBytes)
         val echo = facts.methods.single { it.name == "echo" }
-        assertEquals("(Lscala/collection/immutable/Seq;)I", echo.descriptor)
-        assertEquals(
-            0,
-            echo.access and AccessFlag.VARARGS.underlying,
-            "ACC_VARARGS must never be set on the facade forwarder",
-        )
+        echo.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        withClue("ACC_VARARGS must never be set on the facade forwarder") {
+            (echo.access and AccessFlag.VARARGS.underlying) shouldBe 0
+        }
 
         val countArray = facts.methods.single { it.name == "countArray" }
-        assertEquals("([Ljava/lang/String;)I", countArray.descriptor, "the non-vararg sibling is unchanged")
-        assertEquals(0, countArray.access and AccessFlag.VARARGS.underlying)
+        withClue("the non-vararg sibling is unchanged") { countArray.descriptor shouldBe "([Ljava/lang/String;)I" }
+        (countArray.access and AccessFlag.VARARGS.underlying) shouldBe 0
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val refs = ClassFileFacts.referencesFrom(tmp, "")
@@ -1037,9 +1037,10 @@ class ModuleFacadeRuntimeBackingTest {
             ifOrNull(host == NES("kettle/sample/VarargKt")) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        val reason = result.value.skippedMembers.singleOrNull { "echo" in it }
-        assertNotNull(reason, "skips were: ${result.value.skippedMembers}")
-        reason!! shouldContain "[Ljava/lang/String;"
+        val reason = withClue("skips were: ${result.value.skippedMembers}") {
+            result.value.skippedMembers.singleOrNull { "echo" in it }.shouldNotBeNull()
+        }
+        reason shouldContain "[Ljava/lang/String;"
         withClue("the skip reason must name the HOST descriptor, not the facade's Seq-shaped one") {
             reason shouldNotContain "Lscala/collection/immutable/Seq;"
         }
@@ -1125,9 +1126,9 @@ class ModuleFacadeRuntimeBackingTest {
             facts.methods.filter { it.name == "merge" }.shouldBeEmpty()
         }
         val mergeString = facts.methods.single { it.name == $$"merge$vararg$String" }
-        assertEquals("(Lscala/collection/immutable/Seq;)I", mergeString.descriptor)
+        mergeString.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
         val mergePair = facts.methods.single { it.name == $$"merge$vararg$Pair" }
-        assertEquals("(Lscala/collection/immutable/Seq;)I", mergePair.descriptor)
+        mergePair.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val refs = ClassFileFacts.referencesFrom(tmp, "")
@@ -1750,7 +1751,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         result.value.skippedMembers.shouldBeEmpty()
 
-        assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
@@ -1762,11 +1763,9 @@ class ModuleFacadeRuntimeBackingTest {
         val hostInstance = hostClass.getField("INSTANCE").get(null)
         val describeOnHost = hostClass.getMethod("describe").invoke(hostInstance)
         val describeOnModule = moduleClass.getMethod("describe").invoke(module)
-        assertEquals(
-            describeOnHost,
-            describeOnModule,
-            "the facade's inherited state must be a real copy of the real singleton's, not a fabricated value",
-        )
+        withClue("the facade's inherited state must be a real copy of the real singleton's, not a fabricated value") {
+            describeOnModule shouldBe describeOnHost
+        }
     }
 
     @Test
@@ -1785,10 +1784,10 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         result.value.skippedMembers.shouldBeEmpty()
 
-        assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
-        assertEquals("kettle/sample/SpecBase", owner)
-        assertEquals("(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V", descriptor)
+        owner shouldBe "kettle/sample/SpecBase"
+        descriptor shouldBe "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
@@ -1798,11 +1797,10 @@ class ModuleFacadeRuntimeBackingTest {
 
         val hostClass = loader.loadClass("kettle.sample.Q")
         val hostInstance = hostClass.getField("INSTANCE").get(null)
-        assertEquals(
-            hostClass.getMethod("describe").invoke(hostInstance),
-            moduleClass.getMethod("describe").invoke(module),
-            "the facade's inherited state must be a real copy of the real singleton's, not a fabricated value",
-        )
+        withClue("the facade's inherited state must be a real copy of the real singleton's, not a fabricated value") {
+            moduleClass.getMethod("describe").invoke(module) shouldBe
+                hostClass.getMethod("describe").invoke(hostInstance)
+        }
     }
 
     @Test
@@ -1822,10 +1820,10 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         result.value.skippedMembers.shouldBeEmpty()
 
-        assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
-        assertEquals("kettle/sample/SpecBase", owner)
-        assertEquals("(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V", descriptor)
+        owner shouldBe "kettle/sample/SpecBase"
+        descriptor shouldBe "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
@@ -1835,11 +1833,10 @@ class ModuleFacadeRuntimeBackingTest {
 
         val hostClass = loader.loadClass("kettle.sample.Q")
         val hostInstance = hostClass.getField("INSTANCE").get(null)
-        assertEquals(
-            hostClass.getMethod("describe").invoke(hostInstance),
-            moduleClass.getMethod("describe").invoke(module),
-            "the facade's inherited state must be a real copy of the real singleton's, not a fabricated value",
-        )
+        withClue("the facade's inherited state must be a real copy of the real singleton's, not a fabricated value") {
+            moduleClass.getMethod("describe").invoke(module) shouldBe
+                hostClass.getMethod("describe").invoke(hostInstance)
+        }
     }
 
     @Test
@@ -1849,8 +1846,8 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
 
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
-        assertEquals("kettle/sample/SpecBase", owner)
-        assertEquals("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V", descriptor)
+        owner shouldBe "kettle/sample/SpecBase"
+        descriptor shouldBe "(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
     }
 
     @Test
@@ -1860,8 +1857,8 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
 
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
-        assertEquals("kettle/sample/SpecBase", owner)
-        assertEquals("()V", descriptor)
+        owner shouldBe "kettle/sample/SpecBase"
+        descriptor shouldBe "()V"
     }
 
     /** `kettle/sample/AmbigParent` -- ONE accessible arguments-taking ctor, `(Ljava/lang/String;)V`. */
@@ -1944,11 +1941,11 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.AmbigHost$")
-        assertNotNull(moduleClass.getField("MODULE$").get(null))
+        moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }
 
     /** `kettle/sample/LonelyParent` -- ONE accessible arguments-taking ctor whose param type has no
@@ -2032,11 +2029,11 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.LonelyHost$")
-        assertNotNull(moduleClass.getField("MODULE$").get(null))
+        moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }
 
     /** `kettle/sample/AbstractParent` -- `ACC_ABSTRACT`, with an otherwise fully satisfiable ctor shape --
@@ -2117,11 +2114,11 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.AbstractHost$")
-        assertNotNull(moduleClass.getField("MODULE$").get(null))
+        moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }
 
     /** `kettle/sample/SoloParent` -- a real, otherwise fully satisfiable single-ctor parent, used to isolate
@@ -2169,11 +2166,11 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.NoSingleton$package$")
-        assertNotNull(moduleClass.getField("MODULE$").get(null))
+        moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }
 
     /** `kettle/sample/MultiCtorParent` -- TWO accessible arguments-taking ctors -- the 0-or->1-candidates
@@ -2271,11 +2268,11 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.MultiCtorHost$")
-        assertNotNull(moduleClass.getField("MODULE$").get(null))
+        moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }
 
     // -- resolveSuperInit's fourth, last-resort tier: a parent ctor parameter with zero accessible getter
@@ -2293,7 +2290,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         result.value.skippedMembers.shouldBeEmpty()
 
-        assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
@@ -2305,19 +2302,17 @@ class ModuleFacadeRuntimeBackingTest {
         val hostInstance = hostClass.getField("INSTANCE").get(null)
         val describeOnHost = hostClass.getMethod("describe").invoke(hostInstance)
         val describeOnModule = moduleClass.getMethod("describe").invoke(module)
-        assertEquals(
-            describeOnHost,
-            describeOnModule,
-            "the facade's inherited state must be a real copy of the real singleton's, not a fabricated value",
-        )
+        withClue("the facade's inherited state must be a real copy of the real singleton's, not a fabricated value") {
+            describeOnModule shouldBe describeOnHost
+        }
 
         val specBaseClass = loader.loadClass("kettle.sample.SpecBase")
         val fnField = specBaseClass.getDeclaredField("fn").apply { isAccessible = true }
-        assertSame(
-            fnField.get(hostInstance),
-            fnField.get(module),
+        withClue(
             "the private-field tier must copy the real singleton's own field value by reference, never fabricate one",
-        )
+        ) {
+            fnField.get(module) shouldBeSameInstanceAs fnField.get(hostInstance)
+        }
     }
 
     @Test
@@ -2400,11 +2395,11 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.TwinHost$")
-        assertNotNull(moduleClass.getField("MODULE$").get(null))
+        moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }
 
     /** `kettle/sample/PrimParent` -- ONE ctor `(I)V`, one private `int` field, no getter/bridge -- the
@@ -2473,10 +2468,10 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.PrimHost$")
-        assertNotNull(moduleClass.getField("MODULE$").get(null))
+        moduleClass.getField("MODULE$").get(null).shouldNotBeNull()
     }
 }

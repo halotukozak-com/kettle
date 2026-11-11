@@ -23,11 +23,10 @@ import dev.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 
@@ -123,13 +122,12 @@ class CompanionFieldRuntimeBackingTest {
 
     @Test
     fun `verify accepts a genuinely-declared public static field with the exact name and descriptor`() {
-        assertNull(CompanionFieldRuntimeBacking.verify(forwarder, signalHostBytes()))
+        CompanionFieldRuntimeBacking.verify(forwarder, signalHostBytes()).shouldBeNull()
     }
 
     @Test
     fun `verify reports a field that genuinely does not exist on the host`() {
         val reason = CompanionFieldRuntimeBacking.verify(forwarder, signalHostBytes(fieldName = "DONE"))
-        assertNotNull(reason)
         reason.shouldNotBeNull() shouldContain "READY"
         reason shouldContain signalInternalName
     }
@@ -140,21 +138,18 @@ class CompanionFieldRuntimeBackingTest {
             forwarder,
             signalHostBytes(fieldDescriptor = "Ljava/lang/String;"),
         )
-        assertNotNull(reason)
         reason.shouldNotBeNull() shouldContain "READY"
     }
 
     @Test
     fun `verify reports a field that exists with the right name and descriptor but is not ACC_STATIC`() {
         val reason = CompanionFieldRuntimeBacking.verify(forwarder, signalHostBytes(isStatic = false))
-        assertNotNull(reason)
         reason.shouldNotBeNull() shouldContain "READY"
     }
 
     @Test
     fun `verify reports a null host class file`() {
         val reason = CompanionFieldRuntimeBacking.verify(forwarder, null)
-        assertNotNull(reason)
         reason.shouldNotBeNull() shouldContain "no compiled class file"
     }
 
@@ -164,13 +159,11 @@ class CompanionFieldRuntimeBackingTest {
     fun `emitBody emits exactly GETSTATIC owner-field-descriptor then ARETURN`() {
         val recorder = Recorder()
         recorder.emitBody(forwarder)
-        assertEquals(
+        recorder.insns shouldBe
             listOf(
                 "GETSTATIC $signalInternalName.READY $signalDescriptor",
                 "ARETURN",
-            ),
-            recorder.insns,
-        )
+            )
     }
 
     // ---- End-to-end through ModuleFacadeRuntimeBacking.apply ----

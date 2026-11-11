@@ -3,11 +3,11 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.util.NES
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import java.nio.ByteBuffer
 
 /**
@@ -39,12 +39,12 @@ class KettleClassFileWriterTest {
     fun `emptyClass returns bytes with the correct magic, major version, this_class and super_class`() {
         val bytes = KettleClassFileWriter.emptyClass(NES("kettle/emitted/Solo$"))
         val buffer = ByteBuffer.wrap(bytes)
-        assertEquals(-0x35014542, buffer.int) // 0xCAFEBABE
+        buffer.int shouldBe -0x35014542 // 0xCAFEBABE
         buffer.short // minor
-        assertEquals(52, buffer.short.toInt() and 0xFFFF)
+        (buffer.short.toInt() and 0xFFFF) shouldBe 52
 
         val constantPoolCount = buffer.short.toInt() and 0xFFFF
-        assertEquals(5, constantPoolCount)
+        constantPoolCount shouldBe 5
 
         // Skip past the constant pool to read access_flags/this_class/super_class.
         buffer.position(10)
@@ -60,11 +60,11 @@ class KettleClassFileWriterTest {
         buffer.short // access_flags
         val thisClass = buffer.short.toInt() and 0xFFFF
         val superClass = buffer.short.toInt() and 0xFFFF
-        assertEquals(2, thisClass)
-        assertEquals(4, superClass)
+        thisClass shouldBe 2
+        superClass shouldBe 4
 
-        assertEquals("kettle/emitted/Solo$", utf8At(ByteBuffer.wrap(bytes), 1))
-        assertEquals("java/lang/Object", utf8At(ByteBuffer.wrap(bytes), 3))
+        utf8At(ByteBuffer.wrap(bytes), 1) shouldBe "kettle/emitted/Solo$"
+        utf8At(ByteBuffer.wrap(bytes), 3) shouldBe "java/lang/Object"
     }
 
     @Test
@@ -75,7 +75,7 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `emptyClass rejects a dotted name`() {
-        assertThrows<IllegalArgumentException> {
+        shouldThrow<IllegalArgumentException> {
             KettleClassFileWriter.emptyClass(NES("kettle.emitted.Solo"))
         }
     }
@@ -92,10 +92,7 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `internalName joins package and simple name with slashes, or returns the bare name`() {
-        assertEquals(
-            NES("kettle/emitted/Solo$"),
-            KettleClassFileWriter.internalName(NES("kettle.emitted"), NES("Solo$")),
-        )
-        assertEquals(NES("Solo"), KettleClassFileWriter.internalName(null, NES("Solo")))
+        KettleClassFileWriter.internalName(NES("kettle.emitted"), NES("Solo$")) shouldBe NES("kettle/emitted/Solo$")
+        KettleClassFileWriter.internalName(null, NES("Solo")) shouldBe NES("Solo")
     }
 }

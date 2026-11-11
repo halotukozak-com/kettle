@@ -2,8 +2,9 @@ package dev.kettle.emitter
 
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
@@ -82,17 +83,15 @@ class ArrowShapeGroundTruthTest {
             paths.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.toList()
         }.sorted()
 
-        assertEquals(
-            NESTED_CLASS_TASTY_FILE_LAYOUT.sorted(),
-            actualLayout,
-            "Outer.scala's file layout drifted",
-        )
-        assertEquals(
-            2,
-            actualLayout.count { it.endsWith(".tasty") },
+        withClue("Outer.scala's file layout drifted") {
+            actualLayout shouldBe NESTED_CLASS_TASTY_FILE_LAYOUT.sorted()
+        }
+        withClue(
             "expected exactly one .tasty per TOP-LEVEL declaration (Outer, User) -- nested classes share " +
                 "Outer's, got: $actualLayout",
-        )
+        ) {
+            actualLayout.count { it.endsWith(".tasty") } shouldBe 2
+        }
         actualLayout.filter { it.endsWith(".tasty") && (it.contains("Inner") || it.contains("Other")) }.shouldBeEmpty()
     }
 }

@@ -5,8 +5,8 @@ import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
@@ -141,7 +141,7 @@ class ExtensionGroundTruthTest {
 
     @Test
     fun `TastyFormat EXTENSION is the measured modifier byte 36`() {
-        assertEquals(MEASURED_EXTENSION_MODIFIER_BYTE, EXTENSION_MODIFIER_TAG)
+        EXTENSION_MODIFIER_TAG shouldBe MEASURED_EXTENSION_MODIFIER_BYTE
     }
 
     // ---- Extension-ambiguity ground truth
@@ -194,7 +194,7 @@ class ExtensionGroundTruthTest {
                 "kettle.extref.Usage",
                 "run",
             )
-            assertEquals("12", value)
+            value shouldBe "12"
         } else {
             withClue(
                 "expected pre-SIP-54 Scala ${ScalaOracle.scalaVersion} to still reject multi-source " +

@@ -25,7 +25,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.ref")
@@ -89,7 +89,9 @@ class AbstractFlagGroundTruthTest {
         // DEFDEF children: [EMPTYCLAUSE (no own params), returnType tpt, UNITconst, ...flags]
         val tptIndex = method.children.indexOfFirst { it.tag == TastyFormat.TYPEREF() }
         withClue(AstDecoder.render(asts, names)) { tptIndex shouldBeGreaterThanOrEqualTo 0 }
-        assertEquals(TastyFormat.UNITconst(), method.children[tptIndex + 1].tag) { AstDecoder.render(asts, names) }
+        withClue({ AstDecoder.render(asts, names) }) {
+            method.children[tptIndex + 1].tag shouldBe TastyFormat.UNITconst()
+        }
     }
 
     @Test
@@ -119,8 +121,8 @@ class AbstractFlagGroundTruthTest {
         val (asts, names) = pickled(unit)
         val valDef = templateOf(asts, names).childrenWith(TastyFormat.VALDEF()).single { it.name == "concreteVal" }
         val tpt = valDef.children.first()
-        assertEquals(TastyFormat.TYPEREF(), tpt.tag) { AstDecoder.render(asts, names) }
-        assertEquals(TastyFormat.UNITconst(), valDef.children[1].tag) { AstDecoder.render(asts, names) }
+        withClue({ AstDecoder.render(asts, names) }) { tpt.tag shouldBe TastyFormat.TYPEREF() }
+        withClue({ AstDecoder.render(asts, names) }) { valDef.children[1].tag shouldBe TastyFormat.UNITconst() }
     }
 
     @Test
@@ -150,9 +152,11 @@ class AbstractFlagGroundTruthTest {
         // children: [PARAM, returnType(Unit) tpt, UNITconst, MUTABLE, FIELDaccessor]
         val unitConstIndex = setter.children.indexOfFirst { it.tag == TastyFormat.UNITconst() }
         withClue(AstDecoder.render(asts, names)) { unitConstIndex shouldBeGreaterThanOrEqualTo 0 }
-        assertEquals(TastyFormat.MUTABLE(), setter.children[unitConstIndex + 1].tag) { AstDecoder.render(asts, names) }
-        assertEquals(TastyFormat.FIELDaccessor(), setter.children[unitConstIndex + 2].tag) {
-            AstDecoder.render(asts, names)
+        withClue({ AstDecoder.render(asts, names) }) {
+            setter.children[unitConstIndex + 1].tag shouldBe TastyFormat.MUTABLE()
+        }
+        withClue({ AstDecoder.render(asts, names) }) {
+            setter.children[unitConstIndex + 2].tag shouldBe TastyFormat.FIELDaccessor()
         }
         withClue(AstDecoder.render(asts, names)) { setter.hasFlag(TastyFormat.ABSTRACT()).shouldBeFalse() }
     }
@@ -177,12 +181,11 @@ class AbstractFlagGroundTruthTest {
             ) {
                 typeNodeIndex shouldBeGreaterThanOrEqualTo 0
             }
-            assertEquals(
-                TastyFormat.UNITconst(),
-                member.children[typeNodeIndex + 1].tag,
-            ) {
+            withClue({
                 "placeholder must sit immediately after the type node on ${member.name}: " +
                     AstDecoder.render(asts, names)
+            }) {
+                member.children[typeNodeIndex + 1].tag shouldBe TastyFormat.UNITconst()
             }
         }
     }
@@ -223,10 +226,11 @@ class AbstractFlagGroundTruthTest {
         val unit = Scala3SourceUnit(PKG, NES("Point2"), cls)
         val (asts, names) = pickled(unit)
         val accessor = templateOf(asts, names).childrenWith(TastyFormat.PARAM()).single { it.name == "x" }
-        assertEquals(
-            listOf(TastyFormat.TYPEREF(), TastyFormat.CASEaccessor()),
-            accessor.children.map { it.tag },
-        ) { "caseAccessor's own children must be exactly [type, CASEaccessor]: " + AstDecoder.render(asts, names) }
+        withClue({
+            "caseAccessor's own children must be exactly [type, CASEaccessor]: " + AstDecoder.render(asts, names)
+        }) {
+            accessor.children.map { it.tag } shouldBe listOf(TastyFormat.TYPEREF(), TastyFormat.CASEaccessor())
+        }
     }
 
     @Test
@@ -268,12 +272,12 @@ class AbstractFlagGroundTruthTest {
         val caseValDef = moduleClassTemplateOf(asts, names).childrenWith(TastyFormat.VALDEF()).single {
             it.name == "Red"
         }
-        assertEquals(
-            listOf(TastyFormat.TYPEREF(), TastyFormat.CASE(), TastyFormat.STATIC(), TastyFormat.ENUM()),
-            caseValDef.children.map { it.tag },
-        ) {
+        withClue({
             "enumCaseValDef's own children must be exactly [type, CASE, STATIC, ENUM]: " +
                 AstDecoder.render(asts, names)
+        }) {
+            caseValDef.children.map { it.tag } shouldBe
+                listOf(TastyFormat.TYPEREF(), TastyFormat.CASE(), TastyFormat.STATIC(), TastyFormat.ENUM())
         }
     }
 }
