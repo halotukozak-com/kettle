@@ -51,7 +51,7 @@ class MetadataClassExtractionTest {
     fun `Point maps primary-ctor params, properties, functions, and superClass kotlin Any`() {
         val [classFile, kmClass] = classFileOf("kettle/core/Point")
 
-        val decl = extractor.extractClass(classFile, kmClass)!!
+        val decl = extractor.extractClass(classFile, kmClass).shouldNotBeNull()
 
         decl.packageName shouldBe NES("kettle.core")
         decl.simpleName.toString() shouldBe "Point"
@@ -71,7 +71,7 @@ class MetadataClassExtractionTest {
     fun `Greeter is an INTERFACE with no superClass, is abstract, and declares greet`() {
         val [classFile, kmClass] = classFileOf("kettle/core/Greeter")
 
-        val decl = extractor.extractClass(classFile, kmClass)!!
+        val decl = extractor.extractClass(classFile, kmClass).shouldNotBeNull()
 
         decl.kind shouldBe KDeclKind.INTERFACE
         decl.superClass.shouldBeNull()
@@ -83,7 +83,7 @@ class MetadataClassExtractionTest {
     fun `EnglishGreeter partitions Greeter as a superInterface and drops the implicit Any`() {
         val [classFile, kmClass] = classFileOf("kettle/core/EnglishGreeter")
 
-        val decl = extractor.extractClass(classFile, kmClass)!!
+        val decl = extractor.extractClass(classFile, kmClass).shouldNotBeNull()
 
         decl.superInterfaces shouldBe
             listOf(KTypeRef(packageName = NES("kettle.core"), simpleName = NES("Greeter"), isInterface = true))
@@ -94,7 +94,7 @@ class MetadataClassExtractionTest {
     fun `Widget nested contains exactly the Companion, reachable only through nested`() {
         val [classFile, kmClass] = classFileOf("kettle/core/Widget")
 
-        val decl = extractor.extractClass(classFile, kmClass)!!
+        val decl = extractor.extractClass(classFile, kmClass).shouldNotBeNull()
 
         val companion = decl.nested.single()
         companion.isCompanion.shouldBeTrue()
@@ -112,7 +112,7 @@ class MetadataClassExtractionTest {
     fun `Registry is an OBJECT with size and greet`() {
         val [classFile, kmClass] = classFileOf("kettle/core/Registry")
 
-        val decl = extractor.extractClass(classFile, kmClass)!!
+        val decl = extractor.extractClass(classFile, kmClass).shouldNotBeNull()
 
         decl.kind shouldBe KDeclKind.OBJECT
         decl.properties.map { it.name.toString() }.toSet() shouldBe setOf("size")
@@ -124,8 +124,8 @@ class MetadataClassExtractionTest {
         val [crateFile, crateKm] = classFileOf("kettle/core/Crate")
         val [sinkFile, sinkKm] = classFileOf("kettle/core/Sink")
 
-        val crateDecl = extractor.extractClass(crateFile, crateKm)!!
-        val sinkDecl = extractor.extractClass(sinkFile, sinkKm)!!
+        val crateDecl = extractor.extractClass(crateFile, crateKm).shouldNotBeNull()
+        val sinkDecl = extractor.extractClass(sinkFile, sinkKm).shouldNotBeNull()
 
         // Kotlin's own default upper bound for an unbounded type parameter is `Any?` -- the differential
         // test caught the pre-fix EMPTY `upperBounds` as a genuine divergence from the IR oracle
@@ -199,7 +199,7 @@ class MetadataClassExtractionTest {
     fun `secondary constructors extract their params and the class source location`() {
         val [classFile, kmClass] = widgetWithSecondaryConstructors()
 
-        val decl = extractor.extractClass(classFile, kmClass)!!
+        val decl = extractor.extractClass(classFile, kmClass).shouldNotBeNull()
 
         val location = KSourceLocation(NES("Widget.kt"), 0)
         val intRef = KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))

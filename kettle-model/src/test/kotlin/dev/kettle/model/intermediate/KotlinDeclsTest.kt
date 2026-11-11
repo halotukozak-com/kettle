@@ -7,6 +7,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -179,8 +180,8 @@ class KotlinDeclsTest {
                 primaryConstructorParams = [],
             )
         }
-        exception.message!! shouldContain "data class"
-        exception.message!! shouldContain "at least one"
+        exception.message.shouldNotBeNull() shouldContain "data class"
+        exception.message.shouldNotBeNull() shouldContain "at least one"
     }
 
     // enumEntries on a non-ENUM_CLASS shape can no longer be constructed -- the entries parameter
@@ -320,8 +321,8 @@ class KotlinDeclsTest {
                 ),
             )
         }
-        exception.message!! shouldContain "double"
-        exception.message!! shouldContain "self"
+        exception.message.shouldNotBeNull() shouldContain "double"
+        exception.message.shouldNotBeNull() shouldContain "self"
     }
 
     @Test
@@ -354,8 +355,8 @@ class KotlinDeclsTest {
                 ],
             )
         }
-        exception.message!! shouldContain "greet"
-        exception.message!! shouldContain "logger"
+        exception.message.shouldNotBeNull() shouldContain "greet"
+        exception.message.shouldNotBeNull() shouldContain "logger"
     }
 
     @Test
@@ -376,8 +377,8 @@ class KotlinDeclsTest {
                 ],
             )
         }
-        exception.message!! shouldContain "greet"
-        exception.message!! shouldContain "logger"
+        exception.message.shouldNotBeNull() shouldContain "greet"
+        exception.message.shouldNotBeNull() shouldContain "logger"
     }
 
     @Test
@@ -398,8 +399,8 @@ class KotlinDeclsTest {
                 ],
             )
         }
-        exception.message!! shouldContain "greet"
-        exception.message!! shouldContain "logger"
+        exception.message.shouldNotBeNull() shouldContain "greet"
+        exception.message.shouldNotBeNull() shouldContain "logger"
     }
 
     // --- value-class ABI fields ---

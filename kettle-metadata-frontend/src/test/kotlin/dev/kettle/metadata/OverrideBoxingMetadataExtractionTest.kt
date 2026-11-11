@@ -4,6 +4,7 @@ import dev.kettle.model.testing.shouldOverridePrimitiveGenericSupertypeMember
 import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import kotlin.metadata.ClassKind
 import kotlin.metadata.KmClass
@@ -37,7 +38,7 @@ class OverrideBoxingMetadataExtractionTest {
     @Test
     fun `real classpath-resolved AppliedIntRepo of() overriding GRepo's bare T bound to Int is flagged`() {
         val resolved = index.resolve(NES("kettle/reach/AppliedIntRepo")) as ResolvedClassifier.KotlinAuthored
-        val decl = extractor.extractClass(resolved.classFile, resolved.kmClass)!!
+        val decl = extractor.extractClass(resolved.classFile, resolved.kmClass).shouldNotBeNull()
 
         val of = decl.functions.single { it.name == NES("of") }
         of.returnType.shouldOverridePrimitiveGenericSupertypeMember()

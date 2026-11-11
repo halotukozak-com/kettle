@@ -65,18 +65,22 @@ class KmpLibraryMetadataSkewTest {
 
     @BeforeAll
     fun measure() {
-        val property = System.getProperty("kettle.kmpVersionSkewProbe.jars")
-            ?: error(
-                "system property kettle.kmpVersionSkewProbe.jars is not set -- " +
-                    "see kettle-metadata-frontend/build.gradle.kts",
-            )
+        val property = withClue(
+            "system property kettle.kmpVersionSkewProbe.jars is not set -- " +
+                "see kettle-metadata-frontend/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.kmpVersionSkewProbe.jars").shouldNotBeNull()
+        }
         val jarFiles = property.split(File.pathSeparator).map(::File)
         val jarsByLabel = jarSpecs.associate { spec ->
-            val jar = jarFiles.firstOrNull { it.name.startsWith(spec.prefix) }
-                ?: error(
+            val jar = withClue(
+                {
                     "no jar matching prefix '${spec.prefix}' found among " +
-                        "kettle.kmpVersionSkewProbe.jars=$property",
-                )
+                        "kettle.kmpVersionSkewProbe.jars=$property"
+                },
+            ) {
+                jarFiles.firstOrNull { it.name.startsWith(spec.prefix) }.shouldNotBeNull()
+            }
             spec.label to jar
         }
         summaries = jarSpecs.associate { spec -> spec.label to summarize(spec, jarsByLabel.getValue(spec.label)) }
@@ -171,8 +175,11 @@ class KmpLibraryMetadataSkewTest {
 
     @Test
     fun `stripping @Metadata from a real atomicfu class proves the harness distinguishes a metadata-bearing class from one without`() {
-        val [entryName, bytes] = atomicfuMetadataEntry
-            ?: error("no @Metadata-bearing class observed in the atomicfu jar during measurement")
+        val [entryName, bytes] = withClue(
+            "no @Metadata-bearing class observed in the atomicfu jar during measurement",
+        ) {
+            atomicfuMetadataEntry.shouldNotBeNull()
+        }
         withClue("expected $entryName's unstripped bytes to read non-null metadata") {
             MetadataReader.read(bytes).metadata.shouldNotBeNull()
         }
@@ -200,8 +207,11 @@ class KmpLibraryMetadataSkewTest {
             println("SKEW-${spec.label}-USABLE-CLASS-SAMPLE: ${s.usableClassSample}")
         }
         println("SKEW-READER-CEILING: $ceiling")
-        val [entryName, bytes] = atomicfuMetadataEntry
-            ?: error("no @Metadata-bearing class observed in the atomicfu jar during measurement")
+        val [entryName, bytes] = withClue(
+            "no @Metadata-bearing class observed in the atomicfu jar during measurement",
+        ) {
+            atomicfuMetadataEntry.shouldNotBeNull()
+        }
         val distinguishes = MetadataReader.read(bytes).metadata != null &&
             MetadataReader.read(stripMetadata(bytes)).metadata == null
         println("SKEW-STRIP-CONTROL-DISTINGUISHES: $distinguishes ($entryName)")

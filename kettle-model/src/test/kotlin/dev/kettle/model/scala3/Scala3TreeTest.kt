@@ -464,8 +464,8 @@ class Scala3TreeTest {
                 params = [Scala3Param(NES("self"), Scala3TypeRef.INT)],
             )
         }
-        exception.message!! shouldContain "bad2"
-        exception.message!! shouldContain "self"
+        exception.message.shouldNotBeNull() shouldContain "bad2"
+        exception.message.shouldNotBeNull() shouldContain "self"
     }
 
     // --- Scala3DefDef.contextParams ---
@@ -502,8 +502,8 @@ class Scala3TreeTest {
                 params = [Scala3Param(NES("logger"), Scala3TypeRef.STRING)],
             )
         }
-        exception.message!! shouldContain "bad4"
-        exception.message!! shouldContain "logger"
+        exception.message.shouldNotBeNull() shouldContain "bad4"
+        exception.message.shouldNotBeNull() shouldContain "logger"
     }
 
     @Test
@@ -516,8 +516,8 @@ class Scala3TreeTest {
                 contextParams = [Scala3Param(NES("logger"), colorRef)],
             )
         }
-        exception.message!! shouldContain "bad5"
-        exception.message!! shouldContain "logger"
+        exception.message.shouldNotBeNull() shouldContain "bad5"
+        exception.message.shouldNotBeNull() shouldContain "logger"
     }
 
     @Test
@@ -535,8 +535,8 @@ class Scala3TreeTest {
                 ],
             )
         }
-        exception.message!! shouldContain "bad6"
-        exception.message!! shouldContain "logger"
+        exception.message.shouldNotBeNull() shouldContain "bad6"
+        exception.message.shouldNotBeNull() shouldContain "logger"
     }
 
     // --- Scala3ObjectDef.nestedClasses/nestedObjects and Scala3ClassDef.owner ---
