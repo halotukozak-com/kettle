@@ -3,10 +3,13 @@ package dev.kettle.plugin
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContainIgnoringCase
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -50,7 +53,7 @@ class TypeAliasExtractionTest {
         val alias = file.topLevelTypeAliases.single()
         assertEquals(NES("Name"), alias.name)
         assertEquals(NES("kettle.sample.Box"), alias.target.dottedName)
-        assertTrue(alias.typeParameterNames.isEmpty())
+        alias.typeParameterNames.shouldBeEmpty()
         assertEquals(NES("Aliases.kt"), alias.location.fileName)
         assertNotEquals(0, alias.location.line, "a real source alias must carry a non-zero line")
     }
@@ -69,7 +72,7 @@ class TypeAliasExtractionTest {
             internal typealias Package = Box
             """.trimIndent(),
         )
-        assertTrue(file.topLevelTypeAliases.isEmpty(), "non-public aliases were: ${file.topLevelTypeAliases}")
+        file.topLevelTypeAliases.shouldBeEmpty()
     }
 
     @Test
@@ -101,9 +104,11 @@ class TypeAliasExtractionTest {
             typealias Only = Box
             """.trimIndent(),
         )
-        assertTrue(file.topLevelFunctions.isEmpty())
-        assertTrue(file.topLevelProperties.isEmpty())
-        assertTrue(file.hasTopLevelDeclarations, $$"a typealias-only file must still get a $package unit")
+        file.topLevelFunctions.shouldBeEmpty()
+        file.topLevelProperties.shouldBeEmpty()
+        withClue($$"a typealias-only file must still get a $package unit") {
+            file.hasTopLevelDeclarations.shouldBeTrue()
+        }
     }
 
     @Test
@@ -144,10 +149,9 @@ class TypeAliasExtractionTest {
                 typealias B = A
                 """.trimIndent(),
         )
-        assertFalse(result.success, "kotlinc must reject a top-level alias cycle at the frontend")
-        assertTrue(
-            result.messages.contains("recursive", ignoreCase = true),
-            "expected kotlinc's own recursive-typealias diagnostic; got:\n" + result.messages,
-        )
+        withClue("kotlinc must reject a top-level alias cycle at the frontend") { result.success.shouldBeFalse() }
+        withClue("expected kotlinc's own recursive-typealias diagnostic") {
+            result.messages shouldContainIgnoringCase "recursive"
+        }
     }
 }
