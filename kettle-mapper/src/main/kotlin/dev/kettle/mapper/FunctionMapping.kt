@@ -21,10 +21,13 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.util.BreakContext
+import dev.kettle.util.DeepRecursiveFunction3
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.assume
+import dev.kettle.util.callRecursive
 import dev.kettle.util.dot
+import dev.kettle.util.invoke
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.toNonEmpty
@@ -757,15 +760,27 @@ internal fun KTypeParam.toScala3(
 
 /** True when this type transitively refers to the type parameter named [paramName] in one of its own type arguments. */
 context(mapper: KotlinToScala3Mapper)
-internal fun KTypeRef.referencesTypeParam(paramName: NonEmptyString): Boolean = typeArguments.any { arg ->
-    (arg.isTypeParameterRef && arg.simpleName == paramName) || arg.referencesTypeParam(paramName)
-}
+internal fun KTypeRef.referencesTypeParam(paramName: NonEmptyString): Boolean =
+    referencesTypeParamRecursive(this, paramName, mapper)
+
+private val referencesTypeParamRecursive =
+    DeepRecursiveFunction3<KTypeRef, NonEmptyString, KotlinToScala3Mapper, Boolean> { (ref, paramName, mapper) ->
+        ref.typeArguments.any { arg ->
+            (arg.isTypeParameterRef && arg.simpleName == paramName) || callRecursive(arg, paramName, mapper)
+        }
+    }
 
 /** True when [this@boundReferencesOtherTypeParam] transitively refers to a type parameter other than [paramName] in its type arguments. */
 context(mapper: KotlinToScala3Mapper)
-internal fun KTypeRef.referencesOtherTypeParam(paramName: NonEmptyString): Boolean = typeArguments.any { arg ->
-    (arg.isTypeParameterRef && arg.simpleName != paramName) || arg.referencesOtherTypeParam(paramName)
-}
+internal fun KTypeRef.referencesOtherTypeParam(paramName: NonEmptyString): Boolean =
+    referencesOtherTypeParamRecursive(this, paramName, mapper)
+
+private val referencesOtherTypeParamRecursive =
+    DeepRecursiveFunction3<KTypeRef, NonEmptyString, KotlinToScala3Mapper, Boolean> { (ref, paramName, mapper) ->
+        ref.typeArguments.any { arg ->
+            (arg.isTypeParameterRef && arg.simpleName != paramName) || callRecursive(arg, paramName, mapper)
+        }
+    }
 
 internal fun KVariance.toScala3(): Scala3Variance = when (this) {
     KVariance.INVARIANT -> Scala3Variance.INVARIANT
