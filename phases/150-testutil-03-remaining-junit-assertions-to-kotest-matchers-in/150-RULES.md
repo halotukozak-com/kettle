@@ -15,7 +15,7 @@ A JUnit assertion call is a call to one of these names that the file imports fro
 `Assertions.*`, the Kotlin extension forms `org.junit.jupiter.api.assertThrows` / `assertInstanceOf` / `assertNotNull`) or
 qualifies as `Assertions.xxx(...)`: assertEquals, assertNotEquals, assertNull, assertNotNull, assertSame, assertNotSame,
 assertArrayEquals, assertIterableEquals, assertLinesMatch, assertThrows, assertThrowsExactly, assertInstanceOf,
-assertDoesNotThrow, assertAll, assertTimeout*, assertTrue, assertFalse, fail. Census at HEAD (by `census.py`): 269 files, 2871
+assertDoesNotThrow, assertAll, assertTimeout*, assertTrue, assertFalse, fail. Census at HEAD (by `census.py`): 269 files, 2872
 calls (assertEquals 2371, assertNull 151, assertThrows 120 including the generic form, assertNotNull 86, assertInstanceOf 56,
 assertArrayEquals 46, assertNotEquals 20, assertSame 19, fail 2, assertDoesNotThrow 1; assertTrue/assertFalse 0).
 
