@@ -9,7 +9,7 @@ import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -102,10 +102,8 @@ class MoshiKotlinRealLibraryConsumerProofTest {
         val mapped = extracted.module.mapped()
         val expectedSidecarCount = mapped.units.sumOf { RuntimeBackingSpec.allFor(it.unit).size }
         println("MOSHI-KOTLIN-EXPECTED-SIDECAR-COUNT: $expectedSidecarCount")
-        assertEquals(
-            0,
-            expectedSidecarCount,
-            "expected zero RuntimeBackingSpec sidecars for moshi-kotlin's own two plain classes",
-        )
+        withClue("expected zero RuntimeBackingSpec sidecars for moshi-kotlin's own two plain classes") {
+            expectedSidecarCount shouldBe 0
+        }
     }
 }

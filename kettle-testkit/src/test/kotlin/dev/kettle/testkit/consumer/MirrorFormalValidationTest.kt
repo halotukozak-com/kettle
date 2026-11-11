@@ -7,9 +7,9 @@ import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -147,11 +147,11 @@ class MirrorFormalValidationTest {
             circle.shouldBeInstanceOf<Int>()
             square.shouldBeInstanceOf<Int>()
         }
-        assertNotEquals(
-            circle,
-            square,
+        withClue(
             "ordinal must genuinely discriminate cases, not degenerate to a constant, on Scala ${ScalaOracle.scalaVersion}",
-        )
+        ) {
+            square shouldNotBe circle
+        }
     }
 
     /**
@@ -239,13 +239,13 @@ class MirrorFormalValidationTest {
             "kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt",
             "kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt",
         )
-        assertEquals(
-            baseline,
-            surfaceFiles,
+        withClue(
             "the set of mapper/emitter/model src/main files referencing the Scala Mirror API changed -- " +
                 "re-confirm Kettle still only emits the STANDARD companion surface (no hand-rolled derivation), " +
                 "then update this baseline",
-        )
+        ) {
+            surfaceFiles shouldBe baseline
+        }
     }
 
     private fun repoRoot(): Path {

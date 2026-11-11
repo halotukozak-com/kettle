@@ -13,9 +13,9 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.or
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.should
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.containIgnoringCase
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
@@ -225,7 +225,7 @@ class TargetNameSpikeTest {
         withClue("expected Arm 1 (@targetName) to compile with -Werror:\n${arm1.output}") {
             arm1.success.shouldBeTrue()
         }
-        assertEquals(0, arm1.errorCount)
+        arm1.errorCount shouldBe 0
         requireNotNull(arm1Facts) { $$"Lib$.class not found at $$libFacadeFile" }
         arm1Facts.shouldHaveMethod($$"pick$vararg$String", "(Lscala/collection/immutable/Seq;)I")
         arm1Facts.shouldHaveMethod($$"pick$vararg$Integer", "(Lscala/collection/immutable/Seq;)I")
@@ -236,7 +236,7 @@ class TargetNameSpikeTest {
         withClue("expected Arm 2 (separate compilation) to compile with -Werror:\n${arm2.output}") {
             arm2.success.shouldBeTrue()
         }
-        assertEquals(0, arm2.errorCount)
+        arm2.errorCount shouldBe 0
         withClue($$"expected the consumer to reference pick$vararg$String: $$arm2Refs") {
             arm2Refs shouldExist { it.name == $$"pick$vararg$String" }
         }
@@ -247,11 +247,9 @@ class TargetNameSpikeTest {
             arm2Refs.filter { it.name == "pick" }.shouldBeEmpty()
         }
 
-        assertEquals(
-            12,
-            arm3Outcome.getOrThrow(),
-            "expected correct per-overload dispatch (2 from String* + 10 from Integer*)",
-        )
+        withClue("expected correct per-overload dispatch (2 from String* + 10 from Integer*)") {
+            arm3Outcome.getOrThrow() shouldBe 12
+        }
     }
 
     @Test

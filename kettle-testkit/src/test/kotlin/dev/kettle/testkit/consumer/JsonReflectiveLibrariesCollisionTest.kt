@@ -6,9 +6,9 @@ import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -195,10 +195,8 @@ class JsonReflectiveLibrariesCollisionTest {
             "run",
         )
         println("JSON-WAVE-COMBINED-E2E: $value")
-        assertEquals(
-            "users.id" + "|" + "[1,2,3]" + "|" + "5",
-            value,
-            "the concatenation of each library's own already-passing call, run together on one shared classpath",
-        )
+        withClue("the concatenation of each library's own already-passing call, run together on one shared classpath") {
+            value shouldBe "users.id" + "|" + "[1,2,3]" + "|" + "5"
+        }
     }
 }

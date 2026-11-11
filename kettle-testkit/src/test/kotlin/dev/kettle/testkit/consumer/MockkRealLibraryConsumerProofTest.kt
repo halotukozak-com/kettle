@@ -11,7 +11,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -201,7 +200,7 @@ class MockkRealLibraryConsumerProofTest {
             expected = "stubbed-value|verifyFailed=false|wrongCountFailed=true",
         )
         println("MOCKK-DSL-RESULT: $value")
-        assertEquals("stubbed-value|verifyFailed=false|wrongCountFailed=true", value)
+        value shouldBe "stubbed-value|verifyFailed=false|wrongCountFailed=true"
     }
 
     @Test
@@ -249,6 +248,6 @@ class MockkRealLibraryConsumerProofTest {
             expected = "headline-stub,headline-stub|verifyFailed=false|wrongCountFailed=true",
         )
         println("MOCKK-HEADLINE-RESULT: $value")
-        assertEquals("headline-stub,headline-stub|verifyFailed=false|wrongCountFailed=true", value)
+        value shouldBe "headline-stub,headline-stub|verifyFailed=false|wrongCountFailed=true"
     }
 }

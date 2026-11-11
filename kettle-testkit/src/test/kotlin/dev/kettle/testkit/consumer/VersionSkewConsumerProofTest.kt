@@ -12,8 +12,8 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -189,11 +189,9 @@ class VersionSkewConsumerProofTest {
                     e,
                 )
             }
-            assertEquals(
-                expectedRun,
-                value,
-                "$label consumer must execute to $expectedRun on Scala ${ScalaOracle.scalaVersion}",
-            )
+            withClue("$label consumer must execute to $expectedRun on Scala ${ScalaOracle.scalaVersion}") {
+                value shouldBe expectedRun
+            }
             println(
                 "[VersionSkewConsumerProofTest] $label OUTCOME (a) CONSUMED CORRECTLY on Scala ${ScalaOracle.scalaVersion}: $value",
             )
@@ -275,14 +273,10 @@ class VersionSkewConsumerProofTest {
         val kt20Mv = pair2MetadataVersion(kt20Jar)
         val kt21Mv = pair2MetadataVersion(kt21Jar)
         val kt24Mv = pair2MetadataVersion(kt24Jar)
-        assertEquals(listOf(1, 9, 0), kt19Mv, "the real kotlinc 1.9.x build must carry a genuine mv=[1,9,0]")
-        assertEquals(listOf(2, 0, 0), kt20Mv, "the real kotlinc 2.0.x build must carry a genuine mv=[2,0,0]")
-        assertEquals(
-            listOf(2, 1, 0),
-            kt21Mv,
-            "the real kotlinc 2.1.x build must carry a genuine mv=[2,1,0]",
-        )
-        assertEquals(2, kt24Mv.first(), "the pinned kotlinc build must carry a major-2 mv, got $kt24Mv")
+        withClue("the real kotlinc 1.9.x build must carry a genuine mv=[1,9,0]") { kt19Mv shouldBe listOf(1, 9, 0) }
+        withClue("the real kotlinc 2.0.x build must carry a genuine mv=[2,0,0]") { kt20Mv shouldBe listOf(2, 0, 0) }
+        withClue("the real kotlinc 2.1.x build must carry a genuine mv=[2,1,0]") { kt21Mv shouldBe listOf(2, 1, 0) }
+        withClue("the pinned kotlinc build must carry a major-2 mv, got $kt24Mv") { kt24Mv.first() shouldBe 2 }
         withClue("kt20 and kt19 mv arrays must differ: kt20=$kt20Mv kt19=$kt19Mv") {
             kt20Mv shouldNotBe kt19Mv
         }

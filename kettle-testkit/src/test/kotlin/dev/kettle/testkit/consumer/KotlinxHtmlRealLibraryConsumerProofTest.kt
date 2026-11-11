@@ -9,9 +9,10 @@ import dev.kettle.util.classBytesFromJar
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -200,11 +201,9 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
 
         ["body", "div", "p"].forEach { tag ->
             val hosts = hostsOf(tag)
-            assertEquals(
-                listOf(hostEntry),
-                hosts,
-                "expected '$tag' to be declared by exactly one derived package object, found: $hosts",
-            )
+            withClue("expected '$tag' to be declared by exactly one derived package object, found: $hosts") {
+                hosts shouldBe listOf(hostEntry)
+            }
         }
 
         val hostFacts = ClassFileFacts.read(classBytesFromJar(d.jar, hostEntry))
@@ -249,8 +248,10 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         val htmlDefaultCollisions = mapperUnsupportedText.filter {
             htmlDeclarationNameOf(it) == "html" && "tracked as FIDELITY-01" in it
         }
-        assertEquals(2, htmlDefaultCollisions.size) {
-            "expected html's own default-argument-overload collision count unchanged, found: $htmlDefaultCollisions"
+        withClue(
+            "expected html's own default-argument-overload collision count unchanged, found: $htmlDefaultCollisions",
+        ) {
+            htmlDefaultCollisions shouldHaveSize 2
         }
     }
 }

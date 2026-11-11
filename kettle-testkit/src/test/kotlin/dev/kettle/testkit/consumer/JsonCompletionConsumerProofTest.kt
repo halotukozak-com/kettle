@@ -9,9 +9,9 @@ import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -156,11 +156,10 @@ class JsonCompletionConsumerProofTest {
         withClue("expected the Jackson-free control probe to compile -Werror\n\n${result.output}") {
             result.success.shouldBeTrue()
         }
-        assertEquals(
-            "control:POST|ContentType(value=application/json, directives=[(charset, utf-8)])",
-            outcome?.getOrNull(),
-            "control probe outcome: $outcome",
-        )
+        withClue("control probe outcome: $outcome") {
+            outcome?.getOrNull() shouldBe
+                "control:POST|ContentType(value=application/json, directives=[(charset, utf-8)])"
+        }
         withClue("anti-vacuity: control must reference real http4k types") {
             src shouldContain "ContentNegotiation.None"
         }
@@ -186,7 +185,7 @@ class JsonCompletionConsumerProofTest {
         withClue("expected json(WsMessage.Companion) to compile -Werror\n\n${result.output}") {
             result.success.shouldBeTrue()
         }
-        assertEquals("ws={\"a\":1}", outcome?.getOrNull(), "WsJsonProbe outcome: $outcome")
+        withClue("WsJsonProbe outcome: $outcome") { outcome?.getOrNull() shouldBe "ws={\"a\":1}" }
         withClue("expected the any-candidate-completion crash to be gone\n\n${result.output}") {
             result.output shouldNotContain "Cannot resolve reference to type"
         }
@@ -217,7 +216,7 @@ class JsonCompletionConsumerProofTest {
         withClue("expected json(Body.Companion, ...) to compile -Werror\n\n${result.output}") {
             result.success.shouldBeTrue()
         }
-        assertEquals("body={\"a\":1}", outcome?.getOrNull(), "BodyJsonProbe outcome: $outcome")
+        withClue("BodyJsonProbe outcome: $outcome") { outcome?.getOrNull() shouldBe "body={\"a\":1}" }
         withClue("anti-vacuity: must reference Body.Companion") {
             src shouldContain "Body.Companion"
         }
@@ -243,7 +242,7 @@ class JsonCompletionConsumerProofTest {
         withClue("expected bare .Companion value access to compile -Werror\n\n${result.output}") {
             result.success.shouldBeTrue()
         }
-        assertEquals("ws=true|body=true", outcome?.getOrNull(), "CompanionValueProbe outcome: $outcome")
+        withClue("CompanionValueProbe outcome: $outcome") { outcome?.getOrNull() shouldBe "ws=true|body=true" }
         withClue("anti-vacuity: must reference both WsMessage.Companion and Body.Companion") {
             src shouldContain "WsMessage.Companion"
             src shouldContain "Body.Companion"

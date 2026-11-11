@@ -13,9 +13,9 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -136,10 +136,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         val queryResultEntries = d.mapperUnsupported.filter {
             it.declarationName.toString() == "app.cash.sqldelight.db.QueryResult"
         }
-        assertEquals(
-            [UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE],
-            queryResultEntries.map { it.construct },
-        )
+        queryResultEntries.map { it.construct } shouldBe [UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE]
     }
 
     /**
@@ -205,8 +202,8 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         val value = run(d, tmp, "kettle.consumer.sqldelight.EnumColumnAdapterConsumer") as String
         println("SQLDELIGHT-RUNTIME-E2E-1: $value")
         val (encoded, decoded) = value.split("|")
-        assertEquals("Hearts", encoded)
-        assertEquals("Spades", decoded)
+        encoded shouldBe "Hearts"
+        decoded shouldBe "Spades"
     }
 
     @Test
@@ -325,8 +322,8 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         val value = run(d, tmp, "kettle.consumer.sqldelight.DriverStubProbe", [kettleRuntimeJar]) as String
         println("SQLDELIGHT-RUNTIME-E2E-3: $value")
         val (transaction, closed) = value.split("|")
-        assertEquals("null", transaction)
-        assertEquals("true", closed)
+        transaction shouldBe "null"
+        closed shouldBe "true"
     }
 
     @Test
@@ -367,7 +364,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         // targets a notifyListeners(Seq) the real interface does not have.
         val overrideShape = run(d, tmp, "kettle.consumer.sqldelight.NotifyOverrideShape", [kettleRuntimeJar])
         println("SQLDELIGHT-RUNTIME-E2E-5: override parameter types = $overrideShape")
-        assertEquals("scala.collection.immutable.Seq", overrideShape)
+        overrideShape shouldBe "scala.collection.immutable.Seq"
         val outcome = runCatching { run(d, tmp, "kettle.consumer.sqldelight.NotifyCallProbe", [kettleRuntimeJar]) }
         val rootCause = generateSequence(outcome.exceptionOrNull()) { it.cause }.lastOrNull()
         println("SQLDELIGHT-RUNTIME-E2E-6: $outcome root cause: $rootCause")

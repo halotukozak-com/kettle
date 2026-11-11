@@ -4,8 +4,10 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -143,11 +145,11 @@ class KoinCoreRealLibraryConsumerProofTest {
             }
         }
         println("KOIN-CORE-REIFIED-REFUSALS-CONFIRMED: ${confirmedRefusals.size} of 7")
-        assertEquals(
-            7,
-            confirmedRefusals.size,
+        withClue(
             "expected all seven reified refusals confirmed by exact name; got: $confirmedRefusals (wanted: $expectedReifiedRefusals)",
-        )
+        ) {
+            confirmedRefusals shouldHaveSize 7
+        }
 
         // KoinJavaComponent's own members compile static-only (javap -p: zero instance-dispatchable forms),
         // which Kettle's object-member runtime backing now correctly recognizes and backs with an
@@ -155,10 +157,8 @@ class KoinCoreRealLibraryConsumerProofTest {
         // dedicated test below confirms the real, fixed call is correctly callable at real runtime.
         val koinJavaComponentSkips = d.skipped.count { "KoinJavaComponent" in it }
         println("KOIN-CORE-KOINJAVACOMPONENT-SKIPPED (fixed, expected 0): $koinJavaComponentSkips")
-        assertEquals(
-            0,
-            koinJavaComponentSkips,
-            "expected zero KoinJavaComponent skip entries now the fix lands: ${d.skipped}",
-        )
+        withClue("expected zero KoinJavaComponent skip entries now the fix lands: ${d.skipped}") {
+            koinJavaComponentSkips shouldBe 0
+        }
     }
 }

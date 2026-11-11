@@ -13,7 +13,6 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -165,10 +164,10 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-1: $value")
         val parts = (value as String).split("|")
-        assertEquals("alpha", parts[0], "shouldBe(\"alpha\") returns the real matched receiver value")
-        assertEquals("alpha", parts[1], "shouldContain(\"lph\") returns the real receiver String")
-        assertEquals("", parts[2], "shouldBeEmpty() returns the real (empty) receiver String")
-        assertEquals("   ", parts[3], "shouldBeBlank() returns the real (blank) receiver String")
+        withClue("shouldBe(\"alpha\") returns the real matched receiver value") { parts[0] shouldBe "alpha" }
+        withClue("shouldContain(\"lph\") returns the real receiver String") { parts[1] shouldBe "alpha" }
+        withClue("shouldBeEmpty() returns the real (empty) receiver String") { parts[2] shouldBe "" }
+        withClue("shouldBeBlank() returns the real (blank) receiver String") { parts[3] shouldBe "   " }
     }
 
     @Test
@@ -212,7 +211,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-2: $value")
-        assertEquals("1,2,3", value, "shouldHaveSize(3) returns the real receiver List[1,2,3]")
+        withClue("shouldHaveSize(3) returns the real receiver List[1,2,3]") { value shouldBe "1,2,3" }
     }
 
     @Test
@@ -254,7 +253,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-3: $value")
-        assertEquals("alpha", value, "the KClass-taking shouldBeInstanceOf returns the real matched value")
+        withClue("the KClass-taking shouldBeInstanceOf returns the real matched value") { value shouldBe "alpha" }
     }
 
     @Test

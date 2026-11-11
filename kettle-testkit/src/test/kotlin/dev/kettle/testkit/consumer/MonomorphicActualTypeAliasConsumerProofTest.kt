@@ -9,8 +9,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -121,7 +121,7 @@ class MonomorphicActualTypeAliasConsumerProofTest {
             "run",
         )
         println("KMP-03-CONSUMER-E2E: $value")
-        assertEquals("t=42|42|true|false", value)
+        value shouldBe "t=42|42|true|false"
     }
 
     @Test

@@ -8,7 +8,6 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -178,10 +177,8 @@ class KotestOkioSqldelightKotlinxIoCollisionTest {
             "run",
         )
         println("WAVE2IO-COMBINED-E2E: $value")
-        assertEquals(
-            "alpha,alpha|5,hello|Hearts,Spades|65,true",
-            value,
-            "the concatenation of each library's own already-passing call, run together on one shared classpath",
-        )
+        withClue("the concatenation of each library's own already-passing call, run together on one shared classpath") {
+            value shouldBe "alpha,alpha|5,hello|Hearts,Spades|65,true"
+        }
     }
 }

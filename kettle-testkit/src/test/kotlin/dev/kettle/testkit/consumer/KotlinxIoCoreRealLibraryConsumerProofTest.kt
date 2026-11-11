@@ -7,7 +7,7 @@ import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -113,11 +113,10 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             mapperUnsupportedNames.filter { it == owner || it.startsWith("$owner.") }.shouldBeEmpty()
         }
         // Positive control: the three known refusals are still reported, so the check above can fail.
-        assertEquals(
-            setOf("kotlinx.io.Sink", "kotlinx.io.Source", "kotlinx.io.files.FileSystem"),
-            mapperUnsupportedNames.toSet(),
-            "the sealed-hierarchy refusals the owner check relies on as its positive control",
-        )
+        withClue("the sealed-hierarchy refusals the owner check relies on as its positive control") {
+            mapperUnsupportedNames.toSet() shouldBe
+                setOf("kotlinx.io.Sink", "kotlinx.io.Source", "kotlinx.io.files.FileSystem")
+        }
     }
 
     @Test
@@ -154,12 +153,12 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTLINX-IO-E2E-1: $value")
-        assertEquals(
-            "65|true",
-            value,
+        withClue(
             "a single written byte must read back as the same value, and the buffer must report itself " +
                 "exhausted once that one byte is consumed",
-        )
+        ) {
+            value shouldBe "65|true"
+        }
     }
 
     @Test
@@ -200,12 +199,12 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTLINX-IO-E2E-2: $value")
-        assertEquals(
-            "10|2",
-            value,
+        withClue(
             "peeking the first byte by index must return the first written value without consuming it, " +
                 "leaving the buffer's own size unchanged at 2",
-        )
+        ) {
+            value shouldBe "10|2"
+        }
     }
 
     @Test
@@ -244,10 +243,8 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTLINX-IO-E2E-3: $value")
-        assertEquals(
-            "hi",
-            value,
-            "the written text must read back exactly, round-tripping through the real Utf8Kt facade",
-        )
+        withClue("the written text must read back exactly, round-tripping through the real Utf8Kt facade") {
+            value shouldBe "hi"
+        }
     }
 }

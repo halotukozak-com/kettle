@@ -10,8 +10,8 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -169,8 +169,8 @@ class OkioRealLibraryConsumerProofTest {
         )
         println("OKIO-E2E-1: $value")
         val parts = (value as String).split("|")
-        assertEquals("5", parts[0], "Buffer.size after writeUtf8(\"hello\")")
-        assertEquals("hello", parts[1], "Buffer.readUtf8() after writeUtf8(\"hello\")")
+        withClue("Buffer.size after writeUtf8(\"hello\")") { parts[0] shouldBe "5" }
+        withClue("Buffer.readUtf8() after writeUtf8(\"hello\")") { parts[1] shouldBe "hello" }
     }
 
     @Test
@@ -210,7 +210,7 @@ class OkioRealLibraryConsumerProofTest {
             "run",
         )
         println("OKIO-E2E-2: $value")
-        assertEquals("65", value, "Buffer.readByte() after writeByte(65)")
+        withClue("Buffer.readByte() after writeByte(65)") { value shouldBe "65" }
     }
 
     @Test
@@ -286,8 +286,8 @@ class OkioRealLibraryConsumerProofTest {
         )
         println("OKIO-E2E-4: $value")
         val parts = (value as String).split("|")
-        assertEquals("test", parts[0], "ByteString.encodeUtf8(\"test\").utf8()")
-        assertEquals("4", parts[1], "ByteString.encodeUtf8(\"test\").size")
+        withClue("ByteString.encodeUtf8(\"test\").utf8()") { parts[0] shouldBe "test" }
+        withClue("ByteString.encodeUtf8(\"test\").size") { parts[1] shouldBe "4" }
     }
 
     @Test
@@ -327,6 +327,6 @@ class OkioRealLibraryConsumerProofTest {
             "run",
         )
         println("OKIO-E2E-5: $value")
-        assertEquals("done", value, "use(buffer) { ... } must return the block's own value")
+        withClue("use(buffer) { ... } must return the block's own value") { value shouldBe "done" }
     }
 }

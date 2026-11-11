@@ -7,7 +7,7 @@ import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -167,13 +167,13 @@ class KotlinLoggingRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTLIN-LOGGING-E2E-SETTER: $value")
-        assertEquals(
-            "false|true",
-            value,
+        withClue(
             "the assignment must genuinely change the singleton's own field (before != after, since the " +
                 "real steered-default value is itself a DirectLoggerFactory, a DISTINCT custom " +
                 "KLoggerFactory is assigned instead), and the read-back value must be reference-identical " +
                 "to the real custom factory object assigned",
-        )
+        ) {
+            value shouldBe "false|true"
+        }
     }
 }
