@@ -8,7 +8,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -84,13 +84,13 @@ class OkHttpConsumerProofTest {
         CorruptEvidence.record("30-02-okhttp-derivation", report)
 
         val present = abstractTerminatedEntries.filter { it in entries.keys }
-        assertEquals(
-            abstractTerminatedEntries.toSet(),
-            present.toSet(),
+        withClue(
             "expected the derived jar to contain all three measured ABSTRACT-terminated entries. " +
                 "Derived .tasty key set size = ${entries.size}; okhttp3/ entries present: " +
                 "${entries.keys.filter { it.startsWith("okhttp3/") }.sorted()}",
-        )
+        ) {
+            present.toSet() shouldBe abstractTerminatedEntries.toSet()
+        }
     }
 
     @Test

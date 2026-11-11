@@ -15,10 +15,11 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -136,21 +137,21 @@ class MultiFileFacadeFixtureTest {
         }
         MultiFileEvidence.record("33-02-fixture-shape", content)
 
-        assertEquals(
-            1,
-            facades.size,
+        withClue(
             "expected exactly one kettle/multifile/Merged.class facade; observed=${
                 facades.map { it.first }
             }\n\n$content",
-        )
-        assertEquals("kettle/multifile/Merged.class", facades.single().first, content)
-        assertEquals(
-            2,
-            parts.size,
+        ) {
+            facades shouldHaveSize 1
+        }
+        withClue(content) { facades.single().first shouldBe "kettle/multifile/Merged.class" }
+        withClue(
             "expected exactly two kettle/multifile/Merged__*.class parts; observed=${
                 parts.map { it.first }
             }\n\n$content",
-        )
+        ) {
+            parts shouldHaveSize 2
+        }
         withClue(
             "every part's own classfile name must start with kettle/multifile/Merged__; observed=${
                 parts.map { it.first }
@@ -159,18 +160,20 @@ class MultiFileFacadeFixtureTest {
             parts.forAll { it.first shouldStartWith "kettle/multifile/Merged__" }
         }
         for ([name, facadeName] in partFacadeNames) {
-            assertEquals("kettle/multifile/Merged", facadeName, "$name's facadeClassName (xs) must name the facade")
+            withClue("$name's facadeClassName (xs) must name the facade") {
+                facadeName shouldBe "kettle/multifile/Merged"
+            }
         }
-        assertEquals(
-            setOf("MergeA.kt", "MergeB.kt"),
-            partSourceFiles.toSet(),
+        withClue(
             "the two parts' SourceFile attributes must differ and be exactly {MergeA.kt, MergeB.kt}; observed=$partSourceFiles",
-        )
-        assertEquals(
-            2,
-            renderOwners.size,
+        ) {
+            partSourceFiles.toSet() shouldBe setOf("MergeA.kt", "MergeB.kt")
+        }
+        withClue(
             "expected the union of both parts' functions to contain `render` TWICE (once per part); owners=$renderOwners",
-        )
+        ) {
+            renderOwners shouldHaveSize 2
+        }
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -222,43 +225,35 @@ class MultiFileFacadeFixtureTest {
             "RED until the `MultiFileClassPart` grouping-key change lands; pre-fix this yields two KFileDecls " +
                 "(MergeA.kt, MergeB.kt)."
 
-        assertEquals(
-            1,
-            files.size,
+        withClue(
             "expected exactly ONE KFileDecl in package kettle.multifile post-fix; observed=${
                 files.map {
                     it.fileName
                 }
             }. " +
                 "$failureContext\n\n$content",
-        )
+        ) {
+            files shouldHaveSize 1
+        }
         val merged = files.single()
-        assertEquals(NES("Merged.kt"), merged.fileName, "$failureContext\n\n$content")
-        assertEquals(NES("Merged"), merged.facadeBaseName, "$failureContext\n\n$content")
-        assertEquals(
-            listOf("render", "render"),
-            merged.topLevelFunctions.map { it.name.toString() }.sorted(),
-            "$failureContext\n\n$content",
-        )
-        assertEquals(
-            listOf("commonTag", "jvmTag"),
-            merged.topLevelProperties.map { it.name.toString() }.sorted(),
-            "$failureContext\n\n$content",
-        )
-        assertEquals(NES("kettle/multifile/Merged"), merged.jvmFacadeInternalName, "$failureContext\n\n$content")
+        withClue("$failureContext\n\n$content") { merged.fileName shouldBe NES("Merged.kt") }
+        withClue("$failureContext\n\n$content") { merged.facadeBaseName shouldBe NES("Merged") }
+        withClue("$failureContext\n\n$content") {
+            merged.topLevelFunctions.map { it.name.toString() }.sorted() shouldBe listOf("render", "render")
+        }
+        withClue("$failureContext\n\n$content") {
+            merged.topLevelProperties.map { it.name.toString() }.sorted() shouldBe listOf("commonTag", "jvmTag")
+        }
+        withClue("$failureContext\n\n$content") { merged.jvmFacadeInternalName shouldBe NES("kettle/multifile/Merged") }
         merged.topLevelFunctions.forEach {
-            assertEquals(
-                NES("kettle/multifile/Merged"),
-                it.jvmOwnerInternalName,
-                "function ${it.name}'s jvmOwnerInternalName must be the shared facade. $failureContext",
-            )
+            withClue("function ${it.name}'s jvmOwnerInternalName must be the shared facade. $failureContext") {
+                it.jvmOwnerInternalName shouldBe NES("kettle/multifile/Merged")
+            }
         }
         merged.topLevelProperties.forEach {
-            assertEquals(
-                NES("kettle/multifile/Merged"),
-                it.jvmOwnerInternalName,
-                "property ${it.name}'s jvmOwnerInternalName must be the shared facade. $failureContext",
-            )
+            withClue("property ${it.name}'s jvmOwnerInternalName must be the shared facade. $failureContext") {
+                it.jvmOwnerInternalName shouldBe NES("kettle/multifile/Merged")
+            }
         }
 
         val renderInt = merged.topLevelFunctions.single {
@@ -273,18 +268,18 @@ class MultiFileFacadeFixtureTest {
                 ?.type
                 ?.simpleName == NES("String")
         }
-        assertEquals(
-            NES("MergeA.kt"),
-            renderInt.location.fileName,
+        withClue(
             "render(Int)'s per-member source location must stay MergeA.kt -- the fix changes the GROUPING key " +
                 "only, never the diagnostic location. $failureContext",
-        )
-        assertEquals(
-            NES("MergeB.kt"),
-            renderString.location.fileName,
+        ) {
+            renderInt.location.fileName shouldBe NES("MergeA.kt")
+        }
+        withClue(
             "render(String)'s per-member source location must stay MergeB.kt -- the fix changes the GROUPING " +
                 "key only, never the diagnostic location. $failureContext",
-        )
+        ) {
+            renderString.location.fileName shouldBe NES("MergeB.kt")
+        }
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -364,16 +359,16 @@ class MultiFileFacadeFixtureTest {
         ) {
             result.success.shouldBeTrue()
         }
-        assertEquals(
-            "int:1|str:x|common|jvm",
+        withClue(
+            "expected real JVM execution to return \"int:1|str:x|common|jvm\" on Scala ${ScalaOracle.scalaVersion}",
+        ) {
             ConsumerJarOracle.run(
                 DerivedJarResult(d.jar, d.skipped),
                 tmp.resolve("out-multifile"),
                 "kettle.consumer.multifile.MultiFileConsumer",
                 "run",
-            ),
-            "expected real JVM execution to return \"int:1|str:x|common|jvm\" on Scala ${ScalaOracle.scalaVersion}",
-        )
+            ) shouldBe "int:1|str:x|common|jvm"
+        }
     }
 
     // ---------------------------------------------------------------------------------------------

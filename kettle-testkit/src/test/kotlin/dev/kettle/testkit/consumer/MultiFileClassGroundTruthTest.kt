@@ -18,9 +18,9 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.maps.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotBeEmpty
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.objectweb.asm.ClassReader
@@ -222,11 +222,9 @@ class MultiFileClassGroundTruthTest {
             )
         val ldtDecoded = ldt.decoded as KotlinClassMetadata.MultiFileClassFacade
         val ldtParts = partsByFacade[ldt.internalName]?.map { it.internalName }?.toSet() ?: emptySet()
-        assertEquals(
-            ldtDecoded.partClassNames.toSet(),
-            ldtParts,
-            "LocalDateTimeKt's own d1 part list must equal the parts actually observed sharing its xs",
-        )
+        withClue("LocalDateTimeKt's own d1 part list must equal the parts actually observed sharing its xs") {
+            ldtParts shouldBe ldtDecoded.partClassNames.toSet()
+        }
         withClue("every k=5 part's xs must be non-empty") {
             parts.forAll {
                 (it.decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName.shouldNotBeEmpty()
@@ -426,11 +424,9 @@ class MultiFileClassGroundTruthTest {
                     }
                 }",
             )
-        assertEquals(
-            NES("kettle/core/Utils"),
-            mergedUtils.jvmFacadeInternalName,
-            "merged Utils.kt's jvmFacadeInternalName",
-        )
+        withClue("merged Utils.kt's jvmFacadeInternalName") {
+            mergedUtils.jvmFacadeInternalName shouldBe NES("kettle/core/Utils")
+        }
 
         // Every real multi-file-class facade (LocalDateTimeKt, DayOfWeekKt, MonthKt, LocalTimeKt, TimeZoneKt,
         // etc.) merges its parts into ONE KFileDecl, so no jvmFacadeInternalName group has >=2 members.

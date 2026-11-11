@@ -5,9 +5,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty
@@ -59,7 +59,7 @@ class ContextReuseCanaryTest {
             withClue("[isolated] smoke compile must succeed:\n${ok.output}") {
                 ok.success.shouldBeTrue()
             }
-            assertEquals(0, ok.errorCount, "[isolated] smoke compile must report no errors:\n${ok.output}")
+            withClue("[isolated] smoke compile must report no errors:\n${ok.output}") { ok.errorCount shouldBe 0 }
             withClue("[isolated] smoke compile must write c0smoke/Smoke.tasty under $outDir, found: ${listing(outDir)}") {
                 outDir.resolve("c0smoke/Smoke.tasty").shouldExist()
             }

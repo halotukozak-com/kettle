@@ -15,13 +15,14 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.longs.shouldBeGreaterThan
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -367,12 +368,12 @@ class KotlinxDatetimeConsumerProofTest {
         val jvmZeroArgCopy = utcOffsetEntries.filter {
             $$"UtcOffsetJvm$package.UtcOffset:" in it && "same erased JVM signature UtcOffset()" in it
         }
-        assertEquals(
-            1,
-            jvmZeroArgCopy.size,
+        withClue(
             $$"expected exactly one skip/unsupported entry for the synthesized UtcOffsetJvm$package.UtcOffset() " +
                 "zero-arg copy\n\n$content",
-        )
+        ) {
+            jvmZeroArgCopy shouldHaveSize 1
+        }
         withClue(
             $$"the host UtcOffset$package's declared UtcOffset() and its 1/2/3-arg overloads must never be " +
                 "skipped\n\n$content",
@@ -467,16 +468,14 @@ class KotlinxDatetimeConsumerProofTest {
         ) {
             toplevelPresent.shouldBeFalse()
         }
-        assertEquals(
-            "MONDAY",
+        withClue("expected real JVM execution to return \"MONDAY\" on Scala ${ScalaOracle.scalaVersion}") {
             ConsumerJarOracle.run(
                 DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = datetimeSiblingJars),
                 tmp.resolve("out-dow"),
                 "kettle.consumer.datetime.DayOfWeekConsumer",
                 "run",
-            ),
-            "expected real JVM execution to return \"MONDAY\" on Scala ${ScalaOracle.scalaVersion}",
-        )
+            ) shouldBe "MONDAY"
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------
@@ -593,18 +592,18 @@ class KotlinxDatetimeConsumerProofTest {
         withClue("expected no youShallNotPass-shaped diagnostic in the compiler output\n\n${result.output}") {
             youShallNotPassPresent.shouldBeFalse()
         }
-        assertEquals(
-            "2024-01-01T00:00:00Z",
-            zonedOutcome?.getOrThrow(),
+        withClue(
             "expected real JVM execution of LocalDate(2024,1,1).atStartOfDayIn(TimeZone.of(\"UTC\")) to return " +
                 "2024-01-01T00:00:00Z on Scala ${ScalaOracle.scalaVersion}",
-        )
-        assertEquals(
-            "2024-01-01T12:00:00Z",
-            instantOutcome?.getOrThrow(),
+        ) {
+            zonedOutcome?.getOrThrow() shouldBe "2024-01-01T00:00:00Z"
+        }
+        withClue(
             "expected real JVM execution of LocalDateTime(2024,1,1,12,0,0,0).toInstant(TimeZone.of(\"UTC\")) to " +
                 "return 2024-01-01T12:00:00Z on Scala ${ScalaOracle.scalaVersion}",
-        )
+        ) {
+            instantOutcome?.getOrThrow() shouldBe "2024-01-01T12:00:00Z"
+        }
 
         // Anti-vacuity: the compiled source really references both targets, and no runtime-backing skip
         // mentions the OverloadMarker/youShallNotPass sentinel this method proves is no longer needed.
@@ -718,12 +717,12 @@ class KotlinxDatetimeConsumerProofTest {
         ) {
             liveEpochSeconds shouldBeGreaterThan 1_700_000_000L
         }
-        assertEquals(
-            "2024-01-01T12:00:00Z",
-            fixedOutcome?.getOrThrow(),
+        withClue(
             "expected real JVM execution of Instant.Companion.fromEpochSeconds(1704110400L, 0) to return " +
                 "2024-01-01T12:00:00Z on Scala ${ScalaOracle.scalaVersion}",
-        )
+        ) {
+            fixedOutcome?.getOrThrow() shouldBe "2024-01-01T12:00:00Z"
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------
@@ -829,18 +828,18 @@ class KotlinxDatetimeConsumerProofTest {
             }
 
             runtimeException != null -> {
-                assertEquals(
-                    "java.lang.reflect.InvocationTargetException",
-                    runtimeException::class.qualifiedName,
+                withClue(
                     "expected the measured reflective-invoke wrapper exception, got " +
                         "${runtimeException::class.qualifiedName}\n\n$content",
-                )
-                assertEquals(
-                    "java.lang.NoSuchMethodError",
-                    rootCause?.javaClass?.name,
+                ) {
+                    runtimeException::class.qualifiedName shouldBe "java.lang.reflect.InvocationTargetException"
+                }
+                withClue(
                     "expected the measured NoSuchMethodError root cause, got ${rootCause?.javaClass?.name}: " +
                         "${rootCause?.message}\n\n$content",
-                )
+                ) {
+                    rootCause?.javaClass?.name shouldBe "java.lang.NoSuchMethodError"
+                }
                 withClue(
                     "expected the measured mangled-name NoSuchMethodError message fragment " +
                         $$"(scalac re-encodes the backtick-quoted hyphen to $minus at codegen time, producing a " +
@@ -852,11 +851,9 @@ class KotlinxDatetimeConsumerProofTest {
             }
 
             else -> {
-                assertEquals(
-                    "2024-01-01T12:00:05Z|2024-01-01T11:59:55Z",
-                    outcome?.getOrNull(),
-                    "expected the measured real value if plus/minus turns out reachable\n\n$content",
-                )
+                withClue("expected the measured real value if plus/minus turns out reachable\n\n$content") {
+                    outcome?.getOrNull() shouldBe "2024-01-01T12:00:05Z|2024-01-01T11:59:55Z"
+                }
             }
         }
     }

@@ -11,8 +11,9 @@ import dev.kettle.util.nullable
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -112,11 +113,11 @@ class TooNewMetadataVersionAssemblyTest {
         val derived = assemble(tooNewCopy(tmp.resolve("too-new.jar")), tmp)
 
         val tooNewDiagnostics = derived.frontEndDiagnostics.filter { it.subject == moduleSubject }
-        assertEquals(
-            1,
-            tooNewDiagnostics.size,
+        withClue(
             "expected EXACTLY ONE '<module>' diagnostic through DerivedJarAssembler.assemble(), got: ${derived.frontEndDiagnostics}",
-        )
+        ) {
+            tooNewDiagnostics shouldHaveSize 1
+        }
         withClue("reason must name the too-new version: ${tooNewDiagnostics.single().reason}") {
             tooNewDiagnostics.single().reason shouldContain "99.0.0"
         }
@@ -167,7 +168,7 @@ class TooNewMetadataVersionAssemblyTest {
                 e,
             )
         }
-        assertEquals(8, value, "expected 5 + \"EUR\".length == 8 on Scala ${ScalaOracle.scalaVersion}")
+        withClue("expected 5 + \"EUR\".length == 8 on Scala ${ScalaOracle.scalaVersion}") { value shouldBe 8 }
         println(
             "[TooNewMetadataVersionAssemblyTest] Scala ${ScalaOracle.scalaVersion} -- Test 2 executed value: $value",
         )
@@ -184,10 +185,10 @@ class TooNewMetadataVersionAssemblyTest {
         }
         // Known baseline (DataEnumSealedProofTest): the clean data/enum/sealed fixture yields zero
         // front-end diagnostics of any kind.
-        assertEquals(
-            emptyList<Any>(),
-            derived.frontEndDiagnostics,
+        withClue(
             "known baseline: the clean data/enum/sealed fixture has zero front-end diagnostics, got: ${derived.frontEndDiagnostics}",
-        )
+        ) {
+            derived.frontEndDiagnostics.shouldBeEmpty()
+        }
     }
 }

@@ -7,7 +7,7 @@ import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -176,7 +176,7 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTLINX-SERIALIZATION-JSON-OBJECT-MAP-ACCESS: $value")
-        assertEquals("3|true|false|2|false|2", value)
+        value shouldBe "3|true|false|2|false|2"
         d.frontEndDiagnostics.filter { "MemberKind.DELEGATION" in it.reason }.shouldBeEmpty()
         d.frontEndDiagnostics.filter { "ListIterator" in it.subject || "ListIterator" in it.reason }.shouldBeEmpty()
     }

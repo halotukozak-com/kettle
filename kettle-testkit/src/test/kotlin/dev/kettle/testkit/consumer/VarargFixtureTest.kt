@@ -14,8 +14,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -236,9 +236,11 @@ class VarargFixtureTest {
         requireNotNull(countArrayMember) {
             "expected the facade to declare countArray; methods were: ${facts.methodSignatures}"
         }
-        assertEquals("(Lscala/collection/immutable/Seq;)I", echoMember.descriptor)
-        assertEquals("(Lscala/collection/immutable/Seq;)I", echoPairsMember.descriptor)
-        assertEquals("([Ljava/lang/String;)I", countArrayMember.descriptor, "countArray is not a vararg -- unchanged")
+        echoMember.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        echoPairsMember.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        withClue("countArray is not a vararg -- unchanged") {
+            countArrayMember.descriptor shouldBe "([Ljava/lang/String;)I"
+        }
         withClue("no facade method may carry the varargs access flag: $varargsFlaggedMembers") {
             varargsFlaggedMembers.shouldBeEmpty()
         }
@@ -246,22 +248,22 @@ class VarargFixtureTest {
         withClue("expected the direct T* call to compile\n\n${directResult.output}") {
             directResult.success.shouldBeTrue()
         }
-        assertEquals(3, directOutcome?.getOrThrow(), "echo(\"a\", \"b\", \"c\")")
+        withClue("echo(\"a\", \"b\", \"c\")") { directOutcome?.getOrThrow() shouldBe 3 }
 
         withClue("expected the spread call ($spreadCall) to compile\n\n${spreadResult.output}") {
             spreadResult.success.shouldBeTrue()
         }
-        assertEquals(2, spreadOutcome?.getOrThrow(), "$spreadCall over a 2-element array")
+        withClue("$spreadCall over a 2-element array") { spreadOutcome?.getOrThrow() shouldBe 2 }
 
         withClue("expected the parametrized-element T* call to compile\n\n${pairResult.output}") {
             pairResult.success.shouldBeTrue()
         }
-        assertEquals(2, pairOutcome?.getOrThrow(), "echoPairs(Pair(\"a\", 1), Pair(\"b\", 2))")
+        withClue("echoPairs(Pair(\"a\", 1), Pair(\"b\", 2))") { pairOutcome?.getOrThrow() shouldBe 2 }
 
         withClue("expected the array-free negative control to compile\n\n${controlResult.output}") {
             controlResult.success.shouldBeTrue()
         }
-        assertEquals(4, controlOutcome?.getOrThrow(), "plain(\"abcd\") -- the array-free negative control")
+        withClue("plain(\"abcd\") -- the array-free negative control") { controlOutcome?.getOrThrow() shouldBe 4 }
 
         withClue(
             "expected the direct probe's own call site to reach $facadeInternalName.echo" +
@@ -437,8 +439,8 @@ class VarargFixtureTest {
         requireNotNull(mergePairMember) {
             $$"expected the facade to declare merge$vararg$Pair; methods were: $${facts.methodSignatures}"
         }
-        assertEquals("(Lscala/collection/immutable/Seq;)I", mergeStringMember.descriptor)
-        assertEquals("(Lscala/collection/immutable/Seq;)I", mergePairMember.descriptor)
+        mergeStringMember.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        mergePairMember.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
         withClue("the facade must never declare a bare, ambiguous 'merge' -- members were: $bareMergeMembers") {
             bareMergeMembers.shouldBeEmpty()
         }
@@ -446,17 +448,17 @@ class VarargFixtureTest {
         withClue("expected merge(String*) T* call to compile\n\n${mergeStringResult.output}") {
             mergeStringResult.success.shouldBeTrue()
         }
-        assertEquals(3, mergeStringOutcome?.getOrThrow(), "merge(\"a\", \"b\", \"c\")")
+        withClue("merge(\"a\", \"b\", \"c\")") { mergeStringOutcome?.getOrThrow() shouldBe 3 }
 
         withClue("expected merge(Pair*) T* call to compile\n\n${mergePairResult.output}") {
             mergePairResult.success.shouldBeTrue()
         }
-        assertEquals(10, mergePairOutcome?.getOrThrow(), "merge(Pair(\"a\", 1))")
+        withClue("merge(Pair(\"a\", 1))") { mergePairOutcome?.getOrThrow() shouldBe 10 }
 
         withClue("expected the spread call ($mergeSpreadCall) to compile\n\n${mergeSpreadResult.output}") {
             mergeSpreadResult.success.shouldBeTrue()
         }
-        assertEquals(3, mergeSpreadOutcome?.getOrThrow(), "$mergeSpreadCall over a 3-element array")
+        withClue("$mergeSpreadCall over a 3-element array") { mergeSpreadOutcome?.getOrThrow() shouldBe 3 }
 
         withClue(
             $$"expected the MergeString probe's own call site to reach $$facadeInternalName.merge$vararg$String" +
@@ -501,9 +503,9 @@ class VarargFixtureTest {
         val sortedOfHost = plainFacts.methods.singleOrNull { it.name == "sortedOf" }
         val maxOfAllHost = plainFacts.methods.singleOrNull { it.name == "maxOfAll" }
         val totalLengthHost = plainFacts.methods.singleOrNull { it.name == "totalLength" }
-        assertEquals("([Ljava/lang/Comparable;)Ljava/util/List;", sortedOfHost?.descriptor)
-        assertEquals("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/lang/Comparable;", maxOfAllHost?.descriptor)
-        assertEquals("([Ljava/lang/CharSequence;)I", totalLengthHost?.descriptor)
+        sortedOfHost?.descriptor shouldBe "([Ljava/lang/Comparable;)Ljava/util/List;"
+        maxOfAllHost?.descriptor shouldBe "(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/lang/Comparable;"
+        totalLengthHost?.descriptor shouldBe "([Ljava/lang/CharSequence;)I"
 
         val d = deriveRecording(tmp, "bounded-vararg")
 
@@ -683,26 +685,24 @@ class VarargFixtureTest {
         withClue("expected the sortedOf T* call to compile\n\n${sortedResult.output}") {
             sortedResult.success.shouldBeTrue()
         }
-        assertEquals("[a, b, c]", sortedOutcome?.getOrThrow(), "sortedOf(\"c\", \"a\", \"b\").toString")
+        withClue("sortedOf(\"c\", \"a\", \"b\").toString") { sortedOutcome?.getOrThrow() shouldBe "[a, b, c]" }
 
         withClue("expected the maxOfAll T* call to compile\n\n${maxResult.output}") {
             maxResult.success.shouldBeTrue()
         }
-        assertEquals("d", maxOutcome?.getOrThrow(), "maxOfAll(\"b\", \"d\", \"a\")")
+        withClue("maxOfAll(\"b\", \"d\", \"a\")") { maxOutcome?.getOrThrow() shouldBe "d" }
 
         withClue("expected the spread call ($maxSpreadCall) to compile\n\n${maxSpreadResult.output}") {
             maxSpreadResult.success.shouldBeTrue()
         }
-        assertEquals(
-            "z",
-            maxSpreadOutcome?.getOrThrow(),
-            "$maxSpreadCall over a 3-element array plus a leading bounded param",
-        )
+        withClue("$maxSpreadCall over a 3-element array plus a leading bounded param") {
+            maxSpreadOutcome?.getOrThrow() shouldBe "z"
+        }
 
         withClue("expected the totalLength T* call to compile\n\n${lengthResult.output}") {
             lengthResult.success.shouldBeTrue()
         }
-        assertEquals(5, lengthOutcome?.getOrThrow(), "totalLength(\"ab\", \"cde\")")
+        withClue("totalLength(\"ab\", \"cde\")") { lengthOutcome?.getOrThrow() shouldBe 5 }
 
         withClue(
             "expected the Sorted probe's own call site to reach $facadeInternalName.sortedOf with a Seq-shaped " +

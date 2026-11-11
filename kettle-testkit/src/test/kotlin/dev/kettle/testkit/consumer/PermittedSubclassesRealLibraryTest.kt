@@ -8,7 +8,7 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import java.io.File
@@ -75,12 +75,12 @@ class PermittedSubclassesRealLibraryTest {
         val mapped = result.module.mapped()
         val disagreements = mapped.unsupported.count { it.reason.contains("PermittedSubclasses") }
 
-        assertEquals(
-            0,
-            disagreements,
+        withClue(
             "expected zero PermittedSubclasses disagreements for ${probe.label}, got: " +
                 mapped.unsupported.filter { it.reason.contains("PermittedSubclasses") },
-        )
+        ) {
+            disagreements shouldBe 0
+        }
 
         val line = "PERMITTED[${probe.label}]: sealed=${sealed.size} withAttribute=${withAttribute.size} " +
             "maxMajor=$maxMajor disagreements=$disagreements"

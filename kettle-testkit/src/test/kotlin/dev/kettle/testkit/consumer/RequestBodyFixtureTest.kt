@@ -12,9 +12,9 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -173,11 +173,11 @@ class RequestBodyFixtureTest {
                 allArrays.methods.shouldExist { it.desc.startsWith(desc) }
             }
         }
-        assertEquals(
-            3,
-            companion.methods.count { it.name == "create" },
+        withClue(
             "ByteBody\$Companion must carry exactly three `create` methods; actual create descriptors=$companionCreate",
-        )
+        ) {
+            companion.methods.count { it.name == "create" } shouldBe 3
+        }
 
         val abstractMethodNames = abstractBody.methods
             .filter {
@@ -259,16 +259,14 @@ class RequestBodyFixtureTest {
         ) {
             result.success.shouldBeTrue()
         }
-        assertEquals(
-            "s:hello|b:3|i:4",
+        withClue("expected real JVM execution of all three ByteBody.create overloads to return \"s:hello|b:3|i:4\"") {
             ConsumerJarOracle.run(
                 DerivedJarResult(d.jar, d.skipped),
                 tmp.resolve("out-bytebody"),
                 "kettle.consumer.requestbody.ByteBodyConsumer",
                 "run",
-            ),
-            "expected real JVM execution of all three ByteBody.create overloads to return \"s:hello|b:3|i:4\"",
-        )
+            ) shouldBe "s:hello|b:3|i:4"
+        }
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -327,16 +325,14 @@ class RequestBodyFixtureTest {
         ) {
             result.success.shouldBeTrue()
         }
-        assertEquals(
-            "s:hello",
+        withClue("expected real JVM execution of the clean create(String) overload to return \"s:hello\"") {
             ConsumerJarOracle.run(
                 DerivedJarResult(d.jar, d.skipped),
                 tmp.resolve("out-bytebody-clean"),
                 "kettle.consumer.requestbody.ByteBodyCleanConsumer",
                 "run",
-            ),
-            "expected real JVM execution of the clean create(String) overload to return \"s:hello\"",
-        )
+            ) shouldBe "s:hello"
+        }
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -422,16 +418,14 @@ class RequestBodyFixtureTest {
         ) {
             result.success.shouldBeTrue()
         }
-        assertEquals(
-            "1|2|3|4|5|6|7|8",
+        withClue("expected real JVM execution of all eight primitive-array methods to return \"1|2|3|4|5|6|7|8\"") {
             ConsumerJarOracle.run(
                 DerivedJarResult(d.jar, d.skipped),
                 tmp.resolve("out-allarrays"),
                 "kettle.consumer.requestbody.AllArraysConsumer",
                 "run",
-            ),
-            "expected real JVM execution of all eight primitive-array methods to return \"1|2|3|4|5|6|7|8\"",
-        )
+            ) shouldBe "1|2|3|4|5|6|7|8"
+        }
         withClue(
             "after the fix, the derived AllArrays.tasty name table must carry `Array` and NONE of the eight " +
                 "kotlin `<X>Array` simple names; leaked=$leakedArrayNames runs=$nameRuns",
@@ -535,16 +529,17 @@ class RequestBodyFixtureTest {
         ) {
             result.success.shouldBeTrue()
         }
-        assertEquals(
-            "text/plain|-1|false|false|sha256:t1|t1|label:t1|k",
+        withClue(
+            "expected real JVM execution of the subclass to return " +
+                "\"text/plain|-1|false|false|sha256:t1|t1|label:t1|k\"",
+        ) {
             ConsumerJarOracle.run(
                 DerivedJarResult(d.jar, d.skipped),
                 tmp.resolve("out-abstractbody"),
                 "kettle.consumer.requestbody.AbstractBodyConsumer",
                 "run",
-            ),
-            "expected real JVM execution of the subclass to return \"text/plain|-1|false|false|sha256:t1|t1|label:t1|k\"",
-        )
+            ) shouldBe "text/plain|-1|false|false|sha256:t1|t1|label:t1|k"
+        }
     }
 
     // ---------------------------------------------------------------------------------------------

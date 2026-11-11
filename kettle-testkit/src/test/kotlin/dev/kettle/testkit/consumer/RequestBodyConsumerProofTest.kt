@@ -10,13 +10,13 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -262,36 +262,37 @@ class RequestBodyConsumerProofTest {
 
         // The real jar is the truth; if any of these counts ever change, update the expected value here
         // and record the discrepancy in the evidence file -- never relax the assertion away.
-        assertEquals(
-            15,
-            creates.size,
+        withClue(
             $$"expected 15 `create` overloads on RequestBody$Companion; MEASURED $${creates.size}. " +
                 "descriptors=${creates.map { it.desc }.sorted()}",
-        )
-        assertEquals(
-            7,
-            bytesTakingCreates.size,
+        ) {
+            creates shouldHaveSize 15
+        }
+        withClue(
             "expected 7 `create` overloads taking byte[]; MEASURED ${bytesTakingCreates.size}. " +
                 "byte[]-taking descriptors=${bytesTakingCreates.map { it.desc }.sorted()}",
-        )
+        ) {
+            bytesTakingCreates shouldHaveSize 7
+        }
         // The 7th create$default bridge is for `create(byte[], MediaType, int, int)`, easy to miss since
         // it's one of two byte[]-first defaulted overloads.
-        assertEquals(
-            7,
-            createDefaults.size,
+        withClue(
             $$"""expected 7 create\$default bridges; MEASURED $${createDefaults.size}. descriptors=$${
                 createDefaults.map {
                     it.desc
                 }.sorted()
             }""",
-        )
+        ) {
+            createDefaults shouldHaveSize 7
+        }
 
-        assertEquals(
-            setOf("contentType", "contentLength", "writeTo", "isDuplex", "isOneShot", "sha256"),
-            rbMethods.map { it.name }.toSet(),
+        withClue(
             "expected EXACTLY these 6 methods on RequestBody (non-synthetic, non-<init>, instance); " +
                 "MEASURED ${rbMethods.map { "${it.name}${it.desc}" }.sorted()}",
-        )
+        ) {
+            rbMethods.map { it.name }.toSet() shouldBe
+                setOf("contentType", "contentLength", "writeTo", "isDuplex", "isOneShot", "sha256")
+        }
         withClue("contentType() must be genuinely ABSTRACT in the real bytecode -- ${flagsOf("contentType")}") {
             (rbMethods.single { it.name == "contentType" }.access and Opcodes.ACC_ABSTRACT) shouldNotBe 0
         }
@@ -436,17 +437,17 @@ class RequestBodyConsumerProofTest {
         ) {
             result.success.shouldBeTrue()
         }
-        assertEquals(
-            "5|5|5|5|5",
+        withClue(
+            "expected real JVM execution of all five create overloads to return \"5|5|5|5|5\" -- every payload is " +
+                "5 bytes (\"hello\", \"world\", and the 5-element byte array with offset=0 byteCount=5)",
+        ) {
             ConsumerJarOracle.run(
                 DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = okhttpSiblingJars),
                 tmp.resolve("out-create"),
                 "kettle.consumer.requestbody.RequestBodyCreateConsumer",
                 "run",
-            ),
-            "expected real JVM execution of all five create overloads to return \"5|5|5|5|5\" -- every payload is " +
-                "5 bytes (\"hello\", \"world\", and the 5-element byte array with offset=0 byteCount=5)",
-        )
+            ) shouldBe "5|5|5|5|5"
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------
@@ -508,16 +509,14 @@ class RequestBodyConsumerProofTest {
         ) {
             result.success.shouldBeTrue()
         }
-        assertEquals(
-            "okhttp3.RequestBody",
+        withClue("expected real JVM execution to return \"okhttp3.RequestBody\"") {
             ConsumerJarOracle.run(
                 DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = okhttpSiblingJars),
                 tmp.resolve("out-ref"),
                 "kettle.consumer.requestbody.RequestBodyRefConsumer",
                 "run",
-            ),
-            "expected real JVM execution to return \"okhttp3.RequestBody\"",
-        )
+            ) shouldBe "okhttp3.RequestBody"
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------

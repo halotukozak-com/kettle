@@ -9,9 +9,9 @@ import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -85,7 +85,7 @@ class ValueClassConsumerProofTest {
                 )
             }
             val value = ConsumerJarOracle.run(derived, out, objectFqn, "run")
-            assertEquals(expected, value, "$label expected $expected on Scala ${ScalaOracle.scalaVersion}")
+            withClue("$label expected $expected on Scala ${ScalaOracle.scalaVersion}") { value shouldBe expected }
             println("[ValueClassConsumerProofTest] $label SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
         } else {
             withClue("$label LOCATED SKIP: every refusal must name a real source file: ${refusals.map { it.render() }}") {
@@ -265,7 +265,7 @@ class ValueClassConsumerProofTest {
             "run",
         )
         println("MARKER: AppliedIntRepo JVM execution -> $jvmValue")
-        assertEquals(5, jvmValue, "AppliedIntRepo(5).of() expected 5 on Scala ${ScalaOracle.scalaVersion}")
+        withClue("AppliedIntRepo(5).of() expected 5 on Scala ${ScalaOracle.scalaVersion}") { jvmValue shouldBe 5 }
         println(
             "[ValueClassConsumerProofTest] AppliedIntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161, generic-bridge boxing fixed) on Scala ${ScalaOracle.scalaVersion}",
         )
@@ -324,7 +324,7 @@ class ValueClassConsumerProofTest {
             "kettle.consumer.reach.ComparatorConsumer",
             "run",
         )
-        assertEquals(5, jvmValue, "IntComparator().cmp(9, 4) expected 5 on Scala ${ScalaOracle.scalaVersion}")
+        withClue("IntComparator().cmp(9, 4) expected 5 on Scala ${ScalaOracle.scalaVersion}") { jvmValue shouldBe 5 }
         println(
             "[ValueClassConsumerProofTest] IntComparator PARAMETER-position override executes on Scala ${ScalaOracle.scalaVersion}: $jvmValue",
         )
@@ -381,7 +381,7 @@ class ValueClassConsumerProofTest {
             "kettle.consumer.reach.BoxConsumer",
             "run",
         )
-        assertEquals(7, jvmValue, "IntBox(7).getOrNull() expected 7 on Scala ${ScalaOracle.scalaVersion}")
+        withClue("IntBox(7).getOrNull() expected 7 on Scala ${ScalaOracle.scalaVersion}") { jvmValue shouldBe 7 }
         println(
             "[ValueClassConsumerProofTest] IntBox nullable-interaction override executes on Scala ${ScalaOracle.scalaVersion}: $jvmValue",
         )
