@@ -10,7 +10,10 @@ import dev.kettle.emitter.support.openStdlib
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
+import io.kotest.assertions.fail
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -134,7 +137,7 @@ class ClassPicklerTest {
             }
 
             else -> {
-                error("unexpected owner-type tag $ownerTag at byte ${i - 1}")
+                fail("unexpected owner-type tag $ownerTag at byte ${i - 1}")
             }
         }
 
@@ -203,9 +206,11 @@ class ClassPicklerTest {
             mapOf("Bar.scala" to "package kettle.emitted\n\nclass Bar\n"),
             out,
         )
-        check(result.success) { "reference compile failed:\n" + result.output }
+        withClue("reference compile failed:\n" + result.output) {
+            result.success.shouldBeTrue()
+        }
         val reference = TastyDump.parse(Files.readAllBytes(out.resolve("kettle/emitted/Bar.tasty")))
-        val referenceTags = coreTagSequence(reference.section("ASTs")!!.bytes)
+        val referenceTags = coreTagSequence(reference.section("ASTs").shouldNotBeNull().bytes)
 
         val kettleTags = coreTagSequence(
             ClassPickler(NameTableWriter()).pickle(BAR, [stdlib.resolve(QualifiedRef.OBJECT)]),

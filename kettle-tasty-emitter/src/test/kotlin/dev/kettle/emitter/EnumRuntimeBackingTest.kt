@@ -76,7 +76,7 @@ class EnumRuntimeBackingTest {
 
             // private <init>(String, int) — the mandatory java.lang.Enum constructor shape.
             with(
-                visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("(Ljava/lang/String;I)V"))!!,
+                visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("(Ljava/lang/String;I)V")).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
@@ -94,7 +94,7 @@ class EnumRuntimeBackingTest {
                 visitEnd()
             }
 
-            with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V"))!!) {
+            with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()) {
                 visitCode()
                 entryNames.forEachIndexed { index, name ->
                     visitTypeInsn(Opcode.NEW, NES(internalName))
@@ -144,7 +144,7 @@ class EnumRuntimeBackingTest {
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("values"),
                     NES("()$arrayDescriptor"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitFieldInsn(
@@ -171,7 +171,7 @@ class EnumRuntimeBackingTest {
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("valueOf"),
                     NES("(Ljava/lang/String;)$descriptor"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitLdcInsn(
@@ -315,7 +315,7 @@ class EnumRuntimeBackingTest {
 
     private fun backedFixture(): BackedFixture {
         val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes())
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<EnumRuntimeBacking.Applied>>()
         val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Color" to result.value.rootBytes,
             "kettle/sample/Color$" to result.value.moduleBytes,
@@ -361,10 +361,10 @@ class EnumRuntimeBackingTest {
     @Test
     fun `apply is idempotent when run against its own output`() {
         val first = EnumRuntimeBacking.apply(colorSpec, stubColorBytes())
-        check(first is BackingResult.Backed)
+        first.shouldBeInstanceOf<BackingResult.Backed<EnumRuntimeBacking.Applied>>()
 
         val second = EnumRuntimeBacking.apply(colorSpec, first.value.rootBytes)
-        check(second is BackingResult.Backed)
+        second.shouldBeInstanceOf<BackingResult.Backed<EnumRuntimeBacking.Applied>>()
 
         ClassFileFacts.read(second.value.rootBytes).methodSignatures shouldBe
             ClassFileFacts.read(first.value.rootBytes).methodSignatures
@@ -375,7 +375,7 @@ class EnumRuntimeBackingTest {
         // stub Color missing the BLUE constant entirely.
         val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes(entryNames = ["RED", "GREEN"]))
 
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "has no enum constant 'BLUE'"
         result.reason.shouldNotBeBlank()
     }

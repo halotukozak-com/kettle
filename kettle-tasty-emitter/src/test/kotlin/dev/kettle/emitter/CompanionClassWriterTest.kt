@@ -5,6 +5,7 @@ import dev.kettle.emitter.support.InMemoryClassLoader
 import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -71,7 +72,9 @@ class CompanionClassWriterTest {
     ) {
         val out = tmp.resolve("ref")
         val result = ScalaOracle.compile(mapOf("Foo.scala" to "package kettle.ref\n\nclass Foo\n"), out)
-        check(result.success) { "reference compile failed:\n" + result.output }
+        withClue("reference compile failed:\n" + result.output) {
+            result.success.shouldBeTrue()
+        }
         val classBytes = Files.readAllBytes(out.resolve("kettle/ref/Foo.class"))
         val tastyBytes = Files.readAllBytes(out.resolve("kettle/ref/Foo.tasty"))
 

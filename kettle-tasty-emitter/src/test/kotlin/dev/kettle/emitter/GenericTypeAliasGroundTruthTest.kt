@@ -3,6 +3,10 @@ package dev.kettle.emitter
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -38,9 +42,11 @@ class GenericTypeAliasGroundTruthTest {
             extraClasspath = extraClasspath,
             options = options,
         )
-        check(result.success) { "reference compile failed:\n" + result.output }
+        withClue("reference compile failed:\n" + result.output) {
+            result.success.shouldBeTrue()
+        }
         val tastyFile = out.resolve(tastyRelPath)
-        check(Files.exists(tastyFile)) {
+        withClue({
             "expected tasty at $tastyRelPath but scalac wrote:\n" +
                 Files
                     .walk(out)
@@ -51,9 +57,11 @@ class GenericTypeAliasGroundTruthTest {
                             .sorted()
                             .toList()
                     }.joinToString("\n")
+        }) {
+            tastyFile.shouldExist()
         }
         val layout = TastyDump.parse(Files.readAllBytes(tastyFile))
-        return Compiled(layout.names, layout.section("ASTs")!!.bytes, out)
+        return Compiled(layout.names, layout.section("ASTs").shouldNotBeNull().bytes, out)
     }
 
     companion {

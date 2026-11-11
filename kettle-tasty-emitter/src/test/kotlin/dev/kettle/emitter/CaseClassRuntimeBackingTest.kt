@@ -11,6 +11,7 @@ import dev.kettle.testkit.shouldHaveField
 import dev.kettle.testkit.shouldHaveInternalName
 import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.NES
+import io.kotest.assertions.fail
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -171,16 +172,16 @@ class CaseClassRuntimeBackingTest {
         val productInterface = loader.loadClass("scala.Product")
         val handler = InvocationHandler { _, method: Method, args: Array<out Any?>? ->
             when (method.name) {
-                "productElement" -> elements[(args!![0] as Int)]
+                "productElement" -> elements[(args.shouldNotBeNull()[0] as Int)]
                 "productArity" -> elements.size
                 "productPrefix" -> "Proxy"
-                "productElementName" -> "_" + ((args!![0] as Int) + 1)
-                "productIterator" -> error("not needed by this test")
+                "productElementName" -> "_" + ((args.shouldNotBeNull()[0] as Int) + 1)
+                "productIterator" -> fail("not needed by this test")
                 "canEqual" -> true
                 "toString" -> "ProductProxy$elements"
                 "hashCode" -> System.identityHashCode(this)
                 "equals" -> args?.getOrNull(0) === this
-                else -> error("unexpected Product method invoked: ${method.name}")
+                else -> fail("unexpected Product method invoked: ${method.name}")
             }
         }
         return Proxy.newProxyInstance(loader, arrayOf(productInterface), handler)
@@ -331,7 +332,7 @@ class CaseClassRuntimeBackingTest {
 
     private fun backedFixture(): BackedFixture {
         val result = CaseClassRuntimeBacking.apply(pointSpec, stubPointBytes())
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<CaseClassRuntimeBacking.Applied>>()
         val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Point" to result.value.rootBytes,
             "kettle/sample/Point$" to result.value.moduleBytes,
@@ -400,7 +401,7 @@ class CaseClassRuntimeBackingTest {
             ],
         )
         val result = CaseClassRuntimeBacking.apply(spec, stubPointBytes())
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<CaseClassRuntimeBacking.Applied>>()
         val pointClass = scalaRuntimeClassLoaderOf(
             "kettle/sample/Point" to result.value.rootBytes,
             "kettle/sample/Point$" to result.value.moduleBytes,
@@ -482,10 +483,10 @@ class CaseClassRuntimeBackingTest {
     @Test
     fun `apply is idempotent when run against its own output`() {
         val first = CaseClassRuntimeBacking.apply(pointSpec, stubPointBytes())
-        check(first is BackingResult.Backed)
+        first.shouldBeInstanceOf<BackingResult.Backed<CaseClassRuntimeBacking.Applied>>()
 
         val second = CaseClassRuntimeBacking.apply(pointSpec, first.value.rootBytes)
-        check(second is BackingResult.Backed)
+        second.shouldBeInstanceOf<BackingResult.Backed<CaseClassRuntimeBacking.Applied>>()
 
         ClassFileFacts.read(second.value.rootBytes).methodSignatures shouldBe
             ClassFileFacts.read(first.value.rootBytes).methodSignatures
@@ -521,7 +522,7 @@ class CaseClassRuntimeBackingTest {
 
         val result = CaseClassRuntimeBacking.apply(pointSpec, cw.toByteArray())
 
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "has no field 'y'"
     }
 
@@ -553,7 +554,7 @@ class CaseClassRuntimeBackingTest {
 
         val result = CaseClassRuntimeBacking.apply(pointSpec, cw.toByteArray())
 
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "no constructor"
     }
 }

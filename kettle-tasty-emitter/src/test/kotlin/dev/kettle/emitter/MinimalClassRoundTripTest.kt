@@ -8,6 +8,7 @@ import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -109,7 +110,9 @@ class MinimalClassRoundTripTest {
             outDir = consumerOut,
             extraClasspath = [dependency],
         )
-        check(compiled.success) { "consumer compilation failed:\n" + compiled.output }
+        withClue("consumer compilation failed:\n" + compiled.output) {
+            compiled.success.shouldBeTrue()
+        }
 
         val value = ScalaOracle.invokeObjectMethod(
             classpath = [consumerOut, dependency],

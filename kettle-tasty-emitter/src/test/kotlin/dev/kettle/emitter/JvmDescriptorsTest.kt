@@ -16,6 +16,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -355,7 +356,7 @@ class JvmDescriptorsTest {
         module.unsupported.shouldBeEmpty()
         val def = module.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("sortedOf") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
@@ -400,7 +401,7 @@ class JvmDescriptorsTest {
         result.unsupported.shouldBeEmpty()
         val def = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("pick") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
