@@ -8,8 +8,11 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -114,14 +117,12 @@ class TooNewMetadataVersionAssemblyTest {
             tooNewDiagnostics.size,
             "expected EXACTLY ONE '<module>' diagnostic through DerivedJarAssembler.assemble(), got: ${derived.frontEndDiagnostics}",
         )
-        assertTrue(
-            "99.0.0" in tooNewDiagnostics.single().reason,
-            "reason must name the too-new version: ${tooNewDiagnostics.single().reason}",
-        )
-        assertTrue(
-            derived.skipped.isEmpty(),
-            "a metadata-version diagnostic must not affect runtime backing -- skipped must stay empty, got: ${derived.skipped}",
-        )
+        withClue("reason must name the too-new version: ${tooNewDiagnostics.single().reason}") {
+            tooNewDiagnostics.single().reason shouldContain "99.0.0"
+        }
+        withClue("a metadata-version diagnostic must not affect runtime backing -- skipped must stay empty, got: ${derived.skipped}") {
+            derived.skipped.shouldBeEmpty()
+        }
         println(
             "[TooNewMetadataVersionAssemblyTest] Scala ${ScalaOracle.scalaVersion} -- frontEndDiagnostics=${derived.frontEndDiagnostics}",
         )
@@ -134,12 +135,11 @@ class TooNewMetadataVersionAssemblyTest {
         val d = assemble(tooNewCopy(tmp.resolve("too-new.jar")), tmp)
         // The <module> mv warning is advisory: it is EXPECTED to be present here and must never block
         // assembly or execution. skipped is still empty, so the rung-3 bar applies unchanged.
-        assertTrue(
-            d.frontEndDiagnostics.any {
+        withClue("expected the advisory <module> mv warning to be present") {
+            d.frontEndDiagnostics shouldExist {
                 it.subject == moduleSubject
-            },
-            "expected the advisory <module> mv warning to be present",
-        )
+            }
+        }
         val derived = DerivedJarResult(d.jar, d.skipped)
 
         val src = """
@@ -179,10 +179,9 @@ class TooNewMetadataVersionAssemblyTest {
     ) {
         val derived = assemble(dataEnumSealedFixtureJar, tmp)
 
-        assertTrue(
-            derived.frontEndDiagnostics.none { it.subject == moduleSubject },
-            "the clean fixture must produce NO '<module>' diagnostic, got: ${derived.frontEndDiagnostics}",
-        )
+        withClue("the clean fixture must produce NO '<module>' diagnostic, got: ${derived.frontEndDiagnostics}") {
+            derived.frontEndDiagnostics.filter { it.subject == moduleSubject }.shouldBeEmpty()
+        }
         // Known baseline (DataEnumSealedProofTest): the clean data/enum/sealed fixture yields zero
         // front-end diagnostics of any kind.
         assertEquals(

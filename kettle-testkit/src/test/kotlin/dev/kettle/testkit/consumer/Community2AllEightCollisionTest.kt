@@ -3,8 +3,11 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -111,12 +114,15 @@ class Community2AllEightCollisionTest {
         }.sorted()
         println("COMMUNITY2-DERIVED-VS-SIBLING-DUPLICATES: $derivedVsSibling")
 
-        assertTrue(duplicateEntries.isEmpty(), "duplicate .class/.tasty entries across derived jars: $duplicateEntries")
-        assertTrue(
-            sharedFacadePackages.isEmpty(),
-            $$"Scala packages receiving a $package facade from more than one jar: $$sharedFacadePackages",
-        )
-        assertTrue(derivedVsSibling.isEmpty(), "derived jar entries shadowed by a sibling jar: $derivedVsSibling")
+        withClue("duplicate .class/.tasty entries across derived jars: $duplicateEntries") {
+            duplicateEntries.shouldBeEmpty()
+        }
+        withClue($$"Scala packages receiving a $package facade from more than one jar: $$sharedFacadePackages") {
+            sharedFacadePackages.shouldBeEmpty()
+        }
+        withClue("derived jar entries shadowed by a sibling jar: $derivedVsSibling") {
+            derivedVsSibling.shouldBeEmpty()
+        }
 
         //language=Scala
         val combinedSrc = """
@@ -251,11 +257,12 @@ class Community2AllEightCollisionTest {
         )
         println("[Community2AllEightCollisionTest] combined compile result.success=${result.success}")
         println("[Community2AllEightCollisionTest] combined compiler output:\n${result.output}")
-        assertTrue(result.success, "expected the combined -Werror compile to succeed\n\n${result.output}")
-        assertTrue(
-            "Toplevel definition" !in result.output,
-            "expected zero package-merge collisions; compiler output:\n\n${result.output}",
-        )
+        withClue("expected the combined -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
+        withClue("expected zero package-merge collisions; compiler output:\n\n${result.output}") {
+            result.output shouldNotContain "Toplevel definition"
+        }
 
         val value = ScalaOracle.invokeObjectMethod(
             listOf(outDir) + derivedJars + runtimeJars,

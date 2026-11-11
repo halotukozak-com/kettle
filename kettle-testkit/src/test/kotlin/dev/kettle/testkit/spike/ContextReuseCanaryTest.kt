@@ -1,10 +1,13 @@
 package dev.kettle.testkit.spike
 
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty
@@ -53,44 +56,49 @@ class ContextReuseCanaryTest {
         ContextReuseOracle(ContextStrategy.ISOLATED).use { isolated ->
             val outDir = tmp.resolve("smoke-isolated")
             val ok = isolated.compile(mapOf("Smoke.scala" to smokeSource("c0smoke")), outDir)
-            assertTrue(ok.success, "[isolated] smoke compile must succeed:\n${ok.output}")
+            withClue("[isolated] smoke compile must succeed:\n${ok.output}") {
+                ok.success.shouldBeTrue()
+            }
             assertEquals(0, ok.errorCount, "[isolated] smoke compile must report no errors:\n${ok.output}")
-            assertTrue(
-                Files.exists(outDir.resolve("c0smoke/Smoke.tasty")),
-                "[isolated] smoke compile must write c0smoke/Smoke.tasty under $outDir, found: ${listing(outDir)}",
-            )
+            withClue("[isolated] smoke compile must write c0smoke/Smoke.tasty under $outDir, found: ${listing(outDir)}") {
+                outDir.resolve("c0smoke/Smoke.tasty").shouldExist()
+            }
 
             val broken = isolated.compile(mapOf("Broken.scala" to BROKEN_SOURCE), tmp.resolve("smoke-isolated-broken"))
-            assertFalse(broken.success, "[isolated] a deliberately broken source must not compile:\n${broken.output}")
-            assertTrue(
-                "Not found" in broken.output,
-                "[isolated] the reporter must carry dotc's own 'Not found' text:\n${broken.output}",
-            )
+            withClue("[isolated] a deliberately broken source must not compile:\n${broken.output}") {
+                broken.success.shouldBeFalse()
+            }
+            withClue("[isolated] the reporter must carry dotc's own 'Not found' text:\n${broken.output}") {
+                broken.output shouldContain "Not found"
+            }
         }
 
         ContextReuseOracle(ContextStrategy.REUSE).use { reused ->
             val outA = tmp.resolve("smoke-reuse-a")
             val a = reused.compile(mapOf("SmokeA.scala" to smokeSource("c0smokeA")), outA)
-            assertTrue(a.success, "[reuse] first compile must succeed:\n${a.output}")
-            assertTrue(
-                Files.exists(outA.resolve("c0smokeA/Smoke.tasty")),
-                "[reuse] first compile must write c0smokeA/Smoke.tasty under $outA, found: ${listing(outA)}",
-            )
+            withClue("[reuse] first compile must succeed:\n${a.output}") {
+                a.success.shouldBeTrue()
+            }
+            withClue("[reuse] first compile must write c0smokeA/Smoke.tasty under $outA, found: ${listing(outA)}") {
+                outA.resolve("c0smokeA/Smoke.tasty").shouldExist()
+            }
 
             val outB = tmp.resolve("smoke-reuse-b")
             val b = reused.compile(mapOf("SmokeB.scala" to smokeSource("c0smokeB")), outB)
-            assertTrue(b.success, "[reuse] second compile on the same shared ContextBase must succeed:\n${b.output}")
-            assertTrue(
-                Files.exists(outB.resolve("c0smokeB/Smoke.tasty")),
-                "[reuse] the second compile must route output to its OWN -d directory $outB, found: ${listing(outB)}",
-            )
+            withClue("[reuse] second compile on the same shared ContextBase must succeed:\n${b.output}") {
+                b.success.shouldBeTrue()
+            }
+            withClue("[reuse] the second compile must route output to its OWN -d directory $outB, found: ${listing(outB)}") {
+                outB.resolve("c0smokeB/Smoke.tasty").shouldExist()
+            }
 
             val broken = reused.compile(mapOf("Broken.scala" to BROKEN_SOURCE), tmp.resolve("smoke-reuse-broken"))
-            assertFalse(broken.success, "[reuse] a deliberately broken source must not compile:\n${broken.output}")
-            assertTrue(
-                "Not found" in broken.output,
-                "[reuse] the reporter must carry dotc's own 'Not found' text:\n${broken.output}",
-            )
+            withClue("[reuse] a deliberately broken source must not compile:\n${broken.output}") {
+                broken.success.shouldBeFalse()
+            }
+            withClue("[reuse] the reporter must carry dotc's own 'Not found' text:\n${broken.output}") {
+                broken.output shouldContain "Not found"
+            }
         }
     }
 
@@ -132,37 +140,39 @@ class ContextReuseCanaryTest {
             outDir = root.resolve("a"),
             extraClasspath = [],
         )
-        assertTrue(a.success, "$label canary 1 step A must define c1lib cleanly -- $redMeans:\n${a.output}")
+        withClue("$label canary 1 step A must define c1lib cleanly -- $redMeans:\n${a.output}") {
+            a.success.shouldBeTrue()
+        }
 
         val b = target.compile(
             sources = mapOf("B.scala" to C1_USE_CLASS),
             outDir = root.resolve("b"),
             extraClasspath = [],
         )
-        assertFalse(
-            b.success,
+        withClue(
             "$label canary 1 step B referenced c1lib.Leaked with c1lib NOT on -classpath and still " +
                 "compiled -- $redMeans:\n${b.output}",
-        )
-        assertTrue(
-            "Not found: c1lib" in b.output,
-            "$label canary 1 step B must fail with dotc's own 'Not found: c1lib' -- $redMeans:\n${b.output}",
-        )
+        ) {
+            b.success.shouldBeFalse()
+        }
+        withClue("$label canary 1 step B must fail with dotc's own 'Not found: c1lib' -- $redMeans:\n${b.output}") {
+            b.output shouldContain "Not found: c1lib"
+        }
 
         val c = target.compile(
             sources = mapOf("C.scala" to C1_USE_OBJECT),
             outDir = root.resolve("c"),
             extraClasspath = [],
         )
-        assertFalse(
-            c.success,
+        withClue(
             "$label canary 1 step C read c1lib.LeakedObj.k with c1lib NOT on -classpath and still " +
                 "compiled -- $redMeans:\n${c.output}",
-        )
-        assertTrue(
-            "Not found: c1lib" in c.output,
-            "$label canary 1 step C must fail with dotc's own 'Not found: c1lib' -- $redMeans:\n${c.output}",
-        )
+        ) {
+            c.success.shouldBeFalse()
+        }
+        withClue("$label canary 1 step C must fail with dotc's own 'Not found: c1lib' -- $redMeans:\n${c.output}") {
+            c.output shouldContain "Not found: c1lib"
+        }
     }
 
     @Test
@@ -177,14 +187,17 @@ class ContextReuseCanaryTest {
                 sources = mapOf("Artifact.scala" to C2_ARTIFACT),
                 outDir = artifactDir,
             )
-            assertTrue(artifact.success, "canary 2: the two-arg c2kf.Sample artifact must compile:\n${artifact.output}")
+            withClue("canary 2: the two-arg c2kf.Sample artifact must compile:\n${artifact.output}") {
+                artifact.success.shouldBeTrue()
+            }
         }
         val artifactTasty = artifactDir.resolve("c2kf/Sample.tasty")
-        assertTrue(
-            Files.exists(artifactTasty),
+        withClue(
             "canary 2: the artifact must really exist at $artifactTasty before any consumer depends on it, " +
                 "found: ${listing(artifactDir)}",
-        )
+        ) {
+            artifactTasty.shouldExist()
+        }
 
         ContextReuseOracle(ContextStrategy.ISOLATED).use { control ->
             val consumer = control.compile(
@@ -192,12 +205,13 @@ class ContextReuseCanaryTest {
                 outDir = tmp.resolve("control-consumer"),
                 extraClasspath = [artifactDir],
             )
-            assertTrue(
-                consumer.success,
+            withClue(
                 "[control mode=ISOLATED] canary 2: the consumer must typecheck against the two-arg artifact -- " +
                     "a red control means this canary's fixture or harness is broken, NOT that leakage was " +
                     "found:\n${consumer.output}",
-            )
+            ) {
+                consumer.success.shouldBeTrue()
+            }
         }
 
         // The stale output directory is never put on any extraClasspath: if it were, the shadowing below
@@ -206,19 +220,22 @@ class ContextReuseCanaryTest {
             sources = mapOf("Stale.scala" to C2_STALE),
             outDir = tmp.resolve("stale"),
         )
-        assertTrue(stale.success, "[mode=$classMode] canary 2: the one-arg c2kf.Sample must compile:\n${stale.output}")
+        withClue("[mode=$classMode] canary 2: the one-arg c2kf.Sample must compile:\n${stale.output}") {
+            stale.success.shouldBeTrue()
+        }
 
         val consumer = oracle.compile(
             sources = mapOf("Consumer.scala" to C2_CONSUMER),
             outDir = tmp.resolve("consumer"),
             extraClasspath = [artifactDir],
         )
-        assertTrue(
-            consumer.success,
+        withClue(
             "[mode=$classMode] canary 2: the consumer must typecheck against the two-arg ARTIFACT on " +
                 "extraClasspath, not against the one-arg source symbol compiled earlier in this arm -- a red " +
                 "here (with the control green) means the oracle has stopped being an oracle:\n${consumer.output}",
-        )
+        ) {
+            consumer.success.shouldBeTrue()
+        }
     }
 
     /**
@@ -282,7 +299,9 @@ class ContextReuseCanaryTest {
         }
         Files.createDirectories(reportPath.parent)
         Files.writeString(reportPath, report)
-        assertTrue(Files.exists(reportPath), "the benchmark report must be written to $reportPath")
+        withClue("the benchmark report must be written to $reportPath") {
+            reportPath.shouldExist()
+        }
     }
 
     private class BenchWindow(
@@ -317,7 +336,9 @@ class ContextReuseCanaryTest {
         val started = System.nanoTime()
         val result = target.compile(mapOf("Bench.scala" to benchSource(pkg)), tmp.resolve(pkg))
         val elapsed = (System.nanoTime() - started) / 1_000_000
-        assertTrue(result.success, "benchmark compile of package $pkg must succeed:\n${result.output}")
+        withClue("benchmark compile of package $pkg must succeed:\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
         return elapsed
     }
 
