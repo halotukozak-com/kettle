@@ -18,7 +18,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -58,14 +58,12 @@ class SealedMappingTest {
             .unit.classDef!!
         classDef.isTrait.shouldBeTrue()
         classDef.isSealed.shouldBeTrue()
-        assertEquals(listOf(Scala3TypeRef.OBJECT), classDef.traitParents)
-        assertEquals(
+        classDef.traitParents shouldBe listOf(Scala3TypeRef.OBJECT)
+        classDef.annotations shouldBe
             listOf(
                 Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Circle")))),
                 Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Square")))),
-            ),
-            classDef.annotations,
-        )
+            )
     }
 
     @Test
@@ -91,13 +89,10 @@ class SealedMappingTest {
             .first { it.unit.rootName == NES("Expr") }
             .unit.classDef!!
         classDef.isTrait.shouldBeFalse()
-        assertEquals(Scala3TypeRef.OBJECT, classDef.classParent)
+        classDef.classParent shouldBe Scala3TypeRef.OBJECT
         classDef.isSealed.shouldBeTrue()
         classDef.isAbstract.shouldBeTrue()
-        assertEquals(
-            listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Num"))))),
-            classDef.annotations,
-        )
+        classDef.annotations shouldBe listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Num")))))
     }
 
     @Test
@@ -122,7 +117,7 @@ class SealedMappingTest {
             .first { it.unit.rootName == NES("Result") }
             .unit.classDef!!
         val annotation = classDef.annotations.single()
-        assertEquals(TermPackageArg(PKG, NES("Loading")), annotation.argument)
+        annotation.argument shouldBe TermPackageArg(PKG, NES("Loading"))
     }
 
     @Test
@@ -159,15 +154,9 @@ class SealedMappingTest {
             .first { it.unit.rootName == NES("Nested") }
             .unit.classDef!!
         rootDef.isSealed.shouldBeTrue()
-        assertEquals(
-            listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Nested"))))),
-            rootDef.annotations,
-        )
+        rootDef.annotations shouldBe listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Nested")))))
         nestedDef.isSealed.shouldBeTrue()
-        assertEquals(
-            listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Leaf"))))),
-            nestedDef.annotations,
-        )
+        nestedDef.annotations shouldBe listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Leaf")))))
     }
 
     @Test
@@ -285,8 +274,8 @@ class SealedMappingTest {
         val mapped = fileWith(PKG, resultIface, loading).mapped()
         mapped.diagnostics.shouldBeEmpty()
         val loadingUnit = mapped.units.first { it.unit.rootName == NES("Loading") }.unit
-        assertEquals(Scala3TypeRef.OBJECT, loadingUnit.objectDef!!.classParent)
-        assertEquals(listOf(Scala3TypeRef(PKG, NES("Result"))), loadingUnit.objectDef!!.traitParents)
+        loadingUnit.objectDef!!.classParent shouldBe Scala3TypeRef.OBJECT
+        loadingUnit.objectDef!!.traitParents shouldBe listOf(Scala3TypeRef(PKG, NES("Result")))
     }
 
     @Test
@@ -301,7 +290,7 @@ class SealedMappingTest {
         val mapped = fileWith(PKG, expr, zero).mapped()
         mapped.diagnostics.shouldBeEmpty()
         val zeroUnit = mapped.units.first { it.unit.rootName == NES("Zero") }.unit
-        assertEquals(Scala3TypeRef(PKG, NES("Expr")), zeroUnit.objectDef!!.classParent)
+        zeroUnit.objectDef!!.classParent shouldBe Scala3TypeRef(PKG, NES("Expr"))
         zeroUnit.objectDef!!.traitParents.shouldBeEmpty()
     }
 
@@ -309,7 +298,7 @@ class SealedMappingTest {
     fun `a plain object with no supertypes still maps classParent to java lang Object`() {
         val solo = KClassDecl(packageName = PKG, simpleName = NES("Solo"), shape = KObject())
         val unit = mapOne(PKG, solo)
-        assertEquals(Scala3TypeRef.OBJECT, unit.objectDef!!.classParent)
+        unit.objectDef!!.classParent shouldBe Scala3TypeRef.OBJECT
     }
 
     @Test
@@ -326,8 +315,8 @@ class SealedMappingTest {
         val mapped = fileWith(PKG, foo).mapped()
         mapped.diagnostics.shouldBeEmpty()
         val fooUnit = mapped.units.single().unit
-        assertEquals(Scala3TypeRef(PKG, NES("SomeBase")), fooUnit.classDef!!.classParent)
-        assertEquals(Scala3TypeRef.OBJECT, fooUnit.objectDef!!.classParent)
+        fooUnit.classDef!!.classParent shouldBe Scala3TypeRef(PKG, NES("SomeBase"))
+        fooUnit.objectDef!!.classParent shouldBe Scala3TypeRef.OBJECT
     }
 
     @Test

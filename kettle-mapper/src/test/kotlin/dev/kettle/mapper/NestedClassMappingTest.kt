@@ -21,10 +21,10 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("arrow.core")
@@ -70,7 +70,7 @@ class NestedClassMappingTest {
         // No separate unit/tasty for Inner -- exactly one .tasty for the outer plus every nested class
         // and nested companion.
         result.units.filter { it.unit.rootName == NES("Inner") }.shouldBeEmpty()
-        assertEquals(1, result.units.size)
+        result.units shouldHaveSize 1
     }
 
     @Test
@@ -127,16 +127,14 @@ class NestedClassMappingTest {
         val companion = unit.objectDef!!.nestedObjects.single { it.simpleName == NES("Left") }
         // The alias target must be owner-qualified, not a bare top-level `Left`, because the real class
         // is `Either$Left`.
-        assertEquals(listOf(Scala3TypeRef.MIRROR_PRODUCT), companion.traitParents)
-        assertEquals(
+        companion.traitParents shouldBe listOf(Scala3TypeRef.MIRROR_PRODUCT)
+        companion.typeAliases shouldBe
             listOf(
                 Scala3TypeAlias(
                     NES("MirroredMonoType"),
                     Scala3TypeRef(null, NES("Left"), owner = Scala3TypeRef(PKG, NES("Either"))),
                 ),
-            ),
-            companion.typeAliases,
-        )
+            )
         companion.methods.shouldExist { it.name == NES("fromProduct") }
     }
 
@@ -156,11 +154,11 @@ class NestedClassMappingTest {
         result.diagnostics.shouldBeEmpty()
 
         val unit = result.units.single().unit
-        assertEquals(NES("Widget"), unit.objectDef!!.simpleName)
+        unit.objectDef!!.simpleName shouldBe NES("Widget")
         // The companion's own members (none here) stay on objectDef itself; nestedClasses carries only the
         // member-less type handle that lets `Widget.Companion` resolve as a type.
         val handle = unit.objectDef!!.nestedClasses.single()
-        assertEquals(NES("Companion"), handle.simpleName)
+        handle.simpleName shouldBe NES("Companion")
         handle.methods.shouldBeEmpty()
         handle.values.shouldBeEmpty()
     }
@@ -186,11 +184,11 @@ class NestedClassMappingTest {
             .methods
             .single { it.name == NES("thing") }
         val ref = method.returnType
-        assertEquals(NES("Left"), ref.simpleName)
-        assertNull(ref.packageName)
+        ref.simpleName shouldBe NES("Left")
+        ref.packageName.shouldBeNull()
         requireNotNull(ref.owner)
-        assertEquals(NES("Either"), ref.owner!!.simpleName)
-        assertEquals(PKG, ref.owner!!.packageName)
+        ref.owner!!.simpleName shouldBe NES("Either")
+        ref.owner!!.packageName shouldBe PKG
     }
 
     @Test
@@ -228,7 +226,7 @@ class NestedClassMappingTest {
             .single()
             .unit.classDef!!
         classDef.isSealed.shouldBeTrue()
-        assertEquals(2, classDef.annotations.size)
+        classDef.annotations shouldHaveSize 2
         classDef.annotations.forEach { annotation ->
             val argument = annotation.argument
             require(argument is TypeArg)
@@ -313,7 +311,7 @@ class NestedClassMappingTest {
 
         val result = fileWith(PKG, card).mapped()
 
-        assertEquals(1, result.units.size)
+        result.units shouldHaveSize 1
         result.units
             .single()
             .unit.objectDef
@@ -321,8 +319,8 @@ class NestedClassMappingTest {
             .orEmpty()
             .filter { it.simpleName == NES("Suit") }
             .shouldBeEmpty()
-        assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
-        assertNull(result.units.singleOrNull { it.unit.rootName == NES("Suit") })
+        result.unsupported.single().construct shouldBe UnsupportedConstruct.NESTED_CLASS
+        result.units.singleOrNull { it.unit.rootName == NES("Suit") }.shouldBeNull()
     }
 
     @Test
@@ -355,8 +353,9 @@ class NestedClassMappingTest {
                 node = node.typeArguments.single()
                 depth++
             }
-            assertEquals(DEPTH, depth)
-            assertTrue(node.isTypeParameterRef && node.simpleName.toString() == "TOuter")
+            depth shouldBe DEPTH
+            node.isTypeParameterRef.shouldBeTrue()
+            node.simpleName.toString() shouldBe "TOuter"
         }
     }
 }

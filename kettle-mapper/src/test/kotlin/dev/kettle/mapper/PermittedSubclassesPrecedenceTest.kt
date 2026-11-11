@@ -7,12 +7,13 @@ import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.testing.shouldHaveSingleRefusal
 import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -40,7 +41,7 @@ class PermittedSubclassesPrecedenceTest {
             sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, NES("Circle")))],
             permittedSubclasses = [],
         )
-        assertNull(SealedHierarchySynthesis.unrepresentableReason(decl))
+        SealedHierarchySynthesis.unrepresentableReason(decl).shouldBeNull()
     }
 
     @Test
@@ -52,7 +53,7 @@ class PermittedSubclassesPrecedenceTest {
             ],
             permittedSubclasses = ["kettle/sample/Square", "kettle/sample/Circle"],
         )
-        assertNull(SealedHierarchySynthesis.unrepresentableReason(decl))
+        SealedHierarchySynthesis.unrepresentableReason(decl).shouldBeNull()
     }
 
     @Test
@@ -69,7 +70,7 @@ class PermittedSubclassesPrecedenceTest {
             ),
             isAbstract = true,
         )
-        assertNull(SealedHierarchySynthesis.unrepresentableReason(decl, childIsEmittable = { true }))
+        SealedHierarchySynthesis.unrepresentableReason(decl, childIsEmittable = { true }).shouldBeNull()
     }
 
     @Test
@@ -108,12 +109,10 @@ class PermittedSubclassesPrecedenceTest {
             permittedSubclasses = ["kettle/sample/Phantom"],
         )
         val reason = SealedHierarchySynthesis.unrepresentableReason(decl)
-        assertEquals(
+        reason shouldBe
             "its subclass(es) kettle.sample.Nested.Inner are declared inside another class body, which " +
-                "Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 " +
-                "exhaustiveness checking will not apply to it",
-            reason,
-        )
+            "Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 " +
+            "exhaustiveness checking will not apply to it"
     }
 
     @Test
@@ -131,9 +130,8 @@ class PermittedSubclassesPrecedenceTest {
         val module = KModule([KFileDecl(PKG, NES("Fixture.kt"), classes = [shape, circle])])
         val result = module.mapped()
 
-        val refusals = result.unsupported.filter { it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE }
-        assertEquals(1, refusals.size, "expected exactly one refusal, got: ${result.unsupported}")
-        assertEquals(NES("kettle.sample.Shape"), refusals.single().declarationName)
+        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
+        refusal.declarationName shouldBe NES("kettle.sample.Shape")
 
         val shapeClassDef = result.units
             .first { it.unit.rootName == NES("Shape") }

@@ -10,8 +10,8 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.companion")
@@ -46,8 +46,8 @@ class JvmAbiFactMappingTest {
             .unit.classDef!!
             .values
             .single { it.name == NES("READY") }
-        assertNull(valDef.jvmGetterName)
-        assertEquals(NES("READY"), valDef.jvmFieldName)
+        valDef.jvmGetterName.shouldBeNull()
+        valDef.jvmFieldName shouldBe NES("READY")
     }
 
     @Test
@@ -73,8 +73,8 @@ class JvmAbiFactMappingTest {
             .unit.classDef!!
             .values
             .single { it.name == NES("plain") }
-        assertEquals(NES("getPlain"), valDef.jvmGetterName)
-        assertEquals(NES("plain"), valDef.jvmFieldName)
+        valDef.jvmGetterName shouldBe NES("getPlain")
+        valDef.jvmFieldName shouldBe NES("plain")
     }
 
     @Test
@@ -101,9 +101,9 @@ class JvmAbiFactMappingTest {
             .methods
         val primary = methods.single { it.name == NES("invoke") }
         val alias = methods.single { it.name == NES("apply") }
-        assertEquals(NES("create"), primary.jvmMethodName)
-        assertEquals(NES("create"), alias.jvmMethodName)
-        assertEquals(NES("invoke"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
+        primary.jvmMethodName shouldBe NES("create")
+        alias.jvmMethodName shouldBe NES("create")
+        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("invoke")
     }
 
     @Test
@@ -123,6 +123,6 @@ class JvmAbiFactMappingTest {
             .single()
             .unit.classDef!!
             .methods
-        assertNull(methods.single { it.name == NES("plainFactory") }.jvmMethodName)
+        methods.single { it.name == NES("plainFactory") }.jvmMethodName.shouldBeNull()
     }
 }
