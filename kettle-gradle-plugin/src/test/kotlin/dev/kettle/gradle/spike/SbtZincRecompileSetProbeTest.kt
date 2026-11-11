@@ -1,7 +1,9 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.util.ZipFile
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -107,21 +109,18 @@ class SbtZincRecompileSetProbeTest {
         )
 
         // Measurement-validity assertions ONLY -- never which sources recompiled.
-        assertTrue(
-            kettleLeg.cpBefore.none { it.endsWith("kettle-zincbump-fixture-1.0.jar") },
-            "kettle leg cpBefore still contains the ORIGINAL fixture jar -- the plugin was not active: ${kettleLeg.cpBefore}",
-        )
+        withClue("kettle leg cpBefore still contains the ORIGINAL fixture jar -- the plugin was not active") {
+            kettleLeg.cpBefore.filter { it.endsWith("kettle-zincbump-fixture-1.0.jar") }.shouldBeEmpty()
+        }
         val kettleDerivedBefore = findDerivedJar(kettleLeg.cpBefore)
         val kettleDerivedAfter = findDerivedJar(kettleLeg.cpAfter)
 
-        assertTrue(
-            controlLeg.cpBefore.any { it.endsWith("kettle-zincbump-fixture-1.0.jar") },
-            "control leg cpBefore missing the plain 1.0 fixture jar: ${controlLeg.cpBefore}",
-        )
-        assertTrue(
-            controlLeg.cpAfter.any { it.endsWith("kettle-zincbump-fixture-1.1.jar") },
-            "control leg cpAfter missing the plain 1.1 fixture jar: ${controlLeg.cpAfter}",
-        )
+        withClue("control leg cpBefore missing the plain 1.0 fixture jar") {
+            controlLeg.cpBefore shouldExist { it.endsWith("kettle-zincbump-fixture-1.0.jar") }
+        }
+        withClue("control leg cpAfter missing the plain 1.1 fixture jar") {
+            controlLeg.cpAfter shouldExist { it.endsWith("kettle-zincbump-fixture-1.1.jar") }
+        }
 
         val derivedJarPathChanged = kettleDerivedBefore.absolutePath != kettleDerivedAfter.absolutePath
         val ledgerTastyBefore = sha256OfEntry(kettleDerivedBefore, "kettle/zincbump/Ledger.tasty")

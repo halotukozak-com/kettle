@@ -1,8 +1,12 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -129,16 +133,16 @@ class SbtPluginSubstitutionTest {
         assertSubstitutedClasspath(runtimeCp, "Runtime", kotlinStdlibSha256)
 
         val allOutputs = [compileCpResult.output, runtimeCpResult.output, compileResult.output, runResult.output]
-        assertTrue(
-            allOutputs.any { "Kettle: derived " in it },
+        withClue(
             "ConsumerMain's own banner 'Kettle: derived ' never appeared across the four sbt invocations " +
                 "-- compile output:\n${compileResult.output}\n\nrun output:\n${runResult.output}",
-        )
+        ) {
+            allOutputs shouldExist { "Kettle: derived " in it }
+        }
 
-        assertTrue(
-            "KETTLE-SBT-RUN=8" in runResult.output,
-            "expected 'KETTLE-SBT-RUN=8' in the forked run output -- rung-3 real-JVM execution. output:\n${runResult.output}",
-        )
+        withClue("expected 'KETTLE-SBT-RUN=8' in the forked run output -- rung-3 real-JVM execution") {
+            runResult.output shouldContain "KETTLE-SBT-RUN=8"
+        }
 
         val header = "sbt=${SbtPluginFixture.SBT_1X} scala=$scalaVersion kettle=$kettleVersion\n\n"
 
@@ -194,10 +198,9 @@ private fun assertSubstitutedClasspath(
     scopeName: String,
     kotlinStdlibSha256: String,
 ): File {
-    assertTrue(
-        cp.none { it.endsWith("kettle-dataenum-fixture-1.0.jar") },
-        "[$scopeName] the ORIGINAL plain fixture jar is still on the classpath: $cp",
-    )
+    withClue("[$scopeName] the ORIGINAL plain fixture jar is still on the classpath") {
+        cp.filter { it.endsWith("kettle-dataenum-fixture-1.0.jar") }.shouldBeEmpty()
+    }
 
     val derivedCandidates = cp
         .filter { it.endsWith(".jar") }
@@ -218,7 +221,7 @@ private fun assertSubstitutedClasspath(
     val derivedJar = derivedCandidates.single()
 
     val kotlinStdlibEntries = cp.filter { "kotlin-stdlib" in it }
-    assertTrue(kotlinStdlibEntries.isNotEmpty(), "[$scopeName] kotlin-stdlib missing from classpath: $cp")
+    withClue("[$scopeName] kotlin-stdlib missing from classpath: $cp") { kotlinStdlibEntries.shouldNotBeEmpty() }
     kotlinStdlibEntries.forEach { entry ->
         val sha = LocalMavenRepoFixture.sha256(Path.of(entry))
         assertEquals(

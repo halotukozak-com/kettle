@@ -1,8 +1,11 @@
 package dev.kettle.gradle.spike
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeIn
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -61,29 +64,30 @@ class ShadowMavenRepoProbeTest {
         )
 
         val csrEntriesAfterRun = Files.list(coursierCache).use { it.toList() }
-        assertTrue(
-            csrEntriesAfterRun.isNotEmpty(),
+        withClue(
             "the isolated coursier cache directory $coursierCache is empty after the run -- isolation was not proven, only claimed",
-        )
+        ) {
+            csrEntriesAfterRun.shouldNotBeEmpty()
+        }
 
         val winner: String
         val resolvedShaLine: String
         if (result.succeeded) {
             val resolvedJar = resolvedFooJar(result.output)
             val resolvedSha256 = LocalMavenRepoFixture.sha256(resolvedJar)
-            assertTrue(
-                resolvedSha256 == shadowSha256 || resolvedSha256 == originalSha256,
-                "resolved foo-1.0.jar's sha256 ($resolvedSha256) matches NEITHER source jar -- something else entirely was resolved. resolved path: $resolvedJar",
-            )
+            withClue(
+                "resolved foo-1.0.jar's sha256 matches NEITHER source jar -- something else entirely was resolved. resolved path: $resolvedJar",
+            ) {
+                resolvedSha256 shouldBeIn listOf(shadowSha256, originalSha256)
+            }
             winner = if (resolvedSha256 == shadowSha256) "SHADOW" else "ORIGINAL"
             resolvedShaLine = "resolved sha256 = $resolvedSha256"
         } else {
             val classifiedFailurePattern =
                 Regex("not found|unresolved|error downloading|checksum", RegexOption.IGNORE_CASE)
-            assertTrue(
-                classifiedFailurePattern.containsMatchIn(result.output),
-                "sbt export failed with an UNCLASSIFIED error -- this is not a measurement, it is a broken probe. output:\n${result.output}",
-            )
+            withClue("sbt export failed with an UNCLASSIFIED error -- this is not a measurement, it is a broken probe") {
+                result.output shouldContain classifiedFailurePattern
+            }
             winner = "RESOLUTION-FAILED"
             resolvedShaLine = "resolved sha256 = RESOLUTION-FAILED"
         }
@@ -246,10 +250,9 @@ class ShadowMavenRepoProbeTest {
         coldRunResult.requireSuccess("warm-cache cold run")
 
         val csrEntriesAfterColdRun = Files.list(warmCache).use { it.toList() }
-        assertTrue(
-            csrEntriesAfterColdRun.isNotEmpty(),
-            "the coursier cache dir $warmCache is empty after the cold run -- the warm-up never genuinely populated it",
-        )
+        withClue("the coursier cache dir $warmCache is empty after the cold run -- the warm-up never genuinely populated it") {
+            csrEntriesAfterColdRun.shouldNotBeEmpty()
+        }
 
         val hashBefore = LocalMavenRepoFixture.sha256(resolvedFooJar(coldRunResult.output))
         assertEquals(
@@ -274,10 +277,9 @@ class ShadowMavenRepoProbeTest {
         warmRunResult.requireSuccess("warm-cache warm run")
 
         val hashAfter = LocalMavenRepoFixture.sha256(resolvedFooJar(warmRunResult.output))
-        assertTrue(
-            hashAfter == originalSha256 || hashAfter == shadowSha256,
-            "the warm run's resolved foo-1.0.jar sha256 ($hashAfter) matches NEITHER source jar",
-        )
+        withClue("the warm run's resolved foo-1.0.jar sha256 matches NEITHER source jar") {
+            hashAfter shouldBeIn listOf(originalSha256, shadowSha256)
+        }
         val outcome = if (hashAfter == shadowSha256) "SHADOW-WON-WARM" else "ORIGINAL-STILL-WINS-WARM"
 
         val evidence = buildString {

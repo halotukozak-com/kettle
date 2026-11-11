@@ -1,9 +1,14 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotStartWith
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -69,13 +74,10 @@ class ScalaCliExportMillTest {
             ).requireSuccess("scala-cli export --mill")
 
         // Assert + record the measured export shape.
-        assertTrue(Files.exists(exportDir.resolve(".mill-version")), "exported .mill-version missing")
-        assertTrue(Files.exists(exportDir.resolve("build.mill")), "exported build.mill missing")
-        assertTrue(Files.exists(exportDir.resolve("mill")), "exported mill launcher missing")
-        assertTrue(
-            Files.exists(exportDir.resolve("project/src/Main.scala")),
-            "exported project/src/Main.scala missing",
-        )
+        withClue("exported .mill-version missing") { exportDir.resolve(".mill-version").shouldExist() }
+        withClue("exported build.mill missing") { exportDir.resolve("build.mill").shouldExist() }
+        withClue("exported mill launcher missing") { exportDir.resolve("mill").shouldExist() }
+        withClue("exported project/src/Main.scala missing") { exportDir.resolve("project/src/Main.scala").shouldExist() }
 
         val exportedTree = Files.walk(exportDir).use { stream ->
             stream
@@ -88,12 +90,13 @@ class ScalaCliExportMillTest {
         val exportedMillVersion = Files.readString(exportDir.resolve(".mill-version")).trim()
         val exportedBuildMill = Files.readString(exportDir.resolve("build.mill"))
         val exportedMainScala = Files.readString(exportDir.resolve("project/src/Main.scala"))
-        assertFalse(
-            exportedMillVersion.startsWith(MillPluginFixture.MILL_VERSION),
+        withClue(
             "scala-cli now exports Mill $exportedMillVersion (== the ${MillPluginFixture.MILL_VERSION} line " +
                 "kettle-mill-plugin targets) -- the documented Mill-major-mismatch pitfall in docs/USAGE.md no " +
                 "longer applies and must be updated",
-        )
+        ) {
+            exportedMillVersion shouldNotStartWith MillPluginFixture.MILL_VERSION
+        }
 
         // Edit 1 -- the Mill version pin (the exact `-jvm` suffix MillPluginFixture.writeConsumer uses).
         Files.writeString(exportDir.resolve(".mill-version"), "1.0.6-jvm\n")
@@ -172,10 +175,9 @@ class ScalaCliExportMillTest {
         // `ref:v0:<hash>:` / `qref:v1:<hash>:` prefix; a naive File(entry) on the raw ref-string is never a
         // real file.
         val runCp = MillPluginFixture.resolveClasspathPaths(cpResult.output)
-        assertTrue(
-            runCp.none { it.endsWith("kettle-dataenum-fixture-1.0.jar") },
-            "the ORIGINAL plain fixture jar is still on project.runClasspath: $runCp",
-        )
+        withClue("the ORIGINAL plain fixture jar is still on project.runClasspath") {
+            runCp.filter { it.endsWith("kettle-dataenum-fixture-1.0.jar") }.shouldBeEmpty()
+        }
         val derivedCandidates = runCp
             .filter { it.endsWith(".jar") }
             .map { File(it) }
@@ -200,7 +202,7 @@ class ScalaCliExportMillTest {
         )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
         val kotlinStdlibEntries = runCp.filter { "kotlin-stdlib" in it }
-        assertTrue(kotlinStdlibEntries.isNotEmpty(), "kotlin-stdlib missing from project.runClasspath: $runCp")
+        withClue("kotlin-stdlib missing from project.runClasspath: $runCp") { kotlinStdlibEntries.shouldNotBeEmpty() }
         kotlinStdlibEntries.forEach { entry ->
             assertEquals(
                 kotlinStdlibSha256,
@@ -216,16 +218,16 @@ class ScalaCliExportMillTest {
 
         // Run assertion -- substring, NOT an exact line match (Mill prefixes forked output lines with its own
         // "[<taskId>] " marker, MEASURED in 28-02).
-        assertTrue(
-            "KETTLE-SCALACLI-MILL-RUN=8" in runResult.output,
-            "expected 'KETTLE-SCALACLI-MILL-RUN=8' in the run output -- full output:\n${runResult.output}",
-        )
+        withClue("expected 'KETTLE-SCALACLI-MILL-RUN=8' in the run output") {
+            runResult.output shouldContain "KETTLE-SCALACLI-MILL-RUN=8"
+        }
         val bothOutputs = [cpResult.output, runResult.output]
-        assertTrue(
-            bothOutputs.any { "Kettle: derived " in it || "Kettle: cache hit " in it },
+        withClue(
             "neither 'Kettle: derived ' nor 'Kettle: cache hit ' appeared across the two Mill outputs -- " +
                 "cp output:\n${cpResult.output}\n\nrun output:\n${runResult.output}",
-        )
+        ) {
+            bothOutputs shouldExist { "Kettle: derived " in it || "Kettle: cache hit " in it }
+        }
 
         val header = "scala-cli export --mill; mill=1.0.6-jvm (exported launcher) scala=$scalaVersion " +
             "kettle=$kettleVersion coordinate=${publish.coordinate}\n\n"
