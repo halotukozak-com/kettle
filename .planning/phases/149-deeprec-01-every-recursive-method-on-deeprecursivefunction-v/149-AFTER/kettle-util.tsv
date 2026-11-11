@@ -1,0 +1,21 @@
+dev.kettle.util.AssertThrowsTest	accepts a lambda ending in a non-Unit expression()	passed
+dev.kettle.util.AssertThrowsTest	accepts a subtype of the expected type()	passed
+dev.kettle.util.AssertThrowsTest	fails when a different type is thrown()	passed
+dev.kettle.util.AssertThrowsTest	fails when nothing is thrown()	passed
+dev.kettle.util.AssertThrowsTest	returns the thrown exception instance()	passed
+dev.kettle.util.ClassLoadingTest	a null parent means the bootstrap loader(Path)	passed
+dev.kettle.util.ClassLoadingTest	a resource in a listed directory is visible(Path)	passed
+dev.kettle.util.ClassLoadingTest	the given parent is used as is(Path)	passed
+dev.kettle.util.ClassLoadingTest	urls follow the given path order(Path)	passed
+dev.kettle.util.DeepRecursiveTest	a three-argument mutual pair runs 20000 deep on a 256 KiB stack()	passed
+dev.kettle.util.DeepRecursiveTest	a two-argument mutual pair runs 20000 deep on a 256 KiB stack()	passed
+dev.kettle.util.FreshNamesTest	OUTER_BASE_NAME is the literal outer()	passed
+dev.kettle.util.FreshNamesTest	one underscore is appended when the base alone is taken()	passed
+dev.kettle.util.FreshNamesTest	only the exact base being taken forces a suffix()	passed
+dev.kettle.util.FreshNamesTest	the base itself is returned when nothing collides()	passed
+dev.kettle.util.FreshNamesTest	two underscores are appended when the base and its single suffix are both taken()	passed
+dev.kettle.util.PowerAssertWiringTest	a plain assert failure reports the actual sub-expression values()	passed
+dev.kettle.util.QualifiedNameTest	a dollar-suffixed facade-object simple name joins the same way()	passed
+dev.kettle.util.QualifiedNameTest	a non-nullable package value passes in directly()	passed
+dev.kettle.util.QualifiedNameTest	a null package leaves the simple name unchanged()	passed
+dev.kettle.util.QualifiedNameTest	a present package is dot-joined before the simple name()	passed

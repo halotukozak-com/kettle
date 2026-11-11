@@ -1,0 +1,163 @@
+dev.kettle.metadata.AbbreviatedTypeAliasTest	AtomicRef and Lock KTypeAliasDecls expand to a platform class, Label does not()	passed
+dev.kettle.metadata.AbbreviatedTypeAliasTest	diagnostics contain no unresolved-classifier entry naming AtomicReference or ReentrantLock()	passed
+dev.kettle.metadata.AbbreviatedTypeAliasTest	jvmRef return type stays expanded to AtomicReference and carries the AtomicRef abbreviation()	passed
+dev.kettle.metadata.AbbreviatedTypeAliasTest	labelOf return type stays expanded to String and carries no abbreviation -- an ordinary Kotlin alias()	passed
+dev.kettle.metadata.AbbreviatedTypeAliasTest	names return type carries no abbreviation -- the stdlib ArrayList alias is declared outside this jar()	passed
+dev.kettle.metadata.AbbreviatedTypeAliasTest	newLock return type stays expanded to ReentrantLock and carries the Lock abbreviation()	passed
+dev.kettle.metadata.AbbreviatedTypeAliasTest	newRef return type at the common use site also carries the AtomicRef abbreviation()	passed
+dev.kettle.metadata.AbbreviatedTypeAliasTest	readRef parameter type at the common use site also carries the AtomicRef abbreviation()	passed
+dev.kettle.metadata.AsmFactTest	erasedDescriptor, jvmName, getterName and fieldDescriptor read off the metadata signature object()	passed
+dev.kettle.metadata.AsmFactTest	nestingOf reports the companion's outer class, simple name and static-ness, top level is null()	passed
+dev.kettle.metadata.AsmFactTest	permittedSubclassesOf is empty for a non-sealed class and never throws()	passed
+dev.kettle.metadata.AsmFactTest	sourceFileOf reads the SourceFile attribute, including per multifile-facade part()	passed
+dev.kettle.metadata.ClassifierRefNormalizationTest	Tree's sealed subclasses -- Leaf and Branch -- both resolve with the dot-joined nested name intact()	passed
+dev.kettle.metadata.ClassifierRefNormalizationTest	Wrapper's superClass resolves to the NESTED Node-Impl -- classifierRef's nested-supertype path()	passed
+dev.kettle.metadata.ClassifierRefNormalizationTest	a genuinely-absent classifier still diagnoses exactly once -- the fix narrows false positives only()	passed
+dev.kettle.metadata.ClassifierRefNormalizationTest	kotlin reflect KFunctionN classifiers never diagnose -- same no-backing-class treatment as kotlin FunctionN()	passed
+dev.kettle.metadata.ClassifierRefNormalizationTest	the clean nested-classifier fixture extracts with ZERO diagnostics -- no spurious unresolved-classifier noise()	passed
+dev.kettle.metadata.ClassifierRefNormalizationTest	toAsmInternalName is package-visible (internal) and still a lossless dot-to-dollar replace()	passed
+dev.kettle.metadata.ClasspathIndexTest	a metadata-less class resolves as JavaOrMetadataless, answered from ASM ACC_INTERFACE(Path)	passed
+dev.kettle.metadata.ClasspathIndexTest	an exploded directory root resolves identically to a jar root(Path)	passed
+dev.kettle.metadata.ClasspathIndexTest	an unresolved name returns null and nothing is thrown()	passed
+dev.kettle.metadata.ClasspathIndexTest	cross-jar resolution answers class-vs-interface from the metadata self-report()	passed
+dev.kettle.metadata.ClasspathIndexTest	indexes both roots up front, class entries findable per root()	passed
+dev.kettle.metadata.ClasspathIndexTest	same-jar resolution partitions the fixture's own interface-impl pair as KotlinAuthored()	passed
+dev.kettle.metadata.CollectionSupertypeClassifierExtractionTest	BareListSupertype's List supertype is admitted as a superInterface with zero unresolved-classifier diagnostic()	passed
+dev.kettle.metadata.CollectionSupertypeClassifierExtractionTest	BareSetSupertype's Set supertype is admitted as a superInterface with zero unresolved-classifier diagnostic()	passed
+dev.kettle.metadata.CollectionSupertypeClassifierExtractionTest	ExplicitOverrideOnBareListSupertype's explicitly declared size stays a single, correctly-overriding property -- stability control()	passed
+dev.kettle.metadata.DataEnumSealedExtractionTest	Money extracts with functions EMPTY -- all six Kotlin-synthesized members filtered -- and both constructor params intact()	passed
+dev.kettle.metadata.DataEnumSealedExtractionTest	Palette and Suit carry no entries-shaped synthesized property()	passed
+dev.kettle.metadata.DataEnumSealedExtractionTest	Palette keeps its user-declared label and drops nothing else -- Suit's functions are empty()	passed
+dev.kettle.metadata.DataEnumSealedExtractionTest	Palette's enumEntries are RED(false), GREEN(true), BLUE(false), in that semantic (ordinal) order()	passed
+dev.kettle.metadata.DataEnumSealedExtractionTest	Ratio's user-overridden toString SURVIVES -- FILTER DECISION is kind-based (21-01-SUMMARY), DECLARATION is never filtered()	passed
+dev.kettle.metadata.DataEnumSealedExtractionTest	Suit's three entries all have hasBodyOverride false -- no bodied entry, no InnerClasses record to match()	passed
+dev.kettle.metadata.DataEnumSealedExtractionTest	a non-data, non-enum owner keeps a member literally named copy or values -- the filter is owner-conditioned, never a blanket name ban()	passed
+dev.kettle.metadata.DataEnumSealedExtractionTest	every filtered synthesized member is dropped SILENTLY -- MetadataModuleExtractor's diagnostics stay EMPTY for the clean fixture()	passed
+dev.kettle.metadata.DeepNestedClassExtractionTest	a nested-class chain 2000 deep extracts on a 256 KiB stack(Path)	passed
+dev.kettle.metadata.DeepTypeNestingExtractionTest	a type-argument chain 20000 deep maps on a 256 KiB stack()	passed
+dev.kettle.metadata.JvmAbiFactThreadingTest	Envelope Companion invoke keeps its Kotlin source name, but carries the real JvmName-renamed method name create()	passed
+dev.kettle.metadata.JvmAbiFactThreadingTest	NEGATIVE CONTROL -- Envelope Companion plainFactory has no real-name divergence, jvmMethodName stays null()	passed
+dev.kettle.metadata.JvmAbiFactThreadingTest	NEGATIVE CONTROL -- Signal Companion PLAIN is an ordinary property, carrying BOTH a getter and a field()	passed
+dev.kettle.metadata.JvmAbiFactThreadingTest	Signal Companion DONE is JvmField-hoisted -- no getter, a real field named DONE()	passed
+dev.kettle.metadata.JvmAbiFactThreadingTest	Signal Companion READY is JvmField-hoisted -- no getter, a real field named READY()	passed
+dev.kettle.metadata.KmpLibraryMetadataSkewTest	[1] ATOMICFU	passed
+dev.kettle.metadata.KmpLibraryMetadataSkewTest	[1] ATOMICFU#2	passed
+dev.kettle.metadata.KmpLibraryMetadataSkewTest	[1] ATOMICFU#3	passed
+dev.kettle.metadata.KmpLibraryMetadataSkewTest	[2] SERIALIZATION	passed
+dev.kettle.metadata.KmpLibraryMetadataSkewTest	[2] SERIALIZATION#2	passed
+dev.kettle.metadata.KmpLibraryMetadataSkewTest	[2] SERIALIZATION#3	passed
+dev.kettle.metadata.KmpLibraryMetadataSkewTest	[3] KTOR	passed
+dev.kettle.metadata.KmpLibraryMetadataSkewTest	[3] KTOR#2	passed
+dev.kettle.metadata.KmpLibraryMetadataSkewTest	[3] KTOR#3	passed
+dev.kettle.metadata.KmpLibraryMetadataSkewTest	reports the measured skew per jar as machine-readable SKEW lines()	passed
+dev.kettle.metadata.KmpLibraryMetadataSkewTest	stripping @Metadata from a real atomicfu class proves the harness distinguishes a metadata-bearing class from one without()	passed
+dev.kettle.metadata.MetadataClassExtractionTest	Crate carries out-variance T, Sink carries in-variance T()	passed
+dev.kettle.metadata.MetadataClassExtractionTest	EnglishGreeter partitions Greeter as a superInterface and drops the implicit Any()	passed
+dev.kettle.metadata.MetadataClassExtractionTest	Greeter is an INTERFACE with no superClass, is abstract, and declares greet()	passed
+dev.kettle.metadata.MetadataClassExtractionTest	Point maps primary-ctor params, properties, functions, and superClass kotlin Any()	passed
+dev.kettle.metadata.MetadataClassExtractionTest	Registry is an OBJECT with size and greet()	passed
+dev.kettle.metadata.MetadataClassExtractionTest	Widget nested contains exactly the Companion, reachable only through nested()	passed
+dev.kettle.metadata.MetadataClassExtractionTest	an unresolved supertype does not crash -- a conservative superInterfaces plus one located diagnostic(Path)	passed
+dev.kettle.metadata.MetadataClassExtractionTest	secondary constructors extract their params and the class source location()	passed
+dev.kettle.metadata.MetadataDataObjectExtractionTest	kotlin-metadata reads a data object's isData and ClassKind()	passed
+dev.kettle.metadata.MetadataDataObjectExtractionTest	the real extraction front end produces a data object KClassDecl()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	Greeter greet is abstract, EnglishGreeter greet is not()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	Point sum extracts with an empty parameter list, kotlin Int return, PUBLIC, not abstract()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	Point x extracts as an immutable kotlin Int property, Registry size confirms isVar false too()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	Sink accept has one value parameter named value typed as the class-level type parameter T()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	a DECLARATION property with a boxed getter descriptor is NOT flagged -- the box rule is DELEGATION-scoped()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	a DELEGATION function whose descriptor boxes a DIFFERENT primitive is not flagged -- own-box precision()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	a FAKE_OVERRIDE function is still skipped with a recorded diagnostic()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	a hand-built DELEGATION property with a boxed getter descriptor is flagged on its own box()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	a hand-built DELEGATION var property is kept with isOverride set, and an unboxed getter is not flagged()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	a non-vararg value parameter carries no element type()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	a real DELEGATION forwarder function is kept as a declared member, with no box flag on an unboxed descriptor()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	a real DELEGATION function with a boxed descriptor return is flagged on its own box()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	a vararg value parameter carries its element type()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	an extension property and a contextual property are both skipped with a recorded diagnostic()	passed
+dev.kettle.metadata.MetadataMemberExtractionTest	location is the caller-supplied SourceFile-backed value, line 0()	passed
+dev.kettle.metadata.MetadataModuleExtractionTest	Shapes kt groups exactly Greeter, Point and EnglishGreeter, one KFileDecl per source file()	passed
+dev.kettle.metadata.MetadataModuleExtractionTest	Shapes, Variance and Registry all have a null jvmFacadeInternalName -- no top-level declarations()	passed
+dev.kettle.metadata.MetadataModuleExtractionTest	Widget Companion does not appear as a top-level entry in any KFileDecl, only through nested()	passed
+dev.kettle.metadata.MetadataModuleExtractionTest	a Metadata-less class is a located refusal, not a crash -- other files still extract(Path)	passed
+dev.kettle.metadata.MetadataModuleExtractionTest	an exploded directory target works identically to the jar(Path)	passed
+dev.kettle.metadata.MetadataModuleExtractionTest	extract returns exactly the four fixture file groups, no facade or companion-derived file()	passed
+dev.kettle.metadata.MetadataModuleExtractionTest	extraction is deterministic -- two calls on the same jar produce equal, stably sorted KModules()	passed
+dev.kettle.metadata.MetadataModuleExtractionTest	the two JvmMultifileClass parts merge into ONE Utils kt KFileDecl carrying both halves()	passed
+dev.kettle.metadata.MetadataReaderTest	MetadataDiagnostics accumulates skips with subject, reason and location, in declaration order()	passed
+dev.kettle.metadata.MetadataReaderTest	a metadata-stripped class reads as a detectable null, never a crash()	passed
+dev.kettle.metadata.MetadataReaderTest	reads a multifile facade and its parts with the right KotlinClassMetadata subtype()	passed
+dev.kettle.metadata.MetadataReaderTest	reads an ordinary class through the single call site()	passed
+dev.kettle.metadata.MetadataSurfaceProbeTest	a typealias is carried natively and its expansion is observable()	passed
+dev.kettle.metadata.MetadataSurfaceProbeTest	constructor value parameters carry names and declaresDefaultValue()	passed
+dev.kettle.metadata.MetadataSurfaceProbeTest	data class synthesized members in KmClass functions()	passed
+dev.kettle.metadata.MetadataSurfaceProbeTest	declaration-site variance is carried verbatim()	passed
+dev.kettle.metadata.MetadataSurfaceProbeTest	enum entries are listed and a bodied entry's distinguishability is recorded()	passed
+dev.kettle.metadata.MetadataSurfaceProbeTest	nullability is first-class and per-position()	passed
+dev.kettle.metadata.MetadataSurfaceProbeTest	the JVM signature extension gives the real erased descriptor for free()	passed
+dev.kettle.metadata.MetadataTypeMappingTest	Crate item's type resolves the numeric TypeParameter id to the name T through the scope stack()	passed
+dev.kettle.metadata.MetadataTypeMappingTest	Crate's type parameter is OUT and Sink's is IN, carried verbatim()	passed
+dev.kettle.metadata.MetadataTypeMappingTest	Point's primary-ctor param x maps to kotlin Int, non-nullable, not a type-parameter ref()	passed
+dev.kettle.metadata.MetadataTypeMappingTest	a nested class name splits on the last slash, dot-nested simple name preserved()	passed
+dev.kettle.metadata.MetadataTypeMappingTest	a star projection against a contravariant parameter keeps its slot as kotlin Nothing()	passed
+dev.kettle.metadata.MetadataTypeMappingTest	a star projection against an explicitly bounded covariant parameter is still dropped()	passed
+dev.kettle.metadata.MetadataTypeMappingTest	a star projection against an invariant parameter is still dropped, no single type is sound for it()	passed
+dev.kettle.metadata.MetadataTypeMappingTest	a star projection against an unbounded covariant parameter keeps its slot as kotlin Any()	passed
+dev.kettle.metadata.MetadataTypeMappingTest	a star projection on a kotlin stdlib type is still dropped()	passed
+dev.kettle.metadata.MetadataTypeMappingTest	a type parameter's upper bounds carry isInterface so the mapper can sort a class bound first()	passed
+dev.kettle.metadata.MetadataTypeMappingTest	isInterface matches the IR front end for interfaces, classes, annotations and Kotlin built-ins()	passed
+dev.kettle.metadata.MetadataTypeMappingTest	nested-scope probe - class-level and method-level ids resolve independently, popping loses the inner one()	passed
+dev.kettle.metadata.MetadataTypeMappingTest	visibility maps 1-to-1, PRIVATE_TO_THIS to PRIVATE, and an unmapped case defaults to PUBLIC()	passed
+dev.kettle.metadata.MetadataVersionGroundTruthTest	a Java class with no Metadata is indistinguishable from a stripped Kotlin class at this layer()	passed
+dev.kettle.metadata.MetadataVersionGroundTruthTest	a Metadata-stripped class is mechanically detectable()	passed
+dev.kettle.metadata.MetadataVersionGroundTruthTest	a synthetic too-new metadata version reads leniently and never aborts()	passed
+dev.kettle.metadata.MetadataVersionGroundTruthTest	the older-metadata toy reads leniently and cleanly()	passed
+dev.kettle.metadata.MetadataVersionGroundTruthTest	the pinned-metadata toy reads leniently and produces the same declaration surface as the older one()	passed
+dev.kettle.metadata.MetadataVersionGroundTruthTest	the reader ceiling of the pinned kotlin-metadata-jvm is 2,5,0()	passed
+dev.kettle.metadata.OverrideBoxingMetadataExtractionTest	a bare type-parameter override bound to a REFERENCE type argument is NOT flagged()	passed
+dev.kettle.metadata.OverrideBoxingMetadataExtractionTest	a member with no bare type-parameter return position is NOT flagged, even bound to a primitive()	passed
+dev.kettle.metadata.OverrideBoxingMetadataExtractionTest	real classpath-resolved AppliedIntRepo of() overriding GRepo's bare T bound to Int is flagged()	passed
+dev.kettle.metadata.PermittedSubclassesExtractionTest	Money (not sealed) extracts with an empty permittedSubclasses()	passed
+dev.kettle.metadata.PermittedSubclassesExtractionTest	Shape class carries a JVM 17+ major version and a non-empty raw PermittedSubclasses attribute()	passed
+dev.kettle.metadata.PermittedSubclassesExtractionTest	constructing a non-sealed KClassDecl with a non-empty permittedSubclasses throws()	passed
+dev.kettle.metadata.PermittedSubclassesExtractionTest	extracted Shape and Polygon permittedSubclasses match both the raw attribute and translated @Metadata children()	passed
+dev.kettle.metadata.PermittedSubclassesExtractionTest	nested sealed Tree extracts permittedSubclasses as the dollar-joined internal names of its nested children()	passed
+dev.kettle.metadata.PropertyOverrideExtractionTest	a concrete override is detected but only an abstract property's flag is set from it()	passed
+dev.kettle.metadata.PropertyOverrideExtractionTest	a property overriding a Java supertype's accessor is an override()	passed
+dev.kettle.metadata.PropertyOverrideExtractionTest	abstract override val size over the stdlib AbstractList is an override()	passed
+dev.kettle.metadata.PropertyOverrideExtractionTest	an abstract property re-declaring an interface member is an override()	passed
+dev.kettle.metadata.PropertyOverrideExtractionTest	an inherited still-abstract property is an override, a fresh sibling is not()	passed
+dev.kettle.metadata.PropertyOverrideExtractionTest	an unreadable supertype leaves the answer unknown and an abstract property counts as an override()	passed
+dev.kettle.metadata.PropertyOverrideExtractionTest	fresh abstract and concrete properties of a root class are not overrides()	passed
+dev.kettle.metadata.PropertyOverrideExtractionTest	the real stdlib AbstractList size is an override()	passed
+dev.kettle.metadata.SplitClassNameTest	a blank simple name after the last slash is rejected()	passed
+dev.kettle.metadata.SplitClassNameTest	a declaration's own bare simple name strips to the last dot segment()	passed
+dev.kettle.metadata.SplitClassNameTest	a default-package nested class stays dot-qualified with no package name()	passed
+dev.kettle.metadata.SplitClassNameTest	a default-package top-level class has no package name()	passed
+dev.kettle.metadata.SplitClassNameTest	a nested class type reference keeps the dot-qualified simple name()	passed
+dev.kettle.metadata.SplitClassNameTest	a top-level class in a package splits on the last slash()	passed
+dev.kettle.metadata.StaticOnlyObjectExtractionTest	MixedStaticAndInstanceObject's staticOnly is false while ordinary stays true on the SAME object -- per-member granularity()	passed
+dev.kettle.metadata.StaticOnlyObjectExtractionTest	StaticOnlyObject's greet and answer both extract with hasDispatchableTwin false -- generality()	passed
+dev.kettle.metadata.StaticOnlyObjectExtractionTest	a companion's own JvmName-renamed function keeps hasDispatchableTwin true -- real compiled name must be checked()	passed
+dev.kettle.metadata.StaticOnlyObjectExtractionTest	a companion's own JvmStatic fun member stays hasDispatchableTwin true -- stability control()	passed
+dev.kettle.metadata.SynthesizedMemberKindProbeTest	Circle (data class AND sealed subclass) has no interference from the sealed parent()	passed
+dev.kettle.metadata.SynthesizedMemberKindProbeTest	FILTER DECISION is recorded()	passed
+dev.kettle.metadata.SynthesizedMemberKindProbeTest	Money data class synthesized member kinds()	passed
+dev.kettle.metadata.SynthesizedMemberKindProbeTest	Palette's KmClass surface carries only the user-declared label, never values-valueOf-entries()	passed
+dev.kettle.metadata.SynthesizedMemberKindProbeTest	Ratio's user-overridden toString reads DECLARATION, not SYNTHESIZED()	passed
+dev.kettle.metadata.SynthesizedMemberKindProbeTest	Suit (minimal enum, no bodied entry, no declared member) has an EMPTY KmClass functions-properties surface()	passed
+dev.kettle.metadata.TooNewMetadataVersionDiagnosticTest	exactly one module-level diagnostic, never one per class(Path)	passed
+dev.kettle.metadata.TooNewMetadataVersionDiagnosticTest	one too-new class among pinned ones still yields exactly one module-level diagnostic(Path)	passed
+dev.kettle.metadata.TooNewMetadataVersionDiagnosticTest	the already-shipped stripped-class refusal is separate and unaffected(Path)	passed
+dev.kettle.metadata.TooNewMetadataVersionDiagnosticTest	the module stays fully usable -- identical to the un-patched extraction(Path)	passed
+dev.kettle.metadata.TooNewMetadataVersionDiagnosticTest	the original pinned fixture produces zero too-new-mv diagnostics()	passed
+dev.kettle.metadata.ValueClassMetadataExtractionTest	real kotlin time Duration is extracted as a genuine value-class KClassDecl()	passed
+dev.kettle.metadata.support.MetadataDiagnosticMatchersTest	shouldHaveNoDiagnostics fails with the count and every subject and reason()	passed
+dev.kettle.metadata.support.MetadataDiagnosticMatchersTest	shouldHaveNoDiagnostics passes on an empty list()	passed
+dev.kettle.metadata.support.MetadataDiagnosticMatchersTest	shouldHaveReasonContaining fails with the fragment and the full reason()	passed
+dev.kettle.metadata.support.MetadataDiagnosticMatchersTest	shouldHaveReasonContaining returns the diagnostic when the reason contains the fragment()	passed
+dev.kettle.metadata.support.MetadataDiagnosticMatchersTest	shouldHaveSingleDiagnostic fails with found 0 on an empty list()	passed
+dev.kettle.metadata.support.MetadataDiagnosticMatchersTest	shouldHaveSingleDiagnostic fails with the count and every subject and reason()	passed
+dev.kettle.metadata.support.MetadataDiagnosticMatchersTest	shouldHaveSingleDiagnostic returns the only diagnostic()	passed
+dev.kettle.metadata.support.MetadataDiagnosticMatchersTest	shouldHaveSubject fails with both subjects()	passed
+dev.kettle.metadata.support.MetadataDiagnosticMatchersTest	shouldHaveSubject returns the diagnostic when the subject matches()	passed
