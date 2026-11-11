@@ -156,7 +156,7 @@ Run from the main tree; any `ls` error means a dependency has not landed: STOP a
 
 ```
 cd /Users/bartlomiejkozak/IdeaProjects/kettle
-ls {P}/150-VERIFICATION.md
+ls .planning/phases/150-testutil-03-remaining-junit-assertions-to-kotest-matchers-in/150-VERIFICATION.md
 ls .planning/phases/150-testutil-03-remaining-junit-assertions-to-kotest-matchers-in/150-22-SUMMARY.md
 ls {P}/144-RULES.md {P}/144-MEASUREMENTS.md {P}/144-01-SUMMARY.md {P}/144-keep-ledger.tsv {P}/144-tools/residual.py {P}/144-tools/scope-tests.py
 ls .planning/phases/143-testutil-02-kotest-matchers/143-tools/test-counts.py
