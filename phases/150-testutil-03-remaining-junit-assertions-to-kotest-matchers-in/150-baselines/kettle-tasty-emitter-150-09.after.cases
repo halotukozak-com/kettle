@@ -1,0 +1,142 @@
+dev.kettle.emitter.Scala3TreePicklerTest#COVARIANT CONTRAVARIANT and INVARIANT differ by exactly one tag and only the named two are emitted() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#GOLDEN_BOX_ASTS is still byte-identical after contextual-clause support was added() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#GOLDEN_BOX_ASTS is still byte-identical after enum-root support was added() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#GOLDEN_BOX_ASTS is still byte-identical after extension support was added() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#SOLO_PRE_ENUM_ASTS is still byte-identical after contextual-clause support was added() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#SOLO_PRE_ENUM_ASTS is still byte-identical after extension support was added() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a MirroredMonoType type alias pickles a TYPEDEF whose body is a bare type reference, not a TEMPLATE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a case class TYPEDEF carries the CASE flag() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a class with a class parent and two mixins pickles APPLY then two IDENTtpt in order() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a class with ctorParams but isCase false produces PARAM nodes and no CASE flag() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a class with isEnum false writes no ENUM SEALED ABSTRACT flag and no annotation node() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a class-shaped Child argument pickles TYPEREF then TERMREFpkg, never TERMREF() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a companion pair pickles TYPEDEF then VALDEF then TYPEDEF, resolving to Pair and Pair-dollar() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a context parameter plus an extension receiver plus own params pickles the measured combined shape() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a generic class with a T-typed constructor value parameter pickles a fresh ctor TYPEPARAM plus a TYPEREFdirect self-reference() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a member typed as an enclosing type parameter pickles IDENTtpt-TYPEREF-THIS and never an address form() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a method with an empty parameter clause emits exactly one EMPTYCLAUSE and no PARAM() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a method with no parameter clause emits neither EMPTYCLAUSE nor PARAM() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a method with no receiverParam emits zero EXTENSION and zero SPLITCLAUSE bytes() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a method with parameters emits one PARAM per parameter and no EMPTYCLAUSE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a method-level TYPEPARAM matches ArrowShapeGroundTruthTest's measured shape and is the first DEFDEF child() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a nested case class pickles TYPEDEF VALDEF TYPEDEF into the companion's own module-class TEMPLATE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a nested generic class's own type-parameter self-reference qualifies through its owner chain() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a non-generic class's primary constructor is byte-identical to the pre-GENINFER-02 shape() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a sealed abstract class root's flag order matches SealedGroundTruthTest's measured order() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a sealed trait root's flag order matches SealedGroundTruthTest's measured order() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a standalone nested object pickles VALDEF and TYPEDEF into the enclosing module-class TEMPLATE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a standalone object pickles a VALDEF then an OBJECTCLASS TYPEDEF, both flagged OBJECT, with a SELFDEF() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a top-level class's own type-parameter self-reference is byte-identical to before this task() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a top-level term-shaped Child argument pickles TERMREF then TERMREFpkg() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a trait pickles a bare parent, no APPLY, and a TRAIT flag() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a two-level owner chain recurses through both owners, not just depth 1() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a using clause plus a regular own param pickles PARAM SPLITCLAUSE PARAM with GIVEN only on the first() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#a using-only method pickles PARAM EMPTYCLAUSE with GIVEN on the sole PARAM() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an applied type reference pickles APPLIEDtpt with an Array head and one type argument() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an applied type-parameter reference still throws naming the reference() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an empty contextParams list emits zero GIVEN bytes() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an enum companion's Mirror Sum trait parent decodes as naming Sum under Mirror() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an enum companion's values method pickles the applied-type result node() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an enum root pickles exactly the measured ENUM SEALED ABSTRACT flag set() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an enum root's TEMPLATE parents include an IDENTtpt naming Enum resolved under scala reflect() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an enum root's flag order still matches EnumGroundTruthTest's measured order after the reorder() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an extension with a receiver and no own params pickles the zero-own-params clause shape with EXTENSION last() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an extension with a receiver and one own param pickles PARAM SPLITCLAUSE PARAM with receiver first() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an isCase false class with empty ctorParams still pickles the golden Box bytes byte-for-byte() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an object with empty enumCases and empty typeAliases pickles byte-identically to before this task() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an owner-qualified nested-class reference pickles the same shape Mirror Product already proved() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#an owner-qualified type reference pickles TYPEREF-THIS-TYPEREF-TERMREFpkg naming Mirror Product() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#enum cases pickle three VALDEFs in ordinal order typed as the enum and flagged CASE STATIC ENUM() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#every produced section decodes structurally sound and starts with PACKAGE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#isSynthetic adds SYNTHETIC after OBJECT on both the VALDEF and the TYPEDEF() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#no address back-reference tag is ever written for any object shape() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#object members pickle through the same DEFDEF and VALDEF encoders the class half uses() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#paired nested members precede standalone nested objects in the module-class TEMPLATE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#pickling a unit with an applied generic type argument no longer throws — it pickles APPLIEDtpt() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#pickling an object with a member typed as a type parameter throws naming the parameter() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#pickling an object with an applied generic member type no longer throws — it pickles APPLIEDtpt() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#pickling the golden Box unit returns exactly the measured 88 ASTs bytes() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#the EXTENSION byte is written after the return-type tree, not before it() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#the Phase 4 companion-owned Child argument pickles byte-identically to before() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#the TEMPLATE carries two case-accessor PARAM children named x y flagged CASEaccessor() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#the parent sequence is APPLY then two IDENTtpt naming Product and Serializable() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#the primary constructor DEFDEF has exactly two PARAM children x y in order and no EMPTYCLAUSE() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#three Child annotations pickle in order each naming Child and carrying a by-name term reference() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#two context parameters pickle as two consecutive GIVEN-flagged PARAMs with no SPLITCLAUSE between them() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#two independent generic methods each keep their own type-parameter self-reference, no cross-contamination() PASS
+dev.kettle.emitter.Scala3TreePicklerTest#two same-named extension methods on different receiver types pickle as independent DEFDEFs each with its own receiver and EXTENSION() PASS
+dev.kettle.emitter.Scala3TypeRefPicklingPinTest#a method's own type-param used applied and as return type pins selfAwareApplied-selfReference() PASS
+dev.kettle.emitter.Scala3TypeRefPicklingPinTest#a nested class's own type-param reference pins the owner-qualified enclosingRef branch() PASS
+dev.kettle.emitter.Scala3TypeRefPicklingPinTest#a top-level CRTP class-level bound pins boundReferencesSelf-classSymbolRef() PASS
+dev.kettle.emitter.Scala3TypeRefPicklingPinTest#a top-level class's own type-param reference pins the package-rooted enclosingRef branch() PASS
+dev.kettle.emitter.Scala3TypeRefPicklingPinTest#applied refs pin the appliedType branch, both raw-head and array shapes() PASS
+dev.kettle.emitter.Scala3TypeRefPicklingPinTest#cross-package alias ref pins the bare TERMREFpkg alias branch() PASS
+dev.kettle.emitter.Scala3TypeRefPicklingPinTest#same-package alias ref pins the TERMREF-module alias branch() PASS
+dev.kettle.emitter.Scala3TypeRefPicklingPinTest#top-level ref pins the package-rooted typeRef branch() PASS
+dev.kettle.emitter.Scala3TypeRefPicklingPinTest#two-level nested ref pins the owner-chain ownerModuleTypeRef recursion() PASS
+dev.kettle.emitter.SuspendOverloadShapeAcceptanceTest#Kettle's own TASTY carries exactly two DEFDEFs per suspend-overloaded name() PASS
+dev.kettle.emitter.SuspendOverloadShapeAcceptanceTest#descriptorsOf yields distinct host descriptors per pair and targetNames renames nothing() PASS
+dev.kettle.emitter.SuspendOverloadShapeAcceptanceTest#only the suspend member of each pair carries a GIVEN trailing param and an ORtype return() PASS
+dev.kettle.emitter.SuspendOverloadShapeAcceptanceTest#real scalac compiles a consumer calling both members of every pair(Path) PASS
+dev.kettle.emitter.SuspendRuntimeBackingTest#ModuleFacadeRuntimeBacking emits the exact COROUTINE_SUSPENDED-check-then-box-impl sequence for a suspend forwarder's own directBridgeReturn() PASS
+dev.kettle.emitter.SuspendRuntimeBackingTest#ModuleFacadeRuntimeBacking emits the exact unbox-impl sequence for a suspend forwarder's own directBridgeParamIndices() PASS
+dev.kettle.emitter.SuspendRuntimeBackingTest#a SuspendForward spec round-trips through the sidecar format() PASS
+dev.kettle.emitter.SuspendRuntimeBackingTest#a real reflective round trip -- the synchronous fast path genuinely boxes a raw success value into a real kotlin Result, and genuinely passes a real suspension sentinel through unchanged() PASS
+dev.kettle.emitter.SuspendRuntimeBackingTest#a suspend forwarder is emitted via the SUSPEND_FORWARD classification, identical body shape to an ordinary forwarder() PASS
+dev.kettle.emitter.SuspendRuntimeBackingTest#a suspend forwarder whose real descriptor does not match the host is SKIPPED with a suspend-specific reason, never crashes, never emitted() PASS
+dev.kettle.emitter.SuspendRuntimeBackingTest#a suspend forwarder with neither directBridge marker keeps the plain, unmodified emitReturn shape -- no regression() PASS
+dev.kettle.emitter.SuspendRuntimeBackingTest#allFor marks a suspend forwarder's own directBridgeParamIndices and diverges its hostDescriptor at exactly that position() PASS
+dev.kettle.emitter.SuspendRuntimeBackingTest#allFor marks a suspend forwarder's own directBridgeReturn for a direct, non-nullable Result return -- no descriptor divergence at the return position() PASS
+dev.kettle.emitter.SuspendRuntimeBackingTest#an ordinary (non-suspend) forwarder on the same spec is unaffected by suspendForwarders processing() PASS
+dev.kettle.emitter.SuspendRuntimeBackingTest#measurement -- the ordinary Forwarder mechanism, unmodified, already emits a correct suspend forwarder body() PASS
+dev.kettle.emitter.SuspendRuntimeBackingTest#spec suspendForwarders round-trips through the sidecar format alongside ordinary forwarders() PASS
+dev.kettle.emitter.TastyAttributionPassTest#production emission plus attribution compose against a real Scala 3 compiler(Path) PASS
+dev.kettle.emitter.TastyAttributionPassTest#run creates a class file when none exists and reports it as created(Path) PASS
+dev.kettle.emitter.TastyAttributionPassTest#run on a nonexistent directory returns an empty report rather than throwing(Path) PASS
+dev.kettle.emitter.TastyAttributionPassTest#run patches an unattributed sibling class file and reports it as patched(Path) PASS
+dev.kettle.emitter.TastyAttributionPassTest#run recurses into package subdirectories and ignores non-tasty files(Path) PASS
+dev.kettle.emitter.TastyAttributionPassTest#run skips a unit whose own file name carries a literal dot instead of aborting the whole batch(Path) PASS
+dev.kettle.emitter.TastyAttributionPassTest#run twice is a no-op the second time and leaves bytes byte-for-byte unchanged(Path) PASS
+dev.kettle.emitter.TastyAttributionPassTest#uuidOf recovers exactly the uuid TastyFileWriter wrote into the header() PASS
+dev.kettle.emitter.TastyEmitterTest#an emitter whose resolver cannot see the stdlib fails loudly() PASS
+dev.kettle.emitter.TastyEmitterTest#emission is deterministic() PASS
+dev.kettle.emitter.TastyEmitterTest#emitted bytes are a well-formed 28_3-0 file with an ASTs section plus the zero-length KettlePadding section() PASS
+dev.kettle.emitter.TastyEmitterTest#tasty-query reads the emitted class back as a real symbol(Path) PASS
+dev.kettle.emitter.TastyEmitterTest#the reported uuid is the one embedded in the header() PASS
+dev.kettle.emitter.TastyEmitterTest#writeTo lays out both files where MinimalClassDef says they go(Path) PASS
+dev.kettle.emitter.TastyFileWriterTest#Kettle's UUID algorithm is scalac's own, proven against real compiler output() PASS
+dev.kettle.emitter.TastyFileWriterTest#assembled file carries the pinned version, tooling string and an ASTs section followed by a zero-length padding section() PASS
+dev.kettle.emitter.TastyFileWriterTest#interning the padding name shifts no pre-existing name-table index() PASS
+dev.kettle.emitter.TastyFileWriterTest#the assembled file never ends on a pickled modifier byte() PASS
+dev.kettle.emitter.TastyFileWriterTest#the file starts with the TASTY magic() PASS
+dev.kettle.emitter.TastyFileWriterTest#the trailing section's name is not one of dotc's four standard section names() PASS
+dev.kettle.emitter.TastyFileWriterTest#uuidBytes matches the bytes embedded in the assembled header() PASS
+dev.kettle.emitter.TastyGroundTruthTest#an ASTs-only tasty next to a javac class is accepted under -Werror(Path) PASS
+dev.kettle.emitter.TastyGroundTruthTest#companion-class requirement for a bare tasty is version-dependent, so the emitter must always ship one(Path) PASS
+dev.kettle.emitter.TastyGroundTruthTest#scalac stamps its own tasty minor version, which is why the emitter must hardcode its target() PASS
+dev.kettle.emitter.TastyGroundTruthTest#section layout starts ASTs then Positions then Comments, and name index 0 is ASTs() PASS
+dev.kettle.emitter.TastyHeaderVersionTest#Kettle emits the LTS floor while the oracle stamps its own version(Path) PASS
+dev.kettle.emitter.TastyHeaderVersionTest#emitted header is 28_3-0 regardless of which oracle version runs the suite() PASS
+dev.kettle.emitter.TastyHeaderVersionTest#emitted output is attributable to Kettle, not to a Scala release() PASS
+dev.kettle.emitter.TastyHeaderVersionTest#the emitted version does not follow tasty-core's own version() PASS
+dev.kettle.emitter.ValueClassGroundTruthTest#Kettle's pickler emits no OPAQUE node today() PASS
+dev.kettle.emitter.ValueClassGroundTruthTest#the derived construction path's own forwarder descriptor matches box-impl's real, measured shape() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationSuspendTest#a non-suspend def's descriptor is byte-identical to before this task -- regression() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationSuspendTest#a primitive-returning suspend def with one Int param hardcodes Object return and appends Continuation() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationSuspendTest#a reference-returning suspend def with zero params hardcodes Object, never the declared reference type() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationSuspendTest#a suspend def with a leading context param and a receiver keeps leading order, trailing continuation last() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#a Nothing parameter keeps scalac erasure on the facade and Void on the host() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#a Nothing return keeps scalac erasure on the facade and kotlinc's Void on the host() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#a Nothing-free def keeps facade and host identical() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#a context-parameter Nothing return matches Arrow's real raise host descriptor() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#a facade with no colliding vararg overloads pickles no targetName ANNOTATION at all -- Scala3TreePickler() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#a non-vararg def sharing a name and descriptor with a vararg def is never itself renamed() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#a proposed target name colliding with an existing sibling method name declines -- empty map for that group() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#descriptorsOf erases a bounded vararg element to its bound in host and element name, matching Arrow's sort shape() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#descriptorsOf matches RuntimeBackingSpec's own pre-existing forwarderDescriptors shape for every input() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#keyOf is equal for structurally identical defs and differs across a vararg element type change() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#targetNames is independent of declaration order() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#targetNames on a single vararg def with no collision returns an empty map() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#targetNames on two colliding vararg overloads returns two distinct entries() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#two colliding overloads whose vararg element simple names are equal decline -- empty map for that group() PASS
+dev.kettle.emitter.VarargOverloadDisambiguationTest#two colliding vararg overloads pickle a real targetName ANNOTATION carrying each disambiguated name() PASS
