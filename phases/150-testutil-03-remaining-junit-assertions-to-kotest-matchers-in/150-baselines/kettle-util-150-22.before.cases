@@ -1,0 +1,4 @@
+dev.kettle.util.QualifiedNameTest#a dollar-suffixed facade-object simple name joins the same way() PASS
+dev.kettle.util.QualifiedNameTest#a non-nullable package value passes in directly() PASS
+dev.kettle.util.QualifiedNameTest#a null package leaves the simple name unchanged() PASS
+dev.kettle.util.QualifiedNameTest#a present package is dot-joined before the simple name() PASS

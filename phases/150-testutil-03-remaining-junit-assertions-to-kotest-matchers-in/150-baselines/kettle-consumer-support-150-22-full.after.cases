@@ -1,0 +1,40 @@
+dev.kettle.consumer.support.DerivedJarCacheTest#a different jarContentHash is a miss(File) PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#a different kettleVersion is a miss(File) PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#a different scalaVersion is a miss(File) PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#contentHash is a stable 64-char lowercase hex of the file bytes(File) PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#defaultCacheRoot is under user home and not a Gradle location() PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#lookup is a miss before any store(File) PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#store is idempotent for the same key(File) PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#store then lookup returns the same path with identical bytes(File) PASS
+dev.kettle.consumer.support.KettleDoctorReportTest#ROW_PATTERN is exposed as a public constant equal to the documented regex() PASS
+dev.kettle.consumer.support.KettleDoctorReportTest#a Kotlin runtime jar is WOULD_SKIP_KOTLIN_RUNTIME NOT_APPLICABLE(Path) PASS
+dev.kettle.consumer.support.KettleDoctorReportTest#a directory entry and a non-jar file are WOULD_SKIP_NOT_A_JAR NOT_APPLICABLE(Path) PASS
+dev.kettle.consumer.support.KettleDoctorReportTest#a jar with only a plain class is WOULD_SKIP_NO_KOTLIN_METADATA NOT_APPLICABLE(Path) PASS
+dev.kettle.consumer.support.KettleDoctorReportTest#metadata-carrying jar after a store is WOULD_SUBSTITUTE HIT naming the cached file(Path, File) PASS
+dev.kettle.consumer.support.KettleDoctorReportTest#metadata-carrying jar with a null cache is WOULD_SUBSTITUTE TOOL_MANAGED(Path) PASS
+dev.kettle.consumer.support.KettleDoctorReportTest#metadata-carrying jar with empty cache is WOULD_SUBSTITUTE MISS naming the cache key(Path, File) PASS
+dev.kettle.consumer.support.KettleDoctorReportTest#of preserves input order and never creates or writes under the cache root(Path, File) PASS
+dev.kettle.consumer.support.KettleDoctorReportTest#render produces a header and one row per entry matching the fixed line format(Path) PASS
+dev.kettle.consumer.support.KotlinJarClassifierTest#carriesKotlinMetadata false for a jar with no class entries(Path) PASS
+dev.kettle.consumer.support.KotlinJarClassifierTest#carriesKotlinMetadata false for a non-existent file() PASS
+dev.kettle.consumer.support.KotlinJarClassifierTest#carriesKotlinMetadata false for a pure-Java jar(Path) PASS
+dev.kettle.consumer.support.KotlinJarClassifierTest#carriesKotlinMetadata ignores directory entries(Path) PASS
+dev.kettle.consumer.support.KotlinJarClassifierTest#carriesKotlinMetadata true when a class references kotlin Metadata(Path) PASS
+dev.kettle.consumer.support.KotlinJarClassifierTest#isKotlinRuntimeJar false for a non-existent file() PASS
+dev.kettle.consumer.support.KotlinJarClassifierTest#isKotlinRuntimeJar false for kotlinx-coroutines-core jar name(Path) PASS
+dev.kettle.consumer.support.KotlinJarClassifierTest#isKotlinRuntimeJar false for real-shaped Arrow jar name even when it carries kotlin Metadata(Path) PASS
+dev.kettle.consumer.support.KotlinJarClassifierTest#isKotlinRuntimeJar false for scala3-library jar name(Path) PASS
+dev.kettle.consumer.support.KotlinJarClassifierTest#isKotlinRuntimeJar true on Kotlin-Runtime-Component manifest line alone(Path) PASS
+dev.kettle.consumer.support.KotlinJarClassifierTest#isKotlinRuntimeJar true on filename prefix alone(Path) PASS
+dev.kettle.consumer.support.KotlinJarClassifierTest#isKotlinRuntimeJar true on kotlin_module entry alone(Path) PASS
+dev.kettle.consumer.support.testing.KotlinJarMatchersTest#shouldBeKotlinRuntimeJar accepts a kotlin-stdlib named jar and returns it(Path) PASS
+dev.kettle.consumer.support.testing.KotlinJarMatchersTest#shouldBeKotlinRuntimeJar fails naming the jar for an unrelated jar(Path) PASS
+dev.kettle.consumer.support.testing.KotlinJarMatchersTest#shouldNotBeKotlinRuntimeJar accepts an unrelated jar and returns it(Path) PASS
+dev.kettle.consumer.support.testing.KotlinJarMatchersTest#shouldNotBeKotlinRuntimeJar fails naming the jar for a kotlin-stdlib jar(Path) PASS
+dev.kettle.consumer.support.testing.TastyAttributeMatchersTest#shouldCarryTastyAttribute accepts bytes holding the marker and returns them() PASS
+dev.kettle.consumer.support.testing.TastyAttributeMatchersTest#shouldCarryTastyAttribute fails with the byte count when the marker is missing() PASS
+dev.kettle.consumer.support.testing.TastyAttributeMatchersTest#shouldContainTastyUuid accepts a contiguous run() PASS
+dev.kettle.consumer.support.testing.TastyAttributeMatchersTest#shouldContainTastyUuid fails printing the expected bytes in hex() PASS
+dev.kettle.consumer.support.testing.TastyAttributeMatchersTest#shouldContainTastyUuid fails when the haystack is shorter than the run() PASS
+dev.kettle.consumer.support.testing.TastyAttributeMatchersTest#shouldNotCarryTastyAttribute accepts bytes without the marker() PASS
+dev.kettle.consumer.support.testing.TastyAttributeMatchersTest#shouldNotCarryTastyAttribute fails when the marker is present() PASS
