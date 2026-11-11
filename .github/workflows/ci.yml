@@ -1,11 +1,10 @@
 name: CI
 
 on:
-  # Actions minutes are metered (a full run bills ~50 min), so master is not built per push: one scheduled run
-  # per day, skipped when master has not moved since the last green run, plus a manual `gh workflow run ci.yml`.
-  schedule:
-    - cron: '0 3 * * *'
-  workflow_dispatch: { }
+  push:
+    branches: [ master, main ]
+    # Planning-only commits change no code; skip the 14-job run (Actions minutes are metered).
+    paths-ignore: [ '.planning/**' ]
   pull_request: { }
 
 env:
@@ -25,21 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       scala3-versions: ${{ steps.gen.outputs.scala3-versions }}
-      skip: ${{ steps.unchanged.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
-
-      - id: unchanged
-        name: Skip a scheduled run when master already has a green run for this commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          skip=false
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            last=$(gh run list --workflow ci.yml --branch "${{ github.ref_name }}" --status success --limit 1 --json headSha -q '.[0].headSha' || true)
-            if [ "$last" = "${{ github.sha }}" ]; then skip=true; fi
-          fi
-          echo "skip=$skip" >> "$GITHUB_OUTPUT"
 
       - id: gen
         name: Read the Scala 3 matrix from gradle.properties
@@ -67,7 +53,6 @@ jobs:
   lint:
     name: lint (Scala 3 ${{ matrix.scala3-version }})
     needs: matrix
-    if: ${{ needs.matrix.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -161,7 +146,6 @@ jobs:
   build:
     name: build (Scala 3 ${{ matrix.scala3-version }})
     needs: matrix
-    if: ${{ needs.matrix.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -192,7 +176,6 @@ jobs:
   test-kt:
     name: test-kt${{ matrix.kt }} (Scala 3 ${{ matrix.scala3-version }})
     needs: matrix
-    if: ${{ needs.matrix.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -231,7 +214,6 @@ jobs:
   test-plugin:
     name: test-plugin (Scala 3 ${{ matrix.scala3-version }})
     needs: matrix
-    if: ${{ needs.matrix.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -269,7 +251,6 @@ jobs:
   test-rest:
     name: test-rest (Scala 3 ${{ matrix.scala3-version }})
     needs: matrix
-    if: ${{ needs.matrix.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -307,7 +288,6 @@ jobs:
   test-gradle-plugin:
     name: test-gradle-plugin (Scala 3 ${{ matrix.scala3-version }})
     needs: matrix
-    if: ${{ needs.matrix.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -346,7 +326,6 @@ jobs:
   showcase:
     name: showcase (Scala 3 ${{ matrix.scala3-version }})
     needs: matrix
-    if: ${{ needs.matrix.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -394,7 +373,7 @@ jobs:
   collect-reports:
     name: collect-reports (Scala 3 ${{ matrix.scala3-version }})
     needs: [ matrix, test-plugin, test-rest, test-gradle-plugin, test-kt ]
-    if: ${{ !cancelled() && needs.matrix.outputs.skip != 'true' }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
