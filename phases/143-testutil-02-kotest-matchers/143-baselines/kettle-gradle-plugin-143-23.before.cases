@@ -1,0 +1,65 @@
+dev.kettle.gradle.ArrowTransformAcceptanceTest#a real scala 3 gradle consumer of io_arrow-kt_arrow-core compiles, executes, and gets consumer-generated TASTY(Path) PASS
+dev.kettle.gradle.ConsumerTransformAcceptanceTest#a real scala 3 gradle consumer compiles and executes against the transform-derived runtimeClasspath jar(Path) PASS
+dev.kettle.gradle.ConsumerTransformCachingTest#a Scala-version parameter change re-runs the transform(Path, Path, Path) PASS
+dev.kettle.gradle.ConsumerTransformCachingTest#a dependency jar content-hash change re-runs the transform for that jar(Path, Path, Path, Path) PASS
+dev.kettle.gradle.ConsumerTransformCachingTest#a second consecutive build does not re-run the transform(Path, Path) PASS
+dev.kettle.gradle.ConsumerTransformCachingTest#touching an unrelated source file does not re-run the transform(Path, Path) PASS
+dev.kettle.gradle.ConsumerTransformSanityProbeTest#the scala plugin and the real dev-kettle-derived transform compile together in one project(Path) PASS
+dev.kettle.gradle.ConsumerTransformSubstitutionControlTest#reverting the plugin's runtimeClasspath attribute request reverts resolution to the original jar(Path) PASS
+dev.kettle.gradle.ConsumerTransformVerificationTest#a consumer build with dependency verification enabled is unaffected by the transform-derived jar(Path) PASS
+dev.kettle.gradle.KettleDoctorGradleTest#kettleDoctor prints a report for compile and runtime without deriving anything(Path) PASS
+dev.kettle.gradle.KettleDoctorGradleTest#kettleDoctor prints the same rows under the configuration cache(Path) PASS
+dev.kettle.gradle.KettleGradlePluginFunctionalTest#a gradle build produces a tasty file beside every class file(Path) PASS
+dev.kettle.gradle.KettleGradlePluginFunctionalTest#a second build changes neither the tasty nor the attributed class file(Path) PASS
+dev.kettle.gradle.KettleGradlePluginFunctionalTest#no declaration in the sample is reported as unrepresentable(Path) PASS
+dev.kettle.gradle.KettleGradlePluginFunctionalTest#the assembled jar carries the tasty files alongside the class files(Path) PASS
+dev.kettle.gradle.KettleGradlePluginFunctionalTest#the emitted tasty is a real TASTY file and its class file was attributed(Path) PASS
+dev.kettle.gradle.KettleGradlePluginTest#applying the plugin without the Kotlin plugin present registers nothing and does not throw() PASS
+dev.kettle.gradle.KettleGradlePluginTest#the compiler plugin id is the shared constant, not a literal() PASS
+dev.kettle.gradle.KettleGradlePluginTest#the generated version resource ships inside the plugin jar() PASS
+dev.kettle.gradle.KettleGradlePluginTest#the gradle plugin descriptor is generated for exactly GRADLE_PLUGIN_ID() PASS
+dev.kettle.gradle.KettleGradlePluginTest#the plugin artifact is the published compiler plugin coordinate at this build's version() PASS
+dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest#adding a js target does not change the tasty kettle derives for the jvm compilation() PASS
+dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest#adding a linuxX64 target does not change the tasty kettle derives for the jvm compilation() SKIP
+dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest#kettle attaches only to the jvm compilation of a jvm plus js module() PASS
+dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest#kettle attaches only to the jvm compilation of a jvm plus linuxX64 module() SKIP
+dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest#record environment measurements() PASS
+dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest#record js measurements() PASS
+dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest#record linuxX64 measurements() SKIP
+dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest#the js compilation still compiles and carries no kettle output() PASS
+dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest#the linuxX64 compilation still compiles and carries no kettle output() SKIP
+dev.kettle.gradle.KettleKmpGroundTruthTest#a real multiplatform jvm compile runs with the kettle compiler plugin attached() PASS
+dev.kettle.gradle.KettleKmpGroundTruthTest#every actual declaration derives the same tasty structure as its plain jvm twin() PASS
+dev.kettle.gradle.KettleKmpGroundTruthTest#kmp and plain jvm builds derive the same tasty and class file sets() PASS
+dev.kettle.gradle.KettleKmpGroundTruthTest#kmp and plain jvm builds report the same kettle diagnostics() PASS
+dev.kettle.gradle.KettleKmpGroundTruthTest#record measurements() PASS
+dev.kettle.gradle.KettleKmpGroundTruthTest#the expect-only common file produces no jvm output while plain common code does() PASS
+dev.kettle.gradle.ScalaConsumerDependencyTest#a real scalac typechecks a scala 3 consumer with the jar on its classpath(Path) PASS
+dev.kettle.gradle.ScalaConsumerDependencyTest#the built jar contains tasty beside class and no sidecar() PASS
+dev.kettle.gradle.ScalaConsumerDependencyTest#the consumer executes against the jar and returns the right value(Path) PASS
+dev.kettle.gradle.ScalaConsumerDependencyTest#the same consumer FAILS to compile against the same jar with its tasty entries removed(Path) PASS
+dev.kettle.gradle.ScalaConsumerDependencyTest#the stripped jar still contains the class files(Path) PASS
+dev.kettle.gradle.StdlibPassThroughTest#isKotlinRuntimeJar is false for real-shaped non-Kotlin-runtime jar names(Path) PASS
+dev.kettle.gradle.StdlibPassThroughTest#isKotlinRuntimeJar is true for kotlin-stdlib family filenames on signal alone(Path) PASS
+dev.kettle.gradle.StdlibPassThroughTest#isKotlinRuntimeJar is true for the real kotlin-stdlib jar, and each signal independently confirms it() PASS
+dev.kettle.gradle.StdlibPassThroughTest#isKotlinRuntimeJar is true on the Kotlin-Runtime-Component manifest signal alone, arbitrary filename(Path) PASS
+dev.kettle.gradle.StdlibPassThroughTest#isKotlinRuntimeJar is true on the kotlin_module entry signal alone, arbitrary filename(Path) PASS
+dev.kettle.gradle.StdlibPassThroughTest#transform on a real kotlin-stdlib jar in a real nested build passes it through byte-identical and compileScala still succeeds(Path) PASS
+dev.kettle.gradle.spike.ConsumerToolClasspathResolverTest#an unresolvable version fails loudly instead of returning an empty list(Path) PASS
+dev.kettle.gradle.spike.ConsumerToolClasspathResolverTest#every resolved entry is a real file on disk and the closure is not a stub() PASS
+dev.kettle.gradle.spike.ConsumerToolClasspathResolverTest#the closure carries the external jars a directory glob would miss() PASS
+dev.kettle.gradle.spike.ConsumerToolClasspathResolverTest#the kettle-consumer artifact itself resolved exactly once() PASS
+dev.kettle.gradle.spike.KettleDoctorCrossToolTest#gradle, sbt and mill print an identical-shaped kettle doctor report for the same real dependencies(Path) PASS
+dev.kettle.gradle.spike.MillClasspathOverrideProbeTest#a Mill runClasspath override returns PathRefs into the task dest on the chosen Mill line(Path) PASS
+dev.kettle.gradle.spike.MillPluginArrowValidationTest#real published Arrow consumed through only the KettleModule mixin compiles and executes on a real JVM(Path) PASS
+dev.kettle.gradle.spike.MillPluginCacheNoOpTest#a second consecutive real Mill build reuses the cached derived jar and never re-derives(Path) PASS
+dev.kettle.gradle.spike.MillPluginHostileNeighborTest#a real conflicting ASM on a sibling module leaves the KettleModule probe tool-clean across two invocations sharing one persistent daemon(Path) PASS
+dev.kettle.gradle.spike.MillPluginHostileNeighborTest#derivation runs out of process even inside a persistent daemon that already evaluated a hostile neighbor(Path) PASS
+dev.kettle.gradle.spike.MillPluginPurityTest#a bare KettleModule consumer resolves the isolated kettle tool classpath with no other Kettle setting in its build mill(Path) PASS
+dev.kettle.gradle.spike.MillPluginPurityTest#the published kettle-mill-plugin carries kettle-consumer-support but never kettle-consumer or its tool transitives(Path) PASS
+dev.kettle.gradle.spike.MillPluginSubstitutionTest#a bare KettleModule consumer gets the derived jar on BOTH compileClasspath and runClasspath and executes it on a real JVM(Path) PASS
+dev.kettle.gradle.spike.SbtHostileNeighborProbeTest#a conflicting global-plugin ASM changes neither the host classpath nor the forked derivation(Path) PASS
+dev.kettle.gradle.spike.SbtMajorVersionSplitProbeTest#an sbt 1_x-published plugin artifact does not resolve on an sbt 2_x consumer build(Path) PASS
+dev.kettle.gradle.spike.SbtMajorVersionSplitProbeTest#the same AutoPlugin source targets Scala 2_12 under sbt 1_x and Scala 3 under sbt 2_x(Path) PASS
+dev.kettle.gradle.spike.SbtPluginArrowValidationTest#real published Arrow consumed through only the new sbt plugin compiles and executes on a real JVM(Path) FAIL
+dev.kettle.gradle.spike.SbtPluginCacheNoOpTest#a second consecutive real sbt invocation reuses the cached derived jar and never re-derives(Path) PASS
