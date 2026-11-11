@@ -33,12 +33,12 @@ a file it edits and never starts before the Phase 150 batch plans of its own mod
 | 144-18 | kettle-consumer, kettle-consumer-support, kettle-util (empty class filter: whole light module runs unfiltered), parity-only runs of kettle-metadata-frontend (2 classes) and kettle-testkit (3 classes) that use JarEntries | 150-21, 150-33 | 144-01 |
 | 144-19 closing | repo-wide | 150-22 (150-VERIFICATION.md exists) | 144-01 .. 144-18 |
 
-Plans 150-23 .. 150-33 (amendment 2026-11-12) are the withClue pruning pass the user ordered after the migration batches: 150-23 .. 150-25 prune kettle-tasty-emitter, 150-26 kettle-mapper, 150-27 and 150-28 kettle-compiler-plugin, 150-29 .. 150-31 kettle-testkit, 150-32 kettle-metadata-frontend and kettle-model, 150-33 the residual files of kettle-gradle-plugin, kettle-consumer-support, kettle-consumer and kettle-util. They edit the same test files as the Phase 144 batches of their module, so every Phase 144 batch is gated on the pruning plans of its module (the gate column above; `external_dependencies` and a Preconditions `ls` line in each Phase 144 plan), which makes a Phase 144 executor start from files whose withClue messages are already minimal and keeps each diff reviewable. The closing plan 150-22 depends on all of them and moved to wave 13. (Plan 150-22 itself touches only kettle-util `QualifiedNameTest.kt`, which no Phase 144 batch lists.) Worktrees are cut from
+Plans 150-23 .. 150-33 (amendment 2026-11-12) are the withClue pruning pass the user ordered after the migration batches: 150-23 .. 150-25 prune kettle-tasty-emitter, 150-26 kettle-mapper, 150-27 and 150-28 kettle-compiler-plugin, 150-29 .. 150-31 kettle-testkit, 150-32 kettle-metadata-frontend and kettle-model, 150-33 the residual files of kettle-gradle-plugin, kettle-consumer-support, kettle-consumer and kettle-util. They edit the same test files as the Phase 144 batches of their module, so every Phase 144 batch is gated on the pruning plans of its module (the gate column above; `external_dependencies` and a Preconditions `ls` line in each Phase 144 plan), which makes a Phase 144 executor start from files whose withClue messages are already minimal and keeps each diff reviewable. The closing plan 150-22 depends on all of them and on 150-34 (depth-test assertions, wave 13) and moved to wave 14. (Plan 150-22 itself touches only kettle-util `QualifiedNameTest.kt`, which no Phase 144 batch lists.) Worktrees are cut from
 `master` HEAD at the start of each plan, so the 150 edits of a module are always in its base. At most 3 executors run at the same
 time across BOTH phases (a wave of Phase 150 plus any Phase 144 plans placed beside it never exceeds 3).
 
 The `wave:` value in a Phase 144 frontmatter is a position in the COMBINED numbering used by Phase 150's own waves (150-02 and
-150-03 are wave 2, 150-04 .. 150-06 wave 3, 150-07 .. 150-09 wave 4, and so on up to 150-22 in wave 13; the pruning plans 150-23 .. 150-33 sit in waves 9-12); it was assigned by
+150-03 are wave 2, 150-04 .. 150-06 wave 3, 150-07 .. 150-09 wave 4, and so on up to 150-22 in wave 14; the pruning plans 150-23 .. 150-33 sit in waves 9-12 and the depth-test sweep 150-34 in wave 13); it was assigned by
 `144-tools/schedule.py --assign` as the earliest wave after all gates with a free slot under the cap of 3, so waves of Phase 144
 may be non-contiguous. `schedule.py --check` verifies, over ALL Phase 144 and Phase 150 plans, that any two plans whose
 `files_modified` overlap are ordered by (transitive) dependency, and prints the cap per wave. The combined table (generated, rerun
@@ -58,15 +58,15 @@ the script after any plan change):
 | 10 | 150-24 150-27 150-29 | 3 | kettle-compiler-plugin, kettle-tasty-emitter, kettle-testkit |
 | 11 | 150-25 150-28 150-30 | 3 | kettle-compiler-plugin, kettle-tasty-emitter, kettle-testkit |
 | 12 | 144-02 150-31 150-33 | 3 | kettle-consumer, kettle-consumer-support, kettle-gradle-plugin, kettle-model, kettle-testkit |
-| 13 | 144-08 144-09 150-22 | 3 | kettle-mapper, kettle-util |
-| 14 | 144-05 144-10 144-17 | 3 | kettle-mapper, kettle-metadata-frontend, kettle-model, kettle-tasty-emitter |
-| 15 | 144-03 144-06 144-07 | 3 | kettle-gradle-plugin, kettle-tasty-emitter |
-| 16 | 144-04 144-11 144-12 | 3 | kettle-compiler-plugin, kettle-gradle-plugin |
-| 17 | 144-13 144-14 144-15 | 3 | kettle-testkit |
-| 18 | 144-16 144-18 | 2 | kettle-consumer, kettle-consumer-support, kettle-testkit, kettle-util |
+| 13 | 144-08 144-09 150-34 | 3 | kettle-compiler-plugin, kettle-mapper, kettle-metadata-frontend, kettle-model, kettle-tasty-emitter |
+| 14 | 144-10 144-17 150-22 | 3 | kettle-mapper, kettle-metadata-frontend, kettle-model, kettle-util |
+| 15 | 144-05 144-06 144-07 | 3 | kettle-tasty-emitter |
+| 16 | 144-03 144-04 144-11 | 3 | kettle-compiler-plugin, kettle-gradle-plugin |
+| 17 | 144-12 144-13 144-14 | 3 | kettle-compiler-plugin, kettle-testkit |
+| 18 | 144-15 144-16 144-18 | 3 | kettle-consumer, kettle-consumer-support, kettle-testkit, kettle-util |
 | 19 | 144-19 | 1 |  |
 
-Cost of the cap: Phase 150's waves 3-8 already hold 3 plans each, so Phase 144 plans can only run in wave 2 (one free slot) and from wave 12 onwards (waves 9-11 are full with the pruning plans; waves 12 and 13 have free slots beside 150-31, 150-33 and 150-22) unless the orchestrator holds back later Phase 150 plans. Phase 144 therefore runs waves 12-19 after Phase 150 as currently planned; delaying a Phase 150 wave frees its three slots for ready Phase 144 batches of the same module group (rerun `schedule.py --assign`).
+Cost of the cap: Phase 150's waves 3-8 already hold 3 plans each, so Phase 144 plans can only run in wave 2 (one free slot) and from wave 12 onwards (waves 9-11 are full with the pruning plans; waves 12-14 have free slots beside 150-31, 150-33, 150-34 and 150-22) unless the orchestrator holds back later Phase 150 plans. Phase 144 therefore runs waves 12-19 after Phase 150 as currently planned; delaying a Phase 150 wave frees its three slots for ready Phase 144 batches of the same module group (rerun `schedule.py --assign`).
 
 ## 1. Scope
 
