@@ -1,5 +1,8 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
+import dev.kettle.emitter.testing.shouldReportNonExhaustiveMatch
 import dev.kettle.model.scala3.Scala3Annotation
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
@@ -13,11 +16,7 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.string.shouldBeBlank
-import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -62,9 +61,7 @@ class NestedClassShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected constructing the companion-object-member nested case class:\n" + ok.output) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -92,9 +89,7 @@ class NestedClassShapeAcceptanceTest {
         )
         // The load-bearing assertion: under -Werror a non-exhaustivity warning becomes a hard error, so a
         // clean, zero-output pass IS the proof the owner-qualified @Child metadata was written AND read.
-        withClue("scalac rejected an exhaustive match over the nested-child hierarchy under -Werror:\n" + ok.output) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
         ok.output.shouldBeBlank()
     }
 
@@ -122,12 +117,8 @@ class NestedClassShapeAcceptanceTest {
         )
         // Without this negative control, the previous test would pass even if SEALED/@Child never reached
         // the TASTY at all.
-        withClue("expected a match missing the Other branch to fail under -Werror:\n" + ok.output) {
-            ok.success.shouldBeFalse()
-        }
-        withClue("expected the diagnostic to mention exhaustiveness or the match itself") {
-            ok.output shouldContain Regex("exhaustiv|match", RegexOption.IGNORE_CASE)
-        }
+        ok.shouldNotCompile()
+        ok.output.shouldReportNonExhaustiveMatch()
     }
 
     @Test
@@ -153,9 +144,7 @@ class NestedClassShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected destructuring the nested case class via unapply:\n" + ok.output) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     private fun writeUnit(tmp: Path): Path {

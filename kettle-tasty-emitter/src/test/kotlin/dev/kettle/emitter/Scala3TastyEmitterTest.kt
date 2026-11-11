@@ -9,7 +9,6 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.paths.shouldNotExist
@@ -85,9 +84,7 @@ class Scala3TastyEmitterTest {
         tmp.resolve("kettle/emitted/Solo.tasty").shouldExist()
         val moduleClassPath = tmp.resolve($$"kettle/emitted/Solo$.class")
         moduleClassPath.shouldExist()
-        withClue("the module class file must not carry the TASTY attribute (03-05 measurement)") {
-            Files.readAllBytes(moduleClassPath).toString(Charsets.ISO_8859_1) shouldNotContain "TASTY"
-        }
+        Files.readAllBytes(moduleClassPath).toString(Charsets.ISO_8859_1) shouldNotContain "TASTY"
         // 08-05: RuntimeBackingSpec.of() now returns a MODULE_FACADE spec for a plain object too, so the
         // sidecar RuntimeBackingPass later consumes to build a real MODULE$ is now also written here.
         val sidecarPath = tmp.resolve("kettle/emitted/Solo.module_facade.kettle-backing")
@@ -109,12 +106,8 @@ class Scala3TastyEmitterTest {
         moduleClassPath.shouldExist()
 
         val classBytes = Files.readAllBytes(classPath).toString(Charsets.ISO_8859_1)
-        withClue("the root class file must carry TASTY") {
-            classBytes shouldContain "TASTY"
-        }
-        withClue("the root class file must carry Scala") {
-            classBytes shouldContain "Scala"
-        }
+        classBytes shouldContain "TASTY"
+        classBytes shouldContain "Scala"
 
         // 08-05: the $package facade now also gets a MODULE_FACADE sidecar (of() no longer returns null
         // for it), which RuntimeBackingPass consumes post-compile to build a real MODULE$ + forwarders.
