@@ -1,0 +1,40 @@
+dev.kettle.plugin.SuspendClassMemberRuntimeRoundTripTest#ground truth -- kotlinc's real member descriptors and the Scala call sites derived from Kettle's TASTY agree, all four member shapes(Path) PASS
+dev.kettle.plugin.SuspendClassMemberRuntimeRoundTripTest#runtime backing verified every class and interface suspend member in the fixture(Path) PASS
+dev.kettle.plugin.SuspendClassMemberRuntimeRoundTripTest#value-class class member -- a suspend member taking a value class is refused, its non-suspend twin compiles(Path) PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC3 -- a suspend member function is detected on both paths too() PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC3 -- both front-ends report isSuspend true for a real top-level suspend fun() PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC3 falsifiability control -- both front-ends report isSuspend false for an ordinary fun() PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC4 -- IR front-end -- a suspend function TYPE parameter is the kotlin_coroutines SuspendFunctionN classifier, unrefused and unmapped() PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC4 -- a suspend-typed PARAMETER does not make its enclosing declaration suspend() PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC4 -- metadata front-end -- the same parameter is the arity-bumped kotlin_Function2, with the suspend bit dropped() PASS
+dev.kettle.plugin.SuspendDetectionDifferentialTest#SC4 -- the two front-ends genuinely DISAGREE on this construct, and that disagreement is the finding() PASS
+dev.kettle.plugin.SuspendExtensionRuntimeRoundTripTest#SC1 -- the Kettle facade forwarder descriptor equals kotlinc's own host descriptor, receiver leading, continuation trailing(Path) PASS
+dev.kettle.plugin.SuspendExtensionRuntimeRoundTripTest#value-class receiver -- the non-suspend twin now ships and round-trips, the suspend twin stays refused via SUSPEND-02(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#SC1 -- the real derived facade carries two distinct signed declarations per pair name(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#SC2 -- consumer call sites target two distinct real host methods(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#both front-ends report the same suspend pair for every name(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#edge case -- a non-suspend twin taking an ordinary Continuation next to a zero-arg suspend fun(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#ground truth -- kotlinc host descriptors for every pair(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#kotlinc rejects a suspend and non-suspend pair with identical own params(Path) PASS
+dev.kettle.plugin.TopLevelAndObjectAcceptanceTest#a Kotlin object is a Scala 3 object(Path) PASS
+dev.kettle.plugin.TypeAliasExtractionTest#a file that declares only a typealias still reports hasTopLevelDeclarations() PASS
+dev.kettle.plugin.TypeAliasExtractionTest#a generic typealias is extracted with its type-parameter names so the mapper can refuse it() PASS
+dev.kettle.plugin.TypeAliasExtractionTest#a private or internal top-level typealias is not extracted() PASS
+dev.kettle.plugin.TypeAliasExtractionTest#a public top-level typealias surfaces on topLevelTypeAliases with target and location() PASS
+dev.kettle.plugin.TypeAliasExtractionTest#a top-level alias cycle is rejected by kotlinc itself, before Kettle ever sees it() PASS
+dev.kettle.plugin.TypeAliasExtractionTest#a typealias to a function type surfaces with a kotlin FunctionN-shaped target() PASS
+dev.kettle.plugin.UnsupportedFeatureSkipAcceptanceTest#the module compiles and the supported declaration still emits tasty(Path) PASS
+dev.kettle.plugin.UnsupportedFeatureSkipAcceptanceTest#the unsupported declaration produces a located, categorised warning(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#IR overriddenSymbols distinguishes a dispatchable compareTo from a static-only plus on a value class(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#SINCE 17-02 KTypeRef carries valueClassUnderlying and the extractor populates it for a source value class(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#Speed's own KClassDecl is extracted with isValueClass true and the correct per-member dispatch signal(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#a non-primitive-underlying value class is representable, and an Any-return value-class fun is too(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#constructor-visibility ground truth -- IR, kotlin-metadata, and real bytecode ACC flags across public, internal, and private primary constructors(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#kotlin UInt exposes isValue and its underlying field the same way as a source value class(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#real bytecode confirms compareTo has a dispatchable instance twin plus bridge while plus is static-only, and Any's members are real instance overrides(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#the IR primary constructor and underlying field of a SOURCE value class are reachable(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#the String-underlying value class Name has the same ABI shape(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#the box-vs-erase matrix for the five positions is recorded(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#the full -impl method set of Meters is recorded(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#whether an interface-implementing value class's supertypes are reachable at toKTypeRef time(Path) PASS
+dev.kettle.plugin.ValueClassIrProbeTest#whether an unmangled synthetic bridge coexists with the mangled stretch method(Path) PASS
