@@ -3,9 +3,10 @@ package dev.kettle.plugin
 import com.tschuchort.compiletesting.KotlinCompilation
 import dev.kettle.model.KettlePluginCoordinates
 import dev.kettle.plugin.support.KettleCompilation
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -21,7 +22,7 @@ class PluginRegistrarTest {
 
     @Test
     fun `registrar declares K2 support`() {
-        assertTrue(KettlePluginRegistrar().supportsK2)
+        KettlePluginRegistrar().supportsK2.shouldBeTrue()
     }
 
     @Test
@@ -42,7 +43,7 @@ class PluginRegistrarTest {
         // KettleIrGenerationExtension.generate has a non-nullable IrPluginContext parameter, so the
         // Kotlin type system itself guarantees the plugin can never be invoked with a null context.
         val result = KettleCompilation.compile("Foo.kt" to "class Foo")
-        assertTrue(result.success, result.messages)
+        withClue(result.messages) { result.success.shouldBeTrue() }
         assertEquals(1, result.extractedModules.size)
     }
 

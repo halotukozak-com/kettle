@@ -4,8 +4,9 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -57,10 +58,9 @@ class OverrideBoxingIrExtractionTest {
             .single {
                 it.name == NES("of")
             }
-        assertTrue(
-            intRepoOf.returnType.overridesPrimitiveGenericSupertypeMember,
-            "AppliedIntRepo.of() overrides GRepo<T>.of()'s bare T, bound to Int -- expected the flag set",
-        )
+        withClue("AppliedIntRepo.of() overrides GRepo<T>.of()'s bare T, bound to Int -- expected the flag set") {
+            intRepoOf.returnType.overridesPrimitiveGenericSupertypeMember.shouldBeTrue()
+        }
 
         val stringRepoOf = classes
             .first {
@@ -71,17 +71,15 @@ class OverrideBoxingIrExtractionTest {
             .single {
                 it.name == NES("of")
             }
-        assertFalse(
-            stringRepoOf.returnType.overridesPrimitiveGenericSupertypeMember,
-            "AppliedStringRepo.of() is bound to a REFERENCE type argument -- no boxing conversion is needed",
-        )
+        withClue("AppliedStringRepo.of() is bound to a REFERENCE type argument -- no boxing conversion is needed") {
+            stringRepoOf.returnType.overridesPrimitiveGenericSupertypeMember.shouldBeFalse()
+        }
 
         val plainBare = classes.first { it.fullName == NES("kettle.sample.PlainInt") }.functions.single {
             it.name == NES("bare")
         }
-        assertFalse(
-            plainBare.returnType.overridesPrimitiveGenericSupertypeMember,
-            "PlainInt.bare() does not override anything -- the ordinary primitive-erasure path is unchanged",
-        )
+        withClue("PlainInt.bare() does not override anything -- the ordinary primitive-erasure path is unchanged") {
+            plainBare.returnType.overridesPrimitiveGenericSupertypeMember.shouldBeFalse()
+        }
     }
 }

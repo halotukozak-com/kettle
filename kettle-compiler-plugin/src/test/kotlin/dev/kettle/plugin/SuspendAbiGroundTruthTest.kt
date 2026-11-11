@@ -1,10 +1,12 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -39,7 +41,7 @@ class SuspendAbiGroundTruthTest {
     private fun descriptorsOf(tmp: Path, vararg sources: Pair<String, String>): Map<String, String> {
         val out = Files.createDirectories(tmp.resolve("classes"))
         val result = KettleCompilation.compile(*sources, workingDir = tmp.toFile(), outputDir = out.toFile())
-        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
         val found = mutableMapOf<String, String>()
         Files.walk(out).use { paths ->
             paths.filter { it.name.endsWith(".class") }.forEach { classFile ->
@@ -184,28 +186,29 @@ class SuspendAbiGroundTruthTest {
     @Test
     fun `SC2 -- the public facade IntrinsicsKt does not declare the accessor, it inherits it from a package-private class`() {
         val facade = classFacts("kotlin.coroutines.intrinsics.IntrinsicsKt")
-        assertTrue(
-            facade.access and Opcodes.ACC_PUBLIC != 0,
-            "IntrinsicsKt must be public -- it is the name a caller writes",
-        )
+        withClue("IntrinsicsKt must be public -- it is the name a caller writes") {
+            (facade.access and Opcodes.ACC_PUBLIC != 0).shouldBeTrue()
+        }
         assertEquals("kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt", facade.superName)
-        assertTrue(
-            facade.methods.none { it.first == "getCOROUTINE_SUSPENDED" },
+        withClue(
             "measured 2026-09-23: the multifile facade declares only a private ctor and INHERITS the " +
                 "accessor; if it now declares a forwarder, any binding logic that relies on this shape " +
                 "must be re-derived",
-        )
+        ) {
+            facade.methods.filter { it.first == "getCOROUTINE_SUSPENDED" }.shouldBeEmpty()
+        }
 
         val impl = classFacts("kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt")
-        assertTrue(
-            impl.access and Opcodes.ACC_PUBLIC == 0,
-            "the DECLARING class is package-private -- this is exactly why a caller must name the facade",
-        )
+        withClue("the DECLARING class is package-private -- this is exactly why a caller must name the facade") {
+            (impl.access and Opcodes.ACC_PUBLIC == 0).shouldBeTrue()
+        }
         val accessor = impl.methods.single { it.first == "getCOROUTINE_SUSPENDED" }
         assertEquals("()Ljava/lang/Object;", accessor.second)
-        assertTrue(accessor.third and Opcodes.ACC_PUBLIC != 0)
-        assertTrue(accessor.third and Opcodes.ACC_STATIC != 0)
-        assertTrue(accessor.third and Opcodes.ACC_FINAL != 0, "measured: accessor.third=${accessor.third}")
+        (accessor.third and Opcodes.ACC_PUBLIC != 0).shouldBeTrue()
+        (accessor.third and Opcodes.ACC_STATIC != 0).shouldBeTrue()
+        withClue("measured: accessor.third=${accessor.third}") {
+            (accessor.third and Opcodes.ACC_FINAL != 0).shouldBeTrue()
+        }
     }
 
     @Test

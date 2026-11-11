@@ -6,9 +6,12 @@ import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.MemberRef
 import dev.kettle.testkit.RefKind
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.collections.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -51,7 +54,7 @@ class RuntimeContractGroundTruthTest {
             consumerOut,
             extraClasspath = [out.classesDir],
         )
-        assertTrue(ok.success, "consumer compilation against Kettle TASTY failed:\n" + ok.output)
+        withClue("consumer compilation against Kettle TASTY failed:\n" + ok.output) { ok.success.shouldBeTrue() }
 
         val actual = ClassFileFacts.referencesFrom(consumerOut, RuntimeContract.PACKAGE_PREFIX) - UNSTABLE_REFS
         assertEquals(
@@ -80,7 +83,7 @@ class RuntimeContractGroundTruthTest {
         val out = kettleOutput(tmp)
         val missing = RuntimeContract.missingFrom(out.classesDir)
 
-        assertTrue(missing.isEmpty(), "expected an empty gap after 04-11+04-12, still missing: $missing")
+        missing.shouldBeEmpty()
         [
             "kettle/sample/Color$.MODULE$",
             "kettle/sample/Color$.values",
@@ -88,10 +91,9 @@ class RuntimeContractGroundTruthTest {
             "kettle/sample/Point.canEqual",
         ].forEach { label ->
             val (owner, name) = label.split(".", limit = 2)
-            assertTrue(
-                missing.none { it.ownerInternalName == owner && it.name == name },
-                "expected $label to be PROVIDED by runtime backing, missing was: $missing",
-            )
+            withClue("expected $label to be PROVIDED by runtime backing, missing was: $missing") {
+                missing.filter { it.ownerInternalName == owner && it.name == name }.shouldBeEmpty()
+            }
         }
     }
 
@@ -107,7 +109,7 @@ class RuntimeContractGroundTruthTest {
                 ref.name in ["equals", "hashCode", "toString"]
         }
         provided.forEach { ref ->
-            assertFalse(ref in missing, "expected $ref to already be provided by kotlinc, but it was missing")
+            missing shouldNotContain ref
         }
     }
 
@@ -121,10 +123,10 @@ class RuntimeContractGroundTruthTest {
     ) {
         val out = kettleOutput(tmp)
         val colorCompanion = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Color$.class"))
-        assertTrue(colorCompanion.methods.isNotEmpty(), "expected Color$ to carry real methods after 04-12")
-        assertTrue(colorCompanion.fields.isNotEmpty(), "expected Color$ to carry real fields after 04-12")
+        colorCompanion.methods.shouldNotBeEmpty()
+        colorCompanion.fields.shouldNotBeEmpty()
 
         val pointCompanion = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Point$.class"))
-        assertTrue(pointCompanion.methods.isNotEmpty(), "expected Point$ to carry real methods after 04-11")
+        pointCompanion.methods.shouldNotBeEmpty()
     }
 }

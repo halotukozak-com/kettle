@@ -7,8 +7,10 @@ import dev.kettle.plugin.support.assertClassesEqual
 import dev.kettle.plugin.support.compileDifferentialFixture
 import dev.kettle.plugin.support.renameFunction
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -65,11 +67,12 @@ class NestedClassifierDifferentialTest {
 
     @Test
     fun `the metadata path reports zero diagnostics on the clean nestedClassifier fixture`() {
-        assertTrue(
-            metadata.diagnostics.isEmpty(),
-            "expected zero diagnostics on the clean fixture (a non-empty list means the classifierRef " +
-                $$"dot-vs-$ gap is still open): $${metadata.diagnostics}",
-        )
+        withClue(
+            "a non-empty list means the classifierRef " +
+                $$"dot-vs-$ gap is still open",
+        ) {
+            metadata.diagnostics.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -105,10 +108,7 @@ class NestedClassifierDifferentialTest {
             diff.size,
             "expected exactly one line naming the perturbed construct, got: $diff",
         )
-        assertTrue(
-            "Wrapper.describe" in diff.single(),
-            "expected the single divergence line to name Wrapper.describe, got: ${diff.single()}",
-        )
+        diff.single() shouldContain "Wrapper.describe"
     }
 
     // --- helpers -------------------------------------------------------------------------------------

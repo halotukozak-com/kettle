@@ -2,8 +2,10 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -46,26 +48,24 @@ class NestedSubtypeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = outcomeFixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
+        out.kettleWarnings.shouldBeEmpty()
 
         // NESTED_CLASS_TASTY_FILE_LAYOUT: exactly one .tasty file for the outer class, carrying every
         // nested class's TYPEDEF plus every nested companion pair inside its own TEMPLATE.
-        assertTrue("kettle/sample/Outcome.tasty" in out.files, "files were: " + out.files)
-        assertFalse($$"kettle/sample/Outcome$Failure.tasty" in out.files, "files were: " + out.files)
-        assertFalse($$"kettle/sample/Outcome$Success.tasty" in out.files, "files were: " + out.files)
-        assertFalse($$"kettle/sample/Outcome$Partial.tasty" in out.files, "files were: " + out.files)
+        out.files shouldContain "kettle/sample/Outcome.tasty"
+        out.files shouldNotContain $$"kettle/sample/Outcome$Failure.tasty"
+        out.files shouldNotContain $$"kettle/sample/Outcome$Success.tasty"
+        out.files shouldNotContain $$"kettle/sample/Outcome$Partial.tasty"
 
         // kotlinc's own real nested-class JVM naming, byte-identical to Scala's own object-member flatname
         // (see RuntimeBackingSpec's KDoc) -- the fact the whole companion-object model rests on.
         ["Failure", "Success", "Partial"].forEach { inner ->
-            assertTrue(
-                $$"kettle/sample/Outcome$$$inner.class" in out.files,
-                "expected a real kotlinc-emitted nested class file for $inner, files were: " + out.files,
-            )
-            assertTrue(
-                $$"kettle/sample/Outcome$$$inner$.class" in out.files,
-                "expected a Kettle-backed nested module class for $inner, files were: " + out.files,
-            )
+            withClue("expected a real kotlinc-emitted nested class file for $inner") {
+                out.files shouldContain $$"kettle/sample/Outcome$$$inner.class"
+            }
+            withClue("expected a Kettle-backed nested module class for $inner") {
+                out.files shouldContain $$"kettle/sample/Outcome$$$inner$.class"
+            }
         }
     }
 }
