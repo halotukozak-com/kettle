@@ -16,6 +16,7 @@ import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.util.NES
+import dev.kettle.util.onSmallStack
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -23,6 +24,7 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("arrow.core")
@@ -322,4 +324,42 @@ class NestedClassMappingTest {
         assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
         assertNull(result.units.singleOrNull { it.unit.rootName == NES("Suit") })
     }
+
+    @Test
+    fun `promoting an outer type parameter renames a bound nested 20000 deep on a 256 KiB stack`() {
+        val outerParam = NES("T")
+        val deepBound = (1..DEPTH).fold(KTypeRef.typeParameter(outerParam)) { argument, _ ->
+            KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [argument])
+        }
+        val owner = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Outer"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+            typeParameters = [KTypeParam(outerParam, upperBounds = [deepBound])],
+        )
+        val inner = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Inner"),
+            shape = KPlainClass(isInner = true, isOuterGeneric = true),
+            superClass = KTypeRef.ANY,
+            typeParameters = [KTypeParam(outerParam)],
+            primaryConstructorParams = [KValueParam(NES("outer"), KTypeRef(PKG, NES("Outer")))],
+        )
+
+        onSmallStack(STACK_BYTES) {
+            val promoted = promoteOuterTypeParams(owner, inner).typeParameters.first()
+            var node = promoted.upperBounds.single()
+            var depth = 0
+            while (node.typeArguments.isNotEmpty()) {
+                node = node.typeArguments.single()
+                depth++
+            }
+            assertEquals(DEPTH, depth)
+            assertTrue(node.isTypeParameterRef && node.simpleName.toString() == "TOuter")
+        }
+    }
 }
+
+private const val STACK_BYTES = 262144L
+private const val DEPTH = 20000
