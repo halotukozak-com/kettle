@@ -9,9 +9,13 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.util.DeepRecursiveFunction2
+import dev.kettle.util.DeepRecursiveFunction3
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.assume
+import dev.kettle.util.callRecursive
+import dev.kettle.util.invoke
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import kotlin.metadata.ClassName
@@ -213,6 +217,10 @@ interface MetadataTypeMapper {
     fun KmVariance.toKotlin(): KVariance
 }
 
+private class TypeMappingContext(val location: KSourceLocation, val scope: TypeParameterScope)
+
+private class ResolvedTarget(val packageName: NonEmptyString?, val kmClass: KmClass?)
+
 /**
  * Maps the leaf level of the metadata tree — types, type parameters, value parameters and visibility — onto
  * `kettle-model`. Each function here structurally mirrors `IrModuleExtractor`'s own
@@ -240,34 +248,42 @@ class MetadataTypeMapperImpl(
      * `type.classifier` is already fully expanded by the Kotlin compiler at every use site — reading
      * `.classifier` directly and ignoring `.abbreviatedType` reproduces `IrModuleExtractor`'s own
      * expand-at-use-site behavior exactly, so the reference built below always carries the EXPANDED
-     * identity. [abbreviationOf] additionally recovers the alias name itself (never its expansion) when the
+     * identity. [abbreviationOfFunction] additionally recovers the alias name itself (never its expansion) when the
      * jar-locality scoping rule holds (see [localAliases], [expandsToPlatformClass]) -- every other call
      * site keeps `abbreviation == null`, unchanged from before this field existed.
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
-    override fun KmType.toKotlin(): KTypeRef = when (val classifier = classifier) {
-        is KmClassifier.TypeParameter -> {
-            typeParameterRef(classifier.id)
-        }
+    override fun KmType.toKotlin(): KTypeRef = toKotlinFunction(this, TypeMappingContext(location, scope))
 
-        is KmClassifier.Class -> {
-            classifierRef(classifier.name, this).let { ref ->
-                abbreviationOf(this)?.let { ref.copy(abbreviation = it) } ?: ref
+    private val toKotlinFunction: DeepRecursiveFunction2<KmType, TypeMappingContext, KTypeRef> =
+        DeepRecursiveFunction { (type, bundle) ->
+            context(bundle.location, bundle.scope) {
+                when (val classifier = type.classifier) {
+                    is KmClassifier.TypeParameter -> {
+                        typeParameterRef(classifier.id)
+                    }
+
+                    is KmClassifier.Class -> {
+                        callRecursive(classifierRefFunction, classifier.name, type, bundle).let { ref ->
+                            callRecursive(abbreviationOfFunction, type, bundle)?.let { ref.copy(abbreviation = it) }
+                                ?: ref
+                        }
+                    }
+
+                    is KmClassifier.TypeAlias -> {
+                        // `KmClassifier.TypeAlias` can only legitimately appear inside `KmType.abbreviatedType` --
+                        // `toKTypeRef` is never called on an `abbreviatedType`, so reaching this branch means one
+                        // was seen at the top level. Record it and fall back to the same name-only shape an
+                        // unresolved classifier gets below.
+                        diagnostics.skip(
+                            classifier.name,
+                            "unexpected top-level TypeAlias classifier (metadata should already have expanded it)",
+                        )
+                        callRecursive(classifierRefFunction, classifier.name, type, bundle)
+                    }
+                }
             }
         }
-
-        is KmClassifier.TypeAlias -> {
-            // `KmClassifier.TypeAlias` can only legitimately appear inside `KmType.abbreviatedType` --
-            // `toKTypeRef` is never called on an `abbreviatedType`, so reaching this branch means one
-            // was seen at the top level. Record it and fall back to the same name-only shape an
-            // unresolved classifier gets below.
-            diagnostics.skip(
-                classifier.name,
-                "unexpected top-level TypeAlias classifier (metadata should already have expanded it)",
-            )
-            classifierRef(classifier.name, this)
-        }
-    }
 
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun typeParameterRef(id: Int): KTypeRef =
@@ -284,95 +300,102 @@ class MetadataTypeMapperImpl(
      * list drops every star, exactly as before this rule existed -- this guarantees the result never carries
      * a different arity than the declaration without a sound reason for every slot.
      */
-    context(location: KSourceLocation, scope: TypeParameterScope)
-    private fun typeArgumentsOf(
-        packageName: NonEmptyString?,
-        type: KmType,
-        target: KmClass?,
-    ): List<KTypeRef> {
-        val substitutes = type.arguments.mapIndexed { index, projection ->
-            ifOrNull(projection.type == null) {
-                target?.typeParameters?.getOrNull(index)?.let { parameter ->
-                    packageName?.let { pkg ->
-                        KTypeRef.starProjectionSubstitute(
-                            pkg,
-                            parameter.variance.toKotlin(),
-                            boundedOnlyByAny = parameter.upperBounds.all { it.isKotlinAny() },
-                        )
+    private val typeArgumentsOfFunction:
+        DeepRecursiveFunction3<KmType, ResolvedTarget, TypeMappingContext, List<KTypeRef>> =
+        DeepRecursiveFunction { (type, resolvedTarget, bundle) ->
+            val packageName = resolvedTarget.packageName
+            val target = resolvedTarget.kmClass
+            val substitutes = type.arguments.mapIndexed { index, projection ->
+                ifOrNull(projection.type == null) {
+                    target?.typeParameters?.getOrNull(index)?.let { parameter ->
+                        packageName?.let { pkg ->
+                            KTypeRef.starProjectionSubstitute(
+                                pkg,
+                                parameter.variance.toKotlin(),
+                                boundedOnlyByAny = parameter.upperBounds.all { it.isKotlinAny() },
+                            )
+                        }
                     }
                 }
             }
-        }
-        val everyStarSubstituted = type.arguments.indices.all {
-            type.arguments[it].type != null || substitutes[it] != null
-        }
-        return if (everyStarSubstituted) {
-            type.arguments.mapIndexed { index, projection ->
-                projection.type?.toKotlin() ?: checkNotNull(substitutes[index])
+            val everyStarSubstituted = type.arguments.indices.all {
+                type.arguments[it].type != null || substitutes[it] != null
             }
-        } else {
-            type.arguments.mapNotNull { it.type?.toKotlin() }
+            if (everyStarSubstituted) {
+                type.arguments.mapIndexed { index, projection ->
+                    projection.type?.let { callRecursive(toKotlinFunction, it, bundle) }
+                        ?: checkNotNull(substitutes[index])
+                }
+            } else {
+                type.arguments.mapNotNull { projection ->
+                    projection.type?.let { callRecursive(toKotlinFunction, it, bundle) }
+                }
+            }
         }
-    }
 
-    context(location: KSourceLocation, scope: TypeParameterScope)
-    private fun classifierRef(name: ClassName, type: KmType): KTypeRef {
-        val (packageName, simpleName) = splitClassName(name)
-        // Kotlin's own built-in/"magic" types (below) can never resolve -- skip both the resolve call and
-        // the diagnostic for them (see KOTLIN_BUILTIN_CLASSIFIERS' own KDoc). A genuinely unresolved
-        // classifier (missing from an incomplete classpath) is still diagnosed below, after typeArguments.
-        // `name` is the raw, dot-joined metadata ClassName (e.g. "arrow/core/Either.Left" for a nested
-        // sealed subclass) but ClasspathIndex.resolve is always keyed by the $-joined ASM internal name --
-        // toAsmInternalName() normalizes the lookup key only; `name` itself (and packageName/simpleName
-        // below) stays untouched, so KTypeRef's own dot-nested simpleName is unaffected.
-        val resolved = ifOrNull(!name.isKnownUnbackedBuiltin()) { index.resolve(name.toAsmInternalName()) }
-        val kmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
-        val typeArguments = typeArgumentsOf(packageName, type, kmClass)
-        if (resolved == null && !name.isKnownUnbackedBuiltin()) {
-            // Never a crash: an unresolved classifier still yields a legal KTypeRef built from the name
-            // alone (packageName/simpleName are always available from the ClassName itself).
-            diagnostics.skip(name, "unresolved classifier on the classpath")
-        }
-        val isValueClass = kmClass?.isValue == true
-        // Mirrors the IR front end's `ClassKind.INTERFACE` check. An annotation carries ASM's
-        // ACC_INTERFACE but is not an interface here, matching IR's own ANNOTATION_CLASS kind.
-        val isInterface = when (resolved) {
-            is ResolvedClassifier.KotlinAuthored -> {
-                resolved.isInterface
-            }
+    private val classifierRefFunction: DeepRecursiveFunction3<ClassName, KmType, TypeMappingContext, KTypeRef> =
+        DeepRecursiveFunction { (name, type, bundle) ->
+            context(bundle.location, bundle.scope) {
+                    val (packageName, simpleName) = splitClassName(name)
+                    // Kotlin's own built-in/"magic" types (below) can never resolve -- skip both the resolve call and
+                    // the diagnostic for them (see KOTLIN_BUILTIN_CLASSIFIERS' own KDoc). A genuinely unresolved
+                    // classifier (missing from an incomplete classpath) is still diagnosed below, after typeArguments.
+                    // `name` is the raw, dot-joined metadata ClassName (e.g. "arrow/core/Either.Left" for a nested
+                    // sealed subclass) but ClasspathIndex.resolve is always keyed by the $-joined ASM internal name --
+                    // toAsmInternalName() normalizes the lookup key only; `name` itself (and packageName/simpleName
+                    // below) stays untouched, so KTypeRef's own dot-nested simpleName is unaffected.
+                    val resolved = ifOrNull(!name.isKnownUnbackedBuiltin()) { index.resolve(name.toAsmInternalName()) }
+                    val kmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
+                    val typeArguments =
+                        callRecursive(typeArgumentsOfFunction, type, ResolvedTarget(packageName, kmClass), bundle)
+                    if (resolved == null && !name.isKnownUnbackedBuiltin()) {
+                        // Never a crash: an unresolved classifier still yields a legal KTypeRef built from the name
+                        // alone (packageName/simpleName are always available from the ClassName itself).
+                        diagnostics.skip(name, "unresolved classifier on the classpath")
+                    }
+                    val isValueClass = kmClass?.isValue == true
+                    // Mirrors the IR front end's `ClassKind.INTERFACE` check. An annotation carries ASM's
+                    // ACC_INTERFACE but is not an interface here, matching IR's own ANNOTATION_CLASS kind.
+                    val isInterface = when (resolved) {
+                        is ResolvedClassifier.KotlinAuthored -> {
+                            resolved.isInterface
+                        }
 
-            is ResolvedClassifier.JavaOrMetadataless -> {
-                resolved.isInterface && !resolved.classFile.node.isAnnotationClass
-            }
+                        is ResolvedClassifier.JavaOrMetadataless -> {
+                            resolved.isInterface && !resolved.classFile.node.isAnnotationClass
+                        }
 
-            null -> {
-                name in KOTLIN_BUILTIN_INTERFACES || KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name) ||
-                    KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER.matches(name)
+                        null -> {
+                            name in KOTLIN_BUILTIN_INTERFACES || KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name) ||
+                                KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER.matches(name)
+                        }
+                    }
+                    KTypeRef(
+                        packageName = packageName,
+                        simpleName = simpleName,
+                        typeArguments = typeArguments,
+                        isTypeParameterRef = false,
+                        isNullable = type.isNullable,
+                        isInterface = isInterface,
+                        isValueClass = isValueClass,
+                        // `KmClass.inlineClassUnderlyingType`/`.inlineClassUnderlyingPropertyName` is a more direct
+                        // candidate for this read, but this reads the primary constructor's single parameter instead,
+                        // mirroring `IrModuleExtractor.toKTypeRef`'s own
+                        // `primaryConstructor?.parameters?.singleOrNull{...}` shape exactly.
+                        valueClassUnderlying = ifOrNull(isValueClass) {
+                            callRecursive(valueClassUnderlyingOfFunction, kmClass, bundle.location)
+                        },
+                        valueClassHasExtraSupertype = isValueClass && kmClass.supertypes.any { !it.isKotlinAny() },
+                    )
             }
         }
-        return KTypeRef(
-            packageName = packageName,
-            simpleName = simpleName,
-            typeArguments = typeArguments,
-            isTypeParameterRef = false,
-            isNullable = type.isNullable,
-            isInterface = isInterface,
-            isValueClass = isValueClass,
-            // `KmClass.inlineClassUnderlyingType`/`.inlineClassUnderlyingPropertyName` is a more direct
-            // candidate for this read, but this reads the primary constructor's single parameter instead,
-            // mirroring `IrModuleExtractor.toKTypeRef`'s own `primaryConstructor?.parameters?.singleOrNull{...}`
-            // shape exactly.
-            valueClassUnderlying = ifOrNull(isValueClass) { valueClassUnderlyingOf(kmClass) },
-            valueClassHasExtraSupertype = isValueClass && kmClass.supertypes.any { !it.isKotlinAny() },
-        )
-    }
 
     /**
      * True when [this@expandsToPlatformClass]'s own (already-expanded) classifier is a real Java/metadataless platform class --
-     * the jar-locality precondition half of [abbreviationOf]'s scoping rule. `kotlin-stdlib` itself declares
+     * the jar-locality precondition half of [abbreviationOfFunction]'s scoping rule. `kotlin-stdlib` itself declares
      * many JVM `actual typealias`es straight to Java classes (`ArrayList`, `HashMap`, `Exception`,
      * `Comparator`, ...) -- this check alone is NOT enough to safely preserve an alias name (see
-     * [abbreviationOf]'s own KDoc); it only answers "does this type's real classifier resolve as Java, not
+     * [abbreviationOfFunction]'s own KDoc); it only answers "does this type's real classifier resolve as Java, not
      * Kotlin-authored metadata".
      */
     override fun KmType.expandsToPlatformClass(): Boolean {
@@ -390,34 +413,44 @@ class MetadataTypeMapperImpl(
      * [type]'s expansion resolves [expandsToPlatformClass], AND `abbreviatedType`'s own alias name is a key
      * of [localAliases] (public, emittable, declared in this very jar).
      */
-    context(location: KSourceLocation, scope: TypeParameterScope)
-    private fun abbreviationOf(type: KmType): KTypeAbbreviation? = nullable {
-        val abbreviated = type.abbreviatedType.nn()
-        val aliasClassifier = (abbreviated.classifier as? KmClassifier.TypeAlias).nn()
-        val facadeBaseName = localAliases[aliasClassifier.name].nn()
-        assume(type.expandsToPlatformClass())
-        val (packageName, simpleName) = splitClassName(aliasClassifier.name)
-        return KTypeAbbreviation(
-            packageName = packageName.nn(),
-            simpleName = simpleName,
-            // Same star-projection-drop rule as classifierRef's own typeArguments.
-            typeArguments = abbreviated.arguments.mapNotNull { it.type?.toKotlin() },
-            facadeBaseName = facadeBaseName,
-        )
-    }
+    private val abbreviationOfFunction: DeepRecursiveFunction2<KmType, TypeMappingContext, KTypeAbbreviation?> =
+        DeepRecursiveFunction { (type, bundle) ->
+            nullable {
+                val abbreviated = type.abbreviatedType.nn()
+                val aliasClassifier = (abbreviated.classifier as? KmClassifier.TypeAlias).nn()
+                val facadeBaseName = localAliases[aliasClassifier.name].nn()
+                assume(type.expandsToPlatformClass())
+                val (packageName, simpleName) = splitClassName(aliasClassifier.name)
+                return@DeepRecursiveFunction KTypeAbbreviation(
+                    packageName = packageName.nn(),
+                    simpleName = simpleName,
+                    // Same star-projection-drop rule as classifierRef's own typeArguments.
+                    typeArguments = abbreviated.arguments.mapNotNull { projection ->
+                        projection.type?.let { callRecursive(toKotlinFunction, it, bundle) }
+                    },
+                    facadeBaseName = facadeBaseName,
+                )
+            }
+        }
 
     /** Resolves a value class's single primary-constructor parameter type. */
-    context(location: KSourceLocation)
-    private fun valueClassUnderlyingOf(kmClass: KmClass): KTypeRef? = nullable {
-        val primaryCtor = kmClass.constructors.firstOrNull { !it.isSecondary }.nn()
-        val param = primaryCtor.valueParameters.singleOrNull().nn()
-        // A fresh scope rooted at the RESOLVED class's own type parameters — this is a foreign class read
-        // via cross-class resolution, so the caller's scope (a different declaration entirely) does not apply.
-        val ownScope = TypeParameterScope.EMPTY.push(kmClass.typeParameters)
-        return with(ownScope) { param.type.toKotlin() }
-    }
+    private val valueClassUnderlyingOfFunction: DeepRecursiveFunction2<KmClass, KSourceLocation, KTypeRef?> =
+        DeepRecursiveFunction { (kmClass, location) ->
+            nullable {
+                val primaryCtor = kmClass.constructors.firstOrNull { !it.isSecondary }.nn()
+                val param = primaryCtor.valueParameters.singleOrNull().nn()
+                // A fresh scope rooted at the RESOLVED class's own type parameters — this is a foreign class read
+                // via cross-class resolution, so the caller's scope (a different declaration entirely) does not apply.
+                val ownScope = TypeParameterScope.EMPTY.push(kmClass.typeParameters)
+                return@DeepRecursiveFunction callRecursive(
+                    toKotlinFunction,
+                    param.type,
+                    TypeMappingContext(location, ownScope),
+                )
+            }
+        }
 
-    /** True when [this] type's classifier is exactly `kotlin/Any` — used by [classifierRef] to decide
+    /** True when [this] type's classifier is exactly `kotlin/Any` — used by [classifierRefFunction] to decide
      * whether a value class declares an EXTRA supertype (an interface), mirroring
      * `IrModuleExtractor.isKotlinAny`. */
     private fun KmType.isKotlinAny(): Boolean {
