@@ -2,8 +2,14 @@ package dev.kettle.testkit
 
 import dev.kettle.metadata.METADATA_DESC
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldEndWith
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -81,10 +87,12 @@ class SkewFixtureHygieneTest {
     @Test
     fun `every skew jar exists, carries kettle-skew-Pair2 and no dev-kettle entry`() {
         for ([label, jar] in allJars) {
-            assertTrue(Files.exists(jar), "$label skew fixture jar does not exist: $jar")
-            val names = ZipFile(jar.toFile()).names
-            assertTrue("kettle/skew/Pair2.class" in names, "$label jar is missing kettle/skew/Pair2.class: $names")
-            assertTrue(names.none { "dev/kettle" in it }, "$label jar has a dev/kettle entry: $names")
+            withClue("$label skew fixture jar") {
+                jar.shouldExist()
+                val names = ZipFile(jar.toFile()).names
+                names shouldContain "kettle/skew/Pair2.class"
+                names.filter { "dev/kettle" in it }.shouldBeEmpty()
+            }
         }
     }
 
@@ -94,10 +102,7 @@ class SkewFixtureHygieneTest {
             val names = ZipFile(jar.toFile()).names
             for ([category, entries] in constructCategories) {
                 for (entry in entries) {
-                    assertTrue(
-                        entry in names,
-                        "$label jar is missing '$category' entry $entry: $names",
-                    )
+                    withClue("$label jar, category '$category'") { names shouldContain entry }
                 }
             }
         }
@@ -115,10 +120,9 @@ class SkewFixtureHygieneTest {
                     node.methods.orEmpty().map { it.name }
                 }",
             )
-            assertTrue(
-                method.desc.endsWith("Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
-                "$label jar's answerLater descriptor must end with the Continuation-param suspend shape, got ${method.desc}",
-            )
+            withClue("$label jar's answerLater descriptor must end with the Continuation-param suspend shape") {
+                method.desc shouldEndWith "Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+            }
         }
     }
 
@@ -128,11 +132,10 @@ class SkewFixtureHygieneTest {
             ZipFile(jar.toFile()).use { zip ->
                 for (entry in zip.classFiles()) {
                     val text = zip.getBytes(entry)!!.toString(StandardCharsets.ISO_8859_1)
-                    assertFalse(
-                        "TASTY" in text,
-                        "$label:$entry unexpectedly contains the ASCII bytes 'TASTY'",
-                    )
-                    assertFalse("dev/kettle" in text, "$label:$entry unexpectedly contains 'dev/kettle'")
+                    withClue("$label:$entry") {
+                        text shouldNotContain "TASTY"
+                        text shouldNotContain "dev/kettle"
+                    }
                 }
             }
         }
@@ -142,14 +145,12 @@ class SkewFixtureHygieneTest {
     fun `every skew jar is genuinely unsigned and single-release`() {
         for ([label, jar] in allJars) {
             val names = ZipFile(jar.toFile()).names
-            assertTrue(
-                names.none { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) },
-                "$label jar has signing entries, must be unsigned: $names",
-            )
-            assertTrue(
-                names.none { it.startsWith("META-INF/versions/") },
-                "$label jar has META-INF/versions/ entries, must be single-release: $names",
-            )
+            withClue("$label jar must be unsigned") {
+                names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }.shouldBeEmpty()
+            }
+            withClue("$label jar must be single-release") {
+                names.filter { it.startsWith("META-INF/versions/") }.shouldBeEmpty()
+            }
         }
     }
 
@@ -200,9 +201,11 @@ class SkewFixtureHygieneTest {
             "expected all four mv arrays to be pairwise different: kt24=$kt24Mv kt21=$kt21Mv kt20=$kt20Mv kt19=$kt19Mv",
         )
         // Every mv must sit at or below the pinned reader ceiling so readLenient reads them cleanly.
-        assertTrue(
-            kt24Mv.first() <= 2 && kt21Mv.first() <= 2 && kt20Mv.first() <= 2 && kt19Mv.first() <= 2,
-            "every mv major must be <= 2 (the pinned reader ceiling)",
-        )
+        withClue("every mv major must be <= 2 (the pinned reader ceiling)") {
+            kt24Mv.first() shouldBeLessThanOrEqual 2
+            kt21Mv.first() shouldBeLessThanOrEqual 2
+            kt20Mv.first() shouldBeLessThanOrEqual 2
+            kt19Mv.first() shouldBeLessThanOrEqual 2
+        }
     }
 }

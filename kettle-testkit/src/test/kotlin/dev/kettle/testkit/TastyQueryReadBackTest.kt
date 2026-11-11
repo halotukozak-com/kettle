@@ -1,7 +1,11 @@
 package dev.kettle.testkit
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -34,27 +38,29 @@ class TastyQueryReadBackTest {
     @Test
     fun `exposes declared members from the semantic model`() {
         val names = inspector.declaredNames(inspector.topLevelClass(ScalaFixtures.PLACEHOLDER_CLASS))
-        assertTrue(names.containsAll(["label", "count", "describe", "copy"]), "declared members were: $names")
+        names shouldContainAll ["label", "count", "describe", "copy"]
     }
 
     @Test
     fun `exposes the case-class flag, which only TASTY carries`() {
         val cls = inspector.topLevelClass(ScalaFixtures.PLACEHOLDER_CLASS)
-        assertTrue(cls.isCaseClass, "Placeholder should be seen as a case class")
+        withClue("Placeholder should be seen as a case class") {
+            cls.isCaseClass.shouldBeTrue()
+        }
     }
 
     @Test
     fun `exposes companion object members`() {
         val companion = inspector.moduleClass(ScalaFixtures.PLACEHOLDER_CLASS)
         val names = inspector.declaredNames(companion)
-        assertTrue(names.contains("Default"), "companion members were: $names")
+        names shouldContain "Default"
     }
 
     @Test
     fun `exposes sealed hierarchy parent linkage`() {
         val markerA = inspector.topLevelClass(ScalaFixtures.MARKER_A_CLASS)
         val parents = inspector.parentNames(markerA)
-        assertTrue(parents.any { it.contains("Marker") }, "parents were: $parents")
+        parents.shouldExist { it.contains("Marker") }
     }
 
     @Test

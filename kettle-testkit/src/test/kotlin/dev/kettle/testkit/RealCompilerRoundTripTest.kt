@@ -1,8 +1,10 @@
 package dev.kettle.testkit
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -34,7 +36,9 @@ class RealCompilerRoundTripTest {
             outDir = consumerOut,
             extraClasspath = [fixtureOut],
         )
-        assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
+        withClue("consumer compilation failed:\n" + compiled.output) {
+            compiled.success.shouldBeTrue()
+        }
 
         val value = ScalaOracle.invokeObjectMethod(
             classpath = [consumerOut, fixtureOut],
@@ -54,7 +58,9 @@ class RealCompilerRoundTripTest {
             extraClasspath = [fixtureOut],
             options = ["-Werror"],
         )
-        assertTrue(control.success, "exhaustive consumer must compile warning-free:\n" + control.output)
+        withClue("exhaustive consumer must compile warning-free:\n" + control.output) {
+            control.success.shouldBeTrue()
+        }
 
         val nonExhaustive = ScalaOracle.compile(
             sources = mapOf("NonExhaustive.scala" to ConsumerFixtures.NON_EXHAUSTIVE_SOURCE),
@@ -62,7 +68,9 @@ class RealCompilerRoundTripTest {
             extraClasspath = [fixtureOut],
             options = ["-Werror"],
         )
-        assertFalse(nonExhaustive.success, "non-exhaustive match must be rejected:\n" + nonExhaustive.output)
+        withClue("non-exhaustive match must be rejected:\n" + nonExhaustive.output) {
+            nonExhaustive.success.shouldBeFalse()
+        }
     }
 
     @Test
@@ -74,7 +82,9 @@ class RealCompilerRoundTripTest {
             outDir = tmp.resolve("type-error"),
             extraClasspath = [fixtureOut],
         )
-        assertFalse(result.success, "type error must be rejected:\n" + result.output)
-        assertTrue(result.errorCount >= 1, "expected at least one error, got " + result.errorCount)
+        withClue("type error must be rejected:\n" + result.output) {
+            result.success.shouldBeFalse()
+        }
+        result.errorCount shouldBeGreaterThanOrEqual 1
     }
 }

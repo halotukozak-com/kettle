@@ -2,7 +2,9 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -78,7 +80,7 @@ class AtomicfuRealLibraryConsumerProofTest {
             $$"kotlinx/atomicfu/AtomicFU_common$package.tasty",
             $$"kotlinx/atomicfu/locks/Synchronized$package.tasty",
         ]) {
-            assertTrue(key in tastyKeys, "expected $key among the derived .tasty entries; actual: $tastyKeys")
+            tastyKeys shouldContain key
         }
 
         val forbidden = [
@@ -101,14 +103,14 @@ class AtomicfuRealLibraryConsumerProofTest {
         // `loop`) legitimately mentions `AtomicInt` as one of ITS OWN parameter types without `AtomicInt`
         // itself being the skipped declaration.
         for (term in forbidden) {
-            assertTrue(
-                d.skipped.none { declarationMemberNameOf(it).equals(term, ignoreCase = false) },
-                "a skip entry's own declaration is named '$term': ${d.skipped}",
-            )
-            assertTrue(
-                mapperUnsupportedText.none { declarationMemberNameOf(it).equals(term, ignoreCase = false) },
-                "an unsupported entry's own declaration is named '$term': $mapperUnsupportedText",
-            )
+            withClue("a skip entry's own declaration is named '$term'") {
+                d.skipped.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
+            }
+            withClue("an unsupported entry's own declaration is named '$term'") {
+                mapperUnsupportedText
+                    .filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }
+                    .shouldBeEmpty()
+            }
         }
     }
 }

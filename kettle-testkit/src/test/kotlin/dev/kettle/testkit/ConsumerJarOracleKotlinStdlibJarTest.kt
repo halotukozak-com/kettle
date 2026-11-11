@@ -1,8 +1,9 @@
 package dev.kettle.testkit
 
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.string.shouldMatch
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.file.Files
@@ -32,10 +33,7 @@ class ConsumerJarOracleKotlinStdlibJarTest {
     @Test
     fun `the test classpath also carries kettle-runtime's derived stdlib jar`() {
         val stdlibEntries = classpathEntries().filter { it.fileName.toString().startsWith("kotlin-stdlib") }
-        assertTrue(
-            stdlibEntries.any { it.fileName.toString() == "kotlin-stdlib-derived.jar" },
-            "expected java.class.path to carry kotlin-stdlib-derived.jar, found: $stdlibEntries",
-        )
+        stdlibEntries.shouldExist { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
     }
 
     @Test
@@ -57,10 +55,7 @@ class ConsumerJarOracleKotlinStdlibJarTest {
         println("referenceHash: $referenceHash")
         println("derivedHash: $derivedHash")
 
-        assertTrue(
-            realStdlibShape.matches(resolved.fileName.toString()),
-            "expected a real kotlin-stdlib-X.Y.Z.jar filename, got ${resolved.fileName}",
-        )
+        resolved.fileName.toString() shouldMatch realStdlibShape
         assertEquals(
             referenceHash,
             resolvedHash,

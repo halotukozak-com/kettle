@@ -1,9 +1,15 @@
 package dev.kettle.testkit
 
 import dev.kettle.util.ZipFile
-import org.junit.jupiter.api.Assertions.assertFalse
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -25,13 +31,10 @@ class ExtContextFixtureHygieneTest {
     @Test
     fun `the fixture jar exists and contains no dev-kettle entry`() {
         assertNotNull(System.getProperty("kettle.extContextFixture.jar"))
-        assertTrue(
-            Files.exists(extContextFixtureJarPath),
-            "ext-context fixture jar does not exist: $extContextFixtureJarPath",
-        )
+        extContextFixtureJarPath.shouldExist()
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
             val names = zip.names
-            assertTrue(names.none { "dev/kettle" in it }, "found a dev/kettle entry: $names")
+            names.filter { "dev/kettle" in it }.shouldBeEmpty()
         }
     }
 
@@ -40,12 +43,14 @@ class ExtContextFixtureHygieneTest {
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
             val names = zip.names
             val classEntries = names.filter { it.endsWith(".class") }
-            assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar: $names")
+            classEntries.shouldNotBeEmpty()
             for (entryName in classEntries) {
                 val bytes = zip.getBytes(entryName)!!
                 val text = bytes.toString(StandardCharsets.ISO_8859_1)
-                assertFalse("TASTY" in text, "$entryName unexpectedly contains the ASCII bytes 'TASTY'")
-                assertFalse("dev/kettle" in text, "$entryName unexpectedly contains 'dev/kettle'")
+                withClue(entryName) {
+                    text shouldNotContain "TASTY"
+                    text shouldNotContain "dev/kettle"
+                }
             }
         }
     }
@@ -55,12 +60,13 @@ class ExtContextFixtureHygieneTest {
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
             val names = zip.names
             val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
-            assertTrue(signatureEntries.isEmpty(), "found signing entries, jar must be unsigned: $signatureEntries")
+            withClue("jar must be unsigned") {
+                signatureEntries.shouldBeEmpty()
+            }
             val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
-            assertTrue(
-                mrjarEntries.isEmpty(),
-                "found META-INF/versions/ entries, jar must be single-release: $mrjarEntries",
-            )
+            withClue("jar must be single-release") {
+                mrjarEntries.shouldBeEmpty()
+            }
         }
     }
 
@@ -75,17 +81,13 @@ class ExtContextFixtureHygieneTest {
                 "kettle/extctx/Logger.class",
             )
             for (it in expected) {
-                assertTrue(it in names, "missing $it: $names")
+                names shouldContain it
             }
-            assertFalse(
-                $$"kettle/extctx/Point$Companion.class" in names,
-                $$"did not expect a Point$Companion.class entry (Point declares no companion object): $$names",
-            )
+            withClue("Point declares no companion object") {
+                names shouldNotContain $$"kettle/extctx/Point$Companion.class"
+            }
             // Assert the EXACT set -- no unexpected extra class, per this test's own name.
-            assertTrue(
-                names == expected,
-                "expected the class-entry set to be exactly $expected, got $names",
-            )
+            names shouldBe expected
         }
     }
 }

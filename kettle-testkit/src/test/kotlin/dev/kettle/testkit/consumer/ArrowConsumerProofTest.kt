@@ -6,9 +6,15 @@ import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.classBytesFromJar
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -228,16 +234,9 @@ class ArrowConsumerProofTest {
         )
 
         val diagnosticsOnRequiredSurface = diagnosticsTouchingRequiredSurface(d.frontEndDiagnostics)
-        assertTrue(
-            diagnosticsOnRequiredSurface.isEmpty(),
-            "expected ZERO diagnostics touching Either.kt/Option.kt/Ior.kt, found: $diagnosticsOnRequiredSurface",
-        )
+        diagnosticsOnRequiredSurface.shouldBeEmpty()
         val skipsOnRequiredSurface = skipsTouchingRequiredSurface(d.skipped)
-        assertTrue(
-            skipsOnRequiredSurface.isEmpty(),
-            "expected ZERO runtime-backing skips touching Either.Left/Right/swap/right()/left()/merge() or " +
-                "Option.Some/None or Ior.Left/Right/Both, found: $skipsOnRequiredSurface",
-        )
+        skipsOnRequiredSurface.shouldBeEmpty()
         println("[ArrowConsumerProofTest] TastyAttributionPass.Report for the real arrow-core-jvm derivation:")
         println("  patched=${d.report.patched.map { it.fileName }}")
         println("  created=${d.report.created.map { it.fileName }}")
@@ -269,11 +268,7 @@ class ArrowConsumerProofTest {
             "[ArrowConsumerProofTest] MemoizedDeepRecursiveFunction skips on Scala " +
                 "${ScalaOracle.scalaVersion}: $memoSkips",
         )
-        assertTrue(
-            memoSkips.isEmpty(),
-            "expected MemoizedDeepRecursiveFunction's reduced-arity default overload to be " +
-                "runtime-backed; skipped: $memoSkips",
-        )
+        memoSkips.shouldBeEmpty()
     }
 
     /**
@@ -295,14 +290,10 @@ class ArrowConsumerProofTest {
         println(
             "[ArrowConsumerProofTest] sort-containing skips on Scala ${ScalaOracle.scalaVersion}: $sortSkips",
         )
-        assertTrue(
-            d.skipped.none { COMPARISON_SORT_VARARG_SKIP_MARKER in it },
-            "expected the bounded-vararg sort overload to be runtime-backed, found: $sortSkips",
-        )
-        assertTrue(
-            d.skipped.none { "sort" in it && "[Ljava/lang/Object;" in it && "Comparison" in it },
-            "expected no Comparison sort entry to still erase its vararg element to Object, found: $sortSkips",
-        )
+        d.skipped.filter { COMPARISON_SORT_VARARG_SKIP_MARKER in it }.shouldBeEmpty()
+        d.skipped
+            .filter { "sort" in it && "[Ljava/lang/Object;" in it && "Comparison" in it }
+            .shouldBeEmpty()
     }
 
     /**
@@ -325,39 +316,26 @@ class ArrowConsumerProofTest {
         println(
             "[ArrowConsumerProofTest] ALL runtime-backing skips re-measuring Nothing-typed Raise forwarders: ${d.skipped}",
         )
-        assertTrue(
-            d.skipped.none { RAISE_GET_VALUE_NOTHING_SKIP_MARKER in it },
-            "expected getValue's Nothing-typed parameter forwarder to be runtime-backed, found: ${d.skipped}",
-        )
-        assertTrue(
-            d.skipped.none { RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER in it },
-            "expected raise's Nothing-typed return forwarder to be runtime-backed, found: ${d.skipped}",
-        )
-        assertTrue(
-            d.skipped.none { "Lscala/runtime/Nothing$;" in it },
-            "expected NO skip entry anywhere naming a Nothing-typed host mismatch, found: ${d.skipped}",
-        )
+        d.skipped.filter { RAISE_GET_VALUE_NOTHING_SKIP_MARKER in it }.shouldBeEmpty()
+        d.skipped.filter { RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER in it }.shouldBeEmpty()
+        d.skipped.filter { "Lscala/runtime/Nothing$;" in it }.shouldBeEmpty()
 
         val raiseKtFacts = ClassFileFacts.read(classBytesFromJar(d.jar, $$"arrow/core/raise/RaiseKt$package$.class"))
-        assertTrue(
-            raiseKtFacts.hasMethod(
+        withClue("the facade's getValue must keep scalac's own Nothing$ parameter shape") {
+            raiseKtFacts.shouldHaveMethod(
                 "getValue",
                 $$"(Larrow/core/raise/RaiseAccumulate$Value;Lscala/runtime/Nothing$;Lkotlin/reflect/KProperty;)Ljava/lang/Object;",
-            ),
-            "expected the facade's getValue to keep scalac's own Nothing$ parameter shape, declared: " +
-                raiseKtFacts.methodSignatures,
-        )
+            )
+        }
         val raiseContextualKtFacts = ClassFileFacts.read(
             classBytesFromJar(d.jar, $$"arrow/core/raise/context/RaiseContextualKt$package$.class"),
         )
-        assertTrue(
-            raiseContextualKtFacts.hasMethod(
+        withClue("the facade's raise must keep scalac's own Nothing$ return shape") {
+            raiseContextualKtFacts.shouldHaveMethod(
                 "raise",
                 "(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;",
-            ),
-            "expected the facade's raise to keep scalac's own Nothing$ return shape, declared: " +
-                raiseContextualKtFacts.methodSignatures,
-        )
+            )
+        }
     }
 
     /**
@@ -379,11 +357,7 @@ class ArrowConsumerProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        assertTrue(
-            d.skipped.isEmpty(),
-            "expected ZERO runtime-backing skips deriving the real arrow-core-jvm jar, found " +
-                "(${d.skipped.size}): ${d.skipped}",
-        )
+        d.skipped.shouldBeEmpty()
     }
 
     /**
@@ -434,14 +408,12 @@ class ArrowConsumerProofTest {
             it.name == "raise"
         }
         println("[ArrowConsumerProofTest] raise() references from the compiled consumer: $raiseRefs")
-        assertTrue(
-            raiseRefs.any {
+        withClue("the compiled consumer must reference the package-facade raise with the Nothing$ return descriptor") {
+            raiseRefs.shouldExist {
                 it.ownerInternalName == $$"arrow/core/raise/context/RaiseContextualKt$package$" &&
                     it.descriptor == "(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;"
-            },
-            "expected the compiled consumer to reference the package-facade raise with the Nothing$ " +
-                "return descriptor, found: $raiseRefs",
-        )
+            }
+        }
     }
 
     /**
@@ -499,16 +471,18 @@ class ArrowConsumerProofTest {
             it.name == "either" || it.name == "ensure" || it.name == "raise"
         }
         println("[ArrowConsumerProofTest] either/ensure/raise references from the compiled consumer: $eitherRefs")
-        assertTrue(
-            listOf("either", "ensure", "raise").all { member -> eitherRefs.any { it.name == member } },
-            "expected the compiled consumer to reference either, ensure AND raise, found: $eitherRefs",
-        )
-        assertTrue(
-            eitherRefs.all { it.ownerInternalName.endsWith($$"$package$") },
-            "expected every either/ensure/raise reference to resolve to Kettle's derived package-facade " +
-                $$"(an owner ending in $package$), never the bare RaiseKt/RaiseContextualKt host class " +
-                "(a bypass through plain Java interop), found: $eitherRefs",
-        )
+        for (member in listOf("either", "ensure", "raise")) {
+            withClue("the compiled consumer must reference either, ensure AND raise") {
+                eitherRefs.shouldExist { it.name == member }
+            }
+        }
+        withClue(
+            "every either/ensure/raise reference must resolve to Kettle's derived package-facade (an owner " +
+                "ending in \$package\$), never the bare RaiseKt/RaiseContextualKt host class " +
+                "(a bypass through plain Java interop)",
+        ) {
+            eitherRefs.forAll { it.ownerInternalName shouldEndWith $$"$package$" }
+        }
     }
 
     /**
@@ -566,11 +540,13 @@ class ArrowConsumerProofTest {
             it.name == "recover" || it.name == "ensure"
         }
         println("[ArrowConsumerProofTest] recover/ensure references from the compiled consumer: $recoverRefs")
-        assertTrue(
-            recoverRefs.isNotEmpty() && recoverRefs.all { it.ownerInternalName.endsWith($$"$package$") },
-            "expected every recover/ensure reference to resolve to Kettle's derived package-facade (an " +
-                $$"owner ending in $package$), never the bare RaiseKt host class, found: $$recoverRefs",
-        )
+        withClue(
+            "every recover/ensure reference must resolve to Kettle's derived package-facade (an owner " +
+                "ending in \$package\$), never the bare RaiseKt host class",
+        ) {
+            recoverRefs.shouldNotBeEmpty()
+            recoverRefs.forAll { it.ownerInternalName shouldEndWith $$"$package$" }
+        }
     }
 
     /**
@@ -628,12 +604,13 @@ class ArrowConsumerProofTest {
             it.name == "result"
         }
         println("[ArrowConsumerProofTest] result references from the compiled consumer: $resultRefs")
-        assertTrue(
-            resultRefs.isNotEmpty() && resultRefs.all { it.ownerInternalName.endsWith($$"$package$") },
-            "expected every result reference to resolve to Kettle's derived package-facade (an owner " +
-                $$"ending in $package$), never the bare RaiseKt/RaiseContextualKt host class, found: " +
-                "$resultRefs",
-        )
+        withClue(
+            "every result reference must resolve to Kettle's derived package-facade (an owner ending " +
+                "in \$package\$), never the bare RaiseKt/RaiseContextualKt host class",
+        ) {
+            resultRefs.shouldNotBeEmpty()
+            resultRefs.forAll { it.ownerInternalName shouldEndWith $$"$package$" }
+        }
     }
 
     /**
@@ -656,16 +633,9 @@ class ArrowConsumerProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        assertTrue(
-            d.skipped.none { "flatMap" in it },
-            "expected no flatMap-related runtime-backing skip, found: ${d.skipped}",
-        )
+        d.skipped.filter { "flatMap" in it }.shouldBeEmpty()
         val resultFacts = ClassFileFacts.read(classBytesFromJar(d.jar, $$"arrow/core/EitherKt$package$.class"))
-        assertTrue(
-            resultFacts.hasMethod("flatMap", "(Lkotlin/Result;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;"),
-            $$"expected EitherKt$package$ to declare the real Result-typed flatMap bridge, declared: " +
-                resultFacts.methodSignatures,
-        )
+        resultFacts.shouldHaveMethod("flatMap", "(Lkotlin/Result;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;")
     }
 
     /**
@@ -724,11 +694,13 @@ class ArrowConsumerProofTest {
             it.name == "toResult" || it.name == "eagerEffect"
         }
         println("[ArrowConsumerProofTest] toResult/eagerEffect references from the compiled consumer: $toResultRefs")
-        assertTrue(
-            toResultRefs.isNotEmpty() && toResultRefs.all { it.ownerInternalName.endsWith($$"$package$") },
-            "expected every toResult/eagerEffect reference to resolve to Kettle's derived package-facade " +
-                $$"(an owner ending in $package$), never the bare RaiseKt host class, found: $$toResultRefs",
-        )
+        withClue(
+            "every toResult/eagerEffect reference must resolve to Kettle's derived package-facade (an " +
+                "owner ending in \$package\$), never the bare RaiseKt host class",
+        ) {
+            toResultRefs.shouldNotBeEmpty()
+            toResultRefs.forAll { it.ownerInternalName shouldEndWith $$"$package$" }
+        }
 
         // Structurally excludes the pre-fix predicted silent miswire: the facade must declare BOTH the
         // 1-arg and 2-arg toResult descriptors distinctly, not one collapsed onto the other's shape.
@@ -738,18 +710,13 @@ class ArrowConsumerProofTest {
                 $$"arrow/core/raise/RaiseKt$package$.class",
             ),
         )
-        assertTrue(
-            raiseKtFacts.hasMethod("toResult", "(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;"),
-            "expected the facade to declare the 1-arg toResult overload, declared: " + raiseKtFacts.methodSignatures,
-        )
-        assertTrue(
-            raiseKtFacts.hasMethod(
+        raiseKtFacts.shouldHaveMethod("toResult", "(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;")
+        withClue("the facade must declare the 2-arg toResult overload distinctly from the 1-arg one") {
+            raiseKtFacts.shouldHaveMethod(
                 "toResult",
                 "(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;",
-            ),
-            "expected the facade to declare the 2-arg toResult overload distinctly from the 1-arg one, " +
-                "declared: " + raiseKtFacts.methodSignatures,
-        )
+            )
+        }
     }
 
     /**
@@ -806,14 +773,10 @@ class ArrowConsumerProofTest {
             it.name == "bind"
         }
         println("[ArrowConsumerProofTest] bind references from the compiled consumer: $bindRefs")
-        assertTrue(
-            bindRefs.any {
-                it.ownerInternalName == $$"arrow/core/raise/context/RaiseContextualKt$package$" &&
-                    it.descriptor == "(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Ljava/lang/Object;"
-            },
-            "expected the compiled consumer to reference the package-facade context bind with the " +
-                "(ResultRaise, Result) descriptor, found: $bindRefs",
-        )
+        bindRefs.shouldExist {
+            it.ownerInternalName == $$"arrow/core/raise/context/RaiseContextualKt$package$" &&
+                it.descriptor == "(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Ljava/lang/Object;"
+        }
     }
 
     /**
@@ -868,22 +831,19 @@ class ArrowConsumerProofTest {
             it.name == "bind"
         }
         println("[ArrowConsumerProofTest] member bind references from the compiled consumer: $bindRefs")
-        assertTrue(
-            bindRefs.any {
+        withClue(
+            "the compiled consumer must reference the real ResultRaise class's own bind member, " +
+                "never a package facade",
+        ) {
+            bindRefs.shouldExist {
                 it.ownerInternalName == "arrow/core/raise/ResultRaise" &&
                     it.descriptor == "(Lkotlin/Result;)Ljava/lang/Object;"
-            },
-            "expected the compiled consumer to reference the real ResultRaise class's own bind member, " +
-                "never a package facade, found: $bindRefs",
-        )
+            }
+        }
 
         val resultRaiseFacts = ClassFileFacts.read(
             classBytesFromJar(derived.extraRuntimeJars[0], "arrow/core/raise/ResultRaise.class"),
         )
-        assertTrue(
-            resultRaiseFacts.hasMethod("bind", "(Lkotlin/Result;)Ljava/lang/Object;"),
-            "expected the derived ResultRaise class to declare the patched bind member, declared: " +
-                resultRaiseFacts.methodSignatures,
-        )
+        resultRaiseFacts.shouldHaveMethod("bind", "(Lkotlin/Result;)Ljava/lang/Object;")
     }
 }

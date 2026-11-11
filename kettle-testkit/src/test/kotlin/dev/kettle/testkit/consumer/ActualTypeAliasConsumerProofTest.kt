@@ -5,9 +5,13 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -63,25 +67,15 @@ class ActualTypeAliasConsumerProofTest {
         val forbidden = ["AtomicRef", "Lock", "newRef", "readRef", "jvmRef", "newLock"]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         for (term in forbidden) {
-            assertTrue(
-                mapperUnsupportedText.none { term in it },
-                "mapperUnsupported mentions '$term': $mapperUnsupportedText",
-            )
-            assertTrue(
-                d.skipped.none { term in it },
-                "skipped mentions '$term': ${d.skipped}",
-            )
+            withClue("term '$term'") {
+                mapperUnsupportedText.filter { term in it }.shouldBeEmpty()
+                d.skipped.filter { term in it }.shouldBeEmpty()
+            }
         }
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
-        assertTrue(
-            $$"kettle/aliasfix/Atomics$package.tasty" in tastyKeys,
-            $$"expected an Atomics$package.tasty entry; actual: $$tastyKeys",
-        )
-        assertTrue(
-            $$"kettle/aliasfix/AtomicsJvm$package.tasty" in tastyKeys,
-            $$"expected an AtomicsJvm$package.tasty entry; actual: $$tastyKeys",
-        )
+        tastyKeys shouldContain $$"kettle/aliasfix/Atomics$package.tasty"
+        tastyKeys shouldContain $$"kettle/aliasfix/AtomicsJvm$package.tasty"
     }
 
     @Test
@@ -106,7 +100,9 @@ class ActualTypeAliasConsumerProofTest {
         val result = ConsumerJarOracle.compileAgainst(mapOf("AliasProbe.scala" to src), outDir, [d.jar])
         println("[ActualTypeAliasConsumerProofTest] compile result.success=${result.success}")
         println("[ActualTypeAliasConsumerProofTest] compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped),
@@ -136,16 +132,13 @@ class ActualTypeAliasConsumerProofTest {
 
         println("KMP-05-ALIAS-NAME: jvmRef=$jvmRefType newRef=$newRefType newLock=$newLockType")
 
-        assertTrue("AtomicRef" in jvmRefType, "jvmRef declared type must name the alias: $jvmRefType")
-        assertTrue("Lock" in newLockType, "newLock declared type must name the alias: $newLockType")
-        assertTrue("AtomicRef" in newRefType, "newRef declared type must name the alias: $newRefType")
+        jvmRefType shouldContain "AtomicRef"
+        newLockType shouldContain "Lock"
+        newRefType shouldContain "AtomicRef"
 
         // Negative controls: an ordinary Kotlin-target alias (Label) and a stdlib-declared alias (ArrayList,
         // declared outside this jar) must never pick up alias-name preservation.
-        assertFalse("Label" in labelOfType, "labelOf declared type must stay String, not Label: $labelOfType")
-        assertFalse(
-            "kotlin.collections.ArrayList" in namesType,
-            "names declared type must not mention kotlin.collections.ArrayList: $namesType",
-        )
+        labelOfType shouldNotContain "Label"
+        namesType shouldNotContain "kotlin.collections.ArrayList"
     }
 }

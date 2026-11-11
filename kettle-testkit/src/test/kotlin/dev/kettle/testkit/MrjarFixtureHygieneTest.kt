@@ -1,10 +1,13 @@
 package dev.kettle.testkit
 
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.charset.StandardCharsets.UTF_8
@@ -32,12 +35,14 @@ class MrjarFixtureHygieneTest {
     @Test
     fun `the fixture jar exists and no class in it was produced by Kettle`() {
         assertNotNull(System.getProperty("kettle.mrjarFixture.jar"))
-        assertTrue(Files.exists(mrjarFixtureJarPath), "MRJAR fixture jar does not exist: $mrjarFixtureJarPath")
+        mrjarFixtureJarPath.shouldExist()
         ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
             for (entry in zip.classFiles()) {
                 val text = zip.getBytes(entry)!!.toString(StandardCharsets.ISO_8859_1)
-                assertFalse("TASTY" in text, "${entry.name} unexpectedly contains the ASCII bytes 'TASTY'")
-                assertFalse("dev/kettle" in text, "${entry.name} unexpectedly contains 'dev/kettle'")
+                withClue("${entry.name}") {
+                    text shouldNotContain "TASTY"
+                    text shouldNotContain "dev/kettle"
+                }
             }
         }
     }
@@ -45,10 +50,7 @@ class MrjarFixtureHygieneTest {
     @Test
     fun `the manifest carries Multi-Release true`() {
         val manifest = ZipFile(mrjarFixtureJarPath.toFile()).getBytes("META-INF/MANIFEST.MF")!!.toString(UTF_8)
-        assertTrue(
-            Regex("""(?im)^Multi-Release:\s*true\s*$""").containsMatchIn(manifest),
-            "expected 'Multi-Release: true' in the fixture jar manifest:\n$manifest",
-        )
+        manifest shouldContain Regex("""(?im)^Multi-Release:\s*true\s*$""")
     }
 
     @Test
@@ -56,8 +58,8 @@ class MrjarFixtureHygieneTest {
         val names = ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
             zip.names
         }
-        assertTrue(baseEntry in names, "missing base entry $baseEntry: $names")
-        assertTrue(versionedEntry in names, "missing versioned entry $versionedEntry: $names")
+        names shouldContain baseEntry
+        names shouldContain versionedEntry
     }
 
     @Test
