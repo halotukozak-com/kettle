@@ -10,7 +10,9 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.fx")
@@ -57,30 +59,22 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             .single()
             .unit.classDef!!
 
-        assertTrue(
-            classDef.methods.none { it.name == NES("f") },
-            "f still mapped with a dangling reference to the refused nested enum E: ${
-                classDef.methods.map {
-                    it.name
-                }
-            }",
-        )
-        assertTrue(
-            classDef.methods.any { it.name == NES("g") },
-            "g (no reference to E) must stay mapped: ${classDef.methods.map { it.name }}",
-        )
-        assertTrue(
-            result.unsupported.any { it.declarationName == NES("$PKG.Outer.f") },
-            "expected a refusal entry for Outer.f, got: ${result.unsupported}",
-        )
+        withClue("f still mapped with a dangling reference to the refused nested enum E") {
+            classDef.methods.filter { it.name == NES("f") }.shouldBeEmpty()
+        }
+        withClue("g (no reference to E) must stay mapped") {
+            classDef.methods.shouldExist { it.name == NES("g") }
+        }
+        withClue("expected a refusal entry for Outer.f") {
+            result.unsupported.shouldExist { it.declarationName == NES("$PKG.Outer.f") }
+        }
         // E's own refusal is unaffected and stays present -- a stable control.
-        assertTrue(
-            result.unsupported.any {
+        withClue("expected E's own NESTED_CLASS refusal to be unaffected") {
+            result.unsupported.shouldExist {
                 it.declarationName == NES("$PKG.Outer.E") &&
                     it.construct == UnsupportedConstruct.NESTED_CLASS
-            },
-            "expected E's own NESTED_CLASS refusal to be unaffected, got: ${result.unsupported}",
-        )
+            }
+        }
     }
 
     @Test
@@ -107,14 +101,12 @@ class NestedTypeReferenceRefusalAcceptanceTest {
 
         val result = fileWith(PKG, outer2).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        assertTrue(
-            result.units
-                .single()
-                .unit.classDef!!
-                .methods
-                .any { it.name == NES("h") },
-        )
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.classDef!!
+            .methods
+            .shouldExist { it.name == NES("h") }
     }
 
     /**
@@ -155,14 +147,11 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             .single { it.unit.rootName == NES("B") }
             .unit.classDef!!
 
-        assertTrue(
-            bClassDef.methods.none { it.name == NES("uses") },
-            "B.uses still mapped with a dangling reference to A's refused nested enum E2: " +
-                "${bClassDef.methods.map { it.name }}",
-        )
-        assertTrue(
-            result.unsupported.any { it.declarationName == NES("$PKG.B.uses") },
-            "expected a refusal entry for B.uses, got: ${result.unsupported}",
-        )
+        withClue("B.uses still mapped with a dangling reference to A's refused nested enum E2") {
+            bClassDef.methods.filter { it.name == NES("uses") }.shouldBeEmpty()
+        }
+        withClue("expected a refusal entry for B.uses") {
+            result.unsupported.shouldExist { it.declarationName == NES("$PKG.B.uses") }
+        }
     }
 }

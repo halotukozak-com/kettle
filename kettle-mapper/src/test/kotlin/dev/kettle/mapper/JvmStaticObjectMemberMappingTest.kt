@@ -10,8 +10,11 @@ import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.jvmstatic")
@@ -39,13 +42,15 @@ class JvmStaticObjectMemberMappingTest {
         val file = KFileDecl(PKG, NES("Registry.kt"), classes = listOf(registry))
         val result = KModule(listOf(file)).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val value = result.units
             .single()
             .unit.objectDef!!
             .values
             .single { it.name == NES("answer") }
-        assertTrue(value.jvmOwnerIsStatic, "expected a static-getter object property to map jvmOwnerIsStatic = true")
+        withClue("expected a static-getter object property to map jvmOwnerIsStatic = true") {
+            value.jvmOwnerIsStatic.shouldBeTrue()
+        }
     }
 
     @Test
@@ -65,13 +70,15 @@ class JvmStaticObjectMemberMappingTest {
         val file = KFileDecl(PKG, NES("Registry.kt"), classes = [registry])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val value = result.units
             .single()
             .unit.objectDef!!
             .values
             .single { it.name == NES("plain") }
-        assertFalse(value.jvmOwnerIsStatic, "an ordinary object property must stay instance-dispatched")
+        withClue("an ordinary object property must stay instance-dispatched") {
+            value.jvmOwnerIsStatic.shouldBeFalse()
+        }
     }
 
     @Test
@@ -98,13 +105,15 @@ class JvmStaticObjectMemberMappingTest {
         val file = KFileDecl(PKG, NES("Holder.kt"), classes = listOf(holder))
         val result = KModule(listOf(file)).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val value = result.units
             .single()
             .unit.objectDef!!
             .values
             .single { it.name == NES("shared") }
-        assertFalse(value.jvmOwnerIsStatic, "a companion property must stay instance-dispatched")
+        withClue("a companion property must stay instance-dispatched") {
+            value.jvmOwnerIsStatic.shouldBeFalse()
+        }
     }
 
     @Test
@@ -123,18 +132,19 @@ class JvmStaticObjectMemberMappingTest {
         val file = KFileDecl(PKG, NES("Registry.kt"), classes = [registry])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
             .unit.objectDef!!
             .methods
             .filter { it.name == NES("get") }
-        assertTrue(
-            methods.size >= 2,
-            "expected the full-arity method plus a synthesized reduced-arity default overload, got: $methods",
-        )
+        withClue("expected the full-arity method plus a synthesized reduced-arity default overload") {
+            methods.size shouldBeGreaterThanOrEqual 2
+        }
         methods.forEach {
-            assertTrue(it.jvmOwnerIsStatic, "a static-only object function must map jvmOwnerIsStatic = true")
+            withClue("a static-only object function must map jvmOwnerIsStatic = true") {
+                it.jvmOwnerIsStatic.shouldBeTrue()
+            }
         }
     }
 }

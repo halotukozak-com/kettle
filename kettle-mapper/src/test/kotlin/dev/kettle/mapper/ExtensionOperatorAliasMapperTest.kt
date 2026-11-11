@@ -7,8 +7,11 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -69,7 +72,7 @@ class ExtensionOperatorAliasMapperTest {
         val file = KFileDecl(PKG, NES("Point.kt"), topLevelFunctions = [plus])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
             .unit.objectDef!!
@@ -84,7 +87,9 @@ class ExtensionOperatorAliasMapperTest {
             "the alias must carry the SAME receiver clause as the primary",
         )
         assertEquals(listOf("other"), alias.params.map { it.name.toString() })
-        assertTrue(alias.hasParamClause, "a binary/infix alias keeps its ordinary () parameter clause")
+        withClue("a binary/infix alias keeps its ordinary () parameter clause") {
+            alias.hasParamClause.shouldBeTrue()
+        }
 
         val primary = methods.single { it.name == NES("plus") }
         assertEquals("self", primary.receiverParam?.name?.toString(), "the plain, dot-syntax primary is unaffected")
@@ -107,14 +112,16 @@ class ExtensionOperatorAliasMapperTest {
         val file = KFileDecl(PKG, NES("Point.kt"), topLevelFunctions = listOf(doubled, plus))
         val result = KModule(listOf(file)).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.objectDef!!.methods
+        result.diagnostics.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
         assertEquals(listOf("doubled", "plus", "+"), methods.map { it.name.toString() })
         val doubledMapped = methods.single { it.name == NES("doubled") }
-        assertTrue(
-            doubledMapped.synthesis !is Scala3OperatorAlias,
-            "a non-operator extension function must never get an alias",
-        )
+        withClue("a non-operator extension function must never get an alias") {
+            (doubledMapped.synthesis is Scala3OperatorAlias).shouldBeFalse()
+        }
     }
 
     @Test
@@ -130,14 +137,17 @@ class ExtensionOperatorAliasMapperTest {
         val file = KFileDecl(PKG, NES("Point.kt"), topLevelFunctions = listOf(contextualOperator))
         val result = KModule(listOf(file)).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.objectDef!!.methods
+        result.diagnostics.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
         assertEquals(
             listOf("plus"),
             methods.map { it.name.toString() },
             "no alias -- the early-return still fires whenever a context parameter is present",
         )
-        assertTrue(methods.single().synthesis !is Scala3OperatorAlias)
+        (methods.single().synthesis is Scala3OperatorAlias).shouldBeFalse()
     }
 
     @Test
@@ -157,8 +167,11 @@ class ExtensionOperatorAliasMapperTest {
         val file = KFileDecl(PKG, NES("Point.kt"), topLevelFunctions = [abstractOperator])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.objectDef!!.methods
+        result.diagnostics.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
         assertEquals(listOf("plus"), methods.map { it.name.toString() })
     }
 }

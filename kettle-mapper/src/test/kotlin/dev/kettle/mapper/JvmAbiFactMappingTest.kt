@@ -9,9 +9,9 @@ import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.util.NES
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.companion")
@@ -40,7 +40,7 @@ class JvmAbiFactMappingTest {
         val file = KFileDecl(PKG, NES("Signal.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val valDef = result.units
             .single()
             .unit.classDef!!
@@ -67,7 +67,7 @@ class JvmAbiFactMappingTest {
         val file = KFileDecl(PKG, NES("Signal.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val valDef = result.units
             .single()
             .unit.classDef!!
@@ -94,7 +94,7 @@ class JvmAbiFactMappingTest {
         val file = KFileDecl(PKG, NES("Envelope.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
             .unit.classDef!!
@@ -118,8 +118,11 @@ class JvmAbiFactMappingTest {
         val file = KFileDecl(PKG, NES("Envelope.kt"), classes = [holder])
         val result = KModule([file]).mapped()
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.classDef!!.methods
+        result.diagnostics.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.classDef!!
+            .methods
         assertNull(methods.single { it.name == NES("plainFactory") }.jvmMethodName)
     }
 }

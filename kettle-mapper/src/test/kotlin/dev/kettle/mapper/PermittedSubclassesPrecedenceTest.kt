@@ -8,10 +8,11 @@ import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -81,8 +82,10 @@ class PermittedSubclassesPrecedenceTest {
             permittedSubclasses = ["kettle/sample/Circle"],
         )
         val reason = SealedHierarchySynthesis.unrepresentableReason(decl)
-        assertTrue(reason != null && reason.contains("PermittedSubclasses"), "got: $reason")
-        assertTrue(reason != null && reason.contains("kettle/sample/Square"), "got: $reason")
+        reason.shouldNotBeNull()
+        reason shouldContain "PermittedSubclasses"
+        reason.shouldNotBeNull()
+        reason shouldContain "kettle/sample/Square"
     }
 
     @Test
@@ -92,7 +95,8 @@ class PermittedSubclassesPrecedenceTest {
             permittedSubclasses = ["kettle/sample/Circle", "kettle/sample/Phantom"],
         )
         val reason = SealedHierarchySynthesis.unrepresentableReason(decl)
-        assertTrue(reason != null && reason.contains("kettle/sample/Phantom"), "got: $reason")
+        reason.shouldNotBeNull()
+        reason shouldContain "kettle/sample/Phantom"
     }
 
     @Test
@@ -131,7 +135,9 @@ class PermittedSubclassesPrecedenceTest {
         assertEquals(1, refusals.size, "expected exactly one refusal, got: ${result.unsupported}")
         assertEquals(NES("kettle.sample.Shape"), refusals.single().declarationName)
 
-        val shapeClassDef = result.units.first { it.unit.rootName == NES("Shape") }.unit.classDef!!
-        assertFalse(shapeClassDef.isSealed)
+        val shapeClassDef = result.units
+            .first { it.unit.rootName == NES("Shape") }
+            .unit.classDef!!
+        shapeClassDef.isSealed.shouldBeFalse()
     }
 }

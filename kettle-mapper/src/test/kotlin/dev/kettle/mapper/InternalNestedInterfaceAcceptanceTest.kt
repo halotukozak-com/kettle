@@ -8,7 +8,9 @@ import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.ib")
@@ -56,21 +58,22 @@ class InternalNestedInterfaceAcceptanceTest {
         val result = deriveOpModule()
 
         val opUnit = result.units.single { it.unit.rootName == NES("Op") }.unit
-        assertTrue(
-            opUnit.objectDef?.nestedClasses.orEmpty().any { it.simpleName == NES("OpBoolean") },
-            "OpBoolean never became a companion nestedClasses entry on Op: " +
-                "${opUnit.objectDef?.nestedClasses?.map { it.simpleName }}",
-        )
+        withClue("OpBoolean never became a companion nestedClasses entry on Op") {
+            opUnit.objectDef
+                ?.nestedClasses
+                .orEmpty()
+                .shouldExist { it.simpleName == NES("OpBoolean") }
+        }
 
         val comparisonOpClassDef = result.units
             .single { it.unit.rootName == NES("ComparisonOp") }
             .unit.classDef!!
-        assertTrue(
-            comparisonOpClassDef.traitParents.any { it.simpleName == NES("OpBoolean") },
+        withClue(
             "expected ComparisonOp's traitParents to reference OpBoolean (this half already holds on the " +
-                "unmodified tree -- the bug is that OpBoolean's OWN declaration above is what's missing): " +
-                "${comparisonOpClassDef.traitParents}",
-        )
+                "unmodified tree -- the bug is that OpBoolean's OWN declaration above is what's missing)",
+        ) {
+            comparisonOpClassDef.traitParents.shouldExist { it.simpleName == NES("OpBoolean") }
+        }
     }
 
     @Test
@@ -78,12 +81,18 @@ class InternalNestedInterfaceAcceptanceTest {
         val result = deriveOpModule()
 
         val opUnit = result.units.single { it.unit.rootName == NES("Op") }.unit
-        assertTrue(
-            opUnit.objectDef?.nestedClasses.orEmpty()
-                .none { it.simpleName == NES("NullMarker") } && opUnit.objectDef?.nestedObjects.orEmpty()
-                .none { it.simpleName == NES("NullMarker") },
-            "an internal-visibility nested OBJECT must stay excluded: ${opUnit.objectDef}",
-        )
+        withClue("an internal-visibility nested OBJECT must stay excluded") {
+            opUnit.objectDef
+                ?.nestedClasses
+                .orEmpty()
+                .filter { it.simpleName == NES("NullMarker") }
+                .shouldBeEmpty()
+            opUnit.objectDef
+                ?.nestedObjects
+                .orEmpty()
+                .filter { it.simpleName == NES("NullMarker") }
+                .shouldBeEmpty()
+        }
     }
 
     @Test
@@ -110,13 +119,12 @@ class InternalNestedInterfaceAcceptanceTest {
         )
 
         val result = fileWith(PKG, owner, sibling).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        assertTrue(
-            result.units
-                .single { it.unit.rootName == NES("Owner") }
-                .unit.objectDef
-                ?.nestedClasses
-                ?.any { it.simpleName == NES("PublicMarker") } == true,
-        )
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single { it.unit.rootName == NES("Owner") }
+            .unit.objectDef
+            ?.nestedClasses
+            .orEmpty()
+            .shouldExist { it.simpleName == NES("PublicMarker") }
     }
 }

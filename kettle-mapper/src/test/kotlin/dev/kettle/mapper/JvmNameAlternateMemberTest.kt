@@ -9,8 +9,10 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.companion")
@@ -31,8 +33,11 @@ class JvmNameAlternateMemberTest {
         )
         val file = KFileDecl(PKG, NES("Envelope.kt"), classes = [holder])
         val result = KModule([file]).mapped()
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        return result.units.single().unit.classDef!!.methods
+        result.diagnostics.shouldBeEmpty()
+        return result.units
+            .single()
+            .unit.classDef!!
+            .methods
     }
 
     @Test
@@ -57,12 +62,11 @@ class JvmNameAlternateMemberTest {
         val alias = methods.single { it.name == NES("apply") }
         val realName = methods.single { it.name == NES("create") }
 
-        assertTrue(primary.synthesis !is Scala3OperatorAlias)
+        (primary.synthesis is Scala3OperatorAlias).shouldBeFalse()
         assertEquals(NES("invoke"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
-        assertTrue(
-            realName.synthesis !is Scala3OperatorAlias,
-            "the alternate-name member is a real, ordinarily-named member",
-        )
+        withClue("the alternate-name member is a real, ordinarily-named member") {
+            (realName.synthesis is Scala3OperatorAlias).shouldBeFalse()
+        }
 
         assertEquals(NES("create"), primary.jvmMethodName)
         assertEquals(NES("create"), alias.jvmMethodName)
@@ -113,7 +117,7 @@ class JvmNameAlternateMemberTest {
         )
         val methods = mapSingle(sourceName)
         assertEquals(listOf("sourceName", "realName"), methods.map { it.name.toString() })
-        assertTrue(methods.single { it.name == NES("sourceName") }.synthesis !is Scala3OperatorAlias)
-        assertTrue(methods.single { it.name == NES("realName") }.synthesis !is Scala3OperatorAlias)
+        (methods.single { it.name == NES("sourceName") }.synthesis is Scala3OperatorAlias).shouldBeFalse()
+        (methods.single { it.name == NES("realName") }.synthesis is Scala3OperatorAlias).shouldBeFalse()
     }
 }

@@ -11,8 +11,13 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -49,7 +54,7 @@ class InnerClassMappingTest {
         )
 
         val result = fileWith(PKG, outer).mapped()
-        assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
+        result.unsupported.shouldBeEmpty()
 
         val nestedInner = result.units
             .single()
@@ -84,7 +89,7 @@ class InnerClassMappingTest {
         )
 
         val result = fileWith(PKG, gouter).mapped()
-        assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
+        result.unsupported.shouldBeEmpty()
 
         val mappedInner = result.units
             .single()
@@ -135,7 +140,7 @@ class InnerClassMappingTest {
         )
 
         val result = fileWith(PKG, souter).mapped()
-        assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
+        result.unsupported.shouldBeEmpty()
 
         val mappedInner = result.units
             .single()
@@ -150,10 +155,9 @@ class InnerClassMappingTest {
             typeParamNames.toSet().size,
             "no duplicate type parameter names: $typeParamNames",
         )
-        assertTrue(
-            NES("P") in typeParamNames,
-            "the inner's own declared P must survive unrenamed: $typeParamNames",
-        )
+        withClue("the inner's own declared P must survive unrenamed") {
+            typeParamNames shouldContain NES("P")
+        }
         val promotedName = typeParamNames.first { it != NES("P") }
 
         val outerCtorParam = mappedInner.ctorParams.first()
@@ -191,11 +195,15 @@ class InnerClassMappingTest {
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
         assertEquals(NES("kettle.sample.InnerData"), refusal.declarationName)
-        assertTrue(refusal.reason.contains("copy") || refusal.reason.contains("component"), "reason: ${refusal.reason}")
+        (refusal.reason.contains("copy") || refusal.reason.contains("component")).shouldBeTrue()
         val objectDef = result.units
             .single()
             .unit.objectDef
-        assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == NES("InnerData") })
+        objectDef
+            ?.nestedClasses
+            .orEmpty()
+            .filter { it.simpleName == NES("InnerData") }
+            .shouldBeEmpty()
     }
 
     @Test
@@ -226,11 +234,15 @@ class InnerClassMappingTest {
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
         assertEquals(NES("kettle.sample.Middle"), refusal.declarationName)
-        assertTrue(refusal.reason.contains("multi-level"), "reason: ${refusal.reason}")
+        refusal.reason.toString() shouldContain "multi-level"
         val objectDef = result.units
             .single()
             .unit.objectDef
-        assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == NES("Middle") })
+        objectDef
+            ?.nestedClasses
+            .orEmpty()
+            .filter { it.simpleName == NES("Middle") }
+            .shouldBeEmpty()
     }
 
     @Test
@@ -250,14 +262,12 @@ class InnerClassMappingTest {
         )
 
         val result = fileWith(PKG, holder).mapped()
-        assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
-        assertTrue(
-            result.units
-                .single()
-                .unit.objectDef!!
-                .nestedClasses
-                .any { it.simpleName == NES("Plain") },
-        )
+        result.unsupported.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.objectDef!!
+            .nestedClasses
+            .shouldExist { it.simpleName == NES("Plain") }
     }
 
     @Test
@@ -292,7 +302,7 @@ class InnerClassMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertTrue(objectDef.nestedClasses.any { it.simpleName == NES("SiblingPlain") })
-        assertTrue(objectDef.nestedClasses.none { it.simpleName == NES("BadInner") })
+        objectDef.nestedClasses.shouldExist { it.simpleName == NES("SiblingPlain") }
+        objectDef.nestedClasses.filter { it.simpleName == NES("BadInner") }.shouldBeEmpty()
     }
 }
