@@ -31,13 +31,21 @@ import dev.kettle.model.scala3.TermPackageArg
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -96,8 +104,8 @@ class Scala3TreePicklerTest {
         val [asts] = pickle(unit)
 
         val tags = AstDecoder.tags(asts)
-        assertFalse(TastyFormat.APPLY() in tags) { AstDecoder.render(asts) }
-        assertTrue(TastyFormat.TRAIT() in tags) { AstDecoder.render(asts) }
+        withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.APPLY() }
+        withClue(AstDecoder.render(asts)) { tags shouldContain TastyFormat.TRAIT() }
         assertEquals(TastyFormat.TYPEREF(), templateOf(asts).children.first().tag) { AstDecoder.render(asts) }
     }
 
@@ -140,10 +148,10 @@ class Scala3TreePicklerTest {
         assertEquals(invSize + 1, AstDecoder.tags(cov).size)
         assertEquals(invSize + 1, AstDecoder.tags(contra).size)
 
-        assertTrue(TastyFormat.COVARIANT() in AstDecoder.tags(cov))
-        assertTrue(TastyFormat.CONTRAVARIANT() in AstDecoder.tags(contra))
-        assertFalse(TastyFormat.COVARIANT() in AstDecoder.tags(inv))
-        assertFalse(TastyFormat.CONTRAVARIANT() in AstDecoder.tags(inv))
+        AstDecoder.tags(cov) shouldContain TastyFormat.COVARIANT()
+        AstDecoder.tags(contra) shouldContain TastyFormat.CONTRAVARIANT()
+        AstDecoder.tags(inv) shouldNotContain TastyFormat.COVARIANT()
+        AstDecoder.tags(inv) shouldNotContain TastyFormat.CONTRAVARIANT()
     }
 
     // ---- parameter clauses ------------------------------------------------------------------
@@ -157,8 +165,8 @@ class Scala3TreePicklerTest {
         val method = Scala3DefDef(NES("name"), Scala3TypeRef.UNIT, hasParamClause = false)
         val [asts] = pickle(unitWithMethod("NoClause", method))
         val childTags = methodDefDef(asts).children.map { it.tag }
-        assertFalse(TastyFormat.EMPTYCLAUSE() in childTags) { AstDecoder.render(asts) }
-        assertFalse(TastyFormat.PARAM() in childTags) { AstDecoder.render(asts) }
+        withClue(AstDecoder.render(asts)) { childTags shouldNotContain TastyFormat.EMPTYCLAUSE() }
+        withClue(AstDecoder.render(asts)) { childTags shouldNotContain TastyFormat.PARAM() }
     }
 
     @Test
@@ -166,8 +174,8 @@ class Scala3TreePicklerTest {
         val method = Scala3DefDef(NES("empty"), Scala3TypeRef.UNIT, hasParamClause = true)
         val [asts] = pickle(unitWithMethod("EmptyClause", method))
         val childTags = methodDefDef(asts).children.map { it.tag }
-        assertTrue(TastyFormat.EMPTYCLAUSE() in childTags) { AstDecoder.render(asts) }
-        assertFalse(TastyFormat.PARAM() in childTags) { AstDecoder.render(asts) }
+        withClue(AstDecoder.render(asts)) { childTags shouldContain TastyFormat.EMPTYCLAUSE() }
+        withClue(AstDecoder.render(asts)) { childTags shouldNotContain TastyFormat.PARAM() }
     }
 
     @Test
@@ -180,7 +188,7 @@ class Scala3TreePicklerTest {
         val [asts] = pickle(unitWithMethod("WithParams", method))
         val childTags = methodDefDef(asts).children.map { it.tag }
         assertEquals(2, childTags.count { it == TastyFormat.PARAM() }) { AstDecoder.render(asts) }
-        assertFalse(TastyFormat.EMPTYCLAUSE() in childTags) { AstDecoder.render(asts) }
+        withClue(AstDecoder.render(asts)) { childTags shouldNotContain TastyFormat.EMPTYCLAUSE() }
     }
 
     /**
@@ -273,9 +281,9 @@ class Scala3TreePicklerTest {
         for (defDef in [identityDefDef, wrapDefDef]) {
             assertEquals(TastyFormat.TYPEPARAM(), defDef.children.first().tag) { AstDecoder.render(asts, names) }
             val param = defDef.child(TastyFormat.PARAM())!!
-            assertTrue(TastyFormat.TYPEREFdirect() in flatTags(param)) { AstDecoder.render(asts, names) }
+            withClue(AstDecoder.render(asts, names)) { flatTags(param) shouldContain TastyFormat.TYPEREFdirect() }
         }
-        assertTrue(decoded.isNotEmpty())
+        decoded.isNotEmpty().shouldBeTrue()
     }
 
     private fun unitWithMethod(className: String, method: Scala3DefDef): Scala3SourceUnit = Scala3SourceUnit(
@@ -354,12 +362,9 @@ class Scala3TreePicklerTest {
 
         assertEquals(ExtensionGroundTruthTest.EXTENSION_MODIFIER_TAG, defDefNode.children.last().tag)
         val secondToLast = defDefNode.children[defDefNode.children.size - 2]
-        assertTrue(
-            secondToLast.tag != TastyFormat.PARAM() &&
-                secondToLast.tag != TastyFormat.EMPTYCLAUSE() &&
-                secondToLast.tag != TastyFormat.SPLITCLAUSE(),
-            "expected the return-type tree between the last clause marker and EXTENSION, found tag ${secondToLast.tag}",
-        )
+        secondToLast.tag shouldNotBe TastyFormat.PARAM()
+        secondToLast.tag shouldNotBe TastyFormat.EMPTYCLAUSE()
+        secondToLast.tag shouldNotBe TastyFormat.SPLITCLAUSE()
     }
 
     @Test
@@ -367,8 +372,8 @@ class Scala3TreePicklerTest {
         val method = Scala3DefDef(NES("plain"), INT, params = [Scala3Param(NES("n"), INT)])
         val [asts] = pickled(unitWithObjectMethods("PlainExt", [method]))
         val tags = AstDecoder.tags(asts)
-        assertFalse(TastyFormat.EXTENSION() in tags) { AstDecoder.render(asts) }
-        assertFalse(TastyFormat.SPLITCLAUSE() in tags) { AstDecoder.render(asts) }
+        withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.EXTENSION() }
+        withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.SPLITCLAUSE() }
     }
 
     @Test
@@ -459,7 +464,7 @@ class Scala3TreePicklerTest {
             listOf(GIVEN_FLAG_TAG),
             params[0].paramFlagTags(),
         ) { AstDecoder.render(asts, names) }
-        assertTrue(params[1].paramFlagTags().isEmpty()) { AstDecoder.render(asts, names) }
+        withClue(AstDecoder.render(asts, names)) { params[1].paramFlagTags().shouldBeEmpty() }
     }
 
     @Test
@@ -516,8 +521,8 @@ class Scala3TreePicklerTest {
         assertEquals(listOf(GIVEN_FLAG_TAG), params[0].paramFlagTags()) {
             AstDecoder.render(asts, names)
         }
-        assertTrue(params[1].paramFlagTags().isEmpty()) { AstDecoder.render(asts, names) }
-        assertTrue(params[2].paramFlagTags().isEmpty()) { AstDecoder.render(asts, names) }
+        withClue(AstDecoder.render(asts, names)) { params[1].paramFlagTags().shouldBeEmpty() }
+        withClue(AstDecoder.render(asts, names)) { params[2].paramFlagTags().shouldBeEmpty() }
         assertEquals(TastyFormat.EXTENSION(), defDefNode.children.last().tag) { AstDecoder.render(asts, names) }
     }
 
@@ -526,7 +531,7 @@ class Scala3TreePicklerTest {
         val method = Scala3DefDef(NES("plainGreet"), STRING, params = [Scala3Param(NES("name"), STRING)])
         val [asts] = pickled(unitWithObjectMethods("PlainGreet", [method]))
         val tags = AstDecoder.tags(asts)
-        assertFalse(TastyFormat.GIVEN() in tags) { AstDecoder.render(asts) }
+        withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.GIVEN() }
     }
 
     @Test
@@ -548,11 +553,11 @@ class Scala3TreePicklerTest {
     fun `a member typed as an enclosing type parameter pickles IDENTtpt-TYPEREF-THIS and never an address form`() {
         val [asts] = pickle(BOX_UNIT)
         val tags = AstDecoder.tags(asts)
-        assertTrue(TastyFormat.THIS() in tags) { AstDecoder.render(asts) }
-        assertFalse(TastyFormat.SHAREDtype() in tags) { AstDecoder.render(asts) }
-        assertFalse(TastyFormat.SHAREDterm() in tags) { AstDecoder.render(asts) }
-        assertFalse(TastyFormat.TYPEREFdirect() in tags) { AstDecoder.render(asts) }
-        assertFalse(TastyFormat.TYPEREFsymbol() in tags) { AstDecoder.render(asts) }
+        withClue(AstDecoder.render(asts)) { tags shouldContain TastyFormat.THIS() }
+        withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.SHAREDtype() }
+        withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.SHAREDterm() }
+        withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.TYPEREFdirect() }
+        withClue(AstDecoder.render(asts)) { tags shouldNotContain TastyFormat.TYPEREFsymbol() }
     }
 
     // ---- case classes ---------------------------------------------------------------------------
@@ -593,7 +598,11 @@ class Scala3TreePicklerTest {
     @Test
     fun `a case class TYPEDEF carries the CASE flag`() {
         val [asts, names] = pickled(pointCaseClass())
-        assertTrue(namedTypedefOf(asts, names).hasFlag(TastyFormat.CASE())) { AstDecoder.render(asts, names) }
+        withClue(
+            AstDecoder.render(asts, names),
+        ) {
+            namedTypedefOf(asts, names).hasFlag(TastyFormat.CASE()).shouldBeTrue()
+        }
     }
 
     @Test
@@ -602,7 +611,11 @@ class Scala3TreePicklerTest {
         val ctor = namedTemplateOf(asts, names).children.first { it.tag == TastyFormat.DEFDEF() && it.name == "<init>" }
         val params = ctor.children.filter { it.tag == TastyFormat.PARAM() }
         assertEquals(listOf("x", "y"), params.map { it.name }) { AstDecoder.render(asts, names) }
-        assertFalse(ctor.children.any { it.tag == TastyFormat.EMPTYCLAUSE() }) { AstDecoder.render(asts, names) }
+        withClue(
+            AstDecoder.render(asts, names),
+        ) {
+            ctor.children.filter { it.tag == TastyFormat.EMPTYCLAUSE() }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -611,7 +624,9 @@ class Scala3TreePicklerTest {
         val template = namedTemplateOf(asts, names)
         val accessors = template.children.filter { it.tag == TastyFormat.PARAM() && it.name in ["x", "y"] }
         assertEquals(2, accessors.size) { AstDecoder.render(asts, names) }
-        accessors.forEach { p -> assertTrue(p.hasFlag(TastyFormat.CASEaccessor())) { AstDecoder.render(asts, names) } }
+        accessors.forEach { p ->
+            withClue(AstDecoder.render(asts, names)) { p.hasFlag(TastyFormat.CASEaccessor()).shouldBeTrue() }
+        }
     }
 
     @Test
@@ -644,7 +659,11 @@ class Scala3TreePicklerTest {
         )
         val unit = Scala3SourceUnit(PKG, NES("PlainCtor"), classDef = cls)
         val [asts, names] = pickled(unit)
-        assertFalse(namedTypedefOf(asts, names).hasFlag(TastyFormat.CASE())) { AstDecoder.render(asts, names) }
+        withClue(
+            AstDecoder.render(asts, names),
+        ) {
+            namedTypedefOf(asts, names).hasFlag(TastyFormat.CASE()).shouldBeFalse()
+        }
         val ctor = namedTemplateOf(asts, names).children.first { it.tag == TastyFormat.DEFDEF() && it.name == "<init>" }
         assertEquals(listOf("a"), ctor.children.filter { it.tag == TastyFormat.PARAM() }.map { it.name }) {
             AstDecoder.render(asts, names)
@@ -691,7 +710,7 @@ class Scala3TreePicklerTest {
         val typeRefNode = enumParent!!.children.first { it.tag == TastyFormat.TYPEREF() }
         val pkgRef = typeRefNode.children.first { it.tag == TastyFormat.TERMREFpkg() }
         assertEquals("scala.reflect", pkgRef.name) { AstDecoder.render(asts, names) }
-        assertFalse(pkgRef.name == "scala")
+        pkgRef.name shouldNotBe "scala"
     }
 
     @Test
@@ -737,10 +756,14 @@ class Scala3TreePicklerTest {
         val unit = Scala3SourceUnit(PKG, NES("Plain"), classDef = cls)
         val [asts, names] = pickled(unit)
         val typeDef = namedTypedefOf(asts, names)
-        assertFalse(typeDef.hasFlag(TastyFormat.ENUM())) { AstDecoder.render(asts, names) }
-        assertFalse(typeDef.hasFlag(TastyFormat.SEALED())) { AstDecoder.render(asts, names) }
-        assertFalse(typeDef.hasFlag(TastyFormat.ABSTRACT())) { AstDecoder.render(asts, names) }
-        assertTrue(typeDef.children.none { it.tag == TastyFormat.ANNOTATION() }) { AstDecoder.render(asts, names) }
+        withClue(AstDecoder.render(asts, names)) { typeDef.hasFlag(TastyFormat.ENUM()).shouldBeFalse() }
+        withClue(AstDecoder.render(asts, names)) { typeDef.hasFlag(TastyFormat.SEALED()).shouldBeFalse() }
+        withClue(AstDecoder.render(asts, names)) { typeDef.hasFlag(TastyFormat.ABSTRACT()).shouldBeFalse() }
+        withClue(
+            AstDecoder.render(asts, names),
+        ) {
+            typeDef.children.filter { it.tag == TastyFormat.ANNOTATION() }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -1042,7 +1065,7 @@ class Scala3TreePicklerTest {
         val error = assertThrows<IllegalArgumentException> {
             Scala3TreePickler(NameTableWriter()).pickle(unit)
         }
-        assertTrue("T" in error.message!!) { "unexpected message: ${error.message}" }
+        withClue("unexpected message: ${error.message}") { error.message.shouldNotBeNull() shouldContain "T" }
     }
 
     // ---- rejections --------------------------------------------------------------------------
@@ -1067,15 +1090,15 @@ class Scala3TreePicklerTest {
 
         val valDef = root.child(TastyFormat.VALDEF())!!
         assertEquals("Solo", valDef.name)
-        assertTrue(valDef.hasFlag(TastyFormat.OBJECT())) { AstDecoder.render(asts, names) }
-        assertFalse(valDef.hasFlag(TastyFormat.SYNTHETIC())) { AstDecoder.render(asts, names) }
+        withClue(AstDecoder.render(asts, names)) { valDef.hasFlag(TastyFormat.OBJECT()).shouldBeTrue() }
+        withClue(AstDecoder.render(asts, names)) { valDef.hasFlag(TastyFormat.SYNTHETIC()).shouldBeFalse() }
         assertEquals(TastyFormat.IDENTtpt(), valDef.children[0].tag)
         assertEquals(TastyFormat.APPLY(), valDef.children[1].tag)
 
         val typeDef = root.child(TastyFormat.TYPEDEF())!!
         assertEquals("Solo$", typeDef.name) { AstDecoder.render(asts, names) }
-        assertTrue(typeDef.hasFlag(TastyFormat.OBJECT())) { AstDecoder.render(asts, names) }
-        assertFalse(typeDef.hasFlag(TastyFormat.SYNTHETIC())) { AstDecoder.render(asts, names) }
+        withClue(AstDecoder.render(asts, names)) { typeDef.hasFlag(TastyFormat.OBJECT()).shouldBeTrue() }
+        withClue(AstDecoder.render(asts, names)) { typeDef.hasFlag(TastyFormat.SYNTHETIC()).shouldBeFalse() }
 
         val template = typeDef.child(TastyFormat.TEMPLATE())!!
         val selfDefs = template.children.filter { it.tag == TastyFormat.SELFDEF() }
@@ -1099,11 +1122,13 @@ class Scala3TreePicklerTest {
         val root = AstDecoder.decode(asts, names).single()
         val valDef = root.child(TastyFormat.VALDEF())!!
         val typeDef = root.child(TastyFormat.TYPEDEF())!!
-        assertTrue(valDef.hasFlag(TastyFormat.OBJECT()) && valDef.hasFlag(TastyFormat.SYNTHETIC())) {
-            AstDecoder.render(asts, names)
+        withClue(AstDecoder.render(asts, names)) {
+            valDef.hasFlag(TastyFormat.OBJECT()).shouldBeTrue()
+            valDef.hasFlag(TastyFormat.SYNTHETIC()).shouldBeTrue()
         }
-        assertTrue(typeDef.hasFlag(TastyFormat.OBJECT()) && typeDef.hasFlag(TastyFormat.SYNTHETIC())) {
-            AstDecoder.render(asts, names)
+        withClue(AstDecoder.render(asts, names)) {
+            typeDef.hasFlag(TastyFormat.OBJECT()).shouldBeTrue()
+            typeDef.hasFlag(TastyFormat.SYNTHETIC()).shouldBeTrue()
         }
     }
 
@@ -1132,9 +1157,11 @@ class Scala3TreePicklerTest {
         val template = root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
         val topFun = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "topFun" }
         assertEquals(TastyFormat.PARAM(), topFun.children.first().tag) { AstDecoder.render(asts, names) }
-        assertFalse(topFun.children.any { it.tag == TastyFormat.EMPTYCLAUSE() })
-        assertTrue(template.children.any { it.tag == TastyFormat.VALDEF() && it.name == "topVal" }) {
-            AstDecoder.render(asts, names)
+        topFun.children.filter { it.tag == TastyFormat.EMPTYCLAUSE() }.shouldBeEmpty()
+        withClue(
+            AstDecoder.render(asts, names),
+        ) {
+            template.children.shouldExist { it.tag == TastyFormat.VALDEF() && it.name == "topVal" }
         }
     }
 
@@ -1143,10 +1170,10 @@ class Scala3TreePicklerTest {
         for (unit in [SOLO, PAIR, TOPS]) {
             val [asts, names] = pickled(unit)
             val tags = AstDecoder.tags(asts)
-            assertFalse(TastyFormat.SHAREDtype() in tags) { AstDecoder.render(asts, names) }
-            assertFalse(TastyFormat.SHAREDterm() in tags) { AstDecoder.render(asts, names) }
-            assertFalse(TastyFormat.TYPEREFsymbol() in tags) { AstDecoder.render(asts, names) }
-            assertFalse(TastyFormat.TYPEREFdirect() in tags) { AstDecoder.render(asts, names) }
+            withClue(AstDecoder.render(asts, names)) { tags shouldNotContain TastyFormat.SHAREDtype() }
+            withClue(AstDecoder.render(asts, names)) { tags shouldNotContain TastyFormat.SHAREDterm() }
+            withClue(AstDecoder.render(asts, names)) { tags shouldNotContain TastyFormat.TYPEREFsymbol() }
+            withClue(AstDecoder.render(asts, names)) { tags shouldNotContain TastyFormat.TYPEREFdirect() }
         }
     }
 
@@ -1158,7 +1185,7 @@ class Scala3TreePicklerTest {
         val obj = Scala3ObjectDef(PKG, NES("Generic"), methods = [Scala3DefDef(NES("get"), appliedRef)])
         val unit = Scala3SourceUnit(PKG, NES("Generic"), objectDef = obj)
         val asts = Scala3TreePickler(NameTableWriter()).pickle(unit)
-        assertTrue(TastyFormat.APPLIEDtpt() in AstDecoder.tags(asts)) { AstDecoder.render(asts) }
+        withClue(AstDecoder.render(asts)) { AstDecoder.tags(asts) shouldContain TastyFormat.APPLIEDtpt() }
     }
 
     @Test
@@ -1172,7 +1199,7 @@ class Scala3TreePicklerTest {
         val error = assertThrows<IllegalArgumentException> {
             Scala3TreePickler(NameTableWriter()).pickle(unit)
         }
-        assertTrue("T" in error.message!!) { "unexpected message: ${error.message}" }
+        withClue("unexpected message: ${error.message}") { error.message.shouldNotBeNull() shouldContain "T" }
     }
 
     // ---- rejections --------------------------------------------------------------------------
@@ -1188,7 +1215,7 @@ class Scala3TreePicklerTest {
         )
         val unit = Scala3SourceUnit(PKG, NES("Generic"), classDef = cls)
         val asts = Scala3TreePickler(NameTableWriter()).pickle(unit)
-        assertTrue(TastyFormat.APPLIEDtpt() in AstDecoder.tags(asts)) { AstDecoder.render(asts) }
+        withClue(AstDecoder.render(asts)) { AstDecoder.tags(asts) shouldContain TastyFormat.APPLIEDtpt() }
     }
 
     // ---- nested classes as companion-object members ---------------------------------------------
@@ -1409,7 +1436,7 @@ class Scala3TreePicklerTest {
         // The item PARAM subtree contains a TYPEREFdirect (63) local-symbol address, not the owner-qualified
         // by-name Box#T chain.
         val itemParam = ctor.children.first { it.tag == TastyFormat.PARAM() && it.name == "item" }
-        assertTrue(TastyFormat.TYPEREFdirect() in flatTags(itemParam)) { AstDecoder.render(asts, names) }
+        withClue(AstDecoder.render(asts, names)) { flatTags(itemParam) shouldContain TastyFormat.TYPEREFdirect() }
     }
 
     /**
@@ -1423,8 +1450,8 @@ class Scala3TreePicklerTest {
     fun `a non-generic class's primary constructor is byte-identical to the pre-GENINFER-02 shape`() {
         val [asts, names] = pickled(PLAIN_CTOR_UNIT)
         val ctor = namedTemplateOf(asts, names).children.first { it.tag == TastyFormat.DEFDEF() && it.name == "<init>" }
-        assertFalse(TastyFormat.TYPEPARAM() in flatTags(ctor)) { AstDecoder.render(asts, names) }
-        assertFalse(TastyFormat.TYPEREFdirect() in flatTags(ctor)) { AstDecoder.render(asts, names) }
+        withClue(AstDecoder.render(asts, names)) { flatTags(ctor) shouldNotContain TastyFormat.TYPEPARAM() }
+        withClue(AstDecoder.render(asts, names)) { flatTags(ctor) shouldNotContain TastyFormat.TYPEREFdirect() }
 
         val nParam = ctor.children.first { it.tag == TastyFormat.PARAM() && it.name == "n" }
         assertEquals(TastyFormat.IDENTtpt(), nParam.children.first().tag) { AstDecoder.render(asts, names) }

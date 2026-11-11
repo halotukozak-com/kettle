@@ -2,7 +2,7 @@
 
 Each subfolder here is one test, discovered and run by `TastyDumpFixtureFactoryTest` via
 `TastyDumpFixtureRunner`. Replaces a hand-written structural assertion
-(`node.child(TastyFormat.VALDEF())!!...assertTrue(hasFlag(...))`) with a plain golden-dump diff against
+(`node.child(TastyFormat.VALDEF())!!...hasFlag(...)` checks) with a plain golden-dump diff against
 `AstDecoder.render`'s own indented text rendering -- the same discipline real dotc/scalac's own test suites
 use for AST-shape regression tests.
 

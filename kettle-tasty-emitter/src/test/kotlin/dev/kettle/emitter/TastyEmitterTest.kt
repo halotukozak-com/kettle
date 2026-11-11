@@ -10,10 +10,14 @@ import dev.kettle.emitter.support.openEmitter
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.paths.shouldExist
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -48,8 +52,8 @@ class TastyEmitterTest {
         // section after ASTs (see TastyFileWriter).
         assertEquals(listOf("ASTs", "KettlePadding"), layout.sectionNames)
         assertEquals(0, layout.section("KettlePadding")!!.byteLength)
-        assertTrue("kettle.emitted" in layout.names, "names were: " + layout.names)
-        assertTrue("Bar" in layout.names, "names were: " + layout.names)
+        withClue("names") { layout.names shouldContain "kettle.emitted" }
+        withClue("names") { layout.names shouldContain "Bar" }
     }
 
     @Test
@@ -72,14 +76,14 @@ class TastyEmitterTest {
         val tastyPath = emitter.writeTo(BAR, outDir, stubClassBytes(tmp))
 
         assertEquals(outDir.resolve("kettle/emitted/Bar.tasty"), tastyPath)
-        assertTrue(Files.exists(outDir.resolve("kettle/emitted/Bar.class")), "no companion class written")
+        withClue("no companion class written") { outDir.resolve("kettle/emitted/Bar.class").shouldExist() }
 
         val tastyBytes = Files.readAllBytes(tastyPath)
         val classBytes = Files.readAllBytes(outDir.resolve("kettle/emitted/Bar.class"))
         val headerEnd = TastyDump.headerByteLength(tastyBytes)
         val uuid = tastyBytes.copyOfRange(headerEnd - 16, headerEnd)
         val embedded = (0..classBytes.size - 16).any { classBytes.copyOfRange(it, it + 16).contentEquals(uuid) }
-        assertTrue(embedded, "the companion class does not carry the .tasty header UUID")
+        withClue("the companion class does not carry the .tasty header UUID") { embedded.shouldBeTrue() }
     }
 
     @Test
@@ -92,14 +96,8 @@ class TastyEmitterTest {
         val inspector = TastyInspector.open(listOf(outDir) + ScalaOracle.classpathEntries)
         val cls = inspector.topLevelClass(BAR.fullName.toString())
         assertEquals("Bar", cls.name().toString())
-        assertTrue(
-            inspector.parentNames(cls).any { "Object" in it },
-            "parents were: " + inspector.parentNames(cls),
-        )
-        assertTrue(
-            inspector.declaredNames(cls).any { "<init>" in it },
-            "declared names were: " + inspector.declaredNames(cls),
-        )
+        inspector.parentNames(cls).shouldExist { "Object" in it }
+        inspector.declaredNames(cls).shouldExist { "<init>" in it }
     }
 
     @Test

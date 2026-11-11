@@ -10,8 +10,10 @@ import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -55,27 +57,31 @@ class TargetNameAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "real dotc rejected two @targetName-disambiguated vararg overloads:\n" + ok.output)
+        withClue(
+            "real dotc rejected two @targetName-disambiguated vararg overloads:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
 
         val refs = ClassFileFacts.referencesFrom(ok.outDir, "kettle/emitted/")
         val seqDescriptor = "(Lscala/collection/immutable/Seq;)I"
-        assertTrue(
-            refs.any {
-                it.kind == RefKind.METHOD && it.name == $$"merge$vararg$String" && it.descriptor == seqDescriptor
-            },
+        withClue(
             $$"expected a call site referencing merge$vararg$String$$seqDescriptor, refs were: $$refs",
-        )
-        assertTrue(
-            refs.any {
+        ) {
+            refs.shouldExist {
+                it.kind == RefKind.METHOD && it.name == $$"merge$vararg$String" &&
+                    it.descriptor == seqDescriptor
+            }
+        }
+        withClue(
+            $$"expected a call site referencing merge$vararg$Integer$$seqDescriptor, refs were: $$refs",
+        ) {
+            refs.shouldExist {
                 it.kind == RefKind.METHOD && it.name == $$"merge$vararg$Integer" &&
                     it.descriptor == seqDescriptor
-            },
-            $$"expected a call site referencing merge$vararg$Integer$$seqDescriptor, refs were: $$refs",
-        )
-        assertFalse(
-            refs.any { it.name == "merge" },
-            "no call site should ever reference the bare, ambiguous 'merge' name: $refs",
-        )
+            }
+        }
+        refs.filter { it.name == "merge" }.shouldBeEmpty()
     }
 
     companion {

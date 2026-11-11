@@ -10,8 +10,9 @@ import dev.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureRe
 import dev.kettle.emitter.support.platformClassLoaderOf
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.lang.reflect.Modifier
 
@@ -190,7 +191,7 @@ class InlineBodyTransplantRuntimeBackingTest {
         val cls = Class.forName("kettle.sample.Transplanted", true, loader)
         val instance = cls.getDeclaredConstructor().newInstance()
         val method = cls.getMethod("wrap", Int::class.javaPrimitiveType)
-        assertTrue(Modifier.isPublic(method.modifiers))
+        Modifier.isPublic(method.modifiers).shouldBeTrue()
         assertEquals(42, method.invoke(instance, 21))
     }
 
@@ -219,7 +220,7 @@ class InlineBodyTransplantRuntimeBackingTest {
             hostBytes,
         )
         check(result is Skip) { "expected a skip, got $result" }
-        assertTrue(result.reason.contains("slot 0"), result.reason)
+        result.reason shouldContain "slot 0"
     }
 
     @Test
@@ -285,7 +286,7 @@ class InlineBodyTransplantRuntimeBackingTest {
             hostBytes,
         )
         check(result is Skip) { "expected a skip, got $result" }
-        assertTrue(result.reason.contains("non-public"), result.reason)
+        result.reason shouldContain "non-public"
     }
 
     @Test
@@ -298,6 +299,6 @@ class InlineBodyTransplantRuntimeBackingTest {
             hostBytes,
         )
         check(result is Skip) { "expected a skip, got $result" }
-        assertTrue(result.reason.contains("declares no private instance method"), result.reason)
+        result.reason shouldContain "declares no private instance method"
     }
 }

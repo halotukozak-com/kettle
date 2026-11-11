@@ -8,9 +8,12 @@ import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.util.NES
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
 import org.junit.jupiter.api.io.TempDir
@@ -168,7 +171,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         )
         val unit = Scala3SourceUnit(pkg, NES("Widget"), classDef)
 
-        assertTrue(RuntimeBackingSpec.allFor(unit).none { it is RuntimeBackingSpec.SuspendForward })
+        RuntimeBackingSpec.allFor(unit).filter { it is RuntimeBackingSpec.SuspendForward }.shouldBeEmpty()
     }
 
     @Test
@@ -190,14 +193,14 @@ class ClassMemberSuspendRuntimeBackingTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
-        assertTrue(report.backed.isEmpty(), "unexpected backed: ${report.backed}")
+        report.skipped.shouldBeEmpty()
+        report.backed.shouldBeEmpty()
         assertEquals(
             listOf("kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
             report.verified,
         )
-        assertTrue(Files.readAllBytes(classFile).contentEquals(classBytes))
-        assertTrue(Files.notExists(sidecar))
+        Files.readAllBytes(classFile) shouldBe classBytes
+        sidecar.shouldNotExist()
     }
 
     @Test
@@ -241,13 +244,10 @@ class ClassMemberSuspendRuntimeBackingTest {
 
         assertEquals(1, report.skipped.size, "skips were: ${report.skipped}")
         val reason = report.skipped.single()
-        assertTrue(reason.contains("suspend forwarder"), "reason was: $reason")
-        assertTrue(
-            reason.contains("kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
-            "reason was: $reason",
-        )
-        assertTrue(report.verified.isEmpty())
-        assertTrue(Files.readAllBytes(classFile).contentEquals(classBytes))
+        reason shouldContain "suspend forwarder"
+        reason shouldContain "kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        report.verified.shouldBeEmpty()
+        Files.readAllBytes(classFile) shouldBe classBytes
     }
 
     @Test
@@ -298,7 +298,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val report = RuntimeBackingPass.run(tmp)
 
         assertEquals(1, report.skipped.size, "skips were: ${report.skipped}")
-        assertTrue(report.skipped.single().contains("an instance method"), "reason was: ${report.skipped.single()}")
+        report.skipped.single() shouldContain "an instance method"
     }
 
     @Test
@@ -349,7 +349,7 @@ class ClassMemberSuspendRuntimeBackingTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        report.skipped.shouldBeEmpty()
         assertEquals(
             listOf("kettle/sample/UserDao.count(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
             report.verified,

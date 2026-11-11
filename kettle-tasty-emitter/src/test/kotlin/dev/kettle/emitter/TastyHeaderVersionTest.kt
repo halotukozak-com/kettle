@@ -7,9 +7,10 @@ import dev.kettle.emitter.support.openEmitter
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
+import io.kotest.assertions.withClue
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -49,10 +50,7 @@ class TastyHeaderVersionTest {
     fun `emitted output is attributable to Kettle, not to a Scala release`() {
         val layout = TastyDump.parse(emitter.emit(BAR).tastyBytes)
         assertEquals(TastyVersionTarget.TOOLING, layout.toolingVersion)
-        assertTrue(
-            layout.toolingVersion.contains("Kettle"),
-            "tooling string was: " + layout.toolingVersion,
-        )
+        withClue("tooling string") { layout.toolingVersion shouldContain "Kettle" }
     }
 
     @Test

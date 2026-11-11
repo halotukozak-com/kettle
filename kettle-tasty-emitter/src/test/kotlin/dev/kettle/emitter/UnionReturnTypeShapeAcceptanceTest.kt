@@ -10,7 +10,8 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -55,7 +56,7 @@ class UnionReturnTypeShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected the arity-0 suspend-shaped def:\n" + ok.output)
+        withClue("scalac rejected the arity-0 suspend-shaped def:\n" + ok.output) { ok.success.shouldBeTrue() }
     }
 
     @Test
@@ -82,7 +83,7 @@ class UnionReturnTypeShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected the arity-N suspend-shaped def:\n" + ok.output)
+        withClue("scalac rejected the arity-N suspend-shaped def:\n" + ok.output) { ok.success.shouldBeTrue() }
     }
 
     @Test
@@ -108,7 +109,7 @@ class UnionReturnTypeShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected the primitive-T suspend-shaped def:\n" + ok.output)
+        withClue("scalac rejected the primitive-T suspend-shaped def:\n" + ok.output) { ok.success.shouldBeTrue() }
     }
 
     @Test
@@ -138,7 +139,11 @@ class UnionReturnTypeShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected a pattern match over the suspend union result:\n" + ok.output)
+        withClue(
+            "scalac rejected a pattern match over the suspend union result:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     private fun writeUnits(tmp: Path): Path {

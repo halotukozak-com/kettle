@@ -19,11 +19,14 @@ import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.string.shouldNotBeBlank
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.Opcodes
@@ -105,11 +108,11 @@ class ValueClassRuntimeBackingSpecTest {
     fun `the companion's own MODULE_FACADE spec carries no ordinary forwarder for the synthesized apply`() {
         val unit = mapMeters()
         val facade = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
-        assertTrue(
-            facade.facade.forwarders.none { it.name == NES("apply") },
-            "the synthesized value-class apply must not ALSO be treated as an ordinary companion forwarder: " +
-                facade.facade.forwarders,
-        )
+        withClue(
+            "the synthesized value-class apply must not ALSO be treated as an ordinary companion forwarder",
+        ) {
+            facade.facade.forwarders.filter { it.name == NES("apply") }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -185,8 +188,8 @@ class ValueClassRuntimeBackingSpecTest {
         val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!, []) {}
 
         val result = ValueClassRuntimeBacking.apply(bogus, baseModuleBytes)
-        assertTrue(result is BackingResult.Skipped, "expected Skipped, got $result")
-        assertFalse((result as BackingResult.Skipped).reason.isBlank())
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
+        result.reason.shouldNotBeBlank()
     }
 
     @Test
@@ -217,8 +220,8 @@ class ValueClassRuntimeBackingSpecTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
-        assertTrue(report.verified.isEmpty(), "unexpected verified entries: ${report.verified}")
+        withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
+        report.verified.shouldBeEmpty()
         assertEquals(listOf(moduleClassFile), report.backed)
         assertEquals(emptyList<String>(), report.skipped)
         assertArrayEquals(expected.value.moduleBytes, Files.readAllBytes(moduleClassFile))

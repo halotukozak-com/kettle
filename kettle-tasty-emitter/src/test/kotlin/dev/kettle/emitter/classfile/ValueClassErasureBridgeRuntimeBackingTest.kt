@@ -27,11 +27,18 @@ import dev.kettle.model.scala3.Scala3ValueClassRoot
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.toNonEmpty
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.maps.shouldContainKey
+import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -280,8 +287,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             ),
             instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D"),
         )
-        assertFalse(isStaticMethod(result.value.rootBytes, "lengthPlusOne", "(D)D"))
-        assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
+        isStaticMethod(result.value.rootBytes, "lengthPlusOne", "(D)D").shouldBeFalse()
+        result.value.skipped.shouldBeEmpty()
     }
 
     @Test
@@ -309,9 +316,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("f", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue("f-aaa" in result.reason, "reason was: ${result.reason}")
-        assertTrue("f-bbb" in result.reason, "reason was: ${result.reason}")
-        assertTrue("found 2" in result.reason, "reason was: ${result.reason}")
+        result.reason shouldContain "f-aaa"
+        result.reason shouldContain "f-bbb"
+        result.reason shouldContain "found 2"
     }
 
     @Test
@@ -319,7 +326,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT)
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("f", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue("found 0" in result.reason, "reason was: ${result.reason}")
+        result.reason shouldContain "found 0"
     }
 
     @Test
@@ -349,10 +356,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             root,
         )
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(
-            result.value.skipped.isEmpty(),
+        withClue(
             "the already-declared forwarder must be dropped silently, not skipped-with-reason: ${result.value.skipped}",
-        )
+        ) {
+            result.value.skipped.shouldBeEmpty()
+        }
         assertEquals(
             originalLengthPlusOne,
             instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D"),
@@ -440,7 +448,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             ).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
             .single()
         assertEquals("(D)V", spec.erasedCtorDescriptor?.toString())
-        assertTrue(spec.valueClassErasureForwarders.isEmpty())
+        spec.valueClassErasureForwarders.shouldBeEmpty()
     }
 
     @Test
@@ -503,8 +511,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val originalOther = instructionsOf(root, "other", "(I)I")
         val widened = ClassFileEditor.widenToPublic(root, "<init>(D)V")
         val widenedCtorAccess = accessFlagsOf(widened, "<init>", "(D)V")!!
-        assertTrue(widenedCtorAccess.isPublic, "the widened ctor must be public")
-        assertTrue(!widenedCtorAccess.isPrivate, "the widened ctor must no longer be private")
+        withClue("the widened ctor must be public") { widenedCtorAccess.isPublic.shouldBeTrue() }
+        withClue("the widened ctor must no longer be private") { widenedCtorAccess.isPrivate.shouldBeFalse() }
         assertEquals(
             AccessFlag.PUBLIC or AccessFlag.SYNTHETIC,
             accessFlagsOf(widened, "<init>", "(D$MARKER_DESC)V"),
@@ -548,10 +556,10 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
+        result.value.skipped.shouldBeEmpty()
         val ctorAccess = accessFlagsOf(result.value.rootBytes, "<init>", "(D)V")!!
-        assertTrue(ctorAccess.isPublic)
-        assertTrue(!ctorAccess.isPrivate)
+        ctorAccess.isPublic.shouldBeTrue()
+        ctorAccess.isPrivate.shouldBeFalse()
     }
 
     @Test
@@ -569,11 +577,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             root,
         )
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
+        result.value.skipped.shouldBeEmpty()
         val ctorAccess = accessFlagsOf(result.value.rootBytes, "<init>", "(D)V")!!
-        assertTrue(ctorAccess.isPublic)
+        ctorAccess.isPublic.shouldBeTrue()
         val table = ClassMemberTable.read(result.value.rootBytes)
-        assertTrue(NES("lengthPlusOne(D)D") in table.methods)
+        table.methods shouldContainKey NES("lengthPlusOne(D)D")
     }
 
     @Test
@@ -581,10 +589,10 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, methods = [StubMethod("<init>", "(D)V", access = AccessFlag.PRIVATE)])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue("<init>(D)V" in result.reason, "reason was: ${result.reason}")
-        assertTrue("DefaultConstructorMarker" in result.reason, "reason was: ${result.reason}")
+        result.reason shouldContain "<init>(D)V"
+        result.reason shouldContain "DefaultConstructorMarker"
         val ctorAccess = accessFlagsOf(root, "<init>", "(D)V")!!
-        assertTrue(ctorAccess.isPrivate, "the ctor's own flags must stay unchanged")
+        withClue("the ctor's own flags must stay unchanged") { ctorAccess.isPrivate.shouldBeTrue() }
     }
 
     @Test
@@ -592,10 +600,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, methods = [StubMethod("<init>", "(D)V", access = AccessFlag.PUBLIC)])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
         check(result is BackingResult.Skipped) { "expected Skipped (nothing to back at all), got $result" }
-        assertTrue(
-            "has no representable value-class erasure forwarders" in result.reason,
+        withClue(
             "the already-public ctor must not contribute its own skip reason: ${result.reason}",
-        )
+        ) {
+            result.reason shouldContain "has no representable value-class erasure forwarders"
+        }
     }
 
     @Test
@@ -608,10 +617,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             ],
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
-        assertTrue(
-            result is BackingResult.Backed,
+        withClue(
             "a spec with only a ctor descriptor must still be Backed once widened, got $result",
-        )
+        ) {
+            result.shouldBeInstanceOf<BackingResult.Backed<*>>()
+        }
     }
 
     @Test
@@ -631,8 +641,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
-        assertTrue(report.verified.isEmpty(), "unexpected verified entries: ${report.verified}")
+        withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
+        report.verified.shouldBeEmpty()
         assertEquals(listOf(classFile), report.backed)
         assertEquals(expected.value.skipped, report.skipped)
         assertArrayEquals(expected.value.rootBytes, Files.readAllBytes(classFile))

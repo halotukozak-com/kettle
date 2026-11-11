@@ -7,9 +7,11 @@ import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyHash
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.comparables.shouldBeGreaterThan
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -122,11 +124,11 @@ class TastyFileWriterTest {
      */
     @Test
     fun `the trailing section's name is not one of dotc's four standard section names`() {
-        assertTrue(
-            NameTableWriter.PADDING_SECTION_NAME !in ["ASTs", "Positions", "Comments", "Attributes"],
-            "PADDING_SECTION_NAME must not collide with a standard section name, was: " +
-                NameTableWriter.PADDING_SECTION_NAME,
-        )
+        withClue(
+            "PADDING_SECTION_NAME must not collide with a standard section name",
+        ) {
+            ["ASTs", "Positions", "Comments", "Attributes"] shouldNotContain NameTableWriter.PADDING_SECTION_NAME
+        }
     }
 
     /**
@@ -148,10 +150,10 @@ class TastyFileWriterTest {
         assertEquals(method, names.signed("doThing", NES("java.lang.String")))
 
         val padding = names.utf8(NameTableWriter.PADDING_SECTION_NAME)
-        assertTrue(
-            padding > foo && padding > bar && padding > method,
-            "the padding name must land AFTER every pre-existing name (padding=$padding, " +
-                "foo=$foo, bar=$bar, method=$method)",
-        )
+        withClue("the padding name must land AFTER every pre-existing name") {
+            padding shouldBeGreaterThan foo
+            padding shouldBeGreaterThan bar
+            padding shouldBeGreaterThan method
+        }
     }
 }

@@ -5,8 +5,8 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.NES
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
@@ -143,7 +143,7 @@ class PropertyNameBridgeClassHostTest {
             ),
             calls,
         )
-        assertFalse(node.methods.single { it.name == "getKindLike" }.access and Opcodes.ACC_ABSTRACT != 0)
+        node.methods.single { it.name == "getKindLike" }.access and Opcodes.ACC_ABSTRACT shouldBe 0
     }
 
     @Test

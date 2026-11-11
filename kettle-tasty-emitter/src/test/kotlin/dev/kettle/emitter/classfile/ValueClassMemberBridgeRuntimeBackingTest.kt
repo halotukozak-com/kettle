@@ -24,10 +24,14 @@ import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -132,10 +136,11 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             ),
             spec.valueClassMemberBridges,
         )
-        assertTrue(
-            spec.valueClassMemberBridges.none { it.name == NES("toString") },
+        withClue(
             "toString has an unmangled dispatchable twin and must not be bridged: ${spec.valueClassMemberBridges}",
-        )
+        ) {
+            spec.valueClassMemberBridges.filter { it.name == NES("toString") }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -413,7 +418,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             ),
             instructionsOf(result.value.rootBytes, "plus", "(D)D"),
         )
-        assertFalse(isStaticMethod(result.value.rootBytes, "plus", "(D)D"))
+        isStaticMethod(result.value.rootBytes, "plus", "(D)D").shouldBeFalse()
     }
 
     @Test
@@ -494,7 +499,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             root,
         )
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
+        result.value.skipped.shouldBeEmpty()
         assertEquals(
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
@@ -539,8 +544,8 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             ),
             insns,
         )
-        assertTrue(insns.none { it.startsWith("FIELD_") }, "shape 2 must never GETFIELD: $insns")
-        assertFalse(isStaticMethod(result.value.rootBytes, "compareTo", "(D)I"))
+        withClue("shape 2 must never GETFIELD: $insns") { insns.filter { it.startsWith("FIELD_") }.shouldBeEmpty() }
+        isStaticMethod(result.value.rootBytes, "compareTo", "(D)I").shouldBeFalse()
     }
 
     @Test
@@ -565,8 +570,16 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             ),
             insns,
         )
-        assertTrue(insns.none { it.startsWith("INVOKESTATIC") }, "must not fall back to the static twin: $insns")
-        assertTrue(insns.none { it.startsWith("FIELD_${Opcode.GETFIELD}") }, "must not GETFIELD: $insns")
+        withClue(
+            "must not fall back to the static twin: $insns",
+        ) {
+            insns.filter { it.startsWith("INVOKESTATIC") }.shouldBeEmpty()
+        }
+        withClue(
+            "must not GETFIELD: $insns",
+        ) {
+            insns.filter { it.startsWith("FIELD_${Opcode.GETFIELD}") }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -622,8 +635,8 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, fields = ["v"])
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue("value-class member bridge" in result.reason, "reason was: ${result.reason}")
-        assertTrue("found 0" in result.reason, "reason was: ${result.reason}")
+        result.reason shouldContain "value-class member bridge"
+        result.reason shouldContain "found 0"
     }
 
     @Test
@@ -638,7 +651,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue("found 2" in result.reason, "reason was: ${result.reason}")
+        result.reason shouldContain "found 2"
     }
 
     @Test
@@ -653,8 +666,8 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("compareTo", "(D)I")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue("non-static" in result.reason, "reason was: ${result.reason}")
-        assertTrue("found 2" in result.reason, "reason was: ${result.reason}")
+        result.reason shouldContain "non-static"
+        result.reason shouldContain "found 2"
     }
 
     @Test
@@ -666,7 +679,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue("found 0" in result.reason, "reason was: ${result.reason}")
+        result.reason shouldContain "found 0"
     }
 
     @Test
@@ -674,7 +687,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, fields = ["w"], methods = [StubMethod("plus-A", "(DD)D", isStatic = true)])
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue("no instance field 'v'" in result.reason, "reason was: ${result.reason}")
+        result.reason shouldContain "no instance field 'v'"
     }
 
     @Test
@@ -713,7 +726,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             root,
         )
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
+        result.value.skipped.shouldBeEmpty()
         assertEquals(
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
@@ -753,10 +766,11 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             root,
         )
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(
-            result.value.skipped.isEmpty(),
+        withClue(
             "the already-declared bridge must be dropped silently, not skipped-with-reason: ${result.value.skipped}",
-        )
+        ) {
+            result.value.skipped.shouldBeEmpty()
+        }
         assertEquals(
             originalPlus,
             instructionsOf(result.value.rootBytes, "plus", "(D)D"),
@@ -787,13 +801,13 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        assertTrue(classFile in report.backed, "expected $classFile in ${report.backed}")
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
-        assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
+        report.backed shouldContain classFile
+        report.skipped.shouldBeEmpty()
+        withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
 
         val patched = Files.readAllBytes(classFile)
-        assertFalse(isStaticMethod(patched, "plus", "(D)D"))
-        assertFalse(isStaticMethod(patched, "compareTo", "(D)I"))
+        isStaticMethod(patched, "plus", "(D)D").shouldBeFalse()
+        isStaticMethod(patched, "compareTo", "(D)I").shouldBeFalse()
     }
 
     companion {
