@@ -13,10 +13,15 @@ import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.Type
@@ -130,8 +135,8 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val bridge = spec.facade.directBoxBridges.single { it.name == NES("f") }
         assertEquals(NES("(I)Lkotlin/Result;"), bridge.descriptor)
         assertEquals(NES("(I)Ljava/lang/Object;"), bridge.hostDescriptor)
-        assertTrue(bridge.returnBridged)
-        assertTrue(bridge.paramBridgedIndices.isEmpty())
+        bridge.returnBridged.shouldBeTrue()
+        bridge.paramBridgedIndices.shouldBeEmpty()
         assertEquals(DefaultReceiverSource.NONE, bridge.receiverSource)
     }
 
@@ -148,7 +153,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val bridge = spec.facade.directBoxBridges.single { it.name == NES("g") }
         assertEquals(NES("(Lkotlin/Result;)Z"), bridge.descriptor)
         assertEquals(NES("(Ljava/lang/Object;)Z"), bridge.hostDescriptor)
-        assertFalse(bridge.returnBridged)
+        bridge.returnBridged.shouldBeFalse()
         assertEquals(setOf(0), bridge.paramBridgedIndices)
         assertEquals(DefaultReceiverSource.NONE, bridge.receiverSource)
     }
@@ -166,7 +171,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                 facadeUnit(plain),
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        assertTrue(spec.facade.directBoxBridges.isEmpty())
+        spec.facade.directBoxBridges.shouldBeEmpty()
     }
 
     // ---- ModuleFacadeRuntimeBacking: the facade-route bridge method's own exact instruction sequence ----
@@ -263,7 +268,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
 
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, hostBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
+        result.value.skipped.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.rootBytes, "f", bridge.descriptor.toString())
         assertEquals(
@@ -341,7 +346,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
 
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, hostBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
+        result.value.skipped.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.rootBytes, bridge.hostName.toString(), bridge.hostDescriptor.toString())
         assertEquals(
@@ -378,7 +383,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
 
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, hostBytes)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
-        assertTrue(result.reason.contains("f"), "reason was: ${result.reason}")
+        result.reason shouldContain "f"
     }
 
     // ---- buildDirectBoxBridge: the full leading+own+trailing parameter list, receiver included ----
@@ -431,7 +436,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val bridge = spec.facade.directBoxBridges.single { it.name == NES("toResult") }
         assertEquals(NES("(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;"), bridge.descriptor)
         assertEquals(NES("(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"), bridge.hostDescriptor)
-        assertTrue(bridge.paramBridgedIndices.isEmpty())
+        bridge.paramBridgedIndices.shouldBeEmpty()
     }
 
     @Test
@@ -533,10 +538,11 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             directBridgeReturn = true,
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(f)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
-        assertTrue(
-            spec.facade.forwarders.none { it.name == NES("f") },
+        withClue(
             "f's own Lkotlin/Result;-typed host shape never exists on a kotlinc host -- the bridge already backs it",
-        )
+        ) {
+            spec.facade.forwarders.filter { it.name == NES("f") }.shouldBeEmpty()
+        }
         assertEquals(1, spec.facade.directBoxBridges.count { it.name == NES("f") })
     }
 
@@ -553,7 +559,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                 facadeUnit(plain),
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        assertTrue(spec.facade.forwarders.any { it.name == NES("plain") })
+        spec.facade.forwarders.shouldExist { it.name == NES("plain") }
     }
 
     // ---- hardening: suppression must be keyed off a bridge that actually built for THIS def, never off a
@@ -579,14 +585,16 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                 facadeUnit(f, plain),
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        assertTrue(
-            spec.facade.forwarders.none { it.name == NES("f") },
+        withClue(
             "f's bridge built successfully -- its own forwarder stays suppressed",
-        )
-        assertTrue(
-            spec.facade.forwarders.any { it.name == NES("plain") },
+        ) {
+            spec.facade.forwarders.filter { it.name == NES("f") }.shouldBeEmpty()
+        }
+        withClue(
             "plain carries no bridge marker at all -- suppression must never reach past f's own def",
-        )
+        ) {
+            spec.facade.forwarders.shouldExist { it.name == NES("plain") }
+        }
         assertEquals(1, spec.facade.directBoxBridges.count { it.name == NES("f") })
     }
 
@@ -620,15 +628,17 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             .allFor(facadeUnit(broken, sibling))
             .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        assertTrue(spec.facade.directBoxBridges.none { it.name == NES("broken") })
-        assertTrue(
-            spec.facade.forwarders.none { it.name == NES("broken") },
+        spec.facade.directBoxBridges.filter { it.name == NES("broken") }.shouldBeEmpty()
+        withClue(
             "an unrepresentable def gets no forwarder either -- never a silently wrong one",
-        )
-        assertTrue(
-            spec.facade.forwarders.any { it.name == NES("sibling") },
+        ) {
+            spec.facade.forwarders.filter { it.name == NES("broken") }.shouldBeEmpty()
+        }
+        withClue(
             "a sibling def in the same facade must stay unaffected",
-        )
+        ) {
+            spec.facade.forwarders.shouldExist { it.name == NES("sibling") }
+        }
     }
 
     @Test
@@ -663,8 +673,8 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        assertFalse(Files.exists(sidecar), "the sidecar must be deleted after the pass runs")
-        assertTrue(report.verified.isEmpty(), "unexpected verified entries: ${report.verified}")
+        withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
+        report.verified.shouldBeEmpty()
         assertEquals(listOf(classFile), report.backed)
         assertEquals(expected.value.skipped, report.skipped)
         assertArrayEquals(expected.value.rootBytes, Files.readAllBytes(classFile))

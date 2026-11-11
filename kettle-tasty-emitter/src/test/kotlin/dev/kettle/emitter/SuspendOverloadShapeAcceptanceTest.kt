@@ -16,9 +16,13 @@ import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.maps.shouldBeEmpty
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -74,12 +78,21 @@ class SuspendOverloadShapeAcceptanceTest {
             val suspendNode = givenCarriers.single()
             val plainNode = defs.single { it !== suspendNode }
 
-            assertTrue(suspendNode.containsTag(TastyFormat.ORtype()), "$name suspend member missing ORtype return")
-            assertFalse(plainNode.containsTag(TastyFormat.ORtype()), "$name plain member unexpectedly has ORtype")
-            assertTrue(
-                suspendNode.clauseTags() != plainNode.clauseTags(),
+            withClue(
+                "$name suspend member missing ORtype return",
+            ) {
+                suspendNode.containsTag(TastyFormat.ORtype()).shouldBeTrue()
+            }
+            withClue(
+                "$name plain member unexpectedly has ORtype",
+            ) {
+                plainNode.containsTag(TastyFormat.ORtype()).shouldBeFalse()
+            }
+            withClue(
                 "$name clauseTags did not diverge between the pair",
-            )
+            ) {
+                suspendNode.clauseTags() shouldNotBe plainNode.clauseTags()
+            }
         }
     }
 
@@ -107,7 +120,7 @@ class SuspendOverloadShapeAcceptanceTest {
 
         val keys = methods.map { VarargOverloadDisambiguation.keyOf(it) }
         assertEquals(6, keys.toSet().size, "expected 6 distinct keyOf values, got: $keys")
-        assertTrue(VarargOverloadDisambiguation.targetNames(methods).isEmpty())
+        VarargOverloadDisambiguation.targetNames(methods).shouldBeEmpty()
 
         val edgePlainHost = hostOf("edge", false)
         val edgeSuspendHost = hostOf("edge", true)
@@ -116,7 +129,7 @@ class SuspendOverloadShapeAcceptanceTest {
             edgeSuspendHost.substringBefore(')'),
             "the edge pair's own param list should be byte-identical",
         )
-        assertTrue(edgePlainHost != edgeSuspendHost, "the edge pair should still diverge, by return only")
+        withClue("the edge pair should still diverge, by return only") { edgePlainHost shouldNotBe edgeSuspendHost }
     }
 
     @Test
@@ -148,7 +161,11 @@ class SuspendOverloadShapeAcceptanceTest {
             extraClasspath = listOf(dep, kotlinStdlibJar),
             options = listOf("-Werror"),
         )
-        assertTrue(ok.success, "scalac rejected a consumer calling both members of every suspend pair:\n" + ok.output)
+        withClue(
+            "scalac rejected a consumer calling both members of every suspend pair:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     private fun writeUnits(tmp: Path): Path {

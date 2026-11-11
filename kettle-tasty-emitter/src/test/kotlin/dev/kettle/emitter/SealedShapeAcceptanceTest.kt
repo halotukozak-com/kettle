@@ -14,8 +14,12 @@ import dev.kettle.model.scala3.TermPackageArg
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.string.shouldBeBlank
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -61,7 +65,7 @@ class SealedShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected the emitted sealed trait hierarchy:\n" + ok.output)
+        withClue("scalac rejected the emitted sealed trait hierarchy:\n" + ok.output) { ok.success.shouldBeTrue() }
     }
 
     @Test
@@ -90,8 +94,12 @@ class SealedShapeAcceptanceTest {
         // This is the assertion that proves the @Child metadata is live: under -Werror a non-exhaustivity
         // warning becomes a hard error, so a clean, zero-output pass IS the proof it was both written and
         // interpreted.
-        assertTrue(ok.success, "scalac rejected an exhaustive match over the sealed trait under -Werror:\n" + ok.output)
-        assertTrue(ok.output.isBlank(), "expected zero warnings on an exhaustive match, got:\n" + ok.output)
+        withClue(
+            "scalac rejected an exhaustive match over the sealed trait under -Werror:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
+        ok.output.shouldBeBlank()
     }
 
     @Test
@@ -119,14 +127,14 @@ class SealedShapeAcceptanceTest {
         // If this ever measures success == true, that is a REAL FINDING about the emitted @Child metadata
         // (it would mean the exhaustivity check silently didn't fire) — not something to weaken the
         // assertion for.
-        assertFalse(
-            ok.success,
+        withClue(
             "expected a non-exhaustive match over the sealed trait to fail under -Werror:\n" + ok.output,
-        )
-        assertTrue(
-            ok.output.contains("exhaustiv", ignoreCase = true) || ok.output.contains("match", ignoreCase = true),
-            "expected the diagnostic to mention exhaustiveness or the match itself:\n" + ok.output,
-        )
+        ) {
+            ok.success.shouldBeFalse()
+        }
+        withClue("expected the diagnostic to mention exhaustiveness or the match itself:\n" + ok.output) {
+            ok.output shouldContain Regex("exhaustiv|match", RegexOption.IGNORE_CASE)
+        }
     }
 
     @Test
@@ -152,12 +160,13 @@ class SealedShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(
-            okExhaustive.success,
+        withClue(
             "scalac rejected an exhaustive match over Result (object + case-class children) under -Werror:\n" +
                 okExhaustive.output,
-        )
-        assertTrue(okExhaustive.output.isBlank(), "expected zero warnings, got:\n" + okExhaustive.output)
+        ) {
+            okExhaustive.success.shouldBeTrue()
+        }
+        okExhaustive.output.shouldBeBlank()
 
         //language=Scala
         val nonExhaustive = """
@@ -176,15 +185,14 @@ class SealedShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertFalse(
-            okNonExhaustive.success,
+        withClue(
             "expected a match missing the Loading (object) branch to fail under -Werror:\n" + okNonExhaustive.output,
-        )
-        assertTrue(
-            okNonExhaustive.output.contains("exhaustiv", ignoreCase = true) ||
-                okNonExhaustive.output.contains("match", ignoreCase = true),
-            "expected the diagnostic to mention exhaustiveness or the match itself:\n" + okNonExhaustive.output,
-        )
+        ) {
+            okNonExhaustive.success.shouldBeFalse()
+        }
+        withClue("expected the diagnostic to mention exhaustiveness or the match itself:\n" + okNonExhaustive.output) {
+            okNonExhaustive.output shouldContain Regex("exhaustiv|match", RegexOption.IGNORE_CASE)
+        }
     }
 
     @Test
@@ -210,12 +218,13 @@ class SealedShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(
-            okExhaustive.success,
+        withClue(
             "scalac rejected an exhaustive match over the sealed abstract class root under -Werror:\n" +
                 okExhaustive.output,
-        )
-        assertTrue(okExhaustive.output.isBlank(), "expected zero warnings, got:\n" + okExhaustive.output)
+        ) {
+            okExhaustive.success.shouldBeTrue()
+        }
+        okExhaustive.output.shouldBeBlank()
 
         // Scala 3 has no syntactically valid "zero branch" match { } (that is a parser error, not a
         // semantic exhaustivity diagnostic) -- Expr therefore needs a second child (Neg) so a match
@@ -237,15 +246,14 @@ class SealedShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertFalse(
-            okNonExhaustive.success,
+        withClue(
             "expected a match missing the Neg branch to fail under -Werror:\n" + okNonExhaustive.output,
-        )
-        assertTrue(
-            okNonExhaustive.output.contains("exhaustiv", ignoreCase = true) ||
-                okNonExhaustive.output.contains("match", ignoreCase = true),
-            "expected the diagnostic to mention exhaustiveness or the match itself:\n" + okNonExhaustive.output,
-        )
+        ) {
+            okNonExhaustive.success.shouldBeFalse()
+        }
+        withClue("expected the diagnostic to mention exhaustiveness or the match itself:\n" + okNonExhaustive.output) {
+            okNonExhaustive.output shouldContain Regex("exhaustiv|match", RegexOption.IGNORE_CASE)
+        }
     }
 
     @Test
@@ -269,8 +277,8 @@ class SealedShapeAcceptanceTest {
             tmp.resolve("out6"),
             extraClasspath = [dep],
         )
-        assertFalse(bad.success, "a case the TASTY never declared must not resolve:\n" + bad.output)
-        assertTrue(bad.errorCount >= 1)
+        withClue("a case the TASTY never declared must not resolve:\n" + bad.output) { bad.success.shouldBeFalse() }
+        bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
     private fun writeUnits(tmp: Path): Path {

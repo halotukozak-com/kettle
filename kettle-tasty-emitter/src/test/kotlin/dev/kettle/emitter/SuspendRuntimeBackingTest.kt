@@ -26,11 +26,15 @@ import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldBeBlank
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
 import org.objectweb.asm.Label
@@ -143,7 +147,7 @@ class SuspendRuntimeBackingTest {
             ifOrNull(host == NES("kettle/sample/SuspKt")) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         // Assertion 3: the emitted facade bytecode is real, loadable, and genuinely calls through to the
         // host's own sentinel value -- proven by actual invocation, never byte inspection alone -- and passes
@@ -166,7 +170,7 @@ class SuspendRuntimeBackingTest {
             false,
             PrintWriter(verifyOutput),
         )
-        assertTrue(verifyOutput.toString().isBlank(), "CheckClassAdapter output was: $verifyOutput")
+        withClue("CheckClassAdapter output was: $verifyOutput") { verifyOutput.toString().shouldBeBlank() }
     }
 
     // ---- RuntimeBackingSpec.SuspendForward + suspendForwarders wiring ----
@@ -195,7 +199,7 @@ class SuspendRuntimeBackingTest {
             ifOrNull(host == NES("kettle/sample/SuspKt")) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         val loader = classLoader(
             "kettle/sample/SuspKt" to hostBytes,
@@ -243,10 +247,14 @@ class SuspendRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
         val reason = result.value.skippedMembers.single()
-        assertTrue(reason.contains("suspend forwarder"), "reason was: $reason")
+        reason shouldContain "suspend forwarder"
 
         val facadeClass = ClassFileFacts.read(result.value.moduleBytes)
-        assertTrue(facadeClass.methods.none { it.name == "answer" }, "must never be emitted: ${facadeClass.methods}")
+        withClue(
+            "must never be emitted: ${facadeClass.methods}",
+        ) {
+            facadeClass.methods.filter { it.name == "answer" }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -309,7 +317,7 @@ class SuspendRuntimeBackingTest {
             ifOrNull(host == NES("kettle/sample/SuspKt")) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         val loader = classLoader(
             "kettle/sample/SuspKt" to hostBytes,
@@ -334,7 +342,7 @@ class SuspendRuntimeBackingTest {
             simpleName = NES("Susp"),
         )
         val rendered = RuntimeBackingSpec.render(spec)
-        assertTrue(rendered.contains("kind suspend_forward"), "rendered was: $rendered")
+        withClue("rendered was: $rendered") { rendered shouldContain "kind suspend_forward" }
         val parsed = RuntimeBackingSpec.parse(rendered)
         assertInstanceOf<RuntimeBackingSpec.SuspendForward>(parsed)
     }
@@ -491,8 +499,8 @@ class SuspendRuntimeBackingTest {
         val forwarder = spec.facade.suspendForwarders.single { it.name == NES("resultOkSync") }
         assertEquals(NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"), forwarder.descriptor)
         assertEquals(forwarder.descriptor, forwarder.hostDescriptor)
-        assertTrue(forwarder.directBridgeReturn)
-        assertTrue(forwarder.directBridgeParamIndices.isEmpty())
+        forwarder.directBridgeReturn.shouldBeTrue()
+        forwarder.directBridgeParamIndices.shouldBeEmpty()
     }
 
     @Test
@@ -533,7 +541,7 @@ class SuspendRuntimeBackingTest {
             NES("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
             forwarder.hostDescriptor,
         )
-        assertFalse(forwarder.directBridgeReturn)
+        forwarder.directBridgeReturn.shouldBeFalse()
         assertEquals(setOf(0), forwarder.directBridgeParamIndices)
     }
 
@@ -578,7 +586,7 @@ class SuspendRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.moduleBytes, "resultOkSync", forwarder.descriptor.toString())
         assertEquals(
@@ -638,7 +646,7 @@ class SuspendRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.moduleBytes, "resultParam", forwarder.descriptor.toString())
         assertEquals(
@@ -750,7 +758,7 @@ class SuspendRuntimeBackingTest {
             false,
             PrintWriter(verifyOutput),
         )
-        assertTrue(verifyOutput.toString().isBlank(), "CheckClassAdapter output was: $verifyOutput")
+        withClue("CheckClassAdapter output was: $verifyOutput") { verifyOutput.toString().shouldBeBlank() }
 
         // Host branch 2: a genuine suspension -- returns the REAL COROUTINE_SUSPENDED sentinel, which must
         // pass through completely UNCHANGED (never box-impl'd) -- proven by reference identity, not just a

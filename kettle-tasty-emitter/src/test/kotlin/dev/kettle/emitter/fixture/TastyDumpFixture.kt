@@ -21,7 +21,7 @@ import kotlin.io.path.readText
  * output from a real, already Gradle-compiled plain-Kotlin fixture jar ([SourceKind.KOTLIN_DERIVED]) -- is
  * decoded via [AstDecoder] and rendered as an indented text dump ([AstDecoder.render]), then compared
  * EXACTLY against the folder's own `expected.check` golden file. Replaces hand-written structural
- * assertions (`node.child(TastyFormat.VALDEF())!!...assertTrue(hasFlag(...))`) with a plain golden-dump
+ * assertions (`node.child(TastyFormat.VALDEF())!!...hasFlag(...)` checks) with a plain golden-dump
  * diff -- the same discipline real dotc/scalac's own test suites use for AST-shape regression tests.
  */
 enum class SourceKind {

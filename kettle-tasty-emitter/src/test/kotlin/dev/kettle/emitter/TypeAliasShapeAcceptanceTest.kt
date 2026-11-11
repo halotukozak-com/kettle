@@ -9,8 +9,11 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -46,14 +49,11 @@ class TypeAliasShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac could not resolve the emitted type alias:\n" + ok.output)
+        withClue("scalac could not resolve the emitted type alias:\n" + ok.output) { ok.success.shouldBeTrue() }
 
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
         val module = inspector.moduleClass($$"kettle.emitted.Aliases$package")
-        assertTrue(
-            inspector.declaredNames(module).contains("Name"),
-            "module declarations were: " + inspector.declaredNames(module),
-        )
+        inspector.declaredNames(module) shouldContain "Name"
     }
 
     @Test
@@ -74,12 +74,17 @@ class TypeAliasShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac could not resolve the emitted function-type alias:\n" + ok.output)
+        withClue(
+            "scalac could not resolve the emitted function-type alias:\n" + ok.output,
+        ) {
+            ok.success.shouldBeTrue()
+        }
 
         val inspector = TastyInspector.open(listOf(dep, kotlinStdlibJar) + ScalaOracle.classpathEntries)
         val module = inspector.moduleClass($$"kettle.emitted.Aliases$package")
         val names = inspector.declaredNames(module)
-        assertTrue(names.contains("Name") && names.contains("Handler"), "module declarations were: $names")
+        names shouldContain "Name"
+        names shouldContain "Handler"
     }
 
     @Test
@@ -99,8 +104,8 @@ class TypeAliasShapeAcceptanceTest {
             tmp.resolve("out"),
             extraClasspath = [dep, kotlinStdlibJar],
         )
-        assertFalse(bad.success, "a type the TASTY never declared must not resolve:\n" + bad.output)
-        assertTrue(bad.errorCount >= 1)
+        withClue("a type the TASTY never declared must not resolve:\n" + bad.output) { bad.success.shouldBeFalse() }
+        bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
     companion {

@@ -11,8 +11,9 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
 /**
@@ -62,11 +63,12 @@ class ValueClassGroundTruthTest {
         // Lightweight recorded baseline for the pickler's byte-identical guard. The authoritative check
         // is the zero-hit grep referenced in KETTLE_EMITS_OPAQUE's KDoc; this test pins the recorded fact so
         // a future accidental OPAQUE emission has a named failure to trip.
-        assertFalse(
-            KETTLE_EMITS_OPAQUE,
+        withClue(
             "Scala3TreePickler must emit no OPAQUE (tag $OPAQUE_FLAG_TAG) node — erase-everywhere means the " +
                 "pickler only ever sees Double/Int/String where a value class appeared",
-        )
+        ) {
+            KETTLE_EMITS_OPAQUE.shouldBeFalse()
+        }
         assertEquals(35, OPAQUE_FLAG_TAG, "TastyFormat.OPAQUE tag value drifted from the recorded 35")
     }
 

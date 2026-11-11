@@ -12,9 +12,13 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -50,8 +54,8 @@ class TastyAttributionPassTest {
 
         assertEquals(listOf(classPath), report.patched)
         val patchedBytes = Files.readAllBytes(classPath).toString(Charsets.ISO_8859_1)
-        assertTrue("TASTY" in patchedBytes)
-        assertTrue("Scala" in patchedBytes)
+        patchedBytes shouldContain "TASTY"
+        patchedBytes shouldContain "Scala"
         assertArrayEquals(uuid, TastyAttributionPass.uuidOf(tastyBytes))
     }
 
@@ -69,8 +73,8 @@ class TastyAttributionPassTest {
 
         val classPath = tmp.resolve("kettle/emitted/Foo.class")
         assertEquals(listOf(classPath), report.created)
-        assertTrue(Files.exists(classPath))
-        assertTrue("TASTY" in Files.readAllBytes(classPath).toString(Charsets.ISO_8859_1))
+        classPath.shouldExist()
+        Files.readAllBytes(classPath).toString(Charsets.ISO_8859_1) shouldContain "TASTY"
     }
 
     @Test
@@ -140,7 +144,7 @@ class TastyAttributionPassTest {
         val report = TastyAttributionPass.run(tmp)
 
         assertEquals(1, report.skipped.size, "report was: $report")
-        assertTrue("CompletionHandler.common\$package" in report.skipped.single())
+        report.skipped.single() shouldContain "CompletionHandler.common\$package"
         assertEquals(listOf(tmp.resolve("kettle/emitted/Foo.class")), report.created)
     }
 
@@ -170,7 +174,11 @@ class TastyAttributionPassTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(result.success, "scalac rejected the attributed, production-emitted Solo:\n" + result.output)
+        withClue(
+            "scalac rejected the attributed, production-emitted Solo:\n" + result.output,
+        ) {
+            result.success.shouldBeTrue()
+        }
     }
 
     companion {

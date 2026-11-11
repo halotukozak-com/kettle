@@ -5,9 +5,12 @@ import dev.kettle.emitter.support.openStdlib
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dev.kettle.util.catchToNull
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -23,7 +26,7 @@ class StdlibSymbolsTest {
         assertEquals(NES("scala"), any.packageName)
         assertEquals(NES("Any"), any.simpleName)
         assertEquals(0, any.typeParamCount)
-        assertFalse(any.isTrait)
+        any.isTrait.shouldBeFalse()
     }
 
     @Test
@@ -47,12 +50,12 @@ class StdlibSymbolsTest {
         val product = stdlib.resolve(QualifiedRef.PRODUCT)
         assertEquals(NES("scala.Product"), product.dottedName)
         assertEquals(NES("scala"), product.packageName)
-        assertTrue(product.isTrait, "Product is a trait; a class cannot use it as its primary parent")
+        withClue("Product is a trait; a class cannot use it as its primary parent") { product.isTrait.shouldBeTrue() }
         assertEquals(0, product.typeParamCount)
 
         val unit = stdlib.resolve(QualifiedRef.UNIT)
         assertEquals(NES("scala.Unit"), unit.dottedName)
-        assertFalse(unit.isTrait)
+        unit.isTrait.shouldBeFalse()
     }
 
     @Test
@@ -60,7 +63,7 @@ class StdlibSymbolsTest {
         val function0 = stdlib.resolve(QualifiedRef(NES("scala.Function0")))
         assertEquals(NES("scala.Function0"), function0.dottedName)
         assertEquals(1, function0.typeParamCount, "Function0 declares one type parameter (its result)")
-        assertTrue(function0.isTrait)
+        function0.isTrait.shouldBeTrue()
     }
 
     @Test
@@ -68,7 +71,7 @@ class StdlibSymbolsTest {
         val error = assertThrows<StdlibResolutionException> {
             stdlib.resolve(QualifiedRef(NES("scala.NotAThing")))
         }
-        assertTrue(error.message!!.contains("scala.NotAThing"), "message was: " + error.message)
+        error.message.shouldNotBeNull() shouldContain "scala.NotAThing"
     }
 
     @Test

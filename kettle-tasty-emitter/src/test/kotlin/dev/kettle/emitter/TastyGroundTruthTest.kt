@@ -3,8 +3,11 @@ package dev.kettle.emitter
 import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.comparables.shouldBeLessThan
+import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -49,7 +52,7 @@ class TastyGroundTruthTest {
         check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
         assertEquals(9, layout.minorVersion, "tooling was " + layout.toolingVersion)
         assertEquals(0, layout.experimentalVersion)
-        assertTrue(layout.toolingVersion.startsWith("Scala "), "tooling was " + layout.toolingVersion)
+        withClue("tooling") { layout.toolingVersion shouldStartWith "Scala " }
     }
 
     @Test
@@ -70,7 +73,7 @@ class TastyGroundTruthTest {
         JavaClassStub.compile("kettle.ref", "Foo", dep)
         val stripped = TastyDump.retainSections(referenceTasty, ["ASTs"])
         Files.write(dep.resolve("kettle/ref/Foo.tasty"), stripped)
-        assertTrue(stripped.size < referenceTasty.size, "stripping removed nothing")
+        withClue("stripping removed nothing") { stripped.size shouldBeLessThan referenceTasty.size }
 
         val result = ScalaOracle.compile(
             sources = mapOf("GroundTruthConsumer.scala" to CONSUMER_SOURCE),
@@ -78,7 +81,7 @@ class TastyGroundTruthTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(result.success, "ASTs-only tasty was rejected:\n" + result.output)
+        withClue("ASTs-only tasty was rejected:\n" + result.output) { result.success.shouldBeTrue() }
         assertEquals(0, result.errorCount)
     }
 
@@ -101,10 +104,11 @@ class TastyGroundTruthTest {
         // exercised by the matrix) a bare .tasty with no companion .class was invisible -- scalac's
         // classpath scanner only considered a package member present when a .class file backed it, so it
         // never even attempted to read the .tasty.
-        assertTrue(
-            result.success,
+        withClue(
             "expected 3.9.0 to resolve a bare .tasty with no companion class:\n" + result.output,
-        )
+        ) {
+            result.success.shouldBeTrue()
+        }
         assertEquals(0, result.errorCount)
     }
 }

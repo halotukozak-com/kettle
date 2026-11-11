@@ -10,9 +10,13 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.maps.shouldBeEmpty
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -201,7 +205,7 @@ class VarargOverloadDisambiguationTest {
                 Scala3Param(NES("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true),
             ),
         ).withStaticOwner()
-        assertTrue(VarargOverloadDisambiguation.targetNames(listOf(echo)).isEmpty())
+        VarargOverloadDisambiguation.targetNames(listOf(echo)).shouldBeEmpty()
     }
 
     @Test
@@ -273,7 +277,7 @@ class VarargOverloadDisambiguationTest {
             returnType = returnType,
             params = listOf(Scala3Param(NES("ys"), Scala3TypeRef.array(boxB), isVararg = true)),
         ).withStaticOwner()
-        assertTrue(VarargOverloadDisambiguation.targetNames(listOf(first, second)).isEmpty())
+        VarargOverloadDisambiguation.targetNames(listOf(first, second)).shouldBeEmpty()
     }
 
     @Test
@@ -297,7 +301,7 @@ class VarargOverloadDisambiguationTest {
             returnType = Scala3TypeRef.INT,
         ).withStaticOwner()
         val targets = VarargOverloadDisambiguation.targetNames(listOf(byString, byInteger, collidingSibling))
-        assertTrue(targets.isEmpty(), "targets was: $targets")
+        withClue("targets was: $targets") { targets.shouldBeEmpty() }
     }
 
     @Test
@@ -317,10 +321,11 @@ class VarargOverloadDisambiguationTest {
             params = [Scala3Param(NES("xs"), Scala3TypeRef.array(stringType), isVararg = true)],
         ).withStaticOwner()
         val targets = VarargOverloadDisambiguation.targetNames([nonVarargSeq, vararg])
-        assertTrue(
-            targets.keys.none { it == VarargOverloadDisambiguation.keyOf(nonVarargSeq) },
+        withClue(
             "the non-vararg def must never receive a target name: $targets",
-        )
+        ) {
+            targets.keys.filter { it == VarargOverloadDisambiguation.keyOf(nonVarargSeq) }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -343,7 +348,7 @@ class VarargOverloadDisambiguationTest {
             params = [Scala3Param(NES("ys"), Scala3TypeRef.array(integerType), isVararg = true)],
         ).withStaticOwner()
         assertEquals(VarargOverloadDisambiguation.keyOf(byString), VarargOverloadDisambiguation.keyOf(byStringAgain))
-        assertTrue(VarargOverloadDisambiguation.keyOf(byString) != VarargOverloadDisambiguation.keyOf(byInteger))
+        VarargOverloadDisambiguation.keyOf(byString) shouldNotBe VarargOverloadDisambiguation.keyOf(byInteger)
     }
 
     private fun facadeUnit(methods: List<Scala3DefDef>): Scala3SourceUnit {
@@ -369,7 +374,7 @@ class VarargOverloadDisambiguationTest {
             params = [Scala3Param(NES("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true)],
         ).withStaticOwner()
         val unit = facadeUnit([echo])
-        assertTrue(VarargOverloadDisambiguation.targetNames(unit.objectDef!!.methods).isEmpty())
+        VarargOverloadDisambiguation.targetNames(unit.objectDef!!.methods).shouldBeEmpty()
 
         // Pickling is a pure function of the unit -- two independent runs must agree byte-for-byte.
         // Structurally, defDef's own `annotations` slot is `plain(ByteArray(0))` whenever the shared
@@ -402,8 +407,16 @@ class VarargOverloadDisambiguationTest {
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(unit)
 
-        assertTrue(tagOccurrences(asts, TastyFormat.ANNOTATION()) >= 2, "expected one ANNOTATION per overload")
-        assertTrue(tagOccurrences(asts, TastyFormat.STRINGconst()) >= 2, "expected one STRINGconst per overload")
+        withClue(
+            "expected one ANNOTATION per overload",
+        ) {
+            tagOccurrences(asts, TastyFormat.ANNOTATION()) shouldBeGreaterThanOrEqualTo 2
+        }
+        withClue(
+            "expected one STRINGconst per overload",
+        ) {
+            tagOccurrences(asts, TastyFormat.STRINGconst()) shouldBeGreaterThanOrEqualTo 2
+        }
 
         // Every disambiguated name must already be interned by pickling itself -- re-requesting it now must
         // not grow the table.
