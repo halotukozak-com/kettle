@@ -7,7 +7,6 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -100,18 +99,10 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
             ?: refs.singleOrNull { it.ownerInternalName.endsWith($$"$DefaultImpls") && it.name == $$"bar$default" }
         requireNotNull(barDefaultRef) { $$"expected an INVOKESTATIC to bar$default; found refs: $$refs" }
         val hostIsInterface = !barDefaultRef.ownerInternalName.endsWith($$"$DefaultImpls")
-        assertEquals(
-            if (hostIsInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD,
-            barDefaultRef.kind,
-            $$"itf must equal \"host is an interface\" for bar$default's INVOKESTATIC",
-        )
+        barDefaultRef.kind shouldBe (if (hostIsInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD)
 
         val bazDefaultRef = refs.single { it.name == $$"baz$default" }
-        assertEquals(
-            RefKind.METHOD,
-            bazDefaultRef.kind,
-            "an abstract class's own INVOKESTATIC must never be interface-flagged",
-        )
+        bazDefaultRef.kind shouldBe RefKind.METHOD
 
         val destDir = Path.of("build/ground-truth/abstract-default-patched", legName)
         if (Files.exists(destDir)) destDir.toFile().deleteRecursively()

@@ -4,6 +4,8 @@ import dev.kettle.plugin.support.KettleCompilation
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
@@ -11,8 +13,6 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 
 /**
@@ -155,11 +155,9 @@ class DataClassIrOriginTest {
 
         for (name in ["equals", "hashCode", "toString"]) {
             val origin = point.member(name).origin.toString()
-            assertEquals(
-                SYNTHESIZED_MEMBER_ORIGIN_NAME,
-                origin,
-                "$name origin was '$origin'; full declaration list:\n" + point.describeDeclarations(),
-            )
+            withClue("$name origin was '$origin'; full declaration list:\n" + point.describeDeclarations()) {
+                origin shouldBe SYNTHESIZED_MEMBER_ORIGIN_NAME
+            }
         }
     }
 
@@ -178,17 +176,13 @@ class DataClassIrOriginTest {
         val named = module.findClass("Named")
         val toStringOrigin = named.member("toString").origin.toString()
 
-        assertEquals(
-            USER_DEFINED_MEMBER_ORIGIN_NAME,
-            toStringOrigin,
+        withClue(
             "user-overridden toString origin was '$toStringOrigin'; full declaration list:\n" +
                 named.describeDeclarations(),
-        )
-        assertNotEquals(
-            SYNTHESIZED_MEMBER_ORIGIN_NAME,
-            toStringOrigin,
-            "a user override must be distinguishable from Kotlin's own synthesized toString",
-        )
+        ) {
+            toStringOrigin shouldBe USER_DEFINED_MEMBER_ORIGIN_NAME
+        }
+        toStringOrigin shouldNotBe SYNTHESIZED_MEMBER_ORIGIN_NAME
     }
 
     @Test
@@ -214,21 +208,19 @@ class DataClassIrOriginTest {
 
         val pointCopyOrigin = point.member("copy").origin.toString()
         val namedCopyOrigin = named.member("copy").origin.toString()
-        assertEquals(
-            pointCopyOrigin,
-            namedCopyOrigin,
-            "copy's origin differed between an unmodified data class ('$pointCopyOrigin') and one overriding " +
-                "toString ('$namedCopyOrigin') -- Kotlin forbids overriding copy, so its origin must be stable",
-        )
+        withClue(
+            "Kotlin forbids overriding copy, so its origin must be stable across a toString override",
+        ) {
+            namedCopyOrigin shouldBe pointCopyOrigin
+        }
 
         val pointComponent1Origin = point.member("component1").origin.toString()
         val namedComponent1Origin = named.member("component1").origin.toString()
-        assertEquals(
-            pointComponent1Origin,
-            namedComponent1Origin,
-            "component1's origin differed between fixtures ('$pointComponent1Origin' vs " +
-                "'$namedComponent1Origin') -- Kotlin forbids overriding componentN, so its origin must be stable",
-        )
+        withClue(
+            "Kotlin forbids overriding componentN, so its origin must be stable across a toString override",
+        ) {
+            namedComponent1Origin shouldBe pointComponent1Origin
+        }
     }
 
     @Test
@@ -241,7 +233,7 @@ class DataClassIrOriginTest {
             enum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }
             """.trimIndent(),
         )
-        assertEquals(ClassKind.ENUM_CLASS, module.findClass("Color").kind)
+        module.findClass("Color").kind shouldBe ClassKind.ENUM_CLASS
 
         val entries = captureEnumEntries(
             "Color.kt",
@@ -252,11 +244,9 @@ class DataClassIrOriginTest {
             """.trimIndent(),
             "Color",
         )
-        assertEquals(
-            listOf("RED", "GREEN"),
-            entries.map { it.name },
-            "enum entries were not RED, GREEN in that order; captured entries were:\n$entries",
-        )
+        withClue("enum entries were not RED, GREEN in that order; captured entries were:\n$entries") {
+            entries.map { it.name } shouldBe listOf("RED", "GREEN")
+        }
         for (entry in entries) {
             withClue("${entry.name}.initializerExpression was null") { entry.hasInitializer.shouldBeTrue() }
             withClue("${entry.name}.correspondingClass was non-null for an entry with no anonymous body") {
@@ -277,7 +267,7 @@ class DataClassIrOriginTest {
             }
         """.trimIndent()
         val entries = captureEnumEntries("State.kt", source, "State")
-        assertEquals(listOf("WAITING", "TALKING"), entries.map { it.name })
+        entries.map { it.name } shouldBe listOf("WAITING", "TALKING")
 
         for (entry in entries) {
             withClue("${entry.name}.correspondingClass was null for an entry with an anonymous body override") {

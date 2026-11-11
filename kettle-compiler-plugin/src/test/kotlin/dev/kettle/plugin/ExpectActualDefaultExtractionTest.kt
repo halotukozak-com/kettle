@@ -11,7 +11,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.paths.shouldExist
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -226,11 +226,9 @@ class ExpectActualDefaultExtractionTest {
         shapes.forEach { [name, pair] -> println("$name | ${pair.first} | ${pair.second}") }
 
         shapes.forEach { [name, pair] ->
-            assertEquals(
-                pair.second,
-                pair.first,
-                "hasDefault extraction mismatch for $name: mpp=${pair.first} plain=${pair.second}",
-            )
+            withClue("hasDefault extraction for $name") {
+                pair.first shouldBe pair.second
+            }
         }
     }
 
@@ -318,12 +316,11 @@ class ExpectActualDefaultExtractionTest {
         cases.forEach { [declName, reason] ->
             val mppHas = mppLines.any { declName in it && reason in it }
             val plainHas = plainLines.any { declName in it && reason in it }
-            assertEquals(
-                plainHas,
-                mppHas,
-                "refusal parity mismatch for $declName: plain=$plainHas mpp=$mppHas\n" +
-                    "mpp Kettle lines: $mppLines\nplain Kettle lines: $plainLines",
-            )
+            withClue(
+                "refusal parity for $declName\nmpp Kettle lines: $mppLines\nplain Kettle lines: $plainLines",
+            ) {
+                mppHas shouldBe plainHas
+            }
             withClue("expected a Kettle refusal for $declName containing '$reason'; mpp lines: $mppLines") {
                 mppHas.shouldBeTrue()
             }

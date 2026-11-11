@@ -10,9 +10,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -153,11 +153,7 @@ class ConstructorDefaultGroundTruthTest {
     ) {
         val [_, members] = compileFour(tmp)
         val sized = members.getValue("kettle/sample/Sized")
-        assertEquals(
-            SIZED_INIT_DESCRIPTORS,
-            sized.initDescriptors,
-            "kettle/sample/Sized's <init> descriptor set drifted; MEASURED: ${sized.initDescriptors}",
-        )
+        sized.initDescriptors shouldBe SIZED_INIT_DESCRIPTORS
         val markerOverload = sized.initDescriptors.single { "DefaultConstructorMarker" in it }
         withClue("expected the synthetic <init> to end with an int mask + L$MARKER_INTERNAL_NAME;") {
             markerOverload shouldEndWith "L$MARKER_INTERNAL_NAME;)V"
@@ -212,12 +208,12 @@ class ConstructorDefaultGroundTruthTest {
                 )
             }
             val area = sized.getMethod("area").invoke(instance)
-            assertEquals(
-                15,
-                area,
+            withClue(
                 "MEASURED: expected 3 * REAL-default 5 = 15 (the garbage dummy 999 must be ignored because " +
-                    "mask bit 1 is set); got: $area",
-            )
+                    "mask bit 1 is set)",
+            ) {
+                area shouldBe 15
+            }
         }
     }
 
@@ -227,11 +223,7 @@ class ConstructorDefaultGroundTruthTest {
     ) {
         val [_, members] = compileFour(tmp)
         val labeled = members.getValue("kettle/sample/Labeled")
-        assertEquals(
-            LABELED_INIT_DESCRIPTORS,
-            labeled.initDescriptors,
-            "kettle/sample/Labeled's <init> descriptor set drifted; MEASURED: ${labeled.initDescriptors}",
-        )
+        labeled.initDescriptors shouldBe LABELED_INIT_DESCRIPTORS
     }
 
     @Test
@@ -240,11 +232,7 @@ class ConstructorDefaultGroundTruthTest {
     ) {
         val [_, members] = compileFour(tmp)
         val point = members.getValue("kettle/sample/Point")
-        assertEquals(
-            POINT_INIT_DESCRIPTORS,
-            point.initDescriptors,
-            "kettle/sample/Point's <init> descriptor set drifted; MEASURED: ${point.initDescriptors}",
-        )
+        point.initDescriptors shouldBe POINT_INIT_DESCRIPTORS
         // kotlinc-side counterpart of the partial-copy question — informational, NOT a target (Kettle never
         // forwards copy() to kotlinc's own copy).
         withClue(
@@ -261,13 +249,9 @@ class ConstructorDefaultGroundTruthTest {
     ) {
         val [_, members] = compileFour(tmp)
         val middle = members.getValue("kettle/sample/Middle")
-        assertEquals(
-            MIDDLE_INIT_DESCRIPTORS,
-            middle.initDescriptors,
-            "kettle/sample/Middle's <init> descriptor set drifted; MEASURED: ${middle.initDescriptors}",
-        )
+        middle.initDescriptors shouldBe MIDDLE_INIT_DESCRIPTORS
         // b is value-parameter index 1, so its mask bit is 1 shl 1 == 2 — same convention as a function's.
-        assertEquals(2, maskFor(1), "the mask-bit convention for a non-trailing constructor default drifted")
+        maskFor(1) shouldBe 2
     }
 
     // ---------------------------------------------------------------------------------------------------
@@ -283,12 +267,8 @@ class ConstructorDefaultGroundTruthTest {
             .flatMap { it.files }
             .flatMap { it.classes }
             .first { it.fullName == NES("kettle.sample.Sized") }
-        assertEquals(
-            listOf(NES("w") to false, NES("h") to true),
-            sized.primaryConstructorParams.map { it.name to it.hasDefault },
-            "MEASURED: kettle.sample.Sized.primaryConstructorParams name/hasDefault pairs drifted; got: " +
-                sized.primaryConstructorParams.map { it.name to it.hasDefault },
-        )
+        sized.primaryConstructorParams.map { it.name to it.hasDefault } shouldBe
+            listOf(NES("w") to false, NES("h") to true)
     }
 
     @Test
@@ -304,12 +284,11 @@ class ConstructorDefaultGroundTruthTest {
             .flatMap { it.files }
             .flatMap { it.classes }
             .first { it.fullName == NES("kettle.sample.Labeled") }
-        assertEquals(
-            listOf(NES("tag"), NES("count")),
-            labeled.primaryConstructorParams.map { it.name },
-            "MEASURED: only the PRIMARY constructor's params are extracted for kettle.sample.Labeled; got: " +
-                labeled.primaryConstructorParams.map { it.name },
-        )
+        withClue(
+            "MEASURED: only the PRIMARY constructor's params are extracted for kettle.sample.Labeled",
+        ) {
+            labeled.primaryConstructorParams.map { it.name } shouldBe listOf(NES("tag"), NES("count"))
+        }
         withClue("MEASURED: no function-shaped representation of the secondary constructor exists either") {
             labeled.functions.filter { it.name == NES("<init>") || it.name == NES("constructor") }.shouldBeEmpty()
         }

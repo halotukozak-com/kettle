@@ -3,8 +3,8 @@ package dev.kettle.plugin
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -44,7 +44,7 @@ class DefaultArgumentCollisionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        assertEquals(1, out.kettleWarnings.size, "warnings were: ${out.kettleWarnings}")
+        out.kettleWarnings shouldHaveSize 1
         val warning = out.kettleWarnings.single()
         warning shouldContain "clash"
         warning shouldContain "Clash.kt"

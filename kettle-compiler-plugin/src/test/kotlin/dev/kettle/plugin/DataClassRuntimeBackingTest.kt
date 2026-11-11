@@ -11,8 +11,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.should
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -76,22 +76,22 @@ class DataClassRuntimeBackingTest {
             .getMethod("apply", Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!)
             .invoke(module, 1, 2)
 
-        assertEquals(1, pointClass.getMethod("_1").invoke(result))
-        assertEquals(2, pointClass.getMethod("_2").invoke(result))
-        assertEquals(1, pointClass.getMethod("x").invoke(result))
-        assertEquals(2, pointClass.getMethod("productArity").invoke(result))
-        assertEquals(1, pointClass.getMethod("productElement", Int::class.javaPrimitiveType!!).invoke(result, 0))
-        assertEquals("y", pointClass.getMethod("productElementName", Int::class.javaPrimitiveType!!).invoke(result, 1))
-        assertEquals("Point", pointClass.getMethod("productPrefix").invoke(result))
-        assertEquals(true, pointClass.getMethod("canEqual", Any::class.java).invoke(result, result))
+        pointClass.getMethod("_1").invoke(result) shouldBe 1
+        pointClass.getMethod("_2").invoke(result) shouldBe 2
+        pointClass.getMethod("x").invoke(result) shouldBe 1
+        pointClass.getMethod("productArity").invoke(result) shouldBe 2
+        pointClass.getMethod("productElement", Int::class.javaPrimitiveType!!).invoke(result, 0) shouldBe 1
+        pointClass.getMethod("productElementName", Int::class.javaPrimitiveType!!).invoke(result, 1) shouldBe "y"
+        pointClass.getMethod("productPrefix").invoke(result) shouldBe "Point"
+        pointClass.getMethod("canEqual", Any::class.java).invoke(result, result) shouldBe true
 
         val copy = pointClass
             .getMethod("copy", Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!)
             .invoke(result, 3, 4)
-        assertEquals(3, pointClass.getMethod("_1").invoke(copy))
+        pointClass.getMethod("_1").invoke(copy) shouldBe 3
 
         val unapplied = moduleClass.getMethod("unapply", pointClass).invoke(module, result)
-        assertSame(result, unapplied)
+        unapplied shouldBeSameInstanceAs result
     }
 
     @Test

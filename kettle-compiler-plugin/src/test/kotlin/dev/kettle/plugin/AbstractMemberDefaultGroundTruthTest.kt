@@ -7,7 +7,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.maps.shouldContainKey
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -252,7 +252,7 @@ class AbstractMemberDefaultGroundTruthTest {
 
             val barDefault = loader.loadClass(barHost.replace('/', '.'))
                 .getMethod($$"bar$default", svcClass, Int::class.java, Int::class.java, Any::class.java)
-            assertEquals("impl:5", barDefault.invoke(null, svcImpl, 0, 1, null))
+            barDefault.invoke(null, svcImpl, 0, 1, null) shouldBe "impl:5"
 
             val twoDefault = loader.loadClass(twoHost.replace('/', '.'))
                 .getMethod(
@@ -263,11 +263,11 @@ class AbstractMemberDefaultGroundTruthTest {
                     Int::class.java,
                     Any::class.java,
                 )
-            assertEquals("a3", twoDefault.invoke(null, svcImpl, "a", 0, 2, null))
+            twoDefault.invoke(null, svcImpl, "a", 0, 2, null) shouldBe "a3"
 
             val bazDefault = loader.loadClass(bazHost.replace('/', '.'))
                 .getMethod($$"baz$default", baseClass, Int::class.java, Int::class.java, Any::class.java)
-            assertEquals(14, bazDefault.invoke(null, baseImpl, 0, 1, null))
+            bazDefault.invoke(null, baseImpl, 0, 1, null) shouldBe 14
         }
     }
 }

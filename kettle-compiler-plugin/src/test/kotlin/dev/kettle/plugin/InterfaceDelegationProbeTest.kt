@@ -10,9 +10,10 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -184,44 +185,36 @@ class InterfaceDelegationProbeTest {
         val [classes, _] = compileFixtures(tmp)
         val store = classes.getValue("kettle/sample/Store")
 
-        assertEquals(
-            STORE_FORWARDER_MEMBERS,
-            store.methods.map { it.nameDescriptor }.sorted(),
-            "Store's declared method set drifted; measured: " + store.methods.map { it.nameDescriptor }.sorted(),
-        )
+        store.methods.map { it.nameDescriptor }.sorted() shouldBe STORE_FORWARDER_MEMBERS
 
         val delegateField = store.fields.single { "delegate" in it.name }
-        assertEquals(
-            DELEGATE_FIELD_NAME,
-            delegateField.name,
-            "delegate field name drifted; measured fields: " + store.fields.map { it.name },
-        )
+        withClue("delegate field name drifted; measured fields: " + store.fields.map { it.name }) {
+            delegateField.name shouldBe DELEGATE_FIELD_NAME
+        }
 
         val forwarders = store.methods.filter { it.name in ["find", "getCount", "getCursor", "setCursor"] }
-        assertEquals(4, forwarders.size, "expected 4 forwarders; measured: " + store.methods.map { it.name })
+        withClue("expected 4 forwarders; measured: " + store.methods.map { it.name }) { forwarders shouldHaveSize 4 }
 
         val anySynthetic = forwarders.any { it.access and Opcodes.ACC_SYNTHETIC != 0 }
         val allSynthetic = forwarders.all { it.access and Opcodes.ACC_SYNTHETIC != 0 }
         val anyBridge = forwarders.any { it.access and Opcodes.ACC_BRIDGE != 0 }
         val allBridge = forwarders.all { it.access and Opcodes.ACC_BRIDGE != 0 }
-        assertEquals(
-            anySynthetic,
-            allSynthetic,
-            "forwarders disagree on ACC_SYNTHETIC — the single boolean is ambiguous",
-        )
-        assertEquals(anyBridge, allBridge, "forwarders disagree on ACC_BRIDGE — the single boolean is ambiguous")
-        assertEquals(
-            FORWARDERS_ARE_ACC_SYNTHETIC,
-            allSynthetic,
+        withClue("forwarders disagree on ACC_SYNTHETIC — the single boolean is ambiguous") {
+            allSynthetic shouldBe anySynthetic
+        }
+        withClue("forwarders disagree on ACC_BRIDGE — the single boolean is ambiguous") { allBridge shouldBe anyBridge }
+        withClue(
             "forwarder ACC_SYNTHETIC finding drifted; per-forwarder access: " +
                 forwarders.joinToString { "${it.name}=0x${Integer.toHexString(it.access)}" },
-        )
-        assertEquals(
-            FORWARDERS_ARE_ACC_BRIDGE,
-            allBridge,
+        ) {
+            allSynthetic shouldBe FORWARDERS_ARE_ACC_SYNTHETIC
+        }
+        withClue(
             "forwarder ACC_BRIDGE finding drifted; per-forwarder access: " +
                 forwarders.joinToString { "${it.name}=0x${Integer.toHexString(it.access)}" },
-        )
+        ) {
+            allBridge shouldBe FORWARDERS_ARE_ACC_BRIDGE
+        }
     }
 
     @Test
@@ -273,24 +266,16 @@ class InterfaceDelegationProbeTest {
         val [classes, modules] = compileFixtures(tmp)
 
         val gstore = classes.getValue("kettle/sample/GStore")
-        assertEquals(
-            GSTORE_PICK_DESCRIPTORS,
-            gstore.methods
-                .filter { it.name == "pick" }
-                .map { it.nameDescriptor }
-                .sorted(),
-            "GStore's pick method set drifted; measured: " +
-                gstore.methods.filter { it.name == "pick" }.map { it.nameDescriptor },
-        )
+        gstore.methods.filter { it.name == "pick" }.map { it.nameDescriptor }.sorted() shouldBe GSTORE_PICK_DESCRIPTORS
 
         val extractedGStore = allClasses(modules).first { it.fullName == NES("kettle.sample.GStore") }
         val pick = extractedGStore.functions.first { it.name == NES("pick") }
         val rendered = "${pick.returnType.packageName}.${pick.returnType.simpleName}"
-        assertEquals(
-            GSTORE_PICK_EXTRACTED_RETURN_TYPE,
-            rendered,
-            "extracted GStore.pick return type drifted; measured: $rendered (isTypeParameterRef=${pick.returnType.isTypeParameterRef})",
-        )
+        withClue(
+            "isTypeParameterRef=${pick.returnType.isTypeParameterRef}",
+        ) {
+            rendered shouldBe GSTORE_PICK_EXTRACTED_RETURN_TYPE
+        }
     }
 
     private fun containsSubsequence(haystack: ByteArray, needle: ByteArray): Boolean {
