@@ -1,0 +1,269 @@
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/AbstractMemberDefaultArgumentAcceptanceTest.kt	2	{'assertEquals': 2}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/AbstractMemberDefaultGroundTruthTest.kt	3	{'assertEquals': 3}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ActualDeclarationKindAcceptanceTest.kt	1	{'assertEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ActualTypeAliasAcceptanceTest.kt	1	{'assertEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowIorAcceptanceTest.kt	1	{'assertEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowModuleCompileSmokeTest.kt	1	{'assertEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ConstructorDefaultGroundTruthTest.kt	8	{'assertEquals': 8}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ContextParameterIrProbeTest.kt	13	{'assertEquals': 13}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt	8	{'assertEquals': 7, 'assertNotEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassRuntimeBackingTest.kt	10	{'assertEquals': 9, 'assertSame': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassRuntimeRoundTripTest.kt	2	{'assertEquals': 1, 'assertArrayEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataEnumSealedDifferentialTest.kt	1	{'assertEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentCollisionAcceptanceTest.kt	1	{'assertEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentGroundTruthTest.kt	5	{'assertEquals': 5}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DifferentialEquivalenceTest.kt	4	{'assertEquals': 4}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/EnumRuntimeBackingTest.kt	7	{'assertEquals': 5, 'assertSame': 2}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExpectActualDefaultExtractionTest.kt	2	{'assertEquals': 2}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionAmbiguityAcceptanceTest.kt	1	{'assertEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionReceiverIrProbeTest.kt	15	{'assertEquals': 15}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FacadeJvmGroundTruthTest.kt	1	{'assertEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FidelityReachDifferentialTest.kt	2	{'assertEquals': 2}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassDifferentialTest.kt	4	{'assertEquals': 4}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassExtractionTest.kt	6	{'assertEquals': 6}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassIrProbeTest.kt	16	{'assertEquals': 16}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationProbeTest.kt	9	{'assertEquals': 9}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/IrModuleExtractorTest.kt	67	{'assertEquals': 64, 'assertNull': 3}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KettleTastyPipelineTest.kt	10	{'assertEquals': 8, 'assertThrows': 1, 'assertNull': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NestedClassifierDifferentialTest.kt	2	{'assertEquals': 2}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NothingErasureAcceptanceTest.kt	3	{'assertEquals': 3}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/PluginRegistrarTest.kt	9	{'assertEquals': 8, 'assertNotEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/RuntimeContractGroundTruthTest.kt	1	{'assertEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendAbiGroundTruthTest.kt	14	{'assertEquals': 10, 'assertNotEquals': 1, 'assertSame': 2, 'assertThrows': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendDetectionDifferentialTest.kt	9	{'assertEquals': 8, 'assertNotEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendOverloadRuntimeRoundTripTest.kt	11	{'assertEquals': 11}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/TypeAliasExtractionTest.kt	10	{'assertEquals': 9, 'assertNotEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/UnsupportedFeatureSkipAcceptanceTest.kt	1	{'assertEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassAcceptanceTest.kt	1	{'assertEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassIrProbeTest.kt	41	{'assertEquals': 41}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassMangledMemberAcceptanceTest.kt	1	{'assertEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassMemberBridgeAcceptanceTest.kt	3	{'assertEquals': 2, 'assertThrows': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/VarargIrProbeTest.kt	14	{'assertNotNull': 3, 'assertEquals': 7, 'assertNull': 4}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveEmitChecksTest.kt	25	{'assertEquals': 9, 'assertThrows': 16}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/DifferentialSupport.kt	1	{'assertEquals': 1}
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KModuleNormalizer.kt	3	{'assertEquals': 3}
+kettle-consumer-support/src/test/kotlin/dev/kettle/consumer/support/DerivedJarCacheTest.kt	12	{'assertNotNull': 2, 'assertEquals': 5, 'assertNull': 4, 'assertNotEquals': 1}
+kettle-consumer-support/src/test/kotlin/dev/kettle/consumer/support/KettleDoctorReportTest.kt	17	{'assertEquals': 17}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/ConsumerMainTest.kt	2	{'assertThrows': 1, 'assertEquals': 1}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/DerivedJarAssemblerTest.kt	1	{'assertEquals': 1}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/DeterministicAssemblyTest.kt	4	{'assertEquals': 4}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/MultiReleaseJarSupportTest.kt	6	{'assertEquals': 4, 'assertArrayEquals': 2}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/PerUnitEmissionRobustnessTest.kt	1	{'assertEquals': 1}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/PermittedSubclassesDisagreementTest.kt	5	{'assertEquals': 5}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/SealedRefusalTest.kt	3	{'assertEquals': 3}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/SignedJarHygieneTest.kt	4	{'assertEquals': 4}
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/WholeJarSidecarGuardTest.kt	1	{'assertThrows': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ArrowTransformAcceptanceTest.kt	2	{'assertEquals': 2}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformAcceptanceTest.kt	3	{'assertEquals': 3}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformCachingTest.kt	9	{'assertEquals': 9}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformSanityProbeTest.kt	1	{'assertEquals': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformSubstitutionControlTest.kt	2	{'assertEquals': 2}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformVerificationTest.kt	1	{'assertEquals': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleDoctorGradleTest.kt	3	{'assertEquals': 3}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleGradlePluginFunctionalTest.kt	7	{'assertEquals': 4, 'assertArrayEquals': 3}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleGradlePluginTest.kt	9	{'assertEquals': 7, 'assertNotNull': 2}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleKmpGroundTruthDualTargetTest.kt	9	{'assertEquals': 9}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleKmpGroundTruthTest.kt	5	{'assertEquals': 5}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ScalaConsumerDependencyTest.kt	4	{'assertEquals': 4}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/StdlibPassThroughTest.kt	3	{'assertEquals': 3}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ConsumerToolClasspathResolverTest.kt	3	{'assertEquals': 2, 'assertThrows': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/KettleDoctorCrossToolTest.kt	2	{'assertEquals': 2}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillBspExportProbeTest.kt	2	{'assertEquals': 1, 'assertNotEquals': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginArrowValidationTest.kt	4	{'assertEquals': 4}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	6	{'assertEquals': 6}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginSubstitutionTest.kt	4	{'assertEquals': 4}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtBspExportProbeTest.kt	3	{'assertEquals': 1, 'assertNotEquals': 2}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginArrowValidationTest.kt	3	{'assertEquals': 3}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginPurityTest.kt	5	{'assertEquals': 5}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginSubstitutionTest.kt	3	{'assertEquals': 3}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtToolClasspathIsolationProbeTest.kt	2	{'assertEquals': 2}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportMillTest.kt	3	{'assertEquals': 3}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportSbtTest.kt	3	{'assertEquals': 3}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ShadowMavenRepoProbeTest.kt	2	{'assertNotEquals': 1, 'assertEquals': 1}
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SpikeHarnessSmokeTest.kt	1	{'assertNull': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/AbstractPropertyTargetNameTest.kt	4	{'assertEquals': 4}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/AppliedGenericMappingTest.kt	7	{'assertEquals': 7}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ClassLevelFBoundNarrowingTest.kt	3	{'assertEquals': 3}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CompanionFactoryRelocationTest.kt	25	{'assertEquals': 23, 'assertNull': 2}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CompanionHandleMappingTest.kt	12	{'assertEquals': 10, 'assertNull': 2}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ConstructorDefaultMappingTest.kt	17	{'assertEquals': 17}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ContextParameterMappingTest.kt	13	{'assertEquals': 13}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CrossFileToplevelMergeTest.kt	40	{'assertEquals': 40}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DataClassMappingTest.kt	25	{'assertEquals': 23, 'assertNotNull': 1, 'assertNull': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DefaultArgumentMappingTest.kt	56	{'assertEquals': 56}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/EnclosingClassTypeParamBoundRefusalTest.kt	5	{'assertEquals': 4, 'assertNotNull': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/EnumMappingTest.kt	11	{'assertEquals': 11}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ExtensionMappingTest.kt	12	{'assertEquals': 9, 'assertDoesNotThrow': 1, 'assertThrows': 1, 'assertNull': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ExtensionOperatorAliasMapperTest.kt	8	{'assertEquals': 8}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/FBoundedMethodTypeParamNarrowingTest.kt	3	{'assertEquals': 3}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/InnerClassMappingTest.kt	16	{'assertEquals': 16}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmAbiFactMappingTest.kt	8	{'assertNull': 2, 'assertEquals': 6}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmErasureBoundsTest.kt	10	{'assertEquals': 10}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmNameAlternateMemberTest.kt	13	{'assertEquals': 13}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/KotlinToScala3MapperTest.kt	30	{'assertEquals': 26, 'assertNull': 3, 'assertNotEquals': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/NestedClassMappingTest.kt	13	{'assertEquals': 11, 'assertNull': 2}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/NestedObjectSealedChildTest.kt	7	{'assertEquals': 7}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/OperatorAliasMappingTest.kt	11	{'assertEquals': 11}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/PermittedSubclassesPrecedenceTest.kt	6	{'assertNull': 3, 'assertEquals': 3}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/PlatformTypeAliasMappingTest.kt	10	{'assertEquals': 7, 'assertNull': 2, 'assertNotNull': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/Scala3TypeMappingTest.kt	106	{'assertEquals': 71, 'assertNull': 33, 'assertThrows': 2}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/SealedMappingTest.kt	13	{'assertEquals': 13}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/SuspendMappingTest.kt	41	{'assertEquals': 37, 'assertNull': 3, 'assertNotEquals': 1}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/TypeAliasMappingTest.kt	19	{'assertEquals': 19}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/UnsupportedFeatureRegistryTest.kt	7	{'assertEquals': 7}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt	41	{'assertEquals': 41}
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/VarargMappingTest.kt	5	{'assertEquals': 5}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/AbbreviatedTypeAliasTest.kt	19	{'assertEquals': 17, 'assertNull': 2}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/AsmFactTest.kt	10	{'assertEquals': 9, 'assertNull': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/ClassifierRefNormalizationTest.kt	13	{'assertEquals': 13}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/ClasspathIndexTest.kt	6	{'assertNotNull': 5, 'assertNull': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/CollectionSupertypeClassifierExtractionTest.kt	3	{'assertEquals': 3}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/DataEnumSealedExtractionTest.kt	9	{'assertEquals': 7, 'assertNotNull': 2}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/JvmAbiFactThreadingTest.kt	18	{'assertNull': 5, 'assertEquals': 13}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/KmpLibraryMetadataSkewTest.kt	4	{'assertEquals': 1, 'assertNotNull': 2, 'assertNull': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataClassExtractionTest.kt	25	{'assertEquals': 22, 'assertNull': 2, 'assertNotNull': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataDataObjectExtractionTest.kt	2	{'assertEquals': 2}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataMemberExtractionTest.kt	27	{'assertEquals': 23, 'assertNull': 4}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataModuleExtractionTest.kt	17	{'assertEquals': 15, 'assertNull': 1, 'assertNotNull': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataReaderTest.kt	9	{'assertEquals': 8, 'assertNull': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataSurfaceProbeTest.kt	19	{'assertEquals': 14, 'assertNotNull': 5}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataTypeMappingTest.kt	26	{'assertEquals': 25, 'assertNull': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataVersionGroundTruthTest.kt	19	{'assertEquals': 9, 'fail': 2, 'assertNotNull': 4, 'assertNull': 4}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/PermittedSubclassesExtractionTest.kt	6	{'assertEquals': 5, 'assertThrows': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/PropertyOverrideExtractionTest.kt	12	{'assertEquals': 10, 'assertNull': 2}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/SplitClassNameTest.kt	14	{'assertEquals': 11, 'assertNull': 2, 'assertThrows': 1}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/SynthesizedMemberKindProbeTest.kt	7	{'assertEquals': 7}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/TooNewMetadataVersionDiagnosticTest.kt	5	{'assertEquals': 5}
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/ValueClassMetadataExtractionTest.kt	1	{'assertEquals': 1}
+kettle-model/src/test/kotlin/dev/kettle/model/KettlePluginCoordinatesTest.kt	6	{'assertEquals': 6}
+kettle-model/src/test/kotlin/dev/kettle/model/intermediate/DataObjectRequireTest.kt	4	{'assertEquals': 2, 'assertThrows': 1, 'assertNotNull': 1}
+kettle-model/src/test/kotlin/dev/kettle/model/intermediate/InnerClassDeclTest.kt	2	{'assertThrows': 1, 'assertEquals': 1}
+kettle-model/src/test/kotlin/dev/kettle/model/intermediate/KTypeRefTest.kt	35	{'assertEquals': 22, 'assertNull': 8, 'assertThrows': 4, 'assertNotEquals': 1}
+kettle-model/src/test/kotlin/dev/kettle/model/intermediate/KotlinDeclsTest.kt	37	{'assertEquals': 23, 'assertNull': 2, 'assertThrows': 12}
+kettle-model/src/test/kotlin/dev/kettle/model/intermediate/UnsupportedFeatureTest.kt	7	{'assertEquals': 2, 'assertThrows': 5}
+kettle-model/src/test/kotlin/dev/kettle/model/scala3/JvmErasureTest.kt	18	{'assertEquals': 18}
+kettle-model/src/test/kotlin/dev/kettle/model/scala3/Scala3TreeTest.kt	124	{'assertEquals': 75, 'assertNull': 17, 'assertNotNull': 2, 'assertThrows': 29, 'assertSame': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt	8	{'assertEquals': 8}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ArrowShapeGroundTruthTest.kt	2	{'assertEquals': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassRuntimeBackingTest.kt	42	{'assertEquals': 25, 'assertSame': 1, 'assertNotNull': 14, 'assertThrows': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassFileEditorTest.kt	24	{'assertEquals': 15, 'assertNotNull': 4, 'assertThrows': 4, 'assertSame': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt	4	{'assertEquals': 4}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassPicklerTest.kt	9	{'assertArrayEquals': 1, 'assertEquals': 6, 'assertThrows': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionClassWriterTest.kt	3	{'assertArrayEquals': 1, 'assertNotNull': 1, 'assertThrows': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt	6	{'assertNull': 1, 'assertNotNull': 4, 'assertEquals': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CtorDefaultForwarderRuntimeBackingTest.kt	6	{'assertEquals': 4, 'assertNotNull': 1, 'assertArrayEquals': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/DefaultForwarderRuntimeBackingTest.kt	14	{'assertEquals': 11, 'assertNull': 1, 'assertNotNull': 1, 'assertArrayEquals': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnclosingClassTypeParamBoundShapeAcceptanceTest.kt	1	{'assertThrows': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumRuntimeBackingTest.kt	19	{'assertEquals': 10, 'assertSame': 6, 'assertThrows': 3}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionGroundTruthTest.kt	2	{'assertEquals': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasGroundTruthTest.kt	1	{'assertEquals': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasShapeAcceptanceTest.kt	2	{'assertEquals': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/JvmDescriptorsTest.kt	65	{'assertEquals': 61, 'assertThrows': 2, 'assertNull': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/KettleClassFileWriterTest.kt	10	{'assertEquals': 9, 'assertThrows': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MinimalClassRoundTripTest.kt	2	{'assertEquals': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ModuleFacadeRuntimeBackingTest.kt	54	{'assertNotNull': 9, 'assertEquals': 39, 'assertThrows': 5, 'assertSame': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MutableObjectRuntimeBackingTest.kt	3	{'assertEquals': 3}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NameTableWriterTest.kt	19	{'assertEquals': 16, 'assertNotEquals': 2, 'assertArrayEquals': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/OperatorAliasRuntimeBackingTest.kt	14	{'assertEquals': 8, 'assertThrows': 1, 'assertNull': 2, 'assertNotNull': 2, 'assertArrayEquals': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingPassTest.kt	15	{'assertEquals': 13, 'assertArrayEquals': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt	251	{'assertInstanceOf': 51, 'assertEquals': 187, 'assertThrows': 2, 'assertNull': 10, 'assertNotNull': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3ShapeGroundTruthTest.kt	1	{'assertEquals': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TastyEmitterTest.kt	10	{'assertArrayEquals': 6, 'assertEquals': 4}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt	141	{'assertArrayEquals': 13, 'assertEquals': 122, 'assertNotNull': 1, 'assertNotEquals': 2, 'assertNull': 1, 'assertThrows': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TypeRefPicklingPinTest.kt	9	{'assertEquals': 9}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SuspendOverloadShapeAcceptanceTest.kt	11	{'assertEquals': 11}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SuspendRuntimeBackingTest.kt	23	{'assertInstanceOf': 3, 'assertEquals': 19, 'assertSame': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyAttributionPassTest.kt	12	{'assertArrayEquals': 3, 'assertEquals': 9}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyEmitterTest.kt	10	{'assertEquals': 7, 'assertArrayEquals': 2, 'assertThrows': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt	20	{'assertEquals': 17, 'assertArrayEquals': 3}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt	8	{'assertEquals': 8}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt	10	{'assertEquals': 9, 'assertNotEquals': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ValueClassGroundTruthTest.kt	2	{'assertEquals': 2}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/VarargOverloadDisambiguationSuspendTest.kt	9	{'assertEquals': 9}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/VarargOverloadDisambiguationTest.kt	31	{'assertEquals': 30, 'assertArrayEquals': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ClassMemberSuspendRuntimeBackingTest.kt	18	{'assertInstanceOf': 1, 'assertEquals': 16, 'assertNull': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/DirectBoxBridgeRuntimeBackingSpecTest.kt	28	{'assertEquals': 27, 'assertArrayEquals': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/InlineBodyTransplantRuntimeBackingTest.kt	1	{'assertEquals': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBackingSpecTest.kt	13	{'assertEquals': 12, 'assertNotNull': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/PropertyNameBridgeClassHostTest.kt	5	{'assertInstanceOf': 1, 'assertEquals': 4}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassErasureBridgeRuntimeBackingTest.kt	23	{'assertEquals': 15, 'assertNull': 7, 'assertArrayEquals': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassMemberBridgeRuntimeBackingTest.kt	24	{'assertEquals': 21, 'assertNull': 3}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassRuntimeBackingSpecTest.kt	10	{'assertEquals': 8, 'assertNull': 1, 'assertArrayEquals': 1}
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/stdlib/StdlibSymbolsTest.kt	20	{'assertEquals': 18, 'assertThrows': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ActualTypeAliasFixtureHygieneTest.kt	7	{'assertEquals': 7}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ArrowGlueFixtureHygieneTest.kt	1	{'assertNotNull': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ClassFileFactsTest.kt	2	{'assertEquals': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ConsumerJarOracleKotlinStdlibJarTest.kt	2	{'assertEquals': 1, 'assertNotEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ConsumerJarOracleSmokeTest.kt	2	{'assertEquals': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/CoreFixtureHygieneTest.kt	1	{'assertNotNull': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/DataEnumSealedFixtureHygieneTest.kt	6	{'assertNotNull': 1, 'assertEquals': 5}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ExtContextFixtureHygieneTest.kt	1	{'assertNotNull': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/MrjarFixtureHygieneTest.kt	2	{'assertNotNull': 1, 'assertArrayEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/NativeScalaRuntimeShapeTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/NestedClassifierFixtureHygieneTest.kt	1	{'assertNotNull': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ReachFixtureHygieneTest.kt	1	{'assertNotNull': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/RealCompilerRoundTripTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ScalaOracleSmokeTest.kt	4	{'assertEquals': 4}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ScalaVersionsTest.kt	2	{'assertEquals': 1, 'assertThrows': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SignedFixtureHygieneTest.kt	2	{'assertNotNull': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SkewFixtureHygieneTest.kt	9	{'assertNotNull': 4, 'assertEquals': 5}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/TastyQueryReadBackTest.kt	2	{'assertEquals': 1, 'assertThrows': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ToyFixtureHygieneTest.kt	1	{'assertNotNull': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/A1FixtureProofTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ActualTypeAliasConsumerProofTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/AllLibrariesCollisionTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt	7	{'assertEquals': 7}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowFxCoroutinesRealLibraryConsumerProofTest.kt	3	{'assertEquals': 3}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CliktRealLibraryConsumerProofTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CollectionsLoggingHtmlKoinCollisionTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Community2AllEightCollisionTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionFixtureTest.kt	7	{'assertEquals': 7}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ConsumerJarProofTest.kt	2	{'assertEquals': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ContextReceiverTypesMeasurementTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CoroutinesDatetimeCollisionTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CorruptedClassfileFixtureTest.kt	5	{'assertEquals': 5}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataObjectFixtureTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DefaultBridgeFixtureTest.kt	4	{'assertEquals': 4}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarSubstitutionTest.kt	2	{'assertEquals': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedStdlibSelfConsistencyTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExtensionOperatorAliasProofTest.kt	2	{'assertEquals': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt	3	{'assertEquals': 3}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt	5	{'assertEquals': 5}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/InnerClassConsumerProofTest.kt	3	{'assertEquals': 3}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonCompletionConsumerProofTest.kt	4	{'assertEquals': 4}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonReflectiveLibrariesCollisionTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KoinCoreRealLibraryConsumerProofTest.kt	2	{'assertEquals': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestAssertionsCoreRealLibraryConsumerProofTest.kt	6	{'assertEquals': 6}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestOkioSqldelightKotlinxIoCollisionTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinLoggingRealLibraryConsumerProofTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	8	{'assertEquals': 8}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxHtmlRealLibraryConsumerProofTest.kt	2	{'assertEquals': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxIoCoreRealLibraryConsumerProofTest.kt	4	{'assertEquals': 4}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KtorServerCoreRealLibraryConsumerProofTest.kt	2	{'assertEquals': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MirrorFormalValidationTest.kt	2	{'assertNotEquals': 1, 'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MockkRealLibraryConsumerProofTest.kt	2	{'assertEquals': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MonomorphicActualTypeAliasConsumerProofTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MoshiKotlinRealLibraryConsumerProofTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileClassGroundTruthTest.kt	2	{'assertEquals': 2}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt	17	{'assertEquals': 17}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiReleaseJarAssemblerProofTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkHttpConsumerProofTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkioRealLibraryConsumerProofTest.kt	6	{'assertEquals': 6}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/PermittedSubclassesRealLibraryTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt	6	{'assertEquals': 6}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt	5	{'assertEquals': 5}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SignedJarAssemblerProofTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	6	{'assertEquals': 6}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt	3	{'assertEquals': 3}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TooNewMetadataVersionAssemblyTest.kt	3	{'assertEquals': 3}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ValueClassConsumerProofTest.kt	4	{'assertEquals': 4}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt	19	{'assertEquals': 19}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	5	{'assertEquals': 5}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Wave1CollisionTest.kt	1	{'assertEquals': 1}
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt	1	{'assertEquals': 1}
+kettle-util/src/test/kotlin/dev/kettle/util/AssertThrowsTest.kt	10	{'assertSame': 2, 'assertThrows': 8}
+kettle-util/src/test/kotlin/dev/kettle/util/ClassLoadingTest.kt	4	{'assertEquals': 2, 'assertSame': 1, 'assertNull': 1}
+kettle-util/src/test/kotlin/dev/kettle/util/FreshNamesTest.kt	5	{'assertEquals': 5}
+kettle-util/src/test/kotlin/dev/kettle/util/QualifiedNameTest.kt	4	{'assertEquals': 4}
+kettle-util/src/testFixtures/kotlin/dev/kettle/util/AssertThrows.kt	2	{'assertThrows': 2}
