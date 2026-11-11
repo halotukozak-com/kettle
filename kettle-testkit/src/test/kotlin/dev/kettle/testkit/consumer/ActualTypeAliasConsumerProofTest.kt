@@ -5,8 +5,8 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -100,9 +100,7 @@ class ActualTypeAliasConsumerProofTest {
         val result = ConsumerJarOracle.compileAgainst(mapOf("AliasProbe.scala" to src), outDir, [d.jar])
         println("[ActualTypeAliasConsumerProofTest] compile result.success=${result.success}")
         println("[ActualTypeAliasConsumerProofTest] compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped),

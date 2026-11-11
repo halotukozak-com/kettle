@@ -1,6 +1,9 @@
 package dev.kettle.testkit
 
 import dev.kettle.metadata.METADATA_DESC
+import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
+import dev.kettle.testkit.testing.shouldBeSingleReleaseJar
+import dev.kettle.testkit.testing.shouldBeUnsignedJar
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -11,7 +14,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldEndWith
-import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.tree.AnnotationNode
@@ -132,10 +134,7 @@ class SkewFixtureHygieneTest {
             ZipFile(jar.toFile()).use { zip ->
                 for (entry in zip.classFiles()) {
                     val text = zip.getBytes(entry)!!.toString(StandardCharsets.ISO_8859_1)
-                    withClue("$label:$entry") {
-                        text shouldNotContain "TASTY"
-                        text shouldNotContain "dev/kettle"
-                    }
+                    text.shouldBeFreeOfKettleMarkers("$label:$entry")
                 }
             }
         }
@@ -146,10 +145,10 @@ class SkewFixtureHygieneTest {
         for ([label, jar] in allJars) {
             val names = ZipFile(jar.toFile()).names
             withClue("$label jar must be unsigned") {
-                names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }.shouldBeEmpty()
+                names.shouldBeUnsignedJar()
             }
             withClue("$label jar must be single-release") {
-                names.filter { it.startsWith("META-INF/versions/") }.shouldBeEmpty()
+                names.shouldBeSingleReleaseJar()
             }
         }
     }
@@ -178,15 +177,9 @@ class SkewFixtureHygieneTest {
         withClue("expected the pinned kotlinc build's mv to start with major 2, got $kt24Mv") {
             kt24Mv.first() shouldBe 2
         }
-        withClue("expected the real kotlinc 2.1.x build's mv to be [2, 1, 0], got $kt21Mv") {
-            kt21Mv shouldBe listOf(2, 1, 0)
-        }
-        withClue("expected the real kotlinc 2.0.x build's mv to be [2, 0, 0], got $kt20Mv") {
-            kt20Mv shouldBe listOf(2, 0, 0)
-        }
-        withClue("expected the real kotlinc 1.9.x build's mv to be [1, 9, 0], got $kt19Mv") {
-            kt19Mv shouldBe listOf(1, 9, 0)
-        }
+        kt21Mv shouldBe listOf(2, 1, 0)
+        kt20Mv shouldBe listOf(2, 0, 0)
+        kt19Mv shouldBe listOf(1, 9, 0)
         withClue(
             "expected all four mv arrays to be pairwise different: kt24=$kt24Mv kt21=$kt21Mv kt20=$kt20Mv kt19=$kt19Mv",
         ) {

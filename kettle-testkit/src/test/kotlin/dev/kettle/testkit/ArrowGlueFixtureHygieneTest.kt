@@ -1,13 +1,14 @@
 package dev.kettle.testkit
 
+import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
+import dev.kettle.testkit.testing.shouldBeSingleReleaseJar
+import dev.kettle.testkit.testing.shouldBeUnsignedJar
 import dev.kettle.util.ZipFile
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -37,16 +38,11 @@ class ArrowGlueFixtureHygieneTest {
     fun `no class in the fixture jar was produced by Kettle`() {
         ZipFile(arrowGlueFixtureJarPath.toFile()).use { zip ->
             val classEntries = zip.classFiles().names
-            withClue("no .class entries found in the jar") {
-                classEntries.shouldNotBeEmpty()
-            }
+            classEntries.shouldNotBeEmpty()
             for (entryName in classEntries) {
                 val bytes = zip.getBytes(entryName)!!
                 val text = bytes.toString(StandardCharsets.ISO_8859_1)
-                withClue(entryName) {
-                    text shouldNotContain "TASTY"
-                    text shouldNotContain "dev/kettle"
-                }
+                text.shouldBeFreeOfKettleMarkers(entryName)
             }
         }
     }
@@ -54,14 +50,8 @@ class ArrowGlueFixtureHygieneTest {
     @Test
     fun `the fixture jar is genuinely unsigned and single-release`() {
         val names = ZipFile(arrowGlueFixtureJarPath.toFile()).names
-        val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
-        withClue("jar must be unsigned") {
-            signatureEntries.shouldBeEmpty()
-        }
-        val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
-        withClue("jar must be single-release") {
-            mrjarEntries.shouldBeEmpty()
-        }
+        names.shouldBeUnsignedJar()
+        names.shouldBeSingleReleaseJar()
     }
 
     @Test

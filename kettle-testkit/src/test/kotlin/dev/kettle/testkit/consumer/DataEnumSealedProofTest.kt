@@ -4,8 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -84,9 +83,7 @@ class DataEnumSealedProofTest {
         """.trimIndent()
         val outDir = tmp.resolve("out-mirror-sum")
         val compiled = ConsumerJarOracle.compile(mapOf("MirrorSumConsumer.scala" to src), outDir, derived)
-        withClue("Mirror.SumOf[Shape] consumer must compile -Werror:\n${compiled.output}") {
-            compiled.success.shouldBeTrue()
-        }
+        compiled.shouldCompile()
         val value = ConsumerJarOracle.run(derived, outDir, "kettle.consumer.MirrorSumConsumer", "run")
         println(
             "[DataEnumSealedProofTest] measured Mirror.SumOf[Shape].ordinal(Circle(1)) on Scala ${ScalaOracle.scalaVersion}: $value",

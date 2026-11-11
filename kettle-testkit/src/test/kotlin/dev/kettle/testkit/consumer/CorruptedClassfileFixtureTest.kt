@@ -85,12 +85,7 @@ class CorruptedClassfileFixtureTest {
         val frames = DerivedTastyInspector.sections(tasty)
         val sectionNames = frames.map { it.name }
 
-        withClue(
-            "the fix must append exactly one trailing, distinctly-named section after ASTs " +
-                "(current derived section list: $sectionNames)",
-        ) {
-            sectionNames shouldBe listOf("ASTs", "KettlePadding")
-        }
+        sectionNames shouldBe listOf("ASTs", "KettlePadding")
         withClue("the trailing KettlePadding section must be zero-length (section list: $sectionNames)") {
             frames.last().byteLength shouldBe 0
         }

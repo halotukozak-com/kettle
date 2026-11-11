@@ -1,7 +1,7 @@
 package dev.kettle.testkit
 
+import dev.kettle.testkit.testing.shouldNotCompile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -61,9 +61,7 @@ class ConsumerJarOracleSmokeTest {
             }
         """.trimIndent()
         val result = ConsumerJarOracle.compile(mapOf("FieldShapeConsumer.scala" to src), out, derived)
-        withClue("expected compile failure (no TASTY, no `.x` field), got success") {
-            result.success.shouldBeFalse()
-        }
+        result.shouldNotCompile()
         result.output shouldContain "x"
     }
 

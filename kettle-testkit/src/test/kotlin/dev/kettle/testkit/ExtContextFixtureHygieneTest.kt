@@ -1,7 +1,9 @@
 package dev.kettle.testkit
 
+import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
+import dev.kettle.testkit.testing.shouldBeSingleReleaseJar
+import dev.kettle.testkit.testing.shouldBeUnsignedJar
 import dev.kettle.util.ZipFile
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -47,10 +49,7 @@ class ExtContextFixtureHygieneTest {
             for (entryName in classEntries) {
                 val bytes = zip.getBytes(entryName)!!
                 val text = bytes.toString(StandardCharsets.ISO_8859_1)
-                withClue(entryName) {
-                    text shouldNotContain "TASTY"
-                    text shouldNotContain "dev/kettle"
-                }
+                text.shouldBeFreeOfKettleMarkers(entryName)
             }
         }
     }
@@ -59,14 +58,8 @@ class ExtContextFixtureHygieneTest {
     fun `the fixture jar is genuinely unsigned and single-release`() {
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
             val names = zip.names
-            val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
-            withClue("jar must be unsigned") {
-                signatureEntries.shouldBeEmpty()
-            }
-            val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
-            withClue("jar must be single-release") {
-                mrjarEntries.shouldBeEmpty()
-            }
+            names.shouldBeUnsignedJar()
+            names.shouldBeSingleReleaseJar()
         }
     }
 
@@ -83,9 +76,7 @@ class ExtContextFixtureHygieneTest {
             for (it in expected) {
                 names shouldContain it
             }
-            withClue("Point declares no companion object") {
-                names shouldNotContain $$"kettle/extctx/Point$Companion.class"
-            }
+            names shouldNotContain $$"kettle/extctx/Point$Companion.class"
             // Assert the EXACT set -- no unexpected extra class, per this test's own name.
             names shouldBe expected
         }

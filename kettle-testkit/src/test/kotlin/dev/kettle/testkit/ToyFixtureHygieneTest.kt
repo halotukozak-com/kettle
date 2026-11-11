@@ -1,12 +1,11 @@
 package dev.kettle.testkit
 
+import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
 import dev.kettle.util.ZipFile
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -42,12 +41,7 @@ class ToyFixtureHygieneTest {
 
             val pointBytes = zip.getBytes("kettle/sample/Point.class") ?: error("Point.class not found in jar")
             val text = pointBytes.toString(StandardCharsets.ISO_8859_1)
-            withClue("Point.class unexpectedly contains the ASCII bytes 'TASTY'") {
-                text shouldNotContain "TASTY"
-            }
-            withClue("Point.class unexpectedly contains 'dev/kettle'") {
-                text shouldNotContain "dev/kettle"
-            }
+            text.shouldBeFreeOfKettleMarkers("kettle/sample/Point.class")
         }
     }
 

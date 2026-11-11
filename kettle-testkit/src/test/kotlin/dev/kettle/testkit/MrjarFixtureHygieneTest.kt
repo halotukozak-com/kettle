@@ -1,13 +1,12 @@
 package dev.kettle.testkit
 
+import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
 import dev.kettle.util.ZipFile
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 import java.nio.charset.StandardCharsets.UTF_8
@@ -39,10 +38,7 @@ class MrjarFixtureHygieneTest {
         ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
             for (entry in zip.classFiles()) {
                 val text = zip.getBytes(entry)!!.toString(StandardCharsets.ISO_8859_1)
-                withClue("${entry.name}") {
-                    text shouldNotContain "TASTY"
-                    text shouldNotContain "dev/kettle"
-                }
+                text.shouldBeFreeOfKettleMarkers(entry.name)
             }
         }
     }
@@ -68,8 +64,6 @@ class MrjarFixtureHygieneTest {
         val versioned = ZipFile(mrjarFixtureJarPath.toFile()).getBytes(versionedEntry)!!
         // The fixture-generation task duplicates the same compiled bytes.
         println("[MrjarFixtureHygieneTest] Coupon.class base size=${base.size}, versions/9 size=${versioned.size}")
-        withClue("the META-INF/versions/9 copy of Coupon.class must be byte-for-byte identical to the base copy") {
-            versioned shouldBe base
-        }
+        versioned shouldBe base
     }
 }

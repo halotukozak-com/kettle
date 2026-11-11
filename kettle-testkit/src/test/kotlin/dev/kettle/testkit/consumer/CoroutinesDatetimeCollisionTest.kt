@@ -3,8 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -134,15 +133,11 @@ class CoroutinesDatetimeCollisionTest {
         )
         println("[CoroutinesDatetimeCollisionTest] combined compile result.success=${result.success}")
         println("[CoroutinesDatetimeCollisionTest] combined compiler output:\n${result.output}")
-        withClue("expected the combined -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         // "Toplevel definition" is Dotty's own exact wording for the package-merge collision this check
         // exists to catch (see kettle-toplevel-name-collisions): its absence from a successful compile is
         // this check's own positive result, not merely an assumption.
-        withClue("expected zero package-merge collisions; compiler output:\n\n${result.output}") {
-            result.output shouldNotContain "Toplevel definition"
-        }
+        result.output shouldNotContain "Toplevel definition"
 
         val value = ScalaOracle.invokeObjectMethod(
             listOf(outDir) + combinedClasspath,
@@ -150,10 +145,8 @@ class CoroutinesDatetimeCollisionTest {
             "run",
         )
         println("WAVE3-COMBINED-E2E: $value")
-        withClue("the concatenation of each library's own already-passing call, run together on one shared classpath") {
-            value shouldBe
-                "2024-01-01" + "|" + "2024-01-01" + "|" +
-                    "true" + "|" + "done"
-        }
+        value shouldBe
+            "2024-01-01" + "|" + "2024-01-01" + "|" +
+                "true" + "|" + "done"
     }
 }

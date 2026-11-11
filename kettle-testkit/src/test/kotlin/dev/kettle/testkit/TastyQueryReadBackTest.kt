@@ -1,7 +1,6 @@
 package dev.kettle.testkit
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
@@ -44,9 +43,7 @@ class TastyQueryReadBackTest {
     @Test
     fun `exposes the case-class flag, which only TASTY carries`() {
         val cls = inspector.topLevelClass(ScalaFixtures.PLACEHOLDER_CLASS)
-        withClue("Placeholder should be seen as a case class") {
-            cls.isCaseClass.shouldBeTrue()
-        }
+        cls.isCaseClass.shouldBeTrue()
     }
 
     @Test

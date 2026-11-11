@@ -4,7 +4,6 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -106,9 +105,7 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
         // Refusals carry the source-file facade name (ParZip, not ParZipKt). parZip really is refused (a suspend
         // function with a default-valued parameter), so the exact-name check below demonstrably can match; the
         // test therefore reaches parZip through the plain Java static, not the derived Scala surface.
-        withClue("expected the ParZip.parZip refusal key format to match") {
-            refused shouldContain "ParZip.parZip"
-        }
+        refused shouldContain "ParZip.parZip"
         refused.filter { it.startsWith("ExitCase") || it.startsWith("CountDownLatch") }.shouldBeEmpty()
         val drivenSubjects = setOf("ExitCase", "arrow/fx/coroutines/ExitCase", "CountDownLatch", "arrow/fx/coroutines/CountDownLatch")
         d.frontEndDiagnostics.filter { it.subject in drivenSubjects }.shouldBeEmpty()

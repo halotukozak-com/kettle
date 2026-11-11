@@ -79,16 +79,12 @@ class CliktRealLibraryConsumerProofTest {
         // The headline jar holds CliktCommand and the Mordant-backed pieces; argument(), option() and parse()
         // live in the clikt-core-jvm sibling, which stays un-derived. CliktTesting.test really is refused, so a
         // non-empty match proves the exact-name check can match.
-        withClue("expected the CliktTesting.test refusal key format to match") {
-            refused shouldContain "CliktTesting.test"
-        }
+        refused shouldContain "CliktTesting.test"
         refused
             .filter { it.contains("CliktCommand.<init>") || it == "com.github.ajalt.clikt.core.CliktCommand" }
             .shouldBeEmpty()
-        withClue("no derived CliktCommand.tasty") {
-            DerivedTastyInspector.tastyEntries(d.jar).keys shouldContain
-                "com/github/ajalt/clikt/core/CliktCommand.tasty"
-        }
+        DerivedTastyInspector.tastyEntries(d.jar).keys shouldContain
+            "com/github/ajalt/clikt/core/CliktCommand.tasty"
         d.frontEndDiagnostics.filter { it.subject == "CliktCommand" }.shouldBeEmpty()
         withClue("a front-end diagnostic outside the Mordant context files: ${d.frontEndDiagnostics}") {
             d.frontEndDiagnostics.shouldNotBeEmpty()

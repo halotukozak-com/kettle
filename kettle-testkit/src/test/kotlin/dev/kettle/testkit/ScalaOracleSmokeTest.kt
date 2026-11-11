@@ -1,8 +1,7 @@
 package dev.kettle.testkit
 
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
+import dev.kettle.testkit.testing.shouldCompile
+import dev.kettle.testkit.testing.shouldNotCompile
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
@@ -15,9 +14,7 @@ class ScalaOracleSmokeTest {
     @Test
     fun `oracle jars match the requested scala 3 version`() {
         val version = ScalaOracle.scalaVersion
-        withClue("unexpected -PscalaTestVersion: $version") {
-            version shouldBe "3.9.0"
-        }
+        version shouldBe "3.9.0"
         ScalaOracle.scala3CompilerJar.fileName.toString() shouldBe "scala3-compiler_3-$version.jar"
         ScalaOracle.scala3LibraryJar.fileName.toString() shouldBe "scala3-library_3-$version.jar"
     }
@@ -29,16 +26,10 @@ class ScalaOracleSmokeTest {
         val outDir = tmp.resolve("out")
         val result = ScalaOracle.compile(ScalaFixtures.placeholderSources(), outDir)
 
-        withClue("fixture compilation failed:\n" + result.output) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         result.errorCount shouldBe 0
-        withClue("missing .tasty output") {
-            outDir.resolve(ScalaFixtures.PLACEHOLDER_TASTY_PATH).shouldExist()
-        }
-        withClue("missing .class output") {
-            outDir.resolve(ScalaFixtures.PLACEHOLDER_CLASS_PATH).shouldExist()
-        }
+        outDir.resolve(ScalaFixtures.PLACEHOLDER_TASTY_PATH).shouldExist()
+        outDir.resolve(ScalaFixtures.PLACEHOLDER_CLASS_PATH).shouldExist()
     }
 
     @Test
@@ -55,9 +46,7 @@ class ScalaOracleSmokeTest {
 
         val result = ScalaOracle.compile(mapOf("Broken.scala" to broken), tmp.resolve("out"))
 
-        withClue("oracle must reject a type error, output:\n" + result.output) {
-            result.success.shouldBeFalse()
-        }
+        result.shouldNotCompile()
         result.errorCount shouldBeGreaterThanOrEqual 1
     }
 }
