@@ -6,6 +6,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.ir.IrModuleExtractor
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.allClasses
+import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
@@ -63,7 +64,7 @@ class InnerClassIrProbeTest {
             workingDir = tmp.toFile(),
             outputDir = out.toFile(),
         )
-        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
 
         val classes = Files
             .walk(out)
@@ -321,9 +322,7 @@ class InnerClassIrProbeTest {
         // The contrast IS the proof: `inner` and static-nested are genuinely different JVM shapes, so
         // `irClass.isInner` (read nowhere in this codebase today) is the only signal that can distinguish
         // them upstream of the JVM, at extraction time.
-        withClue("the static-nested control and the inner-class descriptor must differ") {
-            HOLDER_PLAIN_CTOR_DESCRIPTOR shouldNotBe OUTER_INNER_CTOR_DESCRIPTOR
-        }
+        HOLDER_PLAIN_CTOR_DESCRIPTOR shouldNotBe OUTER_INNER_CTOR_DESCRIPTOR
     }
 
     @Test
@@ -383,13 +382,11 @@ class InnerClassIrProbeTest {
             "Solo.kt" to NO_ARG_INNER_FIXTURE,
             "GOuter.kt" to GENERIC_OUTER_FIXTURE,
         )
-        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         // Fully-qualified, not bare "Inner"/"Bare" -- "GInner" contains "Inner" as a substring and would
         // otherwise false-positive.
         for (needle in ["kettle.sample.Inner", "kettle.sample.Bare", "kettle.sample.GInner"]) {
-            withClue("expected no compiler diagnostic mentioning '$needle' -- it is a supported inner-class shape") {
-                result.messages shouldNotContain needle
-            }
+            result.messages shouldNotContain needle
         }
     }
 
@@ -442,7 +439,7 @@ class InnerClassIrProbeTest {
         // MEASURED, not assumed: real kotlinc ACCEPTS an inner class's own type parameter reusing its
         // outer's name -- it is not a compile error. The promoted-type-parameter design must therefore
         // handle this as a real, reachable collision, not a shape kotlinc rules out on its own.
-        withClue("expected the shadowing source to compile:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         val sinner = allClasses(result.extractedModules).first { it.fullName == NES("kettle.sample.SInner") }
         println("SInner.typeParameters = " + sinner.typeParameters.map { it.name })
         println("SInner.primaryConstructorParams = " + sinner.primaryConstructorParams.map { it.name })
@@ -461,7 +458,7 @@ class InnerClassIrProbeTest {
             workingDir = tmp.toFile(),
             outputDir = Files.createDirectories(tmp.resolve("classes")).toFile(),
         )
-        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         val ginner2 = allClasses(result.extractedModules).first { it.fullName == NES("kettle.sample.GInner2") }
         val outerValue = ginner2.functions.single { it.name == NES("outerValue") }
         println("GInner2.outerValue().returnType = " + outerValue.returnType)
@@ -470,8 +467,6 @@ class InnerClassIrProbeTest {
             outerValue.returnType.isTypeParameterRef.shouldBeTrue()
         }
         outerValue.returnType.simpleName shouldBe NES("P")
-        withClue("GInner2.typeParameters unexpectedly already declares P today") {
-            ginner2.typeParameters.filter { it.name.toString() == "P" }.shouldBeEmpty()
-        }
+        ginner2.typeParameters.filter { it.name.toString() == "P" }.shouldBeEmpty()
     }
 }

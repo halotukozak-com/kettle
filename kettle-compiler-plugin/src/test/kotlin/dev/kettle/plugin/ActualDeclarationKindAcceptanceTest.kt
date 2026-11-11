@@ -2,7 +2,6 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -96,7 +95,7 @@ class ActualDeclarationKindAcceptanceTest {
         val plainJvm = Files.createDirectories(tmp.resolve("src")).resolve("ApiJvm.kt")
         Files.writeString(plainJvm, JVM_SOURCE.trimIndent().replace("actual ", ""))
         val out = KettleEmittedClasspath.fromFiles(tmp, [plainJvm])
-        withClue("expected no Kettle warnings on the plain control") { out.kettleWarnings.shouldBeEmpty() }
+        out.kettleWarnings.shouldBeEmpty()
         return out
     }
 

@@ -3,9 +3,9 @@ package dev.kettle.plugin
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -60,7 +60,7 @@ class KettleTastyPipelineTest {
         val ex = shouldThrow<CliOptionProcessingException> {
             processor.processOption(unknown, "x", configuration)
         }
-        withClue(ex.message) { ex.message!! shouldContain "notARealOption" }
+        ex.message!! shouldContain "notARealOption"
     }
 
     @Test
@@ -120,9 +120,9 @@ class KettleTastyPipelineTest {
             class Widget
         """.trimIndent()
         val [result, files] = compileAndList(tmp, "Widget.kt" to widgetSource)
-        withClue(result.messages) { result.success.shouldBeTrue() }
-        withClue("kotlinc's own output must still be there") { files shouldContain "a/b/Widget.class" }
-        withClue("the .tasty must sit beside it") { files shouldContain "a/b/Widget.tasty" }
+        result.shouldCompile()
+        files shouldContain "a/b/Widget.class"
+        files shouldContain "a/b/Widget.tasty"
     }
 
     @Test
@@ -140,7 +140,7 @@ class KettleTastyPipelineTest {
             tmp,
             "Shapes.kt" to shapesSource,
         )
-        withClue(result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         files shouldContain "a/b/Shape.tasty"
         files shouldContain "a/b/Circle.tasty"
     }
@@ -156,7 +156,7 @@ class KettleTastyPipelineTest {
             class Box<out A>
         """.trimIndent()
         val [result, files] = compileAndList(tmp, "Box.kt" to boxSource)
-        withClue(result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         files shouldContain "a/b/Box.tasty"
     }
 
@@ -176,7 +176,7 @@ class KettleTastyPipelineTest {
             tmp,
             "Solo.kt" to soloSource,
         )
-        withClue(result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         files shouldContain "a/b/Solo.tasty"
         files shouldContain "a/b/Solo$.class"
     }
@@ -199,9 +199,9 @@ class KettleTastyPipelineTest {
                 }
                 """.trimIndent(),
         )
-        withClue(result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         files shouldContain "a/b/Pair.tasty"
-        withClue("a companion must not get its own .tasty") { files shouldNotContain "a/b/Pair$.tasty" }
+        files shouldNotContain "a/b/Pair$.tasty"
         files shouldContain "a/b/Pair$.class"
     }
 
@@ -220,16 +220,14 @@ class KettleTastyPipelineTest {
                 val topVal: Int = 2
                 """.trimIndent(),
         )
-        withClue(result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         files shouldContain $$"a/b/Tops$package.tasty"
         val classBytes = Files.readAllBytes(
             resolveOutDir(tmp).resolve($$"a/b/Tops$package.class"),
         )
-        withClue("the facade root class must be attributed") {
-            classBytes.toString(Charsets.ISO_8859_1) shouldContain "TASTY"
-        }
+        classBytes.toString(Charsets.ISO_8859_1) shouldContain "TASTY"
         files shouldContain $$"a/b/Tops$package$.class"
-        withClue("kotlinc's own facade must be left alone") { files shouldContain "a/b/TopsKt.class" }
+        files shouldContain "a/b/TopsKt.class"
     }
 
     @Test
@@ -251,7 +249,7 @@ class KettleTastyPipelineTest {
                 }
                 """.trimIndent(),
         )
-        withClue(result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         result.messages shouldContain "Kettle:"
     }
 

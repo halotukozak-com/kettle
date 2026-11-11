@@ -3,7 +3,7 @@ package dev.kettle.plugin
 import com.tschuchort.compiletesting.KotlinCompilation
 import dev.kettle.model.KettlePluginCoordinates
 import dev.kettle.plugin.support.KettleCompilation
-import io.kotest.assertions.withClue
+import dev.kettle.plugin.support.shouldCompile
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -44,7 +44,7 @@ class PluginRegistrarTest {
         // KettleIrGenerationExtension.generate has a non-nullable IrPluginContext parameter, so the
         // Kotlin type system itself guarantees the plugin can never be invoked with a null context.
         val result = KettleCompilation.compile("Foo.kt" to "class Foo")
-        withClue(result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         result.extractedModules shouldHaveSize 1
     }
 

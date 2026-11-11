@@ -7,7 +7,6 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.shouldHaveField
 import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.urlClassLoaderOf
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
@@ -32,9 +31,7 @@ class EnumRuntimeBackingTest {
         val out = colorOutput(tmp)
 
         out.attribution.runtimeBacking.skipped.shouldBeEmpty()
-        withClue("a .kettle-backing sidecar survived into the output") {
-            out.files.filter { it.endsWith(".kettle-backing") }.shouldBeEmpty()
-        }
+        out.files.filter { it.endsWith(".kettle-backing") }.shouldBeEmpty()
     }
 
     @Test
@@ -116,7 +113,7 @@ class EnumRuntimeBackingTest {
             .missingFrom(out.classesDir)
             .filter { it.ownerInternalName.startsWith("kettle/sample/Color") }
 
-        withClue("Color-owned members still missing") { missing.shouldBeEmpty() }
+        missing.shouldBeEmpty()
     }
 
     @Test
@@ -127,8 +124,6 @@ class EnumRuntimeBackingTest {
 
         val missing = RuntimeContract.missingFrom(out.classesDir)
 
-        withClue("expected the whole RuntimeContract.REQUIRED set to be provided") {
-            missing.shouldBeEmpty()
-        }
+        missing.shouldBeEmpty()
     }
 }

@@ -4,6 +4,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
+    `java-test-fixtures`
 }
 
 kotlin {
@@ -108,6 +109,7 @@ fun DependencyHandler.kettlePluginTestDeps(impl: String, runtimeOnly: String) {
     add(impl, libs.kotest.assertions.core)
     add(impl, testFixtures(project(":kettle-model")))
     add(impl, testFixtures(project(":kettle-util")))
+    add(impl, testFixtures(project(":kettle-tasty-emitter")))
     add(runtimeOnly, libs.junit.platform.launcher)
 }
 
@@ -150,7 +152,14 @@ dependencies {
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 
     "kotlinReflectProbe"("org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion")
+
+    testFixturesApi(libs.kotest.assertions.core)
 }
+
+// Test fixtures stay a build-internal source set: the published artifact carries no test variant.
+val javaComponent = components["java"] as AdhocComponentWithVariants
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }
 
 // The core fixture's ORIGINAL SOURCES, so the differential test's IR oracle
 // (KettleCompilation.compileFiles(...)) can compile the exact same .kt files the fixture jar was built from.
@@ -322,6 +331,10 @@ fun registerKotlinLineTestTask(
         add("${testName}Implementation", "org.jetbrains.kotlin:kotlin-compiler:$lineVersion")
         addProvider("${testName}Implementation", kctforkCore)
         kettlePluginTestDeps("${testName}Implementation", "${testName}RuntimeOnly")
+        // The default `test` set sees its own testFixtures through java-test-fixtures. A per-line set cannot take
+        // the project's testFixtures variant: it carries the default main jar, which would sit on this line's
+        // classpath next to its own mainKt<line>. The fixtures source set output carries no main classes.
+        add("${testName}Implementation", sourceSets["testFixtures"].output)
         add(kctforkFixture.name, "org.jetbrains.kotlin:kotlin-stdlib:$lineVersion")
         add(kctforkFixture.name, "org.jetbrains.kotlin:kotlin-reflect:$lineVersion")
     }

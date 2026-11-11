@@ -104,7 +104,7 @@ class NestedClassifierDifferentialTest {
             newName = "describe2",
         )
         val diff = KModuleNormalizer.describe(oracle, perturbed)
-        withClue("expected exactly one line naming the perturbed construct, got: $diff") { diff shouldHaveSize 1 }
+        diff shouldHaveSize 1
         diff.single() shouldContain "Wrapper.describe"
     }
 

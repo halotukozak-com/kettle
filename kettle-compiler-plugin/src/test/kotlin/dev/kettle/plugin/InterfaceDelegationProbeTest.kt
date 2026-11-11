@@ -4,6 +4,8 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.allClasses
+import dev.kettle.plugin.support.shouldCompile
+import dev.kettle.plugin.testing.shouldHaveNoEntryContaining
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -59,7 +61,7 @@ class InterfaceDelegationProbeTest {
             workingDir = tmp.toFile(),
             outputDir = out.toFile(),
         )
-        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
 
         val classes = Files
             .walk(out)
@@ -228,14 +230,12 @@ class InterfaceDelegationProbeTest {
         val count = store.properties.firstOrNull { it.name.toString() == "count" }
         count.shouldNotBeNull()
         val cursor = store.properties.firstOrNull { it.name.toString() == "cursor" }.shouldNotBeNull()
-        withClue("delegated `var cursor` must extract as mutable") { cursor.isMutable.shouldBeTrue() }
+        cursor.isMutable.shouldBeTrue()
 
         store.superInterfaces.shouldExist { it.dottedName == NES("kettle.sample.Repo") }
 
         val extractedNames = store.functions.map { it.name.toString() } + store.properties.map { it.name.toString() }
-        withClue("the \$\$delegate_0 IrField must be dropped by the extractor") {
-            extractedNames.filter { "delegate" in it }.shouldBeEmpty()
-        }
+        extractedNames.shouldHaveNoEntryContaining("delegate")
     }
 
     @Test

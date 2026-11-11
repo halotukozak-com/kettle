@@ -4,10 +4,10 @@ import dev.kettle.plugin.support.ClassMembers
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.compiledMembers
 import dev.kettle.plugin.support.maskFor
+import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.NES
 import dev.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -155,10 +155,8 @@ class ConstructorDefaultGroundTruthTest {
         val sized = members.getValue("kettle/sample/Sized")
         sized.initDescriptors shouldBe SIZED_INIT_DESCRIPTORS
         val markerOverload = sized.initDescriptors.single { "DefaultConstructorMarker" in it }
-        withClue("expected the synthetic <init> to end with an int mask + L$MARKER_INTERNAL_NAME;") {
-            markerOverload shouldEndWith "L$MARKER_INTERNAL_NAME;)V"
-            markerOverload shouldContain "II"
-        }
+        markerOverload shouldEndWith "L$MARKER_INTERNAL_NAME;)V"
+        markerOverload shouldContain "II"
     }
 
     @Test
@@ -176,9 +174,7 @@ class ConstructorDefaultGroundTruthTest {
                 .filter { it.startsWith($$"<init>$default") || it.startsWith($$"<init>$default ") }
                 .shouldBeEmpty()
         }
-        withClue($$"MEASURED: no member named <init>$default at all on kettle/sample/Sized") {
-            sized.methods.filter { it.startsWith($$"<init>$default") }.shouldBeEmpty()
-        }
+        sized.methods.filter { it.startsWith($$"<init>$default") }.shouldBeEmpty()
     }
 
     @Test
@@ -235,12 +231,7 @@ class ConstructorDefaultGroundTruthTest {
         point.initDescriptors shouldBe POINT_INIT_DESCRIPTORS
         // kotlinc-side counterpart of the partial-copy question — informational, NOT a target (Kettle never
         // forwards copy() to kotlinc's own copy).
-        withClue(
-            $$"MEASURED: kotlinc's static copy$default for a data class drifted; expected " +
-                "'$POINT_COPY_DEFAULT_MEMBER'",
-        ) {
-            point.staticMethods shouldContain POINT_COPY_DEFAULT_MEMBER
-        }
+        point.staticMethods shouldContain POINT_COPY_DEFAULT_MEMBER
     }
 
     @Test
@@ -284,14 +275,8 @@ class ConstructorDefaultGroundTruthTest {
             .flatMap { it.files }
             .flatMap { it.classes }
             .first { it.fullName == NES("kettle.sample.Labeled") }
-        withClue(
-            "MEASURED: only the PRIMARY constructor's params are extracted for kettle.sample.Labeled",
-        ) {
-            labeled.primaryConstructorParams.map { it.name } shouldBe listOf(NES("tag"), NES("count"))
-        }
-        withClue("MEASURED: no function-shaped representation of the secondary constructor exists either") {
-            labeled.functions.filter { it.name == NES("<init>") || it.name == NES("constructor") }.shouldBeEmpty()
-        }
+        labeled.primaryConstructorParams.map { it.name } shouldBe listOf(NES("tag"), NES("count"))
+        labeled.functions.filter { it.name == NES("<init>") || it.name == NES("constructor") }.shouldBeEmpty()
     }
 
     // ---------------------------------------------------------------------------------------------------
@@ -314,7 +299,7 @@ class ConstructorDefaultGroundTruthTest {
             workingDir = tmp.toFile(),
             outputDir = outDir.toFile(),
         )
-        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         return outDir to result.extractedModules
     }
 }

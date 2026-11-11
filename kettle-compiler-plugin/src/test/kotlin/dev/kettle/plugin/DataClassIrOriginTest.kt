@@ -288,9 +288,7 @@ class DataClassIrOriginTest {
             data class Empty()
         """.trimIndent()
         val result = KettleCompilation.compile("Empty.kt" to emptySource)
-        withClue("Kotlin was expected to reject a zero-parameter data class primary constructor") {
-            result.success.shouldBeFalse()
-        }
+        result.success.shouldBeFalse()
     }
 }
 

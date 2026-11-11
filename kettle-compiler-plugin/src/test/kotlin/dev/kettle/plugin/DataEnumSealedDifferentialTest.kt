@@ -103,8 +103,6 @@ class DataEnumSealedDifferentialTest {
         )
         val diff = KModuleNormalizer.describe(oracle, perturbed)
         diff shouldHaveSize 1
-        withClue("expected the single divergence line to name Palette.label") {
-            diff.single() shouldContain "Palette.label"
-        }
+        diff.single() shouldContain "Palette.label"
     }
 }

@@ -51,12 +51,8 @@ class ArrowModuleCompileSmokeTest {
         val out = ArrowEmittedClasspath.output
         val knownLabels = UnsupportedConstruct.entries.map { it.label }
         for (warning in out.kettleWarnings) {
-            withClue("expected every warning to carry a real source location (\"[at <file>:<line>]\")") {
-                warning shouldContain "[at "
-            }
-            withClue("expected every warning to end with '; tracked as <requirement>]'") {
-                warning shouldContain Regex("; tracked as [^\\]]+]$")
-            }
+            warning shouldContain "[at "
+            warning shouldContain Regex("; tracked as [^\\]]+]$")
             withClue(
                 "expected the warning's construct label to be a known one; warning was: $warning " +
                     "-- a free-text warning that escaped the registry must fail here",
@@ -153,7 +149,7 @@ class ArrowModuleCompileSmokeTest {
 
         val knownLabels = UnsupportedConstruct.entries.map { it.label }.toSet()
         for (label in baseline.perConstructCounts.keys) {
-            withClue("baseline names unknown construct label '$label'") { knownLabels shouldContain label }
+            knownLabels shouldContain label
         }
         baseline.perConstructCounts.values.sum() shouldBe baseline.unsupportedCount
     }

@@ -4,7 +4,6 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.plugin.support.readMethodStaticness
 import dev.kettle.util.ZipFile
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
@@ -127,19 +126,13 @@ class JvmStaticObjectMemberAcceptanceTest {
         val derived = deriveRegistryJar(tmp)
         val moduleBytes = readJarEntryBytes(derived.jar, "kettle/jvmstatic/Registry$.class")
         val moduleMethods = readMethodStaticness(moduleBytes)
-        withClue($$"expected Registry$.class to declare an 'answer' forwarder") {
-            moduleMethods.keys.shouldExist { it.startsWith("answer(") }
-        }
+        moduleMethods.keys.shouldExist { it.startsWith("answer(") }
 
         val insns = readMethodInstructions(moduleBytes, "answer")
-        withClue("expected an INVOKESTATIC kettle/jvmstatic/Registry.getAnswer dispatch") {
-            insns.shouldExist {
-                it.opcode == Opcodes.INVOKESTATIC && it.owner == "kettle/jvmstatic/Registry" &&
-                    it.name == "getAnswer"
-            }
+        insns.shouldExist {
+            it.opcode == Opcodes.INVOKESTATIC && it.owner == "kettle/jvmstatic/Registry" &&
+                it.name == "getAnswer"
         }
-        withClue("must NOT read a non-existent GETSTATIC kettle/jvmstatic/Registry.INSTANCE field") {
-            insns.filter { it.opcode == Opcodes.GETSTATIC && it.name == "INSTANCE" }.shouldBeEmpty()
-        }
+        insns.filter { it.opcode == Opcodes.GETSTATIC && it.name == "INSTANCE" }.shouldBeEmpty()
     }
 }

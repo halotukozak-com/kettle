@@ -1,6 +1,7 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -54,7 +55,7 @@ class FacadeJvmGroundTruthTest {
             workingDir = tmp.toFile(),
             outputDir = out.toFile(),
         )
-        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
 
         return Files
             .walk(out)
@@ -258,7 +259,7 @@ class FacadeJvmGroundTruthTest {
         }
 
         val partClassKeys = members.keys.filter { it.startsWith(MULTIFILE_PART_CLASS_NAME_PREFIX) }
-        withClue("expected at least one part class") { partClassKeys.shouldNotBeEmpty() }
+        partClassKeys.shouldNotBeEmpty()
         withClue("measured: $members") { partClassKeys.toSet() shouldBe MULTIFILE_PART_CLASS_NAMES.toSet() }
     }
 
@@ -302,9 +303,7 @@ class FacadeJvmGroundTruthTest {
         val solo = members.getValue(OBJECT_CLASS_NAME)
         solo.fields shouldContain OBJECT_INSTANCE_FIELD_MEMBER
         solo.methods shouldContain OBJECT_METHOD_MEMBER
-        withClue("hi() must be an INSTANCE method, not static") {
-            solo.staticMethods shouldNotContain OBJECT_METHOD_MEMBER
-        }
+        solo.staticMethods shouldNotContain OBJECT_METHOD_MEMBER
         OBJECT_METHOD_IS_INSTANCE_NOT_STATIC.shouldBeTrue()
 
         // kotlinc itself never authors Solo$: the class present at that key (written by Kettle's own

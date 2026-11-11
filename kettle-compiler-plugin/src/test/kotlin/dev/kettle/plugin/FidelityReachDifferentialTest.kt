@@ -6,11 +6,10 @@ import dev.kettle.plugin.support.KModuleNormalizer
 import dev.kettle.plugin.support.assertClassesEqual
 import dev.kettle.plugin.support.compileDifferentialFixture
 import dev.kettle.plugin.support.renameFunction
+import dev.kettle.plugin.testing.shouldHaveEntryContainingAll
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -80,9 +79,7 @@ class FidelityReachDifferentialTest {
 
     @Test
     fun `the metadata path reports only located, benign diagnostics on the clean reach fixture`() {
-        withClue("every metadata-path diagnostic must be located") {
-            metadata.diagnostics.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
-        }
+        metadata.diagnostics.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
         // Expected, benign, located diagnostics only: the `@JvmInline value class` DECLARATION skip
         // (`UserId` / `Slug` in `InnerAndValue.kt`) -- the front-end's out-of-scope guard, mirroring
         // `IrModuleExtractor`'s own value-class early-return (which emits nothing at all); the value-class
@@ -90,7 +87,7 @@ class FidelityReachDifferentialTest {
         val unexpected = metadata.diagnostics.filterNot {
             "out of scope" in it.reason && "value class" in it.reason
         }
-        withClue("unexpected metadata-path diagnostics on the clean fixture") { unexpected.shouldBeEmpty() }
+        unexpected.shouldBeEmpty()
     }
 
     @Test
@@ -104,8 +101,8 @@ class FidelityReachDifferentialTest {
             newName = "plus2",
         )
         val diff = KModuleNormalizer.describe(oracle, perturbed)
-        withClue("expected at least one divergence line after perturbing Vec.plus") { diff.shouldNotBeEmpty() }
-        diff.shouldExist { "Vec.plus" in it }
+        diff.shouldNotBeEmpty()
+        diff.shouldHaveEntryContainingAll("Vec.plus")
     }
 
     // --- helpers -------------------------------------------------------------------------------------

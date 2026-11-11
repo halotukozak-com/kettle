@@ -1,10 +1,9 @@
 package dev.kettle.plugin
 
+import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.RuntimeContract
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
@@ -59,9 +58,7 @@ class DataClassRuntimeRoundTripTest {
                 consumerOut,
                 extraClasspath = [out.classesDir],
             )
-            withClue("consumer compilation against Kettle TASTY failed:\n" + compiled.output) {
-                compiled.success.shouldBeTrue()
-            }
+            compiled.shouldCompile()
 
             val result = ScalaOracle.invokeObjectMethod(
                 [consumerOut, out.classesDir],
@@ -102,6 +99,6 @@ class DataClassRuntimeRoundTripTest {
                 classesDir,
             ).filter { it.ownerInternalName.startsWith("kettle/sample/Point") }
 
-        withClue("Point-owned members still missing after real-scalac execution") { missing.shouldBeEmpty() }
+        missing.shouldBeEmpty()
     }
 }

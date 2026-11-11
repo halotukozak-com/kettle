@@ -1,8 +1,7 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import io.kotest.assertions.withClue
-import io.kotest.matchers.collections.shouldBeEmpty
+import dev.kettle.plugin.testing.shouldHaveNoEntryContaining
 import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -48,8 +47,6 @@ class DottedSourceFileFacadeAcceptanceTest {
         val out = fixture(tmp)
         println("DOTTED-PRODUCER-TASTY: " + out.files.filter { it.endsWith(".tasty") })
         out.files shouldContain $$"kettle/dottedfile/Handlers_common$package.tasty"
-        withClue("an illegal dotted facade name leaked into the output") {
-            out.files.filter { $$"Handlers.common$package" in it }.shouldBeEmpty()
-        }
+        out.files.shouldHaveNoEntryContaining($$"Handlers.common$package")
     }
 }

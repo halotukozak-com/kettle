@@ -1,7 +1,6 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -39,9 +38,7 @@ class CopyPartialApplicationAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        withClue("the silent collision rule must be genuinely silent") { out.kettleWarnings.shouldBeEmpty() }
-        withClue("every synthesized copy overload must have real runtime backing") {
-            out.attribution.runtimeBacking.skipped.shouldBeEmpty()
-        }
+        out.kettleWarnings.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
     }
 }

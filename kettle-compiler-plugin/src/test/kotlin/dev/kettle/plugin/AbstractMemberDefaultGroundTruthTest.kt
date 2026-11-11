@@ -1,9 +1,9 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.maps.shouldContainKey
@@ -56,7 +56,7 @@ class AbstractMemberDefaultGroundTruthTest {
             jvmTarget = jvmTarget,
             extraArgs = extraArgs,
         )
-        withClue("leg=$leg compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
 
         val classFiles = Files.walk(classesDir).use { paths ->
             paths.filter { it.name.endsWith(".class") }.toList()

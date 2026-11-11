@@ -7,7 +7,6 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.haveField
 import dev.kettle.testkit.haveMethod
 import dev.kettle.util.urlClassLoaderOf
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.should
@@ -32,9 +31,7 @@ class DataClassRuntimeBackingTest {
         val out = pointOutput(tmp)
 
         out.attribution.runtimeBacking.skipped.shouldBeEmpty()
-        withClue("a .kettle-backing sidecar survived into the output") {
-            out.files.filter { it.endsWith(".kettle-backing") }.shouldBeEmpty()
-        }
+        out.files.filter { it.endsWith(".kettle-backing") }.shouldBeEmpty()
     }
 
     @Test
@@ -104,6 +101,6 @@ class DataClassRuntimeBackingTest {
             .missingFrom(out.classesDir)
             .filter { it.ownerInternalName.startsWith("kettle/sample/Point") }
 
-        withClue("Point-owned members still missing") { missing.shouldBeEmpty() }
+        missing.shouldBeEmpty()
     }
 }

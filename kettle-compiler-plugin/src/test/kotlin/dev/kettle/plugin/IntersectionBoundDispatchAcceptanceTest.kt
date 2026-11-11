@@ -1,8 +1,7 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import io.kotest.assertions.withClue
-import io.kotest.matchers.collections.shouldBeEmpty
+import dev.kettle.plugin.testing.shouldHaveNoEntryContaining
 import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -78,30 +77,21 @@ class IntersectionBoundDispatchAcceptanceTest {
         val namesOfInterest = ["Pick", "Describe", "DescribeReversed", "MixedPick"]
 
         for (n in namesOfInterest) {
-            withClue("expected no Kettle warning naming $n") {
-                out.kettleWarnings.filter { n in it }.shouldBeEmpty()
-            }
+            out.kettleWarnings.shouldHaveNoEntryContaining(n)
         }
         val skipped = out.attribution.runtimeBacking.skipped
         for (n in namesOfInterest) {
-            withClue("expected no runtime-backing skip naming $n") { skipped.filter { n in it }.shouldBeEmpty() }
+            skipped.shouldHaveNoEntryContaining(n)
         }
 
         val mixedPickBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/MixedPick$.class"))
-        withClue($$"expected MixedPick$.pick's forwarder to erase T to Animal") {
-            methodDescriptors(mixedPickBytes, "pick") shouldContain "(Lkettle/sample/Animal;)Ljava/lang/String;"
-        }
+        methodDescriptors(mixedPickBytes, "pick") shouldContain "(Lkettle/sample/Animal;)Ljava/lang/String;"
 
         val describeBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/Describe$.class"))
-        withClue($$"expected Describe$.describe's forwarder to erase T to Aged") {
-            methodDescriptors(describeBytes, "describe") shouldContain "(Lkettle/sample/Aged;)Ljava/lang/String;"
-        }
+        methodDescriptors(describeBytes, "describe") shouldContain "(Lkettle/sample/Aged;)Ljava/lang/String;"
 
         val describeReversedBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/DescribeReversed$.class"))
-        withClue($$"expected DescribeReversed$.describe's forwarder to erase T to Named") {
-            methodDescriptors(describeReversedBytes, "describe") shouldContain
-                "(Lkettle/sample/Named;)Ljava/lang/String;"
-        }
+        methodDescriptors(describeReversedBytes, "describe") shouldContain "(Lkettle/sample/Named;)Ljava/lang/String;"
 
         val groundTruthDir = Path.of("build/ground-truth/intersection-bound")
         Files.createDirectories(groundTruthDir)
