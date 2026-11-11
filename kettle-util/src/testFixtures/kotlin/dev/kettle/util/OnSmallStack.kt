@@ -8,8 +8,22 @@ package dev.kettle.util
  */
 fun onSmallStack(stackBytes: Long, body: () -> Unit) {
     var thrown: Throwable? = null
-    val thread = Thread(null, { runCatching(body).onFailure { thrown = it } }, "on-small-stack", stackBytes)
+    val thread = Thread(
+        null,
+        {
+            try {
+                body()
+            } catch (t: Throwable) {
+                thrown = t
+            }
+        },
+        "on-small-stack",
+        stackBytes,
+    )
     thread.start()
     thread.join()
-    thrown?.let { throw it }
+    val failure = thrown
+    if (failure != null) {
+        throw failure
+    }
 }

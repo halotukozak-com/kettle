@@ -1,5 +1,6 @@
 package dev.kettle.util
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -14,7 +15,7 @@ class PowerAssertWiringTest {
     fun `a plain assert failure reports the actual sub-expression values`() {
         val x: Any = 1
         val y: Any = 2
-        val failure = assertThrows<AssertionError> {
+        val failure = shouldThrow<AssertionError> {
             assert(x == y)
         }
         val message = failure.message.orEmpty()
