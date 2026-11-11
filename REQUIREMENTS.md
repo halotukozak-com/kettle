@@ -123,7 +123,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   plain `src/test` output isn't visible to other modules (specifically `kettle-consumer`, which cannot
   depend on `kettle-testkit` per its own build-file comment).
 
-- [ ] **DEDUP-11** (added 2026-11-09, user-initiated): Repo-wide deduplication of copy-pasted helper
+- [x] **DEDUP-11** (added 2026-11-09, user-initiated): Repo-wide deduplication of copy-pasted helper
   functions, mostly in test sources (for example 5 identical `private fun ClassNode.metadataAnnotation():
   AnnotationNode?` copies). **Initial measurement (2026-11-09, body-hash scan, whitespace/comment
   normalized):** 124 groups of functions with byte-identical bodies across 2+ files, 254 redundant copies;
@@ -351,7 +351,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FIXTURE-02b | 140 | Complete |
 | FIXTURE-03 | 140 | Complete |
 | COMMENT-02 | 141 | Complete |
-| DEDUP-11 | 142 | Pending |
+| DEDUP-11 | 142 | Complete |
 | TESTUTIL-02 | 143 | Complete |
 | TESTUTIL-03 | 144 | Pending |
 | SCALA-NIGHTLY-01 | 145 | Pending |

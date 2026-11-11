@@ -83,3 +83,7 @@ Dirty-working-copy note: not applicable, no fragment was located in the user's m
 142-IDE-DUPLICATES.tsv contains the header only. By the plan's own task verify, a header-only file passes the mechanical check, but that pass is vacuous: it must not be read as "no duplicate fragments". The 142-RESEARCH.md seeds (IOOBE block, ready, skipped, receiverText, NameTableWriter) were not re-verified by this run.
 
 To unblock: enable "Duplicated code fragment" (Settings > Editor > Inspections > General) in the project inspection profile and re-run, or run Code > Analyze Code > Run Inspection by Name on the project and export the result.
+
+## Waiver (2026-11-11, user decision)
+
+The IDE duplicate-fragment sweep (Task 4) is waived by the user ("to na razie pominmy te inspekcje IDE"). Phase 142 and DEDUP-11 are closed on the strength of the script-based re-scan (0 unexplained duplicate groups, KEEP table), per-class CI test-count parity, and the 143 baselines. The IDE static gate stayed UNMEASURED; no duplicate-fragment result, clean or otherwise, is claimed. Open if wanted later: enable the "Duplicated code fragment" inspection in the IDE profile, or run Analyze > Run Inspection by Name on the project and triage the export into 142-IDE-DUPLICATES.tsv.
