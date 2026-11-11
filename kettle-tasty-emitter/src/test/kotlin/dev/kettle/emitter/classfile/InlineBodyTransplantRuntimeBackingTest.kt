@@ -11,8 +11,8 @@ import dev.kettle.emitter.support.platformClassLoaderOf
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.lang.reflect.Modifier
 
@@ -192,7 +192,7 @@ class InlineBodyTransplantRuntimeBackingTest {
         val instance = cls.getDeclaredConstructor().newInstance()
         val method = cls.getMethod("wrap", Int::class.javaPrimitiveType)
         Modifier.isPublic(method.modifiers).shouldBeTrue()
-        assertEquals(42, method.invoke(instance, 21))
+        method.invoke(instance, 21) shouldBe 42
     }
 
     @Test

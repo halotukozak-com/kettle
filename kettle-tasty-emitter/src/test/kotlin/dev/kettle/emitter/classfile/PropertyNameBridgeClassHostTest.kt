@@ -5,9 +5,9 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.NES
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertInstanceOf
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
@@ -96,22 +96,18 @@ class PropertyNameBridgeClassHostTest {
                 ),
             ],
         )
-        val spec = assertInstanceOf(
-            RuntimeBackingSpec.DirectBoxBridgeRoot::class.java,
-            requireNotNull(
-                RuntimeBackingSpec.of(
-                    Scala3SourceUnit(
-                        NES("kettle.sample"),
-                        NES("AbstractBody"),
-                        classDef,
-                        objectDef = null,
-                    ),
+        val spec = RuntimeBackingSpec
+            .of(
+                Scala3SourceUnit(
+                    NES("kettle.sample"),
+                    NES("AbstractBody"),
+                    classDef,
+                    objectDef = null,
                 ),
-            ),
-        )
+            ).shouldBeInstanceOf<RuntimeBackingSpec.DirectBoxBridgeRoot>()
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, abstractHostBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals(emptyList<String>(), result.value.skipped)
+        result.value.skipped.shouldBeEmpty()
         return result.value.rootBytes
     }
 
@@ -136,13 +132,11 @@ class PropertyNameBridgeClassHostTest {
                         "${it.opcode} ${it.owner}.${it.name} itf=${it.itf}"
                     }
             }
-        assertEquals(
+        calls shouldBe
             mapOf(
                 "kindLike" to ["${Opcodes.INVOKEVIRTUAL} $host.getKindLike itf=false"],
                 "getKindLike" to ["${Opcodes.INVOKEVIRTUAL} $host.kindLike itf=false"],
-            ),
-            calls,
-        )
+            )
         node.methods.single { it.name == "getKindLike" }.access and Opcodes.ACC_ABSTRACT shouldBe 0
     }
 
@@ -158,7 +152,7 @@ class PropertyNameBridgeClassHostTest {
         val scalaStyle = loader.loadClass("kettle.sample.ScalaStyle").getConstructor().newInstance()
         val kotlinStyle = loader.loadClass("kettle.sample.KotlinStyle").getConstructor().newInstance()
 
-        assertEquals(listOf("scala", "scala"), [call(scalaStyle, "kindLike"), call(scalaStyle, "getKindLike")])
-        assertEquals(listOf("kotlin", "kotlin"), [call(kotlinStyle, "kindLike"), call(kotlinStyle, "getKindLike")])
+        listOf(call(scalaStyle, "kindLike"), call(scalaStyle, "getKindLike")) shouldBe listOf("scala", "scala")
+        listOf(call(kotlinStyle, "kindLike"), call(kotlinStyle, "getKindLike")) shouldBe listOf("kotlin", "kotlin")
     }
 }
