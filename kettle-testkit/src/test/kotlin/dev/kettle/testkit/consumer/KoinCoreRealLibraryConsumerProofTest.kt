@@ -4,8 +4,8 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -95,10 +95,7 @@ class KoinCoreRealLibraryConsumerProofTest {
         // by real -Werror compile + JVM execution below) plus KoinApplication.modules. Neither name appears
         // anywhere in the skip channel.
         val requiredWorkingOwners = ["GlobalContext", "KoinApplication"]
-        assertTrue(
-            d.skipped.none { s -> requiredWorkingOwners.any { it in s } },
-            "a skip entry mentions GlobalContext/KoinApplication: ${d.skipped}",
-        )
+        d.skipped.filter { s -> requiredWorkingOwners.any { it in s } }.shouldBeEmpty()
         // Exact match only, mirroring the frontEndDiagnostics check just below -- a substring check on the
         // bare owner name would false-positive on the unrelated top-level `koinApplication(...)` DSL
         // builder's own default-argument overload collision (declarationName "KoinApplication.koinApplication",
@@ -106,19 +103,16 @@ class KoinCoreRealLibraryConsumerProofTest {
         // this check cares about).
         val requiredWorkingDeclarations =
             ["GlobalContext.startKoin", "GlobalContext.get", "GlobalContext.stopKoin", "KoinApplication.modules"]
-        assertTrue(
-            d.mapperUnsupported.none { u -> u.declarationName.toString() in requiredWorkingDeclarations },
-            "a mapperUnsupported entry names a required-working declaration exactly: $mapperUnsupportedText",
-        )
-        assertTrue(
-            d.frontEndDiagnostics.none { diag ->
+        d.mapperUnsupported
+            .filter { u -> u.declarationName.toString() in requiredWorkingDeclarations }
+            .shouldBeEmpty()
+        d.frontEndDiagnostics
+            .filter { diag ->
                 // Exact subject match only -- a substring check would false-positive on unrelated
                 // classes sharing a word fragment (e.g. org/koin/core/module/KoinApplicationDslMarker, a
                 // DSL marker annotation, not the real KoinApplication class/modules member).
                 diag.subject == "org/koin/core/context/GlobalContext" || diag.subject == "org/koin/core/KoinApplication"
-            },
-            "a frontEndDiagnostics entry names GlobalContext/KoinApplication exactly: ${d.frontEndDiagnostics}",
-        )
+            }.shouldBeEmpty()
 
         // Koin.get(KClass,...) and Scope.get(KClass,...) (the real, working, non-reified overloads Task 3
         // also calls) are DELIBERATELY NOT asserted absent from mapperUnsupported here: the report's own

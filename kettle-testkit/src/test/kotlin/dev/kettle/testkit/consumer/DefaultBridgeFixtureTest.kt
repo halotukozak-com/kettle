@@ -6,8 +6,13 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -137,17 +142,20 @@ class DefaultBridgeFixtureTest {
             },
         )
 
-        assertTrue(Files.exists(d.jar), "expected derivation to produce a jar at ${d.jar}")
-        assertTrue(
-            tastyKeys.any { "Zones" in it },
-            // The top-level functions in Zones.kt derive onto a per-facade "Zones$package.tasty" entry
-            // (mirrors ExtensionMappingTest's own `$package` facade shape), not a plain "Zones.tasty".
-            "anti-vacuity: expected a Zones-facade .tasty entry among derived entries; actual: $tastyKeys",
-        )
+        withClue("expected derivation to produce a jar at ${d.jar}") {
+            d.jar.shouldExist()
+        }
+        // The top-level functions in Zones.kt derive onto a per-facade "Zones$package.tasty" entry
+        // (mirrors ExtensionMappingTest's own `$package` facade shape), not a plain "Zones.tasty".
+        withClue("anti-vacuity: expected a Zones-facade .tasty entry among derived entries; actual: $tastyKeys") {
+            tastyKeys.shouldExist { "Zones" in it }
+        }
 
         // Negative control: must succeed regardless -- describePlain is an ordinary non-extension
         // function, already callable via the unchanged default-argument mechanism.
-        assertTrue(plainResult.success, "expected describePlain to compile today\n\n${plainResult.output}")
+        withClue("expected describePlain to compile today\n\n${plainResult.output}") {
+            plainResult.success.shouldBeTrue()
+        }
         assertEquals("a!", plainOutcome?.getOrThrow(), "describePlain -- negative control")
 
         // Permissive assertion: if the reduced-arity extension call happens to compile and run, it must
@@ -240,11 +248,10 @@ class DefaultBridgeFixtureTest {
             },
         )
 
-        assertTrue(
-            targetedSkips.isEmpty(),
-            "expected no runtime-backing skip mentioning describe/Zone; full skipped list: ${d.skipped}",
-        )
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        targetedSkips.shouldBeEmpty()
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
         assertEquals("p:z", executionOutcomes.getValue("reduced").getOrThrow(), "Zone(\"z\").describe(\"p\")")
         assertEquals(
             "a!",
@@ -254,10 +261,11 @@ class DefaultBridgeFixtureTest {
         )
 
         // Anti-vacuity.
-        assertTrue(".describe(" in src, "expected the compiled source to reference .describe(")
-        assertTrue(
-            tastyKeys.any { "Zones" in it },
-            "expected a Zones-facade .tasty entry among derived entries; actual: $tastyKeys",
-        )
+        withClue("expected the compiled source to reference .describe(") {
+            src shouldContain ".describe("
+        }
+        withClue("expected a Zones-facade .tasty entry among derived entries; actual: $tastyKeys") {
+            tastyKeys.shouldExist { "Zones" in it }
+        }
     }
 }

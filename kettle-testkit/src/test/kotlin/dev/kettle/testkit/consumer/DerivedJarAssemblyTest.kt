@@ -3,8 +3,14 @@ package dev.kettle.testkit.consumer
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.util.ZipFile
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -28,26 +34,24 @@ class DerivedJarAssemblyTest {
             ).result
 
         val pointBytes = entryBytes(result.derivedJar, "kettle/sample/Point.class")
-        assertTrue(pointBytes != null, "expected kettle/sample/Point.class in the derived jar")
+        withClue("expected kettle/sample/Point.class in the derived jar") {
+            pointBytes.shouldNotBeNull()
+        }
         val ascii = pointBytes!!.toString(Charsets.ISO_8859_1)
-        assertTrue("TASTY" in ascii, "expected Point.class to carry a TASTY attribute")
+        withClue("expected Point.class to carry a TASTY attribute") {
+            ascii shouldContain "TASTY"
+        }
 
-        assertFalse(
-            ZipFile(result.derivedJar.toFile()).use { zip ->
-                zip.getEntry("Point.class") != null
-            },
-            "a root-level Point.class means the .tasty was written at the wrong package path",
-        )
+        withClue("a root-level Point.class means the .tasty was written at the wrong package path") {
+            ZipFile(result.derivedJar.toFile()).use { zip -> zip.getEntry("Point.class") != null }.shouldBeFalse()
+        }
 
         // Untouched classes (never referenced by ToyKModule) stay plain Java-interop — part of the
         // Blocker A answer too: only what Kettle was told about gets a TASTY attribute.
         for (untouched in ["kettle/sample/Pair2.class", "kettle/sample/Color.class", "kettle/sample/Out.class"]) {
             val bytes = entryBytes(result.derivedJar, untouched)
-            assertTrue(bytes != null, "expected $untouched to survive the explode/re-jar unchanged")
-            assertFalse(
-                "TASTY" in bytes!!.toString(Charsets.ISO_8859_1),
-                "$untouched should NOT carry a TASTY attribute — ToyKModule never described it",
-            )
+            bytes.shouldNotBeNull()
+            bytes.toString(Charsets.ISO_8859_1) shouldNotContain "TASTY"
         }
     }
 
@@ -67,14 +71,16 @@ class DerivedJarAssemblyTest {
         val classBytes = requireNotNull(entryBytes(result.derivedJar, "kettle/sample/Point.class"))
 
         val uuid = TastyAttributionPass.uuidOf(tastyBytes)
-        assertTrue(uuid.size == 16, "uuidOf must return exactly 16 bytes, got ${uuid.size}")
+        uuid.shouldHaveSize(16)
 
         val classAscii = classBytes.toList()
         val uuidList = uuid.toList()
         val found = (0..classAscii.size - uuidList.size).any { start ->
             classAscii.subList(start, start + uuidList.size) == uuidList
         }
-        assertTrue(found, "expected Point.tasty's 16 UUID bytes to appear verbatim in Point.class")
+        withClue("expected Point.tasty's 16 UUID bytes to appear verbatim in Point.class") {
+            found.shouldBeTrue()
+        }
     }
 
     @Test
@@ -88,7 +94,7 @@ class DerivedJarAssemblyTest {
                 tmp,
                 tmp.resolve("toy-derived.jar"),
             ).result
-        assertTrue(result.skipped.isEmpty(), "expected no runtime-backing skips, got: ${result.skipped}")
+        result.skipped.shouldBeEmpty()
     }
 
     @Test
@@ -103,6 +109,6 @@ class DerivedJarAssemblyTest {
                 tmp.resolve("toy-derived.jar"),
             ).result
         val leaked = ZipFile(result.derivedJar.toFile()).names.filter { it.endsWith(".kettle-backing") }
-        assertTrue(leaked.isEmpty(), "expected no leaked .kettle-backing sidecars, got: $leaked")
+        leaked.shouldBeEmpty()
     }
 }

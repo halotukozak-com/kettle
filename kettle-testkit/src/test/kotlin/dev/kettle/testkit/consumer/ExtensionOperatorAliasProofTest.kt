@@ -6,8 +6,12 @@ import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
 import dev.kettle.util.sha256
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -58,10 +62,7 @@ class ExtensionOperatorAliasProofTest {
         @TempDir tmp: Path,
     ) {
         val derivedResult = derived(tmp)
-        assertTrue(
-            derivedResult.skipped.isEmpty(),
-            "expected zero runtime-backing skips, got: ${derivedResult.skipped}",
-        )
+        derivedResult.skipped.shouldBeEmpty()
 
         val src = """
             package kettle.consumer
@@ -131,21 +132,16 @@ class ExtensionOperatorAliasProofTest {
 
         // The new alias landed on a genuinely NEW class entry, not present in the original jar at all.
         val originalNames = entryNames(extContextFixtureJar)
-        assertTrue(
-            "kettle/extctx/Point\$package\$.class" !in originalNames,
-            "sanity: the facade class must be Kettle-authored, absent from the ORIGINAL jar",
-        )
-        assertTrue(
-            "kettle/extctx/Point\$package\$.class" in entryNames(derivedResult.derivedJar),
-            "the facade class carrying the new alias forwarder must exist in the DERIVED jar",
-        )
+        withClue("sanity: the facade class must be Kettle-authored, absent from the ORIGINAL jar") {
+            originalNames shouldNotContain "kettle/extctx/Point\$package\$.class"
+        }
+        withClue("the facade class carrying the new alias forwarder must exist in the DERIVED jar") {
+            entryNames(derivedResult.derivedJar) shouldContain "kettle/extctx/Point\$package\$.class"
+        }
 
         // Excluded-by-name classes are still present (never dropped), just not asserted byte-identical here.
         for (name in excludedByName) {
-            assertTrue(
-                entryBytes(derivedResult.derivedJar, name) != null,
-                "$name unexpectedly missing from the derived jar",
-            )
+            entryBytes(derivedResult.derivedJar, name).shouldNotBeNull()
         }
     }
 }

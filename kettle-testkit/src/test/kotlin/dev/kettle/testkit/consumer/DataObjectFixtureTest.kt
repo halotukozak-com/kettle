@@ -6,9 +6,12 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -85,25 +88,24 @@ class DataObjectFixtureTest {
             ?: throw AssertionError(
                 $$"kettle/dataobj/Body2$Mem.class must declare a single INSTANCE field; fields=$$fieldSummary",
             )
-        assertTrue(
-            (instance.access and Opcodes.ACC_STATIC) != 0 && (instance.access and Opcodes.ACC_FINAL) != 0,
+        withClue(
             "the INSTANCE field must be static final (access=0x%04x); fields=$fieldSummary".format(instance.access),
-        )
+        ) {
+            (instance.access and Opcodes.ACC_STATIC) shouldNotBe 0
+            (instance.access and Opcodes.ACC_FINAL) shouldNotBe 0
+        }
         val methodNames = node.methods.map { it.name }.toSet()
         ["equals", "hashCode", "toString"].forEach { m ->
-            assertTrue(
-                m in methodNames,
-                "a `data object` must carry a synthesised $m; methods=$methodSummary",
-            )
+            withClue("a `data object` must carry a synthesised $m") {
+                methodNames shouldContain m
+            }
         }
-        assertFalse(
-            node.methods.any { it.name.startsWith("component") },
-            "a `data object` must have NO componentN accessor; methods=$methodSummary",
-        )
-        assertFalse(
-            node.methods.any { it.name == "copy" },
-            "a `data object` must have NO copy method; methods=$methodSummary",
-        )
+        withClue("a `data object` must have NO componentN accessor") {
+            node.methods.filter { it.name.startsWith("component") }.shouldBeEmpty()
+        }
+        withClue("a `data object` must have NO copy method") {
+            node.methods.filter { it.name == "copy" }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -117,15 +119,11 @@ class DataObjectFixtureTest {
         val kettleDataobjRefusals = d.mapperUnsupported.filter {
             it.declarationName.toString().startsWith("kettle.dataobj.")
         }
-        assertTrue(
-            kettleDataobjRefusals.none {
+        kettleDataobjRefusals
+            .filter {
                 it.construct == UnsupportedConstruct.NESTED_CLASS ||
                     it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
-            },
-            "the nested `data object` sealed hierarchy must survive mapping intact -- no NESTED_CLASS / " +
-                "SEALED_HIERARCHY_NOT_EMITTABLE refusal may name a kettle.dataobj.* declaration. Filtered " +
-                "mapperUnsupported: ${kettleDataobjRefusals.map { it.render() }}",
-        )
+            }.shouldBeEmpty()
 
         val src = """
             package kettle.consumer.dataobj
@@ -149,11 +147,12 @@ class DataObjectFixtureTest {
             "31-01-fixture-nested-consumer",
             "Scala ${ScalaOracle.scalaVersion}\nsuccess=${result.success} errorCount=${result.errorCount}\n\n${result.output}",
         )
-        assertTrue(
-            result.success,
+        withClue(
             "expected the nested-sealed exhaustive match over Body2.Mem/Body2.Str to compile -Werror on " +
                 "Scala ${ScalaOracle.scalaVersion}\n\n${result.output}",
-        )
+        ) {
+            result.success.shouldBeTrue()
+        }
         assertEquals(
             "mem|str",
             ConsumerJarOracle.run(

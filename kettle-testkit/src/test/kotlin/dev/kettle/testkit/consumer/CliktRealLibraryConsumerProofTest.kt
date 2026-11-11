@@ -4,8 +4,13 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -70,27 +75,25 @@ class CliktRealLibraryConsumerProofTest {
         println("CLIKT-FRONTEND-DIAGNOSTICS: ${d.frontEndDiagnostics.size}")
         println("CLIKT-REFUSED-NAMES: ${refused.distinct().sorted()}")
 
-        assertTrue(d.skipped.isEmpty(), "the headline jar skipped entries: ${d.skipped}")
+        d.skipped.shouldBeEmpty()
         // The headline jar holds CliktCommand and the Mordant-backed pieces; argument(), option() and parse()
         // live in the clikt-core-jvm sibling, which stays un-derived. CliktTesting.test really is refused, so a
         // non-empty match proves the exact-name check can match.
-        assertTrue("CliktTesting.test" in refused, "expected the CliktTesting.test refusal key format to match")
-        assertTrue(
-            refused.none { it.contains("CliktCommand.<init>") || it == "com.github.ajalt.clikt.core.CliktCommand" },
-            "CliktCommand itself is refused: ${d.mapperUnsupported.map { it.render() }}",
-        )
-        assertTrue(
-            "com/github/ajalt/clikt/core/CliktCommand.tasty" in DerivedTastyInspector.tastyEntries(d.jar).keys,
-            "no derived CliktCommand.tasty",
-        )
-        assertTrue(
-            d.frontEndDiagnostics.none { it.subject == "CliktCommand" },
-            "CliktCommand has a front-end diagnostic: ${d.frontEndDiagnostics}",
-        )
-        assertTrue(
-            d.frontEndDiagnostics.isNotEmpty() && d.frontEndDiagnostics.all { it.location.toString().contains("Mordant") },
-            "a front-end diagnostic outside the Mordant context files: ${d.frontEndDiagnostics}",
-        )
+        withClue("expected the CliktTesting.test refusal key format to match") {
+            refused shouldContain "CliktTesting.test"
+        }
+        refused
+            .filter { it.contains("CliktCommand.<init>") || it == "com.github.ajalt.clikt.core.CliktCommand" }
+            .shouldBeEmpty()
+        withClue("no derived CliktCommand.tasty") {
+            DerivedTastyInspector.tastyEntries(d.jar).keys shouldContain
+                "com/github/ajalt/clikt/core/CliktCommand.tasty"
+        }
+        d.frontEndDiagnostics.filter { it.subject == "CliktCommand" }.shouldBeEmpty()
+        withClue("a front-end diagnostic outside the Mordant context files: ${d.frontEndDiagnostics}") {
+            d.frontEndDiagnostics.shouldNotBeEmpty()
+            d.frontEndDiagnostics.forAll { it.location.toString() shouldContain "Mordant" }
+        }
     }
 
     @Test

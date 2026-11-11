@@ -7,8 +7,16 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -85,54 +93,45 @@ class CompanionFixtureTest {
                 ?: throw AssertionError(
                     "kettle/companion/Signal.class must declare field $name; fields=$signalFields",
                 )
-            assertTrue(
-                field.desc == "Lkettle/companion/Signal;",
-                "expected $name : Lkettle/companion/Signal; but got ${field.desc}; fields=$signalFields",
-            )
-            assertTrue(
-                (field.access and Opcodes.ACC_STATIC) != 0,
-                "expected $name to be ACC_STATIC (access=0x%04x); fields=$signalFields".format(field.access),
-            )
+            field.desc shouldBe "Lkettle/companion/Signal;"
+            (field.access and Opcodes.ACC_STATIC) shouldNotBe 0
         }
 
         // 2. Signal$Companion.class must declare no getter for either @JvmField-hoisted constant.
         for (getter in ["getREADY", "getDONE"]) {
-            assertTrue(
-                signalCompanion.methods.none { it.name == getter },
-                $$"kettle/companion/Signal$Companion.class must NOT declare $$getter; " +
-                    "methods=$signalCompanionMethods",
-            )
+            withClue($$"kettle/companion/Signal$Companion.class must NOT declare $$getter") {
+                signalCompanion.methods.filter { it.name == getter }.shouldBeEmpty()
+            }
         }
 
         // 3. Negative control: PLAIN (no @JvmField) DOES compile to a real getPLAIN() companion getter.
-        assertTrue(
-            signalCompanion.methods.any {
-                it.name == "getPLAIN" && it.desc == "()Lkettle/companion/Signal;"
-            },
+        withClue(
             $$"kettle/companion/Signal$Companion.class must declare getPLAIN()Lkettle/companion/Signal; " +
                 "(negative control); methods=$signalCompanionMethods",
-        )
+        ) {
+            signalCompanion.methods.shouldExist { it.name == "getPLAIN" && it.desc == "()Lkettle/companion/Signal;" }
+        }
 
         // 4. Envelope$Companion.class's only real compiled member is `create`, never `invoke`.
-        assertTrue(
-            envelopeCompanion.methods.any {
-                it.name == "create" && it.desc == "(Ljava/lang/String;I)Lkettle/companion/Envelope;"
-            },
+        withClue(
             $$"kettle/companion/Envelope$Companion.class must declare " +
                 "create(Ljava/lang/String;I)Lkettle/companion/Envelope;; methods=$envelopeCompanionMethods",
-        )
-        assertTrue(
-            envelopeCompanion.methods.none { it.name == "invoke" },
-            $$"kettle/companion/Envelope$Companion.class must NOT declare any method named invoke; " +
-                "methods=$envelopeCompanionMethods",
-        )
+        ) {
+            envelopeCompanion.methods.shouldExist {
+                it.name == "create" && it.desc == "(Ljava/lang/String;I)Lkettle/companion/Envelope;"
+            }
+        }
+        withClue($$"kettle/companion/Envelope$Companion.class must NOT declare any method named invoke") {
+            envelopeCompanion.methods.filter { it.name == "invoke" }.shouldBeEmpty()
+        }
 
         // 5. Negative control: plainFactory keeps its own unchanged name.
-        assertTrue(
-            envelopeCompanion.methods.any { it.name == "plainFactory" },
+        withClue(
             $$"kettle/companion/Envelope$Companion.class must declare plainFactory (negative control); " +
                 "methods=$envelopeCompanionMethods",
-        )
+        ) {
+            envelopeCompanion.methods.shouldExist { it.name == "plainFactory" }
+        }
     }
 
     @Test
@@ -202,20 +201,21 @@ class CompanionFixtureTest {
             },
         )
 
-        assertTrue(
-            java.nio.file.Files
-                .exists(d.jar),
-            "expected derivation to produce a jar at ${d.jar}",
-        )
-        assertTrue(
-            "kettle/companion/Signal.tasty" in tastyKeys && "kettle/companion/Envelope.tasty" in tastyKeys,
+        withClue("expected derivation to produce a jar at ${d.jar}") {
+            d.jar.shouldExist()
+        }
+        withClue(
             "anti-vacuity: expected both Signal and Envelope among derived .tasty entries; actual: $tastyKeys",
-        )
-        assertTrue(
-            d.skipped.isNotEmpty() || result.success,
+        ) {
+            tastyKeys shouldContain "kettle/companion/Signal.tasty"
+            tastyKeys shouldContain "kettle/companion/Envelope.tasty"
+        }
+        withClue(
             "expected either a non-empty runtime-backing skip list or a successful compile; " +
                 "skipped=${d.skipped} success=${result.success}",
-        )
+        ) {
+            (d.skipped.isNotEmpty() || result.success).shouldBeTrue()
+        }
     }
 
     @Test
@@ -286,19 +286,22 @@ class CompanionFixtureTest {
         )
 
         val getterSkips = d.skipped.filter { "getREADY" in it || "getDONE" in it }
-        assertTrue(getterSkips.isEmpty(), "expected no getREADY/getDONE skip; full skipped list: ${d.skipped}")
+        getterSkips.shouldBeEmpty()
 
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
         assertEquals(1, executionOutcomes.getValue("readyCode").getOrThrow(), "Signal.READY.code")
         assertEquals(2, executionOutcomes.getValue("doneCode").getOrThrow(), "Signal.DONE.code")
         assertEquals(3, executionOutcomes.getValue("plainCode").getOrThrow(), "Signal.PLAIN.code -- negative control")
 
         // Anti-vacuity.
-        assertTrue("Signal.READY" in src, "expected the compiled source to reference Signal.READY")
-        assertTrue(
-            tastyKeys.any { "Signal" in it },
-            "expected a Signal .tasty entry among derived entries; actual: $tastyKeys",
-        )
+        withClue("expected the compiled source to reference Signal.READY") {
+            src shouldContain "Signal.READY"
+        }
+        withClue("expected a Signal .tasty entry among derived entries; actual: $tastyKeys") {
+            tastyKeys.shouldExist { "Signal" in it }
+        }
     }
 
     @Test
@@ -313,23 +316,13 @@ class CompanionFixtureTest {
             ?: throw AssertionError(
                 "kettle/companion/Witness.class must declare field Companion; fields=$witnessFields",
             )
-        assertTrue(
-            companionField.desc == $$"Lkettle/companion/Witness$Companion;",
-            $$"expected Companion : Lkettle/companion/Witness$Companion; but got $${companionField.desc}",
-        )
-        assertTrue(
-            (companionField.access and Opcodes.ACC_STATIC) != 0,
-            "expected Companion to be ACC_STATIC (access=0x%04x)".format(companionField.access),
-        )
+        companionField.desc shouldBe $$"Lkettle/companion/Witness$Companion;"
+        withClue("expected Companion to be ACC_STATIC (access=0x%04x)".format(companionField.access)) {
+            (companionField.access and Opcodes.ACC_STATIC) shouldNotBe 0
+        }
 
-        assertTrue(
-            $$"take(Lkettle/companion/Witness$Companion;)Ljava/lang/String;" in takeMethods,
-            "expected WitnessUser.take(Witness.Companion) overload; methods=$takeMethods",
-        )
-        assertTrue(
-            "take(Ljava/lang/String;)Ljava/lang/String;" in takeMethods,
-            "expected WitnessUser.take(String) overload; methods=$takeMethods",
-        )
+        takeMethods shouldContain $$"take(Lkettle/companion/Witness$Companion;)Ljava/lang/String;"
+        takeMethods shouldContain "take(Ljava/lang/String;)Ljava/lang/String;"
     }
 
     /**
@@ -393,13 +386,17 @@ class CompanionFixtureTest {
             },
         )
 
-        assertTrue(result.success, "expected the Witness.Companion consumer to compile -Werror\n\n${result.output}")
+        withClue("expected the Witness.Companion consumer to compile -Werror\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
         assertEquals(
             "took:true|took-string:s|witness-tag",
             outcome?.getOrNull(),
             "WitnessProbe outcome: $outcome",
         )
-        assertTrue("Witness.Companion" in src, "anti-vacuity: must reference Witness.Companion")
+        withClue("anti-vacuity: must reference Witness.Companion") {
+            src shouldContain "Witness.Companion"
+        }
     }
 
     @Test
@@ -471,18 +468,18 @@ class CompanionFixtureTest {
         )
 
         val invokeSkips = d.skipped.filter { $$"Envelope$Companion.invoke" in it }
-        assertTrue(
-            invokeSkips.isEmpty(),
-            $$"expected no Envelope$Companion.invoke skip (the exact pre-fix skip shape); full skipped list: $${d.skipped}",
-        )
+        invokeSkips.shouldBeEmpty()
 
-        assertTrue(
-            containsNameCreate,
+        withClue(
             "expected the derived Envelope.tasty raw bytes to contain the ASCII name 'create' " +
                 "(measured containsNameCreate=false pre-fix); tasty entries: $tastyKeys",
-        )
+        ) {
+            containsNameCreate.shouldBeTrue()
+        }
 
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
         assertEquals("a", executionOutcomes.getValue("viaInvokeSugar").getOrThrow())
         assertEquals("b", executionOutcomes.getValue("viaRealJvmName").getOrThrow())
         assertEquals(
@@ -493,7 +490,11 @@ class CompanionFixtureTest {
         )
 
         // Anti-vacuity.
-        assertTrue("Envelope(\"a\", 1)" in src, "expected the compiled source to reference Envelope(\"a\", 1)")
-        assertTrue("Envelope.create" in src, "expected the compiled source to reference Envelope.create")
+        withClue("expected the compiled source to reference Envelope(\"a\", 1)") {
+            src shouldContain "Envelope(\"a\", 1)"
+        }
+        withClue("expected the compiled source to reference Envelope.create") {
+            src shouldContain "Envelope.create"
+        }
     }
 }

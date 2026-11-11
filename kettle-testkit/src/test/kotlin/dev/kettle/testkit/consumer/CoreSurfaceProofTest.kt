@@ -2,7 +2,8 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.testkit.ConsumerJarOracle
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -28,10 +29,7 @@ class CoreSurfaceProofTest {
         @TempDir tmp: Path,
     ) {
         val extracted = MetadataModuleExtractor.extractFrom(coreFixtureJar, [kotlinStdlibJar])
-        assertTrue(
-            extracted.diagnostics.isEmpty(),
-            "expected zero front-end diagnostics on the clean core fixture, got: ${extracted.diagnostics}",
-        )
+        extracted.diagnostics.shouldBeEmpty()
         val report = DerivedJarAssembler
             .assembleReporting(
                 plainJar = coreFixtureJar,
@@ -39,10 +37,7 @@ class CoreSurfaceProofTest {
                 workRoot = tmp,
                 outJar = tmp.resolve("core-derived-test1.jar"),
             ).report
-        assertTrue(
-            report.runtimeBacking.skipped.isEmpty(),
-            "expected zero runtime-backing skips, got: ${report.runtimeBacking.skipped}",
-        )
+        report.runtimeBacking.skipped.shouldBeEmpty()
     }
 
     /**
@@ -72,10 +67,7 @@ class CoreSurfaceProofTest {
         println("  runtimeBacking.backed=${report.runtimeBacking.backed.map { it.fileName }}")
         println("  runtimeBacking.skipped=${report.runtimeBacking.skipped}")
 
-        assertTrue(
-            report.runtimeBacking.skipped.isEmpty(),
-            "expected zero runtime-backing skips, got: ${report.runtimeBacking.skipped}",
-        )
+        report.runtimeBacking.skipped.shouldBeEmpty()
 
         val patchedNames = report.patched.map { it.fileName.toString() }.toSet()
         for (name in [
@@ -87,21 +79,14 @@ class CoreSurfaceProofTest {
             "Registry.class",
             "Widget.class",
         ]) {
-            assertTrue(patchedNames.contains(name), "expected $name to be patched, patched was: $patchedNames")
+            patchedNames shouldContain name
         }
 
         // One synthesized $package module class is backed -- a thin INVOKESTATIC forwarder onto the same
         // real kettle/core/Utils host class -- and neither per-part module class exists any more (the real
         // Utils.class itself is still never patched; only the one synthetic module class is).
         val backedNames = report.runtimeBacking.backed.map { it.fileName.toString() }
-        assertTrue(
-            backedNames.contains($$"Utils$package$.class"),
-            $$"expected the single merged Utils$package module class to be backed against the shared " +
-                "kettle/core/Utils host, runtimeBacking.backed was: $backedNames",
-        )
-        assertTrue(
-            backedNames.none { it == $$"UtilsA$package$.class" || it == $$"UtilsB$package$.class" },
-            $$"expected NO per-part $package module classes after MULTIFILE-01's merge, backed was: $$backedNames",
-        )
+        backedNames shouldContain $$"Utils$package$.class"
+        backedNames.filter { it == $$"UtilsA$package$.class" || it == $$"UtilsB$package$.class" }.shouldBeEmpty()
     }
 }

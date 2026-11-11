@@ -3,8 +3,12 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -86,10 +90,7 @@ class JsonReflectiveLibrariesCollisionTest {
             moshiDerivedJar = d.jar
         } catch (e: IllegalStateException) {
             println("JSON-WAVE-MOSHI-ABORT: ${e.message}")
-            assertTrue(
-                "RuntimeBackingPass would silently no-op" in e.message.orEmpty(),
-                "expected the exact same pre-existing moshi-kotlin whole-jar guard abort; actual: ${e.message}",
-            )
+            e.message.orEmpty() shouldContain "RuntimeBackingPass would silently no-op"
         }
 
         val derivedJars = listOfNotNull(exposedDerived.jar, kxJsonDerived.jar, jacksonDerived.jar, moshiDerivedJar)
@@ -115,11 +116,8 @@ class JsonReflectiveLibrariesCollisionTest {
             .sorted()
         println("JSON-WAVE-SHARED-FACADE-PACKAGES: $sharedFacadePackages")
 
-        assertTrue(duplicateEntries.isEmpty(), "duplicate .class/.tasty entries across derived jars: $duplicateEntries")
-        assertTrue(
-            sharedFacadePackages.isEmpty(),
-            $$"Scala packages receiving a $package facade from more than one jar: $$sharedFacadePackages",
-        )
+        duplicateEntries.shouldBeEmpty()
+        sharedFacadePackages.shouldBeEmpty()
 
         // The union of every library's own resolved siblings, de-duplicated to one jar per artifact at its
         // highest version -- most concretely, three different kotlin-reflect releases (exposed-core pins
@@ -180,14 +178,15 @@ class JsonReflectiveLibrariesCollisionTest {
         )
         println("[JsonReflectiveLibrariesCollisionTest] combined compile result.success=${result.success}")
         println("[JsonReflectiveLibrariesCollisionTest] combined compiler output:\n${result.output}")
-        assertTrue(result.success, "expected the combined -Werror compile to succeed\n\n${result.output}")
+        withClue("expected the combined -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
         // "Toplevel definition" is Dotty's own exact wording for the package-merge collision this check
         // exists to catch (see kettle-toplevel-name-collisions): its absence from a successful compile is
         // this check's own positive result, not merely an assumption.
-        assertTrue(
-            "Toplevel definition" !in result.output,
-            "expected zero package-merge collisions; compiler output:\n\n${result.output}",
-        )
+        withClue("expected zero package-merge collisions; compiler output:\n\n${result.output}") {
+            result.output shouldNotContain "Toplevel definition"
+        }
 
         val value = ScalaOracle.invokeObjectMethod(
             listOf(outDir, exposedDerived.jar, kxJsonDerived.jar, jacksonDerived.jar) +

@@ -2,7 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -48,14 +48,8 @@ class ExtensionContextParamProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        assertTrue(
-            d.frontEndDiagnostics.isEmpty(),
-            "expected zero front-end diagnostics on the clean ext-context fixture, got: ${d.frontEndDiagnostics}",
-        )
-        assertTrue(
-            d.skipped.isEmpty(),
-            "expected zero runtime-backing skips, got: ${d.skipped}",
-        )
+        d.frontEndDiagnostics.shouldBeEmpty()
+        d.skipped.shouldBeEmpty()
 
         println("[ExtensionContextParamProofTest] TastyAttributionPass.Report for the whole ext-context fixture:")
         println("  patched=${d.report.patched.map { it.fileName }}")

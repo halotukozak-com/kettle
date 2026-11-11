@@ -4,8 +4,12 @@ import dev.kettle.metadata.MetadataReader
 import dev.kettle.metadata.metadataAnnotation
 import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.util.classBytesFromJar
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldContainIgnoringCase
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.metadata.ExperimentalContextReceivers
@@ -52,14 +56,12 @@ class ContextReceiverTypesMeasurementTest {
     fun `the -Xcontext-receivers CLI rejection is pinned as a dated, quoted citation of a prior measurement`() {
         val citedRejection = "error: experimental context receivers are superseded by context parameters.\n" +
             "Remove the '-Xcontext-receivers' compiler argument and migrate to the new syntax."
-        assertTrue(
-            "-Xcontext-receivers" in citedRejection,
-            "the pinned citation must contain the literal substring '-Xcontext-receivers'",
-        )
-        assertTrue(
-            citedRejection.contains("context parameters", ignoreCase = true),
-            "the pinned citation must contain the substring 'context parameters' (case-insensitive)",
-        )
+        withClue("the pinned citation must contain the literal substring '-Xcontext-receivers'") {
+            citedRejection shouldContain "-Xcontext-receivers"
+        }
+        withClue("the pinned citation must contain the substring 'context parameters' (case-insensitive)") {
+            citedRejection.shouldContainIgnoringCase("context parameters")
+        }
         println("[ContextReceiverTypesMeasurementTest] pinned citation (dated measurement):")
         println(citedRejection)
     }
@@ -83,12 +85,7 @@ class ContextReceiverTypesMeasurementTest {
         val metadataAnn = node.metadataAnnotation()?.toKotlinMetadata()
             ?: error("kettle/extctx/WeighingKt.class carries no @Metadata annotation")
         val metadata = KotlinClassMetadata.readLenient(metadataAnn)
-        assertTrue(
-            metadata is KotlinClassMetadata.FileFacade,
-            "expected kettle/extctx/WeighingKt.class to read as a FileFacade (a file of only top-level " +
-                "declarations), observed=$metadata",
-        )
-        val kmPackage = (metadata as KotlinClassMetadata.FileFacade).kmPackage
+        val kmPackage = metadata.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>().kmPackage
         val weight = kmPackage.functions.firstOrNull { it.name == "weight" }
             ?: error("no 'weight' function found in kmPackage.functions: ${kmPackage.functions.map { it.name }}")
 
@@ -104,12 +101,6 @@ class ContextReceiverTypesMeasurementTest {
             "expected the real compiled weight function's KmFunction.contextParameters to be exactly " +
                 "['logger'], observed=$contextParamNames",
         )
-        assertTrue(
-            weight.contextReceiverTypes.isEmpty(),
-            "expected KmFunction.contextReceiverTypes to be EMPTY on this project's pinned kotlin-metadata-jvm " +
-                "(a previously measured vacuous-satisfaction finding) -- if this is now POPULATED, the " +
-                "front-end's documented decision not to implement a contextReceiverTypes fallback needs " +
-                "re-examination, not a silent pass here; observed=${weight.contextReceiverTypes}",
-        )
+        weight.contextReceiverTypes.shouldBeEmpty()
     }
 }
