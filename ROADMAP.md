@@ -1165,11 +1165,13 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. Research confirms the target convention from a fresh measurement (initial: `!!` 649, `requireNotNull` 198,
      `check` 228, `require` 27, `error` 310, `?: error` 289, `assume*` 20 across 468 files) and rules out sites
-     where the construct is not an assertion (production helpers in testkit main, `error()` as unreachable).
+     where the construct is not an assertion (production helpers in testkit main). Amended 2026-11-11: `error()` in
+     tests is also replaced (Kotest matcher, own domain matcher with a failure-message test, or
+     `io.kotest.assertions.fail`/`withClue`); only sites that observe the exception type stay.
   2. Each construct maps to a documented replacement; `assume*` stays JUnit `Assumptions` (skips, not fails).
   3. A closing re-grep per construct shows zero unexplained matches in test sources.
   4. Every touched module's test pass/fail/skip counts are unchanged before and after.
-**Plans**: 18 plans (8 waves, at most 3 per wave; executes after Phase 150)
+**Plans**: 19 plans (census 01, domain matchers 02, per-module batches 03-18, closing 19; scheduled per module after that module's Phase 150 batches, at most 3 plans per wave across 150 and 144)
 
 ### Phase 145: SCALA-NIGHTLY-01 — Scala Test Legs: 3.3 Floor, 3.9 LTS, 3-next, Manual Nightlies
 
