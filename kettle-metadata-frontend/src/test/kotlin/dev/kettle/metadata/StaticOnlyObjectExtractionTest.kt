@@ -1,10 +1,10 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.testing.shouldHaveDispatchableTwin
+import dev.kettle.model.testing.shouldNotHaveDispatchableTwin
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -39,12 +39,8 @@ class StaticOnlyObjectExtractionTest {
         val greet = decl.functions.single { it.name == NES("greet") }
         val answer = decl.functions.single { it.name == NES("answer") }
 
-        withClue("expected greet to extract with hasDispatchableTwin == false (static-only); decl.functions=${decl.functions}") {
-            greet.hasDispatchableTwin.shouldBeFalse()
-        }
-        withClue("expected answer to extract with hasDispatchableTwin == false (static-only); decl.functions=${decl.functions}") {
-            answer.hasDispatchableTwin.shouldBeFalse()
-        }
+        greet.shouldNotHaveDispatchableTwin()
+        answer.shouldNotHaveDispatchableTwin()
     }
 
     @Test
@@ -53,14 +49,8 @@ class StaticOnlyObjectExtractionTest {
         val staticOnly = decl.functions.single { it.name == NES("staticOnly") }
         val ordinary = decl.functions.single { it.name == NES("ordinary") }
 
-        withClue("expected staticOnly to extract with hasDispatchableTwin == false; decl.functions=${decl.functions}") {
-            staticOnly.hasDispatchableTwin.shouldBeFalse()
-        }
-        withClue(
-            "expected ordinary to stay hasDispatchableTwin == true -- per-member granularity, not an object-level flag",
-        ) {
-            ordinary.hasDispatchableTwin.shouldBeTrue()
-        }
+        staticOnly.shouldNotHaveDispatchableTwin()
+        ordinary.shouldHaveDispatchableTwin()
     }
 
     @Test
@@ -72,7 +62,7 @@ class StaticOnlyObjectExtractionTest {
             "expected a companion's own @JvmStatic member to keep hasDispatchableTwin == true " +
                 "(a real instance twin always exists on the companion's own class file); decl.functions=${decl.functions}",
         ) {
-            create.hasDispatchableTwin.shouldBeTrue()
+            create.shouldHaveDispatchableTwin()
         }
     }
 
@@ -87,7 +77,7 @@ class StaticOnlyObjectExtractionTest {
                 "\"realCompiledName\" (an @JvmName divergence), and a real instance twin exists under that " +
                 "name on the companion's own class file; decl.functions=${decl.functions}",
         ) {
-            apiName.hasDispatchableTwin.shouldBeTrue()
+            apiName.shouldHaveDispatchableTwin()
         }
     }
 }

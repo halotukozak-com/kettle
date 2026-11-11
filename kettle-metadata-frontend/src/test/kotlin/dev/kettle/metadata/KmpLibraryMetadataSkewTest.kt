@@ -144,12 +144,7 @@ class KmpLibraryMetadataSkewTest {
     @MethodSource("labels")
     fun `every jar carries at least one @Metadata-bearing class`(label: String) {
         val summary = summaries.getValue(label)
-        withClue(
-            "expected $label (${summary.coordinate}) to carry at least one @Metadata class, " +
-                "observed ${summary.classCount} total classes",
-        ) {
-            summary.withMetadataCount shouldBeGreaterThan 0
-        }
+        summary.withMetadataCount shouldBeGreaterThan 0
     }
 
     @ParameterizedTest
@@ -171,12 +166,7 @@ class KmpLibraryMetadataSkewTest {
     @MethodSource("labels")
     fun `at least one class per jar reconstructs a usable KotlinClassMetadata-Class model`(label: String) {
         val summary = summaries.getValue(label)
-        withClue(
-            "expected at least one class in $label (${summary.coordinate}) to reconstruct a named class with " +
-                "a non-empty function, property or constructor",
-        ) {
-            summary.usableClassSample.shouldNotBeNull()
-        }
+        summary.usableClassSample.shouldNotBeNull()
     }
 
     @Test

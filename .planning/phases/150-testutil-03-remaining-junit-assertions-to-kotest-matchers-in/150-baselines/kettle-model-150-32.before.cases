@@ -1,0 +1,17 @@
+dev.kettle.model.intermediate.DataObjectRequireTest#isData CLASS with zero primary-constructor params still throws -- a data class needs at least one param() PASS
+dev.kettle.model.intermediate.DataObjectRequireTest#isData OBJECT with a non-empty primary constructor -- a shape kotlinc never emits -- current behaviour recorded, not pinned() PASS
+dev.kettle.model.intermediate.DataObjectRequireTest#isData OBJECT with zero primary-constructor params constructs -- a real Kotlin data object() PASS
+dev.kettle.model.intermediate.InnerClassDeclTest#UnsupportedFeature render contains the INNER_CLASS category and its INNER-01 tracker() PASS
+dev.kettle.model.intermediate.InnerClassDeclTest#isInner round-trips and defaults to false so no pre-existing call site shifts() PASS
+dev.kettle.model.intermediate.InnerClassDeclTest#isOuterGeneric without isInner throws from init() PASS
+dev.kettle.model.intermediate.UnsupportedFeatureTest#KSourceLocation UNKNOWN renders as just the placeholder file name() PASS
+dev.kettle.model.intermediate.UnsupportedFeatureTest#KSourceLocation rejects a blank file name() PASS
+dev.kettle.model.intermediate.UnsupportedFeatureTest#KSourceLocation rejects a negative line() PASS
+dev.kettle.model.intermediate.UnsupportedFeatureTest#KSourceLocation toString includes the line number() PASS
+dev.kettle.model.intermediate.UnsupportedFeatureTest#constructing with a blank declarationKind throws() PASS
+dev.kettle.model.intermediate.UnsupportedFeatureTest#constructing with a blank declarationName throws() PASS
+dev.kettle.model.intermediate.UnsupportedFeatureTest#constructing with a blank reason throws() PASS
+dev.kettle.model.intermediate.UnsupportedFeatureTest#every UnsupportedConstruct entry has a non-blank label and trackedAs() PASS
+dev.kettle.model.intermediate.UnsupportedFeatureTest#render starts with the pre-08-04 backward-compatible prefix() PASS
+dev.kettle.model.intermediate.UnsupportedFeatureTest#render with UNKNOWN location omits the at-location suffix() PASS
+dev.kettle.model.intermediate.UnsupportedFeatureTest#render with a real location includes the at-location suffix() PASS

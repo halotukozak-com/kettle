@@ -73,20 +73,12 @@ class TooNewMetadataVersionDiagnosticTest {
         val result = extract(patchEveryClass(tmp.resolve("all-too-new.jar")))
 
         val moduleDiagnostics = result.diagnostics.filter { it.subject == moduleSubject }
-        withClue(
-            "expected EXACTLY ONE '<module>' diagnostic regardless of how many classes trip it, got: ${result.diagnostics}",
-        ) {
-            moduleDiagnostics shouldHaveSize 1
-        }
+        moduleDiagnostics shouldHaveSize 1
         val reason = moduleDiagnostics.single().reason
-        withClue("reason must name the too-new version") { reason shouldContain "99.0.0" }
-        withClue("reason must name the pinned reader ceiling") {
-            reason shouldContain JvmMetadataVersion.LATEST_STABLE_SUPPORTED.toString()
-        }
-        withClue("the too-new-mv diagnostic must never be emitted per-class") {
-            result.diagnostics.filter { it.subject.startsWith("kettle/core/") && "metadata version" in it.reason }
-                .shouldBeEmpty()
-        }
+        reason shouldContain "99.0.0"
+        reason shouldContain JvmMetadataVersion.LATEST_STABLE_SUPPORTED.toString()
+        result.diagnostics.filter { it.subject.startsWith("kettle/core/") && "metadata version" in it.reason }
+            .shouldBeEmpty()
     }
 
     @Test
@@ -96,9 +88,7 @@ class TooNewMetadataVersionDiagnosticTest {
         val patched = extract(patchEveryClass(tmp.resolve("all-too-new.jar")))
         val baseline = extract(coreFixtureJar)
 
-        withClue("a too-new mv must never degrade/partial the module -- it must extract byte-for-byte identically") {
-            patched.module shouldBe baseline.module
-        }
+        patched.module shouldBe baseline.module
     }
 
     @Test
@@ -139,20 +129,14 @@ class TooNewMetadataVersionDiagnosticTest {
         ) {
             strippedDiagnostics shouldHaveSize 1
         }
-        withClue("the stripped-class reason text must be unchanged by this plan") {
-            strippedDiagnostics.single().reason shouldContain "no @kotlin.Metadata"
-        }
-        withClue("the two diagnostic kinds must stay distinguishable -- '<module>' vs. the class's own internal name") {
-            moduleDiagnostics.single().subject shouldNotBe strippedDiagnostics.single().subject
-        }
+        strippedDiagnostics.single().reason shouldContain "no @kotlin.Metadata"
+        moduleDiagnostics.single().subject shouldNotBe strippedDiagnostics.single().subject
     }
 
     @Test
     fun `the original pinned fixture produces zero too-new-mv diagnostics`() {
         val result = extract(coreFixtureJar)
 
-        withClue("the un-patched pinned fixture must produce NO too-new-mv diagnostic") {
-            result.diagnostics.filter { it.subject == moduleSubject }.shouldBeEmpty()
-        }
+        result.diagnostics.filter { it.subject == moduleSubject }.shouldBeEmpty()
     }
 }

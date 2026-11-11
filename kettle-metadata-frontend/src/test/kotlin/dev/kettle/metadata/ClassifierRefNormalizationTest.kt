@@ -55,11 +55,7 @@ class ClassifierRefNormalizationTest {
     fun `the clean nested-classifier fixture extracts with ZERO diagnostics -- no spurious unresolved-classifier noise`() {
         val result = extract()
 
-        withClue(
-            "expected zero diagnostics on the clean nested-classifier fixture (a non-empty list means the " + $$"dot-vs-$ gap is still open), got: $${result.diagnostics}",
-        ) {
-            result.diagnostics.shouldBeEmpty()
-        }
+        result.diagnostics.shouldBeEmpty()
     }
 
     @Test
@@ -67,8 +63,8 @@ class ClassifierRefNormalizationTest {
         val wrapper = classNamed(extract(), "Wrapper")
 
         val superClass = wrapper.superClass
-        withClue("expected Wrapper.superClass to resolve, got null") { superClass.shouldNotBeNull() }
-        superClass!!.packageName shouldBe NES("kettle.nested")
+        superClass.shouldNotBeNull()
+        superClass.packageName shouldBe NES("kettle.nested")
         superClass.simpleName shouldBe NES("Node.Impl")
         // isValueClass would be silently wrong (always false) if this KTypeRef came from an UNRESOLVED
         // classifier -- Node.Impl is not a value class, so false is the correct answer here either way, but
@@ -134,7 +130,7 @@ class ClassifierRefNormalizationTest {
 
         ref.packageName shouldBe NES("kotlin.reflect")
         ref.simpleName shouldBe NES("KFunction1")
-        withClue("kotlin.reflect.KFunctionN is an interface") { ref.isInterface.shouldBeTrue() }
-        withClue("expected zero diagnostics, got: ${diagnostics.all}") { diagnostics.all.shouldBeEmpty() }
+        ref.isInterface.shouldBeTrue()
+        diagnostics.all.shouldBeEmpty()
     }
 }

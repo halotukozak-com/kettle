@@ -1,0 +1,10 @@
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/ClassifierRefNormalizationTest.kt:3
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/KmpLibraryMetadataSkewTest.kt:4
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataDataObjectExtractionTest.kt:6
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataMemberExtractionTest.kt:3
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataReaderTest.kt:2
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataVersionGroundTruthTest.kt:12
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/StaticOnlyObjectExtractionTest.kt:3
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/TooNewMetadataVersionDiagnosticTest.kt:3
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/ValueClassMetadataExtractionTest.kt:2
+kettle-model/src/test/kotlin/dev/kettle/model/intermediate/UnsupportedFeatureTest.kt:3

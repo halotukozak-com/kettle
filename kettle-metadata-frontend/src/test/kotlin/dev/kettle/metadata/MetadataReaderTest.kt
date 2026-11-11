@@ -25,7 +25,7 @@ class MetadataReaderTest {
         facade.metadata.shouldBeInstanceOf<KotlinClassMetadata.MultiFileClassFacade>()
 
         val partNames = coreEntryNames().filter { it.startsWith("kettle/core/Utils__") }
-        withClue("expected at least one Utils__* part class in the fixture jar") { partNames.shouldNotBeEmpty() }
+        partNames.shouldNotBeEmpty()
         for (name in partNames) {
             val part = MetadataReader.read(coreEntry(name))
             withClue("expected $name to read as a MultiFileClassPart") {
