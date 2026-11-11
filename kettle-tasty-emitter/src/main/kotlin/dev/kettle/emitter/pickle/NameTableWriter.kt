@@ -15,6 +15,21 @@ class NameTableWriter {
     private val entries = mutableListOf<ByteArray>()
     private val interned = mutableMapOf<Key, Int>()
 
+    private val qualifiedFunction = DeepRecursiveFunction<NonEmptyString?, Int> { dottedName ->
+        when {
+            dottedName == null -> utf8("")
+            '.' !in dottedName -> utf8(dottedName.toString())
+            else -> {
+                val qualifierRef = callRecursive(NES(dottedName.toString().substringBeforeLast('.')))
+                val selectorRef = utf8(dottedName.toString().substringAfterLast('.'))
+                intern(Key.Qualified(dottedName), QUALIFIED) {
+                    it.writeNat(qualifierRef)
+                    it.writeNat(selectorRef)
+                }
+            }
+        }
+    }
+
     init {
         // Real dotc output always has the "ASTs" section name at index 0; match it.
         utf8(ASTS_SECTION_NAME)
@@ -36,18 +51,7 @@ class NameTableWriter {
      * Interns a dotted name, recursively. `"a.b.c"` becomes QUALIFIED(QUALIFIED(a, b), c).
      * A name with no dot degrades to [utf8].
      */
-    fun qualified(dottedName: NonEmptyString?): Int = when {
-        dottedName == null -> utf8("")
-        '.' !in dottedName -> utf8(dottedName.toString())
-        else -> {
-            val qualifierRef = qualified(NES(dottedName.toString().substringBeforeLast('.')))
-            val selectorRef = utf8(dottedName.toString().substringAfterLast('.'))
-            intern(Key.Qualified(dottedName), QUALIFIED) {
-                it.writeNat(qualifierRef)
-                it.writeNat(selectorRef)
-            }
-        }
-    }
+    fun qualified(dottedName: NonEmptyString?): Int = qualifiedFunction(dottedName)
 
     /**
      * Interns a signed method name, e.g. the `<init>` of a superclass constructor call.
