@@ -224,6 +224,8 @@ Imports (add only what the file uses; keep the file's import ordering convention
 
 ### 5.1 `!!` and `requireNotNull` / `checkNotNull` (decision 1)
 
+Message policy: the `withClue` rows below apply only when the old message carries a reason, a measured value or a loop-element identity (150-RULES section 8). A message that restates the unwrap (`"x must not be null"`) is dropped and the bare `shouldNotBeNull()` stays.
+
 | Original | Replacement |
 |----------|-------------|
 | `x!!` (value used) | `x.shouldNotBeNull()` (returns the non-null value) |
