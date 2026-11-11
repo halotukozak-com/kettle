@@ -11,6 +11,7 @@ import dev.kettle.testkit.testing.shouldAllResolveToPackageFacade
 import dev.kettle.util.classBytesFromJar
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
@@ -464,10 +465,8 @@ class ArrowConsumerProofTest {
             it.name == "either" || it.name == "ensure" || it.name == "raise"
         }
         println("[ArrowConsumerProofTest] either/ensure/raise references from the compiled consumer: $eitherRefs")
-        for (member in listOf("either", "ensure", "raise")) {
-            withClue("the compiled consumer must reference either, ensure AND raise") {
-                eitherRefs.shouldExist { it.name == member }
-            }
+        withClue("the compiled consumer must reference either, ensure AND raise") {
+            eitherRefs.map { it.name } shouldContainAll listOf("either", "ensure", "raise")
         }
         eitherRefs.shouldAllResolveToPackageFacade()
     }

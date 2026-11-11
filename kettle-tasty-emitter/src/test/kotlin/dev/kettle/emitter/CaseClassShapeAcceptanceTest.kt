@@ -15,6 +15,7 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.string.shouldNotContain
@@ -161,7 +162,7 @@ class CaseClassShapeAcceptanceTest {
         parents.shouldExist { it.contains("Serializable") }
 
         val declared = inspector.declaredNames(cls)
-        [
+        declared shouldContainAll listOf(
             "copy",
             "canEqual",
             "productArity",
@@ -170,9 +171,7 @@ class CaseClassShapeAcceptanceTest {
             "productPrefix",
             "_1",
             "_2",
-        ].forEach {
-            declared shouldContain it
-        }
+        )
     }
 
     @Test

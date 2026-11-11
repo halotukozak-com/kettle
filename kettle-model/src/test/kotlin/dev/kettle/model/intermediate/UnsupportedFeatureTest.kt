@@ -2,7 +2,7 @@ package dev.kettle.model.intermediate
 
 import dev.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeBlank
@@ -39,9 +39,9 @@ class UnsupportedFeatureTest {
 
     @Test
     fun `every UnsupportedConstruct entry has a non-blank label and trackedAs`() {
-        for (construct in UnsupportedConstruct.entries) {
-            withClue("${construct.name} has a blank label") { construct.label.shouldNotBeBlank() }
-            withClue("${construct.name} has a blank trackedAs") { construct.trackedAs.shouldNotBeBlank() }
+        UnsupportedConstruct.entries.forAll { construct ->
+            construct.label.shouldNotBeBlank()
+            construct.trackedAs.shouldNotBeBlank()
         }
     }
 

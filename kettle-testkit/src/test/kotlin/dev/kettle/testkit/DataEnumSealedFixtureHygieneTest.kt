@@ -9,6 +9,7 @@ import dev.kettle.testkit.testing.shouldNotBeAbstract
 import dev.kettle.util.ZipFile
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -86,9 +87,7 @@ class DataEnumSealedFixtureHygieneTest {
             "kettle/dataenum/Square.class",
             "kettle/dataenum/Triangle.class",
         ]
-        for (it in expected) {
-            names shouldContain it
-        }
+        names shouldContainAll expected
     }
 
     @Test

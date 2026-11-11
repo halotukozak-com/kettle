@@ -13,6 +13,7 @@ import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.util.NES
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -60,7 +61,7 @@ class EnumMappingTest {
         val unit = mapOne(PKG, colorDecl())
         val annotations = unit.classDef!!.annotations
         annotations shouldHaveSize 3
-        annotations.forEach { it.type shouldBe Scala3TypeRef.CHILD_ANNOTATION }
+        annotations.forAll { it.type shouldBe Scala3TypeRef.CHILD_ANNOTATION }
         annotations.map { (it.argument as TermOwnerArg).name } shouldBe listOf(NES("RED"), NES("GREEN"), NES("BLUE"))
     }
 

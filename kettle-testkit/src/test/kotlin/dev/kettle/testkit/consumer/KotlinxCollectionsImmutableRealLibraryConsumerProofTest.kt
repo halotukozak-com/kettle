@@ -2,6 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -112,7 +113,7 @@ class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
         mapperUnsupportedText.forEach { println("  $it") }
         println("KOTLINX-COLLECTIONS-IMMUTABLE-OWN-FRONT-END-DIAGNOSTICS: ${ownFrontEndDiagnostics.size}")
         ownFrontEndDiagnostics.forEach { println("  $it") }
-        forbidden.forEach { term ->
+        forbidden.forAll { term ->
             d.skipped.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
             mapperUnsupportedText.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
             ownFrontEndDiagnostics.filter { it.subject.equals(term, ignoreCase = false) }.shouldBeEmpty()

@@ -2,9 +2,9 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -75,13 +75,11 @@ class AtomicfuRealLibraryConsumerProofTest {
         val d = derive(tmp)
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
-        for (key in [
+        tastyKeys shouldContainAll listOf(
             $$"kotlinx/atomicfu/AtomicFU$package.tasty",
             $$"kotlinx/atomicfu/AtomicFU_common$package.tasty",
             $$"kotlinx/atomicfu/locks/Synchronized$package.tasty",
-        ]) {
-            tastyKeys shouldContain key
-        }
+        )
 
         val forbidden = [
             "AtomicInt",
@@ -102,15 +100,11 @@ class AtomicfuRealLibraryConsumerProofTest {
         // skipped/unsupported), not the whole free-text message -- a skip about an unrelated member (e.g.
         // `loop`) legitimately mentions `AtomicInt` as one of ITS OWN parameter types without `AtomicInt`
         // itself being the skipped declaration.
-        for (term in forbidden) {
-            withClue("a skip entry's own declaration is named '$term'") {
-                d.skipped.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
-            }
-            withClue("an unsupported entry's own declaration is named '$term'") {
-                mapperUnsupportedText
-                    .filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }
-                    .shouldBeEmpty()
-            }
+        forbidden.forAll { term ->
+            d.skipped.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
+            mapperUnsupportedText
+                .filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }
+                .shouldBeEmpty()
         }
     }
 }

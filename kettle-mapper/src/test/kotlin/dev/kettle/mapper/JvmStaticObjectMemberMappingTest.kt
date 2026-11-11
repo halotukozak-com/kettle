@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.util.NES
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -132,8 +133,6 @@ class JvmStaticObjectMemberMappingTest {
             .methods
             .filter { it.name == NES("get") }
         methods.size shouldBeGreaterThanOrEqual 2
-        methods.forEach {
-            it.jvmOwnerIsStatic.shouldBeTrue()
-        }
+        methods.forAll { it.jvmOwnerIsStatic.shouldBeTrue() }
     }
 }

@@ -6,7 +6,7 @@ import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.testkit.testing.shouldCompile
-import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -66,11 +66,9 @@ class ActualTypeAliasConsumerProofTest {
 
         val forbidden = ["AtomicRef", "Lock", "newRef", "readRef", "jvmRef", "newLock"]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
-        for (term in forbidden) {
-            withClue("term '$term'") {
-                mapperUnsupportedText.filter { term in it }.shouldBeEmpty()
-                d.skipped.filter { term in it }.shouldBeEmpty()
-            }
+        forbidden.forAll { term ->
+            mapperUnsupportedText.filter { term in it }.shouldBeEmpty()
+            d.skipped.filter { term in it }.shouldBeEmpty()
         }
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys

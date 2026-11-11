@@ -4,6 +4,7 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -68,9 +69,9 @@ class MetadataDataObjectExtractionTest {
         val mem = body2.nested.single { it.simpleName == NES("Mem") }
         val str = body2.nested.single { it.simpleName == NES("Str") }
 
-        for (decl in [bareSingleton, dot, mem, str]) {
-            withClue("expected ${decl.simpleName}.isData == true") { decl.isData.shouldBeTrue() }
-            withClue("expected ${decl.simpleName}.kind == KDeclKind.OBJECT") { decl.kind shouldBe KDeclKind.OBJECT }
+        listOf(bareSingleton, dot, mem, str).forAll { decl ->
+            decl.isData.shouldBeTrue()
+            decl.kind shouldBe KDeclKind.OBJECT
         }
     }
 }

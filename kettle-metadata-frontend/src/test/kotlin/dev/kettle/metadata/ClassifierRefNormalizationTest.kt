@@ -4,7 +4,7 @@ import dev.kettle.metadata.support.shouldHaveSingleDiagnostic
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -79,15 +79,11 @@ class ClassifierRefNormalizationTest {
         tree.isSealed.shouldBeTrue()
         val names = tree.sealedSubclasses.map { it.type.simpleName }.toSet()
         names shouldBe setOf(NES("Tree.Leaf"), NES("Tree.Branch"))
-        tree.sealedSubclasses.forEach { subclass ->
-            withClue("${subclass.type.simpleName} is a class, not an object") { subclass.isObject.shouldBeFalse() }
+        tree.sealedSubclasses.forAll { subclass ->
+            subclass.isObject.shouldBeFalse()
             // A NESTED sealed subclass -- isTopLevel must be false (both Leaf and Branch are declared
             // INSIDE Tree, exactly like Arrow's Either.Left/Ior.Both).
-            withClue(
-                "${subclass.type.simpleName} is nested inside Tree, not top-level",
-            ) {
-                subclass.isTopLevel.shouldBeFalse()
-            }
+            subclass.isTopLevel.shouldBeFalse()
         }
     }
 

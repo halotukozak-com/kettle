@@ -2,6 +2,7 @@ package dev.kettle.metadata
 
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
@@ -80,12 +81,8 @@ class MetadataModuleExtractionTest {
         utils.topLevelProperties.map { it.name.toString() }.sorted() shouldBe listOf("alphaTag", "betaTag")
         utils.jvmFacadeInternalName shouldBe NES("kettle/core/Utils")
         utils.facadeBaseName shouldBe NES("Utils")
-        for (function in utils.topLevelFunctions) {
-            function.jvmOwnerInternalName shouldBe NES("kettle/core/Utils")
-        }
-        for (property in utils.topLevelProperties) {
-            property.jvmOwnerInternalName shouldBe NES("kettle/core/Utils")
-        }
+        utils.topLevelFunctions.forAll { it.jvmOwnerInternalName shouldBe NES("kettle/core/Utils") }
+        utils.topLevelProperties.forAll { it.jvmOwnerInternalName shouldBe NES("kettle/core/Utils") }
 
         // Per-member source locations are PRESERVED across the merge -- grouping changed, diagnostic
         // location quality did not.
@@ -99,7 +96,7 @@ class MetadataModuleExtractionTest {
     fun `Shapes, Variance and Registry all have a null jvmFacadeInternalName -- no top-level declarations`() {
         val result = extractCoreFixture()
 
-        for (name in ["Shapes.kt", "Variance.kt", "Registry.kt"]) {
+        listOf("Shapes.kt", "Variance.kt", "Registry.kt").forAll { name ->
             val file = result.module.files.single { it.fileName == NES(name) }
             file.jvmFacadeInternalName.shouldBeNull()
             file.topLevelFunctions.shouldBeEmpty()

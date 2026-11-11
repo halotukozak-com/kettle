@@ -17,6 +17,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.util.NES
 import dev.kettle.util.onSmallStack
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -25,6 +26,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("arrow.core")
@@ -227,10 +229,8 @@ class NestedClassMappingTest {
             .unit.classDef!!
         classDef.isSealed.shouldBeTrue()
         classDef.annotations shouldHaveSize 2
-        classDef.annotations.forEach { annotation ->
-            val argument = annotation.argument
-            require(argument is TypeArg)
-            argument.type.isNested.shouldBeTrue()
+        classDef.annotations.forAll { annotation ->
+            annotation.argument.shouldBeInstanceOf<TypeArg>().type.isNested.shouldBeTrue()
         }
     }
 

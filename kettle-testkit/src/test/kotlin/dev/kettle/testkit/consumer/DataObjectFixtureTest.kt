@@ -9,7 +9,7 @@ import dev.kettle.testkit.testing.shouldCompile
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
@@ -95,9 +95,7 @@ class DataObjectFixtureTest {
             (instance.access and Opcodes.ACC_FINAL) shouldNotBe 0
         }
         val methodNames = node.methods.map { it.name }.toSet()
-        ["equals", "hashCode", "toString"].forEach { m ->
-            methodNames shouldContain m
-        }
+        methodNames shouldContainAll listOf("equals", "hashCode", "toString")
         node.methods.filter { it.name.startsWith("component") }.shouldBeEmpty()
         node.methods.filter { it.name == "copy" }.shouldBeEmpty()
     }

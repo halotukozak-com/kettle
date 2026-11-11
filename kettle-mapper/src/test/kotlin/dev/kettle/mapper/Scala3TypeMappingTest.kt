@@ -8,7 +8,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
 import dev.kettle.util.onSmallStack
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
@@ -78,7 +78,7 @@ class Scala3TypeMappingTest {
             "kotlin.collections.MutableMap.MutableEntry" to "java.util.Map.Entry",
         )
         Scala3TypeMapping.builtinNames shouldBe expected.keys.mapTo(mutableSetOf()) { NES(it) }
-        expected.forEach { (kotlinName, scalaName) ->
+        expected.forAll { (kotlinName, scalaName) ->
             // Two keys above are themselves nested classifiers (a dotted simpleName, e.g. "Map.Entry") --
             // "kotlin.collections" is the only multi-segment builtin package in this table, so peeling it
             // off first (when present) reconstructs the real packageName/simpleName split every front end
@@ -89,7 +89,7 @@ class Scala3TypeMappingTest {
                 kotlinName.substringBeforeLast('.') to kotlinName.substringAfterLast('.')
             }
             val ref = KTypeRef(NES(pkg), NES(simple))
-            withClue("mapping for $kotlinName") { ref.toScala3().dottedName shouldBe NES(scalaName) }
+            ref.toScala3().dottedName shouldBe NES(scalaName)
         }
     }
 
@@ -510,7 +510,7 @@ class Scala3TypeMappingTest {
             "UByte" to ("kotlin.Byte" to Scala3TypeRef.BYTE),
             "UShort" to ("kotlin.Short" to Scala3TypeRef.SHORT),
         )
-        for ([name, expectation] in cases) {
+        cases.forAll { [name, expectation] ->
             val [underlyingName, expected] = expectation
             val ref = KTypeRef(
                 NES("kotlin"),
@@ -521,9 +521,7 @@ class Scala3TypeMappingTest {
                 // refuse them for that.
                 valueClassHasExtraSupertype = true,
             )
-            withClue("kotlin.$name should erase to $expected") {
-                Scala3TypeMapping.tableStakesValueClassUnderlying(ref) shouldBe expected
-            }
+            Scala3TypeMapping.tableStakesValueClassUnderlying(ref) shouldBe expected
         }
     }
 

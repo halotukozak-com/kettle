@@ -12,11 +12,12 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -98,11 +99,7 @@ class CompanionFixtureTest {
         }
 
         // 2. Signal$Companion.class must declare no getter for either @JvmField-hoisted constant.
-        for (getter in ["getREADY", "getDONE"]) {
-            withClue($$"kettle/companion/Signal$Companion.class must NOT declare $$getter") {
-                signalCompanion.methods.filter { it.name == getter }.shouldBeEmpty()
-            }
-        }
+        signalCompanion.methods.map { it.name } shouldNotContainAnyOf listOf("getREADY", "getDONE")
 
         // 3. Negative control: PLAIN (no @JvmField) DOES compile to a real getPLAIN() companion getter.
         withClue(

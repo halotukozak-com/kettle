@@ -8,6 +8,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -96,12 +97,10 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
 
         d.skipped.shouldBeEmpty()
         val entries = DerivedTastyInspector.tastyEntries(d.jar).keys
-        for (entry in listOf(
+        entries shouldContainAll listOf(
             "arrow/fx/coroutines/ExitCase.tasty",
             "arrow/fx/coroutines/CountDownLatch.tasty",
-        )) {
-            entries shouldContain entry
-        }
+        )
         // Refusals carry the source-file facade name (ParZip, not ParZipKt). parZip really is refused (a suspend
         // function with a default-valued parameter), so the exact-name check below demonstrably can match; the
         // test therefore reaches parZip through the plain Java static, not the derived Scala surface.

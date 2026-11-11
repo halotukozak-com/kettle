@@ -5,6 +5,7 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.testkit.toKotlinList
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldHaveAtLeastSize
 import io.kotest.matchers.collections.shouldHaveAtMostSize
 import io.kotest.matchers.string.shouldNotContain
@@ -53,7 +54,7 @@ class ConstructorDefaultAcceptanceTest {
             withClue("$fqn must declare at least the primary <init> plus one reduced-arity overload") {
                 ctors shouldHaveAtLeastSize 2
             }
-            ctors.forEach { ctor ->
+            ctors.forAll { ctor ->
                 val signature = ctor.signature(inspector.context)
                 val rendered = signature.toDebugString()
                 withClue(

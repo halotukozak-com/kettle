@@ -10,6 +10,7 @@ import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -385,7 +386,7 @@ class InnerClassIrProbeTest {
         result.shouldCompile()
         // Fully-qualified, not bare "Inner"/"Bare" -- "GInner" contains "Inner" as a substring and would
         // otherwise false-positive.
-        for (needle in ["kettle.sample.Inner", "kettle.sample.Bare", "kettle.sample.GInner"]) {
+        listOf("kettle.sample.Inner", "kettle.sample.Bare", "kettle.sample.GInner").forAll { needle ->
             result.messages shouldNotContain needle
         }
     }

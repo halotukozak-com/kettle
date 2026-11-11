@@ -9,6 +9,7 @@ import dev.kettle.plugin.support.KettleCompilationResult
 import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.paths.shouldExist
@@ -222,11 +223,7 @@ class ExpectActualDefaultExtractionTest {
         println("name | mpp flags | plain flags")
         shapes.forEach { [name, pair] -> println("$name | ${pair.first} | ${pair.second}") }
 
-        shapes.forEach { [name, pair] ->
-            withClue("hasDefault extraction for $name") {
-                pair.first shouldBe pair.second
-            }
-        }
+        shapes.forAll { (_, pair) -> pair.first shouldBe pair.second }
     }
 
     @Test
@@ -310,12 +307,10 @@ class ExpectActualDefaultExtractionTest {
             "scale" to "AND has a default-valued parameter",
             "Conn" to "its defaulted parameters cannot be omitted from Scala",
         ]
-        cases.forEach { [declName, reason] ->
+        cases.forAll { [declName, reason] ->
             val mppHas = mppLines.any { declName in it && reason in it }
             val plainHas = plainLines.any { declName in it && reason in it }
-            withClue(
-                "refusal parity for $declName\nmpp Kettle lines: $mppLines\nplain Kettle lines: $plainLines",
-            ) {
+            withClue("mpp Kettle lines: $mppLines\nplain Kettle lines: $plainLines") {
                 mppHas shouldBe plainHas
             }
             withClue("expected a Kettle refusal for $declName containing '$reason'; mpp lines: $mppLines") {

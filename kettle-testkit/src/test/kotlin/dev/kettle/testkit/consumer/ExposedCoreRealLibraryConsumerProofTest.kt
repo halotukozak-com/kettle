@@ -2,6 +2,7 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -94,7 +95,7 @@ class ExposedCoreRealLibraryConsumerProofTest {
         d.skipped.forEach { println("  $it") }
         println("EXPOSED-CORE-UNSUPPORTED: ${d.mapperUnsupported.size}")
         mapperUnsupportedText.forEach { println("  $it") }
-        forbiddenDeclarations.forEach { fqn ->
+        forbiddenDeclarations.forAll { fqn ->
             d.skipped.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
             mapperUnsupportedText.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
         }

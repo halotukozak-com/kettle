@@ -3,11 +3,12 @@ package dev.kettle.testkit
 import dev.kettle.testkit.shouldHaveField
 import dev.kettle.testkit.shouldHaveMethod
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.string.shouldStartWith
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -128,7 +129,7 @@ class NativeScalaRuntimeShapeTest {
         val outDir = compileShapes(tmp)
         val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Point")
 
-        for ([name, descriptor] in [
+        listOf(
             "x" to "()I",
             "y" to "()I",
             "_1" to "()I",
@@ -141,7 +142,7 @@ class NativeScalaRuntimeShapeTest {
             "productElementName" to "(I)Ljava/lang/String;",
             "productIterator" to "()Lscala/collection/Iterator;",
             "productElementNames" to "()Lscala/collection/Iterator;",
-        ]) {
+        ).forAll { [name, descriptor] ->
             facts.shouldHaveMethod(name, descriptor)
         }
         facts.interfaces shouldContain "scala/Product"
@@ -170,7 +171,7 @@ class NativeScalaRuntimeShapeTest {
         val outDir = compileShapes(tmp)
         val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Color$")
 
-        ["Red", "Green", "Blue"].forEach { case ->
+        listOf("Red", "Green", "Blue").forAll { case ->
             facts.shouldHaveField(case, "Lkettle/gt/Color;")
         }
         facts.shouldHaveMethod("values", "()[Lkettle/gt/Color;")

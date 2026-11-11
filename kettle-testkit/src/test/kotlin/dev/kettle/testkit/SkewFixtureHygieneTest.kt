@@ -8,6 +8,7 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -103,9 +104,7 @@ class SkewFixtureHygieneTest {
         for ([label, jar] in allJars) {
             val names = ZipFile(jar.toFile()).names
             for ([category, entries] in constructCategories) {
-                for (entry in entries) {
-                    withClue("$label jar, category '$category'") { names shouldContain entry }
-                }
+                withClue("$label jar, category '$category'") { names shouldContainAll entries }
             }
         }
     }

@@ -5,7 +5,7 @@ import dev.kettle.testkit.testing.shouldBeSingleReleaseJar
 import dev.kettle.testkit.testing.shouldBeUnsignedJar
 import dev.kettle.util.ZipFile
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -73,9 +73,7 @@ class ExtContextFixtureHygieneTest {
                 "kettle/extctx/WeighingKt.class",
                 "kettle/extctx/Logger.class",
             )
-            for (it in expected) {
-                names shouldContain it
-            }
+            names shouldContainAll expected
             names shouldNotContain $$"kettle/extctx/Point$Companion.class"
             // Assert the EXACT set -- no unexpected extra class, per this test's own name.
             names shouldBe expected
