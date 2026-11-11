@@ -136,9 +136,7 @@ class ExtensionAmbiguityAcceptanceTest {
         ) {
             currentScalaHasSip54() shouldBe ScalaVersions.atLeast(ScalaOracle.scalaVersion, floorMajor, floorMinor)
         }
-        withClue("the documented 3.3.8 LTS floor must still evaluate as SIP-54-less") {
-            ScalaVersions.atLeast("3.3.8", floorMajor, floorMinor).shouldBeFalse()
-        }
+        ScalaVersions.atLeast("3.3.8", floorMajor, floorMinor).shouldBeFalse()
         withClue("bumping kettleScalaLtsVersion to 3.4.0 must un-skip EXT-02's multi-source assertions") {
             ScalaVersions.atLeast("3.4.0", floorMajor, floorMinor).shouldBeTrue()
         }

@@ -92,14 +92,12 @@ class DefaultArgumentGroundTruthTest {
         ) {
             boxStatics shouldContain RESIZE_DEFAULT_MEMBER
         }
-        withClue($$"resize$default must be STATIC, not an instance method") {
-            members
-                .getValue(BOX_CLASS_NAME)
-                .methods
-                .filter { it !in boxStatics }
-                .filter { it.startsWith($$"resize$default ") }
-                .shouldBeEmpty()
-        }
+        members
+            .getValue(BOX_CLASS_NAME)
+            .methods
+            .filter { it !in boxStatics }
+            .filter { it.startsWith($$"resize$default ") }
+            .shouldBeEmpty()
     }
 
     @Test

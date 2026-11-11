@@ -6,6 +6,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleCompilationResult
+import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -102,17 +103,13 @@ class ExpectActualDefaultExtractionTest {
         Files.writeString(jvm, JVM_SOURCE.trimIndent())
 
         val mppResult = KettleCompilation.compileFiles([common, jvm], workingDir = tmp.resolve("mpp-work").toFile())
-        withClue("multiplatform fixture failed to compile:\n" + mppResult.messages) {
-            mppResult.success.shouldBeTrue()
-        }
+        mppResult.shouldCompile()
 
         val plainResult = KettleCompilation.compile(
             "Api.kt" to PLAIN_SOURCE.trimIndent(),
             workingDir = tmp.resolve("plain-work").toFile(),
         )
-        withClue("plain control fixture failed to compile:\n" + plainResult.messages) {
-            plainResult.success.shouldBeTrue()
-        }
+        plainResult.shouldCompile()
 
         return CompiledPair(mppResult, plainResult)
     }

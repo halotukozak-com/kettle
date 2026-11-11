@@ -1,6 +1,7 @@
 package dev.kettle.plugin
 
 import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
@@ -8,7 +9,6 @@ import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.ZipFile
 import dev.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -117,7 +117,7 @@ class NothingErasureAcceptanceTest {
             extraClasspath = [derived.jar, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        withClue("consumer must compile under -Werror:\n" + compiled.output) { compiled.success.shouldBeTrue() }
+        compiled.shouldCompile()
 
         val consumerRefs = ClassFileFacts.referencesFrom(consumerOut, "kettle/nothing/")
         val boomRef = consumerRefs.singleOrNull { it.name == "boom" }

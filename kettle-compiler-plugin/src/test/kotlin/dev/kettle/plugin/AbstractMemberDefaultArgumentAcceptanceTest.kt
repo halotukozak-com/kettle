@@ -3,10 +3,10 @@ package dev.kettle.plugin
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
-import io.kotest.assertions.withClue
+import dev.kettle.testkit.shouldHaveAccessFlag
+import dev.kettle.testkit.shouldNotHaveAccessFlag
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -84,15 +84,15 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
             .getValue("kettle/sample/Svc")
             .methods
             .single { it.name == "bar" && it.descriptor == "()Ljava/lang/String;" }
-        withClue("expected a concrete bar()") { (svcBar.access and Opcodes.ACC_ABSTRACT) shouldBe 0 }
-        withClue("expected ACC_PUBLIC bar()") { (svcBar.access and Opcodes.ACC_PUBLIC) shouldNotBe 0 }
+        svcBar shouldNotHaveAccessFlag Opcodes.ACC_ABSTRACT
+        svcBar shouldHaveAccessFlag Opcodes.ACC_PUBLIC
 
         val baseBaz = facts
             .getValue("kettle/sample/Base")
             .methods
             .single { it.name == "baz" && it.descriptor == "()I" }
-        withClue("expected a concrete baz()") { (baseBaz.access and Opcodes.ACC_ABSTRACT) shouldBe 0 }
-        withClue("expected ACC_PUBLIC baz()") { (baseBaz.access and Opcodes.ACC_PUBLIC) shouldNotBe 0 }
+        baseBaz shouldNotHaveAccessFlag Opcodes.ACC_ABSTRACT
+        baseBaz shouldHaveAccessFlag Opcodes.ACC_PUBLIC
 
         val refs = ClassFileFacts.referencesFrom(classesDir, "kettle/sample/")
         val barDefaultRef = refs.singleOrNull { it.name == $$"bar$default" }

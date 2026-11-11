@@ -3,6 +3,7 @@ package dev.kettle.plugin
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.allClasses
+import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -32,7 +33,7 @@ class InnerClassExtractionTest {
             "Clash.kt" to CLASH_FIXTURE,
             workingDir = tmp.toFile(),
         )
-        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         return allClasses(result.extractedModules)
     }
 

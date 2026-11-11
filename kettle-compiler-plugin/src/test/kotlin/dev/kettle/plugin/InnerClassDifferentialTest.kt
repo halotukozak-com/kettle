@@ -9,12 +9,12 @@ import dev.kettle.plugin.support.KModuleNormalizer
 import dev.kettle.plugin.support.assertClassesEqual
 import dev.kettle.plugin.support.classIn
 import dev.kettle.plugin.support.compileDifferentialFixture
+import dev.kettle.plugin.testing.shouldHaveEntryContainingAll
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -73,16 +73,10 @@ class InnerClassDifferentialTest {
     fun `the generic-outer inner class maps to byte-for-byte identical promoted shapes on both paths`() {
         val oracleView = classIn(oracle, "View")
         val metadataView = classIn(metadata.module, "View")
-        withClue("View must be isInner on both paths") {
-            oracleView.isInner.shouldBeTrue()
-            metadataView.isInner.shouldBeTrue()
-        }
-        withClue("IR oracle: View.isOuterGeneric must be true") { oracleView.isOuterGeneric.shouldBeTrue() }
-        withClue(
-            "metadata path: View.isOuterGeneric must be true (index.kmClassOf(GenericOuter).typeParameters non-empty)",
-        ) {
-            metadataView.isOuterGeneric.shouldBeTrue()
-        }
+        oracleView.isInner.shouldBeTrue()
+        metadataView.isInner.shouldBeTrue()
+        oracleView.isOuterGeneric.shouldBeTrue()
+        metadataView.isOuterGeneric.shouldBeTrue()
         // GenericOuter's own non-inner shape still matches.
         val oracleGO = classIn(oracle, "GenericOuter")
         val metadataGO = classIn(metadata.module, "GenericOuter")
@@ -104,21 +98,15 @@ class InnerClassDifferentialTest {
         val innerRelated = metadata.diagnostics.filter {
             "Inner" in it.subject || "Outer" in it.subject || "View" in it.subject
         }
-        withClue("every inner-class-slice metadata diagnostic must be located") {
-            innerRelated.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
-        }
+        innerRelated.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
     }
 
     @Test
     fun `falsifiability control -- perturbing Inner's describe member surfaces a named divergence`() {
         val perturbed = renameNestedFunction(metadata.module, "Inner", oldName = "describe", newName = "describe2")
         val diff = KModuleNormalizer.describe(oracle, perturbed)
-        withClue("expected at least one divergence line after perturbing Inner.describe") {
-            diff.shouldNotBeEmpty()
-        }
-        withClue("expected a divergence line naming Inner.describe") {
-            diff.shouldExist { "Inner.describe" in it }
-        }
+        diff.shouldNotBeEmpty()
+        diff.shouldHaveEntryContainingAll("Inner.describe")
     }
 
     // --- helpers -------------------------------------------------------------------------------------

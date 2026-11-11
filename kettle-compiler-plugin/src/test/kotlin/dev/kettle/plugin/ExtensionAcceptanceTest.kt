@@ -4,7 +4,6 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -93,8 +92,8 @@ class ExtensionAcceptanceTest {
               def use(b: Box): Int = b.double()
             }
             """.trimIndent()
-        withClue("the consumer must not name Kotlin's own JVM facade") { consumer shouldNotContain "ExtKt" }
-        withClue("the consumer must not name Scala's package facade") { consumer shouldNotContain $$"Ext$package" }
+        consumer shouldNotContain "ExtKt"
+        consumer shouldNotContain $$"Ext$package"
     }
 
     /**

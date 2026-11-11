@@ -2,6 +2,7 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.ArrowSourceFixture
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -30,14 +31,14 @@ class ArrowSourceFixtureTest {
     @Test
     fun `the vendored arrow subset is non-empty and pinned`() {
         val sources = ArrowSourceFixture.sources()
-        withClue("expected at least 4 vendored files") { sources shouldHaveAtLeastSize 4 }
-        withClue("Either.kt missing") { sources.shouldExist { it.endsWith("Either.kt") } }
-        withClue("Option.kt missing") { sources.shouldExist { it.endsWith("Option.kt") } }
-        withClue("Ior.kt missing") { sources.shouldExist { it.endsWith("Ior.kt") } }
+        sources shouldHaveAtLeastSize 4
+        sources.shouldExist { it.endsWith("Either.kt") }
+        sources.shouldExist { it.endsWith("Option.kt") }
+        sources.shouldExist { it.endsWith("Ior.kt") }
         val pin = ArrowSourceFixture.root.resolve("ARROW-PIN.md")
         withClue("ARROW-PIN.md missing next to the vendored tree: $pin") { Files.exists(pin).shouldBeTrue() }
         val pinText = Files.readString(pin)
-        withClue("ARROW-PIN.md does not mention the pinned tag") { pinText shouldContain ArrowSourceFixture.ARROW_TAG }
+        pinText shouldContain ArrowSourceFixture.ARROW_TAG
     }
 
     @Test
@@ -72,8 +73,8 @@ class ArrowSourceFixtureTest {
             workingDir = tmp.toFile(),
             outputDir = classesDir.toFile(),
         )
-        withClue("vendored Arrow source did not compile:\n" + result.messages) { result.success.shouldBeTrue() }
-        withClue("expected at least one extracted module") { result.extractedModules.shouldNotBeEmpty() }
+        result.shouldCompile()
+        result.extractedModules.shouldNotBeEmpty()
         val files = result.extractedModules.flatMap { it.files }
         val eitherFile = withClue("Either.kt was not found among extracted files: ${files.map { it.fileName }}") {
             files.singleOrNull { it.fileName == NES("Either.kt") }.shouldNotBeNull()
@@ -84,6 +85,6 @@ class ArrowSourceFixtureTest {
         ) {
             eitherFile.classes.singleOrNull { it.simpleName == NES("Either") }.shouldNotBeNull()
         }
-        withClue("expected the real Kotlin Either to extract as sealed") { eitherClass.isSealed.shouldBeTrue() }
+        eitherClass.isSealed.shouldBeTrue()
     }
 }

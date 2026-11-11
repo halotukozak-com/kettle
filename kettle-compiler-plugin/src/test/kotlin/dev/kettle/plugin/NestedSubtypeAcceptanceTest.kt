@@ -2,7 +2,6 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
@@ -60,12 +59,8 @@ class NestedSubtypeAcceptanceTest {
         // kotlinc's own real nested-class JVM naming, byte-identical to Scala's own object-member flatname
         // (see RuntimeBackingSpec's KDoc) -- the fact the whole companion-object model rests on.
         ["Failure", "Success", "Partial"].forEach { inner ->
-            withClue("expected a real kotlinc-emitted nested class file for $inner") {
-                out.files shouldContain $$"kettle/sample/Outcome$$$inner.class"
-            }
-            withClue("expected a Kettle-backed nested module class for $inner") {
-                out.files shouldContain $$"kettle/sample/Outcome$$$inner$.class"
-            }
+            out.files shouldContain $$"kettle/sample/Outcome$$$inner.class"
+            out.files shouldContain $$"kettle/sample/Outcome$$$inner$.class"
         }
     }
 }

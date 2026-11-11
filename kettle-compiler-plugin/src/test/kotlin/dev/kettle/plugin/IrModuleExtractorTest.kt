@@ -202,7 +202,7 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val host = file.classes.single { it.simpleName == NES("Host") }
-        val companion = withClue("expected a companion nested inside Host") { host.companion.shouldNotBeNull() }
+        val companion = host.companion.shouldNotBeNull()
         companion.kind shouldBe KDeclKind.OBJECT
         companion.isCompanion.shouldBeTrue()
         host.nested shouldContain companion
@@ -230,9 +230,7 @@ class IrModuleExtractorTest {
         val point = file.classes.single { it.simpleName == NES("Point") }
         val companion = requireNotNull(point.companion)
         val origin = companion.functions.single { it.name == NES("origin") }
-        withClue("a companion's own function must record the real, nested, dollar-joined host name") {
-            origin.jvmOwnerInternalName shouldBe NES($$"kettle/sample/Point$Companion")
-        }
+        origin.jvmOwnerInternalName shouldBe NES($$"kettle/sample/Point$Companion")
     }
 
     @Test
@@ -248,9 +246,7 @@ class IrModuleExtractorTest {
         file.topLevelFunctions.map { it.name } shouldBe listOf(NES("topFun"))
         file.topLevelProperties.map { it.name } shouldBe listOf(NES("topVal"))
         file.hasTopLevelDeclarations.shouldBeTrue()
-        withClue("no facade class may appear at this point in the pipeline") {
-            file.classes.filter { it.simpleName.toString().endsWith("Kt") }.shouldBeEmpty()
-        }
+        file.classes.filter { it.simpleName.toString().endsWith("Kt") }.shouldBeEmpty()
     }
 
     @Test
@@ -367,9 +363,7 @@ class IrModuleExtractorTest {
         )
         val named = file.classes.single()
         val functionNames = named.functions.map { it.name.toString() }
-        withClue("expected user-authored toString to be preserved") {
-            functionNames shouldContain "toString"
-        }
+        functionNames shouldContain "toString"
         for (synthesized in ["equals", "hashCode", "copy", "component1"]) {
             functionNames shouldNotContain synthesized
         }
@@ -426,9 +420,7 @@ class IrModuleExtractorTest {
         val state = file.classes.single()
         state.enumEntries.map { it.name } shouldBe listOf(NES("WAITING"), NES("TALKING"))
         state.enumEntries.forAll { it.hasBodyOverride.shouldBeTrue() }
-        withClue("anonymous per-entry body classes must not surface as nested classes") {
-            state.nested.shouldBeEmpty()
-        }
+        state.nested.shouldBeEmpty()
     }
 
     @Test
@@ -534,9 +526,7 @@ class IrModuleExtractorTest {
         nested.sealedSubclasses.map { it.type.dottedName }.toSet() shouldBe
             setOf(NES("kettle.sample.NestedChild"), NES("kettle.sample.OtherChild"))
         nestedChild.sealedSubclasses.map { it.type.dottedName }.toSet() shouldBe setOf(NES("kettle.sample.NestedLeaf"))
-        withClue("NestedLeaf must never appear under Nested, its grandparent") {
-            nested.sealedSubclasses.filter { it.type.dottedName == NES("kettle.sample.NestedLeaf") }.shouldBeEmpty()
-        }
+        nested.sealedSubclasses.filter { it.type.dottedName == NES("kettle.sample.NestedLeaf") }.shouldBeEmpty()
     }
 
     @Test

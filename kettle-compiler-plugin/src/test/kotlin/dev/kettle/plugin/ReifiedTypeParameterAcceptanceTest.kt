@@ -1,9 +1,8 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
-import io.kotest.assertions.withClue
-import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldExist
+import dev.kettle.plugin.testing.shouldHaveEntryContainingAll
+import dev.kettle.plugin.testing.shouldHaveNoEntryContaining
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -47,17 +46,10 @@ class ReifiedTypeParameterAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        val warningsText = out.kettleWarnings.joinToString("\n")
-        withClue("expected a FUTURE-01 warning naming isInstanceOfT; got:\n$warningsText") {
-            out.kettleWarnings.shouldExist { "isInstanceOfT" in it && "FUTURE-01" in it }
-        }
-        withClue("expected a FUTURE-01 warning naming classNameOfT; got:\n$warningsText") {
-            out.kettleWarnings.shouldExist { "classNameOfT" in it && "FUTURE-01" in it }
-        }
+        out.kettleWarnings.shouldHaveEntryContainingAll("isInstanceOfT", "FUTURE-01")
+        out.kettleWarnings.shouldHaveEntryContainingAll("classNameOfT", "FUTURE-01")
         // The ORDINARY declaration alongside them must NOT be refused -- one unrepresentable declaration
         // doesn't sacrifice the rest of the module.
-        withClue("the ordinary, unrelated `greet` function should not be refused; got:\n$warningsText") {
-            out.kettleWarnings.filter { "greet" in it }.shouldBeEmpty()
-        }
+        out.kettleWarnings.shouldHaveNoEntryContaining("greet")
     }
 }

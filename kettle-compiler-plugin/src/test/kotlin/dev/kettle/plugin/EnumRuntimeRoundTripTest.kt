@@ -2,7 +2,6 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.RuntimeContract
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -33,6 +32,6 @@ class EnumRuntimeRoundTripTest {
             .missingFrom(out.classesDir)
             .filter { it.ownerInternalName.startsWith("kettle/sample/Color") }
 
-        withClue("Color-owned members still missing after real-scalac execution") { missing.shouldBeEmpty() }
+        missing.shouldBeEmpty()
     }
 }
