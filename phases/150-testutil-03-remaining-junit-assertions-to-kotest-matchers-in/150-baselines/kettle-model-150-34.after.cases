@@ -1,0 +1,3 @@
+dev.kettle.model.intermediate.KTypeRefDepthTest#toString follows a type-argument chain 5000 deep on a 256 KiB stack() PASS
+dev.kettle.model.scala3.Scala3TypeRefDepthTest#dottedName follows an owner chain 5000 deep on a 256 KiB stack() PASS
+dev.kettle.model.scala3.Scala3TypeRefDepthTest#toString follows a type-argument chain 5000 deep on a 256 KiB stack() PASS

@@ -1,0 +1,2 @@
+dev.kettle.mapper.DeepNestingMappingTest#referencesOtherTypeParam finds another parameter at the end of a chain 20000 deep on a 256 KiB stack() PASS
+dev.kettle.mapper.DeepNestingMappingTest#referencesTypeParam finds a parameter at the end of a type-argument chain 20000 deep on a 256 KiB stack() PASS
