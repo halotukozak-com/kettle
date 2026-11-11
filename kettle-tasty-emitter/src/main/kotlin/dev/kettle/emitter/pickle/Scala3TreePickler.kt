@@ -16,8 +16,12 @@ import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.model.scala3.TermPackageArg
 import dev.kettle.model.scala3.TypeArg
+import dev.kettle.util.DeepRecursiveFunction2
+import dev.kettle.util.DeepRecursiveFunction3
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.callRecursive
+import dev.kettle.util.invoke
 import dotty.tools.tasty.TastyBuffer
 import dotty.tools.tasty.TastyFormat
 
@@ -781,86 +785,91 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     }
 
     /** See [moduleValue]'s KDoc for [owner]. */
-    private fun moduleClass(obj: Scala3ObjectDef, owner: Scala3TypeRef?): Picked {
-        val nameRef = moduleClassNameRef(obj)
-        val parents = classParentApply(obj.classParent) + concat(obj.traitParents.map { identTpt(it, owner = null) })
-        val selfDef = buffer {
-            writeByte(TastyFormat.SELFDEF())
-            writeNat(names.utf8(SELF_NAME))
-            writeByte(TastyFormat.SINGLETONtpt())
-        } + moduleValueTermRef(obj, owner)
-        val constructor = moduleConstructor()
-        val nested = nestedObjectMembers(obj)
-        // The shared collision decision, computed ONCE per object -- both this pickler and
-        // RuntimeBackingSpec's own forwarder consult VarargOverloadDisambiguation so they always agree.
-        val varargTargetNames = VarargOverloadDisambiguation.targetNames(obj.methods)
-        val members = buildList {
-            for (enumCase in obj.enumCases) {
-                add(plain(enumCaseValDef(enumCase)))
-            }
-            for (defDef in obj.methods) {
-                add(
-                    defDef(
-                        defDef,
-                        owner = null,
-                        targetName = varargTargetNames[VarargOverloadDisambiguation.keyOf(defDef)],
-                    ),
-                )
-            }
-            for (valDef in obj.values) {
-                // A MUTABLE valDef gets its own setter DEFDEF as an immediately-following sibling, mirroring
-                // pickleClass's placement for a class-body var and real scalac's object-body shape
-                // (proof: tastyDumpFixtures/scala-object-body-mutable-var-setter).
-                add(plain(valDef(valDef, owner = null)))
-                if (valDef.isMutable) add(plain(mutableSetterDefDef(valDef, owner = null)))
-            }
+    private fun moduleClass(obj: Scala3ObjectDef, owner: Scala3TypeRef?): Picked = moduleClassFunction(obj, owner)
 
-            for (alias in obj.typeAliases) {
-                add(typeAlias(alias))
+    private val moduleClassFunction: DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, Picked> =
+        DeepRecursiveFunction { (obj, owner) ->
+            val nameRef = moduleClassNameRef(obj)
+            val parents = classParentApply(obj.classParent) + concat(obj.traitParents.map { identTpt(it, owner = null) })
+            val selfDef = buffer {
+                writeByte(TastyFormat.SELFDEF())
+                writeNat(names.utf8(SELF_NAME))
+                writeByte(TastyFormat.SINGLETONtpt())
+            } + moduleValueTermRef(obj, owner)
+            val constructor = moduleConstructor()
+            val nested = nestedObjectMembersFunction.callRecursive(obj)
+            // The shared collision decision, computed ONCE per object -- both this pickler and
+            // RuntimeBackingSpec's own forwarder consult VarargOverloadDisambiguation so they always agree.
+            val varargTargetNames = VarargOverloadDisambiguation.targetNames(obj.methods)
+            val members = buildList {
+                for (enumCase in obj.enumCases) {
+                    add(plain(enumCaseValDef(enumCase)))
+                }
+                for (defDef in obj.methods) {
+                    add(
+                        defDef(
+                            defDef,
+                            owner = null,
+                            targetName = varargTargetNames[VarargOverloadDisambiguation.keyOf(defDef)],
+                        ),
+                    )
+                }
+                for (valDef in obj.values) {
+                    // A MUTABLE valDef gets its own setter DEFDEF as an immediately-following sibling, mirroring
+                    // pickleClass's placement for a class-body var and real scalac's object-body shape
+                    // (proof: tastyDumpFixtures/scala-object-body-mutable-var-setter).
+                    add(plain(valDef(valDef, owner = null)))
+                    if (valDef.isMutable) add(plain(mutableSetterDefDef(valDef, owner = null)))
+                }
+
+                for (alias in obj.typeAliases) {
+                    add(typeAlias(alias))
+                }
+                addAll(nested)
             }
-            addAll(nested)
+            val template = lengthFramedPicked(
+                TastyFormat.TEMPLATE(),
+                concatPicked(listOf(plain(parents), plain(selfDef), plain(constructor)) + members),
+            )
+            return@DeepRecursiveFunction lengthFramedPicked(
+                TastyFormat.TYPEDEF(),
+                concatPicked([plain(buffer { writeNat(nameRef) }), template, plain(moduleFlags(obj))]),
+            )
         }
-        val template = lengthFramedPicked(
-            TastyFormat.TEMPLATE(),
-            concatPicked(listOf(plain(parents), plain(selfDef), plain(constructor)) + members),
-        )
-        return lengthFramedPicked(
-            TastyFormat.TYPEDEF(),
-            concatPicked([plain(buffer { writeNat(nameRef) }), template, plain(moduleFlags(obj))]),
-        )
-    }
 
-    private fun nestedObjectMembers(obj: Scala3ObjectDef): List<Picked> {
-        fun companionMembers(nestedObj: Scala3ObjectDef, owner: Scala3TypeRef?): List<Picked> =
-            [plain(moduleValue(nestedObj, owner = owner)), moduleClass(nestedObj, owner = owner)]
+    private val nestedObjectMembersFunction: DeepRecursiveFunction<Scala3ObjectDef, List<Picked>> =
+        DeepRecursiveFunction { obj ->
+            val companionMembers = DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, List<Picked>> { (nestedObj, owner) ->
+                [plain(moduleValue(nestedObj, owner = owner)), callRecursive(moduleClassFunction, nestedObj, owner)]
+            }
 
-        // One TYPEDEF/VALDEF/TYPEDEF$ triple per nested case class, in the order TYPEDEF(Inner),
-        // VALDEF(Inner), TYPEDEF(Inner$) (proof: `ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS`).
-        // Recursion is free: pickleClass()/moduleValue()/moduleClass() already handle
-        // everything a nested case class and its own companion need, because both are ordinary
-        // Scala3ClassDef/Scala3ObjectDef values -- no new writer, no new node kind. cls.owner (the
-        // invariant that every nestedClasses entry carries one) is threaded through as the nested companion's
-        // OWN owner, so ITS moduleValue/moduleClass calls route through ownerReference too.
-        val paired = obj.nestedClasses.flatMap { cls ->
-            listOf(pickleClass(cls)) + (obj.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
-                ?.let { companionMembers(it, owner = cls.owner) }.orEmpty())
+            // One TYPEDEF/VALDEF/TYPEDEF$ triple per nested case class, in the order TYPEDEF(Inner),
+            // VALDEF(Inner), TYPEDEF(Inner$) (proof: `ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS`).
+            // Recursion is free: pickleClass()/moduleValue()/moduleClass() already handle
+            // everything a nested case class and its own companion need, because both are ordinary
+            // Scala3ClassDef/Scala3ObjectDef values -- no new writer, no new node kind. cls.owner (the
+            // invariant that every nestedClasses entry carries one) is threaded through as the nested companion's
+            // OWN owner, so ITS moduleValue/moduleClass calls route through ownerReference too.
+            val paired = obj.nestedClasses.flatMap { cls ->
+                listOf(pickleClass(cls)) + (obj.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
+                    ?.let { callRecursive(companionMembers, it, cls.owner) }.orEmpty())
+            }
+            // A `nestedObjects` entry with NO matching `nestedClasses` sibling is a
+            // standalone nested singleton -- a Kotlin `object`/`data object` that is a sealed-hierarchy child
+            // declared in its parent's class body (http4k's real `sealed class BodyMode { data object Memory }`
+            // shape). Emitted as a PLAIN module member of [obj] (`moduleFlags`
+            // unchanged: `OBJECT`, never `CASE`), via the SAME
+            // `moduleValue`/`moduleClass` pair the paired branch above already calls, owner-qualified against
+            // [obj] itself -- the identical owner shape `cls.owner` carries for a paired nested case-class
+            // companion (`Scala3TypeRef(obj.packageName, obj.simpleName)`, never a second owner-computation
+            // path). Appended AFTER the paired entries, so an object carrying both keeps the paired entries'
+            // order, and an object with NO standalone entries pickles only its paired entries.
+            val pairedNestedObjectNames = obj.nestedClasses.map { it.simpleName }.toSet()
+            val standaloneNestedObjects = obj.nestedObjects.filterNot { it.simpleName in pairedNestedObjectNames }
+            val standaloneOwner = Scala3TypeRef(obj.packageName, obj.simpleName)
+            val standaloneNested = standaloneNestedObjects.flatMap { callRecursive(companionMembers, it, standaloneOwner) }
+            paired + standaloneNested
         }
-        // A `nestedObjects` entry with NO matching `nestedClasses` sibling is a
-        // standalone nested singleton -- a Kotlin `object`/`data object` that is a sealed-hierarchy child
-        // declared in its parent's class body (http4k's real `sealed class BodyMode { data object Memory }`
-        // shape). Emitted as a PLAIN module member of [obj] (`moduleFlags`
-        // unchanged: `OBJECT`, never `CASE`), via the SAME
-        // `moduleValue`/`moduleClass` pair the paired branch above already calls, owner-qualified against
-        // [obj] itself -- the identical owner shape `cls.owner` carries for a paired nested case-class
-        // companion (`Scala3TypeRef(obj.packageName, obj.simpleName)`, never a second owner-computation
-        // path). Appended AFTER the paired entries, so an object carrying both keeps the paired entries'
-        // order, and an object with NO standalone entries pickles only its paired entries.
-        val pairedNestedObjectNames = obj.nestedClasses.map { it.simpleName }.toSet()
-        val standaloneNestedObjects = obj.nestedObjects.filterNot { it.simpleName in pairedNestedObjectNames }
-        val standaloneOwner = Scala3TypeRef(obj.packageName, obj.simpleName)
-        val standaloneNested = standaloneNestedObjects.flatMap { companionMembers(it, owner = standaloneOwner) }
-        return paired + standaloneNested
-    }
 
     /**
      * An enum case's companion `val`: a `VALDEF <name> <enum type> [CASE, STATIC, ENUM]` — deliberately NO
@@ -1133,10 +1142,12 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * shapes real dotc requires an address-based `TYPEREFsymbol` for.
      */
     private fun boundReferencesSelf(param: Scala3TypeParam, owner: Scala3ClassDef): Boolean {
-        fun refs(ref: Scala3TypeRef): Boolean = (ref.isTypeParamRef && ref.simpleName == param.name) || namesOwnerClass(
-            ref,
-            owner,
-        ) || ref.typeArguments.any { refs(it) }
+        val refs = DeepRecursiveFunction<Scala3TypeRef, Boolean> { ref ->
+            (ref.isTypeParamRef && ref.simpleName == param.name) || namesOwnerClass(
+                ref,
+                owner,
+            ) || ref.typeArguments.any { callRecursive(it) }
+        }
         return refs(param.upperBound) || param.additionalUpperBounds.any { refs(it) }
     }
 
@@ -1156,33 +1167,37 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         owner: Scala3ClassDef,
         classLabel: String,
         selfLabel: String,
-    ): Picked {
-        if (ref.isTypeParamRef && ref.simpleName.toString() == selfName) {
-            return classTypeParamSymbolRef(owner, classLabel, selfLabel)
+    ): Picked = selfBoundTypeFunction(ref, owner, SelfBoundLabels(selfName, classLabel, selfLabel))
+
+    private data class SelfBoundLabels(val selfName: String, val classLabel: String, val selfLabel: String)
+
+    private val selfBoundTypeFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef, SelfBoundLabels, Picked> =
+        DeepRecursiveFunction { (ref, owner, labels) ->
+            val (selfName, classLabel, selfLabel) = labels
+            if (ref.isTypeParamRef && ref.simpleName.toString() == selfName) {
+                return@DeepRecursiveFunction classTypeParamSymbolRef(owner, classLabel, selfLabel)
+            }
+            if (ref.isApplied) {
+                requireSupportedReference(ref)
+                val head = ref.withTypeArguments([])
+                return@DeepRecursiveFunction lengthFramedPicked(
+                    SEMANTIC_APPLIED_TYPE_TAG,
+                    concatPicked(
+                        listOf(
+                            callRecursive(
+                                head,
+                                owner,
+                                labels,
+                            ),
+                        ) + ref.typeArguments.map { callRecursive(it, owner, labels) },
+                    ),
+                )
+            }
+            if (namesOwnerClass(ref, owner)) {
+                return@DeepRecursiveFunction classSymbolRef(owner, classLabel)
+            }
+            plain(typeRef(ref, owner, semantic = true))
         }
-        if (ref.isApplied) {
-            requireSupportedReference(ref)
-            val head = ref.withTypeArguments([])
-            return lengthFramedPicked(
-                SEMANTIC_APPLIED_TYPE_TAG,
-                concatPicked(
-                    listOf(
-                        selfBoundType(
-                            head,
-                            selfName,
-                            owner,
-                            classLabel,
-                            selfLabel,
-                        ),
-                    ) + ref.typeArguments.map { selfBoundType(it, selfName, owner, classLabel, selfLabel) },
-                ),
-            )
-        }
-        if (namesOwnerClass(ref, owner)) {
-            return classSymbolRef(owner, classLabel)
-        }
-        return plain(typeRef(ref, owner, semantic = true))
-    }
 
     /**
      * `TYPEPARAM name TYPEBOUNDStpt(lo, hi)` — no flags, no variance.
@@ -1268,61 +1283,64 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         ref: Scala3TypeRef,
         owner: Scala3ClassDef?,
         semantic: Boolean = false,
-    ): ByteArray {
-        requireSupportedReference(ref)
-        if (ref.isApplied) return appliedType(ref, owner, semantic)
-        return when (ref) {
-            is Scala3TypeRef.Nested -> buffer {
-                writeByte(TastyFormat.TYPEREF())
-                writeNat(names.utf8(ref.simpleName.toString()))
-            } + ownerReference(ref.owner)
-            // A use-site reference to a top-level alias: TYPEREF <alias name>, qualified EITHER by a
-            // TERMREF to its own declaring <Base>$package module value (same-package —
-            // GT-ALIAS-REF-PREFIX: package-module) or, when aliasModule is absent, by a bare TERMREFpkg
-            // (cross-package — GT-ALIAS-REF-PREFIX-CROSS-PACKAGE: package). Never the expansion's own name.
-            is Scala3TypeRef.Alias -> {
-                val aliasModule = ref.aliasModule
-                buffer {
+    ): ByteArray = typeRefFunction(ref, owner, semantic)
+
+    private val typeRefFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef?, Boolean, ByteArray> =
+        DeepRecursiveFunction { (ref, owner, semantic) ->
+            requireSupportedReference(ref)
+            if (ref.isApplied) return@DeepRecursiveFunction callRecursive(appliedTypeFunction, ref, owner, semantic)
+            return@DeepRecursiveFunction when (ref) {
+                is Scala3TypeRef.Nested -> buffer {
                     writeByte(TastyFormat.TYPEREF())
                     writeNat(names.utf8(ref.simpleName.toString()))
-                } + if (aliasModule != null) {
+                } + ownerReferenceFunction.callRecursive(ref.owner)
+                // A use-site reference to a top-level alias: TYPEREF <alias name>, qualified EITHER by a
+                // TERMREF to its own declaring <Base>$package module value (same-package —
+                // GT-ALIAS-REF-PREFIX: package-module) or, when aliasModule is absent, by a bare TERMREFpkg
+                // (cross-package — GT-ALIAS-REF-PREFIX-CROSS-PACKAGE: package). Never the expansion's own name.
+                is Scala3TypeRef.Alias -> {
+                    val aliasModule = ref.aliasModule
                     buffer {
-                        writeByte(TastyFormat.TERMREF())
-                        writeNat(names.utf8(aliasModule))
-                        writeByte(TastyFormat.TERMREFpkg())
-                        writeNat(names.qualified(ref.packageName))
-                    }
-                } else {
-                    buffer {
-                        writeByte(TastyFormat.TERMREFpkg())
-                        writeNat(names.qualified(ref.packageName))
+                        writeByte(TastyFormat.TYPEREF())
+                        writeNat(names.utf8(ref.simpleName.toString()))
+                    } + if (aliasModule != null) {
+                        buffer {
+                            writeByte(TastyFormat.TERMREF())
+                            writeNat(names.utf8(aliasModule))
+                            writeByte(TastyFormat.TERMREFpkg())
+                            writeNat(names.qualified(ref.packageName))
+                        }
+                    } else {
+                        buffer {
+                            writeByte(TastyFormat.TERMREFpkg())
+                            writeNat(names.qualified(ref.packageName))
+                        }
                     }
                 }
-            }
 
-            is Scala3TypeRef.TopLevel -> buffer {
-                writeByte(TastyFormat.TYPEREF())
-                writeNat(names.utf8(ref.simpleName.toString()))
-                writeByte(TastyFormat.TERMREFpkg())
-                writeNat(names.qualified(ref.packageName))
-            }
-
-            is Scala3TypeRef.TypeParam -> {
-                val enclosing = requireNotNull(owner) {
-                    "type-parameter reference '${ref.simpleName}' has no enclosing class to qualify it"
-                }
-                // The enclosing qualifier routes through the EXISTING typeRef()/ownerReference() writers
-                // rather than a hardcoded package-rooted pair, so a NESTED enclosing class (Either.Left)
-                // resolves too: `TYPEREF A -> THIS -> TYPEREF Left -> THIS -> TYPEREF Either$ -> TERMREFpkg
-                // arrow.core`.
-                val enclosingRef = enclosing.selfRef()
-                buffer {
+                is Scala3TypeRef.TopLevel -> buffer {
                     writeByte(TastyFormat.TYPEREF())
                     writeNat(names.utf8(ref.simpleName.toString()))
-                } + buffer { writeByte(TastyFormat.THIS()) } + typeRef(enclosingRef, owner = null)
+                    writeByte(TastyFormat.TERMREFpkg())
+                    writeNat(names.qualified(ref.packageName))
+                }
+
+                is Scala3TypeRef.TypeParam -> {
+                    val enclosing = requireNotNull(owner) {
+                        "type-parameter reference '${ref.simpleName}' has no enclosing class to qualify it"
+                    }
+                    // The enclosing qualifier routes through the EXISTING typeRef()/ownerReference() writers
+                    // rather than a hardcoded package-rooted pair, so a NESTED enclosing class (Either.Left)
+                    // resolves too: `TYPEREF A -> THIS -> TYPEREF Left -> THIS -> TYPEREF Either$ -> TERMREFpkg
+                    // arrow.core`.
+                    val enclosingRef = enclosing.selfRef()
+                    buffer {
+                        writeByte(TastyFormat.TYPEREF())
+                        writeNat(names.utf8(ref.simpleName.toString()))
+                    } + buffer { writeByte(TastyFormat.THIS()) } + callRecursive(enclosingRef, null, false)
+                }
             }
         }
-    }
 
     /** [owner]'s own [Scala3TypeRef] self reference — [Scala3TypeRef.Nested] under [Scala3ClassDef.owner]
      *  when nested, otherwise the flat top-level factory (which [Scala3ClassDef.packageName] being
@@ -1347,18 +1365,16 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * into all the way down to this tag selection, and recurses into the type constructor AND every type
      * argument so a nested applied argument (`Map<String, List<Int>>`) gets the correct tag at every level.
      */
-    private fun appliedType(
-        ref: Scala3TypeRef,
-        owner: Scala3ClassDef?,
-        semantic: Boolean = false,
-    ): ByteArray {
-        val head = ref.withTypeArguments([])
-        val tag = if (semantic) SEMANTIC_APPLIED_TYPE_TAG else APPLIED_TYPE_TAG
-        return lengthFramed(
-            tag,
-            typeRef(head, owner, semantic) + concat(ref.typeArguments.map { typeRef(it, owner, semantic) }),
-        )
-    }
+    private val appliedTypeFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef?, Boolean, ByteArray> =
+        DeepRecursiveFunction { (ref, owner, semantic) ->
+            val head = ref.withTypeArguments([])
+            val tag = if (semantic) SEMANTIC_APPLIED_TYPE_TAG else APPLIED_TYPE_TAG
+            lengthFramed(
+                tag,
+                callRecursive(typeRefFunction, head, owner, semantic) +
+                    concat(ref.typeArguments.map { callRecursive(typeRefFunction, it, owner, semantic) }),
+            )
+        }
 
     /**
      * The `THIS(TYPEREF <owner>$ -> <owner's own qualifier>)` prefix for an owner-qualified reference such
@@ -1366,8 +1382,12 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * scala.deriving` (proof: `EnumGroundTruthTest`'s `Mirror.Sum` KDoc). Recurses through
      * [ownerModuleTypeRef] so an arbitrarily deep owner chain works, not just depth 1.
      */
-    private fun ownerReference(owner: Scala3TypeRef): ByteArray =
-        buffer { writeByte(TastyFormat.THIS()) } + ownerModuleTypeRef(owner)
+    private fun ownerReference(owner: Scala3TypeRef): ByteArray = ownerReferenceFunction(owner)
+
+    private val ownerReferenceFunction: DeepRecursiveFunction<Scala3TypeRef, ByteArray> =
+        DeepRecursiveFunction { owner ->
+            buffer { writeByte(TastyFormat.THIS()) } + ownerModuleTypeRefFunction.callRecursive(owner)
+        }
 
     /**
      * `TYPEREF <owner>$ -> (TERMREFpkg <pkg> | THIS(...))` — the owner's own module-class reference,
@@ -1380,14 +1400,15 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * reuse this shape, so it never routes through here
      * (proof: `ArrowShapeGroundTruthTest.NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME = false`).
      */
-    private fun ownerModuleTypeRef(owner: Scala3TypeRef): ByteArray {
-        val moduleNameRef = names.objectClass(names.utf8(owner.simpleName.toString()))
-        val qualifier = qualifier(owner)
-        return buffer {
-            writeByte(TastyFormat.TYPEREF())
-            writeNat(moduleNameRef)
-        } + qualifier
-    }
+    private val ownerModuleTypeRefFunction: DeepRecursiveFunction<Scala3TypeRef, ByteArray> =
+        DeepRecursiveFunction { owner ->
+            val moduleNameRef = names.objectClass(names.utf8(owner.simpleName.toString()))
+            val qualifier = qualifierFunction.callRecursive(owner)
+            buffer {
+                writeByte(TastyFormat.TYPEREF())
+                writeNat(moduleNameRef)
+            } + qualifier
+        }
 
     /**
      * The package-or-owner qualifier that follows a bare `TYPEREF <name>`: [ownerReference] (`THIS ->
@@ -1395,15 +1416,21 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * [ownerModuleTypeRef] and [classSymbolRef] (through [Scala3ClassDef.selfRef]) so both write the same
      * qualifier shape for the same logical owner.
      */
-    private fun qualifier(ref: Scala3TypeRef): ByteArray = when (ref) {
-        is Scala3TypeRef.Nested -> ownerReference(ref.owner)
-        is Scala3TypeRef.PackageRooted -> buffer {
-            writeByte(TastyFormat.TERMREFpkg())
-            writeNat(names.qualified(ref.packageName))
-        }
+    private fun qualifier(ref: Scala3TypeRef): ByteArray = qualifierFunction(ref)
 
-        is Scala3TypeRef.TypeParam -> error("a type-parameter ref '${ref.simpleName}' has no package or owner qualifier")
-    }
+    private val qualifierFunction: DeepRecursiveFunction<Scala3TypeRef, ByteArray> =
+        DeepRecursiveFunction { ref ->
+            when (ref) {
+                is Scala3TypeRef.Nested -> ownerReferenceFunction.callRecursive(ref.owner)
+                is Scala3TypeRef.PackageRooted -> buffer {
+                    writeByte(TastyFormat.TERMREFpkg())
+                    writeNat(names.qualified(ref.packageName))
+                }
+
+                is Scala3TypeRef.TypeParam ->
+                    error("a type-parameter ref '${ref.simpleName}' has no package or owner qualifier")
+            }
+        }
 
     /**
      * Applied types are legal (see [appliedType]); only an applied *type-parameter* reference has no
@@ -1563,15 +1590,22 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         owner: Scala3ClassDef?,
         methodTypeParamLabels: Map<NonEmptyString, String>,
         semantic: Boolean = false,
-    ): Picked {
-        if (ref.isTypeParamRef) {
-            methodTypeParamLabels[ref.simpleName]?.let { label ->
-                return selfReference(ref, label, wrapInIdentTpt = false)
+    ): Picked = selfAwareTypeRefFunction(ref, owner, SelfAwareMode(methodTypeParamLabels, semantic))
+
+    private data class SelfAwareMode(val methodTypeParamLabels: Map<NonEmptyString, String>, val semantic: Boolean)
+
+    private val selfAwareTypeRefFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef?, SelfAwareMode, Picked> =
+        DeepRecursiveFunction { (ref, owner, mode) ->
+            if (ref.isTypeParamRef) {
+                mode.methodTypeParamLabels[ref.simpleName]?.let { label ->
+                    return@DeepRecursiveFunction selfReference(ref, label, wrapInIdentTpt = false)
+                }
             }
+            if (ref.isApplied) {
+                return@DeepRecursiveFunction callRecursive(selfAwareAppliedFunction, ref, owner, mode)
+            }
+            plain(typeRef(ref, owner, mode.semantic))
         }
-        if (ref.isApplied) return selfAwareApplied(ref, owner, methodTypeParamLabels, semantic)
-        return plain(typeRef(ref, owner, semantic))
-    }
 
     /** [appliedType], but recursing through [selfAwareTypeRef] so a self-referencing argument (`Box[A]`) resolves too. */
     private fun selfAwareApplied(
@@ -1579,22 +1613,25 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         owner: Scala3ClassDef?,
         methodTypeParamLabels: Map<NonEmptyString, String>,
         semantic: Boolean = false,
-    ): Picked {
-        requireSupportedReference(ref)
-        val head = ref.withTypeArguments([])
-        val inner = concatPicked(
-            listOf(
-                selfAwareTypeRef(
-                    head,
-                    owner,
-                    methodTypeParamLabels,
-                    semantic,
-                ),
-            ) + ref.typeArguments.map { selfAwareTypeRef(it, owner, methodTypeParamLabels, semantic) },
-        )
-        val tag = if (semantic) SEMANTIC_APPLIED_TYPE_TAG else APPLIED_TYPE_TAG
-        return lengthFramedPicked(tag, inner)
-    }
+    ): Picked = selfAwareAppliedFunction(ref, owner, SelfAwareMode(methodTypeParamLabels, semantic))
+
+    private val selfAwareAppliedFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef?, SelfAwareMode, Picked> =
+        DeepRecursiveFunction { (ref, owner, mode) ->
+            requireSupportedReference(ref)
+            val head = ref.withTypeArguments([])
+            val inner = concatPicked(
+                listOf(
+                    callRecursive(
+                        selfAwareTypeRefFunction,
+                        head,
+                        owner,
+                        mode,
+                    ),
+                ) + ref.typeArguments.map { callRecursive(selfAwareTypeRefFunction, it, owner, mode) },
+            )
+            val tag = if (mode.semantic) SEMANTIC_APPLIED_TYPE_TAG else APPLIED_TYPE_TAG
+            lengthFramedPicked(tag, inner)
+        }
 
     /**
      * The measured shape (a real-scalac 3.3.8 ground-truth spike over `identity[A](a: A): A` — see

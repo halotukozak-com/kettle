@@ -1,6 +1,10 @@
 package dev.kettle.emitter.support
 
 import dev.kettle.emitter.support.AstDecoder.PARAM_PAIR_TAGS
+import dev.kettle.util.DeepRecursiveFunction2
+import dev.kettle.util.DeepRecursiveFunction3
+import dev.kettle.util.callRecursive
+import dev.kettle.util.invoke
 import dotty.tools.tasty.TastyFormat
 import dotty.tools.tasty.TastyReader
 
@@ -118,13 +122,16 @@ object AstDecoder {
     /** Flat pre-order list of tag values — the cheapest structural assertion. */
     fun tags(asts: ByteArray): List<Int> = collect(decode(asts), [])
 
-    private fun collect(nodes: List<AstNode>, into: MutableList<Int>): MutableList<Int> {
-        for ((val tag, val children) in nodes) {
-            into += tag
-            val _ = collect(children, into)
+    private fun collect(nodes: List<AstNode>, into: MutableList<Int>): MutableList<Int> = collectFunction(nodes, into)
+
+    private val collectFunction: DeepRecursiveFunction2<List<AstNode>, MutableList<Int>, MutableList<Int>> =
+        DeepRecursiveFunction { (nodes, into) ->
+            for ((val tag, val children) in nodes) {
+                into += tag
+                val _ = callRecursive(children, into)
+            }
+            into
         }
-        return into
-    }
 
     /** Indented rendering, one line per node — paste into a summary or a failure message. */
     fun render(asts: ByteArray, names: List<String> = []): String =
@@ -134,70 +141,76 @@ object AstDecoder {
         node: AstNode,
         indent: Int,
         sb: StringBuilder,
-    ) {
-        sb
-            .append("  ".repeat(indent))
-            .append(node.tagName)
-            .append('(')
-            .append(node.tag)
-            .append(')')
-        node.declaredLength?.let { sb.append(" len=").append(it) }
-        node.name?.let { sb.append(" name=\"").append(it).append('"') }
-        sb.append('\n')
-        node.children.forEach { renderNode(it, indent + 1, sb) }
-    }
+    ) = renderNodeFunction(node, indent, sb)
 
-    private fun readNode(reader: TastyReader, names: List<String>): AstNode {
-        val tag = reader.readByte()
-        val tagName = runCatching { TastyFormat.astTagToString(tag) }.getOrElse { "tag$tag" }
-        return when {
-            tag >= TastyFormat.firstLengthTreeTag() -> {
-                val length = reader.readNat()
-                val end = reader.currentAddr() + length
-                var nameRef: Int? = null
-                if (tag in NAME_FIRST) nameRef = reader.readNat()
-                val children = mutableListOf<AstNode>()
-                if (tag in NAT_PAIR_TAGS) {
-                    reader.readNat() // binder_ASTRef — an address, discarded (see NAT_PAIR_TAGS's own KDoc)
-                    reader.readNat() // paramNum — no name to resolve, discarded
-                } else if (tag in PARAM_PAIR_TAGS) {
-                    children += readNode(reader, names) // resultType — the only real tree here
-                    // TypesNames: skipped as raw bytes up to this tag's own declared `end` — see
-                    // PARAM_PAIR_TAGS's own KDoc for why a per-field decode is not attempted.
-                    while (reader.currentAddr() < end) reader.readByte()
-                } else {
-                    while (reader.currentAddr() < end) children += readNode(reader, names)
+    private val renderNodeFunction: DeepRecursiveFunction3<AstNode, Int, StringBuilder, Unit> =
+        DeepRecursiveFunction { (node, indent, sb) ->
+            sb
+                .append("  ".repeat(indent))
+                .append(node.tagName)
+                .append('(')
+                .append(node.tag)
+                .append(')')
+            node.declaredLength?.let { sb.append(" len=").append(it) }
+            node.name?.let { sb.append(" name=\"").append(it).append('"') }
+            sb.append('\n')
+            node.children.forEach { callRecursive(it, indent + 1, sb) }
+        }
+
+    private fun readNode(reader: TastyReader, names: List<String>): AstNode = readNodeFunction(reader, names)
+
+    private val readNodeFunction: DeepRecursiveFunction2<TastyReader, List<String>, AstNode> =
+        DeepRecursiveFunction { (reader, names) ->
+            val tag = reader.readByte()
+            val tagName = runCatching { TastyFormat.astTagToString(tag) }.getOrElse { "tag$tag" }
+            when {
+                tag >= TastyFormat.firstLengthTreeTag() -> {
+                    val length = reader.readNat()
+                    val end = reader.currentAddr() + length
+                    var nameRef: Int? = null
+                    if (tag in NAME_FIRST) nameRef = reader.readNat()
+                    val children = mutableListOf<AstNode>()
+                    if (tag in NAT_PAIR_TAGS) {
+                        reader.readNat() // binder_ASTRef — an address, discarded (see NAT_PAIR_TAGS's own KDoc)
+                        reader.readNat() // paramNum — no name to resolve, discarded
+                    } else if (tag in PARAM_PAIR_TAGS) {
+                        children += callRecursive(reader, names) // resultType — the only real tree here
+                        // TypesNames: skipped as raw bytes up to this tag's own declared `end` — see
+                        // PARAM_PAIR_TAGS's own KDoc for why a per-field decode is not attempted.
+                        while (reader.currentAddr() < end) reader.readByte()
+                    } else {
+                        while (reader.currentAddr() < end) children += callRecursive(reader, names)
+                    }
+                    require(reader.currentAddr() == end) {
+                        "$tagName declared length $length but its children ended at ${reader.currentAddr()}, expected $end"
+                    }
+                    AstNode(tag, tagName, length, nameRef, nameRef?.let { names.getOrNull(it) }, children)
                 }
-                require(reader.currentAddr() == end) {
-                    "$tagName declared length $length but its children ended at ${reader.currentAddr()}, expected $end"
+
+                tag >= TastyFormat.firstNatASTTreeTag() -> {
+                    val nameRef = reader.readNat()
+                    AstNode(tag, tagName, null, nameRef, names.getOrNull(nameRef), [callRecursive(reader, names)])
                 }
-                AstNode(tag, tagName, length, nameRef, nameRef?.let { names.getOrNull(it) }, children)
-            }
 
-            tag >= TastyFormat.firstNatASTTreeTag() -> {
-                val nameRef = reader.readNat()
-                AstNode(tag, tagName, null, nameRef, names.getOrNull(nameRef), [readNode(reader, names)])
-            }
+                tag >= TastyFormat.firstASTTreeTag() -> {
+                    AstNode(tag, tagName, null, null, null, [callRecursive(reader, names)])
+                }
 
-            tag >= TastyFormat.firstASTTreeTag() -> {
-                AstNode(tag, tagName, null, null, null, [readNode(reader, names)])
-            }
+                tag in LITERAL_CONST_TAGS -> {
+                    // Consumes the correct number of bytes for a signed 2's-complement literal; not a
+                    // name-table ref, so nameRef/name stay null (see LITERAL_CONST_TAGS doc).
+                    reader.readLongInt()
+                    AstNode(tag, tagName, null, null, null, [])
+                }
 
-            tag in LITERAL_CONST_TAGS -> {
-                // Consumes the correct number of bytes for a signed 2's-complement literal; not a
-                // name-table ref, so nameRef/name stay null (see LITERAL_CONST_TAGS doc).
-                reader.readLongInt()
-                AstNode(tag, tagName, null, null, null, [])
-            }
+                tag >= TastyFormat.firstNatTreeTag() -> {
+                    val nat = reader.readNat()
+                    AstNode(tag, tagName, null, nat, names.getOrNull(nat), [])
+                }
 
-            tag >= TastyFormat.firstNatTreeTag() -> {
-                val nat = reader.readNat()
-                AstNode(tag, tagName, null, nat, names.getOrNull(nat), [])
-            }
-
-            else -> {
-                AstNode(tag, tagName, null, null, null, [])
+                else -> {
+                    AstNode(tag, tagName, null, null, null, [])
+                }
             }
         }
-    }
 }
