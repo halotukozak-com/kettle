@@ -27,12 +27,12 @@ fun BuildResult.shouldHaveTaskOutcome(path: String, outcome: TaskOutcome): Build
 
 /** Asserts the task at [path] finished with [TaskOutcome.SUCCESS]. */
 @IgnorableReturnValue
-fun BuildResult.shouldHaveSucceeded(path: String): BuildResult = shouldHaveTaskOutcome(path, TaskOutcome.SUCCESS)
+infix fun BuildResult.shouldHaveSucceeded(path: String): BuildResult = shouldHaveTaskOutcome(path, TaskOutcome.SUCCESS)
 
 /** Asserts the task at [path] finished with [TaskOutcome.UP_TO_DATE]. */
 @IgnorableReturnValue
-fun BuildResult.shouldBeUpToDate(path: String): BuildResult = shouldHaveTaskOutcome(path, TaskOutcome.UP_TO_DATE)
+infix fun BuildResult.shouldBeUpToDate(path: String): BuildResult = shouldHaveTaskOutcome(path, TaskOutcome.UP_TO_DATE)
 
 /** Asserts the task at [path] finished with [TaskOutcome.FAILED]. */
 @IgnorableReturnValue
-fun BuildResult.shouldHaveFailedAt(path: String): BuildResult = shouldHaveTaskOutcome(path, TaskOutcome.FAILED)
+infix fun BuildResult.shouldHaveFailedAt(path: String): BuildResult = shouldHaveTaskOutcome(path, TaskOutcome.FAILED)

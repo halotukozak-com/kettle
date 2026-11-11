@@ -24,10 +24,10 @@ fun haveNoAccessBits(bits: Int): Matcher<Int> = Matcher { access ->
     )
 }
 
-fun Int.shouldHaveAllAccessBits(bits: Int) {
+infix fun Int.shouldHaveAllAccessBits(bits: Int) {
     this should haveAllAccessBits(bits)
 }
 
-fun Int.shouldHaveNoAccessBits(bits: Int) {
+infix fun Int.shouldHaveNoAccessBits(bits: Int) {
     this should haveNoAccessBits(bits)
 }

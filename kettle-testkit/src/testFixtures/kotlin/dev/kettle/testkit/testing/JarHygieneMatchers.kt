@@ -48,5 +48,5 @@ fun beFreeOfKettleMarkers(entryName: String): Matcher<String> = Matcher { text -
 
 /** Asserts the decoded class bytes of [entryName] carry no `TASTY` and no `dev/kettle` marker. */
 @IgnorableReturnValue
-fun String.shouldBeFreeOfKettleMarkers(entryName: String): String =
+infix fun String.shouldBeFreeOfKettleMarkers(entryName: String): String =
     apply { this should beFreeOfKettleMarkers(entryName) }

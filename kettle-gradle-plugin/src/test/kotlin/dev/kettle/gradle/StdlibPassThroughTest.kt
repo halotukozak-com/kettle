@@ -202,7 +202,7 @@ class StdlibPassThroughTest {
             .forwardOutput()
             .build()
 
-        result.shouldHaveSucceeded(":compileScala")
+        result shouldHaveSucceeded ":compileScala"
 
         val resolved = KettleConsumerSampleProject.resolvedRuntimeClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.sorted().toList() }

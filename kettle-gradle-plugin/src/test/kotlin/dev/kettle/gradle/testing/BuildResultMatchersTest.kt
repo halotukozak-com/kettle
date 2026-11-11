@@ -37,14 +37,14 @@ class BuildResultMatchersTest {
     fun `shouldHaveSucceeded returns the build when the task succeeded`() {
         val build = buildOf(":compileScala" to TaskOutcome.SUCCESS)
 
-        build.shouldHaveSucceeded(":compileScala") shouldBe build
+        build shouldHaveSucceeded ":compileScala" shouldBe build
     }
 
     @Test
     fun `shouldHaveSucceeded fails naming the task, the actual outcome and the build output`() {
         val build = buildOf(":compileScala" to TaskOutcome.FAILED)
 
-        val error = shouldThrow<AssertionError> { build.shouldHaveSucceeded(":compileScala") }
+        val error = shouldThrow<AssertionError> { build shouldHaveSucceeded ":compileScala" }
 
         error.message.orEmpty() shouldContain
             "task :compileScala should have outcome SUCCESS but was FAILED\nbuild output:\nBUILD OUTPUT MARKER"
@@ -54,7 +54,7 @@ class BuildResultMatchersTest {
     fun `shouldHaveSucceeded fails when the task is absent from the build`() {
         val build = buildOf(":compileKotlin" to TaskOutcome.SUCCESS)
 
-        val error = shouldThrow<AssertionError> { build.shouldHaveSucceeded(":compileScala") }
+        val error = shouldThrow<AssertionError> { build shouldHaveSucceeded ":compileScala" }
 
         error.message.orEmpty() shouldContain
             "task :compileScala should have outcome SUCCESS but was absent from the build"
@@ -64,9 +64,9 @@ class BuildResultMatchersTest {
     fun `shouldBeUpToDate accepts UP_TO_DATE and rejects SUCCESS`() {
         val build = buildOf(":a" to TaskOutcome.UP_TO_DATE, ":b" to TaskOutcome.SUCCESS)
 
-        build.shouldBeUpToDate(":a") shouldBe build
+        build shouldBeUpToDate ":a" shouldBe build
 
-        val error = shouldThrow<AssertionError> { build.shouldBeUpToDate(":b") }
+        val error = shouldThrow<AssertionError> { build shouldBeUpToDate ":b" }
 
         error.message.orEmpty() shouldContain "task :b should have outcome UP_TO_DATE but was SUCCESS"
     }
@@ -75,9 +75,9 @@ class BuildResultMatchersTest {
     fun `shouldHaveFailedAt accepts FAILED and rejects SUCCESS`() {
         val build = buildOf(":a" to TaskOutcome.FAILED, ":b" to TaskOutcome.SUCCESS)
 
-        build.shouldHaveFailedAt(":a") shouldBe build
+        build shouldHaveFailedAt ":a" shouldBe build
 
-        val error = shouldThrow<AssertionError> { build.shouldHaveFailedAt(":b") }
+        val error = shouldThrow<AssertionError> { build shouldHaveFailedAt ":b" }
 
         error.message.orEmpty() shouldContain "task :b should have outcome FAILED but was SUCCESS"
     }

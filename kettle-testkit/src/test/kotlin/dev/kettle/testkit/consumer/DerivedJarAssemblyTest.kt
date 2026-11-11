@@ -36,7 +36,7 @@ class DerivedJarAssemblyTest {
 
         val pointBytes = entryBytes(result.derivedJar, "kettle/sample/Point.class")
         pointBytes.shouldNotBeNull()
-        pointBytes.shouldCarryTastyAttribute("kettle/sample/Point.class")
+        pointBytes shouldCarryTastyAttribute "kettle/sample/Point.class"
 
         withClue("a root-level Point.class means the .tasty was written at the wrong package path") {
             ZipFile(result.derivedJar.toFile()).use { zip -> zip.getEntry("Point.class") != null }.shouldBeFalse()

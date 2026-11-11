@@ -47,6 +47,6 @@ class DottedSourceFileFacadeAcceptanceTest {
         val out = fixture(tmp)
         println("DOTTED-PRODUCER-TASTY: " + out.files.filter { it.endsWith(".tasty") })
         out.files shouldContain $$"kettle/dottedfile/Handlers_common$package.tasty"
-        out.files.shouldHaveNoEntryContaining($$"Handlers.common$package")
+        out.files shouldHaveNoEntryContaining $$"Handlers.common$package"
     }
 }

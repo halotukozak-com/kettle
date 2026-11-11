@@ -37,21 +37,21 @@ class TastyAttributeMatchersTest {
     fun `shouldContainTastyUuid accepts a contiguous run`() {
         val uuid = byteArrayOf(1, 2, 3)
 
-        byteArrayOf(9, 1, 2, 3, 9).shouldContainTastyUuid(uuid) shouldBe byteArrayOf(9, 1, 2, 3, 9)
+        byteArrayOf(9, 1, 2, 3, 9) shouldContainTastyUuid uuid shouldBe byteArrayOf(9, 1, 2, 3, 9)
     }
 
     @Test
     fun `shouldContainTastyUuid fails printing the expected bytes in hex`() {
         val uuid = byteArrayOf(1, 2, -1)
 
-        val error = shouldThrow<AssertionError> { byteArrayOf(1, 2, 9, -1).shouldContainTastyUuid(uuid) }
+        val error = shouldThrow<AssertionError> { byteArrayOf(1, 2, 9, -1) shouldContainTastyUuid uuid }
 
         error.message.orEmpty() shouldContain "bytes (4 bytes) should contain the 3 bytes 0102ff verbatim but did not"
     }
 
     @Test
     fun `shouldContainTastyUuid fails when the haystack is shorter than the run`() {
-        val error = shouldThrow<AssertionError> { byteArrayOf(1).shouldContainTastyUuid(byteArrayOf(1, 2)) }
+        val error = shouldThrow<AssertionError> { byteArrayOf(1) shouldContainTastyUuid byteArrayOf(1, 2) }
 
         error.message.orEmpty() shouldContain "bytes (1 bytes) should contain the 2 bytes 0102 verbatim but did not"
     }

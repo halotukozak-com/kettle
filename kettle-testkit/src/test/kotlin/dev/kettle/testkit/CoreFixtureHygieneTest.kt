@@ -48,7 +48,7 @@ class CoreFixtureHygieneTest {
             for (entryName in classEntries) {
                 val bytes = zip.getBytes(entryName)!!
                 val text = bytes.toString(StandardCharsets.ISO_8859_1)
-                text.shouldBeFreeOfKettleMarkers(entryName)
+                text shouldBeFreeOfKettleMarkers entryName
             }
         }
     }

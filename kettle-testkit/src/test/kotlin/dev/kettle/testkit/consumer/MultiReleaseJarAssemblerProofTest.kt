@@ -129,8 +129,8 @@ class MultiReleaseJarAssemblerProofTest {
 
         val baseClass = entryBytes(jar, baseEntry)
         val versionedClass = entryBytes(jar, versionedEntry)
-        baseClass.shouldCarryTastyAttribute(baseEntry)
-        versionedClass.shouldCarryTastyAttribute(versionedEntry)
+        baseClass shouldCarryTastyAttribute baseEntry
+        versionedClass shouldCarryTastyAttribute versionedEntry
         baseClass.shouldCarryTastyUuid(wantUuid, baseEntry)
         versionedClass.shouldCarryTastyUuid(wantUuid, versionedEntry)
 

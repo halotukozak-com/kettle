@@ -77,9 +77,9 @@ class IntersectionBoundDispatchAcceptanceTest {
         val out = fixture(tmp)
         val namesOfInterest = ["Pick", "Describe", "DescribeReversed", "MixedPick"]
 
-        namesOfInterest.forAll { out.kettleWarnings.shouldHaveNoEntryContaining(it) }
+        namesOfInterest.forAll { out.kettleWarnings shouldHaveNoEntryContaining it }
         val skipped = out.attribution.runtimeBacking.skipped
-        namesOfInterest.forAll { skipped.shouldHaveNoEntryContaining(it) }
+        namesOfInterest.forAll { skipped shouldHaveNoEntryContaining it }
 
         val mixedPickBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/MixedPick$.class"))
         methodDescriptors(mixedPickBytes, "pick") shouldContain "(Lkettle/sample/Animal;)Ljava/lang/String;"

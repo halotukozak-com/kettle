@@ -106,7 +106,7 @@ class FidelityReachProofTest {
             withClue(
                 "$label LOCATED SKIP: Java-interop fallback requires the plain jar still carries $fallbackClassInternalName.class",
             ) {
-                reachFixtureJar.shouldContainClassEntry(fallbackClassInternalName)
+                reachFixtureJar shouldContainClassEntry fallbackClassInternalName
             }
             println(
                 "[FidelityReachProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: diag=$diag unsupported=${
@@ -331,7 +331,7 @@ class FidelityReachProofTest {
             println(
                 "[FidelityReachProofTest] IntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )
-            reachFixtureJar.shouldContainClassEntry("kettle/reach/IntRepo")
+            reachFixtureJar shouldContainClassEntry "kettle/reach/IntRepo"
             return
         }
         // No derive-time diagnostic on the metadata path: prove the consumer compile now SUCCEEDS -- the
@@ -359,7 +359,7 @@ class FidelityReachProofTest {
         println(
             "[FidelityReachProofTest] IntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}",
         )
-        reachFixtureJar.shouldContainClassEntry("kettle/reach/IntRepo")
+        reachFixtureJar shouldContainClassEntry "kettle/reach/IntRepo"
         // Real JVM execution, RECORDED not hard-asserted (mirrors ValueClassConsumerProofTest's AppliedIntRepo
         // treatment): expected value 7 (new IntRepo(new G).of()), but a generic-bridge boxing mismatch is a
         // real, live risk for this exact applied-parent-plus-delegation shape.
@@ -517,7 +517,7 @@ class FidelityReachProofTest {
         ) {
             res.success.shouldBeFalse()
         }
-        reachFixtureJar.shouldContainClassEntry("kettle/reach/Prefs")
+        reachFixtureJar shouldContainClassEntry "kettle/reach/Prefs"
         println(
             "[FidelityReachProofTest] Prefs(fontSize = 20) REFUSED (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}",
         )
@@ -628,7 +628,7 @@ class FidelityReachProofTest {
         ) {
             omitRes.success.shouldBeFalse()
         }
-        reachFixtureJar.shouldContainClassEntry("kettle/reach/DefaultsOuter\$Nested")
+        reachFixtureJar shouldContainClassEntry "kettle/reach/DefaultsOuter\$Nested"
         println(
             "[FidelityReachProofTest] DefaultsOuter.Nested REFUSED (full-arity ships, omitting call fails loudly) " +
                 "on Scala ${ScalaOracle.scalaVersion}",

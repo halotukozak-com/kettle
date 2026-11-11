@@ -77,9 +77,9 @@ class KettleKmpGroundTruthTest {
 
     @Test
     fun `a real multiplatform jvm compile runs with the kettle compiler plugin attached`() {
-        kmpResult.shouldHaveSucceeded(":compileKotlinJvm")
+        kmpResult shouldHaveSucceeded ":compileKotlinJvm"
         val attribution = attributionTaskPath(kmpResult)
-        kmpResult.shouldHaveSucceeded(attribution)
+        kmpResult shouldHaveSucceeded attribution
 
         val args = compilerArgs(kmpResult, ":compileKotlinJvm")
         args.shouldNotBeNull() shouldContain "kettle-compiler-plugin"

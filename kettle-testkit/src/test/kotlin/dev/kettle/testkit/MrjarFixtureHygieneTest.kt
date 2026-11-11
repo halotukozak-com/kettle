@@ -38,7 +38,7 @@ class MrjarFixtureHygieneTest {
         ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
             for (entry in zip.classFiles()) {
                 val text = zip.getBytes(entry)!!.toString(StandardCharsets.ISO_8859_1)
-                text.shouldBeFreeOfKettleMarkers(entry.name)
+                text shouldBeFreeOfKettleMarkers entry.name
             }
         }
     }

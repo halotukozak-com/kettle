@@ -24,12 +24,12 @@ class DiagnosticMatchersTest {
 
     @Test
     fun `shouldHaveNoEntryContaining passes when no entry has the needle`() {
-        entries.shouldHaveNoEntryContaining("greet")
+        entries shouldHaveNoEntryContaining "greet"
     }
 
     @Test
     fun `shouldHaveNoEntryContaining fails and lists the offending entries`() {
-        val failure = shouldThrow<AssertionError> { entries.shouldHaveNoEntryContaining("Baz") }
+        val failure = shouldThrow<AssertionError> { entries shouldHaveNoEntryContaining "Baz" }
         failure.message shouldBe
             "expected no entry containing \"Baz\" but found 1:\nKettle: a.Baz.qux [at Baz.kt:9]"
     }

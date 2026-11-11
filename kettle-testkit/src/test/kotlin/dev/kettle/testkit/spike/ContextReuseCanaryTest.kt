@@ -61,7 +61,7 @@ class ContextReuseCanaryTest {
             val ok = isolated.compile(mapOf("Smoke.scala" to smokeSource("c0smoke")), outDir)
             ok.shouldCompile()
             withClue("[isolated] smoke compile must report no errors:\n${ok.output}") { ok.errorCount shouldBe 0 }
-            outDir.shouldContainPath("c0smoke/Smoke.tasty")
+            outDir shouldContainPath "c0smoke/Smoke.tasty"
 
             val broken = isolated.compile(mapOf("Broken.scala" to BROKEN_SOURCE), tmp.resolve("smoke-isolated-broken"))
             broken.shouldNotCompile()
@@ -72,12 +72,12 @@ class ContextReuseCanaryTest {
             val outA = tmp.resolve("smoke-reuse-a")
             val a = reused.compile(mapOf("SmokeA.scala" to smokeSource("c0smokeA")), outA)
             a.shouldCompile()
-            outA.shouldContainPath("c0smokeA/Smoke.tasty")
+            outA shouldContainPath "c0smokeA/Smoke.tasty"
 
             val outB = tmp.resolve("smoke-reuse-b")
             val b = reused.compile(mapOf("SmokeB.scala" to smokeSource("c0smokeB")), outB)
             b.shouldCompile()
-            outB.shouldContainPath("c0smokeB/Smoke.tasty")
+            outB shouldContainPath "c0smokeB/Smoke.tasty"
 
             val broken = reused.compile(mapOf("Broken.scala" to BROKEN_SOURCE), tmp.resolve("smoke-reuse-broken"))
             broken.shouldNotCompile()
@@ -172,7 +172,7 @@ class ContextReuseCanaryTest {
             )
             artifact.shouldCompile()
         }
-        artifactDir.shouldContainPath("c2kf/Sample.tasty")
+        artifactDir shouldContainPath "c2kf/Sample.tasty"
 
         ContextReuseOracle(ContextStrategy.ISOLATED).use { control ->
             val consumer = control.compile(

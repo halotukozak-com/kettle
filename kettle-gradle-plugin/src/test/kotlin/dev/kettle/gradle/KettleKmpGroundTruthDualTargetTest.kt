@@ -201,9 +201,9 @@ class KettleKmpGroundTruthDualTargetTest {
     @Test
     fun `kettle attaches only to the jvm compilation of a jvm plus js module`() {
         val result = ensureJsBuilt()
-        result.shouldHaveSucceeded(":compileKotlinJvm")
+        result shouldHaveSucceeded ":compileKotlinJvm"
         val nonJvmTask = nonJvmCompileTask(result, "Js")
-        result.shouldHaveSucceeded(nonJvmTask)
+        result shouldHaveSucceeded nonJvmTask
 
         val tasksAll = ensureJsTasksAll()
         val registered = registeredAttributionTasks(tasksAll)
@@ -228,7 +228,7 @@ class KettleKmpGroundTruthDualTargetTest {
     fun `the js compilation still compiles and carries no kettle output`() {
         val result = ensureJsBuilt()
         val nonJvmTask = nonJvmCompileTask(result, "Js")
-        result.shouldHaveSucceeded(nonJvmTask)
+        result shouldHaveSucceeded nonJvmTask
 
         val dir = requireNotNull(jsDir)
         val outsideCount = tastyOutsideJvmDir(dir)
@@ -258,9 +258,9 @@ class KettleKmpGroundTruthDualTargetTest {
     @Test
     fun `kettle attaches only to the jvm compilation of a jvm plus linuxX64 module`() {
         val result = ensureLinuxX64Built()
-        result.shouldHaveSucceeded(":compileKotlinJvm")
+        result shouldHaveSucceeded ":compileKotlinJvm"
         val nonJvmTask = nonJvmCompileTask(result, "LinuxX64")
-        result.shouldHaveSucceeded(nonJvmTask)
+        result shouldHaveSucceeded nonJvmTask
 
         val tasksAll = ensureLinuxX64TasksAll()
         val registered = registeredAttributionTasks(tasksAll)
@@ -282,7 +282,7 @@ class KettleKmpGroundTruthDualTargetTest {
     fun `the linuxX64 compilation still compiles and carries no kettle output`() {
         val result = ensureLinuxX64Built()
         val nonJvmTask = nonJvmCompileTask(result, "LinuxX64")
-        result.shouldHaveSucceeded(nonJvmTask)
+        result shouldHaveSucceeded nonJvmTask
 
         val dir = requireNotNull(linuxX64Dir)
         val outsideCount = tastyOutsideJvmDir(dir)

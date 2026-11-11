@@ -41,7 +41,7 @@ class ToyFixtureHygieneTest {
 
             val pointBytes = zip.getBytes("kettle/sample/Point.class") ?: error("Point.class not found in jar")
             val text = pointBytes.toString(StandardCharsets.ISO_8859_1)
-            text.shouldBeFreeOfKettleMarkers("kettle/sample/Point.class")
+            text shouldBeFreeOfKettleMarkers "kettle/sample/Point.class"
         }
     }
 

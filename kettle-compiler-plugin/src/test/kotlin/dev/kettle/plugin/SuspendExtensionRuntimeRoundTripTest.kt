@@ -147,10 +147,10 @@ class SuspendExtensionRuntimeRoundTripTest {
             "echoLater (Ljava/lang/String;Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         )
 
-        val kotlincHost = members.shouldHaveValueFor("kettle/sample/SuspendExtensionKt")
+        val kotlincHost = members shouldHaveValueFor "kettle/sample/SuspendExtensionKt"
         kotlincHost shouldContainAll expectedDescriptors
 
-        val kettleFacade = members.shouldHaveValueFor($$"kettle/sample/SuspendExtension$package$")
+        val kettleFacade = members shouldHaveValueFor $$"kettle/sample/SuspendExtension$package$"
         kettleFacade shouldContainAll expectedDescriptors
     }
 

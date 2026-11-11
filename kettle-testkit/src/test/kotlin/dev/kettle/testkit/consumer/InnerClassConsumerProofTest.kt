@@ -86,7 +86,7 @@ class InnerClassConsumerProofTest {
             ) {
                 innerDiags.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
             }
-            reachFixtureJar.shouldContainClassEntry("kettle/reach/Outer\$Inner")
+            reachFixtureJar shouldContainClassEntry "kettle/reach/Outer\$Inner"
             println(
                 "[InnerClassConsumerProofTest] Outer.Inner LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: $innerDiags skips=$innerSkips",
             )

@@ -45,7 +45,7 @@ class KettleDoctorGradleTest {
             .forwardOutput()
             .build()
 
-        result.shouldHaveSucceeded(":kettleDoctor")
+        result shouldHaveSucceeded ":kettleDoctor"
 
         assertReportBlocks(result.output, kotlinVersion)
         assertNoDerivation(projectDir, result.output)
@@ -77,7 +77,7 @@ class KettleDoctorGradleTest {
             .forwardOutput()
             .build()
 
-        second.shouldHaveSucceeded(":kettleDoctor")
+        second shouldHaveSucceeded ":kettleDoctor"
         assertReportBlocks(second.output, kotlinVersion)
         assertNoDerivation(projectDir, second.output)
     }

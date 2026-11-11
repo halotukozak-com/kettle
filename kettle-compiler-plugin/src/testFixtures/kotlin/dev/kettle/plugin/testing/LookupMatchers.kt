@@ -13,7 +13,7 @@ private fun <K> haveKeyListing(key: K): Matcher<Map<K, *>> = Matcher { map ->
 }
 
 /** Asserts [key] is present and returns its value; the failure text lists every key. */
-fun <K, V : Any> Map<K, V>.shouldHaveValueFor(key: K): V {
+infix fun <K, V : Any> Map<K, V>.shouldHaveValueFor(key: K): V {
     this should haveKeyListing(key)
     return getValue(key)
 }
@@ -27,7 +27,7 @@ fun haveEntryEndingWith(suffix: String): Matcher<List<String>> = Matcher { entri
     )
 }
 
-fun List<String>.shouldHaveEntryEndingWith(suffix: String) {
+infix fun List<String>.shouldHaveEntryEndingWith(suffix: String) {
     this should haveEntryEndingWith(suffix)
 }
 
@@ -42,7 +42,7 @@ fun haveSingleEntryContaining(needle: String): Matcher<List<String>> = Matcher {
 }
 
 /** Asserts exactly one entry contains [needle] and returns it. */
-fun List<String>.shouldHaveSingleEntryContaining(needle: String): String {
+infix fun List<String>.shouldHaveSingleEntryContaining(needle: String): String {
     this should haveSingleEntryContaining(needle)
     return single { needle in it }
 }

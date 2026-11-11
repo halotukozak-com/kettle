@@ -133,7 +133,7 @@ class SkewFixtureHygieneTest {
             ZipFile(jar.toFile()).use { zip ->
                 for (entry in zip.classFiles()) {
                     val text = zip.getBytes(entry)!!.toString(StandardCharsets.ISO_8859_1)
-                    text.shouldBeFreeOfKettleMarkers("$label:$entry")
+                    text shouldBeFreeOfKettleMarkers "$label:$entry"
                 }
             }
         }

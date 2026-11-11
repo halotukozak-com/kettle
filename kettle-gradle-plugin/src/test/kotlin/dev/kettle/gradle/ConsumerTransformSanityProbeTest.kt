@@ -31,7 +31,7 @@ class ConsumerTransformSanityProbeTest {
             .forwardOutput()
             .build()
 
-        result.shouldHaveSucceeded(":compileScala")
+        result shouldHaveSucceeded ":compileScala"
 
         val resolved = KettleConsumerSampleProject.resolvedCompileClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.toList() }

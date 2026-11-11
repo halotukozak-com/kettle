@@ -31,6 +31,6 @@ fun List<String>.shouldHaveEntryContainingAll(vararg needles: String) {
     this should haveEntryContainingAll(*needles)
 }
 
-fun List<String>.shouldHaveNoEntryContaining(needle: String) {
+infix fun List<String>.shouldHaveNoEntryContaining(needle: String) {
     this should haveNoEntryContaining(needle)
 }

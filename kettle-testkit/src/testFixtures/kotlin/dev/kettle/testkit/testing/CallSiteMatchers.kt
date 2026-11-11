@@ -38,5 +38,5 @@ fun <C : Collection<MemberRef>> C.shouldReferenceMember(
 
 /** Asserts no reference is owned by [ownerInternalName]. */
 @IgnorableReturnValue
-fun <C : Collection<MemberRef>> C.shouldNotReferenceOwner(ownerInternalName: String): C =
+infix fun <C : Collection<MemberRef>> C.shouldNotReferenceOwner(ownerInternalName: String): C =
     apply { this should referenceNoMemberOf(ownerInternalName) }

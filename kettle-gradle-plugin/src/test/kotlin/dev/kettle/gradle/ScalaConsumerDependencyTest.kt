@@ -94,9 +94,9 @@ class ScalaConsumerDependencyTest {
                 .withArguments("jar", "--stacktrace")
                 .forwardOutput()
                 .build()
-            result.shouldHaveSucceeded(":compileKotlin")
-            result.shouldHaveSucceeded(":kettleAttachTastyMain")
-            result.shouldHaveSucceeded(":jar")
+            result shouldHaveSucceeded ":compileKotlin"
+            result shouldHaveSucceeded ":kettleAttachTastyMain"
+            result shouldHaveSucceeded ":jar"
             return KettleSampleProject.jarFile(projectDir)
         }
 

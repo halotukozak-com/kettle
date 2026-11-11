@@ -177,7 +177,7 @@ class SuspendAbiGroundTruthTest {
     @Test
     fun `SC2 -- the public facade IntrinsicsKt does not declare the accessor, it inherits it from a package-private class`() {
         val facade = classFacts("kotlin.coroutines.intrinsics.IntrinsicsKt")
-        facade.access.shouldHaveAllAccessBits(Opcodes.ACC_PUBLIC)
+        facade.access shouldHaveAllAccessBits Opcodes.ACC_PUBLIC
         facade.superName shouldBe "kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt"
         withClue(
             "measured 2026-09-23: the multifile facade declares only a private ctor and INHERITS the " +
@@ -188,12 +188,12 @@ class SuspendAbiGroundTruthTest {
         }
 
         val impl = classFacts("kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt")
-        impl.access.shouldHaveNoAccessBits(Opcodes.ACC_PUBLIC)
+        impl.access shouldHaveNoAccessBits Opcodes.ACC_PUBLIC
         val accessor = impl.methods.single { it.first == "getCOROUTINE_SUSPENDED" }
         accessor.second shouldBe "()Ljava/lang/Object;"
-        accessor.third.shouldHaveAllAccessBits(Opcodes.ACC_PUBLIC)
-        accessor.third.shouldHaveAllAccessBits(Opcodes.ACC_STATIC)
-        accessor.third.shouldHaveAllAccessBits(Opcodes.ACC_FINAL)
+        accessor.third shouldHaveAllAccessBits Opcodes.ACC_PUBLIC
+        accessor.third shouldHaveAllAccessBits Opcodes.ACC_STATIC
+        accessor.third shouldHaveAllAccessBits Opcodes.ACC_FINAL
     }
 
     @Test

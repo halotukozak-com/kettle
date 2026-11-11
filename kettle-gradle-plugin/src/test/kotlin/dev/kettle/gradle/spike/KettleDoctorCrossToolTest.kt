@@ -57,7 +57,7 @@ class KettleDoctorCrossToolTest {
             .withArguments("kettleDoctor", "--stacktrace")
             .forwardOutput()
             .build()
-        gradleResult.shouldHaveSucceeded(":kettleDoctor")
+        gradleResult shouldHaveSucceeded ":kettleDoctor"
         val gradleRun = DoctorRun("gradle", "gradle", gradleResult.output)
 
         // --- sbt --------------------------------------------------------------------------------
@@ -126,10 +126,10 @@ class KettleDoctorCrossToolTest {
         val allRuns = [gradleRun, sbtRun1, sbtRun2, millRun1, millRun2]
 
         // (a) exactly one header per scope, correct tool name, on every doctor run.
-        allRuns.forEach(::assertHeaders)
+        allRuns.forAll(::assertHeaders)
 
         // (b) every kettle-doctor row line, from every tool, matches the shared ROW_PATTERN.
-        allRuns.forEach(::assertRowsMatchPattern)
+        allRuns.forAll(::assertRowsMatchPattern)
 
         // (c) same DECISION for the fixture jar and kotlin-stdlib, on all three tools, both scopes;
         // (d) cache status: Gradle always TOOL_MANAGED, sbt/Mill MISS before compile, HIT after,
