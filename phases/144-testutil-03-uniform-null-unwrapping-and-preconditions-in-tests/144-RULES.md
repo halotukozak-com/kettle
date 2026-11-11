@@ -30,7 +30,7 @@ a file it edits and never starts before the Phase 150 batch plans of its own mod
 | 144-11, 144-12 | kettle-compiler-plugin | 150-14, 150-15 | 144-01, 144-02 |
 | 144-13 .. 144-16 | kettle-testkit | 150-16, 150-17 | 144-01, 144-02 |
 | 144-17 | kettle-metadata-frontend, kettle-model | 150-18, 150-19 | 144-01 |
-| 144-18 | kettle-consumer, kettle-consumer-support, kettle-util (parity-only run of kettle-gradle-plugin classes that use JarEntries) | 150-21 | 144-01 |
+| 144-18 | kettle-consumer, kettle-consumer-support, kettle-util (empty class filter: whole light module runs unfiltered), parity-only runs of kettle-metadata-frontend (2 classes) and kettle-testkit (3 classes) that use JarEntries | 150-21 | 144-01 |
 | 144-19 closing | repo-wide | 150-22 (150-VERIFICATION.md exists) | 144-01 .. 144-18 |
 
 (Plan 150-22 itself touches only kettle-util `QualifiedNameTest.kt`, which no Phase 144 batch lists.) Worktrees are cut from
@@ -57,7 +57,7 @@ the script after any plan change):
 | 9 | 144-02 144-05 150-22 | 3 | kettle-model, kettle-tasty-emitter, kettle-testkit, kettle-util |
 | 10 | 144-06 144-07 144-08 | 3 | kettle-mapper, kettle-tasty-emitter |
 | 11 | 144-03 144-09 144-10 | 3 | kettle-gradle-plugin, kettle-mapper |
-| 12 | 144-04 144-17 144-18 | 3 | kettle-consumer, kettle-consumer-support, kettle-gradle-plugin, kettle-metadata-frontend, kettle-model, kettle-util |
+| 12 | 144-04 144-17 144-18 | 3 | kettle-consumer, kettle-consumer-support, kettle-gradle-plugin, kettle-metadata-frontend, kettle-model, kettle-testkit, kettle-util |
 | 13 | 144-11 144-12 144-13 | 3 | kettle-compiler-plugin, kettle-testkit |
 | 14 | 144-14 144-15 144-16 | 3 | kettle-testkit |
 | 15 | 144-19 | 1 |  |
@@ -76,6 +76,8 @@ ledger only; so are the three files under `resources` directories (Kotlin held a
 
 Edited scope: tracked `.kt` files under `<module>/src/test/**` and `<module>/src/testFixtures/**`, excluding any `resources`
 directory. Anything under `src/main` (including `kettle-testkit/src/main`, a production helper source set) is not edited.
+
+Decision (plan check 2026-11-11, user absent, default under granted autonomy): `kettle-testkit/src/main` is production testkit-main code even where a construct is an assertion made on behalf of tests (for example the `check(...)` calls at about lines 102-133 and the `check(Files.exists(...))` in `ConsumerJarOracle.kt`). Such sites are NOT edited by any plan; each is recorded in `144-prod-ledger.tsv` with the reason `produkcyjny helper testkit-main, poza zakresem wg CONTEXT`, and the ledger is reported to the user as an open decision (rewrite them in a later phase, or keep).
 
 STAYS (never rewrite, never count as a gap; each goes into a ledger with its reason). Since the amendment of 2026-11-11 an
 `error(..)` in an unreachable branch is NOT a keep any more: it is replaced (section 5.4). Only the reasons below keep a site:
@@ -162,7 +164,7 @@ after concurrently in the background and poll with `ls` on the results directory
 need a network or a tool that is missing in the worktree (Scala/Mill/sbt probes) are SKIP in both runs; that is parity, not a gap.
 
 A file under `src/testFixtures` (only `kettle-util/.../JarEntries.kt` at planning time) is consumed by other modules: the batch plan that
-owns it names the consuming modules for a parity-only run (`scope-tests.py <consumer-module> <fixture file>` selects the consumer's
+owns it (144-18; actual consumers by grep of `testFixtures(project(":kettle-util"))` plus use of `classBytesFromJar`: kettle-metadata-frontend and kettle-testkit; kettle-gradle-plugin is not a consumer; kettle-util itself has an empty filter, so the whole light module runs or is skipped, never an empty `--tests` set) names the consuming modules for a parity-only run (`scope-tests.py <consumer-module> <fixture file>` selects the consumer's
 test classes that mention the file's declarations; no consumer file is edited and no consumer baseline is committed beyond the
 plan's own).
 
