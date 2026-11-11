@@ -1,0 +1,187 @@
+dev.kettle.mapper.JvmAbiFactMappingTest#a JvmField-hoisted property keeps its null getter and its real field name through mapProperty() PASS
+dev.kettle.mapper.JvmAbiFactMappingTest#a plain function with no real-name divergence keeps jvmMethodName null() PASS
+dev.kettle.mapper.JvmAbiFactMappingTest#an JvmName-renamed operator invoke carries jvmMethodName on both the primary DefDef and its apply alias() PASS
+dev.kettle.mapper.JvmAbiFactMappingTest#an ordinary property carries both its real getter and its real field name through mapProperty() PASS
+dev.kettle.mapper.JvmErasureBoundsTest#[1] MethodAB, [bounds.A, bounds.B], (Lbounds/A;)Lbounds/A; PASS
+dev.kettle.mapper.JvmErasureBoundsTest#[1] MethodAB, bounds.A, (Lbounds/A;)Lbounds/A; PASS
+dev.kettle.mapper.JvmErasureBoundsTest#[2] MethodBA, [bounds.B, bounds.A], (Lbounds/B;)Lbounds/B; PASS
+dev.kettle.mapper.JvmErasureBoundsTest#[2] MethodBA, bounds.B, (Lbounds/B;)Lbounds/B; PASS
+dev.kettle.mapper.JvmErasureBoundsTest#[3] MethodMixedInterfaceFirst, [bounds.A, bounds.Base], (Lbounds/Base;)Lbounds/Base; PASS
+dev.kettle.mapper.JvmErasureBoundsTest#[3] MethodMixedInterfaceFirst, bounds.Base, (Lbounds/Base;)Lbounds/Base; PASS
+dev.kettle.mapper.JvmErasureBoundsTest#[4] MethodMixedClassFirst, [bounds.Base, bounds.A], (Lbounds/Base;)Lbounds/Base; PASS
+dev.kettle.mapper.JvmErasureBoundsTest#[4] MethodMixedClassFirst, bounds.Base, (Lbounds/Base;)Lbounds/Base; PASS
+dev.kettle.mapper.JvmErasureBoundsTest#[5] MethodFBoundPlusInterface, java.lang.Comparable[T], (Ljava/lang/Comparable;)Ljava/lang/Comparable; PASS
+dev.kettle.mapper.JvmErasureBoundsTest#[6] ControlUnbounded, null, (Ljava/lang/Object;)Ljava/lang/Object; PASS
+dev.kettle.mapper.JvmErasureBoundsTest#[7] ControlSingleBound, bounds.A, (Lbounds/A;)Lbounds/A; PASS
+dev.kettle.mapper.JvmErasureBoundsTest#a bounded type parameter used as an array element erases to its bound's bracketed descriptor() PASS
+dev.kettle.mapper.JvmErasureBoundsTest#an array element bounded by a non-self-referencing type erases to that bound() PASS
+dev.kettle.mapper.JvmErasureBoundsTest#an array element whose bound is itself a bare type parameter does not infinitely recurse() PASS
+dev.kettle.mapper.JvmErasureBoundsTest#an unbounded type parameter array element still erases to bracketed Object() PASS
+dev.kettle.mapper.JvmErasureBoundsTest#scala Nothing and scala Null keep scalac's own erasure for the facade overload key() PASS
+dev.kettle.mapper.JvmErasureBoundsTest#the mapper still refuses the F-bound-plus-interface shape with FBOUNDED_METHOD_TYPE_PARAMETER() PASS
+dev.kettle.mapper.JvmErasureBoundsTest#without interface flags the interface-first mixed bound erases to the interface, proving the class-first sort is load-bearing() PASS
+dev.kettle.mapper.JvmNameAlternateMemberTest#NEGATIVE CONTROL A -- no jvmMethodName divergence produces exactly TWO members, no third one() PASS
+dev.kettle.mapper.JvmNameAlternateMemberTest#NEGATIVE CONTROL B -- a non-operator function with no divergence produces exactly ONE member() PASS
+dev.kettle.mapper.JvmNameAlternateMemberTest#NEGATIVE CONTROL C -- a NON-operator function's JvmName divergence still gets an alternate-name member() PASS
+dev.kettle.mapper.JvmNameAlternateMemberTest#an JvmName-renamed operator invoke gets THREE members -- invoke, apply and its real name create() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#a class bound sorts first regardless of where-clause declaration order, matching kotlinc() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#a multi-bound where one bound is unrepresentable is still refused with a located diagnostic() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#a nested generic data class companion skips the Mirror surface entirely() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#an abstract function gets a concrete default-argument-overload forwarder but still no operator alias() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#class with explicit kotlin Any superclass gets java lang Object parent() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#class with unrepresentable superClass is skipped entirely, no unit with a dropped parent() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#class with unrepresentable superInterface is skipped entirely() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#companion is renamed to its owner and merged into one unit() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#empty module maps to no units and no diagnostics() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#every returned unit satisfies model invariants by construction() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#file whose top-level declarations are all skipped produces no facade unit() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#function whose name is not a plain identifier is skipped with a diagnostic() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#function with a non-identifier nested-class dotted return type is skipped with a diagnostic() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#function with an applied generic return type now maps, with its argument intact() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#function with its own type parameters now maps, with the type parameter carried through() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#interface with no super-interfaces gets synthetic java lang Object trait parent() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#interface with super-interfaces still gets synthetic Object first, then those interfaces() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#mapFunction over a concrete KFunctionDecl produces a Scala3DefDef with isAbstract false() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#mapFunction over an abstract KFunctionDecl produces a Scala3DefDef with isAbstract true() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#mapProperty over a concrete KPropertyDecl produces a Scala3ValDef with isAbstract false() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#mapProperty over an abstract KPropertyDecl produces a Scala3ValDef with isAbstract true() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#mutable property maps to a plain Scala3ValDef, no setter, isMutable not represented() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#nested public class becomes a companion nestedClasses entry, no diagnostic, no unit of its own() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#non-public class function and property are omitted with no diagnostic() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#null superClass means implicit kotlin Any() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#only the package facade unit reports kettleMustCreateRootClassFile true() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#property with a non-identifier nested-class dotted type is skipped with a diagnostic() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#standalone object maps to a non-synthetic Scala3ObjectDef() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#synthesized members - a constructor overload and a default-argument forwarder - keep isAbstract false() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#top-level functions and properties become one synthetic package facade() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#type parameter with one real upper bound carries it mapped() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#type parameter with only kotlin Any upper bound maps to scala Any() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#type parameter with two non-Any upper bounds becomes an intersection Scala3TypeParam() PASS
+dev.kettle.mapper.KotlinToScala3MapperTest#variance maps OUT to COVARIANT, IN to CONTRAVARIANT, INVARIANT stays INVARIANT() PASS
+dev.kettle.mapper.NestedClassMappingTest#a companion is still routed to objectDef itself, not nestedClasses() PASS
+dev.kettle.mapper.NestedClassMappingTest#a nested ENUM class is still refused with a registry diagnostic() PASS
+dev.kettle.mapper.NestedClassMappingTest#a nested class reference maps to an owner-qualified ref() PASS
+dev.kettle.mapper.NestedClassMappingTest#a nested data class keeps its case-class synthesis and gets its own companion() PASS
+dev.kettle.mapper.NestedClassMappingTest#a nested public class becomes a companion nestedClasses entry() PASS
+dev.kettle.mapper.NestedClassMappingTest#a non-generic nested data class companion carries the Mirror surface typed by the owner-qualified class() PASS
+dev.kettle.mapper.NestedClassMappingTest#a sealed class with an unmappable nested subclass is still emitted OPEN with a diagnostic() PASS
+dev.kettle.mapper.NestedClassMappingTest#a sealed class with nested subclasses is now emitted SEALED with owner-qualified Child arguments() PASS
+dev.kettle.mapper.NestedClassMappingTest#a sealed class with no Kotlin companion still gets one synthesized to host its nested subclasses() PASS
+dev.kettle.mapper.NestedClassMappingTest#promoting an outer type parameter renames a bound nested 20000 deep on a 256 KiB stack() PASS
+dev.kettle.mapper.NestedObjectSealedChildTest#a nested data object sealed child is routed identically to a plain nested object sealed child() PASS
+dev.kettle.mapper.NestedObjectSealedChildTest#a nested enum class is still refused NESTED_CLASS() PASS
+dev.kettle.mapper.NestedObjectSealedChildTest#a nested object inside a NON-sealed class is still refused NESTED_CLASS with the existing message() PASS
+dev.kettle.mapper.NestedObjectSealedChildTest#a nested object inside a sealed class that is NOT in sealedSubclasses is still refused NESTED_CLASS() PASS
+dev.kettle.mapper.NestedObjectSealedChildTest#a nested object sealed child is routed into the parent's companion with a bare name and owner-qualified JVM facade() PASS
+dev.kettle.mapper.NestedObjectSealedChildTest#a nested sealed-child object never carries apply, unapply, copy, or componentN() PASS
+dev.kettle.mapper.NestedObjectSealedChildTest#no NESTED_CLASS or SEALED_HIERARCHY_NOT_EMITTABLE diagnostic is produced for the sealed-child module() PASS
+dev.kettle.mapper.NestedObjectSealedChildTest#the sealed parent's Child annotations are owner-qualified TERM arguments with bare names() PASS
+dev.kettle.mapper.OperatorAliasMappingTest#a non-operator function coincidentally named get gets no apply alias() PASS
+dev.kettle.mapper.OperatorAliasMappingTest#an operator plus function gets an extra plus alias forwarding to the real method() PASS
+dev.kettle.mapper.OperatorAliasMappingTest#an operator unaryMinus function's alias is declared with NO parameter clause -- Scala's prefix-unary convention() PASS
+dev.kettle.mapper.OperatorAliasMappingTest#get and invoke each alias to apply on their own owner() PASS
+dev.kettle.mapper.OperatorAliasMappingTest#get and invoke on the SAME owner with the same param type collide -- the later alias is dropped as MEMBER_NAME_COLLISION, the earlier kept, module still maps every other declaration() PASS
+dev.kettle.mapper.PermittedSubclassesPrecedenceTest#@Metadata has an extra child not in PermittedSubclasses -- reason names PermittedSubclasses and the missing internal name() PASS
+dev.kettle.mapper.PermittedSubclassesPrecedenceTest#PermittedSubclasses has an extra unknown entry -- reason names it() PASS
+dev.kettle.mapper.PermittedSubclassesPrecedenceTest#a non-emittable child AND a disagreement -- the pre-existing declared-inside-another-class-body reason wins, unchanged text() PASS
+dev.kettle.mapper.PermittedSubclassesPrecedenceTest#absent PermittedSubclasses -- unrepresentableReason is null for a valid hierarchy, unchanged() PASS
+dev.kettle.mapper.PermittedSubclassesPrecedenceTest#agreeing sets in a different order -- null() PASS
+dev.kettle.mapper.PermittedSubclassesPrecedenceTest#agreeing sets with a nested child translated dot-to-dollar -- null() PASS
+dev.kettle.mapper.PermittedSubclassesPrecedenceTest#end to end -- a disagreeing sealed Shape maps to exactly one SEALED_HIERARCHY_NOT_EMITTABLE refusal and is emitted unsealed() PASS
+dev.kettle.mapper.PlatformTypeAliasMappingTest#a generic alias whose target does not expand to a platform class is still refused() PASS
+dev.kettle.mapper.PlatformTypeAliasMappingTest#a generic alias whose target expands to a platform class is emitted with its type params() PASS
+dev.kettle.mapper.PlatformTypeAliasMappingTest#a use site written through a platform-class alias maps to the alias name, carrying its expansion() PASS
+dev.kettle.mapper.PlatformTypeAliasMappingTest#an abbreviation whose own type argument is unrepresentable is refused, never a crash() PASS
+dev.kettle.mapper.PlatformTypeAliasMappingTest#the same reference without an abbreviation maps to exactly the expansion, with no alias fields() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#FIDELITY-03 -- a nullable Kotlin primitive boxes to its real java-lang wrapper class() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#KFunctionN collapse negative controls -- KPropertyN, already-arity-less KFunction and a lookalike package stay unchanged() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[1] ByteArray, Byte, [B PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[1] ByteArray, Byte, [B PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[1] ByteArray, Byte, [B PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[2] IntArray, Int, [I PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[2] IntArray, Int, [I PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[2] IntArray, Int, [I PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[3] LongArray, Long, [J PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[3] LongArray, Long, [J PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[3] LongArray, Long, [J PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[4] ShortArray, Short, [S PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[4] ShortArray, Short, [S PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[4] ShortArray, Short, [S PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[5] FloatArray, Float, [F PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[5] FloatArray, Float, [F PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[5] FloatArray, Float, [F PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[6] DoubleArray, Double, [D PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[6] DoubleArray, Double, [D PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[6] DoubleArray, Double, [D PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[7] CharArray, Char, [C PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[7] CharArray, Char, [C PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[7] CharArray, Char, [C PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[8] BooleanArray, Boolean, [Z PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[8] BooleanArray, Boolean, [Z PASS
+dev.kettle.mapper.Scala3TypeMappingTest#[8] BooleanArray, Boolean, [Z PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a KFunction2 collapse keeps only the last (return-type) argument() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a KFunctionN nested as a type argument collapses recursively() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a Kotlin companion type reference stays owner-qualified and erases to the real companion class() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a Kotlin function type maps to the real kotlin jvm functions package() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a Kotlin function type of any arity maps, including zero-arg Function0() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a String-underlying value class erases exactly as toScala3 maps kotlin String() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a deeper nested-class dotted simple name recurses its owner chain() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a different generic value class stays refused at the reference level -- narrow-scoping guard() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a function-type-typed argument inside another type maps recursively too() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a kotlin Array of an unrepresentable element stays refused() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a kotlin Array without exactly one type argument is refused() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a kotlin reflect KFunctionN type collapses to the real arity-less KFunction() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a nested value class with an interface-implementing intermediate level erases to the root Int() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a nested-class reference with a non-identifier segment stays unrepresentable() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a non-function type named similarly is not mistaken for a Kotlin function type() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a nullable unsigned-primitive value class does not erase() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a nullable value class does not erase() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a primitive-underlying value class erases to its underlying Scala type() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a single-level interface-implementing value class erases at a direct position -- iface-impl guard targeted() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a single-level or nested interface-implementing value class is representable() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a single-level value class is representable at every position, once it derives as a real class() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a type named like a primitive array but in another package is not array-mapped() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a value class declaring its own type parameter stays refused() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a value class whose underlying is itself a value class walks the chain to the root Int() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a value class with a non-primitive but representable underlying erases too() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#a zero-arg KFunction0 collapses keeping only its return-type argument() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#an ordinary reference never erases() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#applied generic type maps with its argument mapped recursively() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#every builtin maps to its documented Scala 3 target() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#generic kotlin Array maps to scala Array with its element mapped recursively() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#generic kotlin Array of a parametrized element keeps the element's own arguments() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#kotlin Any maps to the shared OBJECT constant() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#kotlin Int maps to scala Int() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#kotlin Result does not erase even with its real Any-underlying populated() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#kotlin Result is representable as a direct reference() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#kotlin Result is representable as a generic-argument reference() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#kotlin Result is representable as a nullable reference() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#kotlin String maps to java lang String() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#kotlin collections List maps to the real java util List() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#nested-class dotted simple name maps to an owner-qualified reference() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#nullability is discarded for reference types() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#pre-existing mappings are unchanged - a primitive scalar is not array-mapped() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#representable references have no reason() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#the four unsigned primitives erase to their signed Scala underlying via the same table-stakes path() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#the primitive-array table has exactly the eight JVM-primitive-array names() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#toScala3 maps a type-argument chain 20000 deep on a 256 KiB stack() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#toScala3 throws for an unrepresentable reference() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#type parameter reference maps to typeParam() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#unrepresentableReason accepts a representable chain 20000 deep on a 256 KiB stack() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#unrepresentableReason refuses a chain 20000 deep with an unrepresentable leaf() PASS
+dev.kettle.mapper.Scala3TypeMappingTest#user type maps identity() PASS
+dev.kettle.mapper.SealedMappingTest#a companion reads its own superClass, not its owner's() PASS
+dev.kettle.mapper.SealedMappingTest#a non-sealed class maps exactly as before Phase 5() PASS
+dev.kettle.mapper.SealedMappingTest#a plain object with no supertypes still maps classParent to java lang Object() PASS
+dev.kettle.mapper.SealedMappingTest#a sealed decl with a non-top-level child is unsealed with an exhaustiveness diagnostic() PASS
+dev.kettle.mapper.SealedMappingTest#a sealed decl with no subclasses is unsealed with a no-subclasses diagnostic() PASS
+dev.kettle.mapper.SealedMappingTest#a sealed hierarchy is unsealed when a child is not found anywhere in this module() PASS
+dev.kettle.mapper.SealedMappingTest#a sealed hierarchy is unsealed when a top-level child itself fails to map() PASS
+dev.kettle.mapper.SealedMappingTest#abstract class is not sealed maps with isAbstract true, interface stays isAbstract false() PASS
+dev.kettle.mapper.SealedMappingTest#an intermediate sealed node gets its own Child list from the same code path() PASS
+dev.kettle.mapper.SealedMappingTest#an object child produces a term-shaped Child, never a typeArgument() PASS
+dev.kettle.mapper.SealedMappingTest#an object with an unrepresentable superClass produces a diagnostic and maps to null() PASS
+dev.kettle.mapper.SealedMappingTest#object extending a sealed class keeps that class as its classParent() PASS
+dev.kettle.mapper.SealedMappingTest#object extending a sealed interface keeps java lang Object as classParent() PASS
+dev.kettle.mapper.SealedMappingTest#sealed class with a class child maps to a sealed abstract class() PASS
+dev.kettle.mapper.SealedMappingTest#sealed interface with class children maps to a sealed trait with one type-shaped Child per child() PASS
