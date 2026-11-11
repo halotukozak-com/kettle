@@ -1,0 +1,65 @@
+// Braces counterparts of the selftest forms: nothing here may be flagged.
+
+//language=Scala
+val s1 = """
+    object A {
+      def f = 1
+    }
+"""
+//language=Scala
+val s3 = """
+    given Ord[Int] with {
+      def compare(a: Int, b: Int) = a - b
+    }
+"""
+//language=Scala
+val s6 = """
+    def run: String = {
+      val a = 1
+      a.toString
+    }
+"""
+//language=Scala
+val s9 = """
+    object M { def y(xs: List[Int]) = {
+      xs.map { x =>
+        val z = x + 1
+        z * 2
+      }
+    } }
+"""
+//language=Scala
+val s10 = """
+    object N { def y(xs: Map[Int, Int]) = {
+      xs.foreach { (a, b) =>
+        println(a)
+        println(b)
+      }
+    } }
+"""
+//language=Scala
+val s13 = """
+    object R { def m(x: Int) = x match {
+      case 1 => "a"
+      case _ => "b"
+    }}
+"""
+//language=Scala
+val s14 = """
+    object T { def t = try {
+      println(1)
+    } catch {
+      case e: Exception => ()
+    } }
+    object S { def one(e: Exception) = e match {
+      case x: IllegalStateException =>
+        println(x)
+        println(x)
+    } }
+"""
+val s16 = "object X {\n  def f = 1\n}"
+val s17 = buildString {
+    appendLine("object Y {")
+    appendLine("  def f = 1")
+    appendLine("}")
+}

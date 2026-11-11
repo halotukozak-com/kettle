@@ -1,101 +1,111 @@
-path	module	work	strings	heur	compiled	pos	lines	collapsed	colon_open	with_open	eq_block	ctl_block	end_marker	braces_tail	interp	raw_dollar	esc_open	esc_nl
-kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassRuntimeRoundTripTest.kt	kettle-compiler-plugin	0	1	0	1	0	20	0	0	0	0	0	0	2	0	0	0	0
-kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionAcceptanceTest.kt	kettle-compiler-plugin	0	1	0	1	1	9	0	0	0	0	0	0	1	0	0	0	0
-kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/IrModuleExtractorTest.kt	kettle-compiler-plugin	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	14
-kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NothingErasureAcceptanceTest.kt	kettle-compiler-plugin	2	1	0	1	1	11	0	1	0	1	0	0	0	0	0	0	0
-kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendClassMemberRuntimeRoundTripTest.kt	kettle-compiler-plugin	2	1	0	1	0	29	0	1	0	1	0	0	0	0	0	0	0
-kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendOverloadRuntimeRoundTripTest.kt	kettle-compiler-plugin	4	2	0	1	0	27	0	2	0	2	0	0	0	2	0	0	0
-kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassMemberBridgeAcceptanceTest.kt	kettle-compiler-plugin	4	1	0	1	0	25	0	2	0	2	0	0	0	1	0	0	0
-kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveEmitChecksTest.kt	kettle-compiler-plugin	0	5	5	1	1	35	0	0	0	0	0	0	5	0	0	0	0
-kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/RuntimeContract.kt	kettle-compiler-plugin	2	1	0	1	0	28	0	1	0	1	0	0	0	1	0	0	0
-kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ScalaConsumerDependencyTest.kt	kettle-gradle-plugin	3	1	0	1	0	10	0	1	0	1	1	0	0	0	5	0	0
-kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	kettle-gradle-plugin	9	12	12	1	1	44	0	5	0	2	2	0	0	4	0	0	0
-kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	kettle-gradle-plugin	0	1	1	0	1	10	0	0	0	0	0	0	1	1	0	0	0
-kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillScratchProject.kt	kettle-gradle-plugin	0	2	2	0	1	49	0	0	0	0	0	0	8	2	0	0	0
-kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	kettle-gradle-plugin	5	2	2	1	1	21	0	3	0	1	1	0	0	0	0	0	0
-kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginHostileNeighborTest.kt	kettle-gradle-plugin	0	1	1	1	1	12	0	0	0	0	0	0	1	0	0	0	0
-kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginSubstitutionTest.kt	kettle-gradle-plugin	4	1	1	1	1	14	0	2	0	1	1	0	0	0	0	0	0
-kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtScratchProject.kt	kettle-gradle-plugin	1	2	2	1	0	19	0	1	0	0	0	0	1	1	0	0	0
-kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtZincRecompileSetProbeTest.kt	kettle-gradle-plugin	10	6	6	1	1	44	0	6	0	2	2	0	0	0	0	0	0
-kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportMillTest.kt	kettle-gradle-plugin	4	2	2	1	1	33	0	2	0	1	1	0	1	1	0	0	0
-kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportSbtTest.kt	kettle-gradle-plugin	4	1	1	1	1	14	0	2	0	1	1	0	0	0	0	0	0
-kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt	kettle-gradle-plugin	10	2	2	1	0	47	0	2	0	2	6	0	0	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AppliedGenericShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	30	0	0	0	0	0	0	4	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ArrowShapeGroundTruthTest.kt	kettle-tasty-emitter	2	1	0	1	0	11	0	2	0	0	0	0	0	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	45	0	0	0	0	0	0	5	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt	kettle-tasty-emitter	0	2	0	1	1	20	0	0	0	0	0	0	3	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	29	0	0	0	0	0	0	4	2	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionHandleShapeAcceptanceTest.kt	kettle-tasty-emitter	0	2	0	1	1	21	0	0	0	0	0	0	2	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ContextClauseShapeAcceptanceTest.kt	kettle-tasty-emitter	5	5	0	1	0	35	0	5	0	0	0	0	0	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnclosingClassTypeParamBoundShapeAcceptanceTest.kt	kettle-tasty-emitter	0	2	0	1	0	14	0	0	0	0	0	0	2	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumShapeAcceptanceTest.kt	kettle-tasty-emitter	0	5	0	1	0	48	0	0	0	0	0	0	7	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionGroundTruthTest.kt	kettle-tasty-emitter	7	2	0	1	1	33	0	6	0	0	0	0	0	0	0	1	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionShapeAcceptanceTest.kt	kettle-tasty-emitter	0	5	0	1	0	47	0	0	0	0	0	0	5	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasGroundTruthTest.kt	kettle-tasty-emitter	2	3	0	1	0	21	0	1	0	1	0	0	0	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasShapeAcceptanceTest.kt	kettle-tasty-emitter	3	4	0	1	0	23	0	3	0	0	0	0	0	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/InnerClassShapeAcceptanceTest.kt	kettle-tasty-emitter	3	3	0	1	0	19	0	3	0	0	0	0	0	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/IntersectionBoundGroundTruthTest.kt	kettle-tasty-emitter	7	3	0	1	0	34	0	6	0	1	0	0	0	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/IntersectionBoundShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	36	0	0	0	0	0	0	4	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MinimalClassRoundTripTest.kt	kettle-tasty-emitter	0	2	0	1	0	19	0	0	0	0	0	0	3	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MutableObjectRuntimeBackingTest.kt	kettle-tasty-emitter	8	4	0	1	0	34	0	4	0	4	0	0	0	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedClassShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	39	0	0	0	0	0	0	7	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedSealedExhaustivenessAcceptanceTest.kt	kettle-tasty-emitter	0	8	0	1	0	80	0	0	0	0	0	0	16	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ObjectShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	32	0	0	0	0	0	0	4	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RepeatedParamShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	29	0	0	0	0	0	0	4	1	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SealedShapeAcceptanceTest.kt	kettle-tasty-emitter	0	8	0	1	0	80	0	0	0	0	0	0	15	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SuspendOverloadShapeAcceptanceTest.kt	kettle-tasty-emitter	1	1	0	1	0	17	0	1	0	0	0	0	0	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TargetNameAcceptanceTest.kt	kettle-tasty-emitter	0	1	0	1	0	10	0	0	0	0	0	0	1	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt	kettle-tasty-emitter	0	2	0	1	1	14	0	0	0	0	0	0	1	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TypeAliasShapeAcceptanceTest.kt	kettle-tasty-emitter	3	3	0	1	0	18	0	3	0	0	0	0	0	0	0	0	0
-kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/UnionReturnTypeShapeAcceptanceTest.kt	kettle-tasty-emitter	5	4	0	1	0	49	0	4	0	0	1	0	0	0	0	0	0
-kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaFixtures.kt	kettle-testkit	0	1	1	1	0	15	0	0	0	0	0	0	2	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/ClassFileFactsTest.kt	kettle-testkit	0	2	0	1	0	16	0	0	0	0	0	0	1	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/ConsumerJarOracleSmokeTest.kt	kettle-testkit	0	2	2	1	0	20	0	0	0	0	0	0	4	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/NativeScalaRuntimeShapeTest.kt	kettle-testkit	3	2	0	1	0	38	0	2	0	1	0	0	0	1	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/A1FixtureProofTest.kt	kettle-testkit	0	4	4	1	1	28	0	0	0	0	0	0	4	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ActualTypeAliasConsumerProofTest.kt	kettle-testkit	2	1	0	1	0	10	0	1	0	1	0	0	0	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/AllLibrariesCollisionTest.kt	kettle-testkit	21	1	0	1	0	75	0	10	0	10	1	0	0	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt	kettle-testkit	2	7	7	1	1	98	0	0	0	2	0	0	15	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowFxCoroutinesRealLibraryConsumerProofTest.kt	kettle-testkit	6	3	3	1	0	50	0	3	0	3	0	0	0	0	3	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CliktRealLibraryConsumerProofTest.kt	kettle-testkit	6	1	1	1	0	27	0	3	0	3	0	0	0	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CollectionsLoggingHtmlKoinCollisionTest.kt	kettle-testkit	12	1	0	1	0	40	0	5	0	5	2	0	1	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Community2AllEightCollisionTest.kt	kettle-testkit	24	1	0	1	0	122	0	12	0	11	1	0	1	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionFixtureTest.kt	kettle-testkit	0	4	4	1	0	35	0	0	0	0	0	0	5	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ConsumerJarProofTest.kt	kettle-testkit	0	4	4	1	0	43	0	0	0	0	0	0	8	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CoroutinesDatetimeCollisionTest.kt	kettle-testkit	5	1	0	1	0	18	0	3	0	2	0	0	0	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CorruptedClassfileFixtureTest.kt	kettle-testkit	0	1	1	1	1	9	0	0	0	0	0	0	1	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataEnumSealedProofTest.kt	kettle-testkit	0	1	1	1	0	7	0	0	0	0	0	0	1	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataObjectFixtureTest.kt	kettle-testkit	0	1	1	1	0	13	0	0	0	0	0	0	2	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DefaultBridgeFixtureTest.kt	kettle-testkit	0	3	3	1	0	20	0	0	0	0	0	0	3	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarSubstitutionTest.kt	kettle-testkit	0	1	1	1	0	7	0	0	0	0	0	0	1	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedStdlibSelfConsistencyTest.kt	kettle-testkit	0	1	1	1	0	21	0	0	0	0	0	0	2	1	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExtensionOperatorAliasProofTest.kt	kettle-testkit	0	1	1	1	0	8	0	0	0	0	0	0	1	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt	kettle-testkit	0	15	15	1	1	150	0	0	0	0	0	0	25	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt	kettle-testkit	0	6	6	1	1	69	0	0	0	0	0	0	9	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/InnerClassConsumerProofTest.kt	kettle-testkit	0	3	3	1	0	35	0	0	0	0	0	0	6	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonCompletionConsumerProofTest.kt	kettle-testkit	0	4	4	1	0	47	0	0	0	0	0	0	8	4	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonReflectiveLibrariesCollisionTest.kt	kettle-testkit	7	1	0	1	0	30	0	4	0	3	0	0	0	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestAssertionsCoreRealLibraryConsumerProofTest.kt	kettle-testkit	9	4	0	1	0	49	0	4	0	4	1	0	0	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestOkioSqldelightKotlinxIoCollisionTest.kt	kettle-testkit	11	1	0	1	0	43	0	6	0	5	0	0	0	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinLoggingRealLibraryConsumerProofTest.kt	kettle-testkit	3	1	0	1	0	22	0	2	0	1	0	0	0	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	kettle-testkit	0	4	4	1	1	51	0	0	0	0	0	0	7	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxIoCoreRealLibraryConsumerProofTest.kt	kettle-testkit	6	3	0	1	0	42	0	3	0	3	0	0	0	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt	kettle-testkit	2	1	0	1	0	11	0	1	0	1	0	0	0	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KtorServerCoreRealLibraryConsumerProofTest.kt	kettle-testkit	1	2	2	1	1	21	0	1	0	0	0	0	2	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MirrorFormalValidationTest.kt	kettle-testkit	1	2	2	1	1	16	0	0	0	0	0	0	2	0	0	1	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MockkRealLibraryConsumerProofTest.kt	kettle-testkit	6	2	2	1	0	51	0	2	0	2	2	0	2	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MonomorphicActualTypeAliasConsumerProofTest.kt	kettle-testkit	2	1	0	1	0	11	0	1	0	1	0	0	0	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt	kettle-testkit	0	1	1	1	1	7	0	0	0	0	0	0	1	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiReleaseJarAssemblerProofTest.kt	kettle-testkit	0	1	1	1	0	7	0	0	0	0	0	0	1	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkioRealLibraryConsumerProofTest.kt	kettle-testkit	10	5	0	1	0	52	0	5	0	5	0	0	0	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt	kettle-testkit	0	4	4	1	1	45	0	0	0	0	0	0	5	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt	kettle-testkit	1	5	5	1	1	59	0	0	0	1	0	0	8	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SignedJarAssemblerProofTest.kt	kettle-testkit	0	1	1	1	0	11	0	0	0	0	0	0	2	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	kettle-testkit	18	7	7	1	0	118	0	12	0	6	0	0	0	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt	kettle-testkit	0	3	3	1	0	28	0	0	0	0	0	0	3	1	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TooNewMetadataVersionAssemblyTest.kt	kettle-testkit	0	1	1	1	0	10	0	0	0	0	0	0	2	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ValueClassConsumerProofTest.kt	kettle-testkit	0	7	7	1	1	52	0	0	0	0	0	0	8	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt	kettle-testkit	0	2	2	1	1	12	0	0	0	0	0	0	2	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	kettle-testkit	0	1	1	1	1	18	0	0	0	0	0	0	3	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Wave1CollisionTest.kt	kettle-testkit	15	1	0	1	0	85	0	7	0	7	1	0	1	0	0	0	0
-kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt	kettle-testkit	0	1	1	1	0	9	0	0	0	0	0	0	1	1	0	0	0
+path	module	work	strings	heur	compiled	pos	lines	collapsed	colon_open	with_open	eq_block	ctl_block	end_marker	braces_tail	interp	raw_dollar	esc_open	esc_eq	esc_nl	lambda_open
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt	kettle-compiler-plugin	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassRuntimeRoundTripTest.kt	kettle-compiler-plugin	0	1	0	1	0	20	0	0	0	0	0	0	2	0	0	0	0	0	0
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionAcceptanceTest.kt	kettle-compiler-plugin	0	1	0	1	1	9	0	0	0	0	0	0	1	0	0	0	0	0	0
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/IrModuleExtractorTest.kt	kettle-compiler-plugin	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	24	0
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NothingErasureAcceptanceTest.kt	kettle-compiler-plugin	2	1	0	1	1	11	0	1	0	1	0	0	0	0	0	0	0	0	0
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendClassMemberRuntimeRoundTripTest.kt	kettle-compiler-plugin	2	1	0	1	0	29	0	1	0	1	0	0	0	0	0	0	0	0	0
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendOverloadRuntimeRoundTripTest.kt	kettle-compiler-plugin	4	2	0	1	0	27	0	2	0	2	0	0	0	2	0	0	0	0	0
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassIrProbeTest.kt	kettle-compiler-plugin	0	0	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassMemberBridgeAcceptanceTest.kt	kettle-compiler-plugin	4	1	0	1	0	25	0	2	0	2	0	0	0	1	0	0	0	0	0
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveEmitChecksTest.kt	kettle-compiler-plugin	0	5	5	1	1	35	0	0	0	0	0	0	5	0	0	0	0	2	0
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/RuntimeContract.kt	kettle-compiler-plugin	2	1	0	1	0	28	0	1	0	1	0	0	0	1	0	0	0	0	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformCachingTest.kt	kettle-gradle-plugin	0	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleKmpGroundTruthTest.kt	kettle-gradle-plugin	0	0	0	1	1	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ScalaConsumerDependencyTest.kt	kettle-gradle-plugin	3	1	0	1	0	10	0	1	0	1	1	0	0	0	5	0	0	0	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	kettle-gradle-plugin	10	12	12	1	1	44	0	5	0	2	2	0	0	4	0	0	1	0	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	kettle-gradle-plugin	0	1	1	0	1	10	0	0	0	0	0	0	1	1	0	0	0	0	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillScratchProject.kt	kettle-gradle-plugin	0	2	2	0	1	49	0	0	0	0	0	0	8	2	0	0	0	0	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	kettle-gradle-plugin	5	2	2	1	1	21	0	3	0	1	1	0	0	0	0	0	0	0	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginHostileNeighborTest.kt	kettle-gradle-plugin	0	1	1	1	1	12	0	0	0	0	0	0	1	0	0	0	0	0	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginSubstitutionTest.kt	kettle-gradle-plugin	4	1	1	1	1	14	0	2	0	1	1	0	0	0	0	0	0	0	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtScratchProject.kt	kettle-gradle-plugin	1	2	2	1	0	19	0	1	0	0	0	0	1	1	0	0	0	0	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtZincRecompileSetProbeTest.kt	kettle-gradle-plugin	10	6	6	1	1	44	0	6	0	2	2	0	0	0	0	0	0	0	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportMillTest.kt	kettle-gradle-plugin	4	2	2	1	1	33	0	2	0	1	1	0	1	1	0	0	0	0	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportSbtTest.kt	kettle-gradle-plugin	4	1	1	1	1	14	0	2	0	1	1	0	0	0	0	0	0	0	0
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt	kettle-gradle-plugin	10	2	2	1	0	47	0	2	0	2	6	0	0	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AppliedGenericShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	30	0	0	0	0	0	0	4	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ArrowShapeGroundTruthTest.kt	kettle-tasty-emitter	2	1	0	1	0	11	0	2	0	0	0	0	0	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	45	0	0	0	0	0	0	5	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt	kettle-tasty-emitter	0	2	0	1	1	20	0	0	0	0	0	0	3	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassPicklerTest.kt	kettle-tasty-emitter	0	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	29	0	0	0	0	0	0	4	2	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionClassWriterTest.kt	kettle-tasty-emitter	0	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionHandleShapeAcceptanceTest.kt	kettle-tasty-emitter	0	2	0	1	1	21	0	0	0	0	0	0	2	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ContextClauseShapeAcceptanceTest.kt	kettle-tasty-emitter	5	5	0	1	0	35	0	5	0	0	0	0	0	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnclosingClassTypeParamBoundShapeAcceptanceTest.kt	kettle-tasty-emitter	0	2	0	1	0	14	0	0	0	0	0	0	2	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumShapeAcceptanceTest.kt	kettle-tasty-emitter	0	5	0	1	0	48	0	0	0	0	0	0	7	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionGroundTruthTest.kt	kettle-tasty-emitter	7	2	0	1	1	33	0	6	0	0	0	0	0	0	0	1	0	1	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionShapeAcceptanceTest.kt	kettle-tasty-emitter	0	5	0	1	0	47	0	0	0	0	0	0	5	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasGroundTruthTest.kt	kettle-tasty-emitter	2	3	0	1	0	21	0	1	0	1	0	0	0	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasShapeAcceptanceTest.kt	kettle-tasty-emitter	3	4	0	1	0	23	0	3	0	0	0	0	0	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/InnerClassShapeAcceptanceTest.kt	kettle-tasty-emitter	3	3	0	1	0	19	0	3	0	0	0	0	0	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/IntersectionBoundGroundTruthTest.kt	kettle-tasty-emitter	7	3	0	1	0	34	0	6	0	1	0	0	0	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/IntersectionBoundShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	36	0	0	0	0	0	0	4	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MinimalClassRoundTripTest.kt	kettle-tasty-emitter	0	2	0	1	0	19	0	0	0	0	0	0	3	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MutableObjectRuntimeBackingTest.kt	kettle-tasty-emitter	8	4	0	1	0	34	0	4	0	4	0	0	0	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedClassShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	39	0	0	0	0	0	0	7	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedSealedExhaustivenessAcceptanceTest.kt	kettle-tasty-emitter	0	8	0	1	0	80	0	0	0	0	0	0	16	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ObjectShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	32	0	0	0	0	0	0	4	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RepeatedParamShapeAcceptanceTest.kt	kettle-tasty-emitter	0	4	0	1	0	29	0	0	0	0	0	0	4	1	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3ShapeGroundTruthTest.kt	kettle-tasty-emitter	0	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	3	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SealedShapeAcceptanceTest.kt	kettle-tasty-emitter	0	8	0	1	0	80	0	0	0	0	0	0	15	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SuspendOverloadShapeAcceptanceTest.kt	kettle-tasty-emitter	1	1	0	1	0	17	0	1	0	0	0	0	0	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TargetNameAcceptanceTest.kt	kettle-tasty-emitter	0	1	0	1	0	10	0	0	0	0	0	0	1	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyAttributionPassTest.kt	kettle-tasty-emitter	0	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt	kettle-tasty-emitter	0	0	0	1	1	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt	kettle-tasty-emitter	0	2	0	1	1	14	0	0	0	0	0	0	1	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt	kettle-tasty-emitter	0	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TypeAliasShapeAcceptanceTest.kt	kettle-tasty-emitter	3	3	0	1	0	18	0	3	0	0	0	0	0	0	0	0	0	0	0
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/UnionReturnTypeShapeAcceptanceTest.kt	kettle-tasty-emitter	5	4	0	1	0	49	0	4	0	0	1	0	0	0	0	0	0	0	0
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaFixtures.kt	kettle-testkit	0	1	1	1	0	15	0	0	0	0	0	0	2	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ClassFileFactsTest.kt	kettle-testkit	0	2	0	1	0	16	0	0	0	0	0	0	1	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ConsumerJarOracleSmokeTest.kt	kettle-testkit	0	2	2	1	0	20	0	0	0	0	0	0	4	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/NativeScalaRuntimeShapeTest.kt	kettle-testkit	3	2	0	1	0	38	0	2	0	1	0	0	0	1	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/A1FixtureProofTest.kt	kettle-testkit	0	4	4	1	1	28	0	0	0	0	0	0	4	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ActualTypeAliasConsumerProofTest.kt	kettle-testkit	2	1	0	1	0	10	0	1	0	1	0	0	0	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/AllLibrariesCollisionTest.kt	kettle-testkit	21	1	0	1	0	75	0	10	0	10	1	0	0	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt	kettle-testkit	2	7	7	1	1	98	0	0	0	2	0	0	15	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowFxCoroutinesRealLibraryConsumerProofTest.kt	kettle-testkit	6	3	3	1	0	50	0	3	0	3	0	0	0	0	3	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CliktRealLibraryConsumerProofTest.kt	kettle-testkit	6	1	1	1	0	27	0	3	0	3	0	0	0	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CollectionsLoggingHtmlKoinCollisionTest.kt	kettle-testkit	12	1	0	1	0	40	0	5	0	5	2	0	1	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Community2AllEightCollisionTest.kt	kettle-testkit	24	1	0	1	0	122	0	12	0	11	1	0	1	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionFixtureTest.kt	kettle-testkit	0	4	4	1	0	35	0	0	0	0	0	0	5	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ConsumerJarProofTest.kt	kettle-testkit	0	4	4	1	0	43	0	0	0	0	0	0	8	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CoroutinesDatetimeCollisionTest.kt	kettle-testkit	5	1	0	1	0	18	0	3	0	2	0	0	0	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CorruptedClassfileFixtureTest.kt	kettle-testkit	0	1	1	1	1	9	0	0	0	0	0	0	1	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataEnumSealedProofTest.kt	kettle-testkit	0	1	1	1	0	7	0	0	0	0	0	0	1	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataObjectFixtureTest.kt	kettle-testkit	0	1	1	1	0	13	0	0	0	0	0	0	2	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DefaultBridgeFixtureTest.kt	kettle-testkit	0	3	3	1	0	20	0	0	0	0	0	0	3	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarSubstitutionTest.kt	kettle-testkit	0	1	1	1	0	7	0	0	0	0	0	0	1	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedStdlibSelfConsistencyTest.kt	kettle-testkit	0	1	1	1	0	21	0	0	0	0	0	0	2	1	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExtensionOperatorAliasProofTest.kt	kettle-testkit	0	1	1	1	0	8	0	0	0	0	0	0	1	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt	kettle-testkit	0	15	15	1	1	150	0	0	0	0	0	0	25	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt	kettle-testkit	0	6	6	1	1	69	0	0	0	0	0	0	9	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/InnerClassConsumerProofTest.kt	kettle-testkit	0	3	3	1	0	35	0	0	0	0	0	0	6	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonCompletionConsumerProofTest.kt	kettle-testkit	0	4	4	1	0	47	0	0	0	0	0	0	8	4	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonReflectiveLibrariesCollisionTest.kt	kettle-testkit	7	1	0	1	0	30	0	4	0	3	0	0	0	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestAssertionsCoreRealLibraryConsumerProofTest.kt	kettle-testkit	9	4	0	1	0	49	0	4	0	4	1	0	0	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestOkioSqldelightKotlinxIoCollisionTest.kt	kettle-testkit	11	1	0	1	0	43	0	6	0	5	0	0	0	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinLoggingRealLibraryConsumerProofTest.kt	kettle-testkit	3	1	0	1	0	22	0	2	0	1	0	0	0	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	kettle-testkit	0	4	4	1	1	51	0	0	0	0	0	0	7	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxIoCoreRealLibraryConsumerProofTest.kt	kettle-testkit	6	3	0	1	0	42	0	3	0	3	0	0	0	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt	kettle-testkit	2	1	0	1	0	11	0	1	0	1	0	0	0	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KtorServerCoreRealLibraryConsumerProofTest.kt	kettle-testkit	1	2	2	1	1	21	0	1	0	0	0	0	2	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MirrorFormalValidationTest.kt	kettle-testkit	1	2	2	1	1	16	0	0	0	0	0	0	2	0	0	1	0	1	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MockkRealLibraryConsumerProofTest.kt	kettle-testkit	6	2	2	1	0	51	0	2	0	2	2	0	2	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MonomorphicActualTypeAliasConsumerProofTest.kt	kettle-testkit	2	1	0	1	0	11	0	1	0	1	0	0	0	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt	kettle-testkit	0	1	1	1	1	7	0	0	0	0	0	0	1	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiReleaseJarAssemblerProofTest.kt	kettle-testkit	0	1	1	1	0	7	0	0	0	0	0	0	1	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkioRealLibraryConsumerProofTest.kt	kettle-testkit	10	5	0	1	0	52	0	5	0	5	0	0	0	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt	kettle-testkit	0	4	4	1	1	45	0	0	0	0	0	0	5	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt	kettle-testkit	1	5	5	1	1	59	0	0	0	1	0	0	8	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SignedJarAssemblerProofTest.kt	kettle-testkit	0	1	1	1	0	11	0	0	0	0	0	0	2	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	kettle-testkit	18	7	7	1	0	118	0	12	0	6	0	0	0	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt	kettle-testkit	0	3	3	1	0	28	0	0	0	0	0	0	3	1	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TooNewMetadataVersionAssemblyTest.kt	kettle-testkit	0	1	1	1	0	10	0	0	0	0	0	0	2	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ValueClassConsumerProofTest.kt	kettle-testkit	0	7	7	1	1	52	0	0	0	0	0	0	8	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt	kettle-testkit	0	2	2	1	1	12	0	0	0	0	0	0	2	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	kettle-testkit	0	1	1	1	1	18	0	0	0	0	0	0	3	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Wave1CollisionTest.kt	kettle-testkit	15	1	0	1	0	85	0	7	0	7	1	0	1	0	0	0	0	0	0
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt	kettle-testkit	0	1	1	1	0	9	0	0	0	0	0	0	1	1	0	0	0	0	0

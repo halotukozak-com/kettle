@@ -164,7 +164,7 @@ construct, `UNBALANCED` for a Scala string with unequal `{`/`}` counts, and `TOK
 Scala tokens differs from the before checkout beyond `{`, `}`, `end` markers and a header's trailing `:`/`with`/`then`/`do`.
 A plan is complete only when it prints nothing (exit 0) except rows explained by the keep file. A TOKENS line is investigated
 (it means an edit went beyond the mapping, for example a re-typed word); a justified difference is written to the SUMMARY. The
-closing plan runs the check repo-wide with `--all`. The check's detectors are the census counters; it is a heuristic over the
+closing plan runs the check repo-wide with `--all`. The check also scans escaped one-line strings and builder lines (`"object X:\n  def f = 1"`, `appendLine("object Y:")`, `appendLine("  def run: String =")`) and reports them as `RESIDUAL path:line esc_open=1` / `esc_eq=1` (an `esc_eq` hit on a harmless one-expression `def` is ledgered, not braced). `check-braces.py --selftest` runs the regression files `detector-selftest.kt.txt`, `detector-selftest-ok.kt.txt` and `detector-selftest-tokens.txt` (every construct form must be FLAGGED, the braces forms must not be, converted lambda-colons must not raise TOKENS rows) and every plan runs it. The check's detectors are the census counters; it is a heuristic over the
 patterns of section 3 and is part of the evidence, not a replacement for the compile run. The simulated collapse argument is
 recorded once in the closing SUMMARY: joining a header line ending in `{` with its first body line still yields valid Scala,
 which is exactly why braces survive a formatter that collapses lines.

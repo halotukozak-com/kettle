@@ -27,9 +27,9 @@ plan	module	path	work	compiled	pos
 04	kettle-compiler-plugin	kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NothingErasureAcceptanceTest.kt	2	1	1
 04	kettle-compiler-plugin	kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendClassMemberRuntimeRoundTripTest.kt	2	1	0
 04	kettle-compiler-plugin	kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/RuntimeContract.kt	2	1	0
+04	kettle-gradle-plugin	kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	10	1	1
 04	kettle-gradle-plugin	kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtZincRecompileSetProbeTest.kt	10	1	1
 04	kettle-gradle-plugin	kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt	10	1	0
-04	kettle-gradle-plugin	kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	9	1	1
 04	kettle-gradle-plugin	kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	5	1	1
 04	kettle-gradle-plugin	kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginSubstitutionTest.kt	4	1	1
 04	kettle-gradle-plugin	kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportMillTest.kt	4	1	1
