@@ -5,8 +5,12 @@ import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.child
 import dev.kettle.emitter.support.childrenWith
-import dev.kettle.emitter.support.hasFlag
 import dev.kettle.emitter.support.pickled
+import dev.kettle.emitter.testing.shouldHaveChildTag
+import dev.kettle.emitter.testing.shouldHaveChildTagAt
+import dev.kettle.emitter.testing.shouldHaveChildTags
+import dev.kettle.emitter.testing.shouldHaveTag
+import dev.kettle.emitter.testing.shouldNotHaveChildTag
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
@@ -22,10 +26,7 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.ref")
@@ -89,9 +90,7 @@ class AbstractFlagGroundTruthTest {
         // DEFDEF children: [EMPTYCLAUSE (no own params), returnType tpt, UNITconst, ...flags]
         val tptIndex = method.children.indexOfFirst { it.tag == TastyFormat.TYPEREF() }
         withClue(AstDecoder.render(asts, names)) { tptIndex shouldBeGreaterThanOrEqualTo 0 }
-        withClue({ AstDecoder.render(asts, names) }) {
-            method.children[tptIndex + 1].tag shouldBe TastyFormat.UNITconst()
-        }
+        method.shouldHaveChildTagAt(tptIndex + 1, TastyFormat.UNITconst())
     }
 
     @Test
@@ -99,7 +98,7 @@ class AbstractFlagGroundTruthTest {
         val unit = Scala3SourceUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
         val (asts, names) = pickled(unit)
         val method = templateOf(asts, names).childrenWith(TastyFormat.DEFDEF()).single { it.name == "abstractMethod" }
-        withClue(AstDecoder.render(asts, names)) { method.hasFlag(TastyFormat.UNITconst()).shouldBeFalse() }
+        method shouldNotHaveChildTag TastyFormat.UNITconst()
     }
 
     @Test
@@ -109,8 +108,8 @@ class AbstractFlagGroundTruthTest {
         val template = templateOf(asts, names)
         val abstractMethod = template.childrenWith(TastyFormat.DEFDEF()).single { it.name == "abstractMethod" }
         val concreteMethod = template.childrenWith(TastyFormat.DEFDEF()).single { it.name == "concreteMethod" }
-        withClue(AstDecoder.render(asts, names)) { abstractMethod.hasFlag(TastyFormat.ABSTRACT()).shouldBeTrue() }
-        withClue(AstDecoder.render(asts, names)) { concreteMethod.hasFlag(TastyFormat.ABSTRACT()).shouldBeFalse() }
+        abstractMethod shouldHaveChildTag TastyFormat.ABSTRACT()
+        concreteMethod shouldNotHaveChildTag TastyFormat.ABSTRACT()
     }
 
     // ---- valDef(): identical mechanism, positioned between tpt and MUTABLE ----------------------
@@ -121,8 +120,8 @@ class AbstractFlagGroundTruthTest {
         val (asts, names) = pickled(unit)
         val valDef = templateOf(asts, names).childrenWith(TastyFormat.VALDEF()).single { it.name == "concreteVal" }
         val tpt = valDef.children.first()
-        withClue({ AstDecoder.render(asts, names) }) { tpt.tag shouldBe TastyFormat.TYPEREF() }
-        withClue({ AstDecoder.render(asts, names) }) { valDef.children[1].tag shouldBe TastyFormat.UNITconst() }
+        tpt shouldHaveTag TastyFormat.TYPEREF()
+        valDef.shouldHaveChildTagAt(1, TastyFormat.UNITconst())
     }
 
     @Test
@@ -130,8 +129,8 @@ class AbstractFlagGroundTruthTest {
         val unit = Scala3SourceUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
         val (asts, names) = pickled(unit)
         val valDef = templateOf(asts, names).childrenWith(TastyFormat.VALDEF()).single { it.name == "abstractVal" }
-        withClue(AstDecoder.render(asts, names)) { valDef.hasFlag(TastyFormat.UNITconst()).shouldBeFalse() }
-        withClue(AstDecoder.render(asts, names)) { valDef.hasFlag(TastyFormat.ABSTRACT()).shouldBeTrue() }
+        valDef shouldNotHaveChildTag TastyFormat.UNITconst()
+        valDef shouldHaveChildTag TastyFormat.ABSTRACT()
     }
 
     @Test
@@ -139,7 +138,7 @@ class AbstractFlagGroundTruthTest {
         val unit = Scala3SourceUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
         val (asts, names) = pickled(unit)
         val valDef = templateOf(asts, names).childrenWith(TastyFormat.VALDEF()).single { it.name == "concreteVal" }
-        withClue(AstDecoder.render(asts, names)) { valDef.hasFlag(TastyFormat.ABSTRACT()).shouldBeFalse() }
+        valDef shouldNotHaveChildTag TastyFormat.ABSTRACT()
     }
 
     // ---- mutableSetterDefDef(): unconditional placeholder, Kettle-synthesized, never abstract ---
@@ -152,13 +151,9 @@ class AbstractFlagGroundTruthTest {
         // children: [PARAM, returnType(Unit) tpt, UNITconst, MUTABLE, FIELDaccessor]
         val unitConstIndex = setter.children.indexOfFirst { it.tag == TastyFormat.UNITconst() }
         withClue(AstDecoder.render(asts, names)) { unitConstIndex shouldBeGreaterThanOrEqualTo 0 }
-        withClue({ AstDecoder.render(asts, names) }) {
-            setter.children[unitConstIndex + 1].tag shouldBe TastyFormat.MUTABLE()
-        }
-        withClue({ AstDecoder.render(asts, names) }) {
-            setter.children[unitConstIndex + 2].tag shouldBe TastyFormat.FIELDaccessor()
-        }
-        withClue(AstDecoder.render(asts, names)) { setter.hasFlag(TastyFormat.ABSTRACT()).shouldBeFalse() }
+        setter.shouldHaveChildTagAt(unitConstIndex + 1, TastyFormat.MUTABLE())
+        setter.shouldHaveChildTagAt(unitConstIndex + 2, TastyFormat.FIELDaccessor())
+        setter shouldNotHaveChildTag TastyFormat.ABSTRACT()
     }
 
     // ---- shape-uniformity: the SAME new shape everywhere, never scattered -----------------------
@@ -181,12 +176,7 @@ class AbstractFlagGroundTruthTest {
             ) {
                 typeNodeIndex shouldBeGreaterThanOrEqualTo 0
             }
-            withClue({
-                "placeholder must sit immediately after the type node on ${member.name}: " +
-                    AstDecoder.render(asts, names)
-            }) {
-                member.children[typeNodeIndex + 1].tag shouldBe TastyFormat.UNITconst()
-            }
+            withClue("${member.name}") { member.shouldHaveChildTagAt(typeNodeIndex + 1, TastyFormat.UNITconst()) }
         }
     }
 
@@ -209,9 +199,9 @@ class AbstractFlagGroundTruthTest {
         val (asts, names) = pickled(unit)
         val ctor = templateOf(asts, names).childrenWith(TastyFormat.DEFDEF())
             .single { it.name == CONSTRUCTOR_NAME.toString() }
-        withClue(AstDecoder.render(asts, names)) { ctor.hasFlag(TastyFormat.UNITconst()).shouldBeFalse() }
-        withClue(AstDecoder.render(asts, names)) { ctor.hasFlag(TastyFormat.ABSTRACT()).shouldBeFalse() }
-        withClue(AstDecoder.render(asts, names)) { ctor.hasFlag(TastyFormat.STABLE()).shouldBeTrue() }
+        ctor shouldNotHaveChildTag TastyFormat.UNITconst()
+        ctor shouldNotHaveChildTag TastyFormat.ABSTRACT()
+        ctor shouldHaveChildTag TastyFormat.STABLE()
     }
 
     @Test
@@ -226,11 +216,7 @@ class AbstractFlagGroundTruthTest {
         val unit = Scala3SourceUnit(PKG, NES("Point2"), cls)
         val (asts, names) = pickled(unit)
         val accessor = templateOf(asts, names).childrenWith(TastyFormat.PARAM()).single { it.name == "x" }
-        withClue({
-            "caseAccessor's own children must be exactly [type, CASEaccessor]: " + AstDecoder.render(asts, names)
-        }) {
-            accessor.children.map { it.tag } shouldBe listOf(TastyFormat.TYPEREF(), TastyFormat.CASEaccessor())
-        }
+        accessor shouldHaveChildTags listOf(TastyFormat.TYPEREF(), TastyFormat.CASEaccessor())
     }
 
     @Test
@@ -242,8 +228,8 @@ class AbstractFlagGroundTruthTest {
         val moduleValDef = root.children.first { it.tag == TastyFormat.VALDEF() && it.name == "Solo" }
         // moduleValue's own measured shape (03-01 Shape 4): IDENTtpt(tpt) then a real APPLY initializer, then
         // OBJECT flag(s) -- never a UNITconst, since its rhs was never empty in the first place.
-        withClue(AstDecoder.render(asts, names)) { moduleValDef.hasFlag(TastyFormat.UNITconst()).shouldBeFalse() }
-        withClue(AstDecoder.render(asts, names)) { moduleValDef.hasFlag(TastyFormat.APPLY()).shouldBeTrue() }
+        moduleValDef shouldNotHaveChildTag TastyFormat.UNITconst()
+        moduleValDef shouldHaveChildTag TastyFormat.APPLY()
     }
 
     @Test
@@ -254,8 +240,8 @@ class AbstractFlagGroundTruthTest {
         val moduleCtor = moduleClassTemplateOf(asts, names).childrenWith(TastyFormat.DEFDEF()).single {
             it.name == CONSTRUCTOR_NAME.toString()
         }
-        withClue(AstDecoder.render(asts, names)) { moduleCtor.hasFlag(TastyFormat.UNITconst()).shouldBeFalse() }
-        withClue(AstDecoder.render(asts, names)) { moduleCtor.hasFlag(TastyFormat.STABLE()).shouldBeTrue() }
+        moduleCtor shouldNotHaveChildTag TastyFormat.UNITconst()
+        moduleCtor shouldHaveChildTag TastyFormat.STABLE()
     }
 
     @Test
@@ -272,12 +258,7 @@ class AbstractFlagGroundTruthTest {
         val caseValDef = moduleClassTemplateOf(asts, names).childrenWith(TastyFormat.VALDEF()).single {
             it.name == "Red"
         }
-        withClue({
-            "enumCaseValDef's own children must be exactly [type, CASE, STATIC, ENUM]: " +
-                AstDecoder.render(asts, names)
-        }) {
-            caseValDef.children.map { it.tag } shouldBe
-                listOf(TastyFormat.TYPEREF(), TastyFormat.CASE(), TastyFormat.STATIC(), TastyFormat.ENUM())
-        }
+        caseValDef shouldHaveChildTags
+            listOf(TastyFormat.TYPEREF(), TastyFormat.CASE(), TastyFormat.STATIC(), TastyFormat.ENUM())
     }
 }

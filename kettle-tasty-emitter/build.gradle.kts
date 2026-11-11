@@ -39,6 +39,9 @@ dependencies {
 
     testFixturesApi(libs.kotest.assertions.core)
     testFixturesApi(project(":kettle-testkit"))
+    // AstDecoder (testFixtures) uses kettle-util recursion helpers and the tasty-core reader.
+    testFixturesImplementation(project(":kettle-util"))
+    testFixturesImplementation(libs.tasty.core)
     testImplementation(project(":kettle-testkit"))
     // OperatorAliasRuntimeBackingSpecTest: TEST SCOPE ONLY, so
     // `RuntimeBackingSpec.allFor` can be driven from a REAL `MappedModule` (extracted +
