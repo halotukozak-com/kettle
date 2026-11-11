@@ -595,7 +595,7 @@ milestone's scoping.
 - [ ] **Phase 142: DEDUP-11 — Repo-Wide Helper Deduplication (NEW, added 2026-11-09)** - Consolidate the
   124 measured groups of byte-identical helper functions (254 redundant copies, mostly test sources) into
   shared helpers, or keep each with a recorded reason.
-- [ ] **Phase 143: TESTUTIL-02 — Kotest Matchers Instead of assertTrue/assertFalse (NEW, added
+- [x] **Phase 143: TESTUTIL-02 — Kotest Matchers Instead of assertTrue/assertFalse (NEW, added
   2026-11-09)** - Replace the 3609 measured `assertTrue`/`assertFalse` calls across 370 files with named
   Kotest matchers, with Power Assert covering residual boolean conditions.
 - [ ] **Phase 144: TESTUTIL-03 — Uniform Null Unwrapping & Preconditions in Tests (NEW, added 2026-11-09)** -
@@ -1339,7 +1339,7 @@ runner stays.
 | 140. FIXTURE-02b Closing & Final Re-grep | 10/10 | Complete | 2026-11-10 |
 | 141. COMMENT-02 -- Comment-Citation Re-sweep | 4/4 | Complete | 2026-11-10 |
 | 142. DEDUP-11 -- Repo-Wide Helper Deduplication | 0/13 | Planned | - |
-| 143. TESTUTIL-02 -- Kotest Matchers Instead of assertTrue/assertFalse | 0/25 | Planned | - |
+| 143. TESTUTIL-02 -- Kotest Matchers Instead of assertTrue/assertFalse | 25/25 | Complete | 2026-11-11 |
 | 144. TESTUTIL-03 -- Uniform Null Unwrapping & Preconditions in Tests | 0/? | Not started | - |
 | 145. SCALA-NIGHTLY-01 -- Scala Test Legs (3.3 floor, 3.9 LTS, 3-next, manual nightlies) | 0/5 | Planned | - |
 | 146. TESTFMT-01 -- Braces Syntax for Scala Embedded in Test Strings | 0/? | Not started | - |

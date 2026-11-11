@@ -134,7 +134,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   what other phases already own: DEDUP-10's `classNodeOf`/`metadataAnnotation()`/
   `reconstructMetadataAnnotation()` sites (Phase 136) and the `consumerResult`/`consumerResultWithoutWerror`/
   `compileConsumer` `ScalaOracle.compile` wrappers that FIXTURE-02b/03 migrate away (Phases 138-140).
-- [ ] **TESTUTIL-02** (added 2026-11-09, user-initiated): Test assertions move off bare JUnit
+- [x] **TESTUTIL-02** (added 2026-11-09, user-initiated): Test assertions move off bare JUnit
   `assertTrue`/`assertFalse` onto named Kotest matchers (`io.kotest:kotest-assertions-core`, used as a plain
   assertion library under the existing JUnit 5 runner) — for example `xs.shouldBeEmpty()`,
   `xs shouldContain x`, `s shouldContain sub`, `s.shouldStartWith(p)`, `x.shouldBeInstanceOf<T>()`,
@@ -352,7 +352,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FIXTURE-03 | 140 | Complete |
 | COMMENT-02 | 141 | Complete |
 | DEDUP-11 | 142 | Pending |
-| TESTUTIL-02 | 143 | Pending |
+| TESTUTIL-02 | 143 | Complete |
 | TESTUTIL-03 | 144 | Pending |
 | SCALA-NIGHTLY-01 | 145 | Pending |
 | TESTFMT-01 | 146 | Pending |
