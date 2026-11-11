@@ -611,7 +611,7 @@ milestone's scoping.
   `collect-reports` job keeps the `test-reports-scala-<ver>` artifact the Phase 139/140 gate scripts read.
 - [ ] **Phase 148: LINT-01 — Real ktlint in CI (NEW, added 2026-11-10)** - A Gradle `ktlintCheck` on the existing
   `.editorconfig`, run by the `lint` job; measure the violation count before changing any source.
-- [ ] **Phase 149: DEEPREC-01 — Every Recursive Method on DeepRecursiveFunction (NEW, added 2026-11-10)** - Census every
+- [x] **Phase 149: DEEPREC-01 — Every Recursive Method on DeepRecursiveFunction (NEW, added 2026-11-10)** - Census every
   self-recursive function in Kettle, convert each to `DeepRecursiveFunction` with the `kettle-util` `DeepRecursive.kt`
   helpers, and prove behavior unchanged.
 - [ ] **Phase 150: TESTUTIL-03 — Remaining JUnit Assertions to Kotest Matchers (NEW, added 2026-11-10)** - Every
