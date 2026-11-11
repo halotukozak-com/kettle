@@ -3,9 +3,11 @@ package dev.kettle.metadata
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -18,11 +20,12 @@ import java.nio.file.Path
  */
 class CollectionSupertypeClassifierExtractionTest {
     private val fixtureJar: Path = Path.of(
-        System.getProperty("kettle.collectionSupertypeFixture.jar")
-            ?: error(
-                "system property kettle.collectionSupertypeFixture.jar is not set -- see " +
-                    "kettle-metadata-frontend/build.gradle.kts",
-            ),
+        withClue(
+            "system property kettle.collectionSupertypeFixture.jar is not set -- see " +
+                "kettle-metadata-frontend/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.collectionSupertypeFixture.jar").shouldNotBeNull()
+        },
     )
 
     private fun extract(internalName: String): Pair<KClassDecl, MetadataDiagnostics> {
@@ -31,7 +34,7 @@ class CollectionSupertypeClassifierExtractionTest {
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
         val resolved = index.resolve(NES(internalName)) as ResolvedClassifier.KotlinAuthored
-        val decl = requireNotNull(extractor.extractClass(resolved.classFile, resolved.kmClass))
+        val decl = extractor.extractClass(resolved.classFile, resolved.kmClass).shouldNotBeNull()
         return decl to diagnostics
     }
 

@@ -1,5 +1,7 @@
 package dev.kettle.metadata
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClass
@@ -19,8 +21,9 @@ import kotlin.metadata.kind
 class SynthesizedMemberKindProbeTest {
     private fun kmClassOf(entry: String): KmClass {
         val file = MetadataReader.read(dataEnumEntry(entry))
-        val metadata = file.metadata as? KotlinClassMetadata.Class
-            ?: error("$entry has no KotlinClassMetadata.Class")
+        val metadata = withClue({ "$entry has no KotlinClassMetadata.Class" }) {
+            (file.metadata as? KotlinClassMetadata.Class).shouldNotBeNull()
+        }
         return metadata.kmClass
     }
 

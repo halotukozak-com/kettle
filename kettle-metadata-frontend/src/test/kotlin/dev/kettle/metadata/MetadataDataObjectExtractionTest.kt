@@ -7,6 +7,7 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -24,22 +25,24 @@ import kotlin.metadata.kind
  */
 class MetadataDataObjectExtractionTest {
     private val dataObjectFixtureJar: Path = Path.of(
-        System.getProperty("kettle.dataObjectFixture.jar")
-            ?: error(
-                "kettle.dataObjectFixture.jar is not set -- see kettle-metadata-frontend/build.gradle.kts",
-            ),
+        withClue("kettle.dataObjectFixture.jar is not set -- see kettle-metadata-frontend/build.gradle.kts") {
+            System.getProperty("kettle.dataObjectFixture.jar").shouldNotBeNull()
+        },
     )
 
     /** Reads one entry's raw bytes out of [dataObjectFixtureJar], mirroring [coreEntry]'s own idiom. */
     private fun dataObjectEntry(name: String): ByteArray =
-        ZipFile(dataObjectFixtureJar.toFile()).getBytes(name) ?: error("no entry '$name' in $dataObjectFixtureJar")
+        withClue({ "no entry '$name' in $dataObjectFixtureJar" }) {
+            ZipFile(dataObjectFixtureJar.toFile()).getBytes(name).shouldNotBeNull()
+        }
 
     @Test
     fun `kotlin-metadata reads a data object's isData and ClassKind`() {
         for (entry in listOf("kettle/dataobj/BareSingleton.class", $$"kettle/dataobj/Body2$Mem.class")) {
             val file = MetadataReader.read(dataObjectEntry(entry))
-            val metadata = file.metadata as? KotlinClassMetadata.Class
-                ?: error("$entry has no KotlinClassMetadata.Class, got ${file.metadata}")
+            val metadata = withClue({ "$entry has no KotlinClassMetadata.Class, got ${file.metadata}" }) {
+                (file.metadata as? KotlinClassMetadata.Class).shouldNotBeNull()
+            }
             val kmClass = metadata.kmClass
 
             kmClass.isData.shouldBeTrue()

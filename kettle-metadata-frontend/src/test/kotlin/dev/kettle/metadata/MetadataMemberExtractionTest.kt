@@ -14,6 +14,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -60,11 +61,11 @@ class MetadataMemberExtractionTest {
 
     @Test
     fun `Point sum extracts with an empty parameter list, kotlin Int return, PUBLIC, not abstract`() {
-        val point = index.kmClassOf(NES("kettle/core/Point"))!!
+        val point = index.kmClassOf(NES("kettle/core/Point")).shouldNotBeNull()
         val sum = point.functions.single { it.name == "sum" }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(sum, NES("kettle/core/Point"))!!
+            extractor.extractFunction(sum, NES("kettle/core/Point")).shouldNotBeNull()
         }
 
         decl.name shouldBe NES("sum")
@@ -77,16 +78,16 @@ class MetadataMemberExtractionTest {
 
     @Test
     fun `Greeter greet is abstract, EnglishGreeter greet is not`() {
-        val greeter = index.kmClassOf(NES("kettle/core/Greeter"))!!
-        val englishGreeter = index.kmClassOf(NES("kettle/core/EnglishGreeter"))!!
+        val greeter = index.kmClassOf(NES("kettle/core/Greeter")).shouldNotBeNull()
+        val englishGreeter = index.kmClassOf(NES("kettle/core/EnglishGreeter")).shouldNotBeNull()
         val greeterGreet = greeter.functions.single { it.name == "greet" }
         val englishGreet = englishGreeter.functions.single { it.name == "greet" }
 
         val greeterDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(greeterGreet, NES("kettle/core/Greeter"))!!
+            extractor.extractFunction(greeterGreet, NES("kettle/core/Greeter")).shouldNotBeNull()
         }
         val englishDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(englishGreet, NES("kettle/core/EnglishGreeter"))!!
+            extractor.extractFunction(englishGreet, NES("kettle/core/EnglishGreeter")).shouldNotBeNull()
         }
 
         greeterDecl.isAbstract.shouldBeTrue()
@@ -95,12 +96,12 @@ class MetadataMemberExtractionTest {
 
     @Test
     fun `Sink accept has one value parameter named value typed as the class-level type parameter T`() {
-        val sink = index.kmClassOf(NES("kettle/core/Sink"))!!
+        val sink = index.kmClassOf(NES("kettle/core/Sink")).shouldNotBeNull()
         val classScope = TypeParameterScope.EMPTY.push(sink.typeParameters)
         val accept = sink.functions.single { it.name == "accept" }
 
         val decl = context(KSourceLocation.UNKNOWN, classScope) {
-            extractor.extractFunction(accept, NES("kettle/core/Sink"))!!
+            extractor.extractFunction(accept, NES("kettle/core/Sink")).shouldNotBeNull()
         }
 
         decl.valueParameters shouldHaveSize 1
@@ -110,11 +111,11 @@ class MetadataMemberExtractionTest {
 
     @Test
     fun `Point x extracts as an immutable kotlin Int property, Registry size confirms isVar false too`() {
-        val point = index.kmClassOf(NES("kettle/core/Point"))!!
+        val point = index.kmClassOf(NES("kettle/core/Point")).shouldNotBeNull()
         val x = point.properties.single { it.name == "x" }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(x, NES("kettle/core/Point"))!!
+            extractor.extractProperty(x, NES("kettle/core/Point")).shouldNotBeNull()
         }
 
         decl.name shouldBe NES("x")
@@ -124,10 +125,10 @@ class MetadataMemberExtractionTest {
 
         // Registry.size is also a `val` (KmProperty.isVar == false) — the mutable (`var`) case is not in
         // this fixture set; it is covered by the differential test's IR-oracle comparison instead.
-        val registry = index.kmClassOf(NES("kettle/core/Registry"))!!
+        val registry = index.kmClassOf(NES("kettle/core/Registry")).shouldNotBeNull()
         val size = registry.properties.single { it.name == "size" }
         val sizeDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(size, NES("kettle/core/Registry"))!!
+            extractor.extractProperty(size, NES("kettle/core/Registry")).shouldNotBeNull()
         }
         sizeDecl.isMutable.shouldBeFalse()
     }
@@ -160,12 +161,12 @@ class MetadataMemberExtractionTest {
         val node = MetadataReader.classNodeOf(coreEntry("kettle/core/Point.class"))
         val fileName = node.sourceFile
         val location = KSourceLocation(NES(fileName), 0)
-        val point = index.kmClassOf(NES("kettle/core/Point"))!!
+        val point = index.kmClassOf(NES("kettle/core/Point")).shouldNotBeNull()
         val sum = point.functions.single { it.name == "sum" }
 
         val decl = context(location, TypeParameterScope.EMPTY) {
             extractor.extractFunction(sum, NES("kettle/core/Point"))
-        }!!
+        }.shouldNotBeNull()
 
         decl.location.fileName shouldBe NES("Shapes.kt")
         decl.location.line shouldBe 0
@@ -203,7 +204,7 @@ class MetadataMemberExtractionTest {
     @Test
     fun `a real DELEGATION forwarder function is kept as a declared member, with no box flag on an unboxed descriptor`() {
         val h = ReachHarness()
-        val cachingRepo = h.index.kmClassOf(NES("kettle/reach/CachingRepo"))!!
+        val cachingRepo = h.index.kmClassOf(NES("kettle/reach/CachingRepo")).shouldNotBeNull()
         val get = cachingRepo.functions.single { it.name == "get" }
         withClue("fixture premise: kettle/reach/CachingRepo.get must be a real kotlinc DELEGATION forwarder") {
             get.kind shouldBe MemberKind.DELEGATION
@@ -215,13 +216,13 @@ class MetadataMemberExtractionTest {
 
         decl?.name shouldBe NES("get")
         h.diagnostics.all.shouldBeEmpty()
-        decl!!.returnType.shouldNotOverridePrimitiveGenericSupertypeMember()
+        decl.shouldNotBeNull().returnType.shouldNotOverridePrimitiveGenericSupertypeMember()
     }
 
     @Test
     fun `a real DELEGATION function with a boxed descriptor return is flagged on its own box`() {
         val h = ReachHarness()
-        val intRepo = h.index.kmClassOf(NES("kettle/reach/IntRepo"))!!
+        val intRepo = h.index.kmClassOf(NES("kettle/reach/IntRepo")).shouldNotBeNull()
         val of = intRepo.functions.single { it.name == "of" }
         of.kind shouldBe MemberKind.DELEGATION
         withClue("fixture premise: kettle/reach/IntRepo.of must compile with a boxed Integer return") {
@@ -255,7 +256,7 @@ class MetadataMemberExtractionTest {
         decl?.isOverride shouldBe true
         decl?.isMutable shouldBe true
         decl?.jvmGetterName shouldBe NES("getUses")
-        decl!!.type.shouldNotOverridePrimitiveGenericSupertypeMember()
+        decl.shouldNotBeNull().type.shouldNotOverridePrimitiveGenericSupertypeMember()
     }
 
     @Test
@@ -291,7 +292,7 @@ class MetadataMemberExtractionTest {
         }
 
         decl?.name shouldBe NES("f")
-        decl!!.returnType.shouldNotOverridePrimitiveGenericSupertypeMember()
+        decl.shouldNotBeNull().returnType.shouldNotOverridePrimitiveGenericSupertypeMember()
     }
 
     @Test
@@ -308,7 +309,7 @@ class MetadataMemberExtractionTest {
             h.extractor.extractProperty(w, NES("kettle/deleg/Whatever"))
         }
 
-        decl!!.type.shouldNotOverridePrimitiveGenericSupertypeMember()
+        decl.shouldNotBeNull().type.shouldNotOverridePrimitiveGenericSupertypeMember()
         decl.isOverride.shouldBeFalse()
     }
 

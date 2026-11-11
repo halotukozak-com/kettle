@@ -2,10 +2,13 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
@@ -19,9 +22,11 @@ import java.nio.file.Path
  */
 class PropertyOverrideExtractionTest {
     private val overrideFixtureJar: Path = Path.of(
-        System.getProperty("kettle.overrideFixture.jar") ?: error(
+        withClue(
             "system property kettle.overrideFixture.jar is not set -- see kettle-metadata-frontend/build.gradle.kts",
-        ),
+        ) {
+            System.getProperty("kettle.overrideFixture.jar").shouldNotBeNull()
+        },
     )
 
     private fun extract(internalName: String, classpath: List<Path>): KClassDecl {
@@ -30,7 +35,7 @@ class PropertyOverrideExtractionTest {
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
         val resolved = index.resolve(NES(internalName)) as ResolvedClassifier.KotlinAuthored
-        return requireNotNull(extractor.extractClass(resolved.classFile, resolved.kmClass))
+        return extractor.extractClass(resolved.classFile, resolved.kmClass).shouldNotBeNull()
     }
 
     private fun overrideFlags(internalName: String, classpath: List<Path> = [overrideFixtureJar, kotlinStdlibJar]) =
@@ -88,7 +93,7 @@ class PropertyOverrideExtractionTest {
     fun `an unreadable supertype leaves the answer unknown and an abstract property counts as an override`() {
         val withoutStdlib = [overrideFixtureJar]
         val classifier = ClasspathIndex.of(withoutStdlib).resolve(NES("kettle/overridefixture/SizedList"))
-        check(classifier is ResolvedClassifier.KotlinAuthored)
+            .shouldBeInstanceOf<ResolvedClassifier.KotlinAuthored>()
         val inherited = InheritedPropertyNames.of(classifier.kmClass, ClasspathIndex.of(withoutStdlib))
         inherited.overrides(NES("size"), NES("getSize")).shouldBeNull()
         inherited.overrides(NES("own"), NES("getOwn")).shouldBeNull()

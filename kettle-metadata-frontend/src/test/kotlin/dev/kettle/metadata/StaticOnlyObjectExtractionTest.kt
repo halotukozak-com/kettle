@@ -5,6 +5,7 @@ import dev.kettle.model.testing.shouldHaveDispatchableTwin
 import dev.kettle.model.testing.shouldNotHaveDispatchableTwin
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -17,11 +18,12 @@ import java.nio.file.Path
  */
 class StaticOnlyObjectExtractionTest {
     private val fixtureJar: Path = Path.of(
-        System.getProperty("kettle.staticOnlyObjectFixture.jar")
-            ?: error(
-                "system property kettle.staticOnlyObjectFixture.jar is not set -- see " +
-                    "kettle-metadata-frontend/build.gradle.kts",
-            ),
+        withClue(
+            "system property kettle.staticOnlyObjectFixture.jar is not set -- see " +
+                "kettle-metadata-frontend/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.staticOnlyObjectFixture.jar").shouldNotBeNull()
+        },
     )
 
     private fun extract(internalName: String): KClassDecl {
@@ -30,7 +32,7 @@ class StaticOnlyObjectExtractionTest {
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
         val resolved = index.resolve(NES(internalName)) as ResolvedClassifier.KotlinAuthored
-        return requireNotNull(extractor.extractClass(resolved.classFile, resolved.kmClass))
+        return extractor.extractClass(resolved.classFile, resolved.kmClass).shouldNotBeNull()
     }
 
     @Test

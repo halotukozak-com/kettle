@@ -8,6 +8,7 @@ import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
@@ -28,7 +29,7 @@ class MetadataTypeMappingTest {
 
     @Test
     fun `Point's primary-ctor param x maps to kotlin Int, non-nullable, not a type-parameter ref`() {
-        val point = index.kmClassOf(NES("kettle/core/Point"))!!
+        val point = index.kmClassOf(NES("kettle/core/Point")).shouldNotBeNull()
         val primaryCtor = point.constructors.first { !it.isSecondary }
         val x = primaryCtor.valueParameters.first { it.name == "x" }
 
@@ -41,8 +42,8 @@ class MetadataTypeMappingTest {
 
     @Test
     fun `Crate's type parameter is OUT and Sink's is IN, carried verbatim`() {
-        val crate = index.kmClassOf(NES("kettle/core/Crate"))!!
-        val sink = index.kmClassOf(NES("kettle/core/Sink"))!!
+        val crate = index.kmClassOf(NES("kettle/core/Crate")).shouldNotBeNull()
+        val sink = index.kmClassOf(NES("kettle/core/Sink")).shouldNotBeNull()
 
         val crateT = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
             mapper.run { crate.typeParameters.single().toKotlin() }
@@ -59,7 +60,7 @@ class MetadataTypeMappingTest {
 
     @Test
     fun `Crate item's type resolves the numeric TypeParameter id to the name T through the scope stack`() {
-        val crate = index.kmClassOf(NES("kettle/core/Crate"))!!
+        val crate = index.kmClassOf(NES("kettle/core/Crate")).shouldNotBeNull()
         val primaryCtor = crate.constructors.first { !it.isSecondary }
         val item = primaryCtor.valueParameters.single { it.name == "item" }
         val scope = TypeParameterScope.EMPTY.push(crate.typeParameters)
@@ -109,7 +110,7 @@ class MetadataTypeMappingTest {
     }
 
     private fun starProbeParamType(function: String): KTypeRef {
-        val probe = index.kmClassOf(NES("kettle/core/StarProbe"))!!
+        val probe = index.kmClassOf(NES("kettle/core/StarProbe")).shouldNotBeNull()
         val param = probe.functions
             .single { it.name == function }
             .valueParameters

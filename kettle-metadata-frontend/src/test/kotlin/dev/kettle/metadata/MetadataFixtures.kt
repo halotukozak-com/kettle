@@ -1,6 +1,8 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Files
@@ -46,10 +48,11 @@ fun ClassNode.readMetadataLenient(): KotlinClassMetadata? =
  */
 fun patchMetadataVersion(classBytes: ByteArray, newMv: List<Int>): ByteArray {
     val node = classNodeOf(classBytes)
-    val ann = node.metadataAnnotation() ?: error("no @Metadata annotation to patch")
-    val values = ann.values ?: error("@Metadata annotation on ${node.name} has no values")
-    val mvIndex = (0 until values.size / 2).firstOrNull { values[it * 2] == "mv" }
-        ?: error("@Metadata annotation on ${node.name} has no 'mv' entry")
+    val ann = withClue("no @Metadata annotation to patch") { node.metadataAnnotation().shouldNotBeNull() }
+    val values = withClue({ "@Metadata annotation on ${node.name} has no values" }) { ann.values.shouldNotBeNull() }
+    val mvIndex = withClue({ "@Metadata annotation on ${node.name} has no 'mv' entry" }) {
+        (0 until values.size / 2).firstOrNull { values[it * 2] == "mv" }.shouldNotBeNull()
+    }
     values[mvIndex * 2 + 1] = newMv
     val writer = ClassWriter(0)
     node.accept(writer)
@@ -71,10 +74,9 @@ fun stripMetadata(classBytes: ByteArray): ByteArray {
 
 /** The pinned toy fixture jar (kotlinc matching Kettle's `kettleKotlinVersion` pin, `@Metadata` `mv` = 2.4.0's). */
 val PINNED_TOY_JAR: Path = Path.of(
-    System.getProperty("kettle.toyFixture.jar")
-        ?: error(
-            "system property kettle.toyFixture.jar is not set — see kettle-metadata-frontend/build.gradle.kts",
-        ),
+    withClue("system property kettle.toyFixture.jar is not set — see kettle-metadata-frontend/build.gradle.kts") {
+        System.getProperty("kettle.toyFixture.jar").shouldNotBeNull()
+    },
 )
 
 /**

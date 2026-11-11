@@ -6,6 +6,7 @@ import dev.kettle.model.testing.shouldNotHaveDispatchableTwin
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -25,9 +26,9 @@ class ValueClassMetadataExtractionTest {
     fun `real kotlin time Duration is extracted as a genuine value-class KClassDecl`() {
         val resolved = index.resolve(NES("kotlin/time/Duration")) as ResolvedClassifier.KotlinAuthored
 
-        val decl = extractor.extractClass(resolved.classFile, resolved.kmClass)
-
-        requireNotNull(decl) { "Duration must no longer be dropped at extraction" }
+        val decl = withClue("Duration must no longer be dropped at extraction") {
+            extractor.extractClass(resolved.classFile, resolved.kmClass).shouldNotBeNull()
+        }
         decl.isValueClass.shouldBeTrue()
         decl.primaryConstructorVisibility shouldBe KVisibility.INTERNAL
 

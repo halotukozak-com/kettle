@@ -4,6 +4,7 @@ import dev.kettle.metadata.support.shouldHaveSingleDiagnostic
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -38,7 +39,9 @@ class ClassifierRefNormalizationTest {
             }
             return null
         }
-        return search(top) ?: error("class $simpleName not found (top-level: ${top.map { it.simpleName }})")
+        return withClue({ "class $simpleName not found (top-level: ${top.map { it.simpleName }})" }) {
+            search(top).shouldNotBeNull()
+        }
     }
 
     @Test

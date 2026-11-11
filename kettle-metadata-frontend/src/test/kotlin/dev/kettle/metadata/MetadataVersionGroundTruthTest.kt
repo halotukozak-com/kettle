@@ -1,7 +1,6 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.classBytesFromJar
-import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
@@ -42,10 +41,11 @@ class MetadataVersionGroundTruthTest {
 
     @Test
     fun `the older-metadata toy reads leniently and cleanly`() {
-        val olderJar = OLDER_TOY_JAR
-            ?: fail(
-                "OLDER_TOY_JAR is null — the Task-1 ASM-patch-down fallback route was not documented in this test",
-            )
+        val olderJar = withClue(
+            "OLDER_TOY_JAR is null — the Task-1 ASM-patch-down fallback route was not documented in this test",
+        ) {
+            OLDER_TOY_JAR.shouldNotBeNull()
+        }
         val bytes = classBytesFromJar(olderJar, "kettle/sample/Point.class")
         val node = classNodeOf(bytes)
         val mv = node.metadataVersion().shouldNotBeNull()
@@ -69,8 +69,9 @@ class MetadataVersionGroundTruthTest {
 
     @Test
     fun `the pinned-metadata toy reads leniently and produces the same declaration surface as the older one`() {
-        val olderJar =
-            OLDER_TOY_JAR ?: fail("OLDER_TOY_JAR is null — see the older-metadata test's own failure message")
+        val olderJar = withClue("OLDER_TOY_JAR is null — see the older-metadata test's own failure message") {
+            OLDER_TOY_JAR.shouldNotBeNull()
+        }
         val olderNode = classNodeOf(classBytesFromJar(olderJar, "kettle/sample/Point.class"))
         val pinnedNode = classNodeOf(classBytesFromJar(PINNED_TOY_JAR, "kettle/sample/Point.class"))
 
@@ -131,8 +132,9 @@ class MetadataVersionGroundTruthTest {
         )
 
         // The contrast that justifies "readLenient always": readStrict on the SAME too-new bytes THROWS.
+        val patchedAnnotation = patchedNode.reconstructMetadataAnnotation().shouldNotBeNull()
         val strictEx = try {
-            KotlinClassMetadata.readStrict(patchedNode.reconstructMetadataAnnotation()!!)
+            KotlinClassMetadata.readStrict(patchedAnnotation)
             null
         } catch (e: Exception) {
             e
