@@ -1,0 +1,40 @@
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:91	withClue(AstDecoder.render(asts, names)) { tptIndex shouldBeGreaterThanOrEqualTo 0 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:92	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:102	withClue(AstDecoder.render(asts, names)) { method.hasFlag(TastyFormat.UNITconst()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:112	withClue(AstDecoder.render(asts, names)) { abstractMethod.hasFlag(TastyFormat.ABSTRACT()).shouldBeTrue() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:113	withClue(AstDecoder.render(asts, names)) { concreteMethod.hasFlag(TastyFormat.ABSTRACT()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:124	withClue({ AstDecoder.render(asts, names) }) { tpt.tag shouldBe TastyFormat.TYPEREF() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:125	withClue({ AstDecoder.render(asts, names) }) { valDef.children[1].tag shouldBe TastyFormat.UNITconst() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:133	withClue(AstDecoder.render(asts, names)) { valDef.hasFlag(TastyFormat.UNITconst()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:134	withClue(AstDecoder.render(asts, names)) { valDef.hasFlag(TastyFormat.ABSTRACT()).shouldBeTrue() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:142	withClue(AstDecoder.render(asts, names)) { valDef.hasFlag(TastyFormat.ABSTRACT()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:154	withClue(AstDecoder.render(asts, names)) { unitConstIndex shouldBeGreaterThanOrEqualTo 0 }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:155	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:158	withClue({ AstDecoder.render(asts, names) }) {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:161	withClue(AstDecoder.render(asts, names)) { setter.hasFlag(TastyFormat.ABSTRACT()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:178	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:184	withClue({	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:212	withClue(AstDecoder.render(asts, names)) { ctor.hasFlag(TastyFormat.UNITconst()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:213	withClue(AstDecoder.render(asts, names)) { ctor.hasFlag(TastyFormat.ABSTRACT()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:214	withClue(AstDecoder.render(asts, names)) { ctor.hasFlag(TastyFormat.STABLE()).shouldBeTrue() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:229	withClue({	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:245	withClue(AstDecoder.render(asts, names)) { moduleValDef.hasFlag(TastyFormat.UNITconst()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:246	withClue(AstDecoder.render(asts, names)) { moduleValDef.hasFlag(TastyFormat.APPLY()).shouldBeTrue() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:257	withClue(AstDecoder.render(asts, names)) { moduleCtor.hasFlag(TastyFormat.UNITconst()).shouldBeFalse() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:258	withClue(AstDecoder.render(asts, names)) { moduleCtor.hasFlag(TastyFormat.STABLE()).shouldBeTrue() }	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt:275	withClue({	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ArrowShapeGroundTruthTest.kt:87	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt:66	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt:72	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt:96	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt:102	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt:173	withClue(	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionGroundTruthTest.kt:195	withClue(	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionGroundTruthTest.kt:214	withClue(	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionShapeAcceptanceTest.kt:103	withClue(	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionShapeAcceptanceTest.kt:174	withClue(	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/IntersectionBoundGroundTruthTest.kt:92	withClue(	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/JvmDescriptorsTest.kt:408	withClue("no vararg in this shape -- facade must equal host") { descriptors?.facade shouldBe descriptors?.host }	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MinimalClassRoundTripTest.kt:149	withClue("scalac ignored the emitted TASTY and fell back to the companion .class:\n" + result.output) {	reason
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ModuleFacadeRuntimeBackingTest.kt:1032	val reason = withClue("skips were: ${result.value.skippedMembers}") {	dump
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NameTableWriterTest.kt:57	withClue(	reason
