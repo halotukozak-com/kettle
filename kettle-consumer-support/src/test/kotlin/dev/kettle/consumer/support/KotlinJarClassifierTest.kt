@@ -187,7 +187,7 @@ class KotlinJarClassifierTest {
     ): File {
         val jar = dir.resolve(name)
         ZipOutputStream(Files.newOutputStream(jar)).use { zip ->
-            for ((entryName, bytes) in entries) {
+            for ([entryName, bytes] in entries) {
                 zip.putNextEntry(ZipEntry(entryName))
                 if (!entryName.endsWith("/")) {
                     zip.write(bytes)
