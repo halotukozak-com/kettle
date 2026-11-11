@@ -3,9 +3,10 @@ package dev.kettle.emitter
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -78,7 +79,9 @@ class MutableObjectRuntimeBackingTest {
         )
         println("[MutableObjectRuntimeBackingTest] ReadProbe compile result.success=${result.success}")
         println("[MutableObjectRuntimeBackingTest] ReadProbe compiler output:\n${result.output}")
-        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        withClue("expected -Werror compile to succeed\n\n${result.output}") {
+            result.success.shouldBeTrue()
+        }
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
@@ -184,9 +187,8 @@ class MutableObjectRuntimeBackingTest {
         )
         println("MUTABLE-OBJECT-IMMUTABLE-COMPILE-RESULT: success=${result.success}")
         println("MUTABLE-OBJECT-IMMUTABLE-COMPILE-OUTPUT:\n${result.output}")
-        assertFalse(
-            result.success,
-            "expected assigning a genuine val (.immutable) to fail to compile, not succeed",
-        )
+        withClue("expected assigning a genuine val (.immutable) to fail to compile, not succeed") {
+            result.success.shouldBeFalse()
+        }
     }
 }

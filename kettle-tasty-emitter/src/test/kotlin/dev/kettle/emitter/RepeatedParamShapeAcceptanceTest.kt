@@ -8,8 +8,9 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.ScalaVersions
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -55,7 +56,9 @@ class RepeatedParamShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected echo(\"a\", \"b\", \"c\"):\n" + ok.output)
+        withClue("scalac rejected echo(\"a\", \"b\", \"c\"):\n" + ok.output) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -82,7 +85,9 @@ class RepeatedParamShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected $spliceCall:\n" + ok.output)
+        withClue("scalac rejected $spliceCall:\n" + ok.output) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -105,7 +110,9 @@ class RepeatedParamShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected echoLists(a, b):\n" + ok.output)
+        withClue("scalac rejected echoLists(a, b):\n" + ok.output) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -126,11 +133,10 @@ class RepeatedParamShapeAcceptanceTest {
             tmp.resolve("out4"),
             extraClasspath = [dep],
         )
-        assertFalse(
-            ok.success,
-            "expected countArray(\"a\", \"b\") to be rejected -- countArray's parts param is NOT " +
-                "repeated -- but it compiled:\n" + ok.output,
-        )
+        withClue("expected countArray(\"a\", \"b\") to be rejected -- countArray's parts param is NOT " +
+                "repeated -- but it compiled:\n" + ok.output) {
+            ok.success.shouldBeFalse()
+        }
     }
 
     private fun writeUnits(tmp: Path): Path {

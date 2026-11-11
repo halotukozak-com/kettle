@@ -5,10 +5,10 @@ import dev.kettle.emitter.pickle.TastyVersionTarget
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import dotty.tools.tasty.TastyReader
+import io.kotest.matchers.comparables.shouldBeGreaterThan
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 
@@ -166,7 +166,7 @@ class NameTableWriterTest {
         val simple = names.utf8("Solo")
         val fq = names.qualified(NES("kettle.emitted.Solo"))
         val ctor = names.signedRef(names.utf8("<init>"), names.objectClass(fq))
-        assertTrue(ctor > 0)
+        ctor shouldBeGreaterThan 0
         assertNotEquals(pkg, simple)
     }
 }

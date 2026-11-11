@@ -10,8 +10,10 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -55,7 +57,9 @@ class IntersectionBoundShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected a method-level `T <: A & B` bound:\n" + ok.output)
+        withClue("scalac rejected a method-level `T <: A & B` bound:\n" + ok.output) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -79,7 +83,9 @@ class IntersectionBoundShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected a class-level `T <: A & B` bound:\n" + ok.output)
+        withClue("scalac rejected a class-level `T <: A & B` bound:\n" + ok.output) {
+            ok.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -102,14 +108,12 @@ class IntersectionBoundShapeAcceptanceTest {
             tmp.resolve("out3"),
             extraClasspath = [dep],
         )
-        assertFalse(
-            ok.success,
-            "expected `pick(OnlyA)` to be rejected — OnlyA is not a `B` — but it compiled:\n" + ok.output,
-        )
-        assertTrue(
-            ok.output.contains("B"),
-            "expected the diagnostic to name the unsatisfied bound B:\n" + ok.output,
-        )
+        withClue("expected `pick(OnlyA)` to be rejected — OnlyA is not a `B` — but it compiled:\n" + ok.output) {
+            ok.success.shouldBeFalse()
+        }
+        withClue("expected the diagnostic to name the unsatisfied bound B") {
+            ok.output shouldContain "B"
+        }
     }
 
     @Test
@@ -132,10 +136,11 @@ class IntersectionBoundShapeAcceptanceTest {
             tmp.resolve("out4"),
             extraClasspath = [dep],
         )
-        assertFalse(
-            ok.success,
+        withClue(
             "expected `Holder[OnlyAh]` to be rejected — OnlyAh is not a `B` — but it compiled:\n" + ok.output,
-        )
+        ) {
+            ok.success.shouldBeFalse()
+        }
     }
 
     private fun writeUnits(tmp: Path): Path {

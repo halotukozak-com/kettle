@@ -4,8 +4,8 @@ import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
@@ -79,9 +79,9 @@ class Scala3ShapeGroundTruthTest {
         )
 
         // The root class file — the one whose base name matches the .tasty — always carries the attribute.
-        assertTrue(carriesTasty(solo.outDir.resolve("kettle/ref/Solo.class")))
-        assertTrue(carriesTasty(pair.outDir.resolve("kettle/ref/Pair.class")))
-        assertTrue(carriesTasty(tops.outDir.resolve($$"kettle/ref/Tops$package.class")))
+        carriesTasty(solo.outDir.resolve("kettle/ref/Solo.class")).shouldBeTrue()
+        carriesTasty(pair.outDir.resolve("kettle/ref/Pair.class")).shouldBeTrue()
+        carriesTasty(tops.outDir.resolve($$"kettle/ref/Tops$package.class")).shouldBeTrue()
 
         // Record, do not assume, whether the module class file carries it too. Whatever this prints is
         // what Kettle's emitter must mirror; paste the three booleans into the plan summary.

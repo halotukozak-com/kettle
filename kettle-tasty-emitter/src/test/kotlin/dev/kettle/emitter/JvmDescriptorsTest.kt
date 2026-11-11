@@ -12,11 +12,12 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
@@ -161,10 +162,7 @@ class JvmDescriptorsTest {
         val ex = assertThrows<IllegalArgumentException> {
             JvmDescriptors.descriptorOf(repeated)
         }
-        assertTrue(
-            ex.message.orEmpty().contains("scala.<repeated>"),
-            "expected the failure to name scala.<repeated>, got: ${ex.message}",
-        )
+        ex.message.orEmpty() shouldContain "scala.<repeated>"
     }
 
     @Test
@@ -385,7 +383,7 @@ class JvmDescriptorsTest {
                 ),
             ],
         ).mapped()
-        assertTrue(module.unsupported.isEmpty(), "unexpected refusal: ${module.unsupported}")
+        module.unsupported.shouldBeEmpty()
         val def = module.units
             .single()
             .unit.classDef!!
@@ -430,7 +428,7 @@ class JvmDescriptorsTest {
         expected: String,
     ) {
         val result = mapPickShape(shapeName, bounds)
-        assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
+        result.unsupported.shouldBeEmpty()
         val def = result.units
             .single()
             .unit.classDef!!

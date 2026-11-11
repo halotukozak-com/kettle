@@ -11,8 +11,14 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -51,14 +57,13 @@ class ObjectShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected the emitted object:\n" + ok.output)
+        withClue("scalac rejected the emitted object:\n" + ok.output) {
+            ok.success.shouldBeTrue()
+        }
 
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
         val module = inspector.moduleClass("kettle.emitted.Solo")
-        assertTrue(
-            inspector.declaredNames(module).contains("greet"),
-            "module declarations were: " + inspector.declaredNames(module),
-        )
+        inspector.declaredNames(module) shouldContain "greet"
     }
 
     @Test
@@ -81,8 +86,10 @@ class ObjectShapeAcceptanceTest {
             tmp.resolve("out"),
             extraClasspath = [dep],
         )
-        assertFalse(bad.success, "a member the TASTY never declared must not resolve:\n" + bad.output)
-        assertTrue(bad.errorCount >= 1)
+        withClue("a member the TASTY never declared must not resolve:\n" + bad.output) {
+            bad.success.shouldBeFalse()
+        }
+        bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
     @Test
@@ -107,10 +114,12 @@ class ObjectShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac rejected the companion pair:\n" + ok.output)
+        withClue("scalac rejected the companion pair:\n" + ok.output) {
+            ok.success.shouldBeTrue()
+        }
         // One .tasty holds both halves (03-01 Shape 5) — assert the file layout, not just the compile.
-        assertTrue(Files.exists(dep.resolve("kettle/emitted/Pair.tasty")))
-        assertFalse(Files.exists(dep.resolve($$"kettle/emitted/Pair$.tasty")))
+        dep.resolve("kettle/emitted/Pair.tasty").shouldExist()
+        dep.resolve($$"kettle/emitted/Pair$.tasty").shouldNotExist()
     }
 
     @Test
@@ -135,10 +144,14 @@ class ObjectShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        assertTrue(ok.success, "scalac could not resolve top-level defs through the package:\n" + ok.output)
+        withClue("scalac could not resolve top-level defs through the package:\n" + ok.output) {
+            ok.success.shouldBeTrue()
+        }
         // The actual ask: no wrapper class is exposed to the consumer.
-        assertFalse(consumer.contains("Tops"), "the consumer must not name the facade module at all")
-        assertTrue(Files.exists(dep.resolve($$"kettle/emitted/Tops$package.tasty")))
+        withClue("the consumer must not name the facade module at all") {
+            consumer shouldNotContain "Tops"
+        }
+        dep.resolve($$"kettle/emitted/Tops$package.tasty").shouldExist()
     }
 
     companion {

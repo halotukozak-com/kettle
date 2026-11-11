@@ -21,11 +21,20 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldEndWith
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
 import org.junit.jupiter.api.assertThrows
@@ -192,7 +201,9 @@ class RuntimeBackingSpecTest {
         )
         assertEquals("kettle/sample/Widget", spec.rootInternalName.toString())
         assertEquals("kettle/sample/Widget$", spec.moduleInternalName?.toString())
-        assertTrue(spec.facade.forwarders.isEmpty(), "the fixture companion declares no methods")
+        withClue("the fixture companion declares no methods") {
+            spec.facade.forwarders.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -202,12 +213,16 @@ class RuntimeBackingSpecTest {
         )
         assertEquals("kettle/sample/Solo", soloSpec.rootInternalName.toString())
         assertEquals("kettle/sample/Solo$", soloSpec.moduleInternalName?.toString())
-        assertTrue(soloSpec.facade.forwarders.isEmpty(), "the fixture object declares no methods")
+        withClue("the fixture object declares no methods") {
+            soloSpec.facade.forwarders.shouldBeEmpty()
+        }
 
         val facadeSpec = assertInstanceOf<RuntimeBackingSpec.ModuleFacade>(
             RuntimeBackingSpec.of(facadeUnit),
         )
-        assertTrue(facadeSpec.facade.forwarders.isEmpty(), "the fixture facade declares no methods")
+        withClue("the fixture facade declares no methods") {
+            facadeSpec.facade.forwarders.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -275,10 +290,8 @@ class RuntimeBackingSpecTest {
             ),
         )
         val rendered = RuntimeBackingSpec.render(propertyForwarderSpec)
-        assertTrue(
-            "forwarder defaultOrigin getDefaultOrigin ()Lkettle/sample/Point; kettle/sample/TopsKt static" in rendered,
-            "rendered was: $rendered",
-        )
+        rendered shouldContain
+            "forwarder defaultOrigin getDefaultOrigin ()Lkettle/sample/Point; kettle/sample/TopsKt static"
         assertEquals(propertyForwarderSpec, RuntimeBackingSpec.parse(rendered))
     }
 
@@ -302,10 +315,7 @@ class RuntimeBackingSpecTest {
             ),
         )
         val rendered = RuntimeBackingSpec.render(mangledForwarderSpec)
-        assertTrue(
-            "forwarder stretch stretch (D)D kettle/sample/MetersKt static mangled" in rendered,
-            "rendered was: $rendered",
-        )
+        rendered shouldContain "forwarder stretch stretch (D)D kettle/sample/MetersKt static mangled"
         assertEquals(mangledForwarderSpec, RuntimeBackingSpec.parse(rendered))
         // A pre-17-02 line with no trailing token still parses as EXACT.
         val legacy = assertInstanceOf<RuntimeBackingSpec.ModuleFacade>(
@@ -339,10 +349,9 @@ class RuntimeBackingSpecTest {
             ),
         )
         val rendered = RuntimeBackingSpec.render(companionForwarderSpec)
-        assertTrue(
-            $$"forwarder origin origin ()Lkettle/sample/Point; kettle/sample/Point$Companion instance " + "companion kettle/sample/Point Companion" in rendered,
-            "rendered was: $rendered",
-        )
+        rendered shouldContain
+            $$"forwarder origin origin ()Lkettle/sample/Point; kettle/sample/Point$Companion instance " +
+            "companion kettle/sample/Point Companion"
         assertEquals(companionForwarderSpec, RuntimeBackingSpec.parse(rendered))
     }
 
@@ -390,7 +399,7 @@ class RuntimeBackingSpecTest {
         // Pins the already-working full-arity path as the reference this new field must match.
         val fullArityForwarder = spec.facade.forwarders.single { it.name == NES("apply") }
         assertEquals(NES("Cfg"), fullArityForwarder.hostName)
-        assertTrue(fullArityForwarder.hostIsStatic)
+        fullArityForwarder.hostIsStatic.shouldBeTrue()
     }
 
     @Test
@@ -466,8 +475,8 @@ class RuntimeBackingSpecTest {
         val rendered = RuntimeBackingSpec.render(spec)
         val lines = rendered.lines().filter { it.startsWith("defaultforward ") }
         assertEquals(2, lines.size)
-        assertTrue(lines[0].endsWith(" host Cfg"), "rendered was: ${lines[0]}")
-        assertTrue(lines[1].endsWith(" host make"), "rendered was: ${lines[1]}")
+        lines[0] shouldEndWith " host Cfg"
+        lines[1] shouldEndWith " host make"
         assertEquals(spec, RuntimeBackingSpec.parse(rendered))
     }
 
@@ -554,7 +563,7 @@ class RuntimeBackingSpecTest {
         val ex = assertThrows<IllegalArgumentException> {
             RuntimeBackingSpec.parse("not-a-header\nkind case\n")
         }
-        assertTrue(ex.message!!.contains("kettle-backing 1"), "message was: ${ex.message}")
+        ex.message!! shouldContain "kettle-backing 1"
     }
 
     // scalac keeps Lscala/runtime/Nothing$; on the facade side while kotlinc's real host erases Nothing to
@@ -590,8 +599,8 @@ class RuntimeBackingSpecTest {
         val written = Scala3TastyEmitter().writeTo(caseUnit, tmp, createRootClassFile = false)
 
         val sidecarPath = tmp.resolve("kettle/sample/Point.case_class.kettle-backing")
-        assertTrue(Files.exists(sidecarPath))
-        assertTrue(sidecarPath in written)
+        sidecarPath.shouldExist()
+        written shouldContain sidecarPath
         assertEquals(expectedCaseText, Files.readString(sidecarPath))
     }
 
@@ -602,8 +611,8 @@ class RuntimeBackingSpecTest {
         val written = Scala3TastyEmitter().writeTo(enumUnit, tmp, createRootClassFile = false)
 
         val sidecarPath = tmp.resolve("kettle/sample/Color.enum.kettle-backing")
-        assertTrue(Files.exists(sidecarPath))
-        assertTrue(sidecarPath in written)
+        sidecarPath.shouldExist()
+        written shouldContain sidecarPath
         assertEquals(expectedEnumText, Files.readString(sidecarPath))
     }
 
@@ -617,9 +626,11 @@ class RuntimeBackingSpecTest {
         val written = Scala3TastyEmitter().writeTo(plainClassUnit, tmp, createRootClassFile = false)
 
         val sidecarPath = tmp.resolve("kettle/sample/Widget.module_facade.kettle-backing")
-        assertTrue(Files.exists(sidecarPath), "written was: $written")
-        assertTrue(sidecarPath in written)
-        assertTrue("kind facade" in Files.readString(sidecarPath))
+        withClue("written was: $written") {
+            sidecarPath.shouldExist()
+        }
+        written shouldContain sidecarPath
+        Files.readString(sidecarPath) shouldContain "kind facade"
     }
 
     @Test
@@ -629,9 +640,9 @@ class RuntimeBackingSpecTest {
         val written = Scala3TastyEmitter().writeTo(plainObjectOnlyUnit, tmp, createRootClassFile = false)
 
         val sidecarPath = tmp.resolve("kettle/sample/Solo.module_facade.kettle-backing")
-        assertTrue(Files.exists(sidecarPath))
-        assertTrue(sidecarPath in written)
-        assertTrue("kind facade" in Files.readString(sidecarPath))
+        sidecarPath.shouldExist()
+        written shouldContain sidecarPath
+        Files.readString(sidecarPath) shouldContain "kind facade"
     }
 
     // ---- 08-07: nested case classes ----
@@ -699,16 +710,20 @@ class RuntimeBackingSpecTest {
         val written = Scala3TastyEmitter().writeTo(eitherUnit, tmp, createRootClassFile = false)
 
         val nestedSidecarPath = tmp.resolve($$"kettle/sample/Either$Left.case_class.kettle-backing")
-        assertTrue(Files.exists(nestedSidecarPath), "written was: $written")
-        assertTrue(nestedSidecarPath in written)
-        assertTrue($$"root kettle/sample/Either$Left" in Files.readString(nestedSidecarPath))
+        withClue("written was: $written") {
+            nestedSidecarPath.shouldExist()
+        }
+        written shouldContain nestedSidecarPath
+        Files.readString(nestedSidecarPath) shouldContain $$"root kettle/sample/Either$Left"
 
         // The outer Either itself is neither case nor enum, but it DOES have a companion (eitherObjectDef)
         // -- companion-facade gap closed 2026-08-29 -- so it now ALSO gets its own sidecar.
         val outerSidecarPath = tmp.resolve("kettle/sample/Either.module_facade.kettle-backing")
-        assertTrue(Files.exists(outerSidecarPath), "written was: $written")
-        assertTrue(outerSidecarPath in written)
-        assertTrue("root kettle/sample/Either" in Files.readString(outerSidecarPath))
+        withClue("written was: $written") {
+            outerSidecarPath.shouldExist()
+        }
+        written shouldContain outerSidecarPath
+        Files.readString(outerSidecarPath) shouldContain "root kettle/sample/Either"
     }
 
     // ---- Nested plain (non-case) classes ----
@@ -762,7 +777,7 @@ class RuntimeBackingSpecTest {
         )
         val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = NES("Outer"), nestedClasses = [emptyInner])
         val unit = Scala3SourceUnit(pkg, NES("Outer"), outerClassDef, objectDef)
-        assertTrue(RuntimeBackingSpec.allFor(unit).none { it is RuntimeBackingSpec.PlainAccessors })
+        RuntimeBackingSpec.allFor(unit).filter { it is RuntimeBackingSpec.PlainAccessors }.shouldBeEmpty()
     }
 
     @Test
@@ -776,7 +791,7 @@ class RuntimeBackingSpecTest {
         )
         val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = NES("Outer"), nestedClasses = [traitWithValues])
         val unit = Scala3SourceUnit(pkg, NES("Outer"), outerClassDef, objectDef)
-        assertTrue(RuntimeBackingSpec.allFor(unit).none { it is RuntimeBackingSpec.PlainAccessors })
+        RuntimeBackingSpec.allFor(unit).filter { it is RuntimeBackingSpec.PlainAccessors }.shouldBeEmpty()
     }
 
     @Test
@@ -830,7 +845,7 @@ class RuntimeBackingSpecTest {
         )
         assertEquals(NES("()Lkettle/sample/Point;"), forwarder.descriptor)
         assertEquals(NES("kettle/sample/TopsKt"), forwarder.hostInternalName)
-        assertTrue(forwarder.hostIsStatic)
+        forwarder.hostIsStatic.shouldBeTrue()
     }
 
     @Test
@@ -875,7 +890,9 @@ class RuntimeBackingSpecTest {
             "a Kotlin fun's host name equals its own name, unlike a val's",
         )
         assertEquals(NES($$"kettle/sample/Point$Companion"), forwarder.hostInternalName)
-        assertTrue(!forwarder.hostIsStatic, "a companion method is reached through an instance, not statically")
+        withClue("a companion method is reached through an instance, not statically") {
+            forwarder.hostIsStatic.shouldBeFalse()
+        }
         // A companion's singleton is NOT an INSTANCE field on itself -- it's a named static field
         // ("Companion", Kotlin's own measured convention) on the OUTER class.
         assertEquals(NES("kettle/sample/Point"), forwarder.companionOuterInternalName)
@@ -887,10 +904,7 @@ class RuntimeBackingSpecTest {
         // caseUnit's own companion (caseObjectDef) declares no extra methods -- regression guard that the
         // forwarders field stays genuinely empty, not silently populated from nothing.
         val spec = assertInstanceOf<RuntimeBackingSpec.CaseClass>(RuntimeBackingSpec.of(caseUnit))
-        assertTrue(
-            spec.facade?.forwarders.orEmpty().isEmpty(),
-            "forwarders was: ${spec.facade?.forwarders}",
-        )
+        spec.facade?.forwarders.orEmpty().shouldBeEmpty()
     }
 
     @Test
@@ -1050,8 +1064,8 @@ class RuntimeBackingSpecTest {
             accessors = [RuntimeBackingSpec.Accessor(NES("value"), NES("I"))],
         )
         val rendered = RuntimeBackingSpec.render(spec)
-        assertTrue("kind plain" in rendered, "rendered was: $rendered")
-        assertTrue("accessor value I" in rendered, "rendered was: $rendered")
+        rendered shouldContain "kind plain"
+        rendered shouldContain "accessor value I"
         assertEquals(spec, RuntimeBackingSpec.parse(rendered))
     }
 
@@ -1156,7 +1170,7 @@ class RuntimeBackingSpecTest {
             contextParams = [Scala3Param(NES("bad"), badArray)],
         )
         val spec = assertInstanceOf<RuntimeBackingSpec.ModuleFacade>(RuntimeBackingSpec.of(facadeUnitFor(method)),)
-        assertTrue(spec.facade.forwarders.isEmpty(), "forwarders was: ${spec.facade.forwarders}")
+        spec.facade.forwarders.shouldBeEmpty()
     }
 
     // ---- Default-value half: trailing-default-suffix overload runtime backing ----
@@ -1712,7 +1726,7 @@ class RuntimeBackingSpecTest {
             ),
         )
         val rendered = RuntimeBackingSpec.render(spec)
-        assertFalse("leading_param" in rendered, "rendered unexpectedly contains leading_param: $rendered")
+        rendered shouldNotContain "leading_param"
         assertEquals(spec, RuntimeBackingSpec.parse(rendered))
     }
 
@@ -1732,8 +1746,8 @@ class RuntimeBackingSpecTest {
             ),
         )
         val rendered = RuntimeBackingSpec.render(spec)
-        assertTrue("\ncopyoverload 0\n" in rendered, "rendered was: $rendered")
-        assertTrue("\ncopyoverload -\n" in rendered, "rendered was: $rendered")
+        rendered shouldContain "\ncopyoverload 0\n"
+        rendered shouldContain "\ncopyoverload -\n"
         assertEquals(spec, RuntimeBackingSpec.parse(rendered))
     }
 
@@ -1943,17 +1957,21 @@ class RuntimeBackingSpecTest {
         // Confirms the fixture actually exercises both specs, independent of writeTo's own file naming.
         val specs = RuntimeBackingSpec.allFor(unit)
         assertEquals(2, specs.size, "specs was: $specs")
-        assertTrue(specs.any { it is RuntimeBackingSpec.PlainAccessors })
-        assertTrue(specs.any { it is RuntimeBackingSpec.DefaultForward })
+        specs.shouldExist { it is RuntimeBackingSpec.PlainAccessors }
+        specs.shouldExist { it is RuntimeBackingSpec.DefaultForward }
 
         val written = Scala3TastyEmitter().writeTo(unit, tmp, createRootClassFile = false)
 
         val accessorsSidecar = tmp.resolve("kettle/sample/Box.plain_accessors.kettle-backing")
         val defaultForwardSidecar = tmp.resolve("kettle/sample/Box.default_forward.kettle-backing")
-        assertTrue(Files.exists(accessorsSidecar), "written was: $written")
-        assertTrue(Files.exists(defaultForwardSidecar), "written was: $written")
-        assertTrue(accessorsSidecar in written)
-        assertTrue(defaultForwardSidecar in written)
+        withClue("written was: $written") {
+            accessorsSidecar.shouldExist()
+        }
+        withClue("written was: $written") {
+            defaultForwardSidecar.shouldExist()
+        }
+        written shouldContain accessorsSidecar
+        written shouldContain defaultForwardSidecar
 
         val accessorsSpec = assertInstanceOf<RuntimeBackingSpec.PlainAccessors>(
             RuntimeBackingSpec.parse(
@@ -2005,9 +2023,9 @@ class RuntimeBackingSpecTest {
     fun `a sidecar with no fieldforwarder line parses to an empty fieldForwarders list -- backward compatibility`() {
         // twoForwarderFacadeSpec predates fieldForwarders entirely -- every earlier sidecar must still parse.
         val rendered = RuntimeBackingSpec.render(twoForwarderFacadeSpec)
-        assertTrue("fieldforwarder" !in rendered, "rendered was: $rendered")
+        rendered shouldNotContain "fieldforwarder"
         val parsed = assertInstanceOf<RuntimeBackingSpec.ModuleFacade>(RuntimeBackingSpec.parse(rendered))
-        assertTrue(parsed.facade.fieldForwarders.isEmpty(), "fieldForwarders was: ${parsed.facade.fieldForwarders}")
+        parsed.facade.fieldForwarders.shouldBeEmpty()
     }
 
     @Test
@@ -2045,12 +2063,7 @@ class RuntimeBackingSpecTest {
             "must be the OUTER class, never the companion",
         )
         assertEquals(NES("READY"), field.fieldName)
-        assertTrue(
-            spec.facade.forwarders.none {
-                it.name == NES("READY")
-            },
-            "forwarders was: ${spec.facade.forwarders}",
-        )
+        spec.facade.forwarders.filter { it.name == NES("READY") }.shouldBeEmpty()
     }
 
     @Test
@@ -2080,7 +2093,7 @@ class RuntimeBackingSpecTest {
 
         val spec =
             assertInstanceOf<RuntimeBackingSpec.ModuleFacade>(RuntimeBackingSpec.of(unit))
-        assertTrue(spec.facade.fieldForwarders.isEmpty(), "fieldForwarders was: ${spec.facade.fieldForwarders}")
+        spec.facade.fieldForwarders.shouldBeEmpty()
         assertEquals(1, spec.facade.forwarders.size, "forwarders was: ${spec.facade.forwarders}")
         val forwarder = spec.facade.forwarders.single()
         assertEquals(NES("PLAIN"), forwarder.name)
@@ -2227,7 +2240,7 @@ class RuntimeBackingSpecTest {
             "the REAL kotlinc host keeps its array shape",
         )
         assertEquals(NES("java/lang/String"), forwarder.varargElementInternalName)
-        assertTrue(spec.facade.varargCollisionDiagnostics.isEmpty())
+        spec.facade.varargCollisionDiagnostics.shouldBeEmpty()
     }
 
     @Test
@@ -2266,7 +2279,7 @@ class RuntimeBackingSpecTest {
         )
         val spec =
             assertInstanceOf<RuntimeBackingSpec.ModuleFacade>(RuntimeBackingSpec.of(facadeUnitForAll([primitiveVararg])))
-        assertTrue(spec.facade.forwarders.isEmpty(), "forwarders was: ${spec.facade.forwarders}")
+        spec.facade.forwarders.shouldBeEmpty()
     }
 
     @Test
@@ -2304,7 +2317,9 @@ class RuntimeBackingSpecTest {
                 forwarder.descriptor,
                 "a disambiguated overload keeps its Seq-shaped facade descriptor -- forwarder was: $forwarder",
             )
-            assertTrue(forwarder.varargElementInternalName != null, "forwarder was: $forwarder")
+            withClue("forwarder was: $forwarder") {
+                forwarder.varargElementInternalName.shouldNotBeNull()
+            }
         }
         assertEquals(
             setOf(
@@ -2313,10 +2328,7 @@ class RuntimeBackingSpecTest {
             ),
             spec.facade.forwarders.map { it.hostDescriptor }.toSet(),
         )
-        assertTrue(
-            spec.facade.varargCollisionDiagnostics.isEmpty(),
-            "varargCollisionDiagnostics was: ${spec.facade.varargCollisionDiagnostics}",
-        )
+        spec.facade.varargCollisionDiagnostics.shouldBeEmpty()
     }
 
     @Test
@@ -2366,8 +2378,8 @@ class RuntimeBackingSpecTest {
         )
         val diagnostic = spec.facade.varargCollisionDiagnostics.singleOrNull()
         assertNotNull(diagnostic, "varargCollisionDiagnostics was: ${spec.facade.varargCollisionDiagnostics}")
-        assertTrue(diagnostic!!.contains("routes"), "diagnostic was: $diagnostic")
-        assertTrue(diagnostic.contains("could not be given"), "diagnostic was: $diagnostic")
+        diagnostic!! shouldContain "routes"
+        diagnostic shouldContain "could not be given"
     }
 
     @Test
@@ -2401,10 +2413,7 @@ class RuntimeBackingSpecTest {
                 "disambiguation renames only the facade-visible name, never hostName -- forwarder was: $forwarder",
             )
         }
-        assertTrue(
-            spec.facade.varargCollisionDiagnostics.isEmpty(),
-            "varargCollisionDiagnostics was: ${spec.facade.varargCollisionDiagnostics}",
-        )
+        spec.facade.varargCollisionDiagnostics.shouldBeEmpty()
     }
 
     @Test
@@ -2456,8 +2465,8 @@ class RuntimeBackingSpecTest {
             ),
         )
         val rendered = RuntimeBackingSpec.render(spec)
-        assertTrue("vararg ([Ljava/lang/String;)I java/lang/String" in rendered, "rendered was: $rendered")
-        assertTrue("collision kettle: Vararg.routes" in rendered, "rendered was: $rendered")
+        rendered shouldContain "vararg ([Ljava/lang/String;)I java/lang/String"
+        rendered shouldContain "collision kettle: Vararg.routes"
         val parsed = assertInstanceOf<RuntimeBackingSpec.ModuleFacade>(RuntimeBackingSpec.parse(rendered))
         assertEquals(spec, parsed)
         val parsedForwarder = parsed.facade.forwarders.single()
@@ -2488,10 +2497,7 @@ class RuntimeBackingSpecTest {
             ),
         )
         val rendered = RuntimeBackingSpec.render(spec)
-        assertTrue(
-            "hostdesc (Ljava/lang/String;)Ljava/lang/Void;" in rendered,
-            "rendered was: $rendered",
-        )
+        rendered shouldContain "hostdesc (Ljava/lang/String;)Ljava/lang/Void;"
         val parsed = assertInstanceOf<RuntimeBackingSpec.ModuleFacade>(RuntimeBackingSpec.parse(rendered))
         assertEquals(spec, parsed)
         assertEquals(

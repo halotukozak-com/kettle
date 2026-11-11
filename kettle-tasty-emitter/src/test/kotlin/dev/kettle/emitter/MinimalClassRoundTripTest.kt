@@ -5,9 +5,12 @@ import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.emitter.support.openEmitter
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -91,7 +94,9 @@ class MinimalClassRoundTripTest {
             options = ["-Werror"],
         )
 
-        assertTrue(compiled.success, "scalac rejected Kettle-emitted TASTY:\n" + compiled.output)
+        withClue("scalac rejected Kettle-emitted TASTY:\n" + compiled.output) {
+            compiled.success.shouldBeTrue()
+        }
         assertEquals(0, compiled.errorCount)
     }
 
@@ -127,7 +132,9 @@ class MinimalClassRoundTripTest {
             outDir = tmp.resolve("consumer-good"),
             extraClasspath = [good],
         )
-        assertTrue(control.success, "control leg must compile:\n" + control.output)
+        withClue("control leg must compile:\n" + control.output) {
+            control.success.shouldBeTrue()
+        }
 
         // Discriminator leg: the .tasty declares Baz while the files are named Bar. The companion .class
         // is a genuine kettle.emitted.Bar, so if scalac were reading the class file this would still
@@ -143,15 +150,13 @@ class MinimalClassRoundTripTest {
             extraClasspath = [mismatched],
         )
 
-        assertFalse(
-            result.success,
-            "scalac ignored the emitted TASTY and fell back to the companion .class:\n" + result.output,
-        )
-        assertTrue(result.errorCount >= 1)
-        assertTrue(
-            result.output.contains("is not a member of"),
-            "unexpected error text:\n" + result.output,
-        )
+        withClue("scalac ignored the emitted TASTY and fell back to the companion .class:\n" + result.output) {
+            result.success.shouldBeFalse()
+        }
+        result.errorCount shouldBeGreaterThanOrEqualTo 1
+        withClue("unexpected error text:\n" + result.output) {
+            result.output shouldContain "is not a member of"
+        }
     }
 
     @Test
@@ -164,7 +169,9 @@ class MinimalClassRoundTripTest {
             outDir = tmp.resolve("consumer"),
             extraClasspath = [dependency],
         )
-        assertFalse(result.success, "a type error against the emitted API must be rejected:\n" + result.output)
-        assertTrue(result.errorCount >= 1)
+        withClue("a type error against the emitted API must be rejected:\n" + result.output) {
+            result.success.shouldBeFalse()
+        }
+        result.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 }

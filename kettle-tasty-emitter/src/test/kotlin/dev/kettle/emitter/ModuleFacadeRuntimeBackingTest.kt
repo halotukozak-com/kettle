@@ -18,11 +18,18 @@ import dev.kettle.testkit.RefKind
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.string.shouldBeBlank
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -264,7 +271,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty())
+        result.value.skippedMembers.shouldBeEmpty()
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
@@ -272,7 +279,7 @@ class ModuleFacadeRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         assertNotNull(module)
-        assertTrue(moduleClass.isInstance(module))
+        moduleClass.isInstance(module).shouldBeTrue()
     }
 
     @Test
@@ -302,7 +309,7 @@ class ModuleFacadeRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         write(tmp, "kettle/sample/TopsKt", hostBytes)
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
@@ -341,7 +348,7 @@ class ModuleFacadeRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         write(tmp, "kettle/sample/Solo", hostBytes)
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
@@ -380,7 +387,7 @@ class ModuleFacadeRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         write(tmp, "kettle/sample/MathHost", hostBytes)
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
@@ -420,7 +427,7 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
         val single = result.value.skippedMembers.single()
-        assertTrue("kettle/sample/TopsKt" in single, "reason was: $single")
+        single shouldContain "kettle/sample/TopsKt"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val loader = classpathLoader(tmp)
@@ -612,7 +619,7 @@ class ModuleFacadeRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         write(tmp, outerInternalName, outerBytes)
         write(tmp, companionInternalName, companionBytes)
@@ -658,13 +665,18 @@ class ModuleFacadeRuntimeBackingTest {
         val realInstance = hostClass.getDeclaredConstructor().newInstance()
 
         val equals = facadeClass.getMethod("equals", Any::class.java)
-        assertTrue(equals.invoke(facade, realInstance) as Boolean, "facade.equals(a real Solo instance) should be true")
-        assertTrue(equals.invoke(facade, facade) as Boolean, "facade.equals(itself) should be true")
-        assertTrue(
-            !(equals.invoke(facade, "not a Solo") as Boolean),
-            "facade.equals(an unrelated object) should be false",
-        )
-        assertTrue(!(equals.invoke(facade, null) as Boolean), "facade.equals(null) should be false")
+        withClue("facade.equals(a real Solo instance) should be true") {
+            (equals.invoke(facade, realInstance) as Boolean).shouldBeTrue()
+        }
+        withClue("facade.equals(itself) should be true") {
+            (equals.invoke(facade, facade) as Boolean).shouldBeTrue()
+        }
+        withClue("facade.equals(an unrelated object) should be false") {
+            (equals.invoke(facade, "not a Solo") as Boolean).shouldBeFalse()
+        }
+        withClue("facade.equals(null) should be false") {
+            (equals.invoke(facade, null) as Boolean).shouldBeFalse()
+        }
     }
 
     /**
@@ -732,7 +744,7 @@ class ModuleFacadeRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         write(tmp, "kettle/sample/MetersKt", hostBytes)
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
@@ -779,12 +791,9 @@ class ModuleFacadeRuntimeBackingTest {
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
-        assertTrue(
-            "name-mangled" in result.value.skippedMembers
-                .single() &&
-                "found 0" in result.value.skippedMembers
-                .single(),
-        )
+        val skipped = result.value.skippedMembers.single()
+        skipped shouldContain "name-mangled"
+        skipped shouldContain "found 0"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Meters$package$")
@@ -827,9 +836,7 @@ class ModuleFacadeRuntimeBackingTest {
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
-        assertTrue(
-            "found 2" in result.value.skippedMembers.single(),
-        )
+        result.value.skippedMembers.single() shouldContain "found 2"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Meters$package$")
@@ -866,7 +873,7 @@ class ModuleFacadeRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
         write(tmp, "kettle/sample/TopsKt", hostBytes)
         write(tmp, exactSpec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Tops$package$")
@@ -971,7 +978,7 @@ class ModuleFacadeRuntimeBackingTest {
             ifOrNull(host == NES("kettle/sample/VarargKt")) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         val facts = ClassFileFacts.read(result.value.moduleBytes)
         val echo = facts.methods.single { it.name == "echo" }
@@ -988,20 +995,18 @@ class ModuleFacadeRuntimeBackingTest {
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val refs = ClassFileFacts.referencesFrom(tmp, "")
-        assertTrue(
-            refs.any {
-                it.kind == RefKind.METHOD && it.ownerInternalName == "kettle/sample/VarargKt" &&
-                    it.name == "echo" && it.descriptor == "([Ljava/lang/String;)I"
-            },
-            "refs was: $refs",
-        )
-        assertTrue(
-            refs.any {
-                it.kind == RefKind.INTERFACE_METHOD && it.ownerInternalName == "scala/collection/immutable/Seq" &&
-                    it.name == "copyToArray" && it.descriptor == "(Ljava/lang/Object;)I"
-            },
-            "refs was: $refs",
-        )
+        refs.shouldExist {
+            it.kind == RefKind.METHOD &&
+                it.ownerInternalName == "kettle/sample/VarargKt" &&
+                it.name == "echo" &&
+                it.descriptor == "([Ljava/lang/String;)I"
+        }
+        refs.shouldExist {
+            it.kind == RefKind.INTERFACE_METHOD &&
+                it.ownerInternalName == "scala/collection/immutable/Seq" &&
+                it.name == "copyToArray" &&
+                it.descriptor == "(Ljava/lang/Object;)I"
+        }
 
         val verifyOutput = StringWriter()
         CheckClassAdapter.verify(
@@ -1009,7 +1014,7 @@ class ModuleFacadeRuntimeBackingTest {
             false,
             PrintWriter(verifyOutput),
         )
-        assertTrue(verifyOutput.toString().isBlank(), "CheckClassAdapter output was: $verifyOutput")
+        verifyOutput.toString().shouldBeBlank()
     }
 
     @Test
@@ -1034,11 +1039,10 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         val reason = result.value.skippedMembers.singleOrNull { "echo" in it }
         assertNotNull(reason, "skips were: ${result.value.skippedMembers}")
-        assertTrue("[Ljava/lang/String;" in reason!!, "reason was: $reason")
-        assertFalse(
-            "Lscala/collection/immutable/Seq;" in reason,
-            "the skip reason must name the HOST descriptor, not the facade's Seq-shaped one -- reason was: $reason",
-        )
+        reason!! shouldContain "[Ljava/lang/String;"
+        withClue("the skip reason must name the HOST descriptor, not the facade's Seq-shaped one") {
+            reason shouldNotContain "Lscala/collection/immutable/Seq;"
+        }
     }
 
     // ---- a disambiguated colliding vararg pair is emitted under two distinct facade names ----
@@ -1114,13 +1118,12 @@ class ModuleFacadeRuntimeBackingTest {
             ifOrNull(host == NES("kettle/sample/MergeKt")) { hostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         val facts = ClassFileFacts.read(result.value.moduleBytes)
-        assertTrue(
-            facts.methods.none { it.name == "merge" },
-            "the facade must never declare a bare, ambiguous 'merge' -- methods were: ${facts.methods.map { it.name }}",
-        )
+        withClue("the facade must never declare a bare, ambiguous 'merge'") {
+            facts.methods.filter { it.name == "merge" }.shouldBeEmpty()
+        }
         val mergeString = facts.methods.single { it.name == $$"merge$vararg$String" }
         assertEquals("(Lscala/collection/immutable/Seq;)I", mergeString.descriptor)
         val mergePair = facts.methods.single { it.name == $$"merge$vararg$Pair" }
@@ -1128,27 +1131,26 @@ class ModuleFacadeRuntimeBackingTest {
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val refs = ClassFileFacts.referencesFrom(tmp, "")
-        assertTrue(
-            refs.any {
-                it.kind == RefKind.METHOD && it.ownerInternalName == "kettle/sample/MergeKt" &&
-                    it.name == "merge" && it.descriptor == "([Ljava/lang/String;)I"
-            },
-            "refs was: $refs",
-        )
-        assertTrue(
-            refs.any {
-                it.kind == RefKind.METHOD && it.ownerInternalName == "kettle/sample/MergeKt" &&
-                    it.name == "merge" && it.descriptor == "([Lkotlin/Pair;)I"
-            },
-            "refs was: $refs",
-        )
-        assertTrue(
-            refs.any {
-                it.kind == RefKind.INTERFACE_METHOD && it.ownerInternalName == "scala/collection/immutable/Seq" &&
-                    it.name == "copyToArray" && it.descriptor == "(Ljava/lang/Object;)I"
-            },
-            "both forwarders must bridge Seq -> Array themselves -- refs was: $refs",
-        )
+        refs.shouldExist {
+            it.kind == RefKind.METHOD &&
+                it.ownerInternalName == "kettle/sample/MergeKt" &&
+                it.name == "merge" &&
+                it.descriptor == "([Ljava/lang/String;)I"
+        }
+        refs.shouldExist {
+            it.kind == RefKind.METHOD &&
+                it.ownerInternalName == "kettle/sample/MergeKt" &&
+                it.name == "merge" &&
+                it.descriptor == "([Lkotlin/Pair;)I"
+        }
+        withClue("both forwarders must bridge Seq -> Array themselves") {
+            refs.shouldExist {
+                it.kind == RefKind.INTERFACE_METHOD &&
+                    it.ownerInternalName == "scala/collection/immutable/Seq" &&
+                    it.name == "copyToArray" &&
+                    it.descriptor == "(Ljava/lang/Object;)I"
+            }
+        }
 
         val verifyOutput = StringWriter()
         CheckClassAdapter.verify(
@@ -1156,7 +1158,7 @@ class ModuleFacadeRuntimeBackingTest {
             false,
             PrintWriter(verifyOutput),
         )
-        assertTrue(verifyOutput.toString().isBlank(), "CheckClassAdapter output was: $verifyOutput")
+        verifyOutput.toString().shouldBeBlank()
     }
 
     // -- resolveSuperInit's third, getter-sourced tier: the emitted facade's own `superName` resolves to a
@@ -1746,7 +1748,7 @@ class ModuleFacadeRuntimeBackingTest {
         val spec = specQSpec()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
 
@@ -1781,7 +1783,7 @@ class ModuleFacadeRuntimeBackingTest {
         val spec = specQSpec()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
@@ -1818,7 +1820,7 @@ class ModuleFacadeRuntimeBackingTest {
         val spec = specQSpec()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
@@ -2289,7 +2291,7 @@ class ModuleFacadeRuntimeBackingTest {
         val spec = specQSpec()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+        result.value.skippedMembers.shouldBeEmpty()
 
         assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
 
@@ -2325,14 +2327,10 @@ class ModuleFacadeRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
 
         val insns = initMethodInsnsOf(result.value.moduleBytes)
-        assertTrue(
-            $$"kettle/sample/SpecBase.access$getFn$p" in insns,
-            $$"expected the access$getFn$p bridge call, got $$insns",
-        )
-        assertTrue(
-            insns.none { it.startsWith("java/lang/reflect/Field.") },
-            "the bridge must win over a reflective private-field read, got $insns",
-        )
+        insns shouldContain $$"kettle/sample/SpecBase.access$getFn$p"
+        withClue("the bridge must win over a reflective private-field read") {
+            insns.filter { it.startsWith("java/lang/reflect/Field.") }.shouldBeEmpty()
+        }
     }
 
     /** `kettle/sample/TwinParent` -- ONE ctor `(Ljava/util/List;)V`, TWO private fields of the same

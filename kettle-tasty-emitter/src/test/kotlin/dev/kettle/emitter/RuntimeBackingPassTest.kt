@@ -25,13 +25,21 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -125,18 +133,22 @@ class RuntimeBackingPassTest {
         val report = TastyAttributionPass.run(tmp)
 
         assertEquals(2, report.runtimeBacking.backed.size, "report was: $report")
-        assertTrue(report.runtimeBacking.skipped.isEmpty(), "unexpected skips: ${report.runtimeBacking.skipped}")
+        report.runtimeBacking.skipped.shouldBeEmpty()
 
         val sidecars = Files.walk(tmp).use { stream ->
             stream.filter { it.toString().endsWith(".kettle-backing") }.toList()
         }
-        assertTrue(sidecars.isEmpty(), "sidecar(s) remained: $sidecars")
+        sidecars.shouldBeEmpty()
 
         val moduleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Point$.class"))
-        assertTrue(moduleFacts.methods.isNotEmpty(), $$"Point$ has no methods")
+        withClue($$"Point$ has no methods") {
+            moduleFacts.methods.shouldNotBeEmpty()
+        }
 
         val classBytes = Files.readAllBytes(tmp.resolve("kettle/sample/Point.class"))
-        assertTrue("TASTY" in classBytes.toString(Charsets.ISO_8859_1), "attribution did not survive backing")
+        withClue("attribution did not survive backing") {
+            classBytes.toString(Charsets.ISO_8859_1) shouldContain "TASTY"
+        }
     }
 
     @Test
@@ -301,11 +313,13 @@ class RuntimeBackingPassTest {
         val report = RuntimeBackingPass.run(tmp)
 
         assertEquals(2, report.backed.size, "report was: $report")
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
-        assertFalse(Files.exists(tmp.resolve("kettle/sample/Color.kettle-backing")))
+        report.skipped.shouldBeEmpty()
+        tmp.resolve("kettle/sample/Color.kettle-backing").shouldNotExist()
 
         val moduleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Color$.class"))
-        assertTrue(moduleFacts.methods.isNotEmpty(), $$"Color$ has no methods")
+        withClue($$"Color$ has no methods") {
+            moduleFacts.methods.shouldNotBeEmpty()
+        }
     }
 
     @Test
@@ -319,8 +333,8 @@ class RuntimeBackingPassTest {
 
         assertEquals(0, report.backed.size)
         assertEquals(1, report.skipped.size)
-        assertTrue(report.skipped.single().contains("Point.class not found"), "reason was: ${report.skipped.single()}")
-        assertFalse(Files.exists(tmp.resolve("kettle/sample/Point.kettle-backing")))
+        report.skipped.single() shouldContain "Point.class not found"
+        tmp.resolve("kettle/sample/Point.kettle-backing").shouldNotExist()
     }
 
     @Test
@@ -329,7 +343,7 @@ class RuntimeBackingPassTest {
     ) {
         val report = RuntimeBackingPass.run(tmp.resolve("does/not/exist"))
         assertEquals(0, report.backed.size)
-        assertTrue(report.skipped.isEmpty())
+        report.skipped.shouldBeEmpty()
     }
 
     // ---- 08-05: MODULE_FACADE sidecars ----
@@ -389,15 +403,12 @@ class RuntimeBackingPassTest {
         val report = RuntimeBackingPass.run(tmp)
 
         assertEquals(1, report.backed.size, "report was: $report")
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
-        assertFalse(Files.exists(sidecarPath))
+        report.skipped.shouldBeEmpty()
+        sidecarPath.shouldNotExist()
 
         val moduleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Tops$package$.class"))
-        assertTrue(moduleFacts.fields.any { it.name == $$"MODULE$" }, $$"no MODULE$ field: $$moduleFacts")
-        assertTrue(
-            moduleFacts.hasMethod("greet", "(Ljava/lang/String;)Ljava/lang/String;"),
-            "no greet forwarder: $moduleFacts",
-        )
+        moduleFacts.fields.shouldExist { it.name == $$"MODULE$" }
+        moduleFacts shouldHaveMethod ("greet" to "(Ljava/lang/String;)Ljava/lang/String;")
     }
 
     @Test
@@ -415,8 +426,8 @@ class RuntimeBackingPassTest {
             $$"the module class itself (with a bare MODULE$) is still written: $$report"
         )
         assertEquals(1, report.skipped.size)
-        assertTrue(report.skipped.single().contains("TopsKt"), "reason was: ${report.skipped.single()}")
-        assertFalse(Files.exists(sidecarPath))
+        report.skipped.single() shouldContain "TopsKt"
+        sidecarPath.shouldNotExist()
     }
 
     // ---- 08-07: two sidecars for one Scala3TastyEmitter.writeTo call (a unit plus its nested case class) ----
@@ -491,14 +502,18 @@ class RuntimeBackingPassTest {
         val report = RuntimeBackingPass.run(tmp)
 
         assertEquals(4, report.backed.size, "report was: $report")
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
-        assertFalse(Files.exists(tmp.resolve($$"kettle/sample/Either$Left.kettle-backing")))
-        assertFalse(Files.exists(tmp.resolve($$"kettle/sample/Either$Right.kettle-backing")))
+        report.skipped.shouldBeEmpty()
+        tmp.resolve($$"kettle/sample/Either$Left.kettle-backing").shouldNotExist()
+        tmp.resolve($$"kettle/sample/Either$Right.kettle-backing").shouldNotExist()
 
         val leftModuleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Either$Left$.class"))
-        assertTrue(leftModuleFacts.methods.isNotEmpty(), $$"Either$Left$ has no methods")
+        withClue($$"Either$Left$ has no methods") {
+            leftModuleFacts.methods.shouldNotBeEmpty()
+        }
         val rightModuleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Either$Right$.class"))
-        assertTrue(rightModuleFacts.methods.isNotEmpty(), $$"Either$Right$ has no methods")
+        withClue($$"Either$Right$ has no methods") {
+            rightModuleFacts.methods.shouldNotBeEmpty()
+        }
     }
 
     /** kotlinc-shaped JVM 17 `sealed interface`: an interface carrying [permitted] as its `PermittedSubclasses`. */
@@ -551,12 +566,14 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        report.skipped.shouldBeEmpty()
         assertEquals(
             listOf("kettle/sample/Dot", "kettle/sample/Line", $$"kettle/sample/Dot$"),
             permittedSubclassesOf(shapeClassFile),
         )
-        assertTrue(shapeClassFile in report.backed, "the patched interface must be reported backed: $report")
+        withClue("the patched interface must be reported backed: $report") {
+            report.backed shouldContain shapeClassFile
+        }
 
         // The JVM itself enforces PermittedSubclasses when it defines the implementing class.
         urlClassLoaderOf([tmp], null).use { loader ->
@@ -763,11 +780,10 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
-        assertFalse(
-            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I"),
-            "Leaf must not re-declare the ancestor's final size()I bridge",
-        )
+        report.skipped.shouldBeEmpty()
+        withClue("Leaf must not re-declare the ancestor's final size()I bridge") {
+            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I").shouldBeFalse()
+        }
         assertEquals(7, loadLeafAndInvokeSize(tmp, 7))
     }
 
@@ -816,11 +832,10 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
-        assertFalse(
-            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I"),
-            "Leaf must not re-declare a final size()I bridge two superclasses up",
-        )
+        report.skipped.shouldBeEmpty()
+        withClue("Leaf must not re-declare a final size()I bridge two superclasses up") {
+            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I").shouldBeFalse()
+        }
         assertEquals(7, loadLeafAndInvokeSize(tmp, 7))
     }
 
@@ -859,11 +874,10 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
-        assertTrue(
-            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I"),
-            "a non-final same-name ancestor method is not a real collision; Leaf keeps its own accessor",
-        )
+        report.skipped.shouldBeEmpty()
+        withClue("a non-final same-name ancestor method is not a real collision; Leaf keeps its own accessor") {
+            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I").shouldBeTrue()
+        }
     }
 
     @Test
@@ -900,11 +914,10 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
-        assertTrue(
-            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I"),
-            "a private ancestor method is never inherited, so it never blocks the accessor",
-        )
+        report.skipped.shouldBeEmpty()
+        withClue("a private ancestor method is never inherited, so it never blocks the accessor") {
+            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I").shouldBeTrue()
+        }
     }
 
     @Test
@@ -992,16 +1005,14 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        report.skipped.shouldBeEmpty()
         val leafClassFile = tmp.resolve("kettle/sample/Leaf.class")
-        assertTrue(
-            declaresMethod(leafClassFile, "label", "()Ljava/lang/String;"),
-            "label()Ljava/lang/String; must still be backed",
-        )
-        assertFalse(
-            declaresMethod(leafClassFile, "size", "()I"),
-            "size()I must be dropped, the other accessor must not be",
-        )
+        withClue("label()Ljava/lang/String; must still be backed") {
+            declaresMethod(leafClassFile, "label", "()Ljava/lang/String;").shouldBeTrue()
+        }
+        withClue("size()I must be dropped, the other accessor must not be") {
+            declaresMethod(leafClassFile, "size", "()I").shouldBeFalse()
+        }
     }
 
     @Test
@@ -1039,13 +1050,14 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        report.skipped.shouldBeEmpty()
         val leafClassFile = tmp.resolve("kettle/sample/Leaf.class")
-        assertTrue(
-            declaresMethod(leafClassFile, $$"size_$eq", "(I)V"),
-            $$"the mutable setter size_$eq(I)V must still be backed",
-        )
-        assertFalse(declaresMethod(leafClassFile, "size", "()I"), "size()I must still be dropped")
+        withClue($$"the mutable setter size_$eq(I)V must still be backed") {
+            declaresMethod(leafClassFile, $$"size_$eq", "(I)V").shouldBeTrue()
+        }
+        withClue("size()I must still be dropped") {
+            declaresMethod(leafClassFile, "size", "()I").shouldBeFalse()
+        }
 
         urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader()).use { loader ->
             Class.forName("kettle.sample.Leaf", true, loader)
@@ -1074,10 +1086,11 @@ class RuntimeBackingPassTest {
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
-        assertTrue(
-            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I"),
+        report.skipped.shouldBeEmpty()
+        withClue(
             "an unreadable ancestor cannot be proven to collide, so today's behaviour (write the accessor) stays",
-        )
+        ) {
+            declaresMethod(tmp.resolve("kettle/sample/Leaf.class"), "size", "()I").shouldBeTrue()
+        }
     }
 }
