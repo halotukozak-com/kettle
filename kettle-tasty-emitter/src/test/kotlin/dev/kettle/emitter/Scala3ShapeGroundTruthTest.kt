@@ -4,8 +4,9 @@ import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
@@ -94,10 +95,8 @@ class Scala3ShapeGroundTruthTest {
 
     @Test
     fun `the oracle version under test is the single matrix leg`() {
-        assertEquals(
-            "3.9.0",
-            ScalaOracle.scalaVersion,
-            "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion,
-        )
+        withClue("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion) {
+            ScalaOracle.scalaVersion shouldBe "3.9.0"
+        }
     }
 }

@@ -12,16 +12,16 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.render
 import dev.kettle.emitter.support.platformClassLoaderOf
 import dev.kettle.util.NES
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
@@ -200,8 +200,8 @@ class OperatorAliasRuntimeBackingTest {
         val instance = boxClass.getDeclaredConstructor().newInstance()
 
         // Both the real, unchanged plain-named method AND the new alias must work -- additive, not a replacement.
-        assertEquals(10, boxClass.getMethod("get", Int::class.javaPrimitiveType).invoke(instance, 5))
-        assertEquals(10, boxClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(instance, 5))
+        boxClass.getMethod("get", Int::class.javaPrimitiveType).invoke(instance, 5) shouldBe 10
+        boxClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(instance, 5) shouldBe 10
     }
 
     @Test
@@ -242,14 +242,16 @@ class OperatorAliasRuntimeBackingTest {
         )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals(1, result.value.skipped.size, "skips were: ${result.value.skipped}")
+        withClue("skips were: ${result.value.skipped}") {
+            result.value.skipped shouldHaveSize 1
+        }
         result.value.skipped.single() shouldContain "doesNotExist"
 
         val loader = platformClassLoaderOf("kettle/sample/Box" to result.value.rootBytes)
         val boxClass = loader.loadClass("kettle.sample.Box")
         val instance = boxClass.getDeclaredConstructor().newInstance()
-        assertEquals(10, boxClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(instance, 5))
-        assertThrows<NoSuchMethodException> {
+        boxClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(instance, 5) shouldBe 10
+        shouldThrow<NoSuchMethodException> {
             boxClass.getMethod("unary_-", Int::class.javaPrimitiveType)
         }
     }
@@ -265,7 +267,7 @@ class OperatorAliasRuntimeBackingTest {
             realMethodName = NES("get"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
-        assertNull(OperatorAliasRuntimeBacking.verify(alias, stubBoxBytes()))
+        OperatorAliasRuntimeBacking.verify(alias, stubBoxBytes()).shouldBeNull()
     }
 
     @Test
@@ -277,9 +279,8 @@ class OperatorAliasRuntimeBackingTest {
             realMethodName = NES("get"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
-        val reason = OperatorAliasRuntimeBacking.verify(alias, null)
-        assertNotNull(reason)
-        reason!! shouldContain "no compiled class file"
+        val reason = OperatorAliasRuntimeBacking.verify(alias, null).shouldNotBeNull()
+        reason shouldContain "no compiled class file"
     }
 
     @Test
@@ -291,9 +292,8 @@ class OperatorAliasRuntimeBackingTest {
             realMethodName = NES("get"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
-        val reason = OperatorAliasRuntimeBacking.verify(alias, stubBoxStaticGetBytes())
-        assertNotNull(reason)
-        reason!! shouldContain "instance method"
+        val reason = OperatorAliasRuntimeBacking.verify(alias, stubBoxStaticGetBytes()).shouldNotBeNull()
+        reason shouldContain "instance method"
     }
 
     // ---- Facade case: a plain Kotlin object's own operator member (GETSTATIC_INSTANCE) ----
@@ -335,7 +335,9 @@ class OperatorAliasRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(module, 5)
-        assertEquals(105, returned, "expected apply(5) to call through to the real invoke(5) = 5 + 100")
+        withClue("expected apply(5) to call through to the real invoke(5) = 5 + 100") {
+            returned shouldBe 105
+        }
     }
 
     // ---- Companion case: GETSTATIC_COMPANION_FIELD, exercising emitBody's own companion-field receiver ----
@@ -351,7 +353,7 @@ class OperatorAliasRuntimeBackingTest {
             companionOuterInternalName = NES("kettle/sample/Point"),
             companionFieldName = NES("Companion"),
         )
-        assertNull(OperatorAliasRuntimeBacking.verify(alias, stubCompanionBytes()))
+        OperatorAliasRuntimeBacking.verify(alias, stubCompanionBytes()).shouldBeNull()
 
         // A hand-built moduleClass ("Point$") holding just the one alias method -- proves emitBody's own
         // GETSTATIC_COMPANION_FIELD branch, without needing the full case-class companion scaffolding
@@ -371,7 +373,9 @@ class OperatorAliasRuntimeBackingTest {
         val holder = holderClass.getField("MODULE$").get(null)
 
         val returned = holderClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(holder, 5)
-        assertEquals(105, returned, "expected apply(5) to call through Point.Companion.invoke(5) = 5 + 100")
+        withClue("expected apply(5) to call through Point.Companion.invoke(5) = 5 + 100") {
+            returned shouldBe 105
+        }
     }
 
     /** `kettle/sample/Point`: a public `<init>` and a static field `Companion` holding a real [stubCompanionBytes] instance. */
@@ -447,8 +451,8 @@ class OperatorAliasRuntimeBackingTest {
             sidecar.shouldNotExist()
         }
         report.verified.shouldBeEmpty()
-        assertEquals(listOf(classFile), report.backed)
-        assertEquals(expected.value.skipped, report.skipped)
-        assertArrayEquals(expected.value.rootBytes, Files.readAllBytes(classFile))
+        report.backed shouldBe listOf(classFile)
+        report.skipped shouldBe expected.value.skipped
+        Files.readAllBytes(classFile) shouldBe expected.value.rootBytes
     }
 }
