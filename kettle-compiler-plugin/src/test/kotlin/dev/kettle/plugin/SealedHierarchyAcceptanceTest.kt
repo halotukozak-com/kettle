@@ -4,10 +4,9 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.collections.shouldNotContainAnyOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -66,8 +65,6 @@ class SealedHierarchyAcceptanceTest {
         val inspector = TastyInspector.open(listOf(out.classesDir) + ScalaOracle.classpathEntries)
         val shape = inspector.topLevelClass("kettle.sample.Shape")
         val declared = inspector.declaredNames(shape)
-        ["values", "valueOf", "fromOrdinal"].forEach {
-            withClue("Shape must NOT carry Scala 3 enum scaffolding member $it") { declared shouldNotContain it }
-        }
+        declared shouldNotContainAnyOf listOf("values", "valueOf", "fromOrdinal")
     }
 }

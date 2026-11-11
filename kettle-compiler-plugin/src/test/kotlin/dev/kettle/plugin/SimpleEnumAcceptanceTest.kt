@@ -4,9 +4,9 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -45,9 +45,7 @@ class SimpleEnumAcceptanceTest {
         out.kettleWarnings.shouldBeEmpty()
         // Regression guard: IrModuleExtractor used to throw UnsupportedOperationException on
         // ClassKind.ENUM_CLASS, crashing IrGenerationExtension.generate and failing the whole Kotlin build.
-        withClue("the pre-04-03 enum crash regressed") {
-            out.compilerMessages shouldNotContain "UnsupportedOperationException"
-        }
+        out.compilerMessages shouldNotContain "UnsupportedOperationException"
         out.files shouldContain "kettle/sample/Color.tasty"
         out.files shouldContain "kettle/sample/Color.class"
         out.files shouldContain "kettle/sample/Color$.class"
@@ -66,9 +64,7 @@ class SimpleEnumAcceptanceTest {
 
         val module = inspector.moduleClass("kettle.sample.Color")
         val declared = inspector.declaredNames(module)
-        listOf("RED", "GREEN", "BLUE", "values", "valueOf", "fromOrdinal", "ordinal", "MirroredMonoType").forEach {
-            declared shouldContain it
-        }
+        declared shouldContainAll listOf("RED", "GREEN", "BLUE", "values", "valueOf", "fromOrdinal", "ordinal", "MirroredMonoType")
     }
 
     @Test

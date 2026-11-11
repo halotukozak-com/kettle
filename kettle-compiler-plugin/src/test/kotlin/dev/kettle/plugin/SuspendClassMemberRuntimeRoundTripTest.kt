@@ -1,16 +1,19 @@
 package dev.kettle.plugin
 
+import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.plugin.support.callSites
+import dev.kettle.plugin.testing.shouldHaveAllAccessBits
+import dev.kettle.plugin.testing.shouldHaveNoAccessBits
+import dev.kettle.plugin.testing.shouldHaveSingleEntryContaining
 import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldStartWith
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Test
@@ -300,11 +303,9 @@ class SuspendClassMemberRuntimeRoundTripTest {
             "plus (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "label (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "answerLater (Lkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-        ].forEach { nameDesc ->
+        ].forAll { nameDesc ->
             val flags = access(counter, nameDesc) ?: error("missing $nameDesc")
-            withClue("$nameDesc unexpectedly static: ${renderFlags(flags)}") {
-                (flags and Opcodes.ACC_STATIC) shouldBe 0
-            }
+            flags.shouldHaveNoAccessBits(Opcodes.ACC_STATIC)
         }
 
         val userDao = "kettle/sample/UserDao"
@@ -312,19 +313,15 @@ class SuspendClassMemberRuntimeRoundTripTest {
             "count (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "findName (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "deleteAll (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-        ].forEach { nameDesc ->
+        ].forAll { nameDesc ->
             val flags = access(userDao, nameDesc) ?: error("missing $nameDesc on UserDao")
-            withClue("$nameDesc expected ACC_ABSTRACT: ${renderFlags(flags)}") {
-                (flags and Opcodes.ACC_ABSTRACT) shouldNotBe 0
-            }
+            flags.shouldHaveAllAccessBits(Opcodes.ACC_ABSTRACT)
         }
 
         val store = "kettle/sample/Store"
         val storeGet = access(store, "get (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
             ?: error("missing Store.get")
-        withClue("Store.get expected ACC_ABSTRACT: ${renderFlags(storeGet)}") {
-            (storeGet and Opcodes.ACC_ABSTRACT) shouldNotBe 0
-        }
+        storeGet.shouldHaveAllAccessBits(Opcodes.ACC_ABSTRACT)
 
         val greeting = "kettle/sample/Greeting"
         val greet = access(greeting, "greet (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
@@ -333,14 +330,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             greeting,
             "greetLater (Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ) ?: error("missing Greeting.greetLater")
-        withClue(
-            "Greeting.greet expected ACC_ABSTRACT NOT set (real JVM default method); measured: ${renderFlags(greet)}",
-        ) {
-            (greet and Opcodes.ACC_ABSTRACT) shouldBe 0
-        }
-        withClue("Greeting.greetLater expected ACC_ABSTRACT NOT set; measured: ${renderFlags(greetLater)}") {
-            (greetLater and Opcodes.ACC_ABSTRACT) shouldBe 0
-        }
+        greet.shouldHaveNoAccessBits(Opcodes.ACC_ABSTRACT)
+        greetLater.shouldHaveNoAccessBits(Opcodes.ACC_ABSTRACT)
 
         val repo = "kettle/sample/Repo"
         val cachedRepo = "kettle/sample/CachedRepo"
@@ -350,11 +341,9 @@ class SuspendClassMemberRuntimeRoundTripTest {
             cachedRepo,
             "load (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ) ?: error("missing CachedRepo.load")
-        withClue("Repo.load unexpectedly static") { (repoLoad and Opcodes.ACC_STATIC) shouldBe 0 }
-        withClue("CachedRepo.load unexpectedly static") { (cachedRepoLoad and Opcodes.ACC_STATIC) shouldBe 0 }
-        withClue("Repo.load expected ACC_FINAL NOT set (open); measured: ${renderFlags(repoLoad)}") {
-            (repoLoad and Opcodes.ACC_FINAL) shouldBe 0
-        }
+        repoLoad.shouldHaveNoAccessBits(Opcodes.ACC_STATIC)
+        cachedRepoLoad.shouldHaveNoAccessBits(Opcodes.ACC_STATIC)
+        repoLoad.shouldHaveNoAccessBits(Opcodes.ACC_FINAL)
 
         //language=Scala
         val consumerSource = """
@@ -396,7 +385,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
         )
         println("consumer compile success: ${compiled.success}")
         println("consumer compile output:\n${compiled.output}")
-        withClue("consumer compilation failed:\n" + compiled.output) { compiled.success.shouldBeTrue() }
+        compiled.shouldCompile()
 
         val sites = callSites(compiled.outDir)
         println("call sites: $sites")
@@ -413,17 +402,11 @@ class SuspendClassMemberRuntimeRoundTripTest {
             }
         }
 
-        val daoCountSite = sites.singleOrNull { " kettle/sample/UserDao.count " in it }
-        withClue("expected a dao.count() call site; sites were: $sites") { daoCountSite.shouldNotBeNull() }
-        withClue("expected dao.count() to be INVOKEINTERFACE on UserDao; was: $daoCountSite") {
-            daoCountSite shouldStartWith "INVOKEINTERFACE"
-        }
+        val daoCountSite = sites.shouldHaveSingleEntryContaining(" kettle/sample/UserDao.count ")
+        daoCountSite shouldStartWith "INVOKEINTERFACE"
 
-        val repoLoadSite = sites.singleOrNull { " kettle/sample/Repo.load " in it }
-        withClue("expected an r.load(\"k\") call site; sites were: $sites") { repoLoadSite.shouldNotBeNull() }
-        withClue("expected r.load(\"k\") to be INVOKEVIRTUAL on Repo; was: $repoLoadSite") {
-            repoLoadSite shouldStartWith "INVOKEVIRTUAL"
-        }
+        val repoLoadSite = sites.shouldHaveSingleEntryContaining(" kettle/sample/Repo.load ")
+        repoLoadSite shouldStartWith "INVOKEVIRTUAL"
     }
 
     @Test
@@ -459,12 +442,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             "kettle/sample/CachedRepo.load(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "kettle/sample/CachedRepo.loadLater(Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ]
-        expectedKeys.forEach { key ->
-            verified shouldContain key
-        }
-        withClue("expected no verified entry naming DefaultGreeting (it declares no suspend member of its own)") {
-            verified.filter { "DefaultGreeting" in it }.shouldBeEmpty()
-        }
+        verified shouldContainAll expectedKeys
+        verified.filter { "DefaultGreeting" in it }.shouldBeEmpty()
     }
 
     /**
@@ -478,11 +457,9 @@ class SuspendClassMemberRuntimeRoundTripTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp, VALUE_CLASS_MEMBER_FIXTURE_SOURCE)
-        withClue("expected NO verified entry for lengthPlusOneSuspend") {
-            out.attribution.runtimeBacking.verified
-                .filter { "lengthPlusOneSuspend" in it }
-                .shouldBeEmpty()
-        }
+        out.attribution.runtimeBacking.verified
+            .filter { "lengthPlusOneSuspend" in it }
+            .shouldBeEmpty()
 
         // The non-suspend twin is recorded as-is, not asserted broken: kotlinc's own real host class carries
         // a real, mangled lengthPlusOne-<hash> method for it.

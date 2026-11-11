@@ -18,7 +18,6 @@ import dev.kettle.util.NonEmptyString
 import dev.kettle.util.asExtension
 import dev.kettle.util.dot
 
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -297,6 +296,6 @@ class KModuleNormalizerTest {
         val b = moduleOf(point(line = 42))
         KModuleNormalizer.normalize(b) shouldBe KModuleNormalizer.normalize(a)
         val diff = KModuleNormalizer.describe(a, b)
-        withClue("expected no divergence") { diff.shouldBeEmpty() }
+        diff.shouldBeEmpty()
     }
 }
