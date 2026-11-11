@@ -1,0 +1,43 @@
+dev.kettle.testkit.testing.CallSiteMatchersTest#shouldNotReferenceOwner fails listing the offending references() PASS
+dev.kettle.testkit.testing.CallSiteMatchersTest#shouldNotReferenceOwner passes on an empty collection() PASS
+dev.kettle.testkit.testing.CallSiteMatchersTest#shouldNotReferenceOwner returns the references when no owner matches() PASS
+dev.kettle.testkit.testing.CallSiteMatchersTest#shouldReferenceMember fails naming the member and listing the references() PASS
+dev.kettle.testkit.testing.CallSiteMatchersTest#shouldReferenceMember returns the references when one matches owner, name and descriptor() PASS
+dev.kettle.testkit.testing.ClassNodeMatchersTest#shouldBeAbstract fails naming the class and its access() PASS
+dev.kettle.testkit.testing.ClassNodeMatchersTest#shouldBeAbstract returns the node when ACC_ABSTRACT is set() PASS
+dev.kettle.testkit.testing.ClassNodeMatchersTest#shouldHaveSourceFile fails naming the class, the expected and the reported file() PASS
+dev.kettle.testkit.testing.ClassNodeMatchersTest#shouldHaveSourceFile returns the node when the attribute matches() PASS
+dev.kettle.testkit.testing.ClassNodeMatchersTest#shouldNotBeAbstract fails naming the class and its access() PASS
+dev.kettle.testkit.testing.ClassNodeMatchersTest#shouldNotBeAbstract returns the node when ACC_ABSTRACT is clear() PASS
+dev.kettle.testkit.testing.DirectoryMatchersTest#shouldContainPath fails naming the entry and listing the files that exist(Path) PASS
+dev.kettle.testkit.testing.DirectoryMatchersTest#shouldContainPath fails with an empty listing when the directory does not exist(Path) PASS
+dev.kettle.testkit.testing.DirectoryMatchersTest#shouldContainPath returns the directory when the entry exists(Path) PASS
+dev.kettle.testkit.testing.JarEntryMatchersTest#shouldContainClassEntry fails naming the jar and the missing class(Path) PASS
+dev.kettle.testkit.testing.JarEntryMatchersTest#shouldContainClassEntry returns the jar when the class entry exists(Path) PASS
+dev.kettle.testkit.testing.JarHygieneMatchersTest#shouldBeFreeOfKettleMarkers fails naming the entry and every marker found() PASS
+dev.kettle.testkit.testing.JarHygieneMatchersTest#shouldBeFreeOfKettleMarkers names only the marker that is present() PASS
+dev.kettle.testkit.testing.JarHygieneMatchersTest#shouldBeFreeOfKettleMarkers returns the text when neither marker is present() PASS
+dev.kettle.testkit.testing.JarHygieneMatchersTest#shouldBeSingleReleaseJar fails naming the versioned entries() PASS
+dev.kettle.testkit.testing.JarHygieneMatchersTest#shouldBeSingleReleaseJar returns the names when no versioned entry is present() PASS
+dev.kettle.testkit.testing.JarHygieneMatchersTest#shouldBeUnsignedJar fails naming the signature entries() PASS
+dev.kettle.testkit.testing.JarHygieneMatchersTest#shouldBeUnsignedJar returns the names when no signature entry is present() PASS
+dev.kettle.testkit.testing.MethodNodeMatchersTest#shouldBeAbstract fails naming the method and its access() PASS
+dev.kettle.testkit.testing.MethodNodeMatchersTest#shouldBeAbstract returns the method when ACC_ABSTRACT is set() PASS
+dev.kettle.testkit.testing.MethodNodeMatchersTest#shouldBeFinal fails naming the method and its access() PASS
+dev.kettle.testkit.testing.MethodNodeMatchersTest#shouldBeFinal returns the method when ACC_FINAL is set() PASS
+dev.kettle.testkit.testing.MethodNodeMatchersTest#shouldNotBeAbstract fails naming the method and its access() PASS
+dev.kettle.testkit.testing.MethodNodeMatchersTest#shouldNotBeAbstract returns the method when ACC_ABSTRACT is clear() PASS
+dev.kettle.testkit.testing.MethodNodeMatchersTest#shouldNotBeFinal fails naming the method and its access() PASS
+dev.kettle.testkit.testing.MethodNodeMatchersTest#shouldNotBeFinal returns the method when ACC_FINAL is clear() PASS
+dev.kettle.testkit.testing.PackageFacadeMatchersTest#shouldAllResolveToPackageFacade fails listing the bypassing references() PASS
+dev.kettle.testkit.testing.PackageFacadeMatchersTest#shouldAllResolveToPackageFacade passes on an empty collection() PASS
+dev.kettle.testkit.testing.PackageFacadeMatchersTest#shouldAllResolveToPackageFacade returns the references when every owner is a facade() PASS
+dev.kettle.testkit.testing.ScalaCompileMatchersTest#shouldCompile fails with the error count and the compiler output() PASS
+dev.kettle.testkit.testing.ScalaCompileMatchersTest#shouldCompile returns the result when the compilation succeeded() PASS
+dev.kettle.testkit.testing.ScalaCompileMatchersTest#shouldNotCompile fails with the compiler output of the successful run() PASS
+dev.kettle.testkit.testing.ScalaCompileMatchersTest#shouldNotCompile returns the result when the compilation was rejected() PASS
+dev.kettle.testkit.testing.TastyAttributeMatchersTest#shouldCarryTastyAttribute fails naming the entry and its size() PASS
+dev.kettle.testkit.testing.TastyAttributeMatchersTest#shouldCarryTastyAttribute returns the bytes when TASTY is present() PASS
+dev.kettle.testkit.testing.TastyAttributeMatchersTest#shouldCarryTastyUuid fails naming the entry and the uuid() PASS
+dev.kettle.testkit.testing.TastyAttributeMatchersTest#shouldCarryTastyUuid fails on a haystack shorter than the uuid() PASS
+dev.kettle.testkit.testing.TastyAttributeMatchersTest#shouldCarryTastyUuid returns the bytes when the uuid occurs verbatim() PASS
