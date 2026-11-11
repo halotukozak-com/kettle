@@ -1,6 +1,7 @@
 package dev.kettle.plugin.support
 
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -37,7 +38,7 @@ fun compiledMembers(
         workingDir = tmp.toFile(),
         outputDir = out.toFile(),
     )
-    assertTrue(result.success, "reference compile failed:\n" + result.messages)
+    withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
 
     val members = Files
         .walk(out)

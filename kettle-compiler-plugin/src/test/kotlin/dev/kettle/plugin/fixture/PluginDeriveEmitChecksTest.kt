@@ -1,10 +1,13 @@
 package dev.kettle.plugin.fixture
 
 import dev.kettle.plugin.support.contextParametersFlagArgs
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -69,36 +72,36 @@ class PluginDeriveEmitChecksTest {
     @Test
     fun `no-kettle-warnings passes on a clean emit and fails on a warning`(@TempDir dir: Path) {
         val checks = PluginDeriveFixtureSpec.parse(setup(dir, "emitChecks=no-kettle-warnings")).emitChecks
-        assertTrue(checks.violations(observation(warnings = [])).isEmpty())
-        assertFalse(checks.violations(observation(warnings = ["Kettle: refused Foo.bar"])).isEmpty())
+        checks.violations(observation(warnings = [])).shouldBeEmpty()
+        checks.violations(observation(warnings = ["Kettle: refused Foo.bar"])).shouldNotBeEmpty()
     }
 
     @Test
     fun `no-runtime-backing-skips honours its scope`(@TempDir dir: Path) {
         val unscoped = PluginDeriveFixtureSpec.parse(setup(dir, "emitChecks=no-runtime-backing-skips")).emitChecks
-        assertTrue(unscoped.violations(observation(skips = [])).isEmpty())
-        assertFalse(unscoped.violations(observation(skips = ["a/B skipped"])).isEmpty())
+        unscoped.violations(observation(skips = [])).shouldBeEmpty()
+        unscoped.violations(observation(skips = ["a/B skipped"])).shouldNotBeEmpty()
 
         val scoped = PluginDeriveFixtureSpec
             .parse(setup(dir, "emitChecks=no-runtime-backing-skips", "runtimeBackingSkipScope=a/B"))
             .emitChecks
-        assertTrue(scoped.violations(observation(skips = ["a/Other skipped"])).isEmpty())
-        assertFalse(scoped.violations(observation(skips = ["a/B skipped"])).isEmpty())
+        scoped.violations(observation(skips = ["a/Other skipped"])).shouldBeEmpty()
+        scoped.violations(observation(skips = ["a/B skipped"])).shouldNotBeEmpty()
     }
 
     @Test
     fun `noWarningsMentioning flags only a warning that names the symbol`(@TempDir dir: Path) {
         val checks = PluginDeriveFixtureSpec.parse(setup(dir, "noWarningsMentioning=inList, unrelated")).emitChecks
-        assertTrue(checks.violations(observation(warnings = ["Kettle: refused other"])).isEmpty())
-        assertFalse(checks.violations(observation(warnings = ["Kettle: refused inList"])).isEmpty())
+        checks.violations(observation(warnings = ["Kettle: refused other"])).shouldBeEmpty()
+        checks.violations(observation(warnings = ["Kettle: refused inList"])).shouldNotBeEmpty()
     }
 
     @Test
     fun `expectClassWithoutTasty needs the class present and the tasty absent`(@TempDir dir: Path) {
         val checks = PluginDeriveFixtureSpec.parse(setup(dir, "expectClassWithoutTasty=p.Anno")).emitChecks
-        assertTrue(checks.violations(observation(files = ["p/Anno.class"])).isEmpty())
-        assertFalse(checks.violations(observation(files = ["p/Anno.class", "p/Anno.tasty"])).isEmpty())
-        assertFalse(checks.violations(observation(files = ["p/Other.class"])).isEmpty())
+        checks.violations(observation(files = ["p/Anno.class"])).shouldBeEmpty()
+        checks.violations(observation(files = ["p/Anno.class", "p/Anno.tasty"])).shouldNotBeEmpty()
+        checks.violations(observation(files = ["p/Other.class"])).shouldNotBeEmpty()
     }
 
     @Test
@@ -113,10 +116,10 @@ class PluginDeriveEmitChecksTest {
         val checks = PluginDeriveFixtureSpec.parse(setup(dir)).emitChecks
         val labeled = "Kettle: Labeled.kt: Labeled refused [default argument; tracked]"
         val other = "Kettle: Other.kt: Other refused"
-        assertTrue(checks.violations(observation(warnings = [labeled, other])).isEmpty())
-        assertFalse(checks.violations(observation(warnings = [labeled])).isEmpty())
-        assertFalse(checks.violations(observation(warnings = [labeled, other, "Kettle: third"])).isEmpty())
-        assertFalse(checks.violations(observation(warnings = [labeled, "Kettle: Labeled.kt: Labeled [default argument]"])).isEmpty())
+        checks.violations(observation(warnings = [labeled, other])).shouldBeEmpty()
+        checks.violations(observation(warnings = [labeled])).shouldNotBeEmpty()
+        checks.violations(observation(warnings = [labeled, other, "Kettle: third"])).shouldNotBeEmpty()
+        checks.violations(observation(warnings = [labeled, "Kettle: Labeled.kt: Labeled [default argument]"])).shouldNotBeEmpty()
     }
 
     @Test
@@ -160,12 +163,14 @@ class PluginDeriveEmitChecksTest {
             fixture("negative", "emitChecks=no-kettle-warnings"),
             Files.createDirectories(tmp.resolve("negative-tmp")),
         )
-        assertFalse(negative.passed, "a fixture that emits a Kettle warning must fail no-kettle-warnings")
+        withClue("a fixture that emits a Kettle warning must fail no-kettle-warnings") {
+            negative.passed.shouldBeFalse()
+        }
 
         val positiveDir = fixture("positive")
         Files.writeString(positiveDir.resolve("expected.warnings"), "Labeled")
         val positive = PluginDeriveFixtureRunner.run(positiveDir, Files.createDirectories(tmp.resolve("positive-tmp")))
-        assertTrue(positive.passed, positive.failureMessage)
+        withClue(positive.failureMessage) { positive.passed.shouldBeTrue() }
     }
 
     private fun rawSetup(dir: Path, vararg lines: String): Path {
@@ -222,17 +227,17 @@ class PluginDeriveEmitChecksTest {
     @Test
     fun `the runner passes a compiling consumer under compile-success and fails a non-compiling one`(@TempDir tmp: Path) {
         val positive = fixtureDir(tmp, "pos", okScala, "expect=compile-success", check = null)
-        assertTrue(runFixture(positive, tmp).passed)
+        runFixture(positive, tmp).passed.shouldBeTrue()
         val broken = okScala.replace("new kettle.sample.Fx().v()", "new kettle.sample.Fx().missing()")
         val negative = fixtureDir(tmp, "neg", broken, "expect=compile-success", check = null)
-        assertFalse(runFixture(negative, tmp).passed)
+        runFixture(negative, tmp).passed.shouldBeFalse()
     }
 
     @Test
     fun `no-derived-skips passes on none, fails on a skip and throws without the channel`(@TempDir dir: Path) {
         val checks = PluginDeriveFixtureSpec.parse(setup(dir, "emitChecks=no-derived-skips")).emitChecks
-        assertTrue(checks.violations(observation(derivedSkips = [])).isEmpty())
-        assertFalse(checks.violations(observation(derivedSkips = ["a/B: unsupported"])).isEmpty())
+        checks.violations(observation(derivedSkips = [])).shouldBeEmpty()
+        checks.violations(observation(derivedSkips = ["a/B: unsupported"])).shouldNotBeEmpty()
         assertThrows(IllegalStateException::class.java) { checks.violations(observation(derivedSkips = null)) }
     }
 
@@ -267,7 +272,7 @@ class PluginDeriveEmitChecksTest {
     fun `a fixture compiled for jvmTarget 1_8 still derives and runs`(@TempDir tmp: Path) {
         val dir = fixtureDir(tmp, "jvm8", okScala, "expect=success", "entryPoint=kettle.consumer.checks.Run.run", "jvmTarget=1.8")
         val result = runFixture(dir, tmp)
-        assertTrue(result.passed, result.failureMessage)
+        withClue(result.failureMessage) { result.passed.shouldBeTrue() }
     }
 
     @Test
@@ -295,11 +300,11 @@ class PluginDeriveEmitChecksTest {
             "consumerClasspath=kettle-runtime", check = "FutureContinuation",
         )
         val result = runFixture(withToken, tmp)
-        assertTrue(result.passed, result.failureMessage)
+        withClue(result.failureMessage) { result.passed.shouldBeTrue() }
         val without = fixtureDir(
             tmp, "cp-neg", scala, "expect=success", "entryPoint=kettle.consumer.checks.Run.run", check = "FutureContinuation",
         )
-        assertFalse(runFixture(without, tmp).passed)
+        runFixture(without, tmp).passed.shouldBeFalse()
     }
 
     @Test
@@ -316,11 +321,11 @@ class PluginDeriveEmitChecksTest {
             "invokeClasspath=kotlin-reflect", check = "KClasses",
         )
         val result = runFixture(withToken, tmp)
-        assertTrue(result.passed, result.failureMessage)
+        withClue(result.failureMessage) { result.passed.shouldBeTrue() }
         val without = fixtureDir(
             tmp, "ir-neg", scala, "expect=success", "entryPoint=kettle.consumer.checks.Run.run", check = "KClasses",
         )
-        assertTrue(runCatching { runFixture(without, tmp) }.map { !it.passed }.getOrDefault(true))
+        runCatching { runFixture(without, tmp) }.map { !it.passed }.getOrDefault(true).shouldBeTrue()
     }
 
     @Test
@@ -329,9 +334,9 @@ class PluginDeriveEmitChecksTest {
             .parse(setup(dir, "expectFiles=kettle/sample/Point.tasty, kettle/sample/Point.class", "expectNoFiles=kettle/sample/Anno.tasty"))
             .emitChecks
         val good = ["kettle/sample/Point.class", "kettle/sample/Point.tasty"]
-        assertTrue(checks.violations(observation(files = good)).isEmpty())
-        assertFalse(checks.violations(observation(files = ["kettle/sample/Point.class"])).isEmpty())
-        assertFalse(checks.violations(observation(files = good + "kettle/sample/Anno.tasty")).isEmpty())
+        checks.violations(observation(files = good)).shouldBeEmpty()
+        checks.violations(observation(files = ["kettle/sample/Point.class"])).shouldNotBeEmpty()
+        checks.violations(observation(files = good + "kettle/sample/Anno.tasty")).shouldNotBeEmpty()
         assertThrows(IllegalStateException::class.java) { checks.violations(observation(files = null)) }
     }
 
@@ -341,15 +346,15 @@ class PluginDeriveEmitChecksTest {
         fun warnings(n: Int) = List(n) { "Kettle: anonymous-class body is dropped #$it" } + "Kettle: other"
 
         val min = checks("2..=anonymous-class body is dropped")
-        assertTrue(min.violations(observation(warnings = warnings(2))).isEmpty())
-        assertFalse(min.violations(observation(warnings = warnings(1))).isEmpty())
+        min.violations(observation(warnings = warnings(2))).shouldBeEmpty()
+        min.violations(observation(warnings = warnings(1))).shouldNotBeEmpty()
         val max = checks("..1=anonymous-class body is dropped")
-        assertTrue(max.violations(observation(warnings = warnings(1))).isEmpty())
-        assertFalse(max.violations(observation(warnings = warnings(2))).isEmpty())
+        max.violations(observation(warnings = warnings(1))).shouldBeEmpty()
+        max.violations(observation(warnings = warnings(2))).shouldNotBeEmpty()
         val both = checks("1..2=anonymous-class body is dropped; 0..0=never mentioned")
-        assertTrue(both.violations(observation(warnings = warnings(2))).isEmpty())
-        assertFalse(both.violations(observation(warnings = warnings(3))).isEmpty())
-        assertFalse(both.violations(observation(warnings = warnings(0))).isEmpty())
+        both.violations(observation(warnings = warnings(2))).shouldBeEmpty()
+        both.violations(observation(warnings = warnings(3))).shouldNotBeEmpty()
+        both.violations(observation(warnings = warnings(0))).shouldNotBeEmpty()
         assertThrows(IllegalStateException::class.java) { both.violations(observation(warnings = null)) }
     }
 
@@ -366,9 +371,9 @@ class PluginDeriveEmitChecksTest {
     fun `re-prefixed expected warning lines match as regular expressions`(@TempDir dir: Path) {
         Files.writeString(dir.resolve("expected.warnings"), "re:Kettle: Foo\\.kt: bar\\d+ refused\nplain")
         val checks = PluginDeriveFixtureSpec.parse(setup(dir)).emitChecks
-        assertTrue(checks.violations(observation(warnings = ["Kettle: Foo.kt: bar12 refused plain"])).isEmpty())
-        assertFalse(checks.violations(observation(warnings = ["Kettle: Foo.kt: barX refused plain"])).isEmpty())
-        assertFalse(checks.violations(observation(warnings = ["Kettle: Foo.kt: bar12 refused"])).isEmpty())
+        checks.violations(observation(warnings = ["Kettle: Foo.kt: bar12 refused plain"])).shouldBeEmpty()
+        checks.violations(observation(warnings = ["Kettle: Foo.kt: barX refused plain"])).shouldNotBeEmpty()
+        checks.violations(observation(warnings = ["Kettle: Foo.kt: bar12 refused"])).shouldNotBeEmpty()
     }
 
     @Test
@@ -376,9 +381,9 @@ class PluginDeriveEmitChecksTest {
         val checks = PluginDeriveFixtureSpec
             .parse(setup(dir, "emitChecks=no-runtime-backing-skips", "runtimeBackingSkipScope=a/B, c/D"))
             .emitChecks
-        assertTrue(checks.violations(observation(skips = ["x/Other skipped"])).isEmpty())
-        assertFalse(checks.violations(observation(skips = ["a/B skipped"])).isEmpty())
-        assertFalse(checks.violations(observation(skips = ["c/D skipped"])).isEmpty())
+        checks.violations(observation(skips = ["x/Other skipped"])).shouldBeEmpty()
+        checks.violations(observation(skips = ["a/B skipped"])).shouldNotBeEmpty()
+        checks.violations(observation(skips = ["c/D skipped"])).shouldNotBeEmpty()
     }
 
     @Test
@@ -388,7 +393,7 @@ class PluginDeriveEmitChecksTest {
             "scalaOptions=", "expectConsumerOutputBlank=true",
         )
         val result = runFixture(clean, tmp)
-        assertTrue(result.passed, result.failureMessage)
+        withClue(result.failureMessage) { result.passed.shouldBeTrue() }
         val noisy = """
             package kettle.consumer.checks
 
@@ -400,11 +405,11 @@ class PluginDeriveEmitChecksTest {
             tmp, "blank-neg", noisy, "expect=success", "entryPoint=kettle.consumer.checks.Run.run",
             "scalaOptions=-deprecation", "expectConsumerOutputBlank=true",
         )
-        assertFalse(runFixture(dirty, tmp).passed)
+        runFixture(dirty, tmp).passed.shouldBeFalse()
         val unchecked = fixtureDir(
             tmp, "blank-off", noisy, "expect=success", "entryPoint=kettle.consumer.checks.Run.run", "scalaOptions=-deprecation",
         )
-        assertTrue(runFixture(unchecked, tmp).passed)
+        runFixture(unchecked, tmp).passed.shouldBeTrue()
     }
 
     @Test

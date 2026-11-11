@@ -17,8 +17,9 @@ import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.dot
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -291,6 +292,6 @@ class KModuleNormalizerTest {
         val b = moduleOf(point(line = 42))
         assertEquals(KModuleNormalizer.normalize(a), KModuleNormalizer.normalize(b))
         val diff = KModuleNormalizer.describe(a, b)
-        assertTrue(diff.isEmpty(), "expected no divergence, got: $diff")
+        withClue("expected no divergence") { diff.shouldBeEmpty() }
     }
 }

@@ -1,6 +1,8 @@
 package dev.kettle.plugin.support
 
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
@@ -55,10 +57,9 @@ class ArrowEmittedClasspathSmokeTest {
     @Test
     fun `the emitted output is non-empty and contains at least one arrow core tasty file`() {
         val out = ArrowEmittedClasspath.output
-        assertTrue(out.files.isNotEmpty(), "expected a non-empty emitted output")
-        assertTrue(
-            out.files.any { it.startsWith("arrow/core/") && it.endsWith(".tasty") },
-            "expected at least one arrow/core/*.tasty file, files were: " + out.files,
-        )
+        withClue("expected a non-empty emitted output") { out.files.shouldNotBeEmpty() }
+        withClue("expected at least one arrow/core/*.tasty file") {
+            out.files.shouldExist { it.startsWith("arrow/core/") && it.endsWith(".tasty") }
+        }
     }
 }
