@@ -3,8 +3,12 @@ package dev.kettle.plugin
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.plugin.support.contextParametersFlagArgs
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.intellij.lang.annotations.Language
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -130,12 +134,9 @@ class SuspendExtensionRuntimeRoundTripTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-        assertTrue(
-            out.attribution.runtimeBacking.skipped
-                .isEmpty(),
-            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
-        )
+        out.kettleWarnings.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
         val members = compiledMembers(out.classesDir)
 
         val expectedDescriptors = listOf(
@@ -146,22 +147,18 @@ class SuspendExtensionRuntimeRoundTripTest {
             "echoLater (Ljava/lang/String;Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         )
 
-        val kotlincHost = members["kettle/sample/SuspendExtensionKt"]
-        assertTrue(kotlincHost != null, "expected kotlinc's own host class; classes were: ${members.keys}")
+        val kotlincHost = withClue("expected kotlinc's own host class; classes were: ${members.keys}") {
+            members["kettle/sample/SuspendExtensionKt"].shouldNotBeNull()
+        }
         expectedDescriptors.forEach { entry ->
-            assertTrue(
-                entry in kotlincHost!!,
-                "expected kotlinc host to contain '$entry'; measured: $kotlincHost",
-            )
+            withClue("expected kotlinc host to contain '$entry'") { kotlincHost shouldContain entry }
         }
 
-        val kettleFacade = members[$$"kettle/sample/SuspendExtension$package$"]
-        assertTrue(kettleFacade != null, "expected the Kettle facade module class; classes were: ${members.keys}")
+        val kettleFacade = withClue("expected the Kettle facade module class; classes were: ${members.keys}") {
+            members[$$"kettle/sample/SuspendExtension$package$"].shouldNotBeNull()
+        }
         expectedDescriptors.forEach { entry ->
-            assertTrue(
-                entry in kettleFacade!!,
-                "expected the Kettle facade to contain '$entry'; measured: $kettleFacade",
-            )
+            withClue("expected the Kettle facade to contain '$entry'") { kettleFacade shouldContain entry }
         }
     }
 
@@ -181,13 +178,12 @@ class SuspendExtensionRuntimeRoundTripTest {
         val out = fixture(tmp, VALUE_CLASS_RECEIVER_FIXTURE_SOURCE)
 
         val facadeMembers = compiledMembers(out.classesDir)[$$"kettle/sample/SuspendExtension$package$"]
-        assertTrue(
-            facadeMembers != null && facadeMembers.any { it.startsWith("plusOne ") },
-            "expected plusOne present in the derived facade; got: $facadeMembers",
-        )
-        assertTrue(
-            facadeMembers != null && facadeMembers.none { it.startsWith("plusOneSuspend") },
-            "expected plusOneSuspend entirely ABSENT from the derived facade; got: $facadeMembers",
-        )
+        facadeMembers.shouldNotBeNull()
+        withClue("expected plusOne present in the derived facade") {
+            facadeMembers shouldExist { it.startsWith("plusOne ") }
+        }
+        withClue("expected plusOneSuspend entirely ABSENT from the derived facade") {
+            facadeMembers.filter { it.startsWith("plusOneSuspend") }.shouldBeEmpty()
+        }
     }
 }

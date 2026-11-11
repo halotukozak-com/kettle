@@ -3,7 +3,10 @@ package dev.kettle.plugin
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -45,8 +48,10 @@ class UnsupportedFeatureSkipAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = mixedFixture(tmp)
-        assertTrue(out.attribution.total > 0, "the Kotlin build must not have aborted — no TASTY was written at all")
-        assertTrue("kettle/sample/Supported.tasty" in out.files, "files were: " + out.files)
+        withClue("the Kotlin build must not have aborted — no TASTY was written at all") {
+            out.attribution.total shouldBeGreaterThan 0
+        }
+        out.files shouldContain "kettle/sample/Supported.tasty"
     }
 
     @Test
@@ -56,8 +61,8 @@ class UnsupportedFeatureSkipAcceptanceTest {
         val out = mixedFixture(tmp)
         assertEquals(1, out.kettleWarnings.size, "warnings were: " + out.kettleWarnings)
         val warning = out.kettleWarnings.single()
-        assertTrue("kettle.sample.Unsupported.nameOf" in warning, "warning was: $warning")
-        assertTrue("[at Mixed.kt:" in warning, "warning was: $warning")
-        assertTrue("reified type parameter" in warning, "warning was: $warning")
+        warning shouldContain "kettle.sample.Unsupported.nameOf"
+        warning shouldContain "[at Mixed.kt:"
+        warning shouldContain "reified type parameter"
     }
 }

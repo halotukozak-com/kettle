@@ -8,10 +8,12 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -58,34 +60,34 @@ class SuspendDetectionDifferentialTest {
 
     @Test
     fun `SC3 -- both front-ends report isSuspend true for a real top-level suspend fun`() {
-        assertTrue(functionNamed(oracle, "plainSuspend").isSuspend, "IR oracle must read IrSimpleFunction.isSuspend")
-        assertTrue(
-            functionNamed(metadata.module, "plainSuspend").isSuspend,
-            "metadata path must read KmFunction.isSuspend",
-        )
+        withClue("IR oracle must read IrSimpleFunction.isSuspend") {
+            functionNamed(oracle, "plainSuspend").isSuspend.shouldBeTrue()
+        }
+        withClue("metadata path must read KmFunction.isSuspend") {
+            functionNamed(metadata.module, "plainSuspend").isSuspend.shouldBeTrue()
+        }
     }
 
     @Test
     fun `SC3 falsifiability control -- both front-ends report isSuspend false for an ordinary fun`() {
-        assertFalse(functionNamed(oracle, "plainOrdinary").isSuspend, "IR oracle must read IrSimpleFunction.isSuspend")
-        assertFalse(
-            functionNamed(metadata.module, "plainOrdinary").isSuspend,
-            "metadata path must read KmFunction.isSuspend",
-        )
+        withClue("IR oracle must read IrSimpleFunction.isSuspend") {
+            functionNamed(oracle, "plainOrdinary").isSuspend.shouldBeFalse()
+        }
+        withClue("metadata path must read KmFunction.isSuspend") {
+            functionNamed(metadata.module, "plainOrdinary").isSuspend.shouldBeFalse()
+        }
     }
 
     @Test
     fun `SC3 -- a suspend member function is detected on both paths too`() {
-        assertTrue(
-            functionNamed(oracle, "memberSuspend").isSuspend,
-            "IR oracle must read IrSimpleFunction.isSuspend for a member",
-        )
-        assertTrue(
-            functionNamed(metadata.module, "memberSuspend").isSuspend,
-            "metadata path must read KmFunction.isSuspend for a member",
-        )
-        assertFalse(functionNamed(oracle, "memberOrdinary").isSuspend)
-        assertFalse(functionNamed(metadata.module, "memberOrdinary").isSuspend)
+        withClue("IR oracle must read IrSimpleFunction.isSuspend for a member") {
+            functionNamed(oracle, "memberSuspend").isSuspend.shouldBeTrue()
+        }
+        withClue("metadata path must read KmFunction.isSuspend for a member") {
+            functionNamed(metadata.module, "memberSuspend").isSuspend.shouldBeTrue()
+        }
+        functionNamed(oracle, "memberOrdinary").isSuspend.shouldBeFalse()
+        functionNamed(metadata.module, "memberOrdinary").isSuspend.shouldBeFalse()
     }
 
     // --- SC4: the suspend-function-TYPE construct is measured and pinned SEPARATELY per front-end --------
@@ -122,10 +124,9 @@ class SuspendDetectionDifferentialTest {
         assertEquals(NES("kotlin"), t.packageName)
         assertEquals(NES("Function2"), t.simpleName)
         assertEquals(3, t.typeArguments.size)
-        assertTrue(
-            t.typeArguments.any { it.simpleName == NES("Continuation") },
-            "expected one of $t's type arguments to be a Continuation, per the measured probe output",
-        )
+        withClue("expected one of $t's type arguments to be a Continuation, per the measured probe output") {
+            t.typeArguments shouldExist { it.simpleName == NES("Continuation") }
+        }
     }
 
     @Test
@@ -151,8 +152,8 @@ class SuspendDetectionDifferentialTest {
     fun `SC4 -- a suspend-typed PARAMETER does not make its enclosing declaration suspend`() {
         // This is the assertion that makes "not silently absorbed as suspend support for a structurally
         // different construct" mechanically checkable.
-        assertFalse(functionNamed(oracle, "higherOrder").isSuspend)
-        assertFalse(functionNamed(metadata.module, "higherOrder").isSuspend)
+        functionNamed(oracle, "higherOrder").isSuspend.shouldBeFalse()
+        functionNamed(metadata.module, "higherOrder").isSuspend.shouldBeFalse()
     }
 
     // --- helpers -------------------------------------------------------------------------------------

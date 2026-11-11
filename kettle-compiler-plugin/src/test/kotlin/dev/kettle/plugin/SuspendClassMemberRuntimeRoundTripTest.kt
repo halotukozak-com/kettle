@@ -4,8 +4,15 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.plugin.support.callSites
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldStartWith
 import org.intellij.lang.annotations.Language
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -228,12 +235,9 @@ class SuspendClassMemberRuntimeRoundTripTest {
         val out = fixture(tmp)
         println("kettleWarnings: ${out.kettleWarnings}")
         println("runtimeBacking.skipped: ${out.attribution.runtimeBacking.skipped}")
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-        assertTrue(
-            out.attribution.runtimeBacking.skipped
-                .isEmpty(),
-            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
-        )
+        out.kettleWarnings.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
 
         val classes = compiledClasses(out.classesDir)
         val fixtureMemberNames = [
@@ -279,20 +283,18 @@ class SuspendClassMemberRuntimeRoundTripTest {
         fun access(className: String, nameDesc: String): Int? = classes[className]?.methods?.get(nameDesc)
 
         val counter = "kettle/sample/Counter"
-        assertTrue(
-            access(counter, "answer (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;") != null,
-            "expected Counter.answer real descriptor; measured: ${classes[counter]?.methods}",
-        )
-        assertTrue(access(counter, "plus (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;") != null)
-        assertTrue(
-            access(counter, "label (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;") != null,
-        )
-        assertTrue(
-            access(
-                counter,
-                "answerLater (Lkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            ) != null,
-        )
+        withClue("expected Counter.answer real descriptor; measured: ${classes[counter]?.methods}") {
+            access(counter, "answer (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;").shouldNotBeNull()
+        }
+        access(counter, "plus (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;").shouldNotBeNull()
+        access(
+            counter,
+            "label (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+        ).shouldNotBeNull()
+        access(
+            counter,
+            "answerLater (Lkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+        ).shouldNotBeNull()
         [
             "answer (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "plus (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
@@ -300,7 +302,9 @@ class SuspendClassMemberRuntimeRoundTripTest {
             "answerLater (Lkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ].forEach { nameDesc ->
             val flags = access(counter, nameDesc) ?: error("missing $nameDesc")
-            assertTrue(flags and Opcodes.ACC_STATIC == 0, "$nameDesc unexpectedly static: ${renderFlags(flags)}")
+            withClue("$nameDesc unexpectedly static: ${renderFlags(flags)}") {
+                (flags and Opcodes.ACC_STATIC) shouldBe 0
+            }
         }
 
         val userDao = "kettle/sample/UserDao"
@@ -310,13 +314,17 @@ class SuspendClassMemberRuntimeRoundTripTest {
             "deleteAll (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ].forEach { nameDesc ->
             val flags = access(userDao, nameDesc) ?: error("missing $nameDesc on UserDao")
-            assertTrue(flags and Opcodes.ACC_ABSTRACT != 0, "$nameDesc expected ACC_ABSTRACT: ${renderFlags(flags)}")
+            withClue("$nameDesc expected ACC_ABSTRACT: ${renderFlags(flags)}") {
+                (flags and Opcodes.ACC_ABSTRACT) shouldNotBe 0
+            }
         }
 
         val store = "kettle/sample/Store"
         val storeGet = access(store, "get (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
             ?: error("missing Store.get")
-        assertTrue(storeGet and Opcodes.ACC_ABSTRACT != 0, "Store.get expected ACC_ABSTRACT: ${renderFlags(storeGet)}")
+        withClue("Store.get expected ACC_ABSTRACT: ${renderFlags(storeGet)}") {
+            (storeGet and Opcodes.ACC_ABSTRACT) shouldNotBe 0
+        }
 
         val greeting = "kettle/sample/Greeting"
         val greet = access(greeting, "greet (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
@@ -325,14 +333,14 @@ class SuspendClassMemberRuntimeRoundTripTest {
             greeting,
             "greetLater (Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ) ?: error("missing Greeting.greetLater")
-        assertTrue(
-            greet and Opcodes.ACC_ABSTRACT == 0,
+        withClue(
             "Greeting.greet expected ACC_ABSTRACT NOT set (real JVM default method); measured: ${renderFlags(greet)}",
-        )
-        assertTrue(
-            greetLater and Opcodes.ACC_ABSTRACT == 0,
-            "Greeting.greetLater expected ACC_ABSTRACT NOT set; measured: ${renderFlags(greetLater)}",
-        )
+        ) {
+            (greet and Opcodes.ACC_ABSTRACT) shouldBe 0
+        }
+        withClue("Greeting.greetLater expected ACC_ABSTRACT NOT set; measured: ${renderFlags(greetLater)}") {
+            (greetLater and Opcodes.ACC_ABSTRACT) shouldBe 0
+        }
 
         val repo = "kettle/sample/Repo"
         val cachedRepo = "kettle/sample/CachedRepo"
@@ -342,12 +350,11 @@ class SuspendClassMemberRuntimeRoundTripTest {
             cachedRepo,
             "load (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ) ?: error("missing CachedRepo.load")
-        assertTrue(repoLoad and Opcodes.ACC_STATIC == 0, "Repo.load unexpectedly static")
-        assertTrue(cachedRepoLoad and Opcodes.ACC_STATIC == 0, "CachedRepo.load unexpectedly static")
-        assertTrue(
-            repoLoad and Opcodes.ACC_FINAL == 0,
-            "Repo.load expected ACC_FINAL NOT set (open); measured: ${renderFlags(repoLoad)}",
-        )
+        withClue("Repo.load unexpectedly static") { (repoLoad and Opcodes.ACC_STATIC) shouldBe 0 }
+        withClue("CachedRepo.load unexpectedly static") { (cachedRepoLoad and Opcodes.ACC_STATIC) shouldBe 0 }
+        withClue("Repo.load expected ACC_FINAL NOT set (open); measured: ${renderFlags(repoLoad)}") {
+            (repoLoad and Opcodes.ACC_FINAL) shouldBe 0
+        }
 
         //language=Scala
         val consumerSource = """
@@ -389,7 +396,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
         )
         println("consumer compile success: ${compiled.success}")
         println("consumer compile output:\n${compiled.output}")
-        assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
+        withClue("consumer compilation failed:\n" + compiled.output) { compiled.success.shouldBeTrue() }
 
         val sites = callSites(compiled.outDir)
         println("call sites: $sites")
@@ -398,26 +405,25 @@ class SuspendClassMemberRuntimeRoundTripTest {
             val owner = ownerAndName.substringBeforeLast('.')
             val name = ownerAndName.substringAfterLast('.')
             if (name in fixtureMemberNames) {
-                assertTrue(
-                    resolves(classes, owner, "$name $descriptor"),
+                withClue(
                     "expected $owner.$name$descriptor to resolve on kotlinc's real class hierarchy; site was: $site",
-                )
+                ) {
+                    resolves(classes, owner, "$name $descriptor").shouldBeTrue()
+                }
             }
         }
 
         val daoCountSite = sites.singleOrNull { " kettle/sample/UserDao.count " in it }
-        assertTrue(daoCountSite != null, "expected a dao.count() call site; sites were: $sites")
-        assertTrue(
-            daoCountSite!!.startsWith("INVOKEINTERFACE"),
-            "expected dao.count() to be INVOKEINTERFACE on UserDao; was: $daoCountSite",
-        )
+        withClue("expected a dao.count() call site; sites were: $sites") { daoCountSite.shouldNotBeNull() }
+        withClue("expected dao.count() to be INVOKEINTERFACE on UserDao; was: $daoCountSite") {
+            daoCountSite shouldStartWith "INVOKEINTERFACE"
+        }
 
         val repoLoadSite = sites.singleOrNull { " kettle/sample/Repo.load " in it }
-        assertTrue(repoLoadSite != null, "expected an r.load(\"k\") call site; sites were: $sites")
-        assertTrue(
-            repoLoadSite!!.startsWith("INVOKEVIRTUAL"),
-            "expected r.load(\"k\") to be INVOKEVIRTUAL on Repo; was: $repoLoadSite",
-        )
+        withClue("expected an r.load(\"k\") call site; sites were: $sites") { repoLoadSite.shouldNotBeNull() }
+        withClue("expected r.load(\"k\") to be INVOKEVIRTUAL on Repo; was: $repoLoadSite") {
+            repoLoadSite shouldStartWith "INVOKEVIRTUAL"
+        }
     }
 
     @Test
@@ -425,11 +431,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        assertTrue(
-            out.attribution.runtimeBacking.skipped
-                .isEmpty(),
-            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
-        )
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
         val verified = out.attribution.runtimeBacking.verified
             .toSet()
         val expectedKeys = [
@@ -457,16 +460,11 @@ class SuspendClassMemberRuntimeRoundTripTest {
             "kettle/sample/CachedRepo.loadLater(Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ]
         expectedKeys.forEach { key ->
-            assertTrue(
-                key in verified,
-                "expected verified list to contain '$key'; full verified list was: $verified",
-            )
+            verified shouldContain key
         }
-        assertTrue(
-            verified.none { "DefaultGreeting" in it },
-            "expected no verified entry naming DefaultGreeting (it declares no suspend member of its own); " +
-                "full verified list was: $verified",
-        )
+        withClue("expected no verified entry naming DefaultGreeting (it declares no suspend member of its own)") {
+            verified.filter { "DefaultGreeting" in it }.shouldBeEmpty()
+        }
     }
 
     /**
@@ -480,20 +478,21 @@ class SuspendClassMemberRuntimeRoundTripTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp, VALUE_CLASS_MEMBER_FIXTURE_SOURCE)
-        assertTrue(
+        withClue("expected NO verified entry for lengthPlusOneSuspend") {
             out.attribution.runtimeBacking.verified
-                .none { "lengthPlusOneSuspend" in it },
-            "expected NO verified entry for lengthPlusOneSuspend; verified were: ${out.attribution.runtimeBacking.verified}",
-        )
+                .filter { "lengthPlusOneSuspend" in it }
+                .shouldBeEmpty()
+        }
 
         // The non-suspend twin is recorded as-is, not asserted broken: kotlinc's own real host class carries
         // a real, mangled lengthPlusOne-<hash> method for it.
         val trackShape = compiledClasses(out.classesDir)["kettle/sample/Track"]
         val lengthPlusOneEntry = trackShape?.methods?.keys?.singleOrNull { it.startsWith("lengthPlusOne-") }
-        assertTrue(
-            lengthPlusOneEntry != null,
+        withClue(
             "expected kotlinc's real host class to carry a mangled lengthPlusOne-<hash> method; methods " +
                 "were: ${trackShape?.methods?.keys}",
-        )
+        ) {
+            lengthPlusOneEntry.shouldNotBeNull()
+        }
     }
 }

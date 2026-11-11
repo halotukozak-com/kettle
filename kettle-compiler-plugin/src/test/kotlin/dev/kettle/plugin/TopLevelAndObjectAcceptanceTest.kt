@@ -3,7 +3,9 @@ package dev.kettle.plugin
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -30,15 +32,12 @@ class TopLevelAndObjectAcceptanceTest {
                 }
                 """.trimIndent(),
         )
-        assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue("kettle/sample/Solo.tasty" in out.files, "files were: " + out.files)
-        assertTrue("kettle/sample/Solo$.class" in out.files, "files were: " + out.files)
+        out.kettleWarnings.shouldBeEmpty()
+        out.files shouldContain "kettle/sample/Solo.tasty"
+        out.files shouldContain "kettle/sample/Solo$.class"
 
         val inspector = TastyInspector.open(listOf(out.classesDir) + ScalaOracle.classpathEntries)
         val module = inspector.moduleClass("kettle.sample.Solo")
-        assertTrue(
-            "greet" in inspector.declaredNames(module),
-            "module declarations were: " + inspector.declaredNames(module),
-        )
+        inspector.declaredNames(module) shouldContain "greet"
     }
 }
