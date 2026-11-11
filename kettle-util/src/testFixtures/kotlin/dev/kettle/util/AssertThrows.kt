@@ -1,6 +1,6 @@
 package dev.kettle.util
 
-import org.junit.jupiter.api.Assertions
+import io.kotest.assertions.throwables.shouldThrow
 
 /**
  * Asserts that [executable] throws a [T] (or a subtype of it) and returns that exception; fails the test when
@@ -9,4 +9,4 @@ import org.junit.jupiter.api.Assertions
  */
 @IgnorableReturnValue
 inline fun <reified T : Throwable> assertThrows(noinline executable: () -> Any): T =
-    Assertions.assertThrows(T::class.java) { val _ = executable() }
+    shouldThrow<T> { val _ = executable() }

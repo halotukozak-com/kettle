@@ -8,7 +8,6 @@ import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
 import java.util.jar.Manifest
@@ -59,8 +58,8 @@ class SignedJarHygieneTest {
         val out = SignedJarHygiene.stripSignature(input)
         val parsed = Manifest(ByteArrayInputStream(out))
 
-        assertEquals("1.0", parsed.mainAttributes.getValue("Manifest-Version"))
-        assertEquals("true", parsed.mainAttributes.getValue("Multi-Release"))
+        parsed.mainAttributes.getValue("Manifest-Version") shouldBe "1.0"
+        parsed.mainAttributes.getValue("Multi-Release") shouldBe "true"
         parsed.mainAttributes.keys
             .filter { it.toString().equals("Sealed", ignoreCase = true) }
             .shouldBeEmpty()
@@ -91,7 +90,7 @@ class SignedJarHygieneTest {
         val kept = withClue("expected the section to survive because Content-Type remains") {
             parsed.entries["kettle/signed/Ticket.class"].shouldNotBeNull()
         }
-        assertEquals("application/x-kettle", kept.getValue("Content-Type"))
+        kept.getValue("Content-Type") shouldBe "application/x-kettle"
         kept.keys.filter { it.toString().endsWith("-Digest") }.shouldBeEmpty()
     }
 
@@ -105,7 +104,7 @@ class SignedJarHygieneTest {
         )
         val out = SignedJarHygiene.stripSignature(input)
         val parsed = Manifest(ByteArrayInputStream(out))
-        assertEquals("1.0", parsed.mainAttributes.getValue("Manifest-Version"))
+        parsed.mainAttributes.getValue("Manifest-Version") shouldBe "1.0"
     }
 
     @Test

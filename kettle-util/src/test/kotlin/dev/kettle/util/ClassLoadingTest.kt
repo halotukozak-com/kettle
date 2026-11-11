@@ -1,8 +1,8 @@
 package dev.kettle.util
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertSame
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -16,7 +16,7 @@ class ClassLoadingTest {
         val a = tmp.resolve("a")
         val b = tmp.resolve("b")
         urlClassLoaderOf([a, b], ClassLoader.getPlatformClassLoader()).use { loader ->
-            assertEquals([a.toUri().toURL(), b.toUri().toURL()], loader.urLs.toList())
+            loader.urLs.toList() shouldBe [a.toUri().toURL(), b.toUri().toURL()]
         }
     }
 
@@ -25,7 +25,7 @@ class ClassLoadingTest {
         @TempDir tmp: Path,
     ) {
         urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader()).use { loader ->
-            assertSame(ClassLoader.getPlatformClassLoader(), loader.parent)
+            loader.parent shouldBeSameInstanceAs ClassLoader.getPlatformClassLoader()
         }
     }
 
@@ -34,7 +34,7 @@ class ClassLoadingTest {
         @TempDir tmp: Path,
     ) {
         urlClassLoaderOf([tmp], null).use { loader ->
-            assertNull(loader.parent)
+            loader.parent.shouldBeNull()
         }
     }
 
@@ -44,7 +44,7 @@ class ClassLoadingTest {
     ) {
         tmp.resolve("marker.txt").writeText("x")
         urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader()).use { loader ->
-            assertEquals("x", loader.getResource("marker.txt")?.readText())
+            loader.getResource("marker.txt")?.readText() shouldBe "x"
         }
     }
 }

@@ -11,12 +11,12 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeBlank
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.BufferedOutputStream
@@ -92,11 +92,11 @@ class SealedRefusalTest {
         // diagnostics name Square, both are non-fatal, and this is recorded verbatim here rather than
         // papered over with a front-end change (not a dangling-@Child bug -- see the tests below).
         val squareDiagnostics = result.diagnostics.filter { "Square" in it.subject }
-        assertEquals(
-            2,
-            squareDiagnostics.size,
+        withClue(
             "expected exactly two diagnostics naming Square (measured double-report, see comment), got: ${result.diagnostics}",
-        )
+        ) {
+            squareDiagnostics shouldHaveSize 2
+        }
         val reasons = squareDiagnostics.map { it.reason }.toSet()
         reasons.shouldExist { "unresolved sealed subclass" in it }
         withClue("measured double-report") { reasons.shouldExist { "unresolved classifier" in it } }
@@ -126,11 +126,9 @@ class SealedRefusalTest {
         val sealedRefusals = mapped.unsupported.filter {
             it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
         }
-        assertEquals(
-            1,
-            sealedRefusals.size,
-            "expected exactly one SEALED_HIERARCHY_NOT_EMITTABLE refusal, got: ${mapped.unsupported}",
-        )
+        withClue("expected exactly one SEALED_HIERARCHY_NOT_EMITTABLE refusal, got: ${mapped.unsupported}") {
+            sealedRefusals shouldHaveSize 1
+        }
         val refusal = sealedRefusals.single()
         withClue("expected the refusal to name Polygon (the hierarchy level that lost a child)") {
             refusal.declarationName.toString() shouldContain "Polygon"
@@ -236,12 +234,12 @@ class SealedRefusalTest {
         val sealedRefusals = result.mapperUnsupported.filter {
             it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
         }
-        assertEquals(
-            1,
-            sealedRefusals.size,
+        withClue(
             "expected the assembler to surface exactly one SEALED_HIERARCHY_NOT_EMITTABLE refusal via " +
                 "mapperUnsupported, got: ${result.mapperUnsupported}",
-        )
+        ) {
+            sealedRefusals shouldHaveSize 1
+        }
         sealedRefusals
             .single()
             .declarationName

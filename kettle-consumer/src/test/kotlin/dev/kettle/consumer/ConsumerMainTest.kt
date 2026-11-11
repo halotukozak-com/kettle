@@ -1,12 +1,12 @@
 package dev.kettle.consumer
 
 import dev.kettle.util.IO
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -48,7 +48,7 @@ class ConsumerMainTest {
 
     @Test
     fun `main with no arguments throws IllegalArgumentException naming the usage string`() {
-        val ex = assertThrows<IllegalArgumentException> { ConsumerMain.main(emptyArray()) }
+        val ex = shouldThrow<IllegalArgumentException> { ConsumerMain.main(emptyArray()) }
         ex.message.orEmpty() shouldContain "usage: ConsumerMain"
     }
 
@@ -83,10 +83,6 @@ class ConsumerMainTest {
         for (skip in result.skipped) {
             output shouldContain skip
         }
-        assertEquals(
-            result.skipped.size,
-            output.count { it.startsWith("Kettle: skipped ") },
-            "expected exactly one 'Kettle: skipped' line per skipped entry",
-        )
+        output.count { it.startsWith("Kettle: skipped ") } shouldBe result.skipped.size
     }
 }

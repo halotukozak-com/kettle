@@ -1,12 +1,11 @@
 package dev.kettle.consumer.support
 
 import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -35,9 +34,9 @@ class DerivedJarCacheTest {
         val stored = cache.store(hash, kettleVersion, scalaVersion, bytes)
         val found = cache.lookup(hash, kettleVersion, scalaVersion)
 
-        assertNotNull(found, "lookup must hit after a store for the same key")
-        assertEquals(stored.absolutePath, found!!.absolutePath, "lookup path must equal the store path")
-        found.readBytes() shouldBe bytes
+        val hit = found.shouldNotBeNull()
+        hit.absolutePath shouldBe stored.absolutePath
+        hit.readBytes() shouldBe bytes
     }
 
     // --- 2: miss before any store -------------------------------------------------------------------
@@ -47,7 +46,7 @@ class DerivedJarCacheTest {
         @TempDir cacheRoot: File,
     ) {
         val cache = DerivedJarCache(cacheRoot)
-        assertNull(cache.lookup("deadbeef", kettleVersion, scalaVersion))
+        cache.lookup("deadbeef", kettleVersion, scalaVersion).shouldBeNull()
     }
 
     // --- 3: scalaVersion axis participates --------------------------------------------------------
@@ -58,7 +57,7 @@ class DerivedJarCacheTest {
     ) {
         val cache = DerivedJarCache(cacheRoot)
         cache.store(hash, kettleVersion, "3.3.8", "payload".toByteArray())
-        assertNull(cache.lookup(hash, kettleVersion, "3.8.4"))
+        cache.lookup(hash, kettleVersion, "3.8.4").shouldBeNull()
     }
 
     // --- 4: kettleVersion axis participates -----------------------------------------------------
@@ -69,7 +68,7 @@ class DerivedJarCacheTest {
     ) {
         val cache = DerivedJarCache(cacheRoot)
         cache.store(hash, "0.1.0", scalaVersion, "payload".toByteArray())
-        assertNull(cache.lookup(hash, "0.2.0", scalaVersion))
+        cache.lookup(hash, "0.2.0", scalaVersion).shouldBeNull()
     }
 
     // --- 5: jarContentHash axis participates --------------------------------------------------
@@ -80,7 +79,7 @@ class DerivedJarCacheTest {
     ) {
         val cache = DerivedJarCache(cacheRoot)
         cache.store("a".repeat(64), kettleVersion, scalaVersion, "payload".toByteArray())
-        assertNull(cache.lookup("b".repeat(64), kettleVersion, scalaVersion))
+        cache.lookup("b".repeat(64), kettleVersion, scalaVersion).shouldBeNull()
     }
 
     // --- 6: idempotent store, no temp files left behind -----------------------------------------
@@ -97,20 +96,20 @@ class DerivedJarCacheTest {
         cache.store(hash, kettleVersion, scalaVersion, second)
 
         val found = cache.lookup(hash, kettleVersion, scalaVersion)
-        assertNotNull(found)
+        val hit = found.shouldNotBeNull()
         withClue("the second write must win") {
-            found!!.readBytes() shouldBe second
+            hit.readBytes() shouldBe second
         }
 
         val jarCount = Files.list(cacheRoot.toPath()).use { stream ->
             stream.filter { it.fileName.toString().endsWith(".jar") }.count()
         }
-        assertEquals(1L, jarCount, "exactly one .jar entry for a single key")
+        jarCount shouldBe 1L
 
         val tmpCount = Files.list(cacheRoot.toPath()).use { stream ->
             stream.filter { it.fileName.toString().endsWith(".tmp") }.count()
         }
-        assertEquals(0L, tmpCount, "no .tmp file left behind by an atomic write")
+        tmpCount shouldBe 0L
     }
 
     // --- 7: contentHash is a stable 64-char lowercase hex ------------------------------------
@@ -124,9 +123,9 @@ class DerivedJarCacheTest {
         val flipped = File(cacheRoot, "c.jar").apply { writeBytes("identical payloae".toByteArray()) }
 
         val hashA = DerivedJarCache.contentHash(a)
-        assertEquals(hashA, DerivedJarCache.contentHash(b), "identical bytes -> identical hash")
+        DerivedJarCache.contentHash(b) shouldBe hashA
         hashA shouldMatch Regex("[0-9a-f]{64}")
-        assertNotEquals(hashA, DerivedJarCache.contentHash(flipped), "one flipped byte -> different hash")
+        DerivedJarCache.contentHash(flipped) shouldNotBe hashA
     }
 
     // --- 8: default cache root is not a build-tool location -----------------------------------
@@ -134,6 +133,6 @@ class DerivedJarCacheTest {
     @Test
     fun `defaultCacheRoot is under user home and not a Gradle location`() {
         val root = DerivedJarCache.defaultCacheRoot()
-        assertEquals(File(System.getProperty("user.home"), ".kettle/consumer-cache").absolutePath, root.absolutePath)
+        root.absolutePath shouldBe File(System.getProperty("user.home"), ".kettle/consumer-cache").absolutePath
     }
 }

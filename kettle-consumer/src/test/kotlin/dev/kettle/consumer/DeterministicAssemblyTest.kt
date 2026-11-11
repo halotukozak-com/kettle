@@ -7,10 +7,10 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -58,7 +58,7 @@ class DeterministicAssemblyTest {
 
         val digestA = sha256(bytesA)
         val digestB = sha256(bytesB)
-        assertEquals(digestA, digestB, "expected matching SHA-256 digests -- what a build cache would key on")
+        withClue("expected matching SHA-256 digests -- what a build cache would key on") { digestB shouldBe digestA }
 
         println("Kettle DJAR-03 evidence: derived jar SHA-256 (both assemblies) = $digestA")
     }
@@ -83,8 +83,8 @@ class DeterministicAssemblyTest {
         val afterMtime = Files.getLastModifiedTime(dataEnumSealedFixtureJar)
 
         withClue("the input jar's bytes must never change") { beforeBytes shouldBe afterBytes }
-        assertEquals(beforeDigest, afterDigest, "the input jar's SHA-256 must be identical before and after assembly")
-        assertEquals(beforeMtime, afterMtime, "the input jar's last-modified time must be unchanged")
+        afterDigest shouldBe beforeDigest
+        afterMtime shouldBe beforeMtime
 
         println("Kettle criterion-1 evidence: input jar SHA-256 before = $beforeDigest, after = $afterDigest")
     }
@@ -116,7 +116,7 @@ class DeterministicAssemblyTest {
             }
 
             val expectedUuid = TastyAttributionPass.uuidOf(tastyBytes)
-            assertEquals(16, expectedUuid.size, "uuidOf must return exactly 16 bytes")
+            expectedUuid shouldHaveSize 16
             val classBytesList = classBytes.toList()
             val uuidList = expectedUuid.toList()
             val found = (0..classBytesList.size - uuidList.size).any { start ->

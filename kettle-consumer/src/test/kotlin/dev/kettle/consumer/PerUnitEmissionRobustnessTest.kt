@@ -9,11 +9,11 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
@@ -154,7 +154,7 @@ class PerUnitEmissionRobustnessTest {
     ) {
         val result = derive(tmp) // if this throws, per-unit isolation is broken
         result.jar.shouldExist()
-        assertEquals(1, result.skipped.size, "expected exactly one located skip, got: ${result.skipped}")
+        withClue("expected exactly one located skip, got: ${result.skipped}") { result.skipped shouldHaveSize 1 }
     }
 
     @Test

@@ -1,8 +1,8 @@
 package dev.kettle.consumer
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
@@ -16,7 +16,7 @@ class WholeJarSidecarGuardTest {
     fun `throws when a sidecar was expected but none exists on disk`(
         @TempDir work: Path,
     ) {
-        val thrown = assertThrows<IllegalStateException> {
+        val thrown = shouldThrow<IllegalStateException> {
             checkRuntimeBackingSidecarExpectation(work, expectedSidecarCount = 1)
         }
         thrown.message.orEmpty() shouldContain "RuntimeBackingPass would silently no-op"

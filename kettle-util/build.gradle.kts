@@ -34,8 +34,8 @@ kotlin {
 }
 
 dependencies {
-    // The helper is inline, so its JUnit calls compile into each consumer's own bytecode.
-    testFixturesApi(libs.junit.jupiter)
+    // The helper is inline, so its Kotest calls compile into each consumer's own bytecode.
+    testFixturesApi(libs.kotest.assertions.core)
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotest.assertions.core)
     testRuntimeOnly(libs.junit.platform.launcher)
