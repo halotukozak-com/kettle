@@ -6,11 +6,11 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
+import dev.kettle.testkit.testing.shouldCompile
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
@@ -108,14 +108,10 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         d.skipped.forEach { println("  $it") }
         println("SQLDELIGHT-RUNTIME-UNSUPPORTED: ${d.mapperUnsupported.size}")
         d.mapperUnsupported.forEach { println("  ${it.render()}") }
-        forbiddenDeclarations.forEach { fqn ->
+        forbiddenDeclarations.forAll { fqn ->
             d.skipped.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()
-            withClue("an unsupported entry's own declaration is '$fqn'") {
-                mapperUnsupportedNames shouldNotContain fqn
-            }
-            withClue("a front-end diagnostic's own subject is '$fqn'") {
-                frontEndSubjects shouldNotContain fqn
-            }
+            mapperUnsupportedNames shouldNotContain fqn
+            frontEndSubjects shouldNotContain fqn
         }
 
         // Measured refusals on members a smoke probe touches, pinned rather than fixed: the generic
@@ -126,11 +122,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             "app.cash.sqldelight.db.SqlDriver.addListener",
             "app.cash.sqldelight.db.SqlDriver.removeListener",
         ]
-        pinnedRefusals.forEach { fqn ->
-            withClue("expected the measured refusal of '$fqn' to still fire") {
-                mapperUnsupportedNames shouldContain fqn
-            }
-        }
+        mapperUnsupportedNames shouldContainAll pinnedRefusals
 
         // QueryResult itself still derives: its only entry is the sealed-to-open downgrade, never a refusal.
         val queryResultEntries = d.mapperUnsupported.filter {
@@ -196,9 +188,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
                 encoded + "|" + decoded.name()
         """.trimIndent()
         val result = compile(d, tmp, "EnumColumnAdapterConsumer.scala", src)
-        withClue(result.output) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         val value = run(d, tmp, "kettle.consumer.sqldelight.EnumColumnAdapterConsumer") as String
         println("SQLDELIGHT-RUNTIME-E2E-1: $value")
         val (encoded, decoded) = value.split("|")
@@ -227,9 +217,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         // no Scala-visible QueryResult.Value exists to construct.
         d.mapperUnsupported.shouldExist { it.declarationName.toString() == "app.cash.sqldelight.db.Value" }
         result.success.shouldBeFalse()
-        withClue(result.output) {
-            result.output shouldContain "value Value is not a member of object app.cash.sqldelight.db.QueryResult"
-        }
+        result.output shouldContain "value Value is not a member of object app.cash.sqldelight.db.QueryResult"
         println("SQLDELIGHT-RUNTIME-E2E-2: PINNED-GAP QueryResult.Value is not constructible from Scala")
     }
 
@@ -316,9 +304,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             mapOf("InterfaceStubs.scala" to interfaceStubs, "DriverStubProbe.scala" to probe),
             [kettleRuntimeJar],
         )
-        withClue(result.output) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         val value = run(d, tmp, "kettle.consumer.sqldelight.DriverStubProbe", [kettleRuntimeJar]) as String
         println("SQLDELIGHT-RUNTIME-E2E-3: $value")
         val (transaction, closed) = value.split("|")
@@ -356,9 +342,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             mapOf("InterfaceStubs.scala" to interfaceStubs, "NotifyProbe.scala" to probe),
             [kettleRuntimeJar],
         )
-        withClue(result.output) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         // The derived trait declares the Kotlin vararg as a Scala repeated parameter (erasing to Seq), not a
         // Java varargs array, so the override never implements notifyListeners(String[]) and the call site
         // targets a notifyListeners(Seq) the real interface does not have.
@@ -369,10 +353,8 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         val rootCause = generateSequence(outcome.exceptionOrNull()) { it.cause }.lastOrNull()
         println("SQLDELIGHT-RUNTIME-E2E-6: $outcome root cause: $rootCause")
         rootCause.shouldBeInstanceOf<NoSuchMethodError>()
-        withClue("root cause: $rootCause") {
-            rootCause.message!! shouldContain
-                "void app.cash.sqldelight.db.SqlDriver.notifyListeners(scala.collection.immutable.Seq)"
-        }
+        rootCause.message!! shouldContain
+            "void app.cash.sqldelight.db.SqlDriver.notifyListeners(scala.collection.immutable.Seq)"
     }
 
     @Test
@@ -393,9 +375,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             mapOf("InterfaceStubs.scala" to interfaceStubs, "QueryStubProbe.scala" to probe),
             [kettleRuntimeJar],
         )
-        withClue(result.output) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         val outcome = runCatching { run(d, tmp, "kettle.consumer.sqldelight.QueryStubProbe", [kettleRuntimeJar]) }
         val rootCause = generateSequence(outcome.exceptionOrNull()) { it.cause }.lastOrNull()
         println("SQLDELIGHT-RUNTIME-E2E-4: $outcome root cause: $rootCause")
@@ -403,9 +383,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         // The derived QueryResult pickles Kotlin's abstract `val value` as a concrete trait val, so dotc
         // makes the Scala implementor call QueryResult.$init$, which a real Kotlin interface never has.
         rootCause.shouldBeInstanceOf<NoSuchMethodError>()
-        withClue("root cause: $rootCause") {
-            rootCause.message!! shouldContain $$"app.cash.sqldelight.db.QueryResult.$init$"
-        }
+        rootCause.message!! shouldContain $$"app.cash.sqldelight.db.QueryResult.$init$"
         rootCause.stackTrace.shouldExist { it.className == "kettle.consumer.sqldelight.Canned" }
     }
 
@@ -426,8 +404,6 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         // The mapper refuses a Kotlin vararg that is not the last parameter, so the derived trait omits it.
         d.mapperUnsupported.shouldExist { it.declarationName.toString() == "app.cash.sqldelight.db.SqlDriver.addListener" }
         result.success.shouldBeFalse()
-        withClue(result.output) {
-            result.output shouldContain "value addListener is not a member of app.cash.sqldelight.db.SqlDriver"
-        }
+        result.output shouldContain "value addListener is not a member of app.cash.sqldelight.db.SqlDriver"
     }
 }

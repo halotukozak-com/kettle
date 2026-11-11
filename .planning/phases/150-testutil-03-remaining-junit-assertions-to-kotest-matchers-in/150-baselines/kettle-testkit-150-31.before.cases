@@ -1,0 +1,61 @@
+dev.kettle.testkit.consumer.OkHttpConsumerProofTest#every derived tasty in the real okhttp-jvm jar carries the trailing zero-length KettlePadding section(Path) PASS
+dev.kettle.testkit.consumer.OkHttpConsumerProofTest#the real okhttp-jvm jar derives and contains all three ABSTRACT-terminated tasty entries(Path) PASS
+dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest#Buffer writeByte and readByte round-trips a single real byte value(Path) PASS
+dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest#ByteString Companion encodeUtf8 round-trips through utf8 with the real text(Path) PASS
+dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest#ByteString Companion of with primitive vararg bytes does not resolve from Scala, a pinned known gap(Path) PASS
+dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest#a plain-constructed Buffer writes and reads back UTF-8 text, with size reflecting the real write(Path) PASS
+dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest#the generic use extension runs its block against a real Closeable Buffer and returns the block's own value(Path) PASS
+dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest#the real jar derives and none of the buffer or byte-string smoke call sites is skipped or refused(Path) PASS
+dev.kettle.testkit.consumer.PermittedSubclassesRealLibraryTest#real published libraries measure zero PermittedSubclasses disagreements() PASS
+dev.kettle.testkit.consumer.RequestBodyConsumerProofTest#a Scala subclass of the real RequestBody compiles -- the okhttp3 MediaType APPLIEDtpt-162 blocker is FIXED(Path) PASS
+dev.kettle.testkit.consumer.RequestBodyConsumerProofTest#a bare subclass of the real RequestBody no longer hits the MediaType blocker and has no ByteArray conflation(Path) PASS
+dev.kettle.testkit.consumer.RequestBodyConsumerProofTest#every RequestBody create overload resolves and is callable(Path) PASS
+dev.kettle.testkit.consumer.RequestBodyConsumerProofTest#referencing RequestBody at all resolves(Path) PASS
+dev.kettle.testkit.consumer.RequestBodyConsumerProofTest#the real okhttp RequestBody surface still has the measured 15 create overloads and 6-method abstractness split() PASS
+dev.kettle.testkit.consumer.RequestBodyConsumerProofTest#the real okhttp-jvm jar derives and contains the RequestBody tasty entries(Path) PASS
+dev.kettle.testkit.consumer.RequestBodyFixtureTest#a Scala subclass implements only the genuinely abstract members(Path) PASS
+dev.kettle.testkit.consumer.RequestBodyFixtureTest#a Scala subclass that omits a genuinely abstract member is still rejected(Path) PASS
+dev.kettle.testkit.consumer.RequestBodyFixtureTest#all eight primitive array types resolve and execute(Path) PASS
+dev.kettle.testkit.consumer.RequestBodyFixtureTest#all three ByteBody create overloads resolve and execute(Path) PASS
+dev.kettle.testkit.consumer.RequestBodyFixtureTest#the clean String overload alone is poisoned today and clean after the fix(Path) PASS
+dev.kettle.testkit.consumer.RequestBodyFixtureTest#the requestBody fixture jar carries the measured primitive-array descriptors and abstract flags() PASS
+dev.kettle.testkit.consumer.SerializationCoreRealLibraryConsumerProofTest#the real jar derives and merges the multifile SerializersKt facade(Path) PASS
+dev.kettle.testkit.consumer.SignedJarAssemblerProofTest#a real signed dependency jar assembles with zero front-end diagnostics and zero runtime-backing skips(Path) PASS
+dev.kettle.testkit.consumer.SignedJarAssemblerProofTest#no signature file survives into the final re-jarred derived jar(Path) PASS
+dev.kettle.testkit.consumer.SignedJarAssemblerProofTest#the signed jar resolves and executes on a real Scala 3 consumer -- Ticket(Path) PASS
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#EnumColumnAdapter of T round-trips encode and decode against a real enum constant array(Path) PASS
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#QueryResult Value of T is not constructible from Scala -- the generic value class is refused(Path) PASS
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#SqlDriver addListener is not callable through the derived interface -- non-last vararg refused(Path) PASS
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#a Scala Query of String subclass runs executeAsOne through the stubs but cannot construct its QueryResult(Path) PASS
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#a Scala SqlDriver stub's currentTransaction and inherited close dispatch through the derived interface(Path) PASS
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#the real jar derives and none of the smoke call sites is skipped or refused(Path) PASS
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#the real vararg notifyListeners compiles but neither its override nor its call reaches the Java varargs method(Path) PASS
+dev.kettle.testkit.consumer.TargetNameSpikeTest#targetName disambiguates a same-erasure vararg overload across separate compilation and real JVM execution(Path) PASS
+dev.kettle.testkit.consumer.TargetNameSpikeTest#the TASTY shape of a targetName annotation on a DEFDEF is captured verbatim(Path) PASS
+dev.kettle.testkit.consumer.TooNewMetadataVersionAssemblyTest#exactly one too-new-mv frontEndDiagnostic through the real pipeline, skipped empty(Path) PASS
+dev.kettle.testkit.consumer.TooNewMetadataVersionAssemblyTest#the too-new-mv derived jar still rung-3 executes a real value -- Money copy round-trip(Path) PASS
+dev.kettle.testkit.consumer.TooNewMetadataVersionAssemblyTest#the un-patched fixture produces zero too-new-mv frontEndDiagnostics(Path) PASS
+dev.kettle.testkit.consumer.ValueClassConsumerProofTest#a generic-interface-override at a PARAMETER position executes correctly -- IntComparator cmp(Path) PASS
+dev.kettle.testkit.consumer.ValueClassConsumerProofTest#a generic-interface-override return position that is also nullable executes correctly -- IntBox getOrNull(Path) PASS
+dev.kettle.testkit.consumer.ValueClassConsumerProofTest#a top-level fun over a String-underlying value class erases and executes -- slugify(Path) PASS
+dev.kettle.testkit.consumer.ValueClassConsumerProofTest#a top-level fun taking and returning a value class over a primitive erases and executes -- render mint(Path) PASS
+dev.kettle.testkit.consumer.ValueClassConsumerProofTest#a value class in generic position now derives, round-trips, and reads correctly -- idCount List of UserId(Path) PASS
+dev.kettle.testkit.consumer.ValueClassConsumerProofTest#an unsigned primitive rides the same erasure and executes -- twice UInt(Path) PASS
+dev.kettle.testkit.consumer.ValueClassConsumerProofTest#class X extending Interface of Concrete now compiles -- the APPLIEDtpt 162 gap is FIXED(Path) PASS
+dev.kettle.testkit.consumer.ValueClassConsumerProofTest#the value-class slice derives -- front-end diagnostics, skips, and mapper-unsupported dump(Path) PASS
+dev.kettle.testkit.consumer.VarargFixtureTest#a Scala T-star call against the vararg fixture compiles and executes(Path) PASS
+dev.kettle.testkit.consumer.VarargFixtureTest#a bounded vararg element erases to its bound and a Scala T-star call executes(Path) PASS
+dev.kettle.testkit.consumer.VarargFixtureTest#two colliding merge vararg overloads both link and execute with real T-star syntax(Path) PASS
+dev.kettle.testkit.consumer.VersionSkewConsumerProofTest#kt19 PASS
+dev.kettle.testkit.consumer.VersionSkewConsumerProofTest#kt19 PASS
+dev.kettle.testkit.consumer.VersionSkewConsumerProofTest#kt20 PASS
+dev.kettle.testkit.consumer.VersionSkewConsumerProofTest#kt20 PASS
+dev.kettle.testkit.consumer.VersionSkewConsumerProofTest#kt21 PASS
+dev.kettle.testkit.consumer.VersionSkewConsumerProofTest#kt21 PASS
+dev.kettle.testkit.consumer.VersionSkewConsumerProofTest#kt24 PASS
+dev.kettle.testkit.consumer.VersionSkewConsumerProofTest#the real older-line kotlinc routes were used -- the synthetic -Xmetadata-version fallback was not needed() PASS
+dev.kettle.testkit.consumer.Wave1CollisionTest#the four derived jars are checked together for namespace collision and a combined consumer compiles(Path) PASS
+dev.kettle.testkit.spike.ContextReuseCanaryTest#both context strategies compile real Scala 3 and report real diagnostics(Path) PASS
+dev.kettle.testkit.spike.ContextReuseCanaryTest#canary 1 - a later unrelated compile must not resolve a symbol from an earlier compile(Path) PASS
+dev.kettle.testkit.spike.ContextReuseCanaryTest#canary 2 - a stale source symbol must not shadow the artifact on extraClasspath(Path) PASS
+dev.kettle.testkit.spike.ContextReuseCanaryTest#wall clock - per-compile ContextBase versus shared ContextBase(Path) SKIP

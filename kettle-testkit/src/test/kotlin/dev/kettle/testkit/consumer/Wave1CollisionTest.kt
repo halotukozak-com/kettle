@@ -3,8 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -120,12 +119,8 @@ class Wave1CollisionTest {
             .sorted()
         println("WAVE1-SHARED-FACADE-PACKAGES: $sharedFacadePackages")
 
-        withClue("duplicate .class/.tasty entries across derived jars: $duplicateEntries") {
-            duplicateEntries.shouldBeEmpty()
-        }
-        withClue($$"Scala packages receiving a $package facade from more than one jar: $$sharedFacadePackages") {
-            sharedFacadePackages.shouldBeEmpty()
-        }
+        duplicateEntries.shouldBeEmpty()
+        sharedFacadePackages.shouldBeEmpty()
 
         // The union of every library's own siblings, de-duplicated to one jar per artifact at its highest
         // version. kotlinx-coroutines-core-jvm resolves at 1.10.2 on the MockK probe and at 1.11.0 on the
@@ -238,14 +233,10 @@ class Wave1CollisionTest {
         )
         println("[Wave1CollisionTest] combined compile result.success=${result.success}")
         println("[Wave1CollisionTest] combined compiler output:\n${result.output}")
-        withClue("expected the combined -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         // "Toplevel definition" is Dotty's own wording for the package-merge collision this check exists to
         // catch; its absence from a successful compile is the positive result.
-        withClue("expected zero package-merge collisions; compiler output:\n\n${result.output}") {
-            result.output shouldNotContain "Toplevel definition"
-        }
+        result.output shouldNotContain "Toplevel definition"
 
         val value = ScalaOracle.invokeObjectMethod(
             listOf(outDir) + derivedJars + runtimeJars,
@@ -253,11 +244,9 @@ class Wave1CollisionTest {
             "run",
         )
         println("WAVE1-COMBINED-E2E: $value")
-        withClue("the concatenation of each library's own already-passing call, run together on one shared classpath") {
-            value shouldBe
-                "admin|hello, kettle||stubbed-value|verifyFailed=false|wrongCountFailed=true||kettle|hi|smoke||" +
-                $$"ExitCase$Completed$,Cancelled,Failure,Failure|" +
-                "Cancelled(exception=java.util.concurrent.CancellationException: c)|2,1,0"
-        }
+        value shouldBe
+            "admin|hello, kettle||stubbed-value|verifyFailed=false|wrongCountFailed=true||kettle|hi|smoke||" +
+            $$"ExitCase$Completed$,Cancelled,Failure,Failure|" +
+            "Cancelled(exception=java.util.concurrent.CancellationException: c)|2,1,0"
     }
 }

@@ -113,14 +113,8 @@ class TooNewMetadataVersionAssemblyTest {
         val derived = assemble(tooNewCopy(tmp.resolve("too-new.jar")), tmp)
 
         val tooNewDiagnostics = derived.frontEndDiagnostics.filter { it.subject == moduleSubject }
-        withClue(
-            "expected EXACTLY ONE '<module>' diagnostic through DerivedJarAssembler.assemble(), got: ${derived.frontEndDiagnostics}",
-        ) {
-            tooNewDiagnostics shouldHaveSize 1
-        }
-        withClue("reason must name the too-new version: ${tooNewDiagnostics.single().reason}") {
-            tooNewDiagnostics.single().reason shouldContain "99.0.0"
-        }
+        tooNewDiagnostics shouldHaveSize 1
+        tooNewDiagnostics.single().reason shouldContain "99.0.0"
         withClue("a metadata-version diagnostic must not affect runtime backing -- skipped must stay empty, got: ${derived.skipped}") {
             derived.skipped.shouldBeEmpty()
         }
@@ -136,10 +130,8 @@ class TooNewMetadataVersionAssemblyTest {
         val d = assemble(tooNewCopy(tmp.resolve("too-new.jar")), tmp)
         // The <module> mv warning is advisory: it is EXPECTED to be present here and must never block
         // assembly or execution. skipped is still empty, so the rung-3 bar applies unchanged.
-        withClue("expected the advisory <module> mv warning to be present") {
-            d.frontEndDiagnostics shouldExist {
-                it.subject == moduleSubject
-            }
+        d.frontEndDiagnostics shouldExist {
+            it.subject == moduleSubject
         }
         val derived = DerivedJarResult(d.jar, d.skipped)
 
@@ -180,15 +172,9 @@ class TooNewMetadataVersionAssemblyTest {
     ) {
         val derived = assemble(dataEnumSealedFixtureJar, tmp)
 
-        withClue("the clean fixture must produce NO '<module>' diagnostic, got: ${derived.frontEndDiagnostics}") {
-            derived.frontEndDiagnostics.filter { it.subject == moduleSubject }.shouldBeEmpty()
-        }
+        derived.frontEndDiagnostics.filter { it.subject == moduleSubject }.shouldBeEmpty()
         // Known baseline (DataEnumSealedProofTest): the clean data/enum/sealed fixture yields zero
         // front-end diagnostics of any kind.
-        withClue(
-            "known baseline: the clean data/enum/sealed fixture has zero front-end diagnostics, got: ${derived.frontEndDiagnostics}",
-        ) {
-            derived.frontEndDiagnostics.shouldBeEmpty()
-        }
+        derived.frontEndDiagnostics.shouldBeEmpty()
     }
 }

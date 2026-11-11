@@ -5,8 +5,9 @@ package dev.kettle.testkit.consumer
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.shouldHaveMethod
+import dev.kettle.testkit.testing.shouldCompile
+import dev.kettle.testkit.testing.shouldNotCompile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
@@ -212,30 +213,17 @@ class TargetNameSpikeTest {
         VarargEvidence.record("40-08-targetname-spike", report.toString())
 
         // ---- Hard assertions, in arm order. ----
-        withClue(
-            "expected Arm 0 (two colliding vararg overloads, no @targetName) to fail to compile -- " +
-                "premise wrong if it succeeds:\n${arm0.output}",
-        ) {
-            arm0.success.shouldBeFalse()
-        }
-        withClue("expected Arm 0's failure to mention a double-definition/same-type-after-erasure collision:\n${arm0.output}") {
-            arm0.output should (containIgnoringCase("erasure") or containIgnoringCase("double definition"))
-        }
+        arm0.shouldNotCompile()
+        arm0.output should (containIgnoringCase("erasure") or containIgnoringCase("double definition"))
 
-        withClue("expected Arm 1 (@targetName) to compile with -Werror:\n${arm1.output}") {
-            arm1.success.shouldBeTrue()
-        }
+        arm1.shouldCompile()
         arm1.errorCount shouldBe 0
         requireNotNull(arm1Facts) { $$"Lib$.class not found at $$libFacadeFile" }
         arm1Facts.shouldHaveMethod($$"pick$vararg$String", "(Lscala/collection/immutable/Seq;)I")
         arm1Facts.shouldHaveMethod($$"pick$vararg$Integer", "(Lscala/collection/immutable/Seq;)I")
-        withClue($$"no bare 'pick' member may exist on Lib$: $${arm1Facts.methodSignatures}") {
-            arm1Facts.methods.filter { it.name == "pick" }.shouldBeEmpty()
-        }
+        arm1Facts.methods.filter { it.name == "pick" }.shouldBeEmpty()
 
-        withClue("expected Arm 2 (separate compilation) to compile with -Werror:\n${arm2.output}") {
-            arm2.success.shouldBeTrue()
-        }
+        arm2.shouldCompile()
         arm2.errorCount shouldBe 0
         withClue($$"expected the consumer to reference pick$vararg$String: $$arm2Refs") {
             arm2Refs shouldExist { it.name == $$"pick$vararg$String" }
@@ -243,9 +231,7 @@ class TargetNameSpikeTest {
         withClue($$"expected the consumer to reference pick$vararg$Integer: $$arm2Refs") {
             arm2Refs shouldExist { it.name == $$"pick$vararg$Integer" }
         }
-        withClue("the consumer must not reference a bare 'pick' member: $arm2Refs") {
-            arm2Refs.filter { it.name == "pick" }.shouldBeEmpty()
-        }
+        arm2Refs.filter { it.name == "pick" }.shouldBeEmpty()
 
         withClue("expected correct per-overload dispatch (2 from String* + 10 from Integer*)") {
             arm3Outcome.getOrThrow() shouldBe 12
@@ -262,9 +248,7 @@ class TargetNameSpikeTest {
         require(arm1.success && arm1.errorCount == 0) { "stage1 compile failed:\n${arm1.output}" }
 
         val tastyFile = stage1Dir.resolve("kettle/spike/Lib.tasty")
-        withClue("expected kettle/spike/Lib.tasty to exist under $stage1Dir") {
-            tastyFile.shouldExist()
-        }
+        tastyFile.shouldExist()
 
         val printedOutcome = runCatching { tastySweep.readTasty(tastyFile) }
         val printed = printedOutcome.getOrElse { t ->

@@ -1,0 +1,73 @@
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkHttpConsumerProofTest.kt:87	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkHttpConsumerProofTest.kt:116	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkHttpConsumerProofTest.kt:134	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkHttpConsumerProofTest.kt:143	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkioRealLibraryConsumerProofTest.kt:116	withClue("expected the primitive-vararg refusal of okio.Companion.of to still be present: $mapperUnsupportedText") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkioRealLibraryConsumerProofTest.kt:238	withClue("the vararg call compiled; replace this tripwire with the value assertions") {	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/PermittedSubclassesRealLibraryTest.kt:78	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/PermittedSubclassesRealLibraryTest.kt:107	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:264	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:270	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:278	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:288	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:305	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:333	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:414	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:422	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:483	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:608	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:615	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:622	withClue("the characterised okhttp3/MediaType scala.MatchError: 162 must be ABSENT now that it's fixed.\n\n${result.output}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:627	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:637	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:643	withClue("no unimplemented-member stub may be listed by dotc.\n\n${result.output}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:704	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:710	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt:717	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt:170	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt:177	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt:190	withClue("AbstractBody.sha256Like must be ACC_FINAL (Kotlin methods are final by default); methods=$abstractBodyMethods") {	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt:246	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt:307	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt:400	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt:413	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt:503	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt:510	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt:564	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SignedJarAssemblerProofTest.kt:103	withClue("expected Ticket(1, \"gold\").label.length == 4 on Scala ${ScalaOracle.scalaVersion}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt:228	withClue($$"expected the consumer to reference pick$vararg$String: $$arm2Refs") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt:231	withClue($$"expected the consumer to reference pick$vararg$Integer: $$arm2Refs") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt:236	withClue("expected correct per-overload dispatch (2 from String* + 10 from Integer*)") {	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt:286	withClue("TastyPrinter invocation failed:\n$printed") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt:289	withClue("expected printed TASTY to contain ANNOTATION:\n$printed") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt:292	withClue("expected printed TASTY to contain targetName:\n$printed") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt:295	withClue("expected printed TASTY to contain STRINGconst:\n$printed") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt:298	withClue($$"expected printed TASTY to contain pick$vararg$String as a string constant:\n$$printed") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TooNewMetadataVersionAssemblyTest.kt:118	withClue("a metadata-version diagnostic must not affect runtime backing -- skipped must stay empty, got: ${derived.skipped}") {	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TooNewMetadataVersionAssemblyTest.kt:163	withClue("expected 5 + \"EUR\".length == 8 on Scala ${ScalaOracle.scalaVersion}") { value shouldBe 8 }	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ValueClassConsumerProofTest.kt:88	withClue("$label expected $expected on Scala ${ScalaOracle.scalaVersion}") { value shouldBe expected }	loop
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ValueClassConsumerProofTest.kt:237	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ValueClassConsumerProofTest.kt:256	withClue("AppliedIntRepo(5).of() expected 5 on Scala ${ScalaOracle.scalaVersion}") { jvmValue shouldBe 5 }	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ValueClassConsumerProofTest.kt:309	withClue("IntComparator().cmp(9, 4) expected 5 on Scala ${ScalaOracle.scalaVersion}") { jvmValue shouldBe 5 }	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ValueClassConsumerProofTest.kt:360	withClue("IntBox(7).getOrNull() expected 7 on Scala ${ScalaOracle.scalaVersion}") { jvmValue shouldBe 7 }	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt:217	withClue("unexpected skips: $unexpectedSkips (full skipped: ${d.skipped})") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt:220	withClue("unexpected mapperUnsupported: $unexpectedMapperUnsupported (full: ${d.mapperUnsupported})") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt:223	withClue("expected leadingVararg to stay refused (non-last vararg); mapperUnsupported was: ${d.mapperUnsupported}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt:393	withClue("expected no skip mentioning merge -- skipped: ${d.skipped}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt:396	withClue("expected the disambiguation to SUCCEED for merge, not decline -- skipped: ${d.skipped}") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt:599	withClue("unexpected skips: $unexpectedSkips (full skipped: ${d.skipped})") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt:602	withClue("unexpected mapperUnsupported: $unexpectedMapperUnsupported (full: ${d.mapperUnsupported})") {	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt:632	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt:164	withClue(	loop
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt:191	withClue("$label consumer must execute to $expectedRun on Scala ${ScalaOracle.scalaVersion}") {	loop
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt:201	withClue(	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt:210	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt:270	withClue("the pinned kotlinc build must carry a major-2 mv, got $kt24Mv") { kt24Mv.first() shouldBe 2 }	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt:63	withClue("[isolated] smoke compile must report no errors:\n${ok.output}") { ok.errorCount shouldBe 0 }	dump
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt:126	withClue("$label canary 1 step A must define c1lib cleanly -- $redMeans:\n${a.output}") {	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt:135	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt:141	withClue("$label canary 1 step B must fail with dotc's own 'Not found: c1lib' -- $redMeans:\n${b.output}") {	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt:150	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt:156	withClue("$label canary 1 step C must fail with dotc's own 'Not found: c1lib' -- $redMeans:\n${c.output}") {	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt:183	withClue(	reason
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt:205	withClue(	reason

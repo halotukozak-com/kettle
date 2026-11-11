@@ -1,0 +1,59 @@
+package dev.kettle.testkit.testing
+
+import dev.kettle.testkit.MemberRef
+import dev.kettle.testkit.RefKind
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import org.junit.jupiter.api.Test
+
+class CallSiteMatchersTest {
+    private val facadeRef =
+        MemberRef(RefKind.METHOD, $$"kettle/vararg/EchoKt$package$", "echo", "(Lscala/collection/immutable/Seq;)I")
+    private val bareRef = MemberRef(RefKind.METHOD, "kettle/vararg/EchoKt", "echo", "([Ljava/lang/String;)I")
+
+    @Test
+    fun `shouldReferenceMember returns the references when one matches owner, name and descriptor`() {
+        listOf(bareRef, facadeRef).shouldReferenceMember(
+            $$"kettle/vararg/EchoKt$package$",
+            "echo",
+            "(Lscala/collection/immutable/Seq;)I",
+        ) shouldBe listOf(bareRef, facadeRef)
+    }
+
+    @Test
+    fun `shouldReferenceMember fails naming the member and listing the references`() {
+        val error = shouldThrow<AssertionError> {
+            listOf(bareRef).shouldReferenceMember(
+                $$"kettle/vararg/EchoKt$package$",
+                "echo",
+                "(Lscala/collection/immutable/Seq;)I",
+            )
+        }
+
+        error.message.orEmpty() shouldContain
+            $$"references should include kettle/vararg/EchoKt$package$.echo(Lscala/collection/immutable/Seq;)I " +
+            "but none of the 1 references does"
+        error.message.orEmpty() shouldContain "([Ljava/lang/String;)I"
+    }
+
+    @Test
+    fun `shouldNotReferenceOwner returns the references when no owner matches`() {
+        listOf(facadeRef).shouldNotReferenceOwner("kettle/vararg/EchoKt") shouldBe listOf(facadeRef)
+    }
+
+    @Test
+    fun `shouldNotReferenceOwner passes on an empty collection`() {
+        emptyList<MemberRef>().shouldNotReferenceOwner("kettle/vararg/EchoKt") shouldBe emptyList()
+    }
+
+    @Test
+    fun `shouldNotReferenceOwner fails listing the offending references`() {
+        val error = shouldThrow<AssertionError> {
+            listOf(facadeRef, bareRef).shouldNotReferenceOwner("kettle/vararg/EchoKt")
+        }
+
+        error.message.orEmpty() shouldContain "no reference should target kettle/vararg/EchoKt but 1 of 2 do"
+        error.message.orEmpty() shouldContain "([Ljava/lang/String;)I"
+    }
+}

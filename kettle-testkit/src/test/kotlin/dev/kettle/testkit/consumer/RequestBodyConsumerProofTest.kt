@@ -4,8 +4,13 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.shouldBeAbstract
+import dev.kettle.testkit.testing.shouldBeFinal
+import dev.kettle.testkit.testing.shouldNotBeAbstract
+import dev.kettle.testkit.testing.shouldNotBeFinal
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -15,7 +20,6 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -220,11 +224,6 @@ class RequestBodyConsumerProofTest {
                 (it.access and Opcodes.ACC_STATIC) == 0
         }
 
-        fun flagsOf(name: String): String {
-            val m = rbMethods.single { it.name == name }
-            return "abstract=${(m.access and Opcodes.ACC_ABSTRACT) != 0} final=${(m.access and Opcodes.ACC_FINAL) != 0}"
-        }
-
         val rbInstanceFields = requestBody.fields.filter {
             (it.access and Opcodes.ACC_STATIC) == 0 && (it.access and Opcodes.ACC_SYNTHETIC) == 0
         }
@@ -293,28 +292,16 @@ class RequestBodyConsumerProofTest {
             rbMethods.map { it.name }.toSet() shouldBe
                 setOf("contentType", "contentLength", "writeTo", "isDuplex", "isOneShot", "sha256")
         }
-        withClue("contentType() must be genuinely ABSTRACT in the real bytecode -- ${flagsOf("contentType")}") {
-            (rbMethods.single { it.name == "contentType" }.access and Opcodes.ACC_ABSTRACT) shouldNotBe 0
-        }
-        withClue("writeTo(BufferedSink) must be genuinely ABSTRACT in the real bytecode -- ${flagsOf("writeTo")}") {
-            (rbMethods.single { it.name == "writeTo" }.access and Opcodes.ACC_ABSTRACT) shouldNotBe 0
-        }
-        ["contentLength", "isDuplex", "isOneShot"].forEach { name ->
+        rbMethods.single { it.name == "contentType" }.shouldBeAbstract()
+        rbMethods.single { it.name == "writeTo" }.shouldBeAbstract()
+        ["contentLength", "isDuplex", "isOneShot"].forAll { name ->
             val m = rbMethods.single { it.name == name }
-            withClue("$name() must be NON-abstract (open, real body) in the real bytecode -- ${flagsOf(name)}") {
-                (m.access and Opcodes.ACC_ABSTRACT) shouldBe 0
-            }
-            withClue("$name() must be neither ABSTRACT nor FINAL (open, real body) in the real bytecode -- ${flagsOf(name)}") {
-                (m.access and Opcodes.ACC_FINAL) shouldBe 0
-            }
+            m.shouldNotBeAbstract()
+            m.shouldNotBeFinal()
         }
         val sha256 = rbMethods.single { it.name == "sha256" }
-        withClue("sha256() must be FINAL in the real bytecode -- ${flagsOf("sha256")}") {
-            (sha256.access and Opcodes.ACC_FINAL) shouldNotBe 0
-        }
-        withClue("sha256() must NOT be ABSTRACT in the real bytecode -- ${flagsOf("sha256")}") {
-            (sha256.access and Opcodes.ACC_ABSTRACT) shouldBe 0
-        }
+        sha256.shouldBeFinal()
+        sha256.shouldNotBeAbstract()
         withClue(
             "RequestBody must declare ZERO instance properties/fields -- the fact that makes the valDef() half " +
                 "of the fix unprovable against the real library and provable only against the synthetic " +
@@ -342,12 +329,7 @@ class RequestBodyConsumerProofTest {
         // companion `object RequestBody` (Scala's own class+companion-in-one-TASTY-file model) -- there is
         // NO separate `okhttp3/RequestBody$Companion.tasty` entry, and the companion `create(...)` cluster
         // is reached from Scala as `okhttp3.RequestBody.create(...)` (no `.Companion` selector).
-        withClue(
-            "expected okhttp3/RequestBody.tasty among derived entries; RequestBody-related entries present: " +
-                "${entries.keys.filter { "RequestBody" in it }.sorted()} out of ${entries.size} total",
-        ) {
-            entries.keys shouldContain "okhttp3/RequestBody.tasty"
-        }
+        entries.keys shouldContain "okhttp3/RequestBody.tasty"
         withClue(
             "MEASURED refinement: the companion lives INSIDE okhttp3/RequestBody.tasty, not a separate " +
                 $$"$Companion.tasty entry. If this ever appears, the derivation shape changed -- re-check.",
@@ -509,14 +491,12 @@ class RequestBodyConsumerProofTest {
         ) {
             result.success.shouldBeTrue()
         }
-        withClue("expected real JVM execution to return \"okhttp3.RequestBody\"") {
-            ConsumerJarOracle.run(
-                DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = okhttpSiblingJars),
-                tmp.resolve("out-ref"),
-                "kettle.consumer.requestbody.RequestBodyRefConsumer",
-                "run",
-            ) shouldBe "okhttp3.RequestBody"
-        }
+        ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = okhttpSiblingJars),
+            tmp.resolve("out-ref"),
+            "kettle.consumer.requestbody.RequestBodyRefConsumer",
+            "run",
+        ) shouldBe "okhttp3.RequestBody"
     }
 
     // ---------------------------------------------------------------------------------------------------
@@ -733,12 +713,7 @@ class RequestBodyConsumerProofTest {
         ) {
             needsToBeAbstractBlock(result.output).shouldNotBeNull()
         }
-        withClue(
-            "the characterised okhttp3/MediaType scala.MatchError: 162 must be ABSENT now that it's fixed -- " +
-                "if it reappears, this is a genuine regression.\n\n${result.output}",
-        ) {
-            result.output shouldNotContain "scala.MatchError: 162"
-        }
+        result.output shouldNotContain "scala.MatchError: 162"
         withClue(
             "the bare-subclass path must not surface any `kotlin.type.<X>` reference -- the ByteArray bug " +
                 "and the now-fixed MediaType/162 blocker are independent.\n\n${result.output}",

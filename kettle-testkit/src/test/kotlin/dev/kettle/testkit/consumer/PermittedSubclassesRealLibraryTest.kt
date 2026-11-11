@@ -96,9 +96,7 @@ class PermittedSubclassesRealLibraryTest {
             probeFor("kettle.kotlinxDatetimeJvm.files", "kotlinx-datetime", "kotlinx-datetime-jvm"),
             probeFor("kettle.arrowCore.files", "arrow-core", "arrow-core-jvm"),
         )
-        withClue("expected at least 3 resolved real-library probes, got ${probes.size}") {
-            probes.size shouldBeGreaterThanOrEqual 3
-        }
+        probes.size shouldBeGreaterThanOrEqual 3
 
         val lines = probes.map(::measure)
 
