@@ -201,10 +201,20 @@ must say "no mismatched-type site found" and name how many `assertEquals`/`asser
 
 ## 8. Messages
 
-Drop a message only when it merely restates the compared values (the matcher prints them). A message that carries a reason, a
-compiler output dump, a rendered artifact or a measured value is kept verbatim as `withClue("...") { ... }`; a lazy message
-`{ "..." }` becomes `withClue({ "..." }) { ... }`. Wrap only the one assertion. Inside `withClue` a smart cast from an earlier
-null check is lost: bind a local val first.
+Default: no `withClue`. Kotest's failure text already shows both values and the source line, so a message is dropped when it
+restates the assertion or the compared values (`"X must be Y"` over `x shouldBe y`, `"must flag foo"` over
+`foo.shouldBeTrue()`), when the property or matcher name already says it, and when it only names a case that a descriptive
+test name or a named matcher covers.
+
+Keep `withClue("...") { ... }` (lazy `{ "..." }` becomes `withClue({ "..." }) { ... }`) only when the text adds something the
+assertion cannot show:
+- a reason or cause (why the value is expected);
+- a compiler output dump, a rendered artifact or a measured value;
+- the loop or table element under test (`withClue(case.name)` inside `forEach`/`for`), where the failing iteration is otherwise
+  unidentifiable.
+
+Never keep a message only because the old JUnit call had one. Wrap only the one assertion. Inside `withClue` a smart cast from
+an earlier null check is lost: bind a local val first. A SUMMARY states how many messages were dropped and how many kept.
 
 ## 9. Shapes that need an explicit decision
 
