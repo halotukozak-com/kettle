@@ -2,9 +2,9 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.emitter.support.TastyDump
+import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
@@ -52,7 +52,7 @@ class TastyGroundTruthTest {
         check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
         withClue("tooling was " + layout.toolingVersion) { layout.minorVersion shouldBe 9 }
         layout.experimentalVersion shouldBe 0
-        withClue("tooling") { layout.toolingVersion shouldStartWith "Scala " }
+        layout.toolingVersion shouldStartWith "Scala "
     }
 
     @Test
@@ -73,7 +73,7 @@ class TastyGroundTruthTest {
         JavaClassStub.compile("kettle.ref", "Foo", dep)
         val stripped = TastyDump.retainSections(referenceTasty, ["ASTs"])
         Files.write(dep.resolve("kettle/ref/Foo.tasty"), stripped)
-        withClue("stripping removed nothing") { stripped.size shouldBeLessThan referenceTasty.size }
+        stripped.size shouldBeLessThan referenceTasty.size
 
         val result = ScalaOracle.compile(
             sources = mapOf("GroundTruthConsumer.scala" to CONSUMER_SOURCE),
@@ -81,7 +81,7 @@ class TastyGroundTruthTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("ASTs-only tasty was rejected:\n" + result.output) { result.success.shouldBeTrue() }
+        result.shouldCompile()
         result.errorCount shouldBe 0
     }
 
@@ -104,11 +104,7 @@ class TastyGroundTruthTest {
         // exercised by the matrix) a bare .tasty with no companion .class was invisible -- scalac's
         // classpath scanner only considered a package member present when a .class file backed it, so it
         // never even attempted to read the .tasty.
-        withClue(
-            "expected 3.9.0 to resolve a bare .tasty with no companion class:\n" + result.output,
-        ) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         result.errorCount shouldBe 0
     }
 }

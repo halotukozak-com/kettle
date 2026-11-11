@@ -1,0 +1,11 @@
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt:4
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt:2
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt:3
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ValueClassGroundTruthTest.kt:2
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/VarargOverloadDisambiguationTest.kt:6
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/DirectBoxBridgeRuntimeBackingSpecTest.kt:5
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBackingSpecTest.kt:4
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassErasureBridgeRuntimeBackingTest.kt:2
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassMemberBridgeRuntimeBackingTest.kt:2
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassRuntimeBackingSpecTest.kt:2
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/stdlib/StdlibSymbolsTest.kt:3

@@ -42,9 +42,7 @@ class TastyFileWriterTest {
         layout.experimentalVersion shouldBe TastyVersionTarget.EXPERIMENTAL
         layout.toolingVersion shouldBe TastyVersionTarget.TOOLING
         layout.sectionNames shouldBe listOf("ASTs", "KettlePadding")
-        withClue("the trailing padding section is zero-length") {
-            layout.section("KettlePadding")!!.byteLength shouldBe 0
-        }
+        layout.section("KettlePadding")!!.byteLength shouldBe 0
         // `names` is mutated by assemble (the padding name is interned into it), so the name table
         // embedded in the file is the POST-assembly one — compare against names.toByteArray() taken now.
         layout.nameTableBytes shouldBe names.toByteArray()
@@ -73,7 +71,7 @@ class TastyFileWriterTest {
         }
 
         val headerEnd = TastyDump.headerByteLength(file)
-        withClue("uuidBytes drifted from the header") { file.copyOfRange(headerEnd - 16, headerEnd) shouldBe uuid }
+        file.copyOfRange(headerEnd - 16, headerEnd) shouldBe uuid
     }
 
     @Test
@@ -86,8 +84,8 @@ class TastyFileWriterTest {
         var low = 0L
         others.forEach { low = low xor TastyHash.pjwHash64(it) }
 
-        withClue("high half of the UUID is nameTable xor ASTs") { high shouldBe layout.uuid.mostSignificantBits }
-        withClue("low half is the xor of all other sections") { low shouldBe layout.uuid.leastSignificantBits }
+        high shouldBe layout.uuid.mostSignificantBits
+        low shouldBe layout.uuid.leastSignificantBits
     }
 
     /**
@@ -119,11 +117,7 @@ class TastyFileWriterTest {
      */
     @Test
     fun `the trailing section's name is not one of dotc's four standard section names`() {
-        withClue(
-            "PADDING_SECTION_NAME must not collide with a standard section name",
-        ) {
-            ["ASTs", "Positions", "Comments", "Attributes"] shouldNotContain NameTableWriter.PADDING_SECTION_NAME
-        }
+        ["ASTs", "Positions", "Comments", "Attributes"] shouldNotContain NameTableWriter.PADDING_SECTION_NAME
     }
 
     /**
@@ -145,10 +139,8 @@ class TastyFileWriterTest {
         names.signed("doThing", NES("java.lang.String")) shouldBe method
 
         val padding = names.utf8(NameTableWriter.PADDING_SECTION_NAME)
-        withClue("the padding name must land AFTER every pre-existing name") {
-            padding shouldBeGreaterThan foo
-            padding shouldBeGreaterThan bar
-            padding shouldBeGreaterThan method
-        }
+        padding shouldBeGreaterThan foo
+        padding shouldBeGreaterThan bar
+        padding shouldBeGreaterThan method
     }
 }

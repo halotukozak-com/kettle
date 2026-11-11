@@ -11,6 +11,8 @@ import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
 import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
 import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
+import dev.kettle.emitter.testing.shouldHaveForwarderNamed
+import dev.kettle.emitter.testing.shouldNotHaveForwarderNamed
 import dev.kettle.mapper.KotlinToScala3Mapper
 import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
@@ -27,7 +29,6 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -154,18 +155,10 @@ class OperatorAliasRuntimeBackingSpecTest {
             .allFor(mapPointPackageUnit())
             .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        withClue(
-            "the extension-operator alias must NOT be built as an OperatorAlias -- ${spec.facade.operatorAliases}",
-        ) {
-            spec.facade.operatorAliases.filter { it.name == NES("\$plus") }.shouldBeEmpty()
-        }
+        spec.facade.operatorAliases.filter { it.name == NES("\$plus") }.shouldBeEmpty()
         val forwarder = spec.facade.forwarders.single { it.name == NES("\$plus") }
-        withClue("the alias forwarder's descriptor must match the REAL host method's, receiver included") {
-            forwarder.descriptor.toString() shouldBe realDescriptor
-        }
-        withClue("the alias forwards to the REAL, unaliased Kotlin method name") {
-            forwarder.hostName.toString() shouldBe "plus"
-        }
+        forwarder.descriptor.toString() shouldBe realDescriptor
+        forwarder.hostName.toString() shouldBe "plus"
         forwarder.hostInternalName.toString() shouldBe "kettle/extctx/PointKt"
         forwarder.hostIsStatic.shouldBeTrue()
 
@@ -190,11 +183,7 @@ class OperatorAliasRuntimeBackingSpecTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        withClue(
-            "the alias forwarder must verify cleanly against the real host -- skips were: ${result.value.skippedMembers}",
-        ) {
-            result.value.skippedMembers.filter { it.contains("\$plus") }.shouldBeEmpty()
-        }
+        result.value.skippedMembers.filter { it.contains("\$plus") }.shouldBeEmpty()
 
         // Bytecode-level proof (not just "it didn't throw"): ALOAD 1 (receiver); ALOAD 2 (other);
         // INVOKESTATIC PointKt.plus(...); ARETURN -- byte-for-byte the SAME shape the pre-existing,
@@ -204,9 +193,7 @@ class OperatorAliasRuntimeBackingSpecTest {
         val dotSyntaxInsns = instructionsOf(result.value.moduleBytes, "plus", realDescriptor)
         aliasInsns shouldBe
             listOf("ALOAD 1", "ALOAD 2", "INVOKESTATIC kettle/extctx/PointKt.plus$realDescriptor", "ARETURN")
-        withClue("the alias and the dot-syntax forwarder must emit BYTE-IDENTICAL bodies") {
-            aliasInsns shouldBe dotSyntaxInsns
-        }
+        aliasInsns shouldBe dotSyntaxInsns
     }
 
     @Test
@@ -267,11 +254,7 @@ class OperatorAliasRuntimeBackingSpecTest {
         val unit = mapped.units.single().unit
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
-        withClue(
-            "must NOT reach the new extension-only Forwarder path",
-        ) {
-            spec.facade.forwarders.filter { it.name == NES("\$plus") }.shouldBeEmpty()
-        }
+        spec.facade.forwarders shouldNotHaveForwarderNamed NES("\$plus")
         val alias = spec.facade.operatorAliases.single()
         alias.name.toString() shouldBe "\$plus"
         alias.realMethodName.toString() shouldBe "plus"
@@ -287,16 +270,8 @@ class OperatorAliasRuntimeBackingSpecTest {
             .allFor(mapPointPackageUnit())
             .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        withClue(
-            "doubled's own ordinary forwarder must still exist",
-        ) {
-            spec.facade.forwarders.shouldExist { it.name == NES("doubled") }
-        }
-        withClue(
-            "no alias sibling for doubled",
-        ) {
-            spec.facade.forwarders.filter { it.name != NES("doubled") && it.hostName == NES("doubled") }.shouldBeEmpty()
-        }
+        spec.facade.forwarders shouldHaveForwarderNamed NES("doubled")
+        spec.facade.forwarders.filter { it.name != NES("doubled") && it.hostName == NES("doubled") }.shouldBeEmpty()
         spec.facade.operatorAliases.filter { it.realMethodName == NES("doubled") }.shouldBeEmpty()
     }
 }

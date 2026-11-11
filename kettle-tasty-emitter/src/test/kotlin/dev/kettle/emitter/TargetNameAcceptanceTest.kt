@@ -1,6 +1,7 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.support.EmittedDependency
+import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
@@ -10,8 +11,6 @@ import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
@@ -57,29 +56,17 @@ class TargetNameAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue(
-            "real dotc rejected two @targetName-disambiguated vararg overloads:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
 
         val refs = ClassFileFacts.referencesFrom(ok.outDir, "kettle/emitted/")
         val seqDescriptor = "(Lscala/collection/immutable/Seq;)I"
-        withClue(
-            $$"expected a call site referencing merge$vararg$String$$seqDescriptor, refs were: $$refs",
-        ) {
-            refs.shouldExist {
-                it.kind == RefKind.METHOD && it.name == $$"merge$vararg$String" &&
-                    it.descriptor == seqDescriptor
-            }
+        refs.shouldExist {
+            it.kind == RefKind.METHOD && it.name == $$"merge$vararg$String" &&
+                it.descriptor == seqDescriptor
         }
-        withClue(
-            $$"expected a call site referencing merge$vararg$Integer$$seqDescriptor, refs were: $$refs",
-        ) {
-            refs.shouldExist {
-                it.kind == RefKind.METHOD && it.name == $$"merge$vararg$Integer" &&
-                    it.descriptor == seqDescriptor
-            }
+        refs.shouldExist {
+            it.kind == RefKind.METHOD && it.name == $$"merge$vararg$Integer" &&
+                it.descriptor == seqDescriptor
         }
         refs.filter { it.name == "merge" }.shouldBeEmpty()
     }

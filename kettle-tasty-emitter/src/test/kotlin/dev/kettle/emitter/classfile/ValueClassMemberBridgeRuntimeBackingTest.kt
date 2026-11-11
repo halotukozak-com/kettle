@@ -13,6 +13,8 @@ import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.asm.Type
 import dev.kettle.emitter.support.isStaticMethod
 import dev.kettle.emitter.support.shouldHaveRootAndModule
+import dev.kettle.emitter.testing.shouldBeConsumedByPass
+import dev.kettle.emitter.testing.shouldHaveNoInstructionStartingWith
 import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
@@ -31,7 +33,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.paths.shouldNotExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -183,9 +184,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             .allFor(internalUnit)
             .filterIsInstance<RuntimeBackingSpec.ValueClass>()
             .singleOrNull()
-        withClue("an internal-constructor value class must not get a VALUE_CLASS spec") {
-            internalValueClassSpec.shouldBeNull()
-        }
+        internalValueClassSpec.shouldBeNull()
 
         val publicSpecs = RuntimeBackingSpec.allFor(publicUnit)
         val publicValueClassSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
@@ -528,7 +527,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 "INVOKEVIRTUAL kettle/sample/Meters.compareTo-LRDsOJo(D)I",
                 "INSN_${Opcode.IRETURN}",
             )
-        withClue("shape 2 must never GETFIELD: $insns") { insns.filter { it.startsWith("FIELD_") }.shouldBeEmpty() }
+        insns shouldHaveNoInstructionStartingWith "FIELD_"
         isStaticMethod(result.value.rootBytes, "compareTo", "(D)I").shouldBeFalse()
     }
 
@@ -552,16 +551,8 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 "INVOKEVIRTUAL $ROOT.compareTo-LRDsOJo(D)I",
                 "INSN_${Opcode.IRETURN}",
             )
-        withClue(
-            "must not fall back to the static twin: $insns",
-        ) {
-            insns.filter { it.startsWith("INVOKESTATIC") }.shouldBeEmpty()
-        }
-        withClue(
-            "must not GETFIELD: $insns",
-        ) {
-            insns.filter { it.startsWith("FIELD_${Opcode.GETFIELD}") }.shouldBeEmpty()
-        }
+        insns shouldHaveNoInstructionStartingWith "INVOKESTATIC"
+        insns shouldHaveNoInstructionStartingWith "FIELD_${Opcode.GETFIELD}"
     }
 
     @Test
@@ -738,14 +729,8 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             root,
         )
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        withClue(
-            "the already-declared bridge must be dropped silently, not skipped-with-reason: ${result.value.skipped}",
-        ) {
-            result.value.skipped.shouldBeEmpty()
-        }
-        withClue("plus's own body must stay untouched") {
-            instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe originalPlus
-        }
+        result.value.skipped.shouldBeEmpty()
+        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe originalPlus
     }
 
     @Test
@@ -773,7 +758,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val report = RuntimeBackingPass.run(tempDir)
         report.backed shouldContain classFile
         report.skipped.shouldBeEmpty()
-        withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
+        sidecar.shouldBeConsumedByPass()
 
         val patched = Files.readAllBytes(classFile)
         isStaticMethod(patched, "plus", "(D)D").shouldBeFalse()

@@ -1,5 +1,6 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
@@ -10,8 +11,6 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -56,7 +55,7 @@ class UnionReturnTypeShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        withClue("scalac rejected the arity-0 suspend-shaped def:\n" + ok.output) { ok.success.shouldBeTrue() }
+        ok.shouldCompile()
     }
 
     @Test
@@ -83,7 +82,7 @@ class UnionReturnTypeShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        withClue("scalac rejected the arity-N suspend-shaped def:\n" + ok.output) { ok.success.shouldBeTrue() }
+        ok.shouldCompile()
     }
 
     @Test
@@ -109,7 +108,7 @@ class UnionReturnTypeShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        withClue("scalac rejected the primitive-T suspend-shaped def:\n" + ok.output) { ok.success.shouldBeTrue() }
+        ok.shouldCompile()
     }
 
     @Test
@@ -139,11 +138,7 @@ class UnionReturnTypeShapeAcceptanceTest {
             extraClasspath = [dep, kotlinStdlibJar],
             options = ["-Werror"],
         )
-        withClue(
-            "scalac rejected a pattern match over the suspend union result:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     private fun writeUnits(tmp: Path): Path {

@@ -86,8 +86,6 @@ class StdlibSymbolsTest {
 
     @Test
     fun `the oracle version under test is the single matrix leg`() {
-        withClue("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion) {
-            ScalaOracle.scalaVersion shouldBe "3.9.0"
-        }
+        ScalaOracle.scalaVersion shouldBe "3.9.0"
     }
 }

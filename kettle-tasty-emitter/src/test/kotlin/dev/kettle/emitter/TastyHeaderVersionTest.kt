@@ -50,7 +50,7 @@ class TastyHeaderVersionTest {
     fun `emitted output is attributable to Kettle, not to a Scala release`() {
         val layout = TastyDump.parse(emitter.emit(BAR).tastyBytes)
         layout.toolingVersion shouldBe TastyVersionTarget.TOOLING
-        withClue("tooling string") { layout.toolingVersion shouldContain "Kettle" }
+        layout.toolingVersion shouldContain "Kettle"
     }
 
     @Test
@@ -68,6 +68,6 @@ class TastyHeaderVersionTest {
 
         kettleMinor shouldBe 3
         check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
-        withClue("the oracle compiler should stamp 28.9") { scalacMinor shouldBe 9 }
+        scalacMinor shouldBe 9
     }
 }
