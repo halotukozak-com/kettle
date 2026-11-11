@@ -16,8 +16,8 @@ import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import tastyquery.Symbols
@@ -127,15 +127,12 @@ class GenericTypeAliasShapeAcceptanceTest {
 
     @Test
     fun `an alias reference erases through its expansion, never its own name`() {
-        assertEquals(
-            NES("Ljava/util/concurrent/atomic/AtomicReference;"),
-            JvmDescriptors.descriptorOf(GENERIC_ALIAS_REF),
-            "an alias-named ref must erase through its expansion",
-        )
-        assertEquals(
-            NES("(Ljava/lang/Object;)Ljava/util/concurrent/atomic/AtomicReference;"),
-            JvmDescriptors.methodDescriptor([Scala3TypeRef.typeParam(NES("T"))], GENERIC_ALIAS_REF),
-        )
+        withClue("an alias-named ref must erase through its expansion") {
+            JvmDescriptors.descriptorOf(GENERIC_ALIAS_REF) shouldBe
+                NES("Ljava/util/concurrent/atomic/AtomicReference;")
+        }
+        JvmDescriptors.methodDescriptor([Scala3TypeRef.typeParam(NES("T"))], GENERIC_ALIAS_REF) shouldBe
+            NES("(Ljava/lang/Object;)Ljava/util/concurrent/atomic/AtomicReference;")
     }
 
     @Test

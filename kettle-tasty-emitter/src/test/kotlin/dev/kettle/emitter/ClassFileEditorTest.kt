@@ -15,19 +15,21 @@ import dev.kettle.emitter.classfile.ClassFileEditor
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.testkit.shouldHaveInternalName
 import dev.kettle.testkit.shouldHaveMethod
+import dev.kettle.testkit.shouldHaveSuperName
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertSame
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.Label
 import java.lang.reflect.InvocationTargetException
@@ -67,8 +69,8 @@ class ClassFileEditorTest {
         }
 
         val facts = ClassFileFacts.read(augmented)
-        assertEquals("kettle/fixture/Widget", facts.internalName)
-        assertEquals("java/lang/Object", facts.superName)
+        facts shouldHaveInternalName "kettle/fixture/Widget"
+        facts shouldHaveSuperName "java/lang/Object"
         facts.interfaces shouldContain "java/io/Serializable"
         facts shouldHaveMethod ("answer" to "()I")
     }
@@ -86,7 +88,7 @@ class ClassFileEditorTest {
         }
 
         withClue("re-augmenting with the same member must not emit it again") { secondCallEmittedNew.shouldBeFalse() }
-        assertEquals(ClassFileFacts.read(once).methodSignatures, ClassFileFacts.read(twice).methodSignatures)
+        ClassFileFacts.read(twice).methodSignatures shouldBe ClassFileFacts.read(once).methodSignatures
     }
 
     @Test
@@ -97,7 +99,7 @@ class ClassFileEditorTest {
 
         val loaded = load(tmp, "kettle/fixture/Widget$", bytes)
         val moduleField = loaded.getField("MODULE$")
-        assertNotNull(moduleField.get(null))
+        moduleField.get(null).shouldNotBeNull()
     }
 
     /** Writes every entry of [classes] under [tmp], then loads [targetInternalName] through a single
@@ -412,7 +414,7 @@ class ClassFileEditorTest {
             ],
         ) {}
 
-        assertEquals("kettle/fixture/Base", ClassFileFacts.read(bytes).superName)
+        ClassFileFacts.read(bytes) shouldHaveSuperName "kettle/fixture/Base"
 
         val loaded = loadAll(
             tmp,
@@ -423,25 +425,22 @@ class ClassFileEditorTest {
             ),
             "kettle/fixture/Host$",
         )
-        val module = loaded.getField("MODULE$").get(null)
-        assertNotNull(module)
+        val module = loaded.getField("MODULE$").get(null).shouldNotBeNull()
 
         val hostClass = Class.forName("kettle.fixture.Host", true, loaded.classLoader)
         val hostInstance = hostClass.getField("INSTANCE").get(null)
 
         val describeOnHost = hostClass.getMethod("describe").invoke(hostInstance)
         val describeOnModule = loaded.getMethod("describe").invoke(module)
-        assertEquals("real-tag/7", describeOnHost)
-        assertEquals(
-            describeOnHost,
-            describeOnModule,
-            "the facade's inherited state must be a real copy of the host's, not a fabricated value",
-        )
+        describeOnHost shouldBe "real-tag/7"
+        withClue("the facade's inherited state must be a real copy of the host's, not a fabricated value") {
+            describeOnModule shouldBe describeOnHost
+        }
     }
 
     @Test
     fun `a super-init argument plan that does not match the super constructor descriptor is refused, never emitted`() {
-        assertThrows<IllegalArgumentException> {
+        shouldThrow<IllegalArgumentException> {
             ClassFileEditor.moduleClass(
                 NES("kettle/fixture/Host$"),
                 interfaces = [],
@@ -457,7 +456,7 @@ class ClassFileEditorTest {
             ) {}
         }
 
-        assertThrows<IllegalArgumentException> {
+        shouldThrow<IllegalArgumentException> {
             ClassFileEditor.moduleClass(
                 NES("kettle/fixture/Host$"),
                 interfaces = [],
@@ -502,7 +501,7 @@ class ClassFileEditorTest {
             ],
         ) {}
 
-        assertEquals("kettle/fixture/MarkerBase", ClassFileFacts.read(bytes).superName)
+        ClassFileFacts.read(bytes) shouldHaveSuperName "kettle/fixture/MarkerBase"
 
         val loaded = loadAll(
             tmp,
@@ -513,7 +512,7 @@ class ClassFileEditorTest {
             ),
             "kettle/fixture/MarkerHost$",
         )
-        assertNotNull(loaded.getField("MODULE$").get(null))
+        loaded.getField("MODULE$").get(null).shouldNotBeNull()
     }
 
     /** `kettle/fixture/PrivBase` -- mirrors `BiDiPathLensSpec`'s real shape: a package-visible `tag` field
@@ -748,7 +747,7 @@ class ClassFileEditorTest {
             ],
         ) {}
 
-        assertEquals("kettle/fixture/PrivBase", ClassFileFacts.read(bytes).superName)
+        ClassFileFacts.read(bytes) shouldHaveSuperName "kettle/fixture/PrivBase"
 
         val loaded = loadAll(
             tmp,
@@ -759,35 +758,30 @@ class ClassFileEditorTest {
             ),
             "kettle/fixture/PrivHost$",
         )
-        val module = loaded.getField("MODULE$").get(null)
-        assertNotNull(module)
+        val module = loaded.getField("MODULE$").get(null).shouldNotBeNull()
 
         val hostClass = Class.forName("kettle.fixture.PrivHost", true, loaded.classLoader)
         val hostInstance = hostClass.getField("INSTANCE").get(null)
 
         val describeOnHost = hostClass.getMethod("describe").invoke(hostInstance)
         val describeOnModule = loaded.getMethod("describe").invoke(module)
-        assertEquals("real-tag/[real-sink]", describeOnHost)
-        assertEquals(
-            describeOnHost,
-            describeOnModule,
-            "the facade's inherited state must be a real copy of the host's, not a fabricated value",
-        )
+        describeOnHost shouldBe "real-tag/[real-sink]"
+        withClue("the facade's inherited state must be a real copy of the host's, not a fabricated value") {
+            describeOnModule shouldBe describeOnHost
+        }
 
         val sinkField = Class
             .forName("kettle.fixture.PrivBase", true, loaded.classLoader)
             .getDeclaredField("sink")
             .apply { isAccessible = true }
-        assertSame(
-            sinkField.get(hostInstance),
-            sinkField.get(module),
-            "the module's own sink field value must be reference-identical to the host's, never a copy",
-        )
+        withClue("the module's own sink field value must be reference-identical to the host's, never a copy") {
+            sinkField.get(module) shouldBeSameInstanceAs sinkField.get(hostInstance)
+        }
     }
 
     @Test
     fun `a HostPrivateField with a primitive descriptor is refused`() {
-        assertThrows<IllegalArgumentException> {
+        shouldThrow<IllegalArgumentException> {
             ClassFileEditor.SuperCtorArg.HostPrivateField(
                 NES("kettle/fixture/PrivHost"),
                 NES("kettle/fixture/PrivBase"),
@@ -836,9 +830,9 @@ class ClassFileEditorTest {
         val loaded = load(tmp, "kettle/fixture/Picker", augmented)
         val pick = loaded.getMethod("pick", Int::class.javaPrimitiveType)
 
-        assertEquals("a", pick.invoke(null, 0))
-        assertEquals("b", pick.invoke(null, 1))
-        val ex = assertThrows<InvocationTargetException> { pick.invoke(null, 7) }
+        pick.invoke(null, 0) shouldBe "a"
+        pick.invoke(null, 1) shouldBe "b"
+        val ex = shouldThrow<InvocationTargetException> { pick.invoke(null, 7) }
         ex.cause.shouldBeInstanceOf<IndexOutOfBoundsException>()
     }
 
@@ -893,7 +887,7 @@ class ClassFileEditorTest {
         val patch = ClassFileEditor.addPermittedSubclass(parent, NES("kettle/fixture/Off$"))
 
         val patched = patch.shouldBeInstanceOf<ClassFileEditor.PermittedSubclassPatch.Patched>().classBytes
-        assertEquals(listOf("kettle/fixture/On", "kettle/fixture/Off$"), permittedSubclassesOf(patched))
+        permittedSubclassesOf(patched) shouldBe listOf("kettle/fixture/On", "kettle/fixture/Off$")
     }
 
     @Test
@@ -902,7 +896,7 @@ class ClassFileEditorTest {
 
         val patch = ClassFileEditor.addPermittedSubclass(parent, NES("kettle/fixture/Off$"))
 
-        assertEquals(ClassFileEditor.PermittedSubclassPatch.AlreadyListed, patch)
+        patch shouldBe ClassFileEditor.PermittedSubclassPatch.AlreadyListed
     }
 
     @Test
@@ -911,6 +905,6 @@ class ClassFileEditorTest {
 
         val patch = ClassFileEditor.addPermittedSubclass(plain, NES("kettle/fixture/Off$"))
 
-        assertEquals(ClassFileEditor.PermittedSubclassPatch.NoAttribute, patch)
+        patch shouldBe ClassFileEditor.PermittedSubclassPatch.NoAttribute
     }
 }

@@ -10,14 +10,13 @@ import dev.kettle.emitter.support.openStdlib
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import java.nio.file.Files
 
 class ClassPicklerTest {
@@ -154,17 +153,17 @@ class ClassPicklerTest {
         val names = NameTableWriter()
         val asts = ClassPickler(names).pickle(BAR, [stdlib.resolve(QualifiedRef.OBJECT)])
 
-        assertArrayEquals(GOLDEN_ASTS, asts, "ASTs bytes drifted from the planning reference")
-        assertEquals(85, names.toByteArray().size, "name table byte length drifted")
-        assertEquals(14, names.size, "name table entry count drifted")
+        withClue("ASTs bytes drifted from the planning reference") { asts shouldBe GOLDEN_ASTS }
+        withClue("name table byte length drifted") { names.toByteArray().size shouldBe 85 }
+        withClue("name table entry count drifted") { names.size shouldBe 14 }
     }
 
     @Test
     fun `the section is a single PACKAGE node whose declared length covers the rest`() {
         val asts = ClassPickler(NameTableWriter()).pickle(BAR, [stdlib.resolve(QualifiedRef.OBJECT)])
-        assertEquals(TastyFormat.PACKAGE(), asts[0].toInt() and 0xFF)
+        (asts[0].toInt() and 0xFF) shouldBe TastyFormat.PACKAGE()
         val declared = asts[1].toInt() and 0x7F
-        assertEquals(asts.size - 2, declared, "PACKAGE length must cover exactly the remaining bytes")
+        withClue("PACKAGE length must cover exactly the remaining bytes") { declared shouldBe asts.size - 2 }
     }
 
     @Test
@@ -173,7 +172,7 @@ class ClassPicklerTest {
         val objectAsts = ClassPickler(objectNames).pickle(BAR, [stdlib.resolve(QualifiedRef.OBJECT)])
         val anyNames = NameTableWriter()
         val anyAsts = ClassPickler(anyNames).pickle(BAR, [stdlib.resolve(QualifiedRef.ANY)])
-        assertEquals(coreTagSequence(objectAsts), coreTagSequence(anyAsts))
+        coreTagSequence(anyAsts) shouldBe coreTagSequence(objectAsts)
         withClue(
             "scala.Any has a shorter name table than java.lang.Object",
         ) {
@@ -185,7 +184,7 @@ class ClassPicklerTest {
     fun `more than one parent is rejected`() {
         val twoParents = BAR.copy(parents = [QualifiedRef.OBJECT, QualifiedRef.PRODUCT])
         val resolved = twoParents.parents.map { stdlib.resolve(it) }
-        val error = assertThrows<IllegalArgumentException> {
+        val error = shouldThrow<IllegalArgumentException> {
             ClassPickler(NameTableWriter()).pickle(twoParents, resolved)
         }
         error.message.shouldNotBeNull() shouldContain "kettle.emitted.Bar"
@@ -193,7 +192,7 @@ class ClassPicklerTest {
 
     @Test
     fun `a trait parent is rejected`() {
-        val error = assertThrows<IllegalArgumentException> {
+        val error = shouldThrow<IllegalArgumentException> {
             ClassPickler(NameTableWriter()).pickle(
                 BAR.copy(parents = [QualifiedRef.PRODUCT]),
                 [stdlib.resolve(QualifiedRef.PRODUCT)],
@@ -220,10 +219,8 @@ class ClassPicklerTest {
         // coreTagSequence already normalises away the owner-type node (Kettle's duplicated
         // TYPEREF/TERMREFpkg pair vs. scalac's SHAREDtype back-reference) and any trailing content after
         // the constructor DEFDEF (scalac's @SourceFile ANNOTATION); no further filtering is needed.
-        assertEquals(
-            referenceTags,
-            kettleTags,
-            "Kettle tag sequence: $kettleTags\nscalac tag sequence: $referenceTags",
-        )
+        withClue("Kettle tag sequence: $kettleTags\nscalac tag sequence: $referenceTags") {
+            kettleTags shouldBe referenceTags
+        }
     }
 }

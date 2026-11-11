@@ -17,11 +17,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
@@ -120,10 +118,8 @@ class CtorDefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("I")],
         )
-        assertEquals(
-            listOf("ALOAD 0", "ILOAD 1", "ICONST_0", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN"),
-            emit(forwarder),
-        )
+        emit(forwarder) shouldBe
+            listOf("ALOAD 0", "ILOAD 1", "ICONST_0", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN")
     }
 
     @Test
@@ -136,10 +132,8 @@ class CtorDefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("I")],
         )
-        assertEquals(
-            listOf("ALOAD 0", "ILOAD 1", "ICONST_0", "ILOAD 2", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN"),
-            emit(forwarder, rootInternalName = "kettle/sample/Middle"),
-        )
+        emit(forwarder, rootInternalName = "kettle/sample/Middle") shouldBe
+            listOf("ALOAD 0", "ILOAD 1", "ICONST_0", "ILOAD 2", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN")
     }
 
     @Test
@@ -152,10 +146,8 @@ class CtorDefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("J")],
         )
-        assertEquals(
-            listOf("ALOAD 0", "LLOAD 1", "LCONST_0", "LLOAD 3", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN"),
-            emit(forwarder, rootInternalName = "kettle/sample/Wide"),
-        )
+        emit(forwarder, rootInternalName = "kettle/sample/Wide") shouldBe
+            listOf("ALOAD 0", "LLOAD 1", "LCONST_0", "LLOAD 3", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN")
     }
 
     @Test
@@ -169,7 +161,9 @@ class CtorDefaultForwarderRuntimeBackingTest {
         val rootBytes = classWithOnlyFullArityInit()
 
         val reason = CtorDefaultForwarderRuntimeBacking.verify(forwarder, rootBytes)
-        assertNotNull(reason, "verify must return a non-null skip reason when the marker+mask <init> is absent")
+        withClue("verify must return a non-null skip reason when the marker+mask <init> is absent") {
+            reason.shouldNotBeNull()
+        }
         withClue("the skip reason must mention the expected descriptor") {
             reason.shouldNotBeNull() shouldContain forwarder.defaultCtorDescriptor.toString()
         }
@@ -219,8 +213,8 @@ class CtorDefaultForwarderRuntimeBackingTest {
         val report = RuntimeBackingPass.run(tempDir)
         withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
         report.verified.shouldBeEmpty()
-        assertEquals(listOf(expected.reason), report.skipped)
+        report.skipped shouldBe listOf(expected.reason)
         report.backed.shouldBeEmpty()
-        assertArrayEquals(rootBytes, Files.readAllBytes(classFile))
+        Files.readAllBytes(classFile) shouldBe rootBytes
     }
 }

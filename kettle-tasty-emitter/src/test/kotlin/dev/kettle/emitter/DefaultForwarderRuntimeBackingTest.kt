@@ -21,15 +21,12 @@ import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -134,7 +131,7 @@ class DefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("I")],
         )
-        assertEquals(TRAILING_DROP_INSTRUCTIONS, emit(forwarder))
+        emit(forwarder) shouldBe TRAILING_DROP_INSTRUCTIONS
     }
 
     @Test
@@ -150,7 +147,7 @@ class DefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = listOf(NES("I")),
         )
-        assertEquals(
+        emit(forwarder) shouldBe
             listOf(
                 "ILOAD 1",
                 "ICONST_0",
@@ -159,9 +156,7 @@ class DefaultForwarderRuntimeBackingTest {
                 "ACONST_NULL",
                 $$"INVOKESTATIC kettle/sample/F.f$default(IIIILjava/lang/Object;)I",
                 "IRETURN",
-            ),
-            emit(forwarder),
-        )
+            )
     }
 
     @Test
@@ -177,7 +172,7 @@ class DefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = listOf(NES("J")),
         )
-        assertEquals(
+        emit(forwarder) shouldBe
             listOf(
                 "LLOAD 1",
                 "LCONST_0",
@@ -186,9 +181,7 @@ class DefaultForwarderRuntimeBackingTest {
                 "ACONST_NULL",
                 $$"INVOKESTATIC kettle/sample/F.f$default(JJJILjava/lang/Object;)J",
                 "LRETURN",
-            ),
-            emit(forwarder),
-        )
+            )
     }
 
     @Test
@@ -205,7 +198,7 @@ class DefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("I")],
         )
-        assertEquals(
+        emit(forwarder) shouldBe
             listOf(
                 "ALOAD 0",
                 "ILOAD 1",
@@ -215,9 +208,7 @@ class DefaultForwarderRuntimeBackingTest {
                 "ACONST_NULL",
                 $$"INVOKESTATIC kettle/sample/Box.f$default(Lkettle/sample/Box;IIIILjava/lang/Object;)I",
                 "IRETURN",
-            ),
-            emit(forwarder),
-        )
+            )
     }
 
     @Test
@@ -234,7 +225,7 @@ class DefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("I")],
         )
-        assertEquals(
+        emit(forwarder) shouldBe
             listOf(
                 "ALOAD 1",
                 "ILOAD 2",
@@ -243,9 +234,7 @@ class DefaultForwarderRuntimeBackingTest {
                 "ACONST_NULL",
                 $$"INVOKESTATIC kettle/sample/F.f$default(Lkettle/sample/Box;IIILjava/lang/Object;)I",
                 "IRETURN",
-            ),
-            emit(forwarder),
-        )
+            )
     }
 
     @Test
@@ -261,7 +250,7 @@ class DefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("I")],
         )
-        assertEquals(
+        emit(forwarder) shouldBe
             listOf(
                 "ALOAD 1",
                 "ILOAD 2",
@@ -271,9 +260,7 @@ class DefaultForwarderRuntimeBackingTest {
                 "ACONST_NULL",
                 $$"INVOKESTATIC kettle/sample/F.f$default(Lkettle/sample/Box;IIIILjava/lang/Object;)I",
                 "IRETURN",
-            ),
-            emit(forwarder),
-        )
+            )
     }
 
     /**
@@ -390,7 +377,7 @@ class DefaultForwarderRuntimeBackingTest {
         }
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
-        assertEquals(true, itf, "expected an interface-flagged INVOKESTATIC on an interface host")
+        withClue("expected an interface-flagged INVOKESTATIC on an interface host") { itf shouldBe true }
     }
 
     @Test
@@ -403,7 +390,7 @@ class DefaultForwarderRuntimeBackingTest {
             ?: error("expected Backed, got $result")
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
-        assertEquals(false, itf, "a class host's INVOKESTATIC must never be interface-flagged")
+        withClue("a class host's INVOKESTATIC must never be interface-flagged") { itf shouldBe false }
     }
 
     /** owner+name of the single INVOKESTATIC inside [inMethod], or null when [inMethod] has none. */
@@ -512,7 +499,7 @@ class DefaultForwarderRuntimeBackingTest {
         withClue("expected ACC_PUBLIC") { (applyMethod.access and AccessFlag.PUBLIC.underlying) shouldNotBe 0 }
 
         val target = singleInvokestaticTarget(backed.value.rootBytes, "apply", "(I)Lkettle/sample/Cfg;")
-        assertEquals(root.toString() to $$"Cfg$default", target)
+        target shouldBe (root.toString() to $$"Cfg$default")
     }
 
     @Test
@@ -532,7 +519,7 @@ class DefaultForwarderRuntimeBackingTest {
             $$"Cfg$default",
             "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
         )
-        assertNull(DefaultForwarderRuntimeBacking.verify(forwarder, correctHostBytes))
+        DefaultForwarderRuntimeBacking.verify(forwarder, correctHostBytes).shouldBeNull()
 
         val wrongHostBytes = classWithStaticMethod(
             "kettle/sample/CfgFactoryKt",
@@ -540,7 +527,6 @@ class DefaultForwarderRuntimeBackingTest {
             "(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;",
         )
         val reason = DefaultForwarderRuntimeBacking.verify(forwarder, wrongHostBytes)
-        assertNotNull(reason)
         reason.shouldNotBeNull() shouldContain $$"Cfg$default"
     }
 
@@ -567,8 +553,8 @@ class DefaultForwarderRuntimeBackingTest {
         val report = RuntimeBackingPass.run(tempDir)
         withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
         report.verified.shouldBeEmpty()
-        assertEquals(listOf(classFile), report.backed)
-        assertEquals(expected.value.skipped, report.skipped)
-        assertArrayEquals(expected.value.rootBytes, Files.readAllBytes(classFile))
+        report.backed shouldBe listOf(classFile)
+        report.skipped shouldBe expected.value.skipped
+        Files.readAllBytes(classFile) shouldBe expected.value.rootBytes
     }
 }

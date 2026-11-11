@@ -9,8 +9,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -97,7 +97,7 @@ class MinimalClassRoundTripTest {
         withClue("scalac rejected Kettle-emitted TASTY:\n" + compiled.output) {
             compiled.success.shouldBeTrue()
         }
-        assertEquals(0, compiled.errorCount)
+        compiled.errorCount shouldBe 0
     }
 
     @Test
@@ -118,7 +118,7 @@ class MinimalClassRoundTripTest {
             objectFqn = CONSUMER_OBJECT,
             methodName = CONSUMER_METHOD,
         )
-        assertEquals(EXPECTED_RESULT, value)
+        value shouldBe EXPECTED_RESULT
     }
 
     @Test

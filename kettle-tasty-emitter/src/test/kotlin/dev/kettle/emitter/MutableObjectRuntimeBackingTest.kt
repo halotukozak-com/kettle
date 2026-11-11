@@ -6,7 +6,7 @@ import dev.kettle.testkit.DerivedJarResult
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -90,12 +90,12 @@ class MutableObjectRuntimeBackingTest {
             "run",
         )
         println("MUTABLE-OBJECT-READ-BASELINE: $value")
-        assertEquals(
-            "0|0|1",
-            value,
+        withClue(
             "MutableObjectFixture.x, MixedMutableAndImmutableObjectFixture.mutable/.immutable must all read " +
                 "their real default values",
-        )
+        ) {
+            value shouldBe "0|0|1"
+        }
     }
 
     @Test
@@ -124,7 +124,7 @@ class MutableObjectRuntimeBackingTest {
             "5",
         )
         println("MUTABLE-OBJECT-WRITE-REAL-VALUE-X: $value")
-        assertEquals("5", value, "expected MutableObjectFixture.x to read back the real assigned value")
+        withClue("expected MutableObjectFixture.x to read back the real assigned value") { value shouldBe "5" }
     }
 
     @Test
@@ -153,11 +153,9 @@ class MutableObjectRuntimeBackingTest {
             "5",
         )
         println("MUTABLE-OBJECT-WRITE-REAL-VALUE-MIXED: $value")
-        assertEquals(
-            "5",
-            value,
-            "expected MixedMutableAndImmutableObjectFixture.mutable to read back the real assigned value",
-        )
+        withClue("expected MixedMutableAndImmutableObjectFixture.mutable to read back the real assigned value") {
+            value shouldBe "5"
+        }
     }
 
     @Test

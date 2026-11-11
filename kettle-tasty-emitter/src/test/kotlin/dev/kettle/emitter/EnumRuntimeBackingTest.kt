@@ -10,17 +10,19 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.support.scalaRuntimeClassLoaderOf
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.shouldHaveField
+import dev.kettle.testkit.shouldHaveInternalName
 import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.NES
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import java.lang.reflect.InvocationTargetException
 
 /**
@@ -201,7 +203,7 @@ class EnumRuntimeBackingTest {
         val bytes = EnumRuntimeBacking.moduleClass(colorSpec, NES(colorRootDescriptor))
         val facts = ClassFileFacts.read(bytes)
 
-        assertEquals("kettle/sample/Color$", facts.internalName)
+        facts shouldHaveInternalName "kettle/sample/Color$"
         facts.interfaces shouldContain $$"scala/deriving/Mirror$Sum"
         facts.interfaces shouldContain "java/io/Serializable"
         facts shouldHaveField ("MODULE$" to "Lkettle/sample/Color$;")
@@ -228,7 +230,7 @@ class EnumRuntimeBackingTest {
 
         val nativeRed = colorClass.getField("RED").get(null)
         val moduleRed = moduleClass.getField("RED").get(module)
-        assertSame(nativeRed, moduleRed)
+        moduleRed shouldBeSameInstanceAs nativeRed
     }
 
     @Test
@@ -243,10 +245,10 @@ class EnumRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val values = moduleClass.getMethod("values").invoke(module) as Array<*>
-        assertEquals(3, values.size)
-        assertSame(colorClass.getField("RED").get(null), values[0])
-        assertSame(colorClass.getField("GREEN").get(null), values[1])
-        assertSame(colorClass.getField("BLUE").get(null), values[2])
+        values shouldHaveSize 3
+        values[0] shouldBeSameInstanceAs colorClass.getField("RED").get(null)
+        values[1] shouldBeSameInstanceAs colorClass.getField("GREEN").get(null)
+        values[2] shouldBeSameInstanceAs colorClass.getField("BLUE").get(null)
     }
 
     @Test
@@ -260,9 +262,9 @@ class EnumRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val green = moduleClass.getMethod("valueOf", String::class.java).invoke(module, "GREEN")
-        assertSame(moduleClass.getField("GREEN").get(module), green)
+        green shouldBeSameInstanceAs moduleClass.getField("GREEN").get(module)
 
-        val ex = assertThrows<InvocationTargetException> {
+        val ex = shouldThrow<InvocationTargetException> {
             moduleClass.getMethod("valueOf", String::class.java).invoke(module, "nope")
         }
         ex.cause.shouldBeInstanceOf<IllegalArgumentException>()
@@ -279,9 +281,9 @@ class EnumRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val green = moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType).invoke(module, 1)
-        assertSame(moduleClass.getField("GREEN").get(module), green)
+        green shouldBeSameInstanceAs moduleClass.getField("GREEN").get(module)
 
-        val ex = assertThrows<InvocationTargetException> {
+        val ex = shouldThrow<InvocationTargetException> {
             moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType).invoke(module, 9)
         }
         ex.cause.shouldBeInstanceOf<IndexOutOfBoundsException>()
@@ -299,8 +301,8 @@ class EnumRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
         val red = colorClass.getField("RED").get(null)
 
-        assertEquals(0, moduleClass.getMethod("ordinal", colorClass).invoke(module, red))
-        assertEquals(0, moduleClass.getMethod("ordinal", Any::class.java).invoke(module, red))
+        moduleClass.getMethod("ordinal", colorClass).invoke(module, red) shouldBe 0
+        moduleClass.getMethod("ordinal", Any::class.java).invoke(module, red) shouldBe 0
     }
 
     // ---- Task 2: augmenting kotlinc's root class ----
@@ -344,13 +346,13 @@ class EnumRuntimeBackingTest {
         val colorClass = backedFixture().colorClass
         val red = colorClass.getField("RED").get(null)
 
-        assertEquals(true, colorClass.getMethod("canEqual", Any::class.java).invoke(red, red))
-        assertEquals(false, colorClass.getMethod("canEqual", Any::class.java).invoke(red, "s"))
-        assertEquals(0, colorClass.getMethod("productArity").invoke(red))
-        assertEquals("RED", colorClass.getMethod("productPrefix").invoke(red))
-        assertEquals(0, colorClass.getMethod("ordinal").invoke(red))
+        colorClass.getMethod("canEqual", Any::class.java).invoke(red, red) shouldBe true
+        colorClass.getMethod("canEqual", Any::class.java).invoke(red, "s") shouldBe false
+        colorClass.getMethod("productArity").invoke(red) shouldBe 0
+        colorClass.getMethod("productPrefix").invoke(red) shouldBe "RED"
+        colorClass.getMethod("ordinal").invoke(red) shouldBe 0
 
-        val ex = assertThrows<InvocationTargetException> {
+        val ex = shouldThrow<InvocationTargetException> {
             colorClass.getMethod("productElement", Int::class.javaPrimitiveType).invoke(red, 0)
         }
         ex.cause.shouldBeInstanceOf<IndexOutOfBoundsException>()
@@ -364,10 +366,8 @@ class EnumRuntimeBackingTest {
         val second = EnumRuntimeBacking.apply(colorSpec, first.value.rootBytes)
         check(second is BackingResult.Backed)
 
-        assertEquals(
-            ClassFileFacts.read(first.value.rootBytes).methodSignatures,
-            ClassFileFacts.read(second.value.rootBytes).methodSignatures,
-        )
+        ClassFileFacts.read(second.value.rootBytes).methodSignatures shouldBe
+            ClassFileFacts.read(first.value.rootBytes).methodSignatures
     }
 
     @Test

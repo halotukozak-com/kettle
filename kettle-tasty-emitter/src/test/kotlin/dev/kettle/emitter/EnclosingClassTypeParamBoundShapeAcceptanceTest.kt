@@ -8,12 +8,12 @@ import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
@@ -88,7 +88,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
 
     @Test
     fun `a CLASS-level type parameter bound that names no resolvable scope still throws`() {
-        val error = assertThrows<IllegalArgumentException> {
+        val error = shouldThrow<IllegalArgumentException> {
             Scala3TastyEmitter().emit(DANGLING_CLASS_BOUND_UNIT)
         }
         error.message.shouldNotBeNull() shouldContain "has no enclosing class to qualify it"
