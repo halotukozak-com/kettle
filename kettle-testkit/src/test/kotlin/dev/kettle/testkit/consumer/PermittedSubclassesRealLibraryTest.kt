@@ -5,8 +5,10 @@ import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import java.io.File
@@ -94,7 +96,9 @@ class PermittedSubclassesRealLibraryTest {
             probeFor("kettle.kotlinxDatetimeJvm.files", "kotlinx-datetime", "kotlinx-datetime-jvm"),
             probeFor("kettle.arrowCore.files", "arrow-core", "arrow-core-jvm"),
         )
-        assertTrue(probes.size >= 3, "expected at least 3 resolved real-library probes, got ${probes.size}")
+        withClue("expected at least 3 resolved real-library probes, got ${probes.size}") {
+            probes.size shouldBeGreaterThanOrEqual 3
+        }
 
         val lines = probes.map(::measure)
 
@@ -102,11 +106,12 @@ class PermittedSubclassesRealLibraryTest {
             val result = MetadataModuleExtractor.extractFrom(probe.libJar, probe.classpath)
             walkClasses(result.module).count { it.decl.isSealed && it.decl.permittedSubclasses.isNotEmpty() }
         }
-        assertTrue(
-            totalWithAttribute > 0,
+        withClue(
             "expected at least one real library to carry a non-empty PermittedSubclasses attribute " +
                 "(measured: org/http4k/core/BodyMode.class is major version 65, JVM 17+ -- see evidence file); " +
                 "got lines: $lines",
-        )
+        ) {
+            totalWithAttribute shouldBeGreaterThan 0
+        }
     }
 }

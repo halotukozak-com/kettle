@@ -6,8 +6,10 @@ import dev.kettle.emitter.classfile.allFor
 import dev.kettle.mapper.mapped
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -86,12 +88,11 @@ class MoshiKotlinRealLibraryConsumerProofTest {
         // over mapped.units) rather than mere presence-on-disk, so a legitimate zero no longer aborts the
         // derivation.
         val d = derive(tmp)
-        assertTrue(d.skipped.isEmpty(), "expected no runtime-backing skips, got: ${d.skipped}")
+        d.skipped.shouldBeEmpty()
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
-        assertTrue(
-            tastyKeys.any { "KotlinJsonAdapterFactory" in it },
-            "expected at least one KotlinJsonAdapterFactory .tasty entry, got: $tastyKeys",
-        )
+        withClue("expected at least one KotlinJsonAdapterFactory .tasty entry, got: $tastyKeys") {
+            tastyKeys.shouldExist { "KotlinJsonAdapterFactory" in it }
+        }
     }
 
     @Test

@@ -5,8 +5,8 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -58,11 +58,8 @@ class SignedJarAssemblerProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        assertTrue(
-            d.frontEndDiagnostics.isEmpty(),
-            "expected zero front-end diagnostics on the signed fixture, got: ${d.frontEndDiagnostics}",
-        )
-        assertTrue(d.skipped.isEmpty(), "expected zero runtime-backing skips, got: ${d.skipped}")
+        d.frontEndDiagnostics.shouldBeEmpty()
+        d.skipped.shouldBeEmpty()
 
         println("[SignedJarAssemblerProofTest] TastyAttributionPass.Report for the signed fixture:")
         println("  patched=${d.report.patched.map { it.fileName }}")
@@ -116,9 +113,6 @@ class SignedJarAssemblerProofTest {
         val survivors = entries.filter { signatureEntry.matches(it) }
         // Recorded verbatim for the SUMMARY, per leg.
         println("[SignedJarAssemblerProofTest] derived jar entries on Scala ${ScalaOracle.scalaVersion}: $entries")
-        assertTrue(
-            survivors.isEmpty(),
-            "expected NO .SF/.RSA/.DSA/.EC entry in the final derived jar, got: $survivors",
-        )
+        survivors.shouldBeEmpty()
     }
 }

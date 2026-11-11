@@ -2,7 +2,10 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -89,7 +92,7 @@ class KtorClientCoreRealLibraryConsumerProofTest {
             "io/ktor/client/network/sockets/ConnectTimeoutException.tasty",
             $$"io/ktor/client/network/sockets/TimeoutExceptions$package.tasty",
         ]) {
-            assertTrue(key in tastyKeys, "expected $key among the derived .tasty entries; actual: $tastyKeys")
+            tastyKeys shouldContain key
         }
         // The two dotted units each have exactly one public top-level member (measured via javap): record
         // whether they derived a facade of their own, either way.
@@ -108,11 +111,12 @@ class KtorClientCoreRealLibraryConsumerProofTest {
                 it.reason.contains("receiver type", ignoreCase = true)
         }
         println("KMP-06-KTOR-TYPE-EXTENSION-PROPERTY-REFUSED: $typeExtensionPropertyRefused")
-        assertTrue(
-            typeExtensionPropertyRefused,
+        withClue(
             "expected the front-end's own general extension-property-with-receiver-type refusal to still " +
                 "apply to ProxyConfig.type; frontEndDiagnostics=${d.frontEndDiagnostics}",
-        )
+        ) {
+            typeExtensionPropertyRefused.shouldBeTrue()
+        }
 
         val forbidden = [
             "ProxyBuilder",
@@ -132,14 +136,8 @@ class KtorClientCoreRealLibraryConsumerProofTest {
         // Scoped to each entry's own declaration name (see AtomicfuRealLibraryConsumerProofTest's
         // declarationNameOf for the identical rationale).
         forbidden.forEach { term ->
-            assertTrue(
-                d.skipped.none { term in declarationNameOf(it).substringAfterLast('.') },
-                "a skip entry's own declaration mentions '$term': ${d.skipped}",
-            )
-            assertTrue(
-                mapperUnsupportedText.none { term in declarationNameOf(it).substringAfterLast('.') },
-                "an unsupported entry's own declaration mentions '$term': $mapperUnsupportedText",
-            )
+            d.skipped.filter { term in declarationNameOf(it).substringAfterLast('.') }.shouldBeEmpty()
+            mapperUnsupportedText.filter { term in declarationNameOf(it).substringAfterLast('.') }.shouldBeEmpty()
         }
     }
 }

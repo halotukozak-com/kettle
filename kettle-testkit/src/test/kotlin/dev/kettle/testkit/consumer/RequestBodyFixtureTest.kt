@@ -5,9 +5,16 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -159,11 +166,12 @@ class RequestBodyFixtureTest {
         )
 
         ["([B)", "([I)", "([J)", "([S)", "([F)", "([D)", "([Z)", "([C)"].forEach { desc ->
-            assertTrue(
-                allArrays.methods.any { it.desc.startsWith(desc) },
+            withClue(
                 "AllArrays must declare a method whose single parameter descriptor is $desc; " +
                     "actual methods=$allArrayDescriptors",
-            )
+            ) {
+                allArrays.methods.shouldExist { it.desc.startsWith(desc) }
+            }
         }
         assertEquals(
             3,
@@ -177,22 +185,21 @@ class RequestBodyFixtureTest {
             }.map { it.name }
             .toSet()
         ["contentTypeLike", "writeToLike", "getKindLike"].forEach { m ->
-            assertTrue(
-                m in abstractMethodNames,
-                "AbstractBody.$m must be ACC_ABSTRACT in the real compiled bytecode; abstract methods=$abstractMethodNames",
-            )
+            withClue("AbstractBody.$m must be ACC_ABSTRACT in the real compiled bytecode; abstract methods=$abstractMethodNames") {
+                abstractMethodNames shouldContain m
+            }
         }
         ["contentLengthLike", "isDuplexLike", "isOneShotLike", "sha256Like"].forEach { m ->
-            assertFalse(
-                m in abstractMethodNames,
+            withClue(
                 "AbstractBody.$m must NOT be ACC_ABSTRACT in the real compiled bytecode (it has a real body); " +
                     "abstract methods=$abstractMethodNames",
-            )
+            ) {
+                abstractMethodNames shouldNotContain m
+            }
         }
-        assertTrue(
-            abstractBody.methods.single { it.name == "sha256Like" }.access and Opcodes.ACC_FINAL != 0,
-            "AbstractBody.sha256Like must be ACC_FINAL (Kotlin methods are final by default); methods=$abstractBodyMethods",
-        )
+        withClue("AbstractBody.sha256Like must be ACC_FINAL (Kotlin methods are final by default); methods=$abstractBodyMethods") {
+            (abstractBody.methods.single { it.name == "sha256Like" }.access and Opcodes.ACC_FINAL) shouldNotBe 0
+        }
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -246,11 +253,12 @@ class RequestBodyFixtureTest {
                     "-- this phase's reproduction may not be the one it owns. STOP and investigate.\n\n${result.output}",
             )
         }
-        assertTrue(
-            result.success,
+        withClue(
             "expected all three ByteBody.create overloads to compile -Werror on Scala ${ScalaOracle.scalaVersion}. " +
                 "Before the primitive-array table fix this is the required RED with signature: ${signature ?: "<not matched>"}\n\n${result.output}",
-        )
+        ) {
+            result.success.shouldBeTrue()
+        }
         assertEquals(
             "s:hello|b:3|i:4",
             ConsumerJarOracle.run(
@@ -310,14 +318,15 @@ class RequestBodyFixtureTest {
                     "phase's reproduction may not be the one it owns. STOP and investigate.\n\n${result.output}",
             )
         }
-        assertTrue(
-            result.success,
+        withClue(
             "expected the CLEAN create(String) call alone to compile -Werror on Scala ${ScalaOracle.scalaVersion}. " +
                 "Before the primitive-array table fix this is the required RED -- the broken ByteArray/IntArray " +
                 "siblings poison the whole `create` overload group in dotc's own resolution. Signature: " +
                 "${signature ?: "<not matched>"}\n\n" +
                 result.output,
-        )
+        ) {
+            result.success.shouldBeTrue()
+        }
         assertEquals(
             "s:hello",
             ConsumerJarOracle.run(
@@ -406,12 +415,13 @@ class RequestBodyFixtureTest {
                     "STOP and investigate.\n\n${result.output}",
             )
         }
-        assertTrue(
-            result.success,
+        withClue(
             "expected all eight AllArrays primitive-array methods to compile -Werror on Scala " +
                 "${ScalaOracle.scalaVersion}. Before the primitive-array table fix this is the required RED. " +
                 "Signature: ${signature ?: "<not matched>"}\n\n${result.output}",
-        )
+        ) {
+            result.success.shouldBeTrue()
+        }
         assertEquals(
             "1|2|3|4|5|6|7|8",
             ConsumerJarOracle.run(
@@ -422,11 +432,13 @@ class RequestBodyFixtureTest {
             ),
             "expected real JVM execution of all eight primitive-array methods to return \"1|2|3|4|5|6|7|8\"",
         )
-        assertTrue(
-            leakedArrayNames.isEmpty() && nameRuns.any { it.contains("Array") },
+        withClue(
             "after the fix, the derived AllArrays.tasty name table must carry `Array` and NONE of the eight " +
                 "kotlin `<X>Array` simple names; leaked=$leakedArrayNames runs=$nameRuns",
-        )
+        ) {
+            leakedArrayNames.shouldBeEmpty()
+            nameRuns.shouldExist { it.contains("Array") }
+        }
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -510,17 +522,19 @@ class RequestBodyFixtureTest {
         // Unconditional, independent of result.success -- THIS is the assertion the isAbstract fix turns
         // green, and it is stated over the CONCRETE members specifically so an over-broad fix (making the
         // genuinely abstract members concrete too) is still caught by method 6 below.
-        assertTrue(
-            concreteWronglyUnimplemented.isEmpty(),
+        withClue(
             "dotc must NOT list any of $concreteMembers as unimplemented for a subclass that overrides only the " +
                 "three genuinely-abstract members. Before the fix this is the required RED. " +
                 "Wrongly listed: $concreteWronglyUnimplemented\n\n${result.output}",
-        )
-        assertTrue(
-            result.success,
+        ) {
+            concreteWronglyUnimplemented.shouldBeEmpty()
+        }
+        withClue(
             "expected a Scala subclass overriding only contentTypeLike/writeToLike/kindLike to compile -Werror " +
                 "on Scala ${ScalaOracle.scalaVersion}. Before the fix this is the required RED.\n\n${result.output}",
-        )
+        ) {
+            result.success.shouldBeTrue()
+        }
         assertEquals(
             "text/plain|-1|false|false|sha256:t1|t1|label:t1|k",
             ConsumerJarOracle.run(
@@ -573,14 +587,14 @@ class RequestBodyFixtureTest {
             },
         )
 
-        assertFalse(
-            result.success,
+        withClue(
             "a Scala subclass that omits the genuinely-abstract `kindLike` MUST be rejected, before AND after " +
                 "the fix. It compiled -- the fix has wrongly made a genuinely-abstract member concrete.\n\n${result.output}",
-        )
-        assertTrue(
-            result.output.contains("kindLike"),
-            "the rejection must name `kindLike` as the unimplemented member; actual output:\n${result.output}",
-        )
+        ) {
+            result.success.shouldBeFalse()
+        }
+        withClue("the rejection must name `kindLike` as the unimplemented member; actual output:\n${result.output}") {
+            result.output shouldContain "kindLike"
+        }
     }
 }

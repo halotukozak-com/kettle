@@ -4,9 +4,12 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -75,11 +78,8 @@ class MirrorFormalValidationTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        assertTrue(
-            d.frontEndDiagnostics.isEmpty(),
-            "expected zero front-end diagnostics on the data/enum/sealed fixture, got: ${d.frontEndDiagnostics}",
-        )
-        assertTrue(d.skipped.isEmpty(), "expected zero runtime-backing skips, got: ${d.skipped}")
+        d.frontEndDiagnostics.shouldBeEmpty()
+        d.skipped.shouldBeEmpty()
     }
 
     @Test
@@ -96,16 +96,15 @@ class MirrorFormalValidationTest {
         """.trimIndent()
         val outDir = tmp.resolve("out-mirror-sum-circle")
         val compiled = ConsumerJarOracle.compile(mapOf("MirrorSumCircleConsumer.scala" to src), outDir, derived)
-        assertTrue(
-            compiled.success,
-            "Mirror.SumOf[Shape] consumer must compile -Werror on Scala ${ScalaOracle.scalaVersion}:\n${compiled.output}",
-        )
+        withClue("Mirror.SumOf[Shape] consumer must compile -Werror on Scala ${ScalaOracle.scalaVersion}:\n${compiled.output}") {
+            compiled.success.shouldBeTrue()
+        }
         val value = ConsumerJarOracle.run(derived, outDir, "kettle.consumer.MirrorSumCircleConsumer", "run")
         // Recorded verbatim for the SUMMARY, per leg -- the measured ordinal, not a copied literal.
         println(
             "[MirrorFormalValidationTest] measured Mirror.SumOf[Shape].ordinal(Circle(1)) on Scala ${ScalaOracle.scalaVersion}: $value",
         )
-        assertTrue(value is Int, "expected a concrete Int ordinal, got: $value")
+        value.shouldBeInstanceOf<Int>()
     }
 
     @Test
@@ -124,10 +123,9 @@ class MirrorFormalValidationTest {
         """.trimIndent()
         val outDir = tmp.resolve("out-mirror-sum-discrim")
         val compiled = ConsumerJarOracle.compile(mapOf("MirrorSumDiscriminationConsumer.scala" to src), outDir, derived)
-        assertTrue(
-            compiled.success,
-            "Mirror.SumOf discrimination consumer must compile -Werror on Scala ${ScalaOracle.scalaVersion}:\n${compiled.output}",
-        )
+        withClue("Mirror.SumOf discrimination consumer must compile -Werror on Scala ${ScalaOracle.scalaVersion}:\n${compiled.output}") {
+            compiled.success.shouldBeTrue()
+        }
         val circle = ConsumerJarOracle.run(
             derived,
             outDir,
@@ -145,7 +143,10 @@ class MirrorFormalValidationTest {
             "[MirrorFormalValidationTest] measured Mirror.SumOf[Shape] ordinals on Scala " +
                 "${ScalaOracle.scalaVersion}: Circle(1)=$circle Square(2)=$square",
         )
-        assertTrue(circle is Int && square is Int, "expected concrete Int ordinals, got Circle=$circle Square=$square")
+        withClue("expected concrete Int ordinals, got Circle=$circle Square=$square") {
+            circle.shouldBeInstanceOf<Int>()
+            square.shouldBeInstanceOf<Int>()
+        }
         assertNotEquals(
             circle,
             square,
@@ -204,12 +205,13 @@ class MirrorFormalValidationTest {
                     }
             }
         }
-        assertTrue(
-            handRolled.isEmpty(),
+        withClue(
             "expected ZERO hand-rolled scala.deriving.Mirror instances in production sources -- the Mirror " +
                 "given must be scalac-synthesized from the pickled companion surface. Found:\n" +
                 handRolled.joinToString("\n"),
-        )
+        ) {
+            handRolled.shouldBeEmpty()
+        }
 
         // (b) Mirror-surface synthesis stays confined to its known, measured-against-real-scalac sites.
         val mirrorToken = Regex("""Mirror(?!s)""") // the Scala API word, not the English "Mirrors"

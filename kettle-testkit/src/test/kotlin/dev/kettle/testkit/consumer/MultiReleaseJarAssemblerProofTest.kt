@@ -6,8 +6,12 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -69,11 +73,8 @@ class MultiReleaseJarAssemblerProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        assertTrue(
-            d.frontEndDiagnostics.isEmpty(),
-            "expected zero front-end diagnostics, got: ${d.frontEndDiagnostics}",
-        )
-        assertTrue(d.skipped.isEmpty(), "expected zero runtime-backing skips, got: ${d.skipped}")
+        d.frontEndDiagnostics.shouldBeEmpty()
+        d.skipped.shouldBeEmpty()
 
         println("[MultiReleaseJarAssemblerProofTest] Scala ${ScalaOracle.scalaVersion}")
         println("  patched=${d.report.patched.map { it.fileName }}")
@@ -121,30 +122,31 @@ class MultiReleaseJarAssemblerProofTest {
         val jar = derived.derivedJar
 
         val names = ZipFile(jar.toFile()).names
-        assertTrue(baseEntry in names, "missing $baseEntry in the derived jar: $names")
-        assertTrue(versionedEntry in names, "missing $versionedEntry in the derived jar: $names")
+        names shouldContain baseEntry
+        names shouldContain versionedEntry
 
         val baseTastyBytes = entryBytes(jar, "kettle/mrjar/Coupon.tasty")
         val wantUuid = TastyAttributionPass.uuidOf(baseTastyBytes).toList()
 
         val baseClass = entryBytes(jar, baseEntry)
         val versionedClass = entryBytes(jar, versionedEntry)
-        assertTrue(
-            "TASTY" in baseClass.toString(Charsets.ISO_8859_1),
-            "base Coupon.class carries no TASTY attribute",
-        )
-        assertTrue(
-            "TASTY" in versionedClass.toString(Charsets.ISO_8859_1),
-            "versioned Coupon.class carries no TASTY attribute",
-        )
-        assertTrue(uuidIn(baseClass, wantUuid), "base Coupon.class does not carry the .tasty UUID bytes")
-        assertTrue(uuidIn(versionedClass, wantUuid), "versioned Coupon.class does not carry the SAME .tasty UUID bytes")
+        withClue("base Coupon.class carries no TASTY attribute") {
+            baseClass.toString(Charsets.ISO_8859_1) shouldContain "TASTY"
+        }
+        withClue("versioned Coupon.class carries no TASTY attribute") {
+            versionedClass.toString(Charsets.ISO_8859_1) shouldContain "TASTY"
+        }
+        withClue("base Coupon.class does not carry the .tasty UUID bytes") {
+            uuidIn(baseClass, wantUuid).shouldBeTrue()
+        }
+        withClue("versioned Coupon.class does not carry the SAME .tasty UUID bytes") {
+            uuidIn(versionedClass, wantUuid).shouldBeTrue()
+        }
 
         val manifest = ZipFile(jar.toFile()).getBytes("META-INF/MANIFEST.MF")!!.toString(Charsets.UTF_8)
-        assertTrue(
-            Regex("""(?im)^Multi-Release:\s*true\s*$""").containsMatchIn(manifest),
-            "expected Multi-Release: true to survive assembly:\n$manifest",
-        )
+        withClue("expected Multi-Release: true to survive assembly:\n$manifest") {
+            manifest shouldContain Regex("""(?im)^Multi-Release:\s*true\s*$""")
+        }
 
         // Recorded verbatim for the SUMMARY, per leg.
         println(

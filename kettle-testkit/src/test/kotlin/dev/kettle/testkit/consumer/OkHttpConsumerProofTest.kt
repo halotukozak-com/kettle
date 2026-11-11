@@ -4,8 +4,11 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -110,18 +113,20 @@ class OkHttpConsumerProofTest {
         println("[OkHttpConsumerProofTest] SC4 whole-jar sweep:\n$abstractTerminatedReport")
         CorruptEvidence.record("30-02-okhttp-abstract-terminated", abstractTerminatedReport)
 
-        assertTrue(
-            abstractTerminated.size >= 3,
+        withClue(
             "expected at least the three measured ABSTRACT-terminated entries " +
                 "($abstractTerminatedEntries) so this guard can never go vacuous; found " +
                 "${abstractTerminated.keys.sorted()} out of ${entries.size} total .tasty entries",
-        )
+        ) {
+            abstractTerminated.size shouldBeGreaterThanOrEqual 3
+        }
         abstractTerminatedEntries.forEach { name ->
-            assertTrue(
-                name in abstractTerminated.keys,
+            withClue(
                 "expected $name to still be ABSTRACT-terminated in the derived ASTs section; " +
                     "actual ABSTRACT-terminated set: ${abstractTerminated.keys.sorted()}",
-            )
+            ) {
+                abstractTerminated.keys shouldContain name
+            }
         }
 
         val sectionViolations = entries.entries
@@ -133,18 +138,20 @@ class OkHttpConsumerProofTest {
                     "$name -> sections=$names trailingByteLength=$trailingLen"
                 }
             }.sorted()
-        assertTrue(
-            sectionViolations.isEmpty(),
+        withClue(
             "the fix must give EVERY derived .tasty exactly [ASTs, KettlePadding] with a zero-length " +
                 "trailing section. ${sectionViolations.size} of ${entries.size} entries violate that:\n" +
                 sectionViolations.joinToString("\n"),
-        )
+        ) {
+            sectionViolations.shouldBeEmpty()
+        }
 
         val stillAbstractTerminated = entries.filterValues { (it.last().toInt() and 0xFF) == 0x09 }.keys.sorted()
-        assertTrue(
-            stillAbstractTerminated.isEmpty(),
+        withClue(
             "no derived .tasty file's FINAL byte may be 0x09 (the root-caused physical-EOF-on-ABSTRACT " +
                 "hazard); these still end on 0x09: $stillAbstractTerminated",
-        )
+        ) {
+            stillAbstractTerminated.shouldBeEmpty()
+        }
     }
 }

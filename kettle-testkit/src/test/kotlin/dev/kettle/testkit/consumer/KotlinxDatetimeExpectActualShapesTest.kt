@@ -1,7 +1,8 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
-import org.junit.jupiter.api.Assertions.assertFalse
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -66,10 +67,12 @@ class KotlinxDatetimeExpectActualShapesTest {
         println("KMP-06-DATETIME-UNSUPPORTED: ${mapperUnsupportedHits.size}")
         mapperUnsupportedHits.forEach { println("  ${it.render()}") }
 
-        assertFalse(
-            skippedHits.isNotEmpty() || mapperUnsupportedHits.isNotEmpty(),
+        withClue(
             "expected no skipped/mapperUnsupported entry to mention any of the probed actual declarations " +
                 "($probedActualTerms). skippedHits=$skippedHits mapperUnsupportedHits=$mapperUnsupportedHits",
-        )
+        ) {
+            skippedHits.shouldBeEmpty()
+            mapperUnsupportedHits.shouldBeEmpty()
+        }
     }
 }
