@@ -1169,7 +1169,7 @@ Plans:
   2. Each construct maps to a documented replacement; `assume*` stays JUnit `Assumptions` (skips, not fails).
   3. A closing re-grep per construct shows zero unexplained matches in test sources.
   4. Every touched module's test pass/fail/skip counts are unchanged before and after.
-**Plans**: TBD
+**Plans**: 18 plans (8 waves, at most 3 per wave; executes after Phase 150)
 
 ### Phase 145: SCALA-NIGHTLY-01 — Scala Test Legs: 3.3 Floor, 3.9 LTS, 3-next, Manual Nightlies
 
@@ -1217,7 +1217,7 @@ Plans:
   2. The remaining indentation-block openers in test strings are converted file by file (manual edits).
   3. The 9 currently failing `:kettle-testkit:test` classes with `[E018]` pass or have a recorded other cause.
   4. Per-module test counts are otherwise unchanged.
-**Plans**: TBD
+**Plans**: 6 plans (4 waves; executes last, after Phases 138-144 and 150)
 
 ### Phase 147: CI-PAR-01 — Split the Single CI Job into Parallel Jobs
 
@@ -1269,7 +1269,7 @@ there is not reformatted twice.
      mixed into feature commits).
   3. IDE format-on-save settings no longer disagree with the checked rules (documented in `docs/CI.md` or the
      contributor notes).
-**Plans**: TBD
+**Plans**: 7 plans (5 waves; mass format plans 03-05 run after Phases 144, 146, 149, 150, baseline fallback otherwise)
 
 ### Phase 149: DEEPREC-01 — Every Recursive Method on DeepRecursiveFunction
 
