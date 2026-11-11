@@ -12,6 +12,7 @@ import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -46,7 +47,7 @@ class TypeAliasMappingTest {
         result.unsupported.shouldBeEmpty()
         val objectDef = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
         objectDef.simpleName shouldBe NES($$"Tops$package")
         objectDef.isSynthetic.shouldBeTrue()
         val alias = objectDef.typeAliases.single()
@@ -66,7 +67,7 @@ class TypeAliasMappingTest {
         result.units shouldHaveSize 1
         val objectDef = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
         objectDef.methods.shouldBeEmpty()
         objectDef.values.shouldBeEmpty()
         objectDef.typeAliases.map { it.name } shouldBe listOf(NES("Only"))
@@ -135,7 +136,7 @@ class TypeAliasMappingTest {
         result.unsupported.shouldBeEmpty()
         val alias = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .typeAliases
             .single()
         alias.name shouldBe NES("Handler")

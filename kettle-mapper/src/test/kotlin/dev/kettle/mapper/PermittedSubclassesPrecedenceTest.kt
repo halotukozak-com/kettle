@@ -135,7 +135,7 @@ class PermittedSubclassesPrecedenceTest {
 
         val shapeClassDef = result.units
             .first { it.unit.rootName == NES("Shape") }
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
         shapeClassDef.isSealed.shouldBeFalse()
     }
 }

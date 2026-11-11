@@ -17,6 +17,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
@@ -72,8 +73,7 @@ class NestedObjectSealedChildTest {
 
         val objectDef = result.units
             .single()
-            .unit.objectDef
-        requireNotNull(objectDef)
+            .unit.objectDef.shouldNotBeNull()
         val mem = objectDef.nestedObjects.single { it.simpleName == NES("Mem") }
         val str = objectDef.nestedObjects.single { it.simpleName == NES("Str") }
         mem.simpleName.toString() shouldNotContain "."
@@ -89,8 +89,7 @@ class NestedObjectSealedChildTest {
 
         val objectDef = result.units
             .single()
-            .unit.objectDef
-        requireNotNull(objectDef)
+            .unit.objectDef.shouldNotBeNull()
         val mem = objectDef.nestedObjects.single { it.simpleName == NES("Mem") }
         mem.jvmFacadeInternalName shouldBe NES("kettle/dataobj/Body2\$Mem")
         mem.classParent.simpleName shouldBe NES("Body2")
@@ -103,7 +102,7 @@ class NestedObjectSealedChildTest {
 
         val classDef = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
         classDef.isSealed.shouldBeTrue()
         classDef.annotations shouldHaveSize 2
         classDef.annotations.forAll { annotation ->
@@ -123,7 +122,7 @@ class NestedObjectSealedChildTest {
             }.shouldBeEmpty()
         val classDef = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
         classDef.isSealed.shouldBeTrue()
     }
 
@@ -180,13 +179,13 @@ class NestedObjectSealedChildTest {
         entry.declarationName.toString() shouldEndWith "Extra"
         result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .nestedObjects
             .filter { it.simpleName == NES("Extra") }
             .shouldBeEmpty()
         result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .nestedObjects
             .shouldExist { it.simpleName == NES("Mem") }
     }
@@ -226,7 +225,7 @@ class NestedObjectSealedChildTest {
 
         val mem = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .nestedObjects
             .single { it.simpleName == NES("Mem") }
         val names = mem.methods.map { it.name }

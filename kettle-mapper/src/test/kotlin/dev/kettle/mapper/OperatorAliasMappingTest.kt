@@ -13,6 +13,7 @@ import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -41,7 +42,7 @@ class OperatorAliasMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("plus", "+")
         val alias = methods.single { it.name == NES("+") }
@@ -69,7 +70,7 @@ class OperatorAliasMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("unaryMinus", "unary_-")
         val alias = methods.single { it.name == NES("unary_-") }
@@ -106,12 +107,12 @@ class OperatorAliasMappingTest {
         val units = result.units.associateBy { it.unit.rootName }
         units
             .getValue(NES("Box"))
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
             .map { it.name.toString() } shouldBe listOf("get", "apply")
         units
             .getValue(NES("Fn"))
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
             .map { it.name.toString() } shouldBe listOf("invoke", "apply")
     }
@@ -131,7 +132,7 @@ class OperatorAliasMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("get")
     }
@@ -170,7 +171,7 @@ class OperatorAliasMappingTest {
         // declaration order, so "apply" (get's own alias) lands right after "get", ahead of "invoke".
         val methods = result.units
             .single()
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("get", "apply", "invoke", "plain")
         val alias = methods.single { it.name == NES("apply") }

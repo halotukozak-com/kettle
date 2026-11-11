@@ -70,7 +70,7 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.suspendClause.shouldNotBeNull()
@@ -94,7 +94,7 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.typeParams.map { it.name } shouldBe listOf(NES("T"))
@@ -111,7 +111,7 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.UNIT)
@@ -126,7 +126,7 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.suspendClause.shouldBeNull()
@@ -147,7 +147,7 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
@@ -165,7 +165,7 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.suspendClause.shouldNotBeNull()
@@ -189,7 +189,7 @@ class SuspendMappingTest {
         unsupported.render() shouldContain "greet"
         val methods = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("plain")
     }
@@ -207,7 +207,7 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
         methods shouldHaveSize 2
         methods.filter { it.suspendClause != null }.shouldBeEmpty()
@@ -228,7 +228,7 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.suspendClause.shouldNotBeNull()
@@ -258,7 +258,7 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single()
         method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
@@ -297,7 +297,7 @@ class SuspendMappingTest {
         unsupported.render() shouldContain "lengthSuspend"
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Track") }
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("ok")
     }
@@ -320,7 +320,7 @@ class SuspendMappingTest {
         unsupported.render() shouldContain "lengthSuspend"
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Track") }
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("ok")
     }
@@ -352,7 +352,7 @@ class SuspendMappingTest {
         val (suspendDef, plainDef) = pairNamed(
             result.units
                 .single()
-                .unit.objectDef!!
+                .unit.objectDef.shouldNotBeNull()
                 .methods,
             "load",
         )
@@ -384,7 +384,7 @@ class SuspendMappingTest {
         val (suspendDef, plainDef) = pairNamed(
             result.units
                 .single()
-                .unit.objectDef!!
+                .unit.objectDef.shouldNotBeNull()
                 .methods,
             "tally",
         )
@@ -412,7 +412,7 @@ class SuspendMappingTest {
         val (suspendDef, plainDef) = pairNamed(
             result.units
                 .single()
-                .unit.objectDef!!
+                .unit.objectDef.shouldNotBeNull()
                 .methods,
             "edge",
         )
@@ -447,7 +447,7 @@ class SuspendMappingTest {
         result.unsupported.shouldBeEmpty()
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Svc") }
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
         pairNamed(methods, "get")
     }
@@ -475,7 +475,7 @@ class SuspendMappingTest {
         result.unsupported.shouldBeEmpty()
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Svc") }
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
         pairNamed(methods, "get")
     }
