@@ -44,12 +44,12 @@ fun assertClassesEqual(oracle: KModule, metadataModule: KModule, simpleName: Str
 
 /** Depth-first search across every file's top-level classes AND their nested/companion classes. */
 fun classIn(module: KModule, simpleName: String): KClassDecl {
-    fun search(classes: List<KClassDecl>): KClassDecl? {
+    val search = DeepRecursiveFunction<List<KClassDecl>, KClassDecl?> { classes ->
         for (c in classes) {
-            if (c.simpleName == NES(simpleName)) return c
-            search(c.nested)?.let { return it }
+            if (c.simpleName == NES(simpleName)) return@DeepRecursiveFunction c
+            callRecursive(c.nested)?.let { return@DeepRecursiveFunction it }
         }
-        return null
+        return@DeepRecursiveFunction null
     }
     for (file in module.files) {
         search(file.classes)?.let { return it }
