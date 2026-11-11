@@ -626,8 +626,8 @@ class ValueClassIrProbeTest {
             "VC.kt" to PRIMITIVE_VC_FIXTURE.trimIndent(),
             "Sanity.kt" to "package kettle.sample\n\nfun sanity2(x: Int): Int = x\n",
         )
-        out.kettleWarnings.shouldHaveNoEntryContaining(".first:")
-        out.kettleWarnings.shouldHaveNoEntryContaining(".asAny:")
+        out.kettleWarnings shouldHaveNoEntryContaining ".first:"
+        out.kettleWarnings shouldHaveNoEntryContaining ".asAny:"
     }
 
     // --- Wave-0 ground truth: member-dispatch signal + constructor-visibility signal, real-measured ---

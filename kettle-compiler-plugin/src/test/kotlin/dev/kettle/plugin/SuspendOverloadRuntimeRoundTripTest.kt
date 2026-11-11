@@ -286,7 +286,7 @@ class SuspendOverloadRuntimeRoundTripTest {
 
         val classes = compiledClasses(out.classesDir)
         println("classes: ${classes.keys}")
-        val facade = classes.shouldHaveValueFor("kettle/sample/SuspendOverloadsKt")
+        val facade = classes shouldHaveValueFor "kettle/sample/SuspendOverloadsKt"
         println("facade methods: ${facade.methods.keys}")
         facade.methods.keys shouldContainAll listOf(
             "load (I)Ljava/lang/String;",
@@ -297,7 +297,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             "fetch (ILkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         )
 
-        val svc = classes.shouldHaveValueFor("kettle/sample/Svc")
+        val svc = classes shouldHaveValueFor "kettle/sample/Svc"
         println("Svc methods: ${svc.methods.keys}")
         svc.methods shouldContainKey "get ()I"
         svc.methods shouldContainKey "get (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"
@@ -318,7 +318,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             println("signedNamesOf(facade, \"$name\") = $signed")
             signed shouldHaveSize 2
             signed.toSet() shouldHaveSize 2
-            val suspendOne = signed.shouldHaveSingleEntryContaining("kotlin.coroutines.Continuation")
+            val suspendOne = signed shouldHaveSingleEntryContaining "kotlin.coroutines.Continuation"
             suspendOne shouldContain "java.lang.Object"
         }
 
@@ -328,7 +328,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             println("signedNamesOf(Svc, \"$name\") = $signed")
             signed shouldHaveSize 2
             signed.toSet() shouldHaveSize 2
-            val suspendOne = signed.shouldHaveSingleEntryContaining("kotlin.coroutines.Continuation")
+            val suspendOne = signed shouldHaveSingleEntryContaining "kotlin.coroutines.Continuation"
             suspendOne shouldContain "java.lang.Object"
         }
 
@@ -337,7 +337,7 @@ class SuspendOverloadRuntimeRoundTripTest {
         println("signedNamesOf(Api, \"ping\") = $pingSigned")
         pingSigned shouldHaveSize 2
         pingSigned.toSet() shouldHaveSize 2
-        val pingSuspend = pingSigned.shouldHaveSingleEntryContaining("kotlin.coroutines.Continuation")
+        val pingSuspend = pingSigned shouldHaveSingleEntryContaining "kotlin.coroutines.Continuation"
         pingSuspend shouldContain "java.lang.Object"
     }
 
@@ -382,7 +382,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             .filter { "edge" in it }
 
         val classes = compiledClasses(out.classesDir)
-        val facadeClass = classes.shouldHaveValueFor("kettle/sample/SuspendOverloadsKt")
+        val facadeClass = classes shouldHaveValueFor "kettle/sample/SuspendOverloadsKt"
         val edgeDescriptors = facadeClass.methods.keys.filter { it.startsWith("edge ") }
         edgeDescriptors shouldHaveSize 2
 
@@ -421,10 +421,8 @@ class SuspendOverloadRuntimeRoundTripTest {
         loadCompiled.shouldCompile()
         val loadSites = callSites(loadCompiled.outDir)
         println("Load call sites: $loadSites")
-        loadSites.shouldHaveEntryEndingWith(".load (I)Ljava/lang/String;")
-        loadSites.shouldHaveEntryEndingWith(
-            ".load (ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-        )
+        loadSites shouldHaveEntryEndingWith ".load (I)Ljava/lang/String;"
+        loadSites shouldHaveEntryEndingWith ".load (ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
 
         //language=Scala
         val svcGetSource = $$"""
@@ -445,7 +443,7 @@ class SuspendOverloadRuntimeRoundTripTest {
         svcGetCompiled.shouldCompile()
         val svcGetSites = callSites(svcGetCompiled.outDir)
         println("SvcGet call sites: $svcGetSites")
-        svcGetSites.shouldHaveEntryEndingWith(".get ()I")
-        svcGetSites.shouldHaveEntryEndingWith(".get (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        svcGetSites shouldHaveEntryEndingWith ".get ()I"
+        svcGetSites shouldHaveEntryEndingWith ".get (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"
     }
 }

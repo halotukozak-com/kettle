@@ -35,8 +35,8 @@ class KettleGradlePluginFunctionalTest {
     ) {
         val result = build(projectDir)
 
-        result.shouldHaveSucceeded(":compileKotlin")
-        result.shouldHaveSucceeded(":kettleAttachTastyMain")
+        result shouldHaveSucceeded ":compileKotlin"
+        result shouldHaveSucceeded ":kettleAttachTastyMain"
 
         val produced = outputListing(projectDir)
         // The literal success criterion: the .class and the .tasty, same directory, same build.
@@ -94,8 +94,8 @@ class KettleGradlePluginFunctionalTest {
 
         val second = runner(projectDir).build()
 
-        second.shouldBeUpToDate(":compileKotlin")
-        second.shouldHaveSucceeded(":kettleAttachTastyMain")
+        second shouldBeUpToDate ":compileKotlin"
+        second shouldHaveSucceeded ":kettleAttachTastyMain"
         Files.readAllBytes(classesDir.resolve("Widget.tasty")) shouldBe tastyAfterFirst
         withClue(
             "the TASTY attributes were appended a second time — TastyAttributionPass is not idempotent " +

@@ -235,7 +235,7 @@ class InterfaceDelegationProbeTest {
         store.superInterfaces.shouldExist { it.dottedName == NES("kettle.sample.Repo") }
 
         val extractedNames = store.functions.map { it.name.toString() } + store.properties.map { it.name.toString() }
-        extractedNames.shouldHaveNoEntryContaining("delegate")
+        extractedNames shouldHaveNoEntryContaining "delegate"
     }
 
     @Test

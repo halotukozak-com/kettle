@@ -50,6 +50,6 @@ class ReifiedTypeParameterAcceptanceTest {
         out.kettleWarnings.shouldHaveEntryContainingAll("classNameOfT", "FUTURE-01")
         // The ORDINARY declaration alongside them must NOT be refused -- one unrepresentable declaration
         // doesn't sacrifice the rest of the module.
-        out.kettleWarnings.shouldHaveNoEntryContaining("greet")
+        out.kettleWarnings shouldHaveNoEntryContaining "greet"
     }
 }

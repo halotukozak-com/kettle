@@ -30,6 +30,9 @@ sites each). Rule 6.1 says one-argument matchers are infix; the batch plans 23-3
 chain without `infix`. Not changed here (it spans the heavy modules' fixtures and cannot be compiled locally). Follow-up
 candidate: add `infix` to those declarations and rewrite the call sites. Raw output: scratchpad `greps/e.txt`.
 
+Addendum (plan 150-37): closed. 15 matchers made `infix`, 140 call sites rewritten, finder fixed to skip declarations; it now prints 15 lines:
+the 8 Kotest-as-input source-string lines and 7 single-element vararg calls (matchers that cannot be infix).
+
 ## 2. Closing greps (after worktree)
 
 (a) `git grep -nE 'import org\.junit\.jupiter\.api\.(Assertions|assert[A-Za-z]*|fail)' -- '*.kt'`: 1 line,

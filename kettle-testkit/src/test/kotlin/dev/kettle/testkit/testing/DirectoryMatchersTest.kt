@@ -16,7 +16,7 @@ class DirectoryMatchersTest {
         Files.createDirectories(tmp.resolve("pkg"))
         Files.writeString(tmp.resolve("pkg/Smoke.tasty"), "x")
 
-        tmp.shouldContainPath("pkg/Smoke.tasty") shouldBe tmp
+        tmp shouldContainPath "pkg/Smoke.tasty" shouldBe tmp
     }
 
     @Test
@@ -26,7 +26,7 @@ class DirectoryMatchersTest {
         Files.createDirectories(tmp.resolve("pkg"))
         Files.writeString(tmp.resolve("pkg/Other.tasty"), "x")
 
-        val error = shouldThrow<AssertionError> { tmp.shouldContainPath("pkg/Smoke.tasty") }
+        val error = shouldThrow<AssertionError> { tmp shouldContainPath "pkg/Smoke.tasty" }
 
         error.message.orEmpty() shouldContain "should contain pkg/Smoke.tasty but its files were: [pkg/Other.tasty]"
     }
@@ -35,7 +35,7 @@ class DirectoryMatchersTest {
     fun `shouldContainPath fails with an empty listing when the directory does not exist`(
         @TempDir tmp: Path,
     ) {
-        val error = shouldThrow<AssertionError> { tmp.resolve("missing").shouldContainPath("a.tasty") }
+        val error = shouldThrow<AssertionError> { tmp.resolve("missing") shouldContainPath "a.tasty" }
 
         error.message.orEmpty() shouldContain "should contain a.tasty but its files were: []"
     }

@@ -57,7 +57,7 @@ class FBoundAcceptanceTest {
     ) {
         val out = fixture(tmp)
 
-        out.kettleWarnings.shouldHaveNoEntryContaining("PlainMultiBound")
+        out.kettleWarnings shouldHaveNoEntryContaining "PlainMultiBound"
         out.files shouldContain "kettle/sample/PlainMultiBound.tasty"
 
         // The plain-trait class-level multi-bound regression pins (IntersectionBoundGroundTruthTest.kt /

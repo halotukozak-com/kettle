@@ -46,4 +46,4 @@ fun containByteRun(expected: ByteArray): Matcher<ByteArray> = Matcher { bytes ->
 
 /** Asserts the class-file bytes contain [uuid] (a `.tasty` file's UUID) verbatim. */
 @IgnorableReturnValue
-fun ByteArray.shouldContainTastyUuid(uuid: ByteArray): ByteArray = apply { this should containByteRun(uuid) }
+infix fun ByteArray.shouldContainTastyUuid(uuid: ByteArray): ByteArray = apply { this should containByteRun(uuid) }

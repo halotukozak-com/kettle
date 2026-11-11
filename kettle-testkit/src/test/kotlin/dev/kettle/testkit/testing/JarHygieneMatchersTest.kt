@@ -41,13 +41,13 @@ class JarHygieneMatchersTest {
 
     @Test
     fun `shouldBeFreeOfKettleMarkers returns the text when neither marker is present`() {
-        "CAFEBABE plain bytes".shouldBeFreeOfKettleMarkers("kettle/sample/Point.class") shouldBe "CAFEBABE plain bytes"
+        "CAFEBABE plain bytes" shouldBeFreeOfKettleMarkers "kettle/sample/Point.class" shouldBe "CAFEBABE plain bytes"
     }
 
     @Test
     fun `shouldBeFreeOfKettleMarkers fails naming the entry and every marker found`() {
         val error = shouldThrow<AssertionError> {
-            "xxTASTYxx dev/kettle/Foo".shouldBeFreeOfKettleMarkers("kettle/sample/Point.class")
+            "xxTASTYxx dev/kettle/Foo" shouldBeFreeOfKettleMarkers "kettle/sample/Point.class"
         }
 
         error.message.orEmpty() shouldContain
@@ -57,7 +57,7 @@ class JarHygieneMatchersTest {
 
     @Test
     fun `shouldBeFreeOfKettleMarkers names only the marker that is present`() {
-        val error = shouldThrow<AssertionError> { "dev/kettle".shouldBeFreeOfKettleMarkers("a/B.class") }
+        val error = shouldThrow<AssertionError> { "dev/kettle" shouldBeFreeOfKettleMarkers "a/B.class" }
 
         error.message.orEmpty() shouldContain
             "a/B.class should not have been produced by Kettle but its bytes contain [dev/kettle]"

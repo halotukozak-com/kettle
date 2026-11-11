@@ -250,7 +250,7 @@ class VarargFixtureTest {
         controlOutcome?.getOrThrow() shouldBe 4
 
         directRefs.shouldReferenceMember(facadeInternalName, "echo", "(Lscala/collection/immutable/Seq;)I")
-        directRefs.shouldNotReferenceOwner("kettle/vararg/EchoKt")
+        directRefs shouldNotReferenceOwner "kettle/vararg/EchoKt"
     }
 
     @Test
@@ -426,8 +426,8 @@ class VarargFixtureTest {
             $$"merge$vararg$Pair",
             "(Lscala/collection/immutable/Seq;)I",
         )
-        mergeStringRefs.shouldNotReferenceOwner("kettle/vararg/EchoKt")
-        mergePairRefs.shouldNotReferenceOwner("kettle/vararg/EchoKt")
+        mergeStringRefs shouldNotReferenceOwner "kettle/vararg/EchoKt"
+        mergePairRefs shouldNotReferenceOwner "kettle/vararg/EchoKt"
     }
 
     /** Reads `kettle/vararg/EchoKt.class` directly out of the plain (pre-derivation) fixture jar -- the real,
@@ -635,6 +635,6 @@ class VarargFixtureTest {
         ) {
             sortedRefsToSeqSortedOf.shouldNotBeEmpty()
         }
-        sortedRefs.shouldNotReferenceOwner("kettle/vararg/EchoKt")
+        sortedRefs shouldNotReferenceOwner "kettle/vararg/EchoKt"
     }
 }

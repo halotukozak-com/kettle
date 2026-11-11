@@ -67,7 +67,7 @@ class ConsumerTransformAcceptanceTest {
             .forwardOutput()
             .build()
 
-        result.shouldHaveSucceeded(":compileScala")
+        result shouldHaveSucceeded ":compileScala"
 
         // ROADMAP criterion 4's positive half: exactly ONE derived jar on the resolved runtimeClasspath
         // for the fixture dependency — substitution (one entry per dependency), not a prepend (two).

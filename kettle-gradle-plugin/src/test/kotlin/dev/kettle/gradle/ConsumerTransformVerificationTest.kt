@@ -84,6 +84,6 @@ class ConsumerTransformVerificationTest {
             .forwardOutput()
             .build()
 
-        result.shouldHaveSucceeded(":compileScala")
+        result shouldHaveSucceeded ":compileScala"
     }
 }

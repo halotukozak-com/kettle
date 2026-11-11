@@ -26,14 +26,14 @@ class JarEntryMatchersTest {
     fun `shouldContainClassEntry returns the jar when the class entry exists`(@TempDir dir: Path) {
         val jar = jarWith(dir, "kettle/reach/IntRepo.class")
 
-        jar.shouldContainClassEntry("kettle/reach/IntRepo") shouldBe jar
+        jar shouldContainClassEntry "kettle/reach/IntRepo" shouldBe jar
     }
 
     @Test
     fun `shouldContainClassEntry fails naming the jar and the missing class`(@TempDir dir: Path) {
         val jar = jarWith(dir, "kettle/reach/Other.class")
 
-        val error = shouldThrow<AssertionError> { jar.shouldContainClassEntry("kettle/reach/IntRepo") }
+        val error = shouldThrow<AssertionError> { jar shouldContainClassEntry "kettle/reach/IntRepo" }
 
         error.message.orEmpty() shouldContain
             "jar $jar should contain the class entry kettle/reach/IntRepo.class but does not"

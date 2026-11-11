@@ -59,7 +59,7 @@ class SignedFixtureHygieneTest {
                 for (entry in zip.classFiles()) {
                     val text =
                         zip.getInputStream(entry).use { it.readBytes().toString(StandardCharsets.ISO_8859_1) }
-                    text.shouldBeFreeOfKettleMarkers("${entry.name} in $jar")
+                    text shouldBeFreeOfKettleMarkers "${entry.name} in $jar"
                 }
                 zip.getEntry("kettle/signed/Ticket.class").shouldNotBeNull()
             }

@@ -25,4 +25,4 @@ fun containPath(relativePath: String): Matcher<Path> = Matcher { dir ->
 
 /** Asserts the directory holds an entry at [relativePath]. */
 @IgnorableReturnValue
-fun Path.shouldContainPath(relativePath: String): Path = apply { this should containPath(relativePath) }
+infix fun Path.shouldContainPath(relativePath: String): Path = apply { this should containPath(relativePath) }

@@ -118,7 +118,7 @@ class DeterministicAssemblyTest {
 
             val expectedUuid = TastyAttributionPass.uuidOf(tastyBytes)
             expectedUuid shouldHaveSize 16
-            classBytes.shouldContainTastyUuid(expectedUuid)
+            classBytes shouldContainTastyUuid expectedUuid
         }
     }
 

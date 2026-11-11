@@ -87,7 +87,7 @@ class MultiReleaseJarSupportTest {
         patchedBytes.shouldCarryTastyAttribute()
 
         // The 16 UUID bytes must appear verbatim in the patched class.
-        patchedBytes.shouldContainTastyUuid(uuidA)
+        patchedBytes shouldContainTastyUuid uuidA
     }
 
     // ---- behaviour 2: idempotency -----------------------------------------------------------------
@@ -180,8 +180,8 @@ class MultiReleaseJarSupportTest {
         Files.readAllBytes(versionedClass).shouldCarryTastyAttribute()
 
         val wantUuid = TastyAttributionPass.uuidOf(Files.readAllBytes(baseTasty))
-        Files.readAllBytes(baseClass).shouldContainTastyUuid(wantUuid)
-        Files.readAllBytes(versionedClass).shouldContainTastyUuid(wantUuid)
+        Files.readAllBytes(baseClass) shouldContainTastyUuid wantUuid
+        Files.readAllBytes(versionedClass) shouldContainTastyUuid wantUuid
 
         d.multiReleaseVersionedCopies.patched.shouldExist {
             it.endsWith("META-INF/versions/9/kettle/mrjar/Coupon.class")

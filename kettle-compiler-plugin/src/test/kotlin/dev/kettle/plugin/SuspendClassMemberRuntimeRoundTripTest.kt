@@ -305,7 +305,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             "answerLater (Lkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ].forAll { nameDesc ->
             val flags = access(counter, nameDesc) ?: error("missing $nameDesc")
-            flags.shouldHaveNoAccessBits(Opcodes.ACC_STATIC)
+            flags shouldHaveNoAccessBits Opcodes.ACC_STATIC
         }
 
         val userDao = "kettle/sample/UserDao"
@@ -315,13 +315,13 @@ class SuspendClassMemberRuntimeRoundTripTest {
             "deleteAll (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ].forAll { nameDesc ->
             val flags = access(userDao, nameDesc) ?: error("missing $nameDesc on UserDao")
-            flags.shouldHaveAllAccessBits(Opcodes.ACC_ABSTRACT)
+            flags shouldHaveAllAccessBits Opcodes.ACC_ABSTRACT
         }
 
         val store = "kettle/sample/Store"
         val storeGet = access(store, "get (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
             ?: error("missing Store.get")
-        storeGet.shouldHaveAllAccessBits(Opcodes.ACC_ABSTRACT)
+        storeGet shouldHaveAllAccessBits Opcodes.ACC_ABSTRACT
 
         val greeting = "kettle/sample/Greeting"
         val greet = access(greeting, "greet (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
@@ -330,8 +330,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             greeting,
             "greetLater (Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ) ?: error("missing Greeting.greetLater")
-        greet.shouldHaveNoAccessBits(Opcodes.ACC_ABSTRACT)
-        greetLater.shouldHaveNoAccessBits(Opcodes.ACC_ABSTRACT)
+        greet shouldHaveNoAccessBits Opcodes.ACC_ABSTRACT
+        greetLater shouldHaveNoAccessBits Opcodes.ACC_ABSTRACT
 
         val repo = "kettle/sample/Repo"
         val cachedRepo = "kettle/sample/CachedRepo"
@@ -341,9 +341,9 @@ class SuspendClassMemberRuntimeRoundTripTest {
             cachedRepo,
             "load (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ) ?: error("missing CachedRepo.load")
-        repoLoad.shouldHaveNoAccessBits(Opcodes.ACC_STATIC)
-        cachedRepoLoad.shouldHaveNoAccessBits(Opcodes.ACC_STATIC)
-        repoLoad.shouldHaveNoAccessBits(Opcodes.ACC_FINAL)
+        repoLoad shouldHaveNoAccessBits Opcodes.ACC_STATIC
+        cachedRepoLoad shouldHaveNoAccessBits Opcodes.ACC_STATIC
+        repoLoad shouldHaveNoAccessBits Opcodes.ACC_FINAL
 
         //language=Scala
         val consumerSource = """
@@ -402,10 +402,10 @@ class SuspendClassMemberRuntimeRoundTripTest {
             }
         }
 
-        val daoCountSite = sites.shouldHaveSingleEntryContaining(" kettle/sample/UserDao.count ")
+        val daoCountSite = sites shouldHaveSingleEntryContaining " kettle/sample/UserDao.count "
         daoCountSite shouldStartWith "INVOKEINTERFACE"
 
-        val repoLoadSite = sites.shouldHaveSingleEntryContaining(" kettle/sample/Repo.load ")
+        val repoLoadSite = sites shouldHaveSingleEntryContaining " kettle/sample/Repo.load "
         repoLoadSite shouldStartWith "INVOKEVIRTUAL"
     }
 

@@ -39,18 +39,18 @@ class CallSiteMatchersTest {
 
     @Test
     fun `shouldNotReferenceOwner returns the references when no owner matches`() {
-        listOf(facadeRef).shouldNotReferenceOwner("kettle/vararg/EchoKt") shouldBe listOf(facadeRef)
+        listOf(facadeRef) shouldNotReferenceOwner "kettle/vararg/EchoKt" shouldBe listOf(facadeRef)
     }
 
     @Test
     fun `shouldNotReferenceOwner passes on an empty collection`() {
-        emptyList<MemberRef>().shouldNotReferenceOwner("kettle/vararg/EchoKt") shouldBe emptyList()
+        emptyList<MemberRef>() shouldNotReferenceOwner "kettle/vararg/EchoKt" shouldBe emptyList()
     }
 
     @Test
     fun `shouldNotReferenceOwner fails listing the offending references`() {
         val error = shouldThrow<AssertionError> {
-            listOf(facadeRef, bareRef).shouldNotReferenceOwner("kettle/vararg/EchoKt")
+            listOf(facadeRef, bareRef) shouldNotReferenceOwner "kettle/vararg/EchoKt"
         }
 
         error.message.orEmpty() shouldContain "no reference should target kettle/vararg/EchoKt but 1 of 2 do"

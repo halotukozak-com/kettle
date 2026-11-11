@@ -13,12 +13,12 @@ class TastyAttributeMatchersTest {
 
     @Test
     fun `shouldCarryTastyAttribute returns the bytes when TASTY is present`() {
-        withTasty.shouldCarryTastyAttribute("Point.class") shouldBe withTasty
+        withTasty shouldCarryTastyAttribute "Point.class" shouldBe withTasty
     }
 
     @Test
     fun `shouldCarryTastyAttribute fails naming the entry and its size`() {
-        val error = shouldThrow<AssertionError> { plain.shouldCarryTastyAttribute("Point.class") }
+        val error = shouldThrow<AssertionError> { plain shouldCarryTastyAttribute "Point.class" }
 
         error.message.orEmpty() shouldContain "Point.class (5 bytes) should carry a TASTY attribute but does not"
     }

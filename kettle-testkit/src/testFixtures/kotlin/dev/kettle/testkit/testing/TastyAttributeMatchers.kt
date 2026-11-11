@@ -35,7 +35,7 @@ private fun containsSubsequence(haystack: ByteArray, needle: List<Byte>): Boolea
 
 /** Asserts the bytes of the class entry [entryName] carry a `TASTY` attribute. */
 @IgnorableReturnValue
-fun ByteArray.shouldCarryTastyAttribute(entryName: String): ByteArray =
+infix fun ByteArray.shouldCarryTastyAttribute(entryName: String): ByteArray =
     apply { this should carryTastyAttribute(entryName) }
 
 /** Asserts the bytes of the class entry [entryName] hold [uuid] verbatim. */
