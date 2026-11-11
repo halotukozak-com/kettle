@@ -15,11 +15,12 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.dataobj")
@@ -75,9 +76,9 @@ class NestedObjectSealedChildTest {
         val mem = objectDef.nestedObjects.single { it.simpleName == NES("Mem") }
         val str = objectDef.nestedObjects.single { it.simpleName == NES("Str") }
         mem.simpleName.toString() shouldNotContain "."
-        assertEquals(NES("Body2"), mem.classParent.simpleName)
-        assertEquals(NES("kettle/dataobj/Body2\$Mem"), mem.jvmFacadeInternalName)
-        assertEquals(NES("kettle/dataobj/Body2\$Str"), str.jvmFacadeInternalName)
+        mem.classParent.simpleName shouldBe NES("Body2")
+        mem.jvmFacadeInternalName shouldBe NES("kettle/dataobj/Body2\$Mem")
+        str.jvmFacadeInternalName shouldBe NES("kettle/dataobj/Body2\$Str")
     }
 
     @Test
@@ -90,8 +91,8 @@ class NestedObjectSealedChildTest {
             .unit.objectDef
         requireNotNull(objectDef)
         val mem = objectDef.nestedObjects.single { it.simpleName == NES("Mem") }
-        assertEquals(NES("kettle/dataobj/Body2\$Mem"), mem.jvmFacadeInternalName)
-        assertEquals(NES("Body2"), mem.classParent.simpleName)
+        mem.jvmFacadeInternalName shouldBe NES("kettle/dataobj/Body2\$Mem")
+        mem.classParent.simpleName shouldBe NES("Body2")
     }
 
     @Test
@@ -105,7 +106,7 @@ class NestedObjectSealedChildTest {
         withClue("hierarchy should stay sealed") {
             classDef.isSealed.shouldBeTrue()
         }
-        assertEquals(2, classDef.annotations.size)
+        classDef.annotations shouldHaveSize 2
         classDef.annotations.forEach { annotation ->
             val argument = annotation.argument
             require(argument is TermOwnerArg) { "expected an owner-qualified TERM argument, got $annotation" }
@@ -213,7 +214,7 @@ class NestedObjectSealedChildTest {
 
         val result = fileWith(PKG, card).mapped()
 
-        assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
+        result.unsupported.single().construct shouldBe UnsupportedConstruct.NESTED_CLASS
         val objectDef = result.units
             .single()
             .unit.objectDef

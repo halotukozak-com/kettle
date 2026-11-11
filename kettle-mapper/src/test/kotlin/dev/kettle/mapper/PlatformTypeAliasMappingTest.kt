@@ -11,10 +11,10 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 /**
@@ -52,7 +52,7 @@ class PlatformTypeAliasMappingTest {
             ),
             aliasModule = $$"AtomicsJvm$package",
         )
-        assertEquals(expected, mapped)
+        mapped shouldBe expected
     }
 
     @Test
@@ -68,9 +68,9 @@ class PlatformTypeAliasMappingTest {
             NES("AtomicReference"),
             typeArguments = [Scala3TypeRef.typeParam(NES("T"))],
         )
-        assertEquals(expected, mapped)
-        assertNull(mapped.aliasExpansion)
-        assertNull(mapped.aliasModule)
+        mapped shouldBe expected
+        mapped.aliasExpansion.shouldBeNull()
+        mapped.aliasModule.shouldBeNull()
     }
 
     @Test
@@ -93,11 +93,11 @@ class PlatformTypeAliasMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertEquals(NES($$"Tops$package"), objectDef.simpleName)
+        objectDef.simpleName shouldBe NES($$"Tops$package")
         val alias = objectDef.typeAliases.single()
-        assertEquals(NES("AtomicRef"), alias.name)
-        assertEquals(listOf("T"), alias.typeParams)
-        assertEquals(NES("java.util.concurrent.atomic.AtomicReference"), alias.target.dottedName)
+        alias.name shouldBe NES("AtomicRef")
+        alias.typeParams shouldBe listOf("T")
+        alias.target.dottedName shouldBe NES("java.util.concurrent.atomic.AtomicReference")
     }
 
     @Test
@@ -113,7 +113,7 @@ class PlatformTypeAliasMappingTest {
         )
         result.units.shouldBeEmpty()
         val refusal = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.TYPE_ALIAS, refusal.construct)
+        refusal.construct shouldBe UnsupportedConstruct.TYPE_ALIAS
         refusal.reason.toString() shouldContain "type lambda"
     }
 
@@ -137,6 +137,6 @@ class PlatformTypeAliasMappingTest {
                 NES("AtomicsJvm"),
             ),
         )
-        assertNotNull(unrepresentableReason(ref))
+        unrepresentableReason(ref).shouldNotBeNull()
     }
 }

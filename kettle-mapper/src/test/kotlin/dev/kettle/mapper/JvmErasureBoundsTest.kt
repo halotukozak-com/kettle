@@ -12,10 +12,11 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.JvmErasure.descriptor
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.testing.shouldHaveRefusals
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
@@ -47,7 +48,7 @@ class JvmErasureBoundsTest {
         val typeParamBounds = bound?.let { mapOf(NES("T") to it) } ?: emptyMap()
         val actual = "(" + t.descriptor(typeParamBounds, emptyMap()) + ")" +
             t.descriptor(typeParamBounds, emptyMap())
-        assertEquals(expected, actual, name)
+        withClue(name) { actual shouldBe expected }
     }
 
     @ParameterizedTest
@@ -67,7 +68,7 @@ class JvmErasureBoundsTest {
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val actual = "(" + def.params.joinToString("") { it.type.descriptor(typeParamBounds, emptyMap()) } +
             ")" + def.returnType.descriptor(typeParamBounds, emptyMap())
-        assertEquals(expected, actual, shapeName)
+        withClue(shapeName) { actual shouldBe expected }
     }
 
     // JvmDescriptorsTest pins the same bounded-array-element cases for the kettle-tasty-emitter copy; this
@@ -77,38 +78,28 @@ class JvmErasureBoundsTest {
     fun `a bounded type parameter used as an array element erases to its bound's bracketed descriptor`() {
         val tRef = Scala3TypeRef.typeParam(NES("T"))
         val comparableOfT = Scala3TypeRef(NES("java.lang"), NES("Comparable"), typeArguments = listOf(tRef))
-        assertEquals(
-            NES("[Ljava/lang/Comparable;"),
-            Scala3TypeRef.array(tRef).descriptor(mapOf(NES("T") to comparableOfT), emptyMap()),
-        )
+        Scala3TypeRef.array(tRef).descriptor(mapOf(NES("T") to comparableOfT), emptyMap()) shouldBe
+            NES("[Ljava/lang/Comparable;")
     }
 
     @Test
     fun `an array element bounded by a non-self-referencing type erases to that bound`() {
         val tRef = Scala3TypeRef.typeParam(NES("T"))
         val bound = Scala3TypeRef.CHAR_SEQUENCE
-        assertEquals(
-            NES("[Ljava/lang/CharSequence;"),
-            Scala3TypeRef.array(tRef).descriptor(mapOf(NES("T") to bound), emptyMap()),
-        )
+        Scala3TypeRef.array(tRef).descriptor(mapOf(NES("T") to bound), emptyMap()) shouldBe
+            NES("[Ljava/lang/CharSequence;")
     }
 
     @Test
     fun `an unbounded type parameter array element still erases to bracketed Object`() {
         val tRef = Scala3TypeRef.typeParam(NES("T"))
-        assertEquals(
-            NES("[Ljava/lang/Object;"),
-            Scala3TypeRef.array(tRef).descriptor(),
-        )
+        Scala3TypeRef.array(tRef).descriptor() shouldBe NES("[Ljava/lang/Object;")
     }
 
     @Test
     fun `an array element whose bound is itself a bare type parameter does not infinitely recurse`() {
         val uRef = Scala3TypeRef.typeParam(NES("U"))
-        assertEquals(
-            NES("[Ljava/lang/Object;"),
-            Scala3TypeRef.array(uRef).descriptor(mapOf(NES("U") to uRef), emptyMap()),
-        )
+        Scala3TypeRef.array(uRef).descriptor(mapOf(NES("U") to uRef), emptyMap()) shouldBe NES("[Ljava/lang/Object;")
     }
 
     @Test
@@ -126,21 +117,15 @@ class JvmErasureBoundsTest {
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val actual = "(" + def.params.joinToString("") { it.type.descriptor(typeParamBounds, emptyMap()) } +
             ")" + def.returnType.descriptor(typeParamBounds, emptyMap())
-        assertEquals("(Lbounds/A;)Lbounds/A;", actual)
+        actual shouldBe "(Lbounds/A;)Lbounds/A;"
     }
 
     // scalac 3.9.0's own erasure (javap-measured on scala-library-3.9.0) -- this table models the facade's
     // own overload identity, which is always scalac-side, so it must never follow a kotlinc-host-only flip.
     @Test
     fun `scala Nothing and scala Null keep scalac's own erasure for the facade overload key`() {
-        assertEquals(
-            NES("Lscala/runtime/Nothing$;"),
-            Scala3TypeRef.NOTHING.descriptor(),
-        )
-        assertEquals(
-            NES("Lscala/runtime/Null$;"),
-            Scala3TypeRef.NULL.descriptor(),
-        )
+        Scala3TypeRef.NOTHING.descriptor() shouldBe NES("Lscala/runtime/Nothing$;")
+        Scala3TypeRef.NULL.descriptor() shouldBe NES("Lscala/runtime/Null$;")
     }
 
     @Test
@@ -153,8 +138,7 @@ class JvmErasureBoundsTest {
         )
         val result = mapPickShape("MethodFBoundPlusInterface", [comparableOfT, A])
 
-        val refusals = result.unsupported.filter { it.construct == UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER }
-        assertEquals(1, refusals.size, "expected exactly one refusal: ${result.unsupported}")
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER, 1)
         withClue("the refused method must not survive") {
             result.units
                 .single()

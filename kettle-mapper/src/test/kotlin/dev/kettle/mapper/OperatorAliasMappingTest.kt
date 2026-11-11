@@ -14,8 +14,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -44,11 +44,11 @@ class OperatorAliasMappingTest {
             .single()
             .unit.classDef!!
             .methods
-        assertEquals(listOf("plus", "+"), methods.map { it.name.toString() })
+        methods.map { it.name.toString() } shouldBe listOf("plus", "+")
         val alias = methods.single { it.name == NES("+") }
-        assertEquals(NES("plus"), (alias.synthesis as Scala3OperatorAlias).realMethodName)
-        assertEquals(listOf("other"), alias.params.map { it.name.toString() })
-        assertEquals(methods.single { it.name == NES("plus") }.returnType, alias.returnType)
+        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("plus")
+        alias.params.map { it.name.toString() } shouldBe listOf("other")
+        alias.returnType shouldBe methods.single { it.name == NES("plus") }.returnType
         withClue("a binary/infix alias keeps its ordinary () parameter clause") {
             alias.hasParamClause.shouldBeTrue()
         }
@@ -74,7 +74,7 @@ class OperatorAliasMappingTest {
             .single()
             .unit.classDef!!
             .methods
-        assertEquals(listOf("unaryMinus", "unary_-"), methods.map { it.name.toString() })
+        methods.map { it.name.toString() } shouldBe listOf("unaryMinus", "unary_-")
         val alias = methods.single { it.name == NES("unary_-") }
         withClue("a prefix-unary alias must carry NO parameter clause at all") {
             alias.hasParamClause.shouldBeFalse()
@@ -111,22 +111,16 @@ class OperatorAliasMappingTest {
 
         result.diagnostics.shouldBeEmpty()
         val units = result.units.associateBy { it.unit.rootName }
-        assertEquals(
-            listOf("get", "apply"),
-            units
-                .getValue(NES("Box"))
-                .unit.classDef!!
-                .methods
-                .map { it.name.toString() },
-        )
-        assertEquals(
-            listOf("invoke", "apply"),
-            units
-                .getValue(NES("Fn"))
-                .unit.classDef!!
-                .methods
-                .map { it.name.toString() },
-        )
+        units
+            .getValue(NES("Box"))
+            .unit.classDef!!
+            .methods
+            .map { it.name.toString() } shouldBe listOf("get", "apply")
+        units
+            .getValue(NES("Fn"))
+            .unit.classDef!!
+            .methods
+            .map { it.name.toString() } shouldBe listOf("invoke", "apply")
     }
 
     @Test
@@ -146,7 +140,7 @@ class OperatorAliasMappingTest {
             .single()
             .unit.classDef!!
             .methods
-        assertEquals(listOf("get"), methods.map { it.name.toString() })
+        methods.map { it.name.toString() } shouldBe listOf("get")
     }
 
     @Test
@@ -174,7 +168,7 @@ class OperatorAliasMappingTest {
         val result = KModule([file]).mapped()
 
         val unsupported = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.MEMBER_NAME_COLLISION, unsupported.construct)
+        unsupported.construct shouldBe UnsupportedConstruct.MEMBER_NAME_COLLISION
         unsupported.render() shouldContain "apply"
 
         // The module still maps EVERY other declaration -- never aborts -- including both real, plain-named
@@ -185,12 +179,10 @@ class OperatorAliasMappingTest {
             .single()
             .unit.classDef!!
             .methods
-        assertEquals(listOf("get", "apply", "invoke", "plain"), methods.map { it.name.toString() })
+        methods.map { it.name.toString() } shouldBe listOf("get", "apply", "invoke", "plain")
         val alias = methods.single { it.name == NES("apply") }
-        assertEquals(
-            NES("get"),
-            (alias.synthesis as Scala3OperatorAlias).realMethodName,
-            "the EARLIER (get's) alias must survive, not invoke's",
-        )
+        withClue("the EARLIER (get's) alias must survive, not invoke's") {
+            (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("get")
+        }
     }
 }
