@@ -15,10 +15,15 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -58,13 +63,13 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
             .single()
-        assertTrue(method.suspendClause != null)
+        method.suspendClause.shouldNotBeNull()
         assertEquals(Scala3TypeRef.INT, method.returnType)
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
         assertEquals(
@@ -88,7 +93,7 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
@@ -108,7 +113,7 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
@@ -123,13 +128,13 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
             .single()
-        assertTrue(method.suspendClause == null)
+        method.suspendClause.shouldBeNull()
         assertNull(method.suspendClause?.param)
     }
 
@@ -144,14 +149,14 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
             .single()
         assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
-        assertTrue(method.suspendClause != null)
+        method.suspendClause.shouldNotBeNull()
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.suspendClause?.param?.type)
     }
 
@@ -162,13 +167,13 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), classes = [helpers])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
             .single()
-        assertTrue(method.suspendClause != null)
+        method.suspendClause.shouldNotBeNull()
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
     }
 
@@ -186,7 +191,7 @@ class SuspendMappingTest {
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING, unsupported.construct)
-        assertTrue("greet" in unsupported.render())
+        unsupported.render() shouldContain "greet"
         val methods = result.units
             .single()
             .unit.objectDef!!
@@ -204,13 +209,13 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
             .unit.objectDef!!
             .methods
         assertEquals(2, methods.size)
-        assertTrue(methods.none { it.suspendClause != null })
+        methods.filter { it.suspendClause != null }.shouldBeEmpty()
     }
 
     /** A suspend extension function composes receiverParam and the trailing Continuation on one def. */
@@ -225,17 +230,17 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
             .methods
             .single()
-        assertTrue(method.suspendClause != null)
-        assertTrue(method.isExtension)
+        method.suspendClause.shouldNotBeNull()
+        method.isExtension.shouldBeTrue()
         assertEquals("self", method.receiverParam?.name?.toString())
         assertEquals(Scala3TypeRef.INT, method.receiverParam?.type)
-        assertTrue(method.params.isEmpty())
+        method.params.shouldBeEmpty()
         assertEquals(
             $$"$completion",
             method.suspendClause
@@ -261,7 +266,7 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef!!
@@ -271,7 +276,7 @@ class SuspendMappingTest {
         assertEquals("self", method.receiverParam?.name?.toString())
         assertEquals(listOf("x"), method.params.map { it.name.toString() })
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.suspendClause?.param?.type)
-        assertTrue(method.suspendClause != null)
+        method.suspendClause.shouldNotBeNull()
     }
 
     /**
@@ -300,7 +305,7 @@ class SuspendMappingTest {
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
-        assertTrue("lengthSuspend" in unsupported.render())
+        unsupported.render() shouldContain "lengthSuspend"
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Track") }
             .unit.classDef!!
@@ -323,7 +328,7 @@ class SuspendMappingTest {
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
-        assertTrue("lengthSuspend" in unsupported.render())
+        unsupported.render() shouldContain "lengthSuspend"
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Track") }
             .unit.classDef!!
@@ -353,8 +358,8 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [plain, suspend])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
+        result.diagnostics.shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val (suspendDef, plainDef) = pairNamed(
             result.units
                 .single()
@@ -365,7 +370,7 @@ class SuspendMappingTest {
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), suspendDef.suspendClause?.param?.type)
         assertEquals(listOf("id", "tag"), suspendDef.params.map { it.name.toString() })
         assertNull(plainDef.suspendClause?.param)
-        assertTrue(plainDef.suspendClause == null)
+        plainDef.suspendClause.shouldBeNull()
         assertEquals(listOf("id"), plainDef.params.map { it.name.toString() })
     }
 
@@ -385,8 +390,8 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [plain, suspend])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
+        result.diagnostics.shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val (suspendDef, plainDef) = pairNamed(
             result.units
                 .single()
@@ -398,8 +403,8 @@ class SuspendMappingTest {
         val plainKey = plainDef.jvmOverloadKey
         assertNotEquals(plainKey, suspendKey, "the trailing Continuation must distinguish the suspend twin")
         assertEquals(NES(plainKey.toString().dropLast(1) + "Lkotlin/coroutines/Continuation;)"), suspendKey)
-        assertTrue(plainDef.synthesis !is Scala3DefaultForward)
-        assertTrue(suspendDef.synthesis !is Scala3DefaultForward)
+        (plainDef.synthesis is Scala3DefaultForward).shouldBeFalse()
+        (suspendDef.synthesis is Scala3DefaultForward).shouldBeFalse()
     }
 
     @Test
@@ -413,8 +418,8 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [plain, suspend])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
+        result.diagnostics.shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val (suspendDef, plainDef) = pairNamed(
             result.units
                 .single()
@@ -425,7 +430,7 @@ class SuspendMappingTest {
         assertEquals(1, plainDef.params.size)
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), plainDef.params.single().type)
         assertNull(plainDef.suspendClause?.param)
-        assertTrue(suspendDef.params.isEmpty())
+        suspendDef.params.shouldBeEmpty()
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), suspendDef.suspendClause?.param?.type)
         assertEquals(NES("edge(Lkotlin/coroutines/Continuation;)"), plainDef.jvmOverloadKey)
         assertEquals(plainDef.jvmOverloadKey, suspendDef.jvmOverloadKey)
@@ -449,8 +454,8 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), classes = [svc])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
+        result.diagnostics.shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Svc") }
             .unit.classDef!!
@@ -477,8 +482,8 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), classes = [svc])
         val result = mapModule(KModule([file]))
 
-        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
+        result.diagnostics.shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Svc") }
             .unit.classDef!!
