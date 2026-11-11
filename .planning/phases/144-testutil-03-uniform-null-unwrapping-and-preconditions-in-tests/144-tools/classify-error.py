@@ -5,12 +5,16 @@
 
 For every `error` row in a TEST path (src/test, src/testFixtures, no resources) prints
 `path:line<TAB>class<TAB>text` where class is:
-  CONVERT-ELVIS   the call follows `?:` on its own line or the previous non-blank line ends with `?:` (null unwrap, decision 1)
-  KEEP-WHEN       the call is the body of a `when` branch (`else -> error(` or `<pattern> -> error(`), unreachable by construction
-  KEEP-BARE       the call is a statement or the tail of a function with no null/boolean test on the line (reviewed by hand)
-  REVIEW          anything else; the executor of the owning batch reads it and decides CONVERT or KEEP, recording the decision
-This is a heuristic first pass for the census. Plan 144-01 reads a sample of every class by hand and writes the verdicts to
-144-keep-ledger.tsv; the batch plans edit CONVERT-ELVIS and REVIEW-converted sites only.
+  CONVERT-ELVIS      the call follows `?:` on its own line or the previous non-blank line ends with `?:` (null unwrap, decision 1)
+  CONVERT-WHEN-FAIL  the call is the body of a `when` branch (`else -> error(` or `<pattern> -> error(`): becomes `fail(..)`
+  CONVERT-TAIL-FAIL  a statement or the tail of a function (lookup helper, `error("unreachable")`): a domain matcher from the
+                     catalogue if its shape fits, otherwise `fail(..)` or `x.shouldNotBeNull()` with `withClue`
+  REVIEW             anything else (`if (cond) error(..)`, lambda bodies): the executor reads it and converts it to a matcher on
+                     the condition or to `fail(..)`
+Every class is converted (amendment 2026-11-11); a site stays only when 144-exception-types.md proves a test observes its exception
+type (EXCEPTION-TYPE).
+This is a heuristic first pass for the census. Plan 144-01 reads every non-elvis row and a sample of the elvis rows by hand and records the shapes
+in 144-matcher-shapes.md; 144-keep-ledger.tsv only receives EXCEPTION-TYPE rows.
 """
 import re
 import sys
@@ -43,9 +47,9 @@ def main(argv):
         if ELVIS.search(lines[i]) or lines[i].lstrip().startswith("error(") and before.endswith("?:"):
             cls = "CONVERT-ELVIS"
         elif re.search(r"->\s*error\s*\(", lines[i]):
-            cls = "KEEP-WHEN"
+            cls = "CONVERT-WHEN-FAIL"
         elif lines[i].strip().startswith("error(") and not before.endswith(("if", "else")):
-            cls = "KEEP-BARE"
+            cls = "CONVERT-TAIL-FAIL"
         else:
             cls = "REVIEW"
         out.append(f"{loc}\t{cls}\t{lines[i].strip()}")
