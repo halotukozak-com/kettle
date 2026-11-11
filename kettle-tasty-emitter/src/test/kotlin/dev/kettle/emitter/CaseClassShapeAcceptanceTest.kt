@@ -1,6 +1,8 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.support.writeUnit
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.model.scala3.Scala3CaseClass
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -12,9 +14,6 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
@@ -61,7 +60,7 @@ class CaseClassShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected the emitted case class:\n" + ok.output) { ok.success.shouldBeTrue() }
+        ok.shouldCompile()
     }
 
     @Test
@@ -95,11 +94,7 @@ class CaseClassShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue(
-            "scalac rejected a consumer calling every synthesized member:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -125,7 +120,7 @@ class CaseClassShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected destructuring the emitted case class:\n" + ok.output) { ok.success.shouldBeTrue() }
+        ok.shouldCompile()
     }
 
     @Test
@@ -149,7 +144,7 @@ class CaseClassShapeAcceptanceTest {
             tmp.resolve("out4"),
             extraClasspath = [dep],
         )
-        withClue("a member the TASTY never declared must not resolve:\n" + bad.output) { bad.success.shouldBeFalse() }
+        bad.shouldNotCompile()
         bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 

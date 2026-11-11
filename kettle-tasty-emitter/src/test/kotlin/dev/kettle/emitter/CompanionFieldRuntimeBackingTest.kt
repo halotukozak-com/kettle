@@ -20,7 +20,6 @@ import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
@@ -188,8 +187,6 @@ class CompanionFieldRuntimeBackingTest {
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         result.value.skippedMembers.shouldBeEmpty()
-        withClue("module class did not declare READY()Lkettle/companion/Signal;") {
-            declaresMethod(result.value.moduleBytes, "READY", "()Lkettle/companion/Signal;").shouldBeTrue()
-        }
+        declaresMethod(result.value.moduleBytes, "READY", "()Lkettle/companion/Signal;").shouldBeTrue()
     }
 }

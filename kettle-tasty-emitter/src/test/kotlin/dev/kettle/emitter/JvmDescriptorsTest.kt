@@ -386,9 +386,7 @@ class JvmDescriptorsTest {
     ) {
         val t = Scala3TypeRef.typeParam(NES("T"))
         val typeParamBounds = bound?.let { mapOf(NES("T") to it) } ?: emptyMap()
-        withClue(name) {
-            JvmDescriptors.methodDescriptor([t], t, typeParamBounds = typeParamBounds) shouldBe NES(expected)
-        }
+        JvmDescriptors.methodDescriptor([t], t, typeParamBounds = typeParamBounds) shouldBe NES(expected)
     }
 
     @ParameterizedTest
@@ -406,7 +404,7 @@ class JvmDescriptorsTest {
             .methods
             .single { it.name == NES("pick") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
-        withClue(shapeName) { descriptors?.host shouldBe NES(expected) }
+        descriptors?.host shouldBe NES(expected)
         withClue("no vararg in this shape -- facade must equal host") { descriptors?.facade shouldBe descriptors?.host }
     }
 

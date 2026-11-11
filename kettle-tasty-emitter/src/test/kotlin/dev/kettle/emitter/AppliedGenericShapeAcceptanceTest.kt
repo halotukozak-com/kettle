@@ -1,5 +1,7 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
@@ -10,9 +12,6 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -54,7 +53,7 @@ class AppliedGenericShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected unwrap(Box[String]):\n" + ok.output) { ok.success.shouldBeTrue() }
+        ok.shouldCompile()
     }
 
     @Test
@@ -76,12 +75,7 @@ class AppliedGenericShapeAcceptanceTest {
             tmp.resolve("out2"),
             extraClasspath = [dep],
         )
-        withClue(
-            "expected unwrap(Box[Int]) to be rejected -- a Box[String] parameter is not a Box[Int] -- " +
-                "but it compiled:\n" + ok.output,
-        ) {
-            ok.success.shouldBeFalse()
-        }
+        ok.shouldNotCompile()
         ok.output shouldContain "Box"
     }
 
@@ -105,11 +99,7 @@ class AppliedGenericShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue(
-            "scalac rejected the method-level-type-parameter identity call:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -131,12 +121,7 @@ class AppliedGenericShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue(
-            "scalac rejected widening Box[String] to Box[Any] -- declaration-site +A is not reaching scalac:\n" +
-                ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     private fun writeUnits(tmp: Path): Path {

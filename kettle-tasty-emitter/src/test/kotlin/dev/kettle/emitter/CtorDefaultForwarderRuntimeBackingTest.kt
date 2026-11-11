@@ -13,7 +13,6 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.classfile.render
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
@@ -161,12 +160,8 @@ class CtorDefaultForwarderRuntimeBackingTest {
         val rootBytes = classWithOnlyFullArityInit()
 
         val reason = CtorDefaultForwarderRuntimeBacking.verify(forwarder, rootBytes)
-        withClue("verify must return a non-null skip reason when the marker+mask <init> is absent") {
-            reason.shouldNotBeNull()
-        }
-        withClue("the skip reason must mention the expected descriptor") {
-            reason.shouldNotBeNull() shouldContain forwarder.defaultCtorDescriptor.toString()
-        }
+        reason.shouldNotBeNull()
+        reason.shouldNotBeNull() shouldContain forwarder.defaultCtorDescriptor.toString()
 
         val spec = RuntimeBackingSpec.CtorDefaultForward(
             rootInternalName = NES("kettle/sample/Sized"),
@@ -175,11 +170,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             ctorDefaultForwarders = [forwarder],
         )
         val result = CtorDefaultForwarderRuntimeBacking.apply(spec, rootBytes)
-        withClue(
-            "apply must report the missing target as skipped, never throw; got: $result",
-        ) {
-            result.shouldBeInstanceOf<BackingResult.Skipped>()
-        }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
     }
 
     @Test
@@ -211,7 +202,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())
 
         val report = RuntimeBackingPass.run(tempDir)
-        withClue("the sidecar must be deleted after the pass runs") { sidecar.shouldNotExist() }
+        sidecar.shouldNotExist()
         report.verified.shouldBeEmpty()
         report.skipped shouldBe listOf(expected.reason)
         report.backed.shouldBeEmpty()

@@ -105,7 +105,7 @@ class NameTableWriterTest {
         names.utf8("scala")
 
         val bytes = names.toByteArray()
-        withClue("name table byte length drifted from the planning reference") { bytes.size shouldBe 85 }
+        bytes.size shouldBe 85
         decode(bytes) shouldBe
             listOf(
                 "ASTs",
@@ -130,8 +130,8 @@ class NameTableWriterTest {
         val names = NameTableWriter()
         val base = names.utf8("Solo")
         val moduleClass = names.objectClass(base)
-        withClue("objectClass must append immediately after the base name") { moduleClass shouldBe base + 1 }
-        withClue("objectClass must be idempotent") { names.objectClass(base) shouldBe moduleClass }
+        moduleClass shouldBe base + 1
+        names.objectClass(base) shouldBe moduleClass
         val bytes = names.toByteArray()
         // last entry: tag 23, nat-encoded payload length 1 (continuation bit set: 0x80 | 1), payload = nat(base)
         (bytes[bytes.size - 3].toInt() and 0xFF) shouldBe 23
@@ -152,7 +152,7 @@ class NameTableWriterTest {
         val original = refs.utf8("<init>")
         val result = refs.qualified(NES("java.lang.Object"))
         refs.signedRef(original, result)
-        withClue("ref-taking overload drifted from the string one") { refs.toByteArray() shouldBe viaStrings }
+        refs.toByteArray() shouldBe viaStrings
     }
 
     @Test

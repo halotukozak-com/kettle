@@ -3,11 +3,11 @@ package dev.kettle.emitter
 import dev.kettle.emitter.model.MinimalClassDef
 import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.emitter.support.openEmitter
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -94,9 +94,7 @@ class MinimalClassRoundTripTest {
             options = ["-Werror"],
         )
 
-        withClue("scalac rejected Kettle-emitted TASTY:\n" + compiled.output) {
-            compiled.success.shouldBeTrue()
-        }
+        compiled.shouldCompile()
         compiled.errorCount shouldBe 0
     }
 
@@ -132,9 +130,7 @@ class MinimalClassRoundTripTest {
             outDir = tmp.resolve("consumer-good"),
             extraClasspath = [good],
         )
-        withClue("control leg must compile:\n" + control.output) {
-            control.success.shouldBeTrue()
-        }
+        control.shouldCompile()
 
         // Discriminator leg: the .tasty declares Baz while the files are named Bar. The companion .class
         // is a genuine kettle.emitted.Bar, so if scalac were reading the class file this would still
@@ -151,12 +147,10 @@ class MinimalClassRoundTripTest {
         )
 
         withClue("scalac ignored the emitted TASTY and fell back to the companion .class:\n" + result.output) {
-            result.success.shouldBeFalse()
+            result.shouldNotCompile()
         }
         result.errorCount shouldBeGreaterThanOrEqualTo 1
-        withClue("unexpected error text:\n" + result.output) {
-            result.output shouldContain "is not a member of"
-        }
+        result.output shouldContain "is not a member of"
     }
 
     @Test
@@ -169,9 +163,7 @@ class MinimalClassRoundTripTest {
             outDir = tmp.resolve("consumer"),
             extraClasspath = [dependency],
         )
-        withClue("a type error against the emitted API must be rejected:\n" + result.output) {
-            result.success.shouldBeFalse()
-        }
+        result.shouldNotCompile()
         result.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 }

@@ -1,10 +1,10 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -184,11 +184,7 @@ class ExtensionGroundTruthTest {
             options = ["-Werror"],
         )
         if (currentScalaHasSip54()) {
-            withClue(
-                "multi-source extension resolution failed to compile:\n" + result.output,
-            ) {
-                result.success.shouldBeTrue()
-            }
+            result.shouldCompile()
             val value = ScalaOracle.invokeObjectMethod(
                 [out],
                 "kettle.extref.Usage",
@@ -201,7 +197,7 @@ class ExtensionGroundTruthTest {
                     "extension resolution (the feature is architecturally absent below 3.4.0), but it compiled:\n" +
                     result.output,
             ) {
-                result.success.shouldBeFalse()
+                result.shouldNotCompile()
             }
             result.output shouldContain "Reference to show is ambiguous"
         }
@@ -211,11 +207,7 @@ class ExtensionGroundTruthTest {
     fun `two same-named extension methods on the SAME receiver type are still genuinely diagnosed, with a per-version-measured message`() {
         val out = Files.createTempDirectory("kettle-extension-collide")
         val result = ScalaOracle.compile(mapOf("Collide.scala" to COLLIDING_SOURCE), out)
-        withClue(
-            "expected a genuine same-name/same-receiver collision to be rejected",
-        ) {
-            result.success.shouldBeFalse()
-        }
+        result.shouldNotCompile()
         if (currentScalaHasSip54()) {
             result.output shouldContain "Ambiguous extension methods"
         } else {

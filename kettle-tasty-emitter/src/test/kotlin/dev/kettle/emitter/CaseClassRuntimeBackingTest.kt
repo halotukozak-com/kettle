@@ -12,7 +12,6 @@ import dev.kettle.testkit.shouldHaveInternalName
 import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull

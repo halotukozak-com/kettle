@@ -5,7 +5,6 @@ import dev.kettle.emitter.support.InMemoryClassLoader
 import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -34,16 +33,8 @@ class CompanionClassWriterTest {
         val classFile = JavaClassStub.compile("kettle.emitted", "Bar", tmp.resolve("in"))
         val patched = CompanionClassWriter.addTastyAttributes(Files.readAllBytes(classFile), uuid)
 
-        withClue(
-            "no TASTY constant in the patched class",
-        ) {
-            findAttribute(patched, "TASTY") shouldBeGreaterThanOrEqualTo 0
-        }
-        withClue(
-            "no Scala constant in the patched class",
-        ) {
-            findAttribute(patched, "Scala") shouldBeGreaterThanOrEqualTo 0
-        }
+        findAttribute(patched, "TASTY") shouldBeGreaterThanOrEqualTo 0
+        findAttribute(patched, "Scala") shouldBeGreaterThanOrEqualTo 0
         // The 16 attribute bytes are the last-but-6 bytes: TASTY(2+4+16) then Scala(2+4).
         patched.copyOfRange(patched.size - 22, patched.size - 6) shouldBe uuid
     }
@@ -84,11 +75,7 @@ class CompanionClassWriterTest {
         val classBytes = Files.readAllBytes(out.resolve("kettle/ref/Foo.class"))
         val tastyBytes = Files.readAllBytes(out.resolve("kettle/ref/Foo.tasty"))
 
-        withClue(
-            "scalac output has no TASTY attribute",
-        ) {
-            findAttribute(classBytes, "TASTY") shouldBeGreaterThanOrEqualTo 0
-        }
+        findAttribute(classBytes, "TASTY") shouldBeGreaterThanOrEqualTo 0
         val headerUuid = tastyBytes.copyOfRange(
             dev.kettle.emitter.support.TastyDump
                 .headerByteLength(tastyBytes) - 16,
@@ -98,6 +85,6 @@ class CompanionClassWriterTest {
         val found = (0..classBytes.size - 16).any { i ->
             classBytes.copyOfRange(i, i + 16).contentEquals(headerUuid)
         }
-        withClue("the .tasty header UUID does not appear inside the companion .class") { found.shouldBeTrue() }
+        found.shouldBeTrue()
     }
 }

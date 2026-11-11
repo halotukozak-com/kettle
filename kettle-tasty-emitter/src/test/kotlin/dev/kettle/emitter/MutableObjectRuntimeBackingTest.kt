@@ -1,11 +1,10 @@
 package dev.kettle.emitter
 
 import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -79,9 +78,7 @@ class MutableObjectRuntimeBackingTest {
         )
         println("[MutableObjectRuntimeBackingTest] ReadProbe compile result.success=${result.success}")
         println("[MutableObjectRuntimeBackingTest] ReadProbe compiler output:\n${result.output}")
-        withClue("expected -Werror compile to succeed\n\n${result.output}") {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
 
         val value = ConsumerJarOracle.run(
             DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
@@ -90,12 +87,7 @@ class MutableObjectRuntimeBackingTest {
             "run",
         )
         println("MUTABLE-OBJECT-READ-BASELINE: $value")
-        withClue(
-            "MutableObjectFixture.x, MixedMutableAndImmutableObjectFixture.mutable/.immutable must all read " +
-                "their real default values",
-        ) {
-            value shouldBe "0|0|1"
-        }
+        value shouldBe "0|0|1"
     }
 
     @Test
@@ -124,7 +116,7 @@ class MutableObjectRuntimeBackingTest {
             "5",
         )
         println("MUTABLE-OBJECT-WRITE-REAL-VALUE-X: $value")
-        withClue("expected MutableObjectFixture.x to read back the real assigned value") { value shouldBe "5" }
+        value shouldBe "5"
     }
 
     @Test
@@ -153,9 +145,7 @@ class MutableObjectRuntimeBackingTest {
             "5",
         )
         println("MUTABLE-OBJECT-WRITE-REAL-VALUE-MIXED: $value")
-        withClue("expected MixedMutableAndImmutableObjectFixture.mutable to read back the real assigned value") {
-            value shouldBe "5"
-        }
+        value shouldBe "5"
     }
 
     @Test
@@ -185,8 +175,6 @@ class MutableObjectRuntimeBackingTest {
         )
         println("MUTABLE-OBJECT-IMMUTABLE-COMPILE-RESULT: success=${result.success}")
         println("MUTABLE-OBJECT-IMMUTABLE-COMPILE-OUTPUT:\n${result.output}")
-        withClue("expected assigning a genuine val (.immutable) to fail to compile, not succeed") {
-            result.success.shouldBeFalse()
-        }
+        result.shouldNotCompile()
     }
 }

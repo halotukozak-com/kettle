@@ -1,6 +1,8 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.support.EmittedDependency
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
@@ -9,9 +11,6 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import org.junit.jupiter.api.Test
@@ -51,11 +50,7 @@ class InnerClassShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue(
-            "scalac rejected constructing the Kettle-emitted inner class, outer first:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -77,7 +72,7 @@ class InnerClassShapeAcceptanceTest {
         )
         // The single most important assertion in this file: this is the compile-time replacement for the
         // silent wrong-arity NoSuchMethodError this check exists to close.
-        withClue("omitting the outer argument must fail to compile:\n" + bad.output) { bad.success.shouldBeFalse() }
+        bad.shouldNotCompile()
         bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 
@@ -98,7 +93,7 @@ class InnerClassShapeAcceptanceTest {
             tmp.resolve("out3"),
             extraClasspath = [dep],
         )
-        withClue("a type the TASTY never declared must not resolve:\n" + bad.output) { bad.success.shouldBeFalse() }
+        bad.shouldNotCompile()
         bad.errorCount shouldBeGreaterThanOrEqualTo 1
 
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)

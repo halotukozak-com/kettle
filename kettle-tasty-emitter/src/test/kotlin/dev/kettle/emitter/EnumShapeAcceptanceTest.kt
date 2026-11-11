@@ -1,6 +1,8 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.support.writeUnit
+import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.model.scala3.Scala3Annotation
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -15,9 +17,6 @@ import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
@@ -66,7 +65,7 @@ class EnumShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue("scalac rejected the emitted enum:\n" + ok.output) { ok.success.shouldBeTrue() }
+        ok.shouldCompile()
     }
 
     @Test
@@ -92,11 +91,7 @@ class EnumShapeAcceptanceTest {
             extraClasspath = [dep],
             options = ["-Werror"],
         )
-        withClue(
-            "scalac rejected a consumer calling the companion scaffolding:\n" + ok.output,
-        ) {
-            ok.success.shouldBeTrue()
-        }
+        ok.shouldCompile()
     }
 
     @Test
@@ -126,7 +121,7 @@ class EnumShapeAcceptanceTest {
         // This is the assertion that proves the @Child metadata is live: under -Werror a non-exhaustivity
         // warning becomes a hard error, so a clean, zero-output pass IS the proof it was both written and
         // interpreted.
-        withClue("scalac rejected an exhaustive match under -Werror:\n" + ok.output) { ok.success.shouldBeTrue() }
+        ok.shouldCompile()
         ok.output.shouldBeBlank()
     }
 
@@ -156,7 +151,7 @@ class EnumShapeAcceptanceTest {
         // If this ever measures success == true, that is a REAL FINDING about the emitted @Child metadata
         // (it would mean the exhaustivity check silently didn't fire) — not something to weaken the
         // assertion for. See this plan's own SUMMARY for what was actually measured.
-        withClue("expected a non-exhaustive match to fail under -Werror:\n" + ok.output) { ok.success.shouldBeFalse() }
+        ok.shouldNotCompile()
         ok.output shouldContain Regex("exhaustiv|match", RegexOption.IGNORE_CASE)
     }
 
@@ -180,7 +175,7 @@ class EnumShapeAcceptanceTest {
             tmp.resolve("out5"),
             extraClasspath = [dep],
         )
-        withClue("a case the TASTY never declared must not resolve:\n" + bad.output) { bad.success.shouldBeFalse() }
+        bad.shouldNotCompile()
         bad.errorCount shouldBeGreaterThanOrEqualTo 1
     }
 

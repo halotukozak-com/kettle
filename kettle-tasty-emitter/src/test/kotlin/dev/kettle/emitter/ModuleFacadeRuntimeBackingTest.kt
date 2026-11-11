@@ -13,9 +13,11 @@ import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.emitter.testing.shouldBeCopyOfHostState
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
 import dev.kettle.testkit.shouldHaveSuperName
+import dev.kettle.testkit.shouldNotHaveAccessFlag
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.urlClassLoaderOf
@@ -427,7 +429,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        withClue("skips were: ${result.value.skippedMembers}") { result.value.skippedMembers shouldHaveSize 1 }
+        result.value.skippedMembers shouldHaveSize 1
         val single = result.value.skippedMembers.single()
         single shouldContain "kettle/sample/TopsKt"
 
@@ -467,7 +469,7 @@ class ModuleFacadeRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        withClue("skips were: ${result.value.skippedMembers}") { result.value.skippedMembers shouldHaveSize 1 }
+        result.value.skippedMembers shouldHaveSize 1
 
         write(tmp, "kettle/sample/TopsKt", hostBytes)
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
@@ -667,18 +669,10 @@ class ModuleFacadeRuntimeBackingTest {
         val realInstance = hostClass.getDeclaredConstructor().newInstance()
 
         val equals = facadeClass.getMethod("equals", Any::class.java)
-        withClue("facade.equals(a real Solo instance) should be true") {
-            (equals.invoke(facade, realInstance) as Boolean).shouldBeTrue()
-        }
-        withClue("facade.equals(itself) should be true") {
-            (equals.invoke(facade, facade) as Boolean).shouldBeTrue()
-        }
-        withClue("facade.equals(an unrelated object) should be false") {
-            (equals.invoke(facade, "not a Solo") as Boolean).shouldBeFalse()
-        }
-        withClue("facade.equals(null) should be false") {
-            (equals.invoke(facade, null) as Boolean).shouldBeFalse()
-        }
+        (equals.invoke(facade, realInstance) as Boolean).shouldBeTrue()
+        (equals.invoke(facade, facade) as Boolean).shouldBeTrue()
+        (equals.invoke(facade, "not a Solo") as Boolean).shouldBeFalse()
+        (equals.invoke(facade, null) as Boolean).shouldBeFalse()
     }
 
     /**
@@ -792,7 +786,7 @@ class ModuleFacadeRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        withClue("skips were: ${result.value.skippedMembers}") { result.value.skippedMembers shouldHaveSize 1 }
+        result.value.skippedMembers shouldHaveSize 1
         val skipped = result.value.skippedMembers.single()
         skipped shouldContain "name-mangled"
         skipped shouldContain "found 0"
@@ -837,7 +831,7 @@ class ModuleFacadeRuntimeBackingTest {
             }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        withClue("skips were: ${result.value.skippedMembers}") { result.value.skippedMembers shouldHaveSize 1 }
+        result.value.skippedMembers shouldHaveSize 1
         result.value.skippedMembers.single() shouldContain "found 2"
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
@@ -985,13 +979,11 @@ class ModuleFacadeRuntimeBackingTest {
         val facts = ClassFileFacts.read(result.value.moduleBytes)
         val echo = facts.methods.single { it.name == "echo" }
         echo.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
-        withClue("ACC_VARARGS must never be set on the facade forwarder") {
-            (echo.access and AccessFlag.VARARGS.underlying) shouldBe 0
-        }
+        echo shouldNotHaveAccessFlag AccessFlag.VARARGS.underlying
 
         val countArray = facts.methods.single { it.name == "countArray" }
-        withClue("the non-vararg sibling is unchanged") { countArray.descriptor shouldBe "([Ljava/lang/String;)I" }
-        (countArray.access and AccessFlag.VARARGS.underlying) shouldBe 0
+        countArray.descriptor shouldBe "([Ljava/lang/String;)I"
+        countArray shouldNotHaveAccessFlag AccessFlag.VARARGS.underlying
 
         write(tmp, spec.moduleInternalName!!.toString(), result.value.moduleBytes)
         val refs = ClassFileFacts.referencesFrom(tmp, "")
@@ -1041,9 +1033,7 @@ class ModuleFacadeRuntimeBackingTest {
             result.value.skippedMembers.singleOrNull { "echo" in it }.shouldNotBeNull()
         }
         reason shouldContain "[Ljava/lang/String;"
-        withClue("the skip reason must name the HOST descriptor, not the facade's Seq-shaped one") {
-            reason shouldNotContain "Lscala/collection/immutable/Seq;"
-        }
+        reason shouldNotContain "Lscala/collection/immutable/Seq;"
     }
 
     // ---- a disambiguated colliding vararg pair is emitted under two distinct facade names ----
@@ -1122,9 +1112,7 @@ class ModuleFacadeRuntimeBackingTest {
         result.value.skippedMembers.shouldBeEmpty()
 
         val facts = ClassFileFacts.read(result.value.moduleBytes)
-        withClue("the facade must never declare a bare, ambiguous 'merge'") {
-            facts.methods.filter { it.name == "merge" }.shouldBeEmpty()
-        }
+        facts.methods.filter { it.name == "merge" }.shouldBeEmpty()
         val mergeString = facts.methods.single { it.name == $$"merge$vararg$String" }
         mergeString.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
         val mergePair = facts.methods.single { it.name == $$"merge$vararg$Pair" }
@@ -1144,13 +1132,11 @@ class ModuleFacadeRuntimeBackingTest {
                 it.name == "merge" &&
                 it.descriptor == "([Lkotlin/Pair;)I"
         }
-        withClue("both forwarders must bridge Seq -> Array themselves") {
-            refs.shouldExist {
-                it.kind == RefKind.INTERFACE_METHOD &&
-                    it.ownerInternalName == "scala/collection/immutable/Seq" &&
-                    it.name == "copyToArray" &&
-                    it.descriptor == "(Ljava/lang/Object;)I"
-            }
+        refs.shouldExist {
+            it.kind == RefKind.INTERFACE_METHOD &&
+                it.ownerInternalName == "scala/collection/immutable/Seq" &&
+                it.name == "copyToArray" &&
+                it.descriptor == "(Ljava/lang/Object;)I"
         }
 
         val verifyOutput = StringWriter()
@@ -1763,9 +1749,7 @@ class ModuleFacadeRuntimeBackingTest {
         val hostInstance = hostClass.getField("INSTANCE").get(null)
         val describeOnHost = hostClass.getMethod("describe").invoke(hostInstance)
         val describeOnModule = moduleClass.getMethod("describe").invoke(module)
-        withClue("the facade's inherited state must be a real copy of the real singleton's, not a fabricated value") {
-            describeOnModule shouldBe describeOnHost
-        }
+        describeOnModule shouldBeCopyOfHostState describeOnHost
     }
 
     @Test
@@ -1797,10 +1781,8 @@ class ModuleFacadeRuntimeBackingTest {
 
         val hostClass = loader.loadClass("kettle.sample.Q")
         val hostInstance = hostClass.getField("INSTANCE").get(null)
-        withClue("the facade's inherited state must be a real copy of the real singleton's, not a fabricated value") {
-            moduleClass.getMethod("describe").invoke(module) shouldBe
-                hostClass.getMethod("describe").invoke(hostInstance)
-        }
+        moduleClass.getMethod("describe").invoke(module) shouldBeCopyOfHostState
+            hostClass.getMethod("describe").invoke(hostInstance)
     }
 
     @Test
@@ -1833,10 +1815,8 @@ class ModuleFacadeRuntimeBackingTest {
 
         val hostClass = loader.loadClass("kettle.sample.Q")
         val hostInstance = hostClass.getField("INSTANCE").get(null)
-        withClue("the facade's inherited state must be a real copy of the real singleton's, not a fabricated value") {
-            moduleClass.getMethod("describe").invoke(module) shouldBe
-                hostClass.getMethod("describe").invoke(hostInstance)
-        }
+        moduleClass.getMethod("describe").invoke(module) shouldBeCopyOfHostState
+            hostClass.getMethod("describe").invoke(hostInstance)
     }
 
     @Test
@@ -2302,17 +2282,11 @@ class ModuleFacadeRuntimeBackingTest {
         val hostInstance = hostClass.getField("INSTANCE").get(null)
         val describeOnHost = hostClass.getMethod("describe").invoke(hostInstance)
         val describeOnModule = moduleClass.getMethod("describe").invoke(module)
-        withClue("the facade's inherited state must be a real copy of the real singleton's, not a fabricated value") {
-            describeOnModule shouldBe describeOnHost
-        }
+        describeOnModule shouldBeCopyOfHostState describeOnHost
 
         val specBaseClass = loader.loadClass("kettle.sample.SpecBase")
         val fnField = specBaseClass.getDeclaredField("fn").apply { isAccessible = true }
-        withClue(
-            "the private-field tier must copy the real singleton's own field value by reference, never fabricate one",
-        ) {
-            fnField.get(module) shouldBeSameInstanceAs fnField.get(hostInstance)
-        }
+        fnField.get(module) shouldBeSameInstanceAs fnField.get(hostInstance)
     }
 
     @Test
@@ -2323,9 +2297,7 @@ class ModuleFacadeRuntimeBackingTest {
 
         val insns = initMethodInsnsOf(result.value.moduleBytes)
         insns shouldContain $$"kettle/sample/SpecBase.access$getFn$p"
-        withClue("the bridge must win over a reflective private-field read") {
-            insns.filter { it.startsWith("java/lang/reflect/Field.") }.shouldBeEmpty()
-        }
+        insns.filter { it.startsWith("java/lang/reflect/Field.") }.shouldBeEmpty()
     }
 
     /** `kettle/sample/TwinParent` -- ONE ctor `(Ljava/util/List;)V`, TWO private fields of the same

@@ -1,9 +1,8 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.support.TastyDump
+import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.testkit.ScalaOracle
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -104,17 +103,12 @@ class GenericTypeAliasGroundTruthTest {
             extraClasspath = [decl.outDir, use.outDir],
             options = ["-Werror"],
         )
-        withClue(
-            "real scalac rejected a set-then-get round trip through the generic alias. Compiler output:\n" +
-                result.output,
-        ) {
-            result.success.shouldBeTrue()
-        }
+        result.shouldCompile()
         val invoked = ScalaOracle.invokeObjectMethod(
             [probeOut, decl.outDir, use.outDir],
             "kettle.ref.AliasProbe",
             "run",
         )
-        withClue("expected the generic alias to be transparent end-to-end; got: $invoked") { invoked shouldBe "b" }
+        invoked shouldBe "b"
     }
 }

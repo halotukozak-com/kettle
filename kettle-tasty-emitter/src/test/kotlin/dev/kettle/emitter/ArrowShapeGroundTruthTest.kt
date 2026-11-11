@@ -83,9 +83,7 @@ class ArrowShapeGroundTruthTest {
             paths.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.toList()
         }.sorted()
 
-        withClue("Outer.scala's file layout drifted") {
-            actualLayout shouldBe NESTED_CLASS_TASTY_FILE_LAYOUT.sorted()
-        }
+        actualLayout shouldBe NESTED_CLASS_TASTY_FILE_LAYOUT.sorted()
         withClue(
             "expected exactly one .tasty per TOP-LEVEL declaration (Outer, User) -- nested classes share " +
                 "Outer's, got: $actualLayout",
