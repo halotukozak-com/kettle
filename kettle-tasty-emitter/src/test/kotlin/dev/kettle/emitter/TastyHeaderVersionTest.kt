@@ -8,9 +8,9 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -27,29 +27,29 @@ class TastyHeaderVersionTest {
     @Test
     fun `emitted header is 28_3-0 regardless of which oracle version runs the suite`() {
         val layout = TastyDump.parse(emitter.emit(BAR).tastyBytes)
-        assertEquals(28, layout.majorVersion)
-        assertEquals(3, layout.minorVersion, "emitted under oracle " + ScalaOracle.scalaVersion)
-        assertEquals(0, layout.experimentalVersion)
-        assertEquals(TastyVersionTarget.MAJOR, layout.majorVersion)
-        assertEquals(TastyVersionTarget.MINOR, layout.minorVersion)
+        layout.majorVersion shouldBe 28
+        withClue("emitted under oracle " + ScalaOracle.scalaVersion) { layout.minorVersion shouldBe 3 }
+        layout.experimentalVersion shouldBe 0
+        layout.majorVersion shouldBe TastyVersionTarget.MAJOR
+        layout.minorVersion shouldBe TastyVersionTarget.MINOR
     }
 
     @Test
     fun `the emitted version does not follow tasty-core's own version`() {
         val layout = TastyDump.parse(emitter.emit(BAR).tastyBytes)
-        assertEquals(28, TastyFormat.MajorVersion())
-        assertNotEquals(
-            TastyFormat.MinorVersion(),
-            layout.minorVersion,
+        TastyFormat.MajorVersion() shouldBe 28
+        withClue(
             "tasty-core_3 and Kettle's target now agree, which makes the hardcoding guard vacuous — " +
                 "re-check 02-RESEARCH.md Pitfall 1 before relaxing this",
-        )
+        ) {
+            layout.minorVersion shouldNotBe TastyFormat.MinorVersion()
+        }
     }
 
     @Test
     fun `emitted output is attributable to Kettle, not to a Scala release`() {
         val layout = TastyDump.parse(emitter.emit(BAR).tastyBytes)
-        assertEquals(TastyVersionTarget.TOOLING, layout.toolingVersion)
+        layout.toolingVersion shouldBe TastyVersionTarget.TOOLING
         withClue("tooling string") { layout.toolingVersion shouldContain "Kettle" }
     }
 
@@ -66,8 +66,8 @@ class TastyHeaderVersionTest {
         val scalacMinor = TastyDump.parse(Files.readAllBytes(out.resolve("kettle/emitted/Bar.tasty"))).minorVersion
         val kettleMinor = TastyDump.parse(emitter.emit(BAR).tastyBytes).minorVersion
 
-        assertEquals(3, kettleMinor)
+        kettleMinor shouldBe 3
         check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
-        assertEquals(9, scalacMinor, "the oracle compiler should stamp 28.9")
+        withClue("the oracle compiler should stamp 28.9") { scalacMinor shouldBe 9 }
     }
 }

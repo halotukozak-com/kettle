@@ -12,11 +12,13 @@ import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.maps.shouldBeEmpty
+import io.kotest.matchers.maps.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
@@ -40,8 +42,8 @@ class VarargOverloadDisambiguationTest {
             returnType = Scala3TypeRef.STRING,
         ).withStaticOwner()
         val nonVarargDescriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(nonVararg))
-        assertEquals(nonVarargDescriptors.facade, nonVarargDescriptors.host)
-        assertEquals(null, nonVarargDescriptors.varargElementInternalName)
+        nonVarargDescriptors.host shouldBe nonVarargDescriptors.facade
+        nonVarargDescriptors.varargElementInternalName.shouldBeNull()
 
         val referenceElementVararg = Scala3DefDef(
             name = NES("echo"),
@@ -51,9 +53,9 @@ class VarargOverloadDisambiguationTest {
             ),
         ).withStaticOwner()
         val refDescriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(referenceElementVararg))
-        assertEquals(NES("(Lscala/collection/immutable/Seq;)I"), refDescriptors.facade)
-        assertEquals(NES("([Ljava/lang/String;)I"), refDescriptors.host)
-        assertEquals(NES("java/lang/String"), refDescriptors.varargElementInternalName)
+        refDescriptors.facade shouldBe NES("(Lscala/collection/immutable/Seq;)I")
+        refDescriptors.host shouldBe NES("([Ljava/lang/String;)I")
+        refDescriptors.varargElementInternalName shouldBe NES("java/lang/String")
 
         val primitiveElementVararg = Scala3DefDef(
             name = NES("sumInts"),
@@ -62,7 +64,7 @@ class VarargOverloadDisambiguationTest {
                 Scala3Param(NES("values"), Scala3TypeRef.array(Scala3TypeRef.INT), isVararg = true),
             ),
         ).withStaticOwner()
-        assertEquals(null, VarargOverloadDisambiguation.descriptorsOf(primitiveElementVararg))
+        VarargOverloadDisambiguation.descriptorsOf(primitiveElementVararg).shouldBeNull()
     }
 
     // Arrow's real sort(A, vararg A) shape: a leading bounded param plus a bounded vararg -- kotlinc erases
@@ -96,12 +98,9 @@ class VarargOverloadDisambiguationTest {
             ),
         ).withStaticOwner()
         val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(bounded))
-        assertEquals(NES("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/util/List;"), d.host)
-        assertEquals(
-            NES("(Ljava/lang/Comparable;Lscala/collection/immutable/Seq;)Ljava/util/List;"),
-            d.facade,
-        )
-        assertEquals(NES("java/lang/Comparable"), d.varargElementInternalName)
+        d.host shouldBe NES("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/util/List;")
+        d.facade shouldBe NES("(Ljava/lang/Comparable;Lscala/collection/immutable/Seq;)Ljava/util/List;")
+        d.varargElementInternalName shouldBe NES("java/lang/Comparable")
 
         val unbounded = Scala3DefDef(
             name = NES("sort"),
@@ -121,11 +120,8 @@ class VarargOverloadDisambiguationTest {
             ),
         ).withStaticOwner()
         val unboundedDescriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(unbounded))
-        assertEquals(
-            NES("(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/util/List;"),
-            unboundedDescriptors.host,
-        )
-        assertEquals(NES("java/lang/Object"), unboundedDescriptors.varargElementInternalName)
+        unboundedDescriptors.host shouldBe NES("(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/util/List;")
+        unboundedDescriptors.varargElementInternalName shouldBe NES("java/lang/Object")
     }
 
     // scalac 3.9.0 always links a Scala call site against Lscala/runtime/Nothing$; (javap-measured on
@@ -139,9 +135,9 @@ class VarargOverloadDisambiguationTest {
             params = listOf(Scala3Param(NES("msg"), Scala3TypeRef.STRING)),
         ).withStaticOwner()
         val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(boom))
-        assertEquals(NES("(Ljava/lang/String;)Lscala/runtime/Nothing$;"), d.facade)
-        assertEquals(NES("(Ljava/lang/String;)Ljava/lang/Void;"), d.host)
-        assertEquals(null, d.varargElementInternalName)
+        d.facade shouldBe NES("(Ljava/lang/String;)Lscala/runtime/Nothing$;")
+        d.host shouldBe NES("(Ljava/lang/String;)Ljava/lang/Void;")
+        d.varargElementInternalName.shouldBeNull()
     }
 
     // Arrow's real Raise.raise(using Raise<Error>)(r: Error): Nothing shape -- javap of the real
@@ -165,8 +161,8 @@ class VarargOverloadDisambiguationTest {
             params = listOf(Scala3Param(NES("r"), Scala3TypeRef.typeParam(NES("Error")))),
         ).withStaticOwner()
         val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(raise))
-        assertEquals(NES("(Larrow/core/raise/Raise;Ljava/lang/Object;)Ljava/lang/Void;"), d.host)
-        assertEquals(NES("(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;"), d.facade)
+        d.host shouldBe NES("(Larrow/core/raise/Raise;Ljava/lang/Object;)Ljava/lang/Void;")
+        d.facade shouldBe NES("(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;")
     }
 
     @Test
@@ -180,8 +176,8 @@ class VarargOverloadDisambiguationTest {
             ),
         ).withStaticOwner()
         val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(pick))
-        assertEquals(NES("(Ljava/lang/Object;Lscala/runtime/Nothing$;)Ljava/lang/Object;"), d.facade)
-        assertEquals(NES("(Ljava/lang/Object;Ljava/lang/Void;)Ljava/lang/Object;"), d.host)
+        d.facade shouldBe NES("(Ljava/lang/Object;Lscala/runtime/Nothing$;)Ljava/lang/Object;")
+        d.host shouldBe NES("(Ljava/lang/Object;Ljava/lang/Void;)Ljava/lang/Object;")
     }
 
     @Test
@@ -192,8 +188,8 @@ class VarargOverloadDisambiguationTest {
             params = listOf(Scala3Param(NES("name"), Scala3TypeRef.STRING)),
         ).withStaticOwner()
         val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(plain))
-        assertEquals(NES("(Ljava/lang/String;)I"), d.facade)
-        assertEquals(d.facade, d.host)
+        d.facade shouldBe NES("(Ljava/lang/String;)I")
+        d.host shouldBe d.facade
     }
 
     @Test
@@ -223,16 +219,10 @@ class VarargOverloadDisambiguationTest {
             params = listOf(Scala3Param(NES("pairs"), Scala3TypeRef.array(pairType), isVararg = true)),
         ).withStaticOwner()
         val targets = VarargOverloadDisambiguation.targetNames(listOf(byHandler, byPair))
-        assertEquals(2, targets.size, "targets was: $targets")
-        assertEquals(2, targets.values.toSet().size, "target names must be distinct: $targets")
-        assertEquals(
-            $$"routes$vararg$RoutingHttpHandler",
-            targets[VarargOverloadDisambiguation.keyOf(byHandler)],
-        )
-        assertEquals(
-            $$"routes$vararg$Pair",
-            targets[VarargOverloadDisambiguation.keyOf(byPair)],
-        )
+        withClue("targets was: $targets") { targets shouldHaveSize 2 }
+        withClue("target names must be distinct: $targets") { targets.values.toSet() shouldHaveSize 2 }
+        targets[VarargOverloadDisambiguation.keyOf(byHandler)] shouldBe $$"routes$vararg$RoutingHttpHandler"
+        targets[VarargOverloadDisambiguation.keyOf(byPair)] shouldBe $$"routes$vararg$Pair"
     }
 
     @Test
@@ -258,8 +248,8 @@ class VarargOverloadDisambiguationTest {
         val forward = VarargOverloadDisambiguation.targetNames(listOf(unrelated, byHandler, byPair))
         val shuffled = VarargOverloadDisambiguation.targetNames(listOf(byPair, unrelated, byHandler))
         val reversed = VarargOverloadDisambiguation.targetNames(listOf(byPair, byHandler, unrelated))
-        assertEquals(forward, shuffled)
-        assertEquals(forward, reversed)
+        shuffled shouldBe forward
+        reversed shouldBe forward
     }
 
     @Test
@@ -347,7 +337,7 @@ class VarargOverloadDisambiguationTest {
             returnType = Scala3TypeRef.INT,
             params = [Scala3Param(NES("ys"), Scala3TypeRef.array(integerType), isVararg = true)],
         ).withStaticOwner()
-        assertEquals(VarargOverloadDisambiguation.keyOf(byString), VarargOverloadDisambiguation.keyOf(byStringAgain))
+        VarargOverloadDisambiguation.keyOf(byStringAgain) shouldBe VarargOverloadDisambiguation.keyOf(byString)
         VarargOverloadDisambiguation.keyOf(byString) shouldNotBe VarargOverloadDisambiguation.keyOf(byInteger)
     }
 
@@ -382,8 +372,8 @@ class VarargOverloadDisambiguationTest {
         // the mechanism this task adds is a true no-op for a facade with no vararg collision.
         val first = Scala3TreePickler(NameTableWriter()).pickle(unit)
         val second = Scala3TreePickler(NameTableWriter()).pickle(unit)
-        assertArrayEquals(first, second, "pickling must be deterministic")
-        assertEquals(0, tagOccurrences(first, TastyFormat.ANNOTATION()), "no ANNOTATION tag expected at all")
+        withClue("pickling must be deterministic") { second shouldBe first }
+        withClue("no ANNOTATION tag expected at all") { tagOccurrences(first, TastyFormat.ANNOTATION()) shouldBe 0 }
     }
 
     @Test
@@ -402,7 +392,7 @@ class VarargOverloadDisambiguationTest {
         ).withStaticOwner()
         val unit = facadeUnit([byString, byInteger])
         val targets = VarargOverloadDisambiguation.targetNames(unit.objectDef!!.methods)
-        assertEquals(2, targets.size, "targets was: $targets")
+        withClue("targets was: $targets") { targets shouldHaveSize 2 }
 
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(unit)
@@ -423,7 +413,7 @@ class VarargOverloadDisambiguationTest {
         for (expectedName in targets.values) {
             val sizeBefore = names.size
             names.utf8(expectedName)
-            assertEquals(sizeBefore, names.size, "'$expectedName' should already be interned by pickling")
+            withClue("'$expectedName' should already be interned by pickling") { names.size shouldBe sizeBefore }
         }
     }
 }

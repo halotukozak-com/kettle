@@ -15,10 +15,10 @@ import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -29,12 +29,12 @@ class TastyAttributionPassTest {
     fun `uuidOf recovers exactly the uuid TastyFileWriter wrote into the header`() {
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(SOLO)
-        assertArrayEquals(
-            TastyFileWriter.uuidBytes(names, asts),
-            TastyAttributionPass.uuidOf(TastyFileWriter.assemble(names, asts)),
-            "header parse drifted from TastyFileWriter's layout (tooling string is '" +
-                TastyVersionTarget.TOOLING + "')",
-        )
+        withClue(
+            "header parse drifted from TastyFileWriter's layout (tooling string is '" + TastyVersionTarget.TOOLING + "')",
+        ) {
+            TastyAttributionPass.uuidOf(TastyFileWriter.assemble(names, asts)) shouldBe
+                TastyFileWriter.uuidBytes(names, asts)
+        }
     }
 
     @Test
@@ -52,11 +52,11 @@ class TastyAttributionPassTest {
 
         val report = TastyAttributionPass.run(tmp)
 
-        assertEquals(listOf(classPath), report.patched)
+        report.patched shouldBe listOf(classPath)
         val patchedBytes = Files.readAllBytes(classPath).toString(Charsets.ISO_8859_1)
         patchedBytes shouldContain "TASTY"
         patchedBytes shouldContain "Scala"
-        assertArrayEquals(uuid, TastyAttributionPass.uuidOf(tastyBytes))
+        TastyAttributionPass.uuidOf(tastyBytes) shouldBe uuid
     }
 
     @Test
@@ -72,7 +72,7 @@ class TastyAttributionPassTest {
         val report = TastyAttributionPass.run(tmp)
 
         val classPath = tmp.resolve("kettle/emitted/Foo.class")
-        assertEquals(listOf(classPath), report.created)
+        report.created shouldBe listOf(classPath)
         classPath.shouldExist()
         Files.readAllBytes(classPath).toString(Charsets.ISO_8859_1) shouldContain "TASTY"
     }
@@ -89,12 +89,12 @@ class TastyAttributionPassTest {
         )
 
         val first = TastyAttributionPass.run(tmp)
-        assertEquals(1, first.patched.size)
+        first.patched shouldHaveSize 1
         val afterFirst = Files.readAllBytes(classPath)
 
         val second = TastyAttributionPass.run(tmp)
-        assertEquals(1, second.alreadyAttributed.size)
-        assertArrayEquals(afterFirst, Files.readAllBytes(classPath))
+        second.alreadyAttributed shouldHaveSize 1
+        Files.readAllBytes(classPath) shouldBe afterFirst
     }
 
     @Test
@@ -110,7 +110,7 @@ class TastyAttributionPassTest {
 
         val report = TastyAttributionPass.run(tmp)
 
-        assertEquals(listOf(nested.resolve("Foo.class")), report.created)
+        report.created shouldBe listOf(nested.resolve("Foo.class"))
     }
 
     @Test
@@ -118,7 +118,7 @@ class TastyAttributionPassTest {
         @TempDir tmp: Path,
     ) {
         val report = TastyAttributionPass.run(tmp.resolve("does/not/exist"))
-        assertEquals(0, report.total)
+        report.total shouldBe 0
     }
 
     @Test
@@ -143,9 +143,9 @@ class TastyAttributionPassTest {
 
         val report = TastyAttributionPass.run(tmp)
 
-        assertEquals(1, report.skipped.size, "report was: $report")
+        withClue("report was: $report") { report.skipped shouldHaveSize 1 }
         report.skipped.single() shouldContain "CompletionHandler.common\$package"
-        assertEquals(listOf(tmp.resolve("kettle/emitted/Foo.class")), report.created)
+        report.created shouldBe listOf(tmp.resolve("kettle/emitted/Foo.class"))
     }
 
     @Test
@@ -162,7 +162,7 @@ class TastyAttributionPassTest {
         )
 
         val report = TastyAttributionPass.run(dep)
-        assertEquals(1, report.patched.size, "report was: $report")
+        withClue("report was: $report") { report.patched shouldHaveSize 1 }
 
         val result = ScalaOracle.compile(
             mapOf(

@@ -6,8 +6,8 @@ import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeLessThan
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -48,10 +48,10 @@ class TastyGroundTruthTest {
     @Test
     fun `scalac stamps its own tasty minor version, which is why the emitter must hardcode its target`() {
         val layout = TastyDump.parse(referenceTasty)
-        assertEquals(28, layout.majorVersion)
+        layout.majorVersion shouldBe 28
         check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
-        assertEquals(9, layout.minorVersion, "tooling was " + layout.toolingVersion)
-        assertEquals(0, layout.experimentalVersion)
+        withClue("tooling was " + layout.toolingVersion) { layout.minorVersion shouldBe 9 }
+        layout.experimentalVersion shouldBe 0
         withClue("tooling") { layout.toolingVersion shouldStartWith "Scala " }
     }
 
@@ -60,9 +60,9 @@ class TastyGroundTruthTest {
         val layout = TastyDump.parse(referenceTasty)
         check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
         // Measured against real scalac 3.9.0: a trailing "Attributes" section follows ASTs/Positions/Comments.
-        assertEquals(listOf("ASTs", "Positions", "Comments", "Attributes"), layout.sectionNames)
-        assertEquals("ASTs", layout.names[0])
-        assertEquals(0, layout.sections[0].nameRef)
+        layout.sectionNames shouldBe listOf("ASTs", "Positions", "Comments", "Attributes")
+        layout.names[0] shouldBe "ASTs"
+        layout.sections[0].nameRef shouldBe 0
     }
 
     @Test
@@ -82,7 +82,7 @@ class TastyGroundTruthTest {
             options = ["-Werror"],
         )
         withClue("ASTs-only tasty was rejected:\n" + result.output) { result.success.shouldBeTrue() }
-        assertEquals(0, result.errorCount)
+        result.errorCount shouldBe 0
     }
 
     @Test
@@ -109,6 +109,6 @@ class TastyGroundTruthTest {
         ) {
             result.success.shouldBeTrue()
         }
-        assertEquals(0, result.errorCount)
+        result.errorCount shouldBe 0
     }
 }
