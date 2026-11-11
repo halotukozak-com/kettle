@@ -1323,7 +1323,7 @@ runner stays.
   5. Added 2026-11-10 (user): domain matchers (`Matcher<T>` + `infix shouldHaveX`) for recurring Kettle shapes (class
      facts, member refs, KModule/Scala3 tree structure, diagnostics) replace repeated hand-written assertion blocks;
      each new matcher has its own test, including the failure message. Phase 143's `ClassFactsMatchers` is the model.
-**Plans**: 33 plans (13 waves, at most 3 per wave; declared `wave:` fields stagger plans 10-21 to honour the executor limit; plans 23-33 prune withClue messages per module (user decision 2026-11-12, 150-RULES section 8) and precede the closing plan 22)
+**Plans**: 34 plans (14 waves, at most 3 per wave; declared `wave:` fields stagger plans 10-21 to honour the executor limit; plans 23-33 prune withClue messages per module (user decision 2026-11-12, 150-RULES section 8) and precede the closing plan 22)
 
 ## Progress
 
