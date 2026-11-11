@@ -3,9 +3,11 @@ package dev.kettle.plugin
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -66,12 +68,8 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
             jvmTarget = jvmTarget,
             extraArgs = extraArgs,
         )
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-        assertTrue(
-            out.attribution.runtimeBacking.skipped
-                .isEmpty(),
-            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
-        )
+        out.kettleWarnings.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
         assertPatchedBytecode(out.classesDir, legName)
     }
 
@@ -87,15 +85,15 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
             .getValue("kettle/sample/Svc")
             .methods
             .single { it.name == "bar" && it.descriptor == "()Ljava/lang/String;" }
-        assertFalse(svcBar.access and Opcodes.ACC_ABSTRACT != 0, "expected a concrete bar()")
-        assertTrue(svcBar.access and Opcodes.ACC_PUBLIC != 0, "expected ACC_PUBLIC bar()")
+        withClue("expected a concrete bar()") { (svcBar.access and Opcodes.ACC_ABSTRACT) shouldBe 0 }
+        withClue("expected ACC_PUBLIC bar()") { (svcBar.access and Opcodes.ACC_PUBLIC) shouldNotBe 0 }
 
         val baseBaz = facts
             .getValue("kettle/sample/Base")
             .methods
             .single { it.name == "baz" && it.descriptor == "()I" }
-        assertFalse(baseBaz.access and Opcodes.ACC_ABSTRACT != 0, "expected a concrete baz()")
-        assertTrue(baseBaz.access and Opcodes.ACC_PUBLIC != 0, "expected ACC_PUBLIC baz()")
+        withClue("expected a concrete baz()") { (baseBaz.access and Opcodes.ACC_ABSTRACT) shouldBe 0 }
+        withClue("expected ACC_PUBLIC baz()") { (baseBaz.access and Opcodes.ACC_PUBLIC) shouldNotBe 0 }
 
         val refs = ClassFileFacts.referencesFrom(classesDir, "kettle/sample/")
         val barDefaultRef = refs.singleOrNull { it.name == $$"bar$default" }

@@ -3,9 +3,12 @@ package dev.kettle.plugin
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.RuntimeContract
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.paths.shouldExist
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -57,7 +60,9 @@ class DataClassRuntimeRoundTripTest {
                 consumerOut,
                 extraClasspath = [out.classesDir],
             )
-            assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
+            withClue("consumer compilation against Kettle TASTY failed:\n" + compiled.output) {
+                compiled.success.shouldBeTrue()
+            }
 
             val result = ScalaOracle.invokeObjectMethod(
                 [consumerOut, out.classesDir],
@@ -87,8 +92,8 @@ class DataClassRuntimeRoundTripTest {
             "the compiled consumer's .class bytes must be byte-identical across independent runs",
         )
         // Sanity: both runs really did compile against a real, non-empty Kettle-emitted classesDir.
-        assertTrue(Files.exists(classesDir1.resolve("kettle/sample/Point$.class")))
-        assertTrue(Files.exists(classesDir2.resolve("kettle/sample/Point$.class")))
+        classesDir1.resolve("kettle/sample/Point$.class").shouldExist()
+        classesDir2.resolve("kettle/sample/Point$.class").shouldExist()
     }
 
     @Test
@@ -102,6 +107,6 @@ class DataClassRuntimeRoundTripTest {
                 classesDir,
             ).filter { it.ownerInternalName.startsWith("kettle/sample/Point") }
 
-        assertTrue(missing.isEmpty(), "Point-owned members still missing after real-scalac execution: $missing")
+        withClue("Point-owned members still missing after real-scalac execution") { missing.shouldBeEmpty() }
     }
 }

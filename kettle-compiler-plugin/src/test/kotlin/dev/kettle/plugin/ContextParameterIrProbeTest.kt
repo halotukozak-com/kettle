@@ -5,11 +5,14 @@ import dev.kettle.plugin.support.allFunctions
 import dev.kettle.plugin.support.contextParametersFlagArgs
 import dev.kettle.plugin.support.named
 import dev.kettle.plugin.support.qualifiedName
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeLessThan
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -86,7 +89,7 @@ class ContextParameterIrProbeTest {
     fun `context parameters compile with no extra compiler flag under the pinned kotlin-compiler`() {
         // Compiled with no extra compiler args, so a successful capture proves no flag is needed on this line.
         val module = captureIrModule("Context.kt", CONTEXT_SOURCE, extraArgs = [])
-        assertTrue(MEASURED_REQUIRES_NO_COMPILER_FLAG)
+        MEASURED_REQUIRES_NO_COMPILER_FLAG.shouldBeTrue()
         val greet = module.allFunctions().named("greet")
         assertEquals(1, greet.parameters.count { it.kind == IrParameterKind.Context })
 
@@ -128,7 +131,9 @@ class ContextParameterIrProbeTest {
             "context-parameter index drifted from the measured value; update " +
                 "MEASURED_CONTEXT_PARAMETER_INDEX (the measurement wins over any prior assumption)",
         )
-        assertTrue(contextIndex < regularIndex, "expected the Context parameter to precede the Regular parameter")
+        withClue("expected the Context parameter to precede the Regular parameter") {
+            contextIndex shouldBeLessThan regularIndex
+        }
 
         val greetTwo = module.allFunctions().named("greetTwo")
         val greetTwoRegularIndex = greetTwo.parameters.indexOfFirst { it.kind == IrParameterKind.Regular }
@@ -137,20 +142,16 @@ class ContextParameterIrProbeTest {
             .filter {
                 it.value.kind == IrParameterKind.Context
             }.map { it.index }
-        assertTrue(
-            greetTwoContextIndices.all {
-                it < greetTwoRegularIndex
-            },
-            "expected both Context parameters to precede the Regular parameter",
-        )
+        withClue("expected both Context parameters to precede the Regular parameter") {
+            greetTwoContextIndices.forAll { it shouldBeLessThan greetTwoRegularIndex }
+        }
 
         val described = module.allFunctions().named("described")
         val describedContextIndex = described.parameters.indexOfFirst { it.kind == IrParameterKind.Context }
         val describedReceiverIndex = described.parameters.indexOfFirst { it.kind == IrParameterKind.ExtensionReceiver }
-        assertTrue(
-            describedContextIndex < describedReceiverIndex,
-            "expected the Context parameter to precede the ExtensionReceiver parameter",
-        )
+        withClue("expected the Context parameter to precede the ExtensionReceiver parameter") {
+            describedContextIndex shouldBeLessThan describedReceiverIndex
+        }
     }
 
     @Test
@@ -170,10 +171,9 @@ class ContextParameterIrProbeTest {
         assertEquals(1, described.parameters.count { it.kind == IrParameterKind.ExtensionReceiver })
         val contextIndex = described.parameters.indexOfFirst { it.kind == IrParameterKind.Context }
         val receiverIndex = described.parameters.indexOfFirst { it.kind == IrParameterKind.ExtensionReceiver }
-        assertTrue(
-            contextIndex < receiverIndex,
-            "expected Context to be at a strictly lower index than ExtensionReceiver",
-        )
+        withClue("expected Context to be at a strictly lower index than ExtensionReceiver") {
+            contextIndex shouldBeLessThan receiverIndex
+        }
     }
 
     @Test

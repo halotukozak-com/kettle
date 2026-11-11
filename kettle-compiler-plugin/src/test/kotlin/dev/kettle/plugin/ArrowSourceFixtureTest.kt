@@ -3,7 +3,13 @@ package dev.kettle.plugin
 import dev.kettle.plugin.support.ArrowSourceFixture
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveAtLeastSize
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -24,17 +30,14 @@ class ArrowSourceFixtureTest {
     @Test
     fun `the vendored arrow subset is non-empty and pinned`() {
         val sources = ArrowSourceFixture.sources()
-        assertTrue(sources.size >= 4, "expected at least 4 vendored files, got ${sources.size}")
-        assertTrue(sources.any { it.endsWith("Either.kt") }, "Either.kt missing from: $sources")
-        assertTrue(sources.any { it.endsWith("Option.kt") }, "Option.kt missing from: $sources")
-        assertTrue(sources.any { it.endsWith("Ior.kt") }, "Ior.kt missing from: $sources")
+        withClue("expected at least 4 vendored files") { sources shouldHaveAtLeastSize 4 }
+        withClue("Either.kt missing") { sources.shouldExist { it.endsWith("Either.kt") } }
+        withClue("Option.kt missing") { sources.shouldExist { it.endsWith("Option.kt") } }
+        withClue("Ior.kt missing") { sources.shouldExist { it.endsWith("Ior.kt") } }
         val pin = ArrowSourceFixture.root.resolve("ARROW-PIN.md")
-        assertTrue(Files.exists(pin), "ARROW-PIN.md missing next to the vendored tree: $pin")
+        withClue("ARROW-PIN.md missing next to the vendored tree: $pin") { Files.exists(pin).shouldBeTrue() }
         val pinText = Files.readString(pin)
-        assertTrue(
-            ArrowSourceFixture.ARROW_TAG in pinText,
-            "ARROW-PIN.md does not mention the pinned tag ${ArrowSourceFixture.ARROW_TAG}",
-        )
+        withClue("ARROW-PIN.md does not mention the pinned tag") { pinText shouldContain ArrowSourceFixture.ARROW_TAG }
     }
 
     @Test
@@ -47,16 +50,16 @@ class ArrowSourceFixtureTest {
             workingDir = tmp.toFile(),
             outputDir = classesDir.toFile(),
         )
-        assertTrue(
-            result.success,
+        withClue(
             "vendored Arrow source did not compile — fix the vendored subset (add the missing upstream " +
                 "file to src/test/resources/arrow/ and record it in ARROW-PIN.md), not this assertion:\n" +
                 result.messages,
-        )
-        assertTrue(
-            Files.exists(classesDir.resolve("arrow/core/Either.class")),
-            "expected a real Either.class under $classesDir",
-        )
+        ) {
+            result.success.shouldBeTrue()
+        }
+        withClue("expected a real Either.class under $classesDir") {
+            Files.exists(classesDir.resolve("arrow/core/Either.class")).shouldBeTrue()
+        }
     }
 
     @Test
@@ -69,20 +72,18 @@ class ArrowSourceFixtureTest {
             workingDir = tmp.toFile(),
             outputDir = classesDir.toFile(),
         )
-        assertTrue(result.success, "vendored Arrow source did not compile:\n" + result.messages)
-        assertTrue(result.extractedModules.isNotEmpty(), "expected at least one extracted module")
+        withClue("vendored Arrow source did not compile:\n" + result.messages) { result.success.shouldBeTrue() }
+        withClue("expected at least one extracted module") { result.extractedModules.shouldNotBeEmpty() }
         val files = result.extractedModules.flatMap { it.files }
-        val eitherFile = files.singleOrNull { it.fileName == NES("Either.kt") }
-        assertTrue(eitherFile != null, "Either.kt was not found among extracted files: ${files.map { it.fileName }}")
-        val eitherClass = eitherFile!!.classes.singleOrNull { it.simpleName == NES("Either") }
-        assertTrue(
-            eitherClass != null,
-            "Either class was not found among Either.kt's extracted classes: ${
-                eitherFile.classes.map {
-                    it.simpleName
-                }
-            }",
-        )
-        assertTrue(eitherClass!!.isSealed, "expected the real Kotlin Either to extract as sealed")
+        val eitherFile = withClue("Either.kt was not found among extracted files: ${files.map { it.fileName }}") {
+            files.singleOrNull { it.fileName == NES("Either.kt") }.shouldNotBeNull()
+        }
+        val eitherClasses = eitherFile.classes
+        val eitherClass = withClue(
+            "Either class was not found among Either.kt's extracted classes: ${eitherClasses.map { it.simpleName }}",
+        ) {
+            eitherFile.classes.singleOrNull { it.simpleName == NES("Either") }.shouldNotBeNull()
+        }
+        withClue("expected the real Kotlin Either to extract as sealed") { eitherClass.isSealed.shouldBeTrue() }
     }
 }

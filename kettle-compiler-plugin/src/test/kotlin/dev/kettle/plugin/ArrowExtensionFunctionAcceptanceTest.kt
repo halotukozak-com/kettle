@@ -1,7 +1,10 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.ArrowEmittedClasspath
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import org.junit.jupiter.api.Test
 
 /**
@@ -30,22 +33,24 @@ class ArrowExtensionFunctionAcceptanceTest {
     fun `which arrow extension functions kettle emitted`() {
         val out = ArrowEmittedClasspath.output
         val packageFacades = out.files.filter { it.startsWith("arrow/core/") && it.endsWith($$"$package.tasty") }
-        assertTrue(
-            packageFacades.isNotEmpty(),
+        withClue(
             $$"expected at least one arrow/core/*$package.tasty facade (Kotlin top-level/extension functions) " +
-                "to survive; facades found: $packageFacades; all files: ${out.files}; " +
-                "kettleWarnings: ${out.kettleWarnings}",
-        )
-        assertTrue(
-            $$"arrow/core/Either$package.tasty" in packageFacades,
+                "to survive; all files: ${out.files}; kettleWarnings: ${out.kettleWarnings}",
+        ) {
+            packageFacades.shouldNotBeEmpty()
+        }
+        withClue(
             "expected Either.kt's top-level extensions (right/left/flatten/merge/...) at " +
-                $$"arrow/core/Either$package.tasty; facades found: $$packageFacades; all files: $${out.files}",
-        )
-        assertTrue(
-            $$"arrow/core/Option$package.tasty" in packageFacades,
+                $$"arrow/core/Either$package.tasty; all files: $${out.files}",
+        ) {
+            packageFacades shouldContain $$"arrow/core/Either$package.tasty"
+        }
+        withClue(
             "expected Option.kt's top-level extensions (some/none/flatten/...) at " +
-                $$"arrow/core/Option$package.tasty; facades found: $$packageFacades; all files: $${out.files}",
-        )
+                $$"arrow/core/Option$package.tasty; all files: $${out.files}",
+        ) {
+            packageFacades shouldContain $$"arrow/core/Option$package.tasty"
+        }
     }
 
     @Test
@@ -55,23 +60,25 @@ class ArrowExtensionFunctionAcceptanceTest {
         //   Either.kt:  fun <A, B> Either<A, Either<A, B>>.flatten(): Either<A, B>
         //   Option.kt:  fun <A> Option<Option<A>>.flatten(): Option<A>
         val packageFacades = out.files.filter { it.startsWith("arrow/core/") && it.endsWith($$"$package.tasty") }
-        assertTrue(
-            $$"arrow/core/Either$package.tasty" in packageFacades &&
-                $$"arrow/core/Option$package.tasty" in packageFacades,
+        withClue(
             $$"expected both Either$package and Option$package to survive so their respective flatten() " +
-                "extensions could even be considered; facades found: $packageFacades",
-        )
+                "extensions could even be considered",
+        ) {
+            packageFacades shouldContain $$"arrow/core/Either$package.tasty"
+            packageFacades shouldContain $$"arrow/core/Option$package.tasty"
+        }
         // A plain substring match on "flatten" is too broad here: real Arrow ALSO declares
         // `Ior<A, Ior<A, B>>.flatten()` (Ior.kt) and `Iterable<Iterable<...>>.flattenOrAccumulate` (both
         // genuinely refused -- Kotlin function type), which would otherwise false-positive this check.
         // The two overloads THIS test is about are Either's and Option's, named "Either.flatten"/
         // "Option.flatten" in a rendered warning (KotlinToScala3Mapper.mapFunction's own `"$ownerFullName.
         // ${fn.name}"` fullName format).
-        assertTrue(
-            out.kettleWarnings.none { "Either.flatten" in it || "Option.flatten" in it },
+        withClue(
             "expected neither Either.flatten() nor Option.flatten() to be refused (neither has a " +
-                "function-typed parameter of its own); warnings were: ${out.kettleWarnings}",
-        )
+                "function-typed parameter of its own)",
+        ) {
+            out.kettleWarnings.filter { "Either.flatten" in it || "Option.flatten" in it }.shouldBeEmpty()
+        }
         // Not exercised here: the "imported together, both resolve" claim. Against real scalac 3.8.4,
         // Scala 3's SIP-54 multi-source extension-method resolution activates only when each same-named
         // candidate is reached through an explicit import of its own named container (a Kotlin `object`

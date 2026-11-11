@@ -1,8 +1,11 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -54,18 +57,13 @@ class ActualTypeAliasAcceptanceTest {
         val out = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
 
         println("KMP-03-PLUGIN-TASTY: " + out.files.filter { it.endsWith(".tasty") })
-        assertTrue(
-            "kettle/monoalias/FixedClock.class" in out.files,
-            "expected FixedClock.class to be produced; files: ${out.files}",
-        )
-        assertTrue(
-            "kettle/monoalias/Clock.class" !in out.files,
-            "expect class Clock, actualised by an alias, must not produce its own classfile; files: ${out.files}",
-        )
-        assertTrue(
-            "kettle/monoalias/Lock.class" !in out.files,
-            "expect class Lock, actualised by an alias, must not produce its own classfile; files: ${out.files}",
-        )
+        out.files shouldContain "kettle/monoalias/FixedClock.class"
+        withClue("expect class Clock, actualised by an alias, must not produce its own classfile") {
+            out.files shouldNotContain "kettle/monoalias/Clock.class"
+        }
+        withClue("expect class Lock, actualised by an alias, must not produce its own classfile") {
+            out.files shouldNotContain "kettle/monoalias/Lock.class"
+        }
     }
 
     @Test
@@ -74,10 +72,7 @@ class ActualTypeAliasAcceptanceTest {
     ) {
         val [common, jvm] = writeKmpFixture(tmp)
         val kmp = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
-        assertTrue(
-            kmp.kettleWarnings.isEmpty(),
-            "expected no Kettle warnings on the kmp leg; got: ${kmp.kettleWarnings}",
-        )
+        withClue("expected no Kettle warnings on the kmp leg") { kmp.kettleWarnings.shouldBeEmpty() }
 
         //language=kotlin
         val plainCommonSource = """
@@ -93,10 +88,7 @@ class ActualTypeAliasAcceptanceTest {
         Files.writeString(plainJvm, plainJvmSource)
 
         val plain = KettleEmittedClasspath.fromFiles(tmp.resolve("plain-out"), [plainCommon, plainJvm])
-        assertTrue(
-            plain.kettleWarnings.isEmpty(),
-            "expected no Kettle warnings on the plain-typealias control; got: ${plain.kettleWarnings}",
-        )
+        withClue("expected no Kettle warnings on the plain-typealias control") { plain.kettleWarnings.shouldBeEmpty() }
 
         val kmpTasty = kmp.files.filter { it.endsWith(".tasty") }.sorted()
         val plainTasty = plain.files.filter { it.endsWith(".tasty") }.sorted()

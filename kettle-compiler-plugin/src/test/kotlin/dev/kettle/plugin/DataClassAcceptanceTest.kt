@@ -4,7 +4,9 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -44,10 +46,10 @@ class DataClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = pointFixture(tmp)
-        assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        assertTrue("kettle/sample/Point.tasty" in out.files, "files were: " + out.files)
-        assertTrue("kettle/sample/Point.class" in out.files, "files were: " + out.files)
-        assertTrue("kettle/sample/Point$.class" in out.files, "files were: " + out.files)
+        out.kettleWarnings.shouldBeEmpty()
+        out.files shouldContain "kettle/sample/Point.tasty"
+        out.files shouldContain "kettle/sample/Point.class"
+        out.files shouldContain "kettle/sample/Point$.class"
     }
 
     @Test
@@ -59,18 +61,18 @@ class DataClassAcceptanceTest {
 
         val cls = inspector.topLevelClass("kettle.sample.Point")
         val parents = inspector.parentNames(cls)
-        assertTrue(parents.any { "Product" in it }, "parents were: $parents")
-        assertTrue(parents.any { "Serializable" in it }, "parents were: $parents")
+        parents.shouldExist { "Product" in it }
+        parents.shouldExist { "Serializable" in it }
 
         val declared = inspector.declaredNames(cls)
         listOf("copy", "canEqual", "productArity", "productElement", "productElementName", "_1", "_2").forEach {
-            assertTrue(it in declared, "missing declared member $it, declared were: $declared")
+            declared shouldContain it
         }
 
         val module = inspector.moduleClass("kettle.sample.Point")
         val moduleDeclared = inspector.declaredNames(module)
         listOf("apply", "unapply", "fromProduct", "MirroredMonoType").forEach {
-            assertTrue(it in moduleDeclared, "missing companion member $it, declared were: $moduleDeclared")
+            moduleDeclared shouldContain it
         }
     }
 

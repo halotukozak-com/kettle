@@ -2,8 +2,12 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.maps.shouldContainKey
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -52,7 +56,7 @@ class AbstractMemberDefaultGroundTruthTest {
             jvmTarget = jvmTarget,
             extraArgs = extraArgs,
         )
-        assertTrue(result.success, "leg=$leg compile failed:\n" + result.messages)
+        withClue("leg=$leg compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
 
         val classFiles = Files.walk(classesDir).use { paths ->
             paths.filter { it.name.endsWith(".class") }.toList()
@@ -217,10 +221,9 @@ class AbstractMemberDefaultGroundTruthTest {
         assertHostAndDescriptor(facts, BAR_DEFAULT_HOST_JVM21_DISABLE, $$"bar$default $$BAR_DEFAULT_DESCRIPTOR")
         assertHostAndDescriptor(facts, TWO_DEFAULT_HOST_JVM21_DISABLE, $$"two$default $$TWO_DEFAULT_DESCRIPTOR")
         assertHostAndDescriptor(facts, BAZ_DEFAULT_HOST_JVM21_DISABLE, $$"baz$default $$BAZ_DEFAULT_DESCRIPTOR")
-        assertTrue(
-            facts.getValue(SVC_CLASS_NAME).staticDefaults.isEmpty(),
-            "measured: -Xjvm-default=disable removes both default bridges from the interface itself",
-        )
+        withClue("measured: -Xjvm-default=disable removes both default bridges from the interface itself") {
+            facts.getValue(SVC_CLASS_NAME).staticDefaults.shouldBeEmpty()
+        }
 
         proveReflectively(
             classesDir,
@@ -231,12 +234,9 @@ class AbstractMemberDefaultGroundTruthTest {
     }
 
     private fun assertHostAndDescriptor(facts: Map<String, ClassFacts>, host: String, member: String) {
-        assertTrue(facts.containsKey(host), "expected a class named '$host'; measured: ${facts.keys}")
+        facts shouldContainKey host
         val staticDefaults = facts.getValue(host).staticDefaults
-        assertTrue(
-            member in staticDefaults,
-            "expected static '$member' on $host; measured statics: $staticDefaults",
-        )
+        withClue("expected static '$member' on $host") { staticDefaults shouldContain member }
     }
 
     /**
