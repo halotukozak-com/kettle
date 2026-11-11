@@ -6,12 +6,15 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.testing.shouldBeLocatedAt
+import dev.kettle.model.testing.shouldHaveConstruct
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
@@ -45,11 +48,11 @@ class TypeAliasMappingTest {
         val objectDef = result.units
             .single()
             .unit.objectDef!!
-        assertEquals(NES($$"Tops$package"), objectDef.simpleName)
+        objectDef.simpleName shouldBe NES($$"Tops$package")
         objectDef.isSynthetic.shouldBeTrue()
         val alias = objectDef.typeAliases.single()
-        assertEquals(NES("Name"), alias.name)
-        assertEquals(NES("kettle.sample.Box"), alias.target.dottedName)
+        alias.name shouldBe NES("Name")
+        alias.target.dottedName shouldBe NES("kettle.sample.Box")
     }
 
     @Test
@@ -61,13 +64,13 @@ class TypeAliasMappingTest {
                 location = loc,
             ),
         )
-        assertEquals(1, result.units.size)
+        result.units shouldHaveSize 1
         val objectDef = result.units
             .single()
             .unit.objectDef!!
         objectDef.methods.shouldBeEmpty()
         objectDef.values.shouldBeEmpty()
-        assertEquals(listOf(NES("Only")), objectDef.typeAliases.map { it.name })
+        objectDef.typeAliases.map { it.name } shouldBe listOf(NES("Only"))
     }
 
     @Test
@@ -85,11 +88,10 @@ class TypeAliasMappingTest {
             ),
         )
         result.units.shouldBeEmpty()
-        val refusal = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.TYPE_ALIAS, refusal.construct)
-        assertEquals(NES("type alias"), refusal.declarationKind)
-        assertEquals(NES("kettle.sample.Pair2"), refusal.declarationName)
-        assertEquals(loc, refusal.location)
+        val refusal = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.TYPE_ALIAS
+        refusal.declarationKind shouldBe NES("type alias")
+        refusal.declarationName shouldBe NES("kettle.sample.Pair2")
+        refusal shouldBeLocatedAt loc
         refusal.reason.toString() shouldContain "type lambda"
     }
 
@@ -108,10 +110,10 @@ class TypeAliasMappingTest {
         val result = mapAlias(KTypeAliasDecl(NES("Id"), target, location = loc))
         result.units.shouldBeEmpty()
         val refusal = result.unsupported.single()
-        assertEquals(Scala3TypeMapping.unrepresentableConstruct(target), refusal.construct)
-        assertEquals(UnsupportedConstruct.VALUE_CLASS, refusal.construct)
-        assertEquals(Scala3TypeMapping.unrepresentableReason(target), refusal.reason.toString())
-        assertEquals(loc, refusal.location)
+        refusal.construct shouldBe Scala3TypeMapping.unrepresentableConstruct(target)
+        refusal shouldHaveConstruct UnsupportedConstruct.VALUE_CLASS
+        refusal.reason.toString() shouldBe Scala3TypeMapping.unrepresentableReason(target)
+        refusal shouldBeLocatedAt loc
     }
 
     @Test
@@ -119,9 +121,8 @@ class TypeAliasMappingTest {
         val target = KTypeRef(NES("kettle.sample"), NES("Outer.1Inner"))
         val result = mapAlias(KTypeAliasDecl(NES("Bad"), target, location = loc))
         result.units.shouldBeEmpty()
-        val refusal = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, refusal.construct)
-        assertEquals(Scala3TypeMapping.unrepresentableReason(target), refusal.reason.toString())
+        val refusal = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.NESTED_TYPE_REFERENCE
+        refusal.reason.toString() shouldBe Scala3TypeMapping.unrepresentableReason(target)
     }
 
     @Test
@@ -138,9 +139,9 @@ class TypeAliasMappingTest {
             .unit.objectDef!!
             .typeAliases
             .single()
-        assertEquals(NES("Handler"), alias.name)
-        assertEquals(NES("kotlin.jvm.functions"), alias.target.packageName)
-        assertEquals(NES("Function1"), alias.target.simpleName)
+        alias.name shouldBe NES("Handler")
+        alias.target.packageName shouldBe NES("kotlin.jvm.functions")
+        alias.target.simpleName shouldBe NES("Function1")
     }
 
     @Test
@@ -156,6 +157,6 @@ class TypeAliasMappingTest {
         withClue("nothing empty should be emitted") {
             result.units.shouldBeEmpty()
         }
-        assertEquals(1, result.unsupported.size)
+        result.unsupported shouldHaveSize 1
     }
 }

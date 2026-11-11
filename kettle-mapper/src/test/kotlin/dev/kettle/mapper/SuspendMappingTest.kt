@@ -14,16 +14,18 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.testing.shouldHaveConstruct
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -41,8 +43,12 @@ private val CONTINUATION_OF_INT_REF =
 /** Asserts exactly one suspend/one non-suspend member named [name] survived mapping, returns (suspend, plain). */
 private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3DefDef, Scala3DefDef> {
     val matches = methods.filter { it.name == NES(name) }
-    assertEquals(2, matches.size, "expected exactly two members named $name, got: $matches")
-    assertEquals(1, matches.count { it.suspendClause != null }, "expected exactly one suspend member named $name")
+    withClue("expected exactly two members named $name, got: $matches") {
+        matches shouldHaveSize 2
+    }
+    withClue("expected exactly one suspend member named $name") {
+        matches.count { it.suspendClause != null } shouldBe 1
+    }
     val suspendDef = matches.single { it.suspendClause != null }
     val plainDef = matches.single { it.suspendClause == null }
     return suspendDef to plainDef
@@ -70,15 +76,9 @@ class SuspendMappingTest {
             .methods
             .single()
         method.suspendClause.shouldNotBeNull()
-        assertEquals(Scala3TypeRef.INT, method.returnType)
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
-        assertEquals(
-            $$"$completion",
-            method.suspendClause
-                ?.param
-                ?.name
-                ?.toString(),
-        )
+        method.returnType shouldBe Scala3TypeRef.INT
+        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.INT)
+        method.suspendClause?.param?.name?.toString() shouldBe $$"$completion"
     }
 
     @Test
@@ -99,12 +99,9 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf(NES("T")), method.typeParams.map { it.name })
-        assertEquals(listOf("x"), method.params.map { it.name.toString() })
-        assertEquals(
-            Scala3TypeRef.continuation(Scala3TypeRef.typeParam(NES("T"))),
-            method.suspendClause?.param?.type,
-        )
+        method.typeParams.map { it.name } shouldBe listOf(NES("T"))
+        method.params.map { it.name.toString() } shouldBe listOf("x")
+        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.typeParam(NES("T")))
     }
 
     @Test
@@ -119,7 +116,7 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.UNIT), method.suspendClause?.param?.type)
+        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.UNIT)
     }
 
     @Test
@@ -135,7 +132,7 @@ class SuspendMappingTest {
             .methods
             .single()
         method.suspendClause.shouldBeNull()
-        assertNull(method.suspendClause?.param)
+        method.suspendClause?.param.shouldBeNull()
     }
 
     @Test
@@ -155,9 +152,9 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
+        method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
         method.suspendClause.shouldNotBeNull()
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.suspendClause?.param?.type)
+        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.STRING)
     }
 
     @Test
@@ -174,7 +171,7 @@ class SuspendMappingTest {
             .methods
             .single()
         method.suspendClause.shouldNotBeNull()
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
+        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.INT)
     }
 
     @Test
@@ -189,14 +186,14 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [broken, fine])
         val result = mapModule(KModule([file]))
 
-        val unsupported = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING, unsupported.construct)
+        val unsupported = result.unsupported.single() shouldHaveConstruct
+            UnsupportedConstruct.SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING
         unsupported.render() shouldContain "greet"
         val methods = result.units
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(listOf("plain"), methods.map { it.name.toString() })
+        methods.map { it.name.toString() } shouldBe listOf("plain")
     }
 
     @Test
@@ -214,7 +211,7 @@ class SuspendMappingTest {
             .single()
             .unit.objectDef!!
             .methods
-        assertEquals(2, methods.size)
+        methods shouldHaveSize 2
         methods.filter { it.suspendClause != null }.shouldBeEmpty()
     }
 
@@ -238,18 +235,12 @@ class SuspendMappingTest {
             .single()
         method.suspendClause.shouldNotBeNull()
         method.isExtension.shouldBeTrue()
-        assertEquals("self", method.receiverParam?.name?.toString())
-        assertEquals(Scala3TypeRef.INT, method.receiverParam?.type)
+        method.receiverParam?.name?.toString() shouldBe "self"
+        method.receiverParam?.type shouldBe Scala3TypeRef.INT
         method.params.shouldBeEmpty()
-        assertEquals(
-            $$"$completion",
-            method.suspendClause
-                ?.param
-                ?.name
-                ?.toString(),
-        )
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.suspendClause?.param?.type)
-        assertEquals(Scala3TypeRef.INT, method.returnType)
+        method.suspendClause?.param?.name?.toString() shouldBe $$"$completion"
+        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.INT)
+        method.returnType shouldBe Scala3TypeRef.INT
     }
 
     /** The mapper-produced analogue of VarargOverloadDisambiguationSuspendTest's hand-built `described` def. */
@@ -272,10 +263,10 @@ class SuspendMappingTest {
             .unit.objectDef!!
             .methods
             .single()
-        assertEquals(listOf("logger"), method.contextParams.map { it.name.toString() })
-        assertEquals("self", method.receiverParam?.name?.toString())
-        assertEquals(listOf("x"), method.params.map { it.name.toString() })
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.suspendClause?.param?.type)
+        method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
+        method.receiverParam?.name?.toString() shouldBe "self"
+        method.params.map { it.name.toString() } shouldBe listOf("x")
+        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.STRING)
         method.suspendClause.shouldNotBeNull()
     }
 
@@ -303,14 +294,14 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), classes = [track])
         val result = mapModule(KModule([file]))
 
-        val unsupported = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
+        val unsupported = result.unsupported.single() shouldHaveConstruct
+            UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING
         unsupported.render() shouldContain "lengthSuspend"
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Track") }
             .unit.classDef!!
             .methods
-        assertEquals(listOf("ok"), methods.map { it.name.toString() })
+        methods.map { it.name.toString() } shouldBe listOf("ok")
     }
 
     @Test
@@ -326,14 +317,14 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), classes = [track])
         val result = mapModule(KModule([file]))
 
-        val unsupported = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
+        val unsupported = result.unsupported.single() shouldHaveConstruct
+            UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING
         unsupported.render() shouldContain "lengthSuspend"
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Track") }
             .unit.classDef!!
             .methods
-        assertEquals(listOf("ok"), methods.map { it.name.toString() })
+        methods.map { it.name.toString() } shouldBe listOf("ok")
     }
 
     @Test
@@ -367,11 +358,11 @@ class SuspendMappingTest {
                 .methods,
             "load",
         )
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), suspendDef.suspendClause?.param?.type)
-        assertEquals(listOf("id", "tag"), suspendDef.params.map { it.name.toString() })
-        assertNull(plainDef.suspendClause?.param)
+        suspendDef.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.STRING)
+        suspendDef.params.map { it.name.toString() } shouldBe listOf("id", "tag")
+        plainDef.suspendClause?.param.shouldBeNull()
         plainDef.suspendClause.shouldBeNull()
-        assertEquals(listOf("id"), plainDef.params.map { it.name.toString() })
+        plainDef.params.map { it.name.toString() } shouldBe listOf("id")
     }
 
     @Test
@@ -401,8 +392,10 @@ class SuspendMappingTest {
         )
         val suspendKey = suspendDef.jvmOverloadKey
         val plainKey = plainDef.jvmOverloadKey
-        assertNotEquals(plainKey, suspendKey, "the trailing Continuation must distinguish the suspend twin")
-        assertEquals(NES(plainKey.toString().dropLast(1) + "Lkotlin/coroutines/Continuation;)"), suspendKey)
+        withClue("the trailing Continuation must distinguish the suspend twin") {
+            suspendKey shouldNotBe plainKey
+        }
+        suspendKey shouldBe NES(plainKey.toString().dropLast(1) + "Lkotlin/coroutines/Continuation;)")
         (plainDef.synthesis is Scala3DefaultForward).shouldBeFalse()
         (suspendDef.synthesis is Scala3DefaultForward).shouldBeFalse()
     }
@@ -427,13 +420,13 @@ class SuspendMappingTest {
                 .methods,
             "edge",
         )
-        assertEquals(1, plainDef.params.size)
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), plainDef.params.single().type)
-        assertNull(plainDef.suspendClause?.param)
+        plainDef.params shouldHaveSize 1
+        plainDef.params.single().type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.INT)
+        plainDef.suspendClause?.param.shouldBeNull()
         suspendDef.params.shouldBeEmpty()
-        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), suspendDef.suspendClause?.param?.type)
-        assertEquals(NES("edge(Lkotlin/coroutines/Continuation;)"), plainDef.jvmOverloadKey)
-        assertEquals(plainDef.jvmOverloadKey, suspendDef.jvmOverloadKey)
+        suspendDef.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.INT)
+        plainDef.jvmOverloadKey shouldBe NES("edge(Lkotlin/coroutines/Continuation;)")
+        suspendDef.jvmOverloadKey shouldBe plainDef.jvmOverloadKey
     }
 
     @Test
