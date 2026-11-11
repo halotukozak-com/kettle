@@ -46,9 +46,7 @@ private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3Def
     withClue("expected exactly two members named $name, got: $matches") {
         matches shouldHaveSize 2
     }
-    withClue("expected exactly one suspend member named $name") {
-        matches.count { it.suspendClause != null } shouldBe 1
-    }
+    matches.count { it.suspendClause != null } shouldBe 1
     val suspendDef = matches.single { it.suspendClause != null }
     val plainDef = matches.single { it.suspendClause == null }
     return suspendDef to plainDef
@@ -392,9 +390,7 @@ class SuspendMappingTest {
         )
         val suspendKey = suspendDef.jvmOverloadKey
         val plainKey = plainDef.jvmOverloadKey
-        withClue("the trailing Continuation must distinguish the suspend twin") {
-            suspendKey shouldNotBe plainKey
-        }
+        suspendKey shouldNotBe plainKey
         suspendKey shouldBe NES(plainKey.toString().dropLast(1) + "Lkotlin/coroutines/Continuation;)")
         (plainDef.synthesis is Scala3DefaultForward).shouldBeFalse()
         (suspendDef.synthesis is Scala3DefaultForward).shouldBeFalse()

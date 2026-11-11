@@ -81,18 +81,12 @@ class ExtensionOperatorAliasMapperTest {
 
         val alias = methods.single { it.name == NES("+") }
         (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("plus")
-        withClue("the alias must carry the SAME receiver clause as the primary") {
-            alias.receiverParam?.name?.toString() shouldBe "self"
-        }
+        alias.receiverParam?.name?.toString() shouldBe "self"
         alias.params.map { it.name.toString() } shouldBe listOf("other")
-        withClue("a binary/infix alias keeps its ordinary () parameter clause") {
-            alias.hasParamClause.shouldBeTrue()
-        }
+        alias.hasParamClause.shouldBeTrue()
 
         val primary = methods.single { it.name == NES("plus") }
-        withClue("the plain, dot-syntax primary is unaffected") {
-            primary.receiverParam?.name?.toString() shouldBe "self"
-        }
+        primary.receiverParam?.name?.toString() shouldBe "self"
     }
 
     @Test
@@ -119,9 +113,7 @@ class ExtensionOperatorAliasMapperTest {
             .methods
         methods.map { it.name.toString() } shouldBe listOf("doubled", "plus", "+")
         val doubledMapped = methods.single { it.name == NES("doubled") }
-        withClue("a non-operator extension function must never get an alias") {
-            (doubledMapped.synthesis is Scala3OperatorAlias).shouldBeFalse()
-        }
+        (doubledMapped.synthesis is Scala3OperatorAlias).shouldBeFalse()
     }
 
     @Test

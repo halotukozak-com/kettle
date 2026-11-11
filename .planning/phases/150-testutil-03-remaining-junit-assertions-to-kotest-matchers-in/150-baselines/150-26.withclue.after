@@ -1,0 +1,9 @@
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ConstructorDefaultMappingTest.kt:3
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CrossFileToplevelMergeTest.kt:5
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DefaultArgumentMappingTest.kt:5
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ExtensionOperatorAliasMapperTest.kt:2
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/InnerClassMappingTest.kt:2
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmErasureBoundsTest.kt:3
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/Scala3TypeMappingTest.kt:3
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/SuspendMappingTest.kt:2
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt:6

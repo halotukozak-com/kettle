@@ -8,7 +8,6 @@ import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
@@ -58,22 +57,15 @@ class InternalNestedInterfaceAcceptanceTest {
         val result = deriveOpModule()
 
         val opUnit = result.units.single { it.unit.rootName == NES("Op") }.unit
-        withClue("OpBoolean never became a companion nestedClasses entry on Op") {
-            opUnit.objectDef
-                ?.nestedClasses
-                .orEmpty()
-                .shouldExist { it.simpleName == NES("OpBoolean") }
-        }
+        opUnit.objectDef
+            ?.nestedClasses
+            .orEmpty()
+            .shouldExist { it.simpleName == NES("OpBoolean") }
 
         val comparisonOpClassDef = result.units
             .single { it.unit.rootName == NES("ComparisonOp") }
             .unit.classDef!!
-        withClue(
-            "expected ComparisonOp's traitParents to reference OpBoolean (this half already holds on the " +
-                "unmodified tree -- the bug is that OpBoolean's OWN declaration above is what's missing)",
-        ) {
-            comparisonOpClassDef.traitParents.shouldExist { it.simpleName == NES("OpBoolean") }
-        }
+        comparisonOpClassDef.traitParents.shouldExist { it.simpleName == NES("OpBoolean") }
     }
 
     @Test
@@ -81,18 +73,16 @@ class InternalNestedInterfaceAcceptanceTest {
         val result = deriveOpModule()
 
         val opUnit = result.units.single { it.unit.rootName == NES("Op") }.unit
-        withClue("an internal-visibility nested OBJECT must stay excluded") {
-            opUnit.objectDef
-                ?.nestedClasses
-                .orEmpty()
-                .filter { it.simpleName == NES("NullMarker") }
-                .shouldBeEmpty()
-            opUnit.objectDef
-                ?.nestedObjects
-                .orEmpty()
-                .filter { it.simpleName == NES("NullMarker") }
-                .shouldBeEmpty()
-        }
+        opUnit.objectDef
+            ?.nestedClasses
+            .orEmpty()
+            .filter { it.simpleName == NES("NullMarker") }
+            .shouldBeEmpty()
+        opUnit.objectDef
+            ?.nestedObjects
+            .orEmpty()
+            .filter { it.simpleName == NES("NullMarker") }
+            .shouldBeEmpty()
     }
 
     @Test

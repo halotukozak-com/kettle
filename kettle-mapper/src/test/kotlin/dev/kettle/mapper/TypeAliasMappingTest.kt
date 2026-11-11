@@ -9,7 +9,6 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.testing.shouldBeLocatedAt
 import dev.kettle.model.testing.shouldHaveConstruct
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -154,9 +153,7 @@ class TypeAliasMappingTest {
                 location = loc,
             ),
         )
-        withClue("nothing empty should be emitted") {
-            result.units.shouldBeEmpty()
-        }
+        result.units.shouldBeEmpty()
         result.unsupported shouldHaveSize 1
     }
 }

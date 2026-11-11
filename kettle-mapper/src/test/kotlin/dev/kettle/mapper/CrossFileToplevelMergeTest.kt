@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.testing.shouldDeclareMethodNamed
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
@@ -367,7 +368,7 @@ class CrossFileToplevelMergeTest {
         val countValue = host.values.single { it.name == NES("count") }
         countValue.isMutable.shouldBeTrue()
         countValue.jvmOwnerInternalName shouldBe NES("kettle/sample/BetaKt")
-        host.methods.shouldExist { it.name == NES("count") }
+        host.methods shouldDeclareMethodNamed NES("count")
     }
 
     @Test

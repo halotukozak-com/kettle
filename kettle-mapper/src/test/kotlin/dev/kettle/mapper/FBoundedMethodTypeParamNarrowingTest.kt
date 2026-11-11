@@ -1,6 +1,8 @@
 package dev.kettle.mapper
 
 import dev.kettle.mapper.support.fileWith
+import dev.kettle.mapper.testing.shouldDeclareMethodNamed
+import dev.kettle.mapper.testing.shouldHaveNoMethodNamed
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -11,9 +13,7 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.testing.shouldHaveSingleRefusal
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -62,9 +62,7 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        withClue("a single-bound self-referencing type parameter must not be refused") {
-            fboundRefusals(result).shouldBeEmpty()
-        }
+        fboundRefusals(result).shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef
@@ -100,12 +98,7 @@ class FBoundedMethodTypeParamNarrowingTest {
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        withClue("the multi-bound self-referencing method must NOT survive") {
-            classDef.methods
-                .filter {
-                    it.name == NES("pick")
-                }.shouldBeEmpty()
-        }
+        classDef.methods shouldHaveNoMethodNamed NES("pick")
     }
 
     @Test
@@ -127,16 +120,12 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        withClue("an ordinary non-self-referencing bound must not be refused") {
-            fboundRefusals(result).shouldBeEmpty()
-        }
+        fboundRefusals(result).shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        withClue("the ordinary-bounded method must survive") {
-            classDef.methods.shouldExist { it.name == NES("greet") }
-        }
+        classDef.methods shouldDeclareMethodNamed NES("greet")
     }
 
     @Test
@@ -164,15 +153,11 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        withClue("Arrow's sibling-bound shape must not be refused") {
-            fboundRefusals(result).shouldBeEmpty()
-        }
+        fboundRefusals(result).shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef
         requireNotNull(classDef)
-        withClue("Atomic.update must survive") {
-            classDef.methods.shouldExist { it.name == NES("update") }
-        }
+        classDef.methods shouldDeclareMethodNamed NES("update")
     }
 }

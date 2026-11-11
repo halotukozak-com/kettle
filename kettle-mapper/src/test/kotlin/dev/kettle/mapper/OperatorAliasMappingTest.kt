@@ -10,7 +10,6 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -49,9 +48,7 @@ class OperatorAliasMappingTest {
         (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("plus")
         alias.params.map { it.name.toString() } shouldBe listOf("other")
         alias.returnType shouldBe methods.single { it.name == NES("plus") }.returnType
-        withClue("a binary/infix alias keeps its ordinary () parameter clause") {
-            alias.hasParamClause.shouldBeTrue()
-        }
+        alias.hasParamClause.shouldBeTrue()
     }
 
     @Test
@@ -76,13 +73,9 @@ class OperatorAliasMappingTest {
             .methods
         methods.map { it.name.toString() } shouldBe listOf("unaryMinus", "unary_-")
         val alias = methods.single { it.name == NES("unary_-") }
-        withClue("a prefix-unary alias must carry NO parameter clause at all") {
-            alias.hasParamClause.shouldBeFalse()
-        }
+        alias.hasParamClause.shouldBeFalse()
         val primaryMethod = methods.single { it.name == NES("unaryMinus") }
-        withClue("the ordinary, plain-named Kotlin method is unaffected -- still callable as unaryMinus()") {
-            primaryMethod.hasParamClause.shouldBeTrue()
-        }
+        primaryMethod.hasParamClause.shouldBeTrue()
     }
 
     @Test
@@ -181,8 +174,6 @@ class OperatorAliasMappingTest {
             .methods
         methods.map { it.name.toString() } shouldBe listOf("get", "apply", "invoke", "plain")
         val alias = methods.single { it.name == NES("apply") }
-        withClue("the EARLIER (get's) alias must survive, not invoke's") {
-            (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("get")
-        }
+        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("get")
     }
 }

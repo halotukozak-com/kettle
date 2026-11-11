@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.testing.shouldHaveNoMethodNamed
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
@@ -139,13 +140,10 @@ class JvmErasureBoundsTest {
         val result = mapPickShape("MethodFBoundPlusInterface", [comparableOfT, A])
 
         result.unsupported.shouldHaveRefusals(UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER, 1)
-        withClue("the refused method must not survive") {
-            result.units
-                .single()
-                .unit.classDef!!
-                .methods
-                .filter { it.name == NES("pick") }.shouldBeEmpty()
-        }
+        result.units
+            .single()
+            .unit.classDef!!
+            .methods shouldHaveNoMethodNamed NES("pick")
     }
 
     companion {

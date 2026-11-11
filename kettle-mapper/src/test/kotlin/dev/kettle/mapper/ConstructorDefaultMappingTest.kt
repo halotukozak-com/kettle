@@ -12,6 +12,7 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
+import dev.kettle.model.testing.shouldHaveRefusals
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -57,11 +58,9 @@ class ConstructorDefaultMappingTest {
         )
         val result = mapModule(decl)
         result.diagnostics.shouldBeEmpty()
-        withClue("the primary constructor is UNCHANGED") {
-            result.classDef().ctorParams.map {
-                it.name.toString()
-            } shouldBe ["w", "h"]
-        }
+        result.classDef().ctorParams.map {
+            it.name.toString()
+        } shouldBe ["w", "h"]
 
         val overloads = result.ctorOverloads()
         withClue("expected exactly one <init> overload, got: $overloads") {
@@ -178,9 +177,7 @@ class ConstructorDefaultMappingTest {
         )
         val result = mapModule(decl)
         result.diagnostics.shouldBeEmpty()
-        withClue("no <init> overload may be synthesized") {
-            result.classDef().methods.filter { it.name == NES("<init>") }.shouldBeEmpty()
-        }
+        result.classDef().methods.filter { it.name == NES("<init>") }.shouldBeEmpty()
     }
 
     @Test
@@ -210,9 +207,7 @@ class ConstructorDefaultMappingTest {
         rendered shouldContain "[default argument; tracked as FIDELITY-01]"
 
         val overloads = result.ctorOverloads()
-        withClue("exactly the suffix sibling and the new non-colliding combo must survive the collision") {
-            overloads.map { it.params.map { p -> p.name.toString() } } shouldBe [["a", "b", "c"], ["a", "c"]]
-        }
+        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe [["a", "b", "c"], ["a", "c"]]
         overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [8, 10]
     }
 
@@ -263,9 +258,7 @@ class ConstructorDefaultMappingTest {
             ],
         )
         val plainResult = mapModule(withoutDefault)
-        withClue("a secondary constructor without a default must keep today's silent, unrepresented behaviour") {
-            plainResult.unsupported.filter { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }.shouldBeEmpty()
-        }
+        plainResult.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
     }
 
     @Test
@@ -283,9 +276,7 @@ class ConstructorDefaultMappingTest {
         val result = mapModule(decl)
         result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
-        withClue("no block-only init overload may be synthesized") {
-            overloads.filter { it.params.map { p -> p.name.toString() } == ["init"] }.shouldBeEmpty()
-        }
+        overloads.filter { it.params.map { p -> p.name.toString() } == ["init"] }.shouldBeEmpty()
         overloads.map { it.params.map { p -> p.name.toString() } } shouldBe [["label"], []]
     }
 }

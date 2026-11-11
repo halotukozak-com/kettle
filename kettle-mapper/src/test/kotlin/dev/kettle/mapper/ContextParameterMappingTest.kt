@@ -11,7 +11,6 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.testing.shouldHaveConstruct
 import dev.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -241,8 +240,6 @@ class ContextParameterMappingTest {
         // context parameter, really does produce all three suppressed members.
         names shouldContain "+"
         names shouldContain "add"
-        withClue("expected plus to occur at least twice (primary + a default overload)") {
-            names.count { it == "plus" } shouldBeGreaterThanOrEqualTo 2
-        }
+        names.count { it == "plus" } shouldBeGreaterThanOrEqualTo 2
     }
 }

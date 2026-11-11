@@ -99,15 +99,11 @@ class InnerClassMappingTest {
             .nestedClasses
             .single { it.simpleName == NES("GInner") }
 
-        withClue("the outer's own type parameter must LEAD, the inner's own declared parameters follow") {
-            mappedInner.typeParams.map { it.name.toString() } shouldBe listOf("P", "Q")
-        }
+        mappedInner.typeParams.map { it.name.toString() } shouldBe listOf("P", "Q")
         val outerCtorParam = mappedInner.ctorParams.first()
         outerCtorParam.name.toString() shouldBe "outer"
         outerCtorParam.type.simpleName shouldBe NES("GOuter")
-        withClue("the folded outer constructor parameter must apply the promoted type parameter explicitly") {
-            outerCtorParam.type.typeArguments.map { it.simpleName } shouldBe [NES("P")]
-        }
+        outerCtorParam.type.typeArguments.map { it.simpleName } shouldBe [NES("P")]
     }
 
     @Test
@@ -147,21 +143,15 @@ class InnerClassMappingTest {
             .single { it.simpleName == NES("SInner") }
 
         val typeParamNames = mappedInner.typeParams.map { it.name }
-        withClue("renaming must never collapse two distinct parameters into one") {
-            typeParamNames shouldHaveSize 2
-        }
+        typeParamNames shouldHaveSize 2
         withClue("no duplicate type parameter names: $typeParamNames") {
             typeParamNames.toSet().size shouldBe typeParamNames.size
         }
-        withClue("the inner's own declared P must survive unrenamed") {
-            typeParamNames shouldContain NES("P")
-        }
+        typeParamNames shouldContain NES("P")
         val promotedName = typeParamNames.first { it != NES("P") }
 
         val outerCtorParam = mappedInner.ctorParams.first()
-        withClue("the folded outer constructor parameter must apply the RENAMED promoted parameter") {
-            outerCtorParam.type.typeArguments.map { it.simpleName } shouldBe listOf(promotedName)
-        }
+        outerCtorParam.type.typeArguments.map { it.simpleName } shouldBe listOf(promotedName)
         // The inner's own `extra: P` parameter must keep referring to SInner's own P, not the renamed outer one.
         val extraCtorParam = mappedInner.ctorParams[1]
         extraCtorParam.type.simpleName shouldBe NES("P")
@@ -288,9 +278,7 @@ class InnerClassMappingTest {
 
         val result = fileWith(PKG, outer).mapped()
         result.unsupported shouldHaveSize 1
-        withClue("the outer class must still emit its own unit -- skip with warning, never abort") {
-            result.units shouldHaveSize 1
-        }
+        result.units shouldHaveSize 1
         val objectDef = result.units
             .single()
             .unit.objectDef!!
