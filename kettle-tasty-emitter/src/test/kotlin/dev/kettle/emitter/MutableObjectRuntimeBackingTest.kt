@@ -5,6 +5,8 @@ import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -23,10 +25,9 @@ import java.nio.file.Path
  */
 class MutableObjectRuntimeBackingTest {
     private val fixtureJar: Path = Path.of(
-        System.getProperty("kettle.mutableObjectFixture.jar")
-            ?: error(
-                "kettle.mutableObjectFixture.jar is not set -- run via Gradle: ./gradlew :kettle-tasty-emitter:test",
-            ),
+        withClue(
+            "kettle.mutableObjectFixture.jar is not set -- run via Gradle: ./gradlew :kettle-tasty-emitter:test",
+        ) { System.getProperty("kettle.mutableObjectFixture.jar").shouldNotBeNull() },
     )
 
     private val siblings: List<Path> = [ConsumerJarOracle.kotlinStdlibJar]

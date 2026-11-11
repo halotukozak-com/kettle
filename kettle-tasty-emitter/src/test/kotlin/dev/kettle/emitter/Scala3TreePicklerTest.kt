@@ -210,7 +210,7 @@ class Scala3TreePicklerTest {
         )
         val [asts] = pickle(unitWithMethod("Poly", method))
         val defDef = methodDefDef(asts)
-        val typeParam = defDef.child(TastyFormat.TYPEPARAM())!!
+        val typeParam = defDef.child(TastyFormat.TYPEPARAM()).shouldNotBeNull()
         // ArrowShapeGroundTruthTest.METHOD_TYPEPARAM_TAGS was measured from real scalac output, where the
         // "scala" package qualifier for Nothing/Any is ALREADY interned by an earlier sibling node, so real
         // dotc writes a SHAREDtype back-reference there. This TYPEPARAM node's own bounds never need
@@ -304,7 +304,7 @@ class Scala3TreePicklerTest {
     private fun soleModuleClassTemplateOf(asts: ByteArray, names: List<String>): AstNode {
         val root = AstDecoder.decode(asts, names).single()
         val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() }
-        return moduleClass.child(TastyFormat.TEMPLATE())!!
+        return moduleClass.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
     }
 
     @Test
@@ -771,7 +771,7 @@ class Scala3TreePicklerTest {
         val [asts, names] = pickled(unit)
         val typeDef = namedTypedefOf(asts, names)
         val ann = typeDef.children.first { it.tag == TastyFormat.ANNOTATION() }
-        val typeApply = ann.child(TastyFormat.APPLY())!!.child(TastyFormat.TYPEAPPLY())!!
+        val typeApply = ann.child(TastyFormat.APPLY()).shouldNotBeNull().child(TastyFormat.TYPEAPPLY()).shouldNotBeNull()
         val argNode = typeApply.children.first { it.tag != TastyFormat.SELECTin() }
         withClue({ AstDecoder.render(asts, names) }) {
             [argNode.tag, argNode.children.single().tag] shouldBe SealedGroundTruthTest.CLASS_CHILD_ARGUMENT_TAGS
@@ -795,7 +795,7 @@ class Scala3TreePicklerTest {
         val [asts, names] = pickled(unit)
         val typeDef = namedTypedefOf(asts, names)
         val ann = typeDef.children.first { it.tag == TastyFormat.ANNOTATION() }
-        val typeApply = ann.child(TastyFormat.APPLY())!!.child(TastyFormat.TYPEAPPLY())!!
+        val typeApply = ann.child(TastyFormat.APPLY()).shouldNotBeNull().child(TastyFormat.TYPEAPPLY()).shouldNotBeNull()
         val argNode = typeApply.children.first { it.tag != TastyFormat.SELECTin() }
         argNode shouldHaveTag TastyFormat.TERMREF()
         argNode shouldHaveName "Loading"
@@ -854,7 +854,7 @@ class Scala3TreePicklerTest {
     ): AstNode {
         val root = AstDecoder.decode(asts, names).single()
         val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == moduleClassName }
-        return moduleClass.child(TastyFormat.TEMPLATE())!!
+        return moduleClass.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
     }
 
     @Test
@@ -930,7 +930,7 @@ class Scala3TreePicklerTest {
         val [asts, names] = pickled(unit)
         val root = AstDecoder.decode(asts, names).single()
         val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "TypeRefs$" }
-        val template = moduleClass.child(TastyFormat.TEMPLATE())!!
+        val template = moduleClass.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
         val get = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "get" }
         return get.children.first()
     }
@@ -1013,23 +1013,23 @@ class Scala3TreePicklerTest {
         val root = decoded.single()
         root shouldHaveChildTags listOf(TastyFormat.TERMREFpkg(), TastyFormat.VALDEF(), TastyFormat.TYPEDEF())
 
-        val valDef = root.child(TastyFormat.VALDEF())!!
+        val valDef = root.child(TastyFormat.VALDEF()).shouldNotBeNull()
         valDef.name shouldBe "Solo"
         valDef shouldHaveChildTag TastyFormat.OBJECT()
         valDef shouldNotHaveChildTag TastyFormat.SYNTHETIC()
         valDef.children[0].tag shouldBe TastyFormat.IDENTtpt()
         valDef.children[1].tag shouldBe TastyFormat.APPLY()
 
-        val typeDef = root.child(TastyFormat.TYPEDEF())!!
+        val typeDef = root.child(TastyFormat.TYPEDEF()).shouldNotBeNull()
         typeDef shouldHaveName "Solo$"
         typeDef shouldHaveChildTag TastyFormat.OBJECT()
         typeDef shouldNotHaveChildTag TastyFormat.SYNTHETIC()
 
-        val template = typeDef.child(TastyFormat.TEMPLATE())!!
+        val template = typeDef.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
         val selfDefs = template.children.filter { it.tag == TastyFormat.SELFDEF() }
         selfDefs shouldHaveNodeCount 1
         val selfDef = selfDefs.single()
-        val singletonTpt = selfDef.child(TastyFormat.SINGLETONtpt())!!
+        val singletonTpt = selfDef.child(TastyFormat.SINGLETONtpt()).shouldNotBeNull()
         val termRef = singletonTpt.children.first()
         termRef.tag shouldBe TastyFormat.TERMREF()
         termRef.name shouldBe "Solo"
@@ -1043,8 +1043,8 @@ class Scala3TreePicklerTest {
     fun `isSynthetic adds SYNTHETIC after OBJECT on both the VALDEF and the TYPEDEF`() {
         val [asts, names] = pickled(TOPS)
         val root = AstDecoder.decode(asts, names).single()
-        val valDef = root.child(TastyFormat.VALDEF())!!
-        val typeDef = root.child(TastyFormat.TYPEDEF())!!
+        val valDef = root.child(TastyFormat.VALDEF()).shouldNotBeNull()
+        val typeDef = root.child(TastyFormat.TYPEDEF()).shouldNotBeNull()
         valDef shouldHaveChildTag TastyFormat.OBJECT()
         valDef shouldHaveChildTag TastyFormat.SYNTHETIC()
         typeDef shouldHaveChildTag TastyFormat.OBJECT()
@@ -1063,7 +1063,7 @@ class Scala3TreePicklerTest {
     fun `object members pickle through the same DEFDEF and VALDEF encoders the class half uses`() {
         val [asts, names] = pickled(TOPS)
         val root = AstDecoder.decode(asts, names).single()
-        val template = root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
+        val template = root.child(TastyFormat.TYPEDEF()).shouldNotBeNull().child(TastyFormat.TEMPLATE()).shouldNotBeNull()
         val topFun = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "topFun" }
         topFun shouldHaveFirstChildTag TastyFormat.PARAM()
         topFun.children.filter { it.tag == TastyFormat.EMPTYCLAUSE() }.shouldBeEmpty()
@@ -1159,7 +1159,7 @@ class Scala3TreePicklerTest {
         val [asts, names] = pickled(nestedEitherUnit())
         val root = AstDecoder.decode(asts, names).single()
         val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "Either$" }
-        val template = moduleClass.child(TastyFormat.TEMPLATE())!!
+        val template = moduleClass.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
         val order = template.children
             .filter { it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF() }
             .map { it.tag to it.name }
@@ -1198,9 +1198,9 @@ class Scala3TreePicklerTest {
         val [asts, names] = pickled(nestedEitherUnit())
         val root = AstDecoder.decode(asts, names).single()
         val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "Either$" }
-        val template = moduleClass.child(TastyFormat.TEMPLATE())!!
+        val template = moduleClass.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
         val leftTypeDef = template.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "Left" }
-        val leftTemplate = leftTypeDef.child(TastyFormat.TEMPLATE())!!
+        val leftTemplate = leftTypeDef.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
         val valueAccessor = leftTemplate.children.first { it.tag == TastyFormat.PARAM() && it.name == "value" }
         val typeRefNode = valueAccessor.children.first { it.tag == TastyFormat.TYPEREF() }
         typeRefNode shouldHaveName "A"
@@ -1276,7 +1276,7 @@ class Scala3TreePicklerTest {
         val [asts, names] = pickled(standaloneNestedUnit())
         val root = AstDecoder.decode(asts, names).single()
         val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "BodyMode$" }
-        val template = moduleClass.child(TastyFormat.TEMPLATE())!!
+        val template = moduleClass.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
         template shouldHaveDefinitionOrder listOf(TastyFormat.VALDEF() to "Memory", TastyFormat.TYPEDEF() to "Memory$")
 
         val [rawAsts, nameTable] = pickle(standaloneNestedUnit())
@@ -1289,7 +1289,7 @@ class Scala3TreePicklerTest {
         val [asts, names] = pickled(mixedNestedUnit())
         val root = AstDecoder.decode(asts, names).single()
         val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "Either$" }
-        val template = moduleClass.child(TastyFormat.TEMPLATE())!!
+        val template = moduleClass.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
         template shouldHaveDefinitionOrder
             listOf(
                 TastyFormat.TYPEDEF() to "Left",

@@ -37,6 +37,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -85,7 +86,7 @@ class RuntimeBackingPassTest {
             )
             visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("x"), NES("I"))
             visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("y"), NES("I"))
-            with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, NES("(II)V"))!!) {
+            with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, NES("(II)V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
@@ -198,7 +199,7 @@ class RuntimeBackingPassTest {
                 arrayDescriptor,
             )
 
-            with(visitMethod(AccessFlag.PRIVATE, CONSTRUCTOR_NAME, NES("(Ljava/lang/String;I)V"))!!) {
+            with(visitMethod(AccessFlag.PRIVATE, CONSTRUCTOR_NAME, NES("(Ljava/lang/String;I)V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitVarInsn(Opcode.ALOAD, 1)
@@ -215,7 +216,7 @@ class RuntimeBackingPassTest {
                 visitEnd()
             }
 
-            with(visitMethod(AccessFlag.STATIC, JvmNames.CLINIT, JvmNames.NO_ARG_VOID_DESCRIPTOR)!!) {
+            with(visitMethod(AccessFlag.STATIC, JvmNames.CLINIT, JvmNames.NO_ARG_VOID_DESCRIPTOR).shouldNotBeNull()) {
                 visitCode()
                 entryNames.forEachIndexed { index, name ->
                     visitTypeInsn(Opcode.NEW, internalName)
@@ -250,7 +251,7 @@ class RuntimeBackingPassTest {
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("values"),
                     NES("()$arrayDescriptor"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitFieldInsn(Opcode.GETSTATIC, internalName, NES($$"$VALUES"), arrayDescriptor)
@@ -272,7 +273,7 @@ class RuntimeBackingPassTest {
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("valueOf"),
                     NES("(Ljava/lang/String;)$descriptor"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitLdcInsn(
@@ -373,7 +374,7 @@ class RuntimeBackingPassTest {
                     AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                     NES("greet"),
                     NES("(Ljava/lang/String;)Ljava/lang/String;"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
@@ -447,7 +448,7 @@ class RuntimeBackingPassTest {
                 superName = NES("java/lang/Object"),
             )
             visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("value"), NES("I"))
-            with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, NES("(I)V"))!!) {
+            with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, NES("(I)V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
@@ -602,7 +603,7 @@ class RuntimeBackingPassTest {
                     methodSpec.access,
                     NES(methodSpec.name),
                     NES(methodSpec.descriptor),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 if (methodSpec.body == null) {
                     visitEnd()
