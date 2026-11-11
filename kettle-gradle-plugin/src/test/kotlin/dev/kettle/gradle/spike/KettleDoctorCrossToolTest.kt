@@ -2,12 +2,18 @@ package dev.kettle.gradle.spike
 
 import dev.kettle.consumer.support.KettleDoctorReport
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldMatch
+import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.gradle.util.GradleVersion
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -141,39 +147,41 @@ class KettleDoctorCrossToolTest {
                 "mill (after compile)" to millRun2.rowFor(scope, "kettle-dataenum-fixture"),
             )
             fixtureRows.forEach { (label, row) ->
-                assertTrue(
-                    decisionOf(row) == "WOULD_SUBSTITUTE",
-                    "[$label/$scope] fixture row is not WOULD_SUBSTITUTE: $row",
-                )
+                withClue("[$label/$scope] fixture row is not WOULD_SUBSTITUTE: $row") {
+                    decisionOf(row) shouldBe "WOULD_SUBSTITUTE"
+                }
             }
-            assertTrue(
-                cacheOf(fixtureRows.getValue("gradle")) == "TOOL_MANAGED",
-                "[gradle/$scope] fixture row cache is not TOOL_MANAGED: ${fixtureRows.getValue("gradle")}",
-            )
-            assertTrue(
-                cacheOf(fixtureRows.getValue("sbt (before compile)")) == "MISS",
+            withClue("[gradle/$scope] fixture row cache is not TOOL_MANAGED: ${fixtureRows.getValue("gradle")}") {
+                cacheOf(fixtureRows.getValue("gradle")) shouldBe "TOOL_MANAGED"
+            }
+            withClue(
                 "[sbt/$scope] fixture row before compile is not cache=MISS: ${fixtureRows.getValue(
                     "sbt (before compile)",
                 )}",
-            )
-            assertTrue(
-                cacheOf(fixtureRows.getValue("sbt (after compile)")) == "HIT",
+            ) {
+                cacheOf(fixtureRows.getValue("sbt (before compile)")) shouldBe "MISS"
+            }
+            withClue(
                 "[sbt/$scope] fixture row after compile is not cache=HIT: ${fixtureRows.getValue(
                     "sbt (after compile)",
                 )}",
-            )
-            assertTrue(
-                cacheOf(fixtureRows.getValue("mill (before compile)")) == "MISS",
+            ) {
+                cacheOf(fixtureRows.getValue("sbt (after compile)")) shouldBe "HIT"
+            }
+            withClue(
                 "[mill/$scope] fixture row before compile is not cache=MISS: ${fixtureRows.getValue(
                     "mill (before compile)",
                 )}",
-            )
-            assertTrue(
-                cacheOf(fixtureRows.getValue("mill (after compile)")) == "HIT",
+            ) {
+                cacheOf(fixtureRows.getValue("mill (before compile)")) shouldBe "MISS"
+            }
+            withClue(
                 "[mill/$scope] fixture row after compile is not cache=HIT: ${fixtureRows.getValue(
                     "mill (after compile)",
                 )}",
-            )
+            ) {
+                cacheOf(fixtureRows.getValue("mill (after compile)")) shouldBe "HIT"
+            }
 
             val stdlibRows = mapOf(
                 "gradle" to gradleRun.rowFor(scope, "kotlin-stdlib-"),
@@ -181,42 +189,38 @@ class KettleDoctorCrossToolTest {
                 "mill" to millRun1.rowFor(scope, "kotlin-stdlib-"),
             )
             for ([label, row] in stdlibRows) {
-                assertTrue(
-                    decisionOf(row) == "WOULD_SKIP_KOTLIN_RUNTIME",
-                    "[$label/$scope] stdlib row is not WOULD_SKIP_KOTLIN_RUNTIME: $row",
-                )
-                assertTrue(
-                    cacheOf(row) == "NOT_APPLICABLE",
-                    "[$label/$scope] stdlib row cache is not NOT_APPLICABLE: $row",
-                )
+                withClue("[$label/$scope] stdlib row is not WOULD_SKIP_KOTLIN_RUNTIME: $row") {
+                    decisionOf(row) shouldBe "WOULD_SKIP_KOTLIN_RUNTIME"
+                }
+                withClue("[$label/$scope] stdlib row cache is not NOT_APPLICABLE: $row") {
+                    cacheOf(row) shouldBe "NOT_APPLICABLE"
+                }
             }
         }
 
         // (e) the FIRST sbt/Mill doctor run derived nothing: empty cache dir, no derivation banner.
-        assertTrue(
-            sbtCacheJarsAfterDoctor1.isEmpty(),
+        withClue(
             "sbt cache dir is non-empty right after the first kettleDoctor -- it derived something: $sbtCacheJarsAfterDoctor1",
-        )
-        assertTrue(
-            millCacheJarsAfterDoctor1.isEmpty(),
+        ) {
+            sbtCacheJarsAfterDoctor1.shouldBeEmpty()
+        }
+        withClue(
             "mill cache dir is non-empty right after the first kettleDoctor -- it derived something: $millCacheJarsAfterDoctor1",
-        )
-        assertFalse(
-            "Kettle: deriving" in sbtDoctor1.output,
-            "sbt's first kettleDoctor derived: ${sbtDoctor1.output}",
-        )
-        assertFalse(
-            "Kettle: derived " in sbtDoctor1.output,
-            "sbt's first kettleDoctor derived: ${sbtDoctor1.output}",
-        )
-        assertFalse(
-            "Kettle: deriving" in millDoctor1.output,
-            "mill's first kettleDoctor derived: ${millDoctor1.output}",
-        )
-        assertFalse(
-            "Kettle: derived " in millDoctor1.output,
-            "mill's first kettleDoctor derived: ${millDoctor1.output}",
-        )
+        ) {
+            millCacheJarsAfterDoctor1.shouldBeEmpty()
+        }
+        withClue("sbt's first kettleDoctor derived: ${sbtDoctor1.output}") {
+            sbtDoctor1.output shouldNotContain "Kettle: deriving"
+        }
+        withClue("sbt's first kettleDoctor derived: ${sbtDoctor1.output}") {
+            sbtDoctor1.output shouldNotContain "Kettle: derived "
+        }
+        withClue("mill's first kettleDoctor derived: ${millDoctor1.output}") {
+            millDoctor1.output shouldNotContain "Kettle: deriving"
+        }
+        withClue("mill's first kettleDoctor derived: ${millDoctor1.output}") {
+            millDoctor1.output shouldNotContain "Kettle: derived "
+        }
 
         // Every assertion above passed -- only now is the evidence file written, ending with the
         // DOCTOR-SHAPE-IDENTICAL banner the acceptance criteria greps for.
@@ -270,18 +274,23 @@ class KettleDoctorCrossToolTest {
         )
         for (scope in ["compile", "runtime"]) {
             val header = run.headers.singleOrNull { "scope=$scope" in it }
-            assertTrue(header != null, "[${run.label}] missing header for scope=$scope, got: ${run.headers}")
-            assertTrue(
-                "tool=${run.tool}" in header!!,
-                "[${run.label}] header does not name tool=${run.tool}: $header",
-            )
+            withClue("[${run.label}] missing header for scope=$scope, got: ${run.headers}") {
+                (header != null).shouldBeTrue()
+            }
+            withClue("[${run.label}] header does not name tool=${run.tool}: $header") {
+                header!! shouldContain "tool=${run.tool}"
+            }
         }
     }
 
     private fun assertRowsMatchPattern(run: DoctorRun) {
-        assertTrue(run.rows.isNotEmpty(), "[${run.label}] no kettle-doctor rows found in output:\n${run.output}")
+        withClue("[${run.label}] no kettle-doctor rows found in output:\n${run.output}") {
+            run.rows.shouldNotBeEmpty()
+        }
         for (row in run.rows) {
-            assertTrue(row.matches(rowPattern), "[${run.label}] row did not match ROW_PATTERN, was: $row")
+            withClue("[${run.label}] row did not match ROW_PATTERN, was: $row") {
+                row shouldMatch rowPattern
+            }
         }
     }
 

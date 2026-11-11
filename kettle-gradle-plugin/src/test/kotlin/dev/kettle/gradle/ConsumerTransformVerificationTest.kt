@@ -1,10 +1,11 @@
 package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import io.kotest.assertions.withClue
+import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -75,11 +76,12 @@ class ConsumerTransformVerificationTest {
         Files.createDirectories(metadataFile.parent)
         Files.writeString(metadataFile, verificationMetadata)
 
-        assertFalse(
-            "kettle-derived" in verificationMetadata,
+        withClue(
             "the generated verification-metadata.xml must carry NO entry for the transform-derived jar — " +
                 "its absence is the invariant being proven",
-        )
+        ) {
+            verificationMetadata shouldNotContain "kettle-derived"
+        }
 
         val result = GradleRunner
             .create()

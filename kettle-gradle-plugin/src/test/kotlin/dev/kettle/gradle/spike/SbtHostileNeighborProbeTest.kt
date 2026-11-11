@@ -1,7 +1,9 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.util.ZipFile
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.paths.shouldExist
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -60,7 +62,9 @@ class SbtHostileNeighborProbeTest {
             libraryDependencies += "org.ow2.asm" % "asm" % "7.0"
         """.trimIndent() + "\n"
         Files.writeString(hostileSbt, hostileSbtContent)
-        assertTrue(Files.exists(hostileSbt), "hostile.sbt was not written to $hostileSbt")
+        withClue("hostile.sbt was not written to $hostileSbt") {
+            hostileSbt.shouldExist()
+        }
 
         val nameResult = ExternalLauncher.runSbt(projectDir, isolation, ["show name"])
         nameResult.requireSuccess("sbt show name (with the hostile global plugin present)")
@@ -72,12 +76,13 @@ class SbtHostileNeighborProbeTest {
             "no asm-7.0 artifact file found under ${isolation.resolve("csr")} -- see hostile.sbt's own " +
                 "libraryDependencies line above and the raw 'show name' output below as the declared-loaded evidence"
         }
-        assertTrue(
-            hostileArtifact != null || nameResult.output.contains("asm", ignoreCase = true),
+        withClue(
             "no evidence the hostile global plugin was actually loaded by sbt (no resolved asm-7.0 artifact " +
                 "under csr, and 'asm' not mentioned anywhere in 'show name' output). A hostile neighbour sbt " +
                 "silently ignored proves nothing. output:\n${nameResult.output}",
-        )
+        ) {
+            (hostileArtifact != null || nameResult.output.contains("asm", ignoreCase = true)).shouldBeTrue()
+        }
 
         resolveToolClasspath(
             projectDir,
@@ -191,9 +196,8 @@ class SbtHostileNeighborProbeTest {
         // If the hostile neighbour genuinely breaks the derivation, do NOT weaken this assertion -- the
         // FAILURE (with the precise captured detail above, already committed as evidence) IS the measured
         // finding that must be mitigated.
-        assertTrue(
-            verdictYes,
-            "FC-1.4 hostile-neighbor control failed -- see evidence file for detail:\n$failureDetail",
-        )
+        withClue("FC-1.4 hostile-neighbor control failed -- see evidence file for detail:\n$failureDetail") {
+            verdictYes.shouldBeTrue()
+        }
     }
 }

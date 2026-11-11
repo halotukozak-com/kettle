@@ -5,12 +5,17 @@ import dev.kettle.gradle.support.KmpGroundTruthSupport.compareStructure
 import dev.kettle.gradle.support.KmpGroundTruthSupport.compilerArgs
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -77,28 +82,30 @@ class KettleKmpGroundTruthTest {
         assertEquals(TaskOutcome.SUCCESS, kmpResult.task(attribution)?.outcome, kmpResult.output)
 
         val args = compilerArgs(kmpResult, ":compileKotlinJvm")
-        assertTrue(args != null && "kettle-compiler-plugin" in args, "compiler args: $args\n" + kmpResult.output)
-        assertTrue(
-            args != null && "src/commonMain/kotlin/com/example/Api.kt" in args,
-            "compiler args did not include the commonMain source file: $args",
-        )
+        withClue("compiler args: $args\n" + kmpResult.output) {
+            args.shouldNotBeNull() shouldContain "kettle-compiler-plugin"
+        }
+        withClue("compiler args did not include the commonMain source file: $args") {
+            args.shouldNotBeNull() shouldContain "src/commonMain/kotlin/com/example/Api.kt"
+        }
     }
 
     @Test
     fun `the expect-only common file produces no jvm output while plain common code does`() {
         val produced = KettleKmpSampleProject.classesListing(kmpClassesDir())
-        assertTrue(
-            produced.none { it.startsWith("com/example/ApiKt") || it.startsWith("com/example/Api\$package") },
-            "the expect-only Api.kt leaked into JVM output: $produced",
-        )
-        assertTrue("com/example/Common\$package.tasty" in produced, "produced: $produced")
-        assertTrue("com/example/Greeter.tasty" in produced, "produced: $produced")
-        assertTrue("com/example/Formatter.tasty" in produced, "produced: $produced")
-        assertTrue("com/example/Registry.tasty" in produced, "produced: $produced")
-        assertTrue("com/example/ApiJvm\$package.tasty" in produced, "produced: $produced")
+        withClue("the expect-only Api.kt leaked into JVM output: $produced") {
+            produced
+                .filter { it.startsWith("com/example/ApiKt") || it.startsWith("com/example/Api\$package") }
+                .shouldBeEmpty()
+        }
+        produced shouldContain "com/example/Common\$package.tasty"
+        produced shouldContain "com/example/Greeter.tasty"
+        produced shouldContain "com/example/Formatter.tasty"
+        produced shouldContain "com/example/Registry.tasty"
+        produced shouldContain "com/example/ApiJvm\$package.tasty"
         // MyAnno.class exists (kotlinc always emits it) but MyAnno.tasty never does: IrModuleExtractor.kt
         // deliberately refuses ClassKind.ANNOTATION_CLASS, pre-existing on BOTH sides -- not a KMP finding.
-        assertTrue("com/example/MyAnno.class" in produced, "produced: $produced")
+        produced shouldContain "com/example/MyAnno.class"
     }
 
     @Test
@@ -129,15 +136,16 @@ class KettleKmpGroundTruthTest {
 
         for ((fqn, isModule) in STRUCTURAL_COMPARISONS) {
             val (equal, detail) = compareStructure(kmpInspector, controlInspector, fqn, isModule)
-            assertTrue(equal, detail)
+            withClue(detail) {
+                equal.shouldBeTrue()
+            }
         }
 
         val apiJvmPackage = kmpInspector.moduleClass("com.example.ApiJvm\$package")
         val names = kmpInspector.declaredNames(apiJvmPackage)
-        assertTrue(
-            names.containsAll(["AliasTarget", "platformName", "CONSTANT"]),
-            "ApiJvm\$package declared names were: $names",
-        )
+        withClue("ApiJvm\$package declared names were: $names") {
+            names.containsAll(["AliasTarget", "platformName", "CONSTANT"]).shouldBeTrue()
+        }
     }
 
     @Test

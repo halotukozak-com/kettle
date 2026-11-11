@@ -2,8 +2,11 @@ package dev.kettle.gradle.spike
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -118,12 +121,13 @@ class SbtPluginArrowValidationTest {
         val compileFindings = assertArrowClasspath(compileCp, "Compile", kotlinStdlibSha256)
         val runtimeFindings = assertArrowClasspath(runtimeCp, "Runtime", kotlinStdlibSha256)
 
-        assertTrue(
-            "KETTLE-SBT-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT in runResult.output,
+        withClue(
             "expected 'KETTLE-SBT-ARROW=${KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT}' in the " +
                 "forked run output -- rung-3 real-JVM execution against the v1.2 Gradle precedent's exact " +
                 "expected string. output:\n${runResult.output}",
-        )
+        ) {
+            runResult.output shouldContain "KETTLE-SBT-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT
+        }
 
         // A "Kettle: skipped " line for an Arrow class would mean ConsumerMain's roots were missing an
         // Arrow sibling or kotlin-stdlib -- record, never silently ignore, every such line across all
@@ -210,8 +214,12 @@ class SbtPluginArrowValidationTest {
         }
         ExternalLauncher.recordDeliveryEvidence("27-04-sbt04-arrow.txt", evidence)
 
-        assertTrue(sbt04MainVerdict, "SBT-04 classpath-content bar failed -- see committed evidence for detail")
-        assertTrue(sbt04OutputVerdict, "SBT-04 executed-output bar failed -- see committed evidence for detail")
+        withClue("SBT-04 classpath-content bar failed -- see committed evidence for detail") {
+            sbt04MainVerdict.shouldBeTrue()
+        }
+        withClue("SBT-04 executed-output bar failed -- see committed evidence for detail") {
+            sbt04OutputVerdict.shouldBeTrue()
+        }
     }
 }
 
@@ -281,17 +289,22 @@ private fun assertArrowClasspath(
     val eitherClassBytes = ZipFile(derivedArrowCore).getBytes("arrow/core/Either.class")
         ?: error("no arrow/core/Either.class in $derivedArrowCore")
     val tastyCarrying = "TASTY" in eitherClassBytes.toString(StandardCharsets.ISO_8859_1)
-    assertTrue(
-        tastyCarrying,
+    withClue(
         "[$scopeName] the substituted Arrow entry's arrow/core/Either.class carries no TASTY attribute " +
             "-- scalac would silently fall back to Java interop. entry: $derivedArrowCore",
-    )
+    ) {
+        tastyCarrying.shouldBeTrue()
+    }
 
     val originalAbsent = cp.none { it.endsWith("arrow-core-jvm-2.2.3.jar") }
-    assertTrue(originalAbsent, "[$scopeName] the ORIGINAL arrow-core-jvm-2.2.3.jar is still on the classpath: $cp")
+    withClue("[$scopeName] the ORIGINAL arrow-core-jvm-2.2.3.jar is still on the classpath: $cp") {
+        originalAbsent.shouldBeTrue()
+    }
 
     val kotlinStdlibEntries = cp.filter { "kotlin-stdlib" in it }
-    assertTrue(kotlinStdlibEntries.isNotEmpty(), "[$scopeName] kotlin-stdlib missing from classpath: $cp")
+    withClue("[$scopeName] kotlin-stdlib missing from classpath: $cp") {
+        kotlinStdlibEntries.shouldNotBeEmpty()
+    }
     var kotlinStdlibMatch = true
     kotlinStdlibEntries.forEach { entry ->
         val sha = LocalMavenRepoFixture.sha256(Path.of(entry))

@@ -1,10 +1,10 @@
 package dev.kettle.gradle
 
 import dev.kettle.model.KettlePluginCoordinates
+import io.kotest.matchers.booleans.shouldBeTrue
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.Properties
 
@@ -54,7 +54,7 @@ class KettleGradlePluginTest {
         val project = ProjectBuilder.builder().build()
         val tasksBefore = project.tasks.names.toSet()
         project.pluginManager.apply(KettleGradlePlugin::class.java)
-        assertTrue(project.plugins.hasPlugin(KettleGradlePlugin::class.java))
+        project.plugins.hasPlugin(KettleGradlePlugin::class.java).shouldBeTrue()
         assertEquals(
             tasksBefore,
             project.tasks.names.toSet(),

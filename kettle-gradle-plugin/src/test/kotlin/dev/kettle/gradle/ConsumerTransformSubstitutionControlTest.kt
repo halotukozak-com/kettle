@@ -1,9 +1,10 @@
 package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import io.kotest.assertions.withClue
+import io.kotest.matchers.string.shouldNotEndWith
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -45,13 +46,14 @@ class ConsumerTransformSubstitutionControlTest {
             "expected exactly one resolved artifact for the fixture dependency, found: $files\n" + result.output,
         )
         val fixtureJar = fixtureFiles.single().fileName.toString()
-        assertFalse(
-            fixtureJar.endsWith("-kettle-derived.jar"),
+        withClue(
             "the fixture dependency still resolved to '$fixtureJar' after the runtimeClasspath attribute " +
                 "was reverted to dev.kettle.derived = false — the derived-jar substitution is therefore " +
                 "NOT attribute-driven (a prepend or an unconditional substitution), which falsifies " +
                 "ROADMAP criterion 4's 'substitution, not prepend' clause. All resolved files: $files",
-        )
+        ) {
+            fixtureJar shouldNotEndWith "-kettle-derived.jar"
+        }
         assertEquals(
             "${KettleConsumerSampleProject.FIXTURE_NAME}-${KettleConsumerSampleProject.FIXTURE_VERSION}.jar",
             fixtureJar,

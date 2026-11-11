@@ -2,8 +2,12 @@ package dev.kettle.gradle.spike
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -105,12 +109,13 @@ class MillPluginArrowValidationTest {
             assertMillArrowClasspath(compileCp, "compileClasspath", kotlinStdlibSha256, kettleConsumerNotSupport)
         val runFindings = assertMillArrowClasspath(runCp, "runClasspath", kotlinStdlibSha256, kettleConsumerNotSupport)
 
-        assertTrue(
-            "KETTLE-MILL-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT in runResult.output,
+        withClue(
             "expected 'KETTLE-MILL-ARROW=${KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT}' in the " +
                 "forked run output -- rung-3 real-JVM execution against the v1.2 Gradle / SBT-04 precedent's " +
                 "exact expected string. output:\n${runResult.output}",
-        )
+        ) {
+            runResult.output shouldContain "KETTLE-MILL-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT
+        }
 
         // A "Kettle: skipped " line for an Arrow class would mean ConsumerMain's roots were missing an
         // Arrow sibling or kotlin-stdlib -- record, never silently ignore, every such line across all four
@@ -198,8 +203,12 @@ class MillPluginArrowValidationTest {
         }
         ExternalLauncher.recordMillEvidence("28-05-mill03-arrow.txt", evidence)
 
-        assertTrue(mill03MainVerdict, "MILL-03 classpath-content bar failed -- see committed evidence for detail")
-        assertTrue(mill03OutputVerdict, "MILL-03 executed-output bar failed -- see committed evidence for detail")
+        withClue("MILL-03 classpath-content bar failed -- see committed evidence for detail") {
+            mill03MainVerdict.shouldBeTrue()
+        }
+        withClue("MILL-03 executed-output bar failed -- see committed evidence for detail") {
+            mill03OutputVerdict.shouldBeTrue()
+        }
     }
 }
 
@@ -275,30 +284,37 @@ private fun assertMillArrowClasspath(
     val eitherClassBytes = ZipFile(derivedArrowCore).getBytes("arrow/core/Either.class")
         ?: error("no arrow/core/Either.class in $derivedArrowCore")
     val tastyCarrying = "TASTY" in eitherClassBytes.toString(StandardCharsets.ISO_8859_1)
-    assertTrue(
-        tastyCarrying,
+    withClue(
         "[$targetName] the substituted Arrow entry's arrow/core/Either.class carries no TASTY attribute " +
             "-- scalac would silently fall back to Java interop. entry: $derivedArrowCore",
-    )
+    ) {
+        tastyCarrying.shouldBeTrue()
+    }
 
     val originalAbsent = cp.none { it.endsWith("arrow-core-jvm-2.2.3.jar") }
-    assertTrue(originalAbsent, "[$targetName] the ORIGINAL arrow-core-jvm-2.2.3.jar is still on the classpath: $cp")
+    withClue("[$targetName] the ORIGINAL arrow-core-jvm-2.2.3.jar is still on the classpath: $cp") {
+        originalAbsent.shouldBeTrue()
+    }
 
     val destRooted = ".dest" in derivedArrowCore.path
-    assertTrue(
-        destRooted,
+    withClue(
         "[$targetName] the derived Arrow entry's path is not rooted under a .dest directory (PITFALLS #7): " +
             derivedArrowCore.path,
-    )
+    ) {
+        destRooted.shouldBeTrue()
+    }
 
     val kotlinStdlibEntries = cp.filter { "kotlin-stdlib" in it && it.endsWith(".jar") }
-    assertTrue(kotlinStdlibEntries.isNotEmpty(), "[$targetName] kotlin-stdlib missing from classpath: $cp")
+    withClue("[$targetName] kotlin-stdlib missing from classpath: $cp") {
+        kotlinStdlibEntries.shouldNotBeEmpty()
+    }
     var kotlinStdlibMatch = true
     kotlinStdlibEntries.forEach { entry ->
-        assertTrue(
-            ".dest" !in entry,
+        withClue(
             "[$targetName] kotlin-stdlib entry is under a .dest dir -- it was derived, not passed through: $entry",
-        )
+        ) {
+            entry shouldNotContain ".dest"
+        }
         val sha = LocalMavenRepoFixture.sha256(Path.of(entry))
         if (sha != kotlinStdlibSha256) kotlinStdlibMatch = false
         assertEquals(

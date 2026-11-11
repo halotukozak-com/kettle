@@ -1,12 +1,16 @@
 package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleSampleProject
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.paths.shouldExist
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.charset.StandardCharsets
@@ -40,13 +44,13 @@ class KettleGradlePluginFunctionalTest {
 
         val produced = outputListing(projectDir)
         // The literal success criterion: the .class and the .tasty, same directory, same build.
-        assertTrue("com/example/Widget.class" in produced, "produced: $produced")
-        assertTrue("com/example/Widget.tasty" in produced, "produced: $produced")
-        assertTrue("com/example/Greeter.tasty" in produced, "produced: $produced")
-        assertTrue("com/example/Circle.tasty" in produced, "produced: $produced")
-        assertTrue("com/example/Solo.tasty" in produced, "produced: $produced")
+        produced shouldContain "com/example/Widget.class"
+        produced shouldContain "com/example/Widget.tasty"
+        produced shouldContain "com/example/Greeter.tasty"
+        produced shouldContain "com/example/Circle.tasty"
+        produced shouldContain "com/example/Solo.tasty"
         // Kettle authors the module class kotlinc never emits.
-        assertTrue($$"com/example/Solo$.class" in produced, "produced: $produced")
+        produced shouldContain $$"com/example/Solo$.class"
     }
 
     @Test
@@ -66,10 +70,9 @@ class KettleGradlePluginFunctionalTest {
         )
 
         val widgetClass = Files.readAllBytes(classesDir.resolve("Widget.class")).toString(StandardCharsets.ISO_8859_1)
-        assertTrue(
-            "TASTY" in widgetClass,
-            "kotlinc's own Widget.class was never attributed, so scalac would silently ignore Widget.tasty",
-        )
+        withClue("kotlinc's own Widget.class was never attributed, so scalac would silently ignore Widget.tasty") {
+            widgetClass shouldContain "TASTY"
+        }
     }
 
     @Test
@@ -81,10 +84,9 @@ class KettleGradlePluginFunctionalTest {
         // attributed ... patched=N created=N unchanged=N" success line on every run, which is not a
         // diagnostic. Only lines other than that one are unrepresentable-declaration warnings.
         val warnings = result.output.lines().filter { "Kettle:" in it && "Kettle: attributed" !in it }
-        assertTrue(
-            warnings.isEmpty(),
-            "the sample should be fully representable, but the build reported:\n" + warnings.joinToString("\n"),
-        )
+        withClue("the sample should be fully representable, but the build reported:\n" + warnings.joinToString("\n")) {
+            warnings.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -123,7 +125,9 @@ class KettleGradlePluginFunctionalTest {
     ) {
         build(projectDir)
         val jar = projectDir.resolve("build/libs/kettle-sample.jar")
-        assertTrue(Files.exists(jar), "no jar was produced by the build")
+        withClue("no jar was produced by the build") {
+            jar.shouldExist()
+        }
 
         val entries = java.util.zip.ZipFile(jar.toFile()).use { zip ->
             zip
@@ -132,9 +136,9 @@ class KettleGradlePluginFunctionalTest {
                 .sorted()
                 .toList()
         }
-        assertTrue("com/example/Widget.class" in entries, "jar entries: $entries")
-        assertTrue("com/example/Widget.tasty" in entries, "jar entries: $entries")
-        assertTrue($$"com/example/Solo$.class" in entries, "jar entries: $entries")
+        entries shouldContain "com/example/Widget.class"
+        entries shouldContain "com/example/Widget.tasty"
+        entries shouldContain $$"com/example/Solo$.class"
     }
 
     private fun runner(projectDir: Path): GradleRunner =

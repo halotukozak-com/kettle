@@ -1,8 +1,13 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -78,19 +83,25 @@ class MillPluginSubstitutionTest {
         // i.e. it was passed through unchanged, never copied/derived (KotlinJarClassifier.isKotlinRuntimeJar).
         val compileStdlib = compileCp.filter { "kotlin-stdlib" in it && it.endsWith(".jar") }
         val runStdlib = runCp.filter { "kotlin-stdlib" in it && it.endsWith(".jar") }
-        assertTrue(compileStdlib.isNotEmpty(), "kotlin-stdlib missing from compileClasspath: $compileCp")
-        assertTrue(runStdlib.isNotEmpty(), "kotlin-stdlib missing from runClasspath: $runCp")
+        withClue("kotlin-stdlib missing from compileClasspath: $compileCp") {
+            compileStdlib.shouldNotBeEmpty()
+        }
+        withClue("kotlin-stdlib missing from runClasspath: $runCp") {
+            runStdlib.shouldNotBeEmpty()
+        }
         compileStdlib.forEach {
-            assertTrue(
-                ".dest" !in it,
+            withClue(
                 "kotlin-stdlib entry on compileClasspath is under a .dest dir -- it was derived, not passed through: $it",
-            )
+            ) {
+                it shouldNotContain ".dest"
+            }
         }
         runStdlib.forEach {
-            assertTrue(
-                ".dest" !in it,
+            withClue(
                 "kotlin-stdlib entry on runClasspath is under a .dest dir -- it was derived, not passed through: $it",
-            )
+            ) {
+                it shouldNotContain ".dest"
+            }
         }
         val compileStdlibSha = LocalMavenRepoFixture.sha256(Path.of(compileStdlib.single()))
         val runStdlibSha = LocalMavenRepoFixture.sha256(Path.of(runStdlib.single()))
@@ -101,18 +112,20 @@ class MillPluginSubstitutionTest {
         )
 
         val allOutputs = [compileCpResult.output, runCpResult.output, compileResult.output, runResult.output]
-        assertTrue(
-            allOutputs.any { "Kettle: derived " in it },
+        withClue(
             "ConsumerMain's own banner 'Kettle: derived ' never appeared across the four mill invocations -- " +
                 "compile output:\n${compileResult.output}\n\nrun output:\n${runResult.output}",
-        )
+        ) {
+            allOutputs shouldExist { "Kettle: derived " in it }
+        }
 
         // Mill prefixes each line of task output with its own "[<taskId>] " marker (e.g. "[77] KETTLE-MILL-RUN=8"),
         // so a substring check (mirroring the sbt sister's assertion) is used rather than an exact-line match.
-        assertTrue(
-            "KETTLE-MILL-RUN=8" in runResult.output,
+        withClue(
             "expected 'KETTLE-MILL-RUN=8' in the forked run output -- rung-3 real-JVM execution. output:\n${runResult.output}",
-        )
+        ) {
+            runResult.output shouldContain "KETTLE-MILL-RUN=8"
+        }
 
         val buildMillText = Files.readString(projectDir.resolve("build.mill"))
         val header = "mill=${MillPluginFixture.MILL_VERSION} scala=$scalaVersion kettle=$kettleVersion\n\n"
@@ -180,10 +193,9 @@ private fun assertSubstitutedClasspath(
     targetName: String,
     kettleConsumerNotSupport: Regex,
 ): File {
-    assertTrue(
-        cp.none { File(it).name == "kettle-dataenum-fixture-1.0.jar" },
-        "[$targetName] the ORIGINAL plain fixture jar is still on the classpath: $cp",
-    )
+    withClue("[$targetName] the ORIGINAL plain fixture jar is still on the classpath: $cp") {
+        cp.filter { File(it).name == "kettle-dataenum-fixture-1.0.jar" }.shouldBeEmpty()
+    }
 
     val derivedCandidates = cp
         .filter { it.endsWith(".jar") }
@@ -203,10 +215,11 @@ private fun assertSubstitutedClasspath(
     )
     val derivedJar = derivedCandidates.single()
 
-    assertTrue(
-        ".dest" in derivedJar.path,
+    withClue(
         "[$targetName] the derived jar's path is not rooted under a .dest directory (PITFALLS #7): ${derivedJar.path}",
-    )
+    ) {
+        derivedJar.path shouldContain ".dest"
+    }
 
     for (denied in TOOL_LEAK_DENYLIST) {
         val hits = if (denied == "kettle-consumer") {

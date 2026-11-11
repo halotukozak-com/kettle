@@ -3,11 +3,14 @@ package dev.kettle.gradle
 import dev.kettle.gradle.support.KettleSampleProject
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -126,21 +129,18 @@ class ScalaConsumerDependencyTest {
     @Test
     fun `the built jar contains tasty beside class and no sidecar`() {
         val entries = ZipFile(jar.toFile()).names
-        assertTrue("com/example/Point.class" in entries, "jar entries: $entries")
-        assertTrue("com/example/Point.tasty" in entries, "jar entries: $entries")
-        assertTrue(
-            $$"com/example/Point$.class" in entries,
-            "the Kettle-authored, runtime-backed module class is missing -- jar entries: $entries",
-        )
-        assertTrue(
-            $$"com/example/Library$package.tasty" in entries,
-            "the top-level-declarations facade tasty is missing -- jar entries: $entries",
-        )
+        entries shouldContain "com/example/Point.class"
+        entries shouldContain "com/example/Point.tasty"
+        withClue("the Kettle-authored, runtime-backed module class is missing -- jar entries: $entries") {
+            entries shouldContain $$"com/example/Point$.class"
+        }
+        withClue("the top-level-declarations facade tasty is missing -- jar entries: $entries") {
+            entries shouldContain $$"com/example/Library$package.tasty"
+        }
         val sidecars = entries.filter { it.endsWith(".kettle-backing") }
-        assertTrue(
-            sidecars.isEmpty(),
-            "a .kettle-backing sidecar leaked into the published jar: $sidecars\nall entries: $entries",
-        )
+        withClue("a .kettle-backing sidecar leaked into the published jar: $sidecars\nall entries: $entries") {
+            sidecars.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -154,13 +154,14 @@ class ScalaConsumerDependencyTest {
             extraClasspath = [jar],
             options = ["-Werror"],
         )
-        assertTrue(
-            compiled.success,
+        withClue(
             "a real scalac failed to typecheck a Scala 3 consumer against the real Gradle-built jar -- " +
                 "this is ARROW-01's core clause. The consumer exercises a case-class apply, a case-class " +
                 "pattern match with binding (unapply), an extension method with dot-syntax, and a " +
                 "top-level function.\n" + compiled.output,
-        )
+        ) {
+            compiled.success.shouldBeTrue()
+        }
     }
 
     @Test
@@ -174,7 +175,9 @@ class ScalaConsumerDependencyTest {
             extraClasspath = [jar],
             options = ["-Werror"],
         )
-        assertTrue(compiled.success, "consumer compilation against the real jar failed:\n" + compiled.output)
+        withClue("consumer compilation against the real jar failed:\n" + compiled.output) {
+            compiled.success.shouldBeTrue()
+        }
 
         val result = try {
             ScalaOracle.invokeObjectMethod(
@@ -209,22 +212,26 @@ class ScalaConsumerDependencyTest {
             // (SealedHierarchyAcceptanceTest's consumerResultWithoutWerror idiom).
         )
 
-        assertFalse(
-            compiled.success,
+        withClue(
             "the SAME consumer against the SAME jar with .tasty removed should fail to compile -- if it " +
                 "succeeds, scalac never actually needed TASTY to resolve com.example.Point, meaning the " +
                 "typecheck test would pass for the wrong reason (Java-interop fallback, not real TASTY " +
                 "resolution). This is the most important test in this plan.\n" + compiled.output,
-        )
-        assertTrue(
-            "Point" in compiled.output ||
-                "manhattan" in compiled.output ||
-                "unapply" in compiled.output ||
-                "not found" in compiled.output.lowercase() ||
-                "not a member" in compiled.output.lowercase(),
+        ) {
+            compiled.success.shouldBeFalse()
+        }
+        withClue(
             "expected the diagnostic to mention the pattern match or the extension method -- the shapes " +
                 "Java interop cannot supply:\n" + compiled.output,
-        )
+        ) {
+            (
+                "Point" in compiled.output ||
+                    "manhattan" in compiled.output ||
+                    "unapply" in compiled.output ||
+                    "not found" in compiled.output.lowercase() ||
+                    "not a member" in compiled.output.lowercase()
+            ).shouldBeTrue()
+        }
     }
 
     @Test
@@ -235,14 +242,14 @@ class ScalaConsumerDependencyTest {
         stripTasty(jar, strippedJar)
 
         val entries = ZipFile(strippedJar.toFile()).names
-        assertTrue(
-            "com/example/Point.class" in entries,
+        withClue(
             "the stripped jar lost its class files too -- the previous test would then fail because the " +
                 "jar was emptied, not because TASTY was specifically removed. entries: $entries",
-        )
-        assertTrue(
-            entries.none { it.endsWith(".tasty") },
-            "the stripped jar still has .tasty entries, so it is not a valid negative control: $entries",
-        )
+        ) {
+            entries shouldContain "com/example/Point.class"
+        }
+        withClue("the stripped jar still has .tasty entries, so it is not a valid negative control: $entries") {
+            entries.filter { it.endsWith(".tasty") }.shouldBeEmpty()
+        }
     }
 }

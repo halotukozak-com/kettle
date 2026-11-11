@@ -1,7 +1,9 @@
 package dev.kettle.gradle.spike
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -15,10 +17,9 @@ import java.nio.file.Path
 class ConsumerToolClasspathResolverTest {
     @Test
     fun `every resolved entry is a real file on disk and the closure is not a stub`() {
-        assertTrue(
-            sharedResolution.size >= 10,
-            "expected a transitive closure of at least 10 jars, got ${sharedResolution.size}: $sharedResolution",
-        )
+        withClue("expected a transitive closure of at least 10 jars, got ${sharedResolution.size}: $sharedResolution") {
+            sharedResolution.size shouldBeGreaterThanOrEqualTo 10
+        }
         val missing = sharedResolution.filterNot { Files.isRegularFile(it) }
         assertEquals(
             emptyList<Path>(),
@@ -43,15 +44,15 @@ class ConsumerToolClasspathResolverTest {
     @Test
     fun `the closure carries the external jars a directory glob would miss`() {
         val names = sharedResolution.map { it.fileName.toString() }
-        assertTrue(
-            names.any { it.startsWith("asm-") && it.endsWith(".jar") },
-            "no asm-*.jar in the resolved closure -- the transitive resolution did not happen. entries: $names",
-        )
-        assertTrue(
-            names.any { it.startsWith("kotlin-metadata-jvm-") && it.endsWith(".jar") },
+        withClue("no asm-*.jar in the resolved closure -- the transitive resolution did not happen. entries: $names") {
+            names shouldExist { it.startsWith("asm-") && it.endsWith(".jar") }
+        }
+        withClue(
             "no kotlin-metadata-jvm-*.jar in the resolved closure -- the transitive resolution did not " +
                 "happen. entries: $names",
-        )
+        ) {
+            names shouldExist { it.startsWith("kotlin-metadata-jvm-") && it.endsWith(".jar") }
+        }
     }
 
     @Test
