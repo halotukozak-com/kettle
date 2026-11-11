@@ -614,7 +614,7 @@ class IrModuleExtractor {
         varargElementType = this.varargElementType?.toKotlin(),
     )
 
-    private val toKotlinFunction: DeepRecursiveFunction<IrType, KTypeRef> = DeepRecursiveFunction { ref ->
+    private val toKotlin: IrType.() -> KTypeRef = DeepRecursiveFunction<IrType, KTypeRef> { ref ->
         with(ref) {
                 val classifier = classifierOrNull
                 if (classifier is IrTypeParameterSymbol) {
@@ -642,10 +642,10 @@ class IrModuleExtractor {
                 val everyStarSubstituted = arguments.indices.all { arguments[it].typeOrNull != null || substitutes[it] != null }
                 val typeArguments = if (everyStarSubstituted) {
                     arguments.mapIndexed { index, argument ->
-                        argument.typeOrNull?.let { toKotlinFunction.callRecursive(it) } ?: checkNotNull(substitutes[index])
+                        argument.typeOrNull?.let { callRecursive(it) } ?: checkNotNull(substitutes[index])
                     }
                 } else {
-                    arguments.mapNotNull { argument -> argument.typeOrNull?.let { toKotlinFunction.callRecursive(it) } }
+                    arguments.mapNotNull { argument -> argument.typeOrNull?.let { callRecursive(it) } }
                 }
                 return@DeepRecursiveFunction KTypeRef(
                     packageName = packageName.toPackageNameOrNull(),
@@ -666,7 +666,7 @@ class IrModuleExtractor {
                             ?.regularParameters()
                             ?.singleOrNull()
                             ?.type
-                            ?.let { toKotlinFunction.callRecursive(it) }
+                            ?.let { callRecursive(it) }
                     },
                     // A value class implementing an interface (`Ordinal : Comparable<Ordinal>`) is kept refused.
                     // `classSymbol.owner.superTypes` is an ordinary, always-populated IrClass property already read
@@ -674,9 +674,7 @@ class IrModuleExtractor {
                     valueClassHasExtraSupertype = classSymbol.owner.isValue && classSymbol.owner.superTypes.any { !it.isKotlinAny() },
                 )
         }
-    }
-
-    private val toKotlin: IrType.() -> KTypeRef = toKotlinFunction.asExtension()
+    }.asExtension()
 
     /**
      * True when [this] refers to `kotlin.Any` — used by [toKotlin] to decide whether a `@JvmInline value
