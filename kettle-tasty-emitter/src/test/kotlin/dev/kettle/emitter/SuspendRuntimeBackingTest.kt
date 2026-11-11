@@ -30,13 +30,13 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertInstanceOf
-import org.junit.jupiter.api.Assertions.assertSame
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertInstanceOf
 import org.objectweb.asm.Label
 import org.objectweb.asm.util.CheckClassAdapter
 import java.io.PrintWriter
@@ -125,7 +125,7 @@ class SuspendRuntimeBackingTest {
         )
 
         val specs = RuntimeBackingSpec.allFor(unit)
-        val spec = assertInstanceOf<RuntimeBackingSpec.ModuleFacade>(specs.single())
+        val spec = specs.single().shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
 
         // Assertion 1: VarargOverloadDisambiguation.descriptorsOf, routed through the (originally
         // unmodified) methodForwarders block, already computed the real suspend descriptor for BOTH the
@@ -137,8 +137,8 @@ class SuspendRuntimeBackingTest {
         val forwarder = (spec.facade.forwarders + spec.facade.suspendForwarders).single {
             it.name == NES("answer")
         }
-        assertEquals(NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"), forwarder.descriptor)
-        assertEquals(forwarder.descriptor, forwarder.hostDescriptor)
+        forwarder.descriptor shouldBe NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.hostDescriptor shouldBe forwarder.descriptor
 
         // Assertion 2: ModuleFacadeRuntimeBacking.apply's existing verify-then-emit loop, unmodified, accepts
         // this forwarder against a real (hand-built) host class and emits it with ZERO skips.
@@ -162,7 +162,7 @@ class SuspendRuntimeBackingTest {
         val returned = moduleClass
             .getMethod("answer", Int::class.javaPrimitiveType, continuationClass)
             .invoke(module, 1, null)
-        assertEquals("sentinel", returned)
+        returned shouldBe "sentinel"
 
         val verifyOutput = StringWriter()
         CheckClassAdapter.verify(
@@ -211,7 +211,7 @@ class SuspendRuntimeBackingTest {
         val returned = moduleClass
             .getMethod("answer", Int::class.javaPrimitiveType, continuationClass)
             .invoke(module, 1, null)
-        assertEquals("sentinel", returned)
+        returned shouldBe "sentinel"
     }
 
     @Test
@@ -245,7 +245,7 @@ class SuspendRuntimeBackingTest {
             ifOrNull(host == NES("kettle/sample/SuspKt")) { brokenHostBytes }
         }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
+        withClue("skips were: ${result.value.skippedMembers}") { result.value.skippedMembers shouldHaveSize 1 }
         val reason = result.value.skippedMembers.single()
         reason shouldContain "suspend forwarder"
 
@@ -326,12 +326,11 @@ class SuspendRuntimeBackingTest {
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
 
-        assertEquals("hi", moduleClass.getMethod("greet", String::class.java).invoke(module, "hi"))
+        moduleClass.getMethod("greet", String::class.java).invoke(module, "hi") shouldBe "hi"
         val continuationClass = loader.loadClass("kotlin.coroutines.Continuation")
-        assertEquals(
-            "sentinel",
-            moduleClass.getMethod("answer", Int::class.javaPrimitiveType, continuationClass).invoke(module, 1, null),
-        )
+        moduleClass
+            .getMethod("answer", Int::class.javaPrimitiveType, continuationClass)
+            .invoke(module, 1, null) shouldBe "sentinel"
     }
 
     @Test
@@ -344,7 +343,7 @@ class SuspendRuntimeBackingTest {
         val rendered = RuntimeBackingSpec.render(spec)
         withClue("rendered was: $rendered") { rendered shouldContain "kind suspend_forward" }
         val parsed = RuntimeBackingSpec.parse(rendered)
-        assertInstanceOf<RuntimeBackingSpec.SuspendForward>(parsed)
+        parsed.shouldBeInstanceOf<RuntimeBackingSpec.SuspendForward>()
     }
 
     @Test
@@ -366,12 +365,11 @@ class SuspendRuntimeBackingTest {
                 suspendForwarders = [suspendAnswerForwarder()],
             ),
         )
-        val parsed = assertInstanceOf(
-            RuntimeBackingSpec.ModuleFacade::class.java,
-            RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)),
-        )
-        assertEquals(spec.facade.forwarders, parsed.facade.forwarders)
-        assertEquals(spec.facade.suspendForwarders, parsed.facade.suspendForwarders)
+        val parsed = RuntimeBackingSpec
+            .parse(RuntimeBackingSpec.render(spec))
+            .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
+        parsed.facade.forwarders shouldBe spec.facade.forwarders
+        parsed.facade.suspendForwarders shouldBe spec.facade.suspendForwarders
     }
 
     // ---- Reuse the DIRECT_BOX_BRIDGE box/unbox bridge inside a suspend forwarder's own synchronous
@@ -497,8 +495,8 @@ class SuspendRuntimeBackingTest {
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == NES("resultOkSync") }
-        assertEquals(NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"), forwarder.descriptor)
-        assertEquals(forwarder.descriptor, forwarder.hostDescriptor)
+        forwarder.descriptor shouldBe NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.hostDescriptor shouldBe forwarder.descriptor
         forwarder.directBridgeReturn.shouldBeTrue()
         forwarder.directBridgeParamIndices.shouldBeEmpty()
     }
@@ -533,16 +531,10 @@ class SuspendRuntimeBackingTest {
         // A suspend function's own facade/host return position is always the hardcoded Object shape
         // (VarargOverloadDisambiguation.descriptorsOf), regardless of the declared return type -- Boolean
         // never leaks through here even though the bridge only touches the PARAMETER position.
-        assertEquals(
-            NES("(Lkotlin/Result;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
-            forwarder.descriptor,
-        )
-        assertEquals(
-            NES("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
-            forwarder.hostDescriptor,
-        )
+        forwarder.descriptor shouldBe NES("(Lkotlin/Result;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.hostDescriptor shouldBe NES("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
         forwarder.directBridgeReturn.shouldBeFalse()
-        assertEquals(setOf(0), forwarder.directBridgeParamIndices)
+        forwarder.directBridgeParamIndices shouldBe setOf(0)
     }
 
     @Test
@@ -589,7 +581,7 @@ class SuspendRuntimeBackingTest {
         result.value.skippedMembers.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.moduleBytes, "resultOkSync", forwarder.descriptor.toString())
-        assertEquals(
+        insns shouldBe
             listOf(
                 "VAR_${Opcode.ILOAD} 1",
                 "VAR_${Opcode.ALOAD} 2",
@@ -601,9 +593,7 @@ class SuspendRuntimeBackingTest {
                 "LABEL L0",
                 "INVOKESTATIC kotlin/Result.box-impl(Ljava/lang/Object;)Lkotlin/Result;",
                 "INSN_${Opcode.ARETURN}",
-            ),
-            insns,
-        )
+            )
     }
 
     @Test
@@ -649,16 +639,14 @@ class SuspendRuntimeBackingTest {
         result.value.skippedMembers.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.moduleBytes, "resultParam", forwarder.descriptor.toString())
-        assertEquals(
+        insns shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL kotlin/Result.unbox-impl()Ljava/lang/Object;",
                 "VAR_${Opcode.ALOAD} 2",
                 "INVOKESTATIC ${forwarder.hostInternalName}.resultParam${forwarder.hostDescriptor}",
                 "INSN_${Opcode.ARETURN}",
-            ),
-            insns,
-        )
+            )
     }
 
     @Test
@@ -683,15 +671,13 @@ class SuspendRuntimeBackingTest {
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
 
         val insns = instructionsOf(result.value.moduleBytes, "answer", forwarder.descriptor.toString())
-        assertEquals(
+        insns shouldBe
             listOf(
                 "VAR_${Opcode.ILOAD} 1",
                 "VAR_${Opcode.ALOAD} 2",
                 "INVOKESTATIC ${forwarder.hostInternalName}.answer${forwarder.hostDescriptor}",
                 "INSN_${Opcode.ARETURN}",
-            ),
-            insns,
-        )
+            )
     }
 
     @Test
@@ -749,8 +735,8 @@ class SuspendRuntimeBackingTest {
         val boxed = syncModuleClass
             .getMethod("resultOkSync", Int::class.javaPrimitiveType, continuationClass)
             .invoke(syncModule, 1, null)
-        assertEquals("kotlin.Result", boxed.javaClass.name)
-        assertEquals("Success(42)", boxed.toString())
+        boxed.javaClass.name shouldBe "kotlin.Result"
+        boxed.toString() shouldBe "Success(42)"
 
         val verifyOutput = StringWriter()
         CheckClassAdapter.verify(
@@ -791,6 +777,6 @@ class SuspendRuntimeBackingTest {
             .getMethod("resultOkSync", Int::class.javaPrimitiveType, suspendedContinuationClass)
             .invoke(suspendedModule, 1, null)
         val realSentinel = kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
-        assertSame(realSentinel, returnedSentinel)
+        returnedSentinel shouldBeSameInstanceAs realSentinel
     }
 }

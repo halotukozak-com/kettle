@@ -20,9 +20,10 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -63,7 +64,7 @@ class SuspendOverloadShapeAcceptanceTest {
         val roots = decodedFacadeRoots()
         listOf("load", "edge", "tally").forEach { name ->
             val defs = defDefsNamed(roots, name)
-            assertEquals(2, defs.size, "expected exactly two DEFDEFs named $name, found ${defs.size}")
+            withClue("expected exactly two DEFDEFs named $name, found ${defs.size}") { defs shouldHaveSize 2 }
         }
     }
 
@@ -72,9 +73,9 @@ class SuspendOverloadShapeAcceptanceTest {
         val roots = decodedFacadeRoots()
         listOf("load", "edge", "tally").forEach { name ->
             val defs = defDefsNamed(roots, name)
-            assertEquals(2, defs.size)
+            defs shouldHaveSize 2
             val givenCarriers = defs.filter { it.hasGivenParam() }
-            assertEquals(1, givenCarriers.size, "expected exactly one GIVEN-carrying $name member")
+            withClue("expected exactly one GIVEN-carrying $name member") { givenCarriers shouldHaveSize 1 }
             val suspendNode = givenCarriers.single()
             val plainNode = defs.single { it !== suspendNode }
 
@@ -105,30 +106,22 @@ class SuspendOverloadShapeAcceptanceTest {
             return requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def)).host.toString()
         }
 
-        assertEquals("(I)Ljava/lang/String;", hostOf("load", false))
-        assertEquals(
-            "(ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            hostOf("load", true),
-        )
-        assertEquals("(Lkotlin/coroutines/Continuation;)Ljava/lang/String;", hostOf("edge", false))
-        assertEquals("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;", hostOf("edge", true))
-        assertEquals("(Ljava/util/List;)I", hostOf("tally", false))
-        assertEquals(
-            "(Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-            hostOf("tally", true),
-        )
+        hostOf("load", false) shouldBe "(I)Ljava/lang/String;"
+        hostOf("load", true) shouldBe "(ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        hostOf("edge", false) shouldBe "(Lkotlin/coroutines/Continuation;)Ljava/lang/String;"
+        hostOf("edge", true) shouldBe "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        hostOf("tally", false) shouldBe "(Ljava/util/List;)I"
+        hostOf("tally", true) shouldBe "(Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
 
         val keys = methods.map { VarargOverloadDisambiguation.keyOf(it) }
-        assertEquals(6, keys.toSet().size, "expected 6 distinct keyOf values, got: $keys")
+        withClue("expected 6 distinct keyOf values, got: $keys") { keys.toSet() shouldHaveSize 6 }
         VarargOverloadDisambiguation.targetNames(methods).shouldBeEmpty()
 
         val edgePlainHost = hostOf("edge", false)
         val edgeSuspendHost = hostOf("edge", true)
-        assertEquals(
-            edgePlainHost.substringBefore(')'),
-            edgeSuspendHost.substringBefore(')'),
-            "the edge pair's own param list should be byte-identical",
-        )
+        withClue("the edge pair's own param list should be byte-identical") {
+            edgeSuspendHost.substringBefore(')') shouldBe edgePlainHost.substringBefore(')')
+        }
         withClue("the edge pair should still diverge, by return only") { edgePlainHost shouldNotBe edgeSuspendHost }
     }
 

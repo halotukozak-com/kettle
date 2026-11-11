@@ -10,16 +10,14 @@ import dev.kettle.emitter.support.openEmitter
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.paths.shouldExist
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -45,13 +43,13 @@ class TastyEmitterTest {
         val emitted = emitter.emit(BAR)
         val layout = TastyDump.parse(emitted.tastyBytes)
 
-        assertEquals(28, layout.majorVersion)
-        assertEquals(3, layout.minorVersion)
-        assertEquals(0, layout.experimentalVersion)
+        layout.majorVersion shouldBe 28
+        layout.minorVersion shouldBe 3
+        layout.experimentalVersion shouldBe 0
         // Every Kettle .tasty now carries a trailing zero-length KettlePadding
         // section after ASTs (see TastyFileWriter).
-        assertEquals(listOf("ASTs", "KettlePadding"), layout.sectionNames)
-        assertEquals(0, layout.section("KettlePadding")!!.byteLength)
+        layout.sectionNames shouldBe listOf("ASTs", "KettlePadding")
+        layout.section("KettlePadding")!!.byteLength shouldBe 0
         withClue("names") { layout.names shouldContain "kettle.emitted" }
         withClue("names") { layout.names shouldContain "Bar" }
     }
@@ -60,12 +58,12 @@ class TastyEmitterTest {
     fun `the reported uuid is the one embedded in the header`() {
         val emitted = emitter.emit(BAR)
         val headerEnd = TastyDump.headerByteLength(emitted.tastyBytes)
-        assertArrayEquals(emitted.uuid, emitted.tastyBytes.copyOfRange(headerEnd - 16, headerEnd))
+        emitted.tastyBytes.copyOfRange(headerEnd - 16, headerEnd) shouldBe emitted.uuid
     }
 
     @Test
     fun `emission is deterministic`() {
-        assertArrayEquals(emitter.emit(BAR).tastyBytes, emitter.emit(BAR).tastyBytes)
+        emitter.emit(BAR).tastyBytes shouldBe emitter.emit(BAR).tastyBytes
     }
 
     @Test
@@ -75,7 +73,7 @@ class TastyEmitterTest {
         val outDir = tmp.resolve("out")
         val tastyPath = emitter.writeTo(BAR, outDir, stubClassBytes(tmp))
 
-        assertEquals(outDir.resolve("kettle/emitted/Bar.tasty"), tastyPath)
+        tastyPath shouldBe outDir.resolve("kettle/emitted/Bar.tasty")
         withClue("no companion class written") { outDir.resolve("kettle/emitted/Bar.class").shouldExist() }
 
         val tastyBytes = Files.readAllBytes(tastyPath)
@@ -95,7 +93,7 @@ class TastyEmitterTest {
 
         val inspector = TastyInspector.open(listOf(outDir) + ScalaOracle.classpathEntries)
         val cls = inspector.topLevelClass(BAR.fullName.toString())
-        assertEquals("Bar", cls.name().toString())
+        cls.name().toString() shouldBe "Bar"
         inspector.parentNames(cls).shouldExist { "Object" in it }
         inspector.declaredNames(cls).shouldExist { "<init>" in it }
     }
@@ -103,7 +101,7 @@ class TastyEmitterTest {
     @Test
     fun `an emitter whose resolver cannot see the stdlib fails loudly`() {
         val blind = TastyEmitter(StdlibSymbols.open([]))
-        assertThrows<StdlibResolutionException> {
+        shouldThrow<StdlibResolutionException> {
             blind.emit(BAR.copy(parents = [QualifiedRef.PRODUCT]))
         }
     }

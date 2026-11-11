@@ -8,10 +8,11 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyHash
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.comparables.shouldBeGreaterThan
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -36,43 +37,43 @@ class TastyFileWriterTest {
         val names = NameTableWriter()
         val layout = TastyDump.parse(TastyFileWriter.assemble(names, asts))
 
-        assertEquals(TastyVersionTarget.MAJOR, layout.majorVersion)
-        assertEquals(TastyVersionTarget.MINOR, layout.minorVersion)
-        assertEquals(TastyVersionTarget.EXPERIMENTAL, layout.experimentalVersion)
-        assertEquals(TastyVersionTarget.TOOLING, layout.toolingVersion)
-        assertEquals(listOf("ASTs", "KettlePadding"), layout.sectionNames)
-        assertEquals(0, layout.section("KettlePadding")!!.byteLength, "the trailing padding section is zero-length")
+        layout.majorVersion shouldBe TastyVersionTarget.MAJOR
+        layout.minorVersion shouldBe TastyVersionTarget.MINOR
+        layout.experimentalVersion shouldBe TastyVersionTarget.EXPERIMENTAL
+        layout.toolingVersion shouldBe TastyVersionTarget.TOOLING
+        layout.sectionNames shouldBe listOf("ASTs", "KettlePadding")
+        withClue("the trailing padding section is zero-length") {
+            layout.section("KettlePadding")!!.byteLength shouldBe 0
+        }
         // `names` is mutated by assemble (the padding name is interned into it), so the name table
         // embedded in the file is the POST-assembly one — compare against names.toByteArray() taken now.
-        assertArrayEquals(names.toByteArray(), layout.nameTableBytes)
-        assertArrayEquals(asts, layout.section("ASTs")!!.bytes)
+        layout.nameTableBytes shouldBe names.toByteArray()
+        layout.section("ASTs")!!.bytes shouldBe asts
     }
 
     @Test
     fun `the file starts with the TASTY magic`() {
         val file = TastyFileWriter.assemble(NameTableWriter(), asts)
-        assertEquals(listOf(0x5C, 0xA1, 0xAB, 0x1F), file.take(4).map { it.toInt() and 0xFF })
+        file.take(4).map { it.toInt() and 0xFF } shouldBe listOf(0x5C, 0xA1, 0xAB, 0x1F)
     }
 
     @Test
     fun `uuidBytes matches the bytes embedded in the assembled header`() {
         val names = NameTableWriter()
         val uuid = TastyFileWriter.uuidBytes(names, asts)
-        assertEquals(16, uuid.size)
+        uuid shouldHaveSize 16
 
         val file = TastyFileWriter.assemble(names, asts)
         val layout = TastyDump.parse(file)
         // name table is mutated by uuidBytes/assemble alike (padding name interned); read it after.
         val expectedHigh = TastyHash.pjwHash64(names.toByteArray()) xor TastyHash.pjwHash64(asts)
-        assertEquals(expectedHigh, layout.uuid.mostSignificantBits)
-        assertEquals(
-            TastyHash.pjwHash64(ByteArray(0)),
-            layout.uuid.leastSignificantBits,
-            "the low half is the xor over the single zero-length padding section",
-        )
+        layout.uuid.mostSignificantBits shouldBe expectedHigh
+        withClue("the low half is the xor over the single zero-length padding section") {
+            layout.uuid.leastSignificantBits shouldBe TastyHash.pjwHash64(ByteArray(0))
+        }
 
         val headerEnd = TastyDump.headerByteLength(file)
-        assertArrayEquals(uuid, file.copyOfRange(headerEnd - 16, headerEnd), "uuidBytes drifted from the header")
+        withClue("uuidBytes drifted from the header") { file.copyOfRange(headerEnd - 16, headerEnd) shouldBe uuid }
     }
 
     @Test
@@ -85,8 +86,8 @@ class TastyFileWriterTest {
         var low = 0L
         others.forEach { low = low xor TastyHash.pjwHash64(it) }
 
-        assertEquals(layout.uuid.mostSignificantBits, high, "high half of the UUID is nameTable xor ASTs")
-        assertEquals(layout.uuid.leastSignificantBits, low, "low half is the xor of all other sections")
+        withClue("high half of the UUID is nameTable xor ASTs") { high shouldBe layout.uuid.mostSignificantBits }
+        withClue("low half is the xor of all other sections") { low shouldBe layout.uuid.leastSignificantBits }
     }
 
     /**
@@ -102,18 +103,12 @@ class TastyFileWriterTest {
         val astsEndingOnAbstract = byteArrayOf(1, 2, 3, 0x09)
         val file = TastyFileWriter.assemble(NameTableWriter(), astsEndingOnAbstract)
 
-        assertEquals(0x80, file.last().toInt() and 0xFF, "the file must end on writeNat(0)'s single 0x80 byte")
+        withClue("the file must end on writeNat(0)'s single 0x80 byte") { (file.last().toInt() and 0xFF) shouldBe 0x80 }
 
         val layout = TastyDump.parse(file)
-        assertEquals(
-            0x09,
-            layout
-                .section("ASTs")!!
-                .bytes
-                .last()
-                .toInt() and 0xFF,
-            "framing changed, ASTs content did not — the ABSTRACT tag is still the ASTs section's last byte",
-        )
+        withClue("framing changed, ASTs content did not — the ABSTRACT tag is still the ASTs section's last byte") {
+            (layout.section("ASTs").shouldNotBeNull().bytes.last().toInt() and 0xFF) shouldBe 0x09
+        }
     }
 
     /**
@@ -145,9 +140,9 @@ class TastyFileWriterTest {
 
         TastyFileWriter.assemble(names, asts)
 
-        assertEquals(foo, names.utf8("com.example.Foo"))
-        assertEquals(bar, names.qualified(NES("com.example.Bar")))
-        assertEquals(method, names.signed("doThing", NES("java.lang.String")))
+        names.utf8("com.example.Foo") shouldBe foo
+        names.qualified(NES("com.example.Bar")) shouldBe bar
+        names.signed("doThing", NES("java.lang.String")) shouldBe method
 
         val padding = names.utf8(NameTableWriter.PADDING_SECTION_NAME)
         withClue("the padding name must land AFTER every pre-existing name") {

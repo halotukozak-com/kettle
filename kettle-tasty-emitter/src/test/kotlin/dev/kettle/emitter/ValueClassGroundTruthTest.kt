@@ -13,7 +13,7 @@ import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -69,7 +69,7 @@ class ValueClassGroundTruthTest {
         ) {
             KETTLE_EMITS_OPAQUE.shouldBeFalse()
         }
-        assertEquals(35, OPAQUE_FLAG_TAG, "TastyFormat.OPAQUE tag value drifted from the recorded 35")
+        withClue("TastyFormat.OPAQUE tag value drifted from the recorded 35") { OPAQUE_FLAG_TAG shouldBe 35 }
     }
 
     @Test
@@ -89,10 +89,8 @@ class ValueClassGroundTruthTest {
         val accessor = spec.accessors.single()
         val builtDescriptor = "(${accessor.descriptor})L${spec.rootInternalName};"
 
-        assertEquals(
-            MEASURED_BOX_IMPL_DESCRIPTOR,
-            builtDescriptor,
-            "the construction forwarder's own descriptor must match box-impl's real, javap-measured shape",
-        )
+        withClue("the construction forwarder's own descriptor must match box-impl's real, javap-measured shape") {
+            builtDescriptor shouldBe MEASURED_BOX_IMPL_DESCRIPTOR
+        }
     }
 }
