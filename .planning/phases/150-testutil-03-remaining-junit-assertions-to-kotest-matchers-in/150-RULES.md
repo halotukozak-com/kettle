@@ -213,6 +213,7 @@ assertion cannot show:
 - the loop or table element under test (`withClue(case.name)` inside `forEach`/`for`), where the failing iteration is otherwise
   unidentifiable.
 
+Before trimming messages in a file, look for assertion blocks or `withClue` messages that repeat at three or more sites: they become a named matcher (section 10) in the module's testFixtures, and the message is dropped. A SUMMARY lists new matchers (name, signature, site count).
 Never keep a message only because the old JUnit call had one. Wrap only the one assertion. Inside `withClue` a smart cast from
 an earlier null check is lost: bind a local val first. A SUMMARY states how many messages were dropped and how many kept.
 
