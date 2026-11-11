@@ -20,6 +20,8 @@ import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.testkit.shouldHaveSuperName
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.removePrefix
+import dev.kettle.util.removeSuffix
 import dev.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
@@ -110,7 +112,7 @@ class ClassFileEditorTest {
         classes: Map<String, ByteArray>,
         targetInternalName: String,
     ): Class<*> {
-        for ((internalName, bytes) in classes) {
+        for ([internalName, bytes] in classes) {
             val classFile = tmp.resolve("$internalName.class")
             Files.createDirectories(classFile.parent)
             Files.write(classFile, bytes)
@@ -482,7 +484,7 @@ class ClassFileEditorTest {
     fun `the DefaultConstructorMarker super-init shape still emits and loads`(
         @TempDir tmp: Path,
     ) {
-        val (markerBytes, markerBaseBytes) = markerFixtureBytes()
+        val [markerBytes, markerBaseBytes] = markerFixtureBytes()
 
         val bytes = ClassFileEditor.moduleClass(
             NES("kettle/fixture/MarkerHost$"),
@@ -491,12 +493,9 @@ class ClassFileEditorTest {
             superInitDescriptor = ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC,
             superInitArgs = [
                 ClassFileEditor.SuperCtorArg.ConstNull(
-                    NES(
-                        ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC
-                            .toString()
-                            .removePrefix("(")
-                            .removeSuffix(")V"),
-                    ),
+                    ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC
+                        .removePrefix("(")
+                        .removeSuffix(")V"),
                 ),
             ],
         ) {}
@@ -850,9 +849,8 @@ class ClassFileEditorTest {
     }
 
     /** A sealed parent's class bytes with [permitted] as its `PermittedSubclasses` (JEP 409). */
-    private fun sealedParentBytes(internalName: String, permitted: List<String>): ByteArray {
-        val writer = ClassWriter(0)
-        writer.visit(
+    private fun sealedParentBytes(internalName: String, permitted: List<String>): ByteArray = with(ClassWriter(0)) {
+        visit(
             ClassFileVersion.V17,
             AccessFlag.PUBLIC or AccessFlag.ABSTRACT,
             NES(internalName),
@@ -860,24 +858,22 @@ class ClassFileEditorTest {
             NES("java/lang/Object"),
         )
         for (it in permitted) {
-            writer.visitPermittedSubclass(NES(it))
+            visitPermittedSubclass(NES(it))
         }
-        writer.visitEnd()
-        return writer.toByteArray()
+        visitEnd()
+        toByteArray()
     }
 
     /** Reads back a class's own `PermittedSubclasses` entries, in declaration order. */
-    private fun permittedSubclassesOf(classBytes: ByteArray): List<String> {
-        val found = mutableListOf<String>()
+    private fun permittedSubclassesOf(classBytes: ByteArray): List<String> = buildList {
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitPermittedSubclass(permittedSubclass: NonEmptyString) {
-                    found += permittedSubclass.toString()
+                    this@buildList += permittedSubclass.toString()
                 }
             },
             SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
         )
-        return found
     }
 
     @Test
