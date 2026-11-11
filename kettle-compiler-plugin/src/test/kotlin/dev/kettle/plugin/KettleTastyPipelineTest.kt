@@ -4,11 +4,15 @@ import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.util.NES
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
@@ -18,10 +22,7 @@ import org.jetbrains.kotlin.compiler.plugin.AbstractCliOption
 import org.jetbrains.kotlin.compiler.plugin.CliOptionProcessingException
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.config.JVMConfigurationKeys
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -37,9 +38,9 @@ class KettleTastyPipelineTest {
     @Test
     fun `OUTPUT_DIR is a string key and the command line processor exposes exactly one option named outputDir`() {
         val options = KettleCommandLineProcessor().pluginOptions
-        assertEquals(1, options.size)
-        assertEquals(KettleCommandLineProcessor.OUTPUT_DIR_OPTION, options.single().optionName)
-        assertEquals("outputDir", KettleCommandLineProcessor.OUTPUT_DIR_OPTION)
+        options shouldHaveSize 1
+        options.single().optionName shouldBe KettleCommandLineProcessor.OUTPUT_DIR_OPTION
+        KettleCommandLineProcessor.OUTPUT_DIR_OPTION shouldBe "outputDir"
     }
 
     @Test
@@ -47,7 +48,7 @@ class KettleTastyPipelineTest {
         val processor = KettleCommandLineProcessor()
         val configuration = CompilerConfiguration()
         processor.processOption(processor.pluginOptions.single(), "/some/path", configuration)
-        assertEquals("/some/path", configuration[KettleConfigurationKeys.OUTPUT_DIR])
+        configuration[KettleConfigurationKeys.OUTPUT_DIR] shouldBe "/some/path"
 
         val unknown = object : AbstractCliOption {
             override val optionName = "notARealOption"
@@ -56,7 +57,7 @@ class KettleTastyPipelineTest {
             override val required = false
             override val allowMultipleOccurrences = false
         }
-        val ex = assertThrows<CliOptionProcessingException> {
+        val ex = shouldThrow<CliOptionProcessingException> {
             processor.processOption(unknown, "x", configuration)
         }
         withClue(ex.message) { ex.message!! shouldContain "notARealOption" }
@@ -65,16 +66,16 @@ class KettleTastyPipelineTest {
     @Test
     fun `resolveOutputDir prefers the Kettle option, falls back to OUTPUT_DIRECTORY, else null`() {
         val empty = CompilerConfiguration()
-        assertNull(KettleTastyPipeline(empty).resolveOutputDir())
+        KettleTastyPipeline(empty).resolveOutputDir().shouldBeNull()
 
         val fallback = CompilerConfiguration()
         fallback.put(JVMConfigurationKeys.OUTPUT_DIRECTORY, java.io.File("/fallback/dir"))
-        assertEquals(Path.of("/fallback/dir"), KettleTastyPipeline(fallback).resolveOutputDir())
+        KettleTastyPipeline(fallback).resolveOutputDir() shouldBe Path.of("/fallback/dir")
 
         val both = CompilerConfiguration()
         both.put(JVMConfigurationKeys.OUTPUT_DIRECTORY, java.io.File("/fallback/dir"))
         both.put(KettleConfigurationKeys.OUTPUT_DIR, "/kettle/dir")
-        assertEquals(Path.of("/kettle/dir"), KettleTastyPipeline(both).resolveOutputDir())
+        KettleTastyPipeline(both).resolveOutputDir() shouldBe Path.of("/kettle/dir")
     }
 
     @Test
@@ -101,8 +102,8 @@ class KettleTastyPipelineTest {
 
         report.skippedNoOutputDir.shouldBeTrue()
         report.writtenFiles.shouldBeEmpty()
-        assertEquals(1, messages.size)
-        assertEquals(CompilerMessageSeverity.WARNING, messages.single().first)
+        messages shouldHaveSize 1
+        messages.single().first shouldBe CompilerMessageSeverity.WARNING
         messages.single().second shouldStartWith "Kettle:"
     }
 

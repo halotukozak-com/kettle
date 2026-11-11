@@ -5,6 +5,7 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.readMethodStaticness
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -12,9 +13,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.maps.shouldNotContainKey
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -285,7 +285,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         val expected = "8,2,15,2,1,2,-5|" + (5.seconds / 3.seconds).toString()
         val greenClasspath = [consumerOut, helperOut.classesDir, derived.jar, kotlinStdlibJar]
         val result = ScalaOracle.invokeObjectMethod(greenClasspath, "kettle.consumer.vc621duration.Consumer", "run")
-        assertEquals(expected, result)
+        result shouldBe expected
     }
 
     @Test
@@ -312,7 +312,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         // RED: the ORIGINAL stdlib Duration.class wins the run classpath -- the mangled instance
         // compareTo-<hash>(J)I is real, but nothing named plain `compareTo(J)I` exists on it.
         val redClasspath = [consumerOut, helperOut.classesDir, kotlinStdlibJar, derived.jar]
-        val failure = assertThrows<Throwable> {
+        val failure = shouldThrow<Throwable> {
             ScalaOracle.invokeObjectMethod(redClasspath, "kettle.consumer.vc621duration.CompareConsumer", "run")
         }
         val notFoundCompareTo = generateSequence<Throwable>(failure) { it.cause }
@@ -328,6 +328,6 @@ class ValueClassMemberBridgeAcceptanceTest {
             "kettle.consumer.vc621duration.CompareConsumer",
             "run",
         )
-        assertEquals(expected, result)
+        result shouldBe expected
     }
 }

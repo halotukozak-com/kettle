@@ -1,6 +1,7 @@
 package dev.kettle.plugin
 
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -25,11 +26,11 @@ class ValueClassAcceptanceTest {
             "ARROW-COVERAGE-BASELINE.md was not found on the test classpath"
         }.bufferedReader().readText()
         val row = Regex("""^\|\s*@JvmInline value class\s*\|\s*(\d+)\s*\|$""", RegexOption.MULTILINE).find(text)
-        assertEquals(
-            "106",
-            row?.groupValues?.get(1),
+        withClue(
             "the Arrow @JvmInline value class refusal count moved -- was 111 pre-Phase-16, 106 since; " +
                 "17-03's guards must not un-refuse any Arrow value class",
-        )
+        ) {
+            row?.groupValues?.get(1) shouldBe "106"
+        }
     }
 }

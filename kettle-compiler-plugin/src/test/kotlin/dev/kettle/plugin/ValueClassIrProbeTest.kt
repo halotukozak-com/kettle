@@ -17,12 +17,12 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.util.primaryConstructor
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -391,36 +391,28 @@ class ValueClassIrProbeTest {
     ) {
         val [_, classes, _] = compileFixtures(tmp)
         val meters = classes.getValue("kettle/sample/Meters")
-        assertEquals(
-            METERS_METHOD_SET,
-            meters.methods.map { it.nameDescriptor }.sorted(),
+        withClue(
             "kettle/sample/Meters's full method set drifted from the pinned kotlinc 2.4.0 measurement; " +
                 "measured: ${meters.methods.map { it.nameDescriptor }.sorted()}",
-        )
+        ) {
+            meters.methods.map { it.nameDescriptor }.sorted() shouldBe METERS_METHOD_SET
+        }
         val init = meters.methods.single { it.name == "<init>" }
-        assertEquals(
-            METERS_INIT_ACCESS,
-            init.access,
-            "Meters's real <init> access flags drifted; measured: 0x${init.access.toString(16)}",
-        )
+        withClue("Meters's real <init> access flags drifted; measured: 0x${init.access.toString(16)}") {
+            init.access shouldBe METERS_INIT_ACCESS
+        }
         val constructorImpl = meters.methods.single { it.name == "constructor-impl" }
-        assertEquals(
-            METERS_CONSTRUCTOR_IMPL_ACCESS,
-            constructorImpl.access,
-            "Meters's constructor-impl access flags drifted; measured: 0x${constructorImpl.access.toString(16)}",
-        )
+        withClue("Meters's constructor-impl access flags drifted; measured: 0x${constructorImpl.access.toString(16)}") {
+            constructorImpl.access shouldBe METERS_CONSTRUCTOR_IMPL_ACCESS
+        }
         val boxImpl = meters.methods.single { it.name == "box-impl" }
-        assertEquals(
-            METERS_BOX_IMPL_ACCESS,
-            boxImpl.access,
-            "Meters's box-impl access flags drifted; measured: 0x${boxImpl.access.toString(16)}",
-        )
+        withClue("Meters's box-impl access flags drifted; measured: 0x${boxImpl.access.toString(16)}") {
+            boxImpl.access shouldBe METERS_BOX_IMPL_ACCESS
+        }
         val unboxImpl = meters.methods.single { it.name == "unbox-impl" }
-        assertEquals(
-            METERS_UNBOX_IMPL_ACCESS,
-            unboxImpl.access,
-            "Meters's unbox-impl access flags drifted; measured: 0x${unboxImpl.access.toString(16)}",
-        )
+        withClue("Meters's unbox-impl access flags drifted; measured: 0x${unboxImpl.access.toString(16)}") {
+            unboxImpl.access shouldBe METERS_UNBOX_IMPL_ACCESS
+        }
     }
 
     @Test
@@ -450,11 +442,9 @@ class ValueClassIrProbeTest {
             ),
         ].joinToString("\n")
 
-        assertEquals(
-            BOX_VS_ERASE_MATRIX,
-            measured,
-            "kettle/sample/VCKt's box-vs-erase matrix drifted from the pinned kotlinc 2.4.0 measurement",
-        )
+        withClue("kettle/sample/VCKt's box-vs-erase matrix drifted from the pinned kotlinc 2.4.0 measurement") {
+            measured shouldBe BOX_VS_ERASE_MATRIX
+        }
     }
 
     @Test
@@ -464,14 +454,14 @@ class ValueClassIrProbeTest {
         val [_, classes, _] = compileFixtures(tmp)
         val host = classes.getValue("kettle/sample/VCKt")
         val bareStretch = host.methods.filter { it.name == "stretch" }
-        assertEquals(
-            MANGLED_METHOD_HAS_UNMANGLED_BRIDGE,
-            bareStretch.isNotEmpty(),
+        withClue(
             "measured: an unmangled bare 'stretch' method " +
                 (if (bareStretch.isEmpty()) "does NOT" else "DOES ($bareStretch)") +
                 " coexist with the mangled stretch-WBzxQrk on VCKt; full sorted method list: " +
                 host.methods.map { it.nameDescriptor }.sorted(),
-        )
+        ) {
+            bareStretch.isNotEmpty() shouldBe MANGLED_METHOD_HAS_UNMANGLED_BRIDGE
+        }
     }
 
     @Test
@@ -480,26 +470,22 @@ class ValueClassIrProbeTest {
     ) {
         val [_, classes, _] = compileFixtures(tmp)
         val name = classes.getValue("kettle/sample/Name")
-        assertEquals(
-            NAME_METHOD_SET,
-            name.methods.map { it.nameDescriptor }.sorted(),
+        withClue(
             "kettle/sample/Name's method set drifted from the expected same-shape-as-Meters measurement; " +
                 "measured: ${name.methods.map { it.nameDescriptor }.sorted()}",
-        )
+        ) {
+            name.methods.map { it.nameDescriptor }.sorted() shouldBe NAME_METHOD_SET
+        }
 
         val host = classes.getValue("kettle/sample/NameKt")
         val greet = realMember(host, "greet")
         val label = realMember(host, "label")
-        assertEquals(
-            GREET_MEMBER,
-            greet.nameDescriptor,
-            "greet's real mangled name drifted; measured: ${greet.nameDescriptor}",
-        )
-        assertEquals(
-            LABEL_MEMBER,
-            label.nameDescriptor,
-            "label's real mangled name drifted; measured: ${label.nameDescriptor}",
-        )
+        withClue("greet's real mangled name drifted; measured: ${greet.nameDescriptor}") {
+            greet.nameDescriptor shouldBe GREET_MEMBER
+        }
+        withClue("label's real mangled name drifted; measured: ${label.nameDescriptor}") {
+            label.nameDescriptor shouldBe LABEL_MEMBER
+        }
     }
 
     @Test
@@ -518,19 +504,12 @@ class ValueClassIrProbeTest {
         withClue("SINCE 17-02 KTypeRef must carry valueClassUnderlying") {
             fieldNames shouldContain "valueClassUnderlying"
         }
-        assertEquals(
-            NES("kotlin.Double"),
-            stretch.returnType.valueClassUnderlying?.dottedName,
-            "stretch's Meters return must carry valueClassUnderlying == kotlin.Double",
-        )
-        assertEquals(
-            NES("kotlin.Double"),
-            stretch.valueParameters
-                .single()
-                .type.valueClassUnderlying
-                ?.dottedName,
-            "stretch's Meters parameter must carry valueClassUnderlying == kotlin.Double",
-        )
+        withClue("stretch's Meters return must carry valueClassUnderlying == kotlin.Double") {
+            stretch.returnType.valueClassUnderlying?.dottedName shouldBe NES("kotlin.Double")
+        }
+        withClue("stretch's Meters parameter must carry valueClassUnderlying == kotlin.Double") {
+            stretch.valueParameters.single().type.valueClassUnderlying?.dottedName shouldBe NES("kotlin.Double")
+        }
     }
 
     @Test
@@ -568,38 +547,24 @@ class ValueClassIrProbeTest {
         // The underlying IS recoverable, from the compiled .class even though the decl is dropped:
         val constructorImpl = classes.getValue("kettle/sample/Meters").methods.single { it.name == "constructor-impl" }
         val returnDescriptor = constructorImpl.descriptor.substringAfter(')')
-        assertEquals(
-            "D",
-            returnDescriptor,
-            "Meters's constructor-impl return descriptor drifted; measured: ${constructorImpl.descriptor}",
-        )
-        assertEquals(SOURCE_VC_UNDERLYING, "kotlin.Double", "recorded SOURCE_VC_UNDERLYING drifted")
+        withClue("Meters's constructor-impl return descriptor drifted; measured: ${constructorImpl.descriptor}") {
+            returnDescriptor shouldBe "D"
+        }
+        withClue("recorded SOURCE_VC_UNDERLYING drifted") { "kotlin.Double" shouldBe SOURCE_VC_UNDERLYING }
 
         // The extracted model carries the underlying directly on the KTypeRef, from IR, with
         // no need to re-read the compiled .class.
-        assertEquals(
-            NES("kotlin.Double"),
-            stretch.returnType.valueClassUnderlying?.dottedName,
-            "Meters -> kotlin.Double",
-        )
-        assertEquals(
-            NES("kotlin.Double"),
-            raw.valueParameters
-                .single()
-                .type.valueClassUnderlying
-                ?.dottedName,
-            "raw's Meters param -> kotlin.Double",
-        )
+        withClue("Meters -> kotlin.Double") {
+            stretch.returnType.valueClassUnderlying?.dottedName shouldBe NES("kotlin.Double")
+        }
+        withClue("raw's Meters param -> kotlin.Double") {
+            raw.valueParameters.single().type.valueClassUnderlying?.dottedName shouldBe NES("kotlin.Double")
+        }
 
         val greet = fns.first { it.name == NES("greet") }
-        assertEquals(
-            NES("kotlin.String"),
-            greet.valueParameters
-                .single()
-                .type.valueClassUnderlying
-                ?.dottedName,
-            "Name -> kotlin.String",
-        )
+        withClue("Name -> kotlin.String") {
+            greet.valueParameters.single().type.valueClassUnderlying?.dottedName shouldBe NES("kotlin.String")
+        }
 
         // kotlin.UInt reality (UINT_IR_MATCHES_SOURCE_VC = true): the extractor reads the
         // stdlib unsigned class's own primary constructor the same way it reads a source value class.
@@ -610,14 +575,9 @@ class ValueClassIrProbeTest {
                 .type.isValueClass
                 .shouldBeTrue()
         }
-        assertEquals(
-            NES(UINT_UNDERLYING),
-            addU.valueParameters
-                .first()
-                .type.valueClassUnderlying
-                ?.dottedName,
-            "kotlin.UInt -> kotlin.Int via primaryConstructor (17-01: UINT_IR_MATCHES_SOURCE_VC = true)",
-        )
+        withClue("kotlin.UInt -> kotlin.Int via primaryConstructor (17-01: UINT_IR_MATCHES_SOURCE_VC = true)") {
+            addU.valueParameters.first().type.valueClassUnderlying?.dottedName shouldBe NES(UINT_UNDERLYING)
+        }
     }
 
     @Test
@@ -644,11 +604,11 @@ class ValueClassIrProbeTest {
                 ) {
                     info.methods.singleOrNull { it.name == "constructor-impl" }.shouldNotBeNull()
                 }
-                assertEquals(
-                    "($descriptor)$descriptor",
-                    constructorImpl.descriptor,
+                withClue(
                     "$internalName's constructor-impl descriptor drifted; measured: ${constructorImpl.descriptor} -- underlying=$underlyingLabel",
-                )
+                ) {
+                    constructorImpl.descriptor shouldBe "($descriptor)$descriptor"
+                }
                 withClue(
                     "$internalName must carry box-impl/unbox-impl, same -impl shape as a source value class; " +
                         "measured: ${info.methods.map { it.nameDescriptor }.sorted()}",
@@ -664,26 +624,18 @@ class ValueClassIrProbeTest {
         val wideU = realMember(host, "wideU")
         val byteU = realMember(host, "byteU")
         val shortU = realMember(host, "shortU")
-        assertEquals(
-            ADDU_MEMBER,
-            addU.nameDescriptor,
-            "addU's real mangled name/descriptor drifted; measured: ${addU.nameDescriptor}",
-        )
-        assertEquals(
-            WIDEU_MEMBER,
-            wideU.nameDescriptor,
-            "wideU's real mangled name/descriptor drifted; measured: ${wideU.nameDescriptor}",
-        )
-        assertEquals(
-            BYTEU_MEMBER,
-            byteU.nameDescriptor,
-            "byteU's real mangled name/descriptor drifted; measured: ${byteU.nameDescriptor}",
-        )
-        assertEquals(
-            SHORTU_MEMBER,
-            shortU.nameDescriptor,
-            "shortU's real mangled name/descriptor drifted; measured: ${shortU.nameDescriptor}",
-        )
+        withClue("addU's real mangled name/descriptor drifted; measured: ${addU.nameDescriptor}") {
+            addU.nameDescriptor shouldBe ADDU_MEMBER
+        }
+        withClue("wideU's real mangled name/descriptor drifted; measured: ${wideU.nameDescriptor}") {
+            wideU.nameDescriptor shouldBe WIDEU_MEMBER
+        }
+        withClue("byteU's real mangled name/descriptor drifted; measured: ${byteU.nameDescriptor}") {
+            byteU.nameDescriptor shouldBe BYTEU_MEMBER
+        }
+        withClue("shortU's real mangled name/descriptor drifted; measured: ${shortU.nameDescriptor}") {
+            shortU.nameDescriptor shouldBe SHORTU_MEMBER
+        }
         withClue(
             "measured: addU/wideU/byteU/shortU all mangle+erase exactly like a source value class's own functions",
         ) {
@@ -697,11 +649,9 @@ class ValueClassIrProbeTest {
     ) {
         val [_, classes, _] = compileFixtures(tmp)
         val ordinal = classes.getValue("kettle/sample/Ordinal")
-        assertEquals(
-            IFACE_VC_SUPERTYPES,
-            ordinal.interfaces.map { it.replace('/', '.') },
-            "kettle/sample/Ordinal's compiled interfaces list drifted; measured: ${ordinal.interfaces}",
-        )
+        withClue("kettle/sample/Ordinal's compiled interfaces list drifted; measured: ${ordinal.interfaces}") {
+            ordinal.interfaces.map { it.replace('/', '.') } shouldBe IFACE_VC_SUPERTYPES
+        }
         withClue(
             "the compiled .class always carries the interface list -- see this constant's KDoc for the IR-level (toKTypeRef) reachability argument",
         ) {
@@ -710,12 +660,12 @@ class ValueClassIrProbeTest {
 
         val host = classes.getValue("kettle/sample/OrdinalKt")
         val bump = realMember(host, "bump")
-        assertEquals(
-            BUMP_MEMBER,
-            bump.nameDescriptor,
+        withClue(
             "bump's real compiled descriptor drifted; measured: ${bump.nameDescriptor} -- records whether kotlinc boxed at the " +
                 "interface type (Ljava/lang/Comparable; or Lkettle/sample/Ordinal;) or erased to I",
-        )
+        ) {
+            bump.nameDescriptor shouldBe BUMP_MEMBER
+        }
     }
 
     @Test
@@ -760,25 +710,23 @@ class ValueClassIrProbeTest {
         withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
         val byName = signals ?: error("onIrModule never fired")
 
-        assertEquals(
-            true,
-            byName["compareTo"],
+        withClue(
             "compareTo (a real declared interface override) must carry a non-empty overriddenSymbols; measured: $byName",
-        )
-        assertEquals(
-            false,
-            byName["plus"],
-            "plus (an ordinary, non-overriding member) must carry an EMPTY overriddenSymbols; measured: $byName",
-        )
+        ) {
+            byName["compareTo"].shouldBeTrue()
+        }
+        withClue("plus (an ordinary, non-overriding member) must carry an EMPTY overriddenSymbols; measured: $byName") {
+            byName["plus"].shouldBeFalse()
+        }
         for (anyMember in listOf("equals", "hashCode", "toString")) {
             withClue("$anyMember must exist as a real, pre-lowering IrSimpleFunction declaration on Speed") {
                 byName shouldContainKey anyMember
             }
-            assertEquals(
-                true,
-                byName[anyMember],
+            withClue(
                 "$anyMember must ALSO carry a non-empty overriddenSymbols (it overrides Any's own member); measured: $byName",
-            )
+            ) {
+                byName[anyMember].shouldBeTrue()
+            }
         }
     }
 
@@ -893,26 +841,20 @@ class ValueClassIrProbeTest {
 
         // The real IR-level visibility must differ across the three source-level modifiers -- this is the
         // actual signal the construction-refuse boundary needs.
-        assertEquals("public", irVis["PubId"], "measured constructor-visibility signals:\n$summary")
-        assertEquals("internal", irVis["InternalId"], "measured constructor-visibility signals:\n$summary")
-        assertEquals("private", irVis["PrivateId"], "measured constructor-visibility signals:\n$summary")
+        withClue("measured constructor-visibility signals:\n$summary") { irVis["PubId"] shouldBe "public" }
+        withClue("measured constructor-visibility signals:\n$summary") { irVis["InternalId"] shouldBe "internal" }
+        withClue("measured constructor-visibility signals:\n$summary") { irVis["PrivateId"] shouldBe "private" }
 
         // The real kotlin-metadata-level visibility must agree with the IR-level signal.
-        assertEquals(
-            irVis["PubId"]?.uppercase(),
-            metaVis["PubId"],
-            "measured constructor-visibility signals:\n$summary",
-        )
-        assertEquals(
-            irVis["InternalId"]?.uppercase(),
-            metaVis["InternalId"],
-            "measured constructor-visibility signals:\n$summary",
-        )
-        assertEquals(
-            irVis["PrivateId"]?.uppercase(),
-            metaVis["PrivateId"],
-            "measured constructor-visibility signals:\n$summary",
-        )
+        withClue("measured constructor-visibility signals:\n$summary") {
+            metaVis["PubId"] shouldBe irVis["PubId"]?.uppercase()
+        }
+        withClue("measured constructor-visibility signals:\n$summary") {
+            metaVis["InternalId"] shouldBe irVis["InternalId"]?.uppercase()
+        }
+        withClue("measured constructor-visibility signals:\n$summary") {
+            metaVis["PrivateId"] shouldBe irVis["PrivateId"]?.uppercase()
+        }
 
         // MEASURED (not assumed): the real compiled bytecode's constructor-impl ACC flags DO distinguish
         // `private` (ACC_PRIVATE|ACC_STATIC, 0xa) from public/internal (ACC_PUBLIC|ACC_STATIC, 0x9,
@@ -922,42 +864,31 @@ class ValueClassIrProbeTest {
         // This is the load-bearing finding for the construction-refuse boundary: the JVM itself never stops
         // a Scala consumer from calling PrivateId's own real box-impl -- only Kettle's own IR/metadata-level
         // visibility check can refuse it.
-        assertEquals(
-            ctorImplAccess["PubId"],
-            ctorImplAccess["InternalId"],
-            "constructor-impl ACC flags for PubId vs InternalId:\n$summary",
-        )
+        withClue("constructor-impl ACC flags for PubId vs InternalId:\n$summary") {
+            ctorImplAccess["InternalId"] shouldBe ctorImplAccess["PubId"]
+        }
         withClue(
             "expected PrivateId's constructor-impl ACC flags to differ from PubId's (measured: private IS " +
                 "distinguishable at this one specific method, unlike box-impl below):\n$summary",
         ) {
             ctorImplAccess["PubId"] shouldNotBe ctorImplAccess["PrivateId"]
         }
-        assertEquals(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_PRIVATE,
-            (ctorImplAccess.getValue("PubId") or ctorImplAccess.getValue("PrivateId")),
-            "sanity: PubId=ACC_PUBLIC|ACC_STATIC, PrivateId=ACC_PRIVATE|ACC_STATIC, both static:\n$summary",
-        )
-        assertEquals(
-            boxImplAccess["PubId"],
-            boxImplAccess["InternalId"],
-            "box-impl ACC flags for PubId vs InternalId:\n$summary",
-        )
-        assertEquals(
-            boxImplAccess["PubId"],
-            boxImplAccess["PrivateId"],
-            "box-impl ACC flags for PubId vs PrivateId:\n$summary",
-        )
-        assertEquals(
-            initAccess["PubId"],
-            initAccess["InternalId"],
-            "<init> ACC flags for PubId vs InternalId:\n$summary",
-        )
-        assertEquals(
-            initAccess["PubId"],
-            initAccess["PrivateId"],
-            "<init> ACC flags for PubId vs PrivateId:\n$summary",
-        )
+        withClue("sanity: PubId=ACC_PUBLIC|ACC_STATIC, PrivateId=ACC_PRIVATE|ACC_STATIC, both static:\n$summary") {
+            (ctorImplAccess.getValue("PubId") or ctorImplAccess.getValue("PrivateId")) shouldBe
+                (Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_PRIVATE)
+        }
+        withClue("box-impl ACC flags for PubId vs InternalId:\n$summary") {
+            boxImplAccess["InternalId"] shouldBe boxImplAccess["PubId"]
+        }
+        withClue("box-impl ACC flags for PubId vs PrivateId:\n$summary") {
+            boxImplAccess["PrivateId"] shouldBe boxImplAccess["PubId"]
+        }
+        withClue("<init> ACC flags for PubId vs InternalId:\n$summary") {
+            initAccess["InternalId"] shouldBe initAccess["PubId"]
+        }
+        withClue("<init> ACC flags for PubId vs PrivateId:\n$summary") {
+            initAccess["PrivateId"] shouldBe initAccess["PubId"]
+        }
     }
 
     // --- extraction: a value class now reaches a genuine, ABI-aware KClassDecl ---
@@ -975,11 +906,9 @@ class ValueClassIrProbeTest {
             .single { it.fullName == NES("kettle.sample.Speed") }
 
         withClue("Speed's own KClassDecl must carry isValueClass=true") { speedDecl.isValueClass.shouldBeTrue() }
-        assertEquals(
-            KVisibility.PUBLIC,
-            speedDecl.primaryConstructorVisibility,
-            "Speed's implicit public primary constructor must carry KVisibility.PUBLIC",
-        )
+        withClue("Speed's implicit public primary constructor must carry KVisibility.PUBLIC") {
+            speedDecl.primaryConstructorVisibility shouldBe KVisibility.PUBLIC
+        }
 
         val compareTo = speedDecl.functions.single { it.name == NES("compareTo") }
         val plus = speedDecl.functions.single { it.name == NES("plus") }

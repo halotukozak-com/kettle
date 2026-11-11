@@ -11,7 +11,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -57,12 +57,11 @@ class RuntimeContractGroundTruthTest {
         withClue("consumer compilation against Kettle TASTY failed:\n" + ok.output) { ok.success.shouldBeTrue() }
 
         val actual = ClassFileFacts.referencesFrom(consumerOut, RuntimeContract.PACKAGE_PREFIX) - UNSTABLE_REFS
-        assertEquals(
-            RuntimeContract.REQUIRED.sortedBy { it.toString() },
-            actual.sortedBy { it.toString() },
-            "expected:\n" + RuntimeContract.REQUIRED.sortedBy { it.toString() }.joinToString("\n") +
-                "\nactual (unstable refs filtered):\n" + actual.sortedBy { it.toString() }.joinToString("\n"),
-        )
+        val message = "expected:\n" + RuntimeContract.REQUIRED.sortedBy { it.toString() }.joinToString("\n") +
+            "\nactual (unstable refs filtered):\n" + actual.sortedBy { it.toString() }.joinToString("\n")
+        withClue(message) {
+            actual.sortedBy { it.toString() } shouldBe RuntimeContract.REQUIRED.sortedBy { it.toString() }
+        }
     }
 
     /**

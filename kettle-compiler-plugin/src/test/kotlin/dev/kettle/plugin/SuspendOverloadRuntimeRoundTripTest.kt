@@ -22,9 +22,9 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.intellij.lang.annotations.Language
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -221,23 +221,19 @@ class SuspendOverloadRuntimeRoundTripTest {
 
         /** Asserts exactly one suspend/one non-suspend [KFunctionDecl] named [name], returns them. */
         fun assertIrPair(decls: List<KFunctionDecl>, name: String) {
-            assertEquals(2, decls.size, "expected exactly two '$name' declarations, got: $decls")
-            assertEquals(
-                setOf(true, false),
-                decls.map { it.isSuspend }.toSet(),
-                "expected isSuspend {true, false} for '$name', got: ${decls.map { it.isSuspend }}",
-            )
+            withClue("expected exactly two '$name' declarations, got: $decls") { decls shouldHaveSize 2 }
+            withClue("expected isSuspend {true, false} for '$name', got: ${decls.map { it.isSuspend }}") {
+                decls.map { it.isSuspend }.toSet() shouldBe setOf(true, false)
+            }
         }
 
         /** Asserts exactly one suspend/one non-suspend [Scala3DefDef] named [name] survived mapping. */
         fun assertMappedPair(methods: List<Scala3DefDef>, name: String) {
             val matches = methods.filter { it.name == NES(name) }
-            assertEquals(2, matches.size, "expected exactly two mapped members named '$name', got: $matches")
-            assertEquals(
-                1,
-                matches.count { it.suspendClause != null },
-                "expected exactly one suspend member named '$name', got: $matches",
-            )
+            withClue("expected exactly two mapped members named '$name', got: $matches") { matches shouldHaveSize 2 }
+            withClue("expected exactly one suspend member named '$name', got: $matches") {
+                matches.count { it.suspendClause != null } shouldBe 1
+            }
         }
 
         fun topLevelFunctionsNamed(module: KModule, name: String): List<KFunctionDecl> =
@@ -333,8 +329,8 @@ class SuspendOverloadRuntimeRoundTripTest {
         for (name in ["load", "tally", "fetch"]) {
             val signed = inspector.signedNamesOf(facade, name)
             println("signedNamesOf(facade, \"$name\") = $signed")
-            assertEquals(2, signed.size, "expected two signed names for '$name'; got: $signed")
-            assertEquals(2, signed.toSet().size, "expected two DISTINCT signed names for '$name'; got: $signed")
+            withClue("expected two signed names for '$name'; got: $signed") { signed shouldHaveSize 2 }
+            withClue("expected two DISTINCT signed names for '$name'; got: $signed") { signed.toSet() shouldHaveSize 2 }
             val suspendOne = signed.singleOrNull { "kotlin.coroutines.Continuation" in it }
             withClue("expected exactly one '$name' signed name to carry kotlin.coroutines.Continuation; got: $signed") {
                 suspendOne.shouldNotBeNull()
@@ -348,8 +344,10 @@ class SuspendOverloadRuntimeRoundTripTest {
         for (name in ["get", "describe"]) {
             val signed = inspector.signedNamesOf(svc, name)
             println("signedNamesOf(Svc, \"$name\") = $signed")
-            assertEquals(2, signed.size, "expected two signed names for Svc.'$name'; got: $signed")
-            assertEquals(2, signed.toSet().size, "expected two DISTINCT signed names for Svc.'$name'; got: $signed")
+            withClue("expected two signed names for Svc.'$name'; got: $signed") { signed shouldHaveSize 2 }
+            withClue("expected two DISTINCT signed names for Svc.'$name'; got: $signed") {
+                signed.toSet() shouldHaveSize 2
+            }
             val suspendOne = signed.singleOrNull { "kotlin.coroutines.Continuation" in it }
             withClue(
                 "expected exactly one Svc.'$name' signed name to carry kotlin.coroutines.Continuation; got: $signed",
@@ -364,8 +362,10 @@ class SuspendOverloadRuntimeRoundTripTest {
         val api = inspector.topLevelClass("kettle.sample.Api")
         val pingSigned = inspector.signedNamesOf(api, "ping")
         println("signedNamesOf(Api, \"ping\") = $pingSigned")
-        assertEquals(2, pingSigned.size, "expected two signed names for Api.ping; got: $pingSigned")
-        assertEquals(2, pingSigned.toSet().size, "expected two DISTINCT signed names for Api.ping; got: $pingSigned")
+        withClue("expected two signed names for Api.ping; got: $pingSigned") { pingSigned shouldHaveSize 2 }
+        withClue("expected two DISTINCT signed names for Api.ping; got: $pingSigned") {
+            pingSigned.toSet() shouldHaveSize 2
+        }
         val pingSuspend = pingSigned.singleOrNull { "kotlin.coroutines.Continuation" in it }
         withClue(
             "expected exactly one Api.ping signed name to carry kotlin.coroutines.Continuation; got: $pingSigned",
@@ -422,7 +422,9 @@ class SuspendOverloadRuntimeRoundTripTest {
             classes["kettle/sample/SuspendOverloadsKt"].shouldNotBeNull()
         }
         val edgeDescriptors = facadeClass.methods.keys.filter { it.startsWith("edge ") }
-        assertEquals(2, edgeDescriptors.size, "expected two real kotlinc 'edge' descriptors; got: $edgeDescriptors")
+        withClue("expected two real kotlinc 'edge' descriptors; got: $edgeDescriptors") {
+            edgeDescriptors shouldHaveSize 2
+        }
 
         val facadeFqn = facadeModuleFqn(out)
         val inspector = openInspector(out)

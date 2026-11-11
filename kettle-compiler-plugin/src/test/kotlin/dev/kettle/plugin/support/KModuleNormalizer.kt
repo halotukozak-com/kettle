@@ -20,7 +20,7 @@ import dev.kettle.util.dot
 
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -280,7 +280,7 @@ class KModuleNormalizerTest {
     @Test
     fun `normalizing the same KModule twice yields equal results`() {
         val module = moduleOf(point())
-        assertEquals(KModuleNormalizer.normalize(module), KModuleNormalizer.normalize(module))
+        KModuleNormalizer.normalize(module) shouldBe KModuleNormalizer.normalize(module)
     }
 
     @Test
@@ -288,14 +288,14 @@ class KModuleNormalizerTest {
         val greeter = KClassDecl(packageName = NES("kettle.core"), simpleName = NES("Greeter"), shape = KInterface())
         val a = moduleOf(point(), greeter)
         val b = moduleOf(greeter, point().copy(properties = point().properties.reversed()))
-        assertEquals(KModuleNormalizer.normalize(a), KModuleNormalizer.normalize(b))
+        KModuleNormalizer.normalize(b) shouldBe KModuleNormalizer.normalize(a)
     }
 
     @Test
     fun `two KModules differing only in KSourceLocation-line normalize to equal values with no reported divergence`() {
         val a = moduleOf(point(line = 1))
         val b = moduleOf(point(line = 42))
-        assertEquals(KModuleNormalizer.normalize(a), KModuleNormalizer.normalize(b))
+        KModuleNormalizer.normalize(b) shouldBe KModuleNormalizer.normalize(a)
         val diff = KModuleNormalizer.describe(a, b)
         withClue("expected no divergence") { diff.shouldBeEmpty() }
     }

@@ -5,8 +5,9 @@ import dev.kettle.model.KettlePluginCoordinates
 import dev.kettle.plugin.support.KettleCompilation
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -16,8 +17,8 @@ import org.junit.jupiter.api.Test
 class PluginRegistrarTest {
     @Test
     fun `plugin id is the single shared constant`() {
-        assertEquals(KettlePluginCoordinates.PLUGIN_ID, KettlePluginRegistrar().pluginId)
-        assertEquals(KettlePluginCoordinates.PLUGIN_ID, KettleCommandLineProcessor().pluginId)
+        KettlePluginRegistrar().pluginId shouldBe KettlePluginCoordinates.PLUGIN_ID
+        KettleCommandLineProcessor().pluginId shouldBe KettlePluginCoordinates.PLUGIN_ID
     }
 
     @Test
@@ -28,14 +29,14 @@ class PluginRegistrarTest {
     @Test
     fun `command line processor takes exactly one option, outputDir`() {
         val options = KettleCommandLineProcessor().pluginOptions
-        assertEquals(1, options.size)
-        assertEquals(KettleCommandLineProcessor.OUTPUT_DIR_OPTION, options.single().optionName)
+        options shouldHaveSize 1
+        options.single().optionName shouldBe KettleCommandLineProcessor.OUTPUT_DIR_OPTION
     }
 
     @Test
     fun `compiling a valid source succeeds`() {
         val result = KettleCompilation.compile("Foo.kt" to "class Foo")
-        assertEquals(KotlinCompilation.ExitCode.OK, result.result.exitCode)
+        result.result.exitCode shouldBe KotlinCompilation.ExitCode.OK
     }
 
     @Test
@@ -44,13 +45,13 @@ class PluginRegistrarTest {
         // Kotlin type system itself guarantees the plugin can never be invoked with a null context.
         val result = KettleCompilation.compile("Foo.kt" to "class Foo")
         withClue(result.messages) { result.success.shouldBeTrue() }
-        assertEquals(1, result.extractedModules.size)
+        result.extractedModules shouldHaveSize 1
     }
 
     @Test
     fun `a genuine syntax error still fails the compilation`() {
         val result = KettleCompilation.compile("Bad.kt" to "class Bad {")
-        assertNotEquals(KotlinCompilation.ExitCode.OK, result.result.exitCode)
+        result.result.exitCode shouldNotBe KotlinCompilation.ExitCode.OK
     }
 
     @Test
@@ -63,7 +64,7 @@ class PluginRegistrarTest {
             .getResource("META-INF/services/org.jetbrains.kotlin.compiler.plugin.CommandLineProcessor")
             ?.readText()
             ?.trim()
-        assertEquals("dev.kettle.plugin.KettlePluginRegistrar", registrarService)
-        assertEquals("dev.kettle.plugin.KettleCommandLineProcessor", processorService)
+        registrarService shouldBe "dev.kettle.plugin.KettlePluginRegistrar"
+        processorService shouldBe "dev.kettle.plugin.KettleCommandLineProcessor"
     }
 }

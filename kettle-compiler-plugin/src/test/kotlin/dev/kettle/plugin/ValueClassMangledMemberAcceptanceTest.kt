@@ -5,7 +5,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -75,10 +75,8 @@ class ValueClassMangledMemberAcceptanceTest {
         withClue("plain has no value-class erasure and must get no mangled sibling") {
             signatures.filter { it.startsWith("plain-") }.shouldBeEmpty()
         }
-        assertEquals(
-            1,
-            signatures.count { it == "plain(I)I" },
-            "plain(I)I must stay the single, real, unpatched control method; got: ${signatures.sorted()}",
-        )
+        withClue("plain(I)I must stay the single, real, unpatched control method; got: ${signatures.sorted()}") {
+            signatures.count { it == "plain(I)I" } shouldBe 1
+        }
     }
 }

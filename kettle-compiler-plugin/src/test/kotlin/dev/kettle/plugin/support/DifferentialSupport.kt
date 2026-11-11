@@ -6,7 +6,8 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.util.NES
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -39,7 +40,7 @@ fun compileDifferentialFixture(fixtureSrcDir: Path, fixtureLabel: String, tmp: P
 fun assertClassesEqual(oracle: KModule, metadataModule: KModule, simpleName: String) {
     val expected = normalizeStandaloneClass(classIn(oracle, simpleName))
     val actual = normalizeStandaloneClass(classIn(metadataModule, simpleName))
-    assertEquals(expected, actual, "class $simpleName diverges between the IR oracle and the metadata path")
+    withClue("class $simpleName diverges between the IR oracle and the metadata path") { actual shouldBe expected }
 }
 
 /** Depth-first search across every file's top-level classes AND their nested/companion classes. */
