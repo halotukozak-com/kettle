@@ -1,6 +1,9 @@
 package dev.kettle.plugin
 
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.file.Files
@@ -20,11 +23,10 @@ class KReflectRichSurfaceAcceptanceTest {
                     "kettle.kotlinReflect.jar is not set -- the test task must inject the resolved kotlin-reflect jar",
                 ),
         )
-        assertTrue(Files.isRegularFile(kotlinReflectJar), "expected a real kotlin-reflect jar at $kotlinReflectJar")
-        assertTrue(
-            kotlinReflectJar.fileName.toString().startsWith("kotlin-reflect-"),
-            "expected a kotlin-reflect-*.jar file name; got: ${kotlinReflectJar.fileName}",
-        )
+        withClue("expected a real kotlin-reflect jar at $kotlinReflectJar") {
+            Files.isRegularFile(kotlinReflectJar).shouldBeTrue()
+        }
+        kotlinReflectJar.fileName.toString() shouldStartWith "kotlin-reflect-"
     }
 
     @Test
@@ -33,10 +35,11 @@ class KReflectRichSurfaceAcceptanceTest {
         val offendingEntries = scalaOracleClasspath.filter {
             Path.of(it).fileName.toString().startsWith("kotlin-reflect")
         }
-        assertTrue(
-            offendingEntries.isEmpty(),
+        withClue(
             "the scalaOracle classpath must carry no kotlin-reflect jar of its own, so the absent leg stays " +
-                "trustworthy; found: $offendingEntries",
-        )
+                "trustworthy",
+        ) {
+            offendingEntries.shouldBeEmpty()
+        }
     }
 }

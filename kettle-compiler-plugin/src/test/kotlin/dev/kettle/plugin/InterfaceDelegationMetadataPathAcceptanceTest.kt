@@ -3,7 +3,7 @@ package dev.kettle.plugin
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.testkit.ConsumerJarOracle
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -80,10 +80,7 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        assertTrue(
-            d.frontEndDiagnostics.none { "MemberKind.DELEGATION" in it.reason },
-            "expected no MemberKind.DELEGATION diagnostics; got: ${d.frontEndDiagnostics}",
-        )
+        d.frontEndDiagnostics.filter { "MemberKind.DELEGATION" in it.reason }.shouldBeEmpty()
     }
 
     @Test
@@ -91,9 +88,6 @@ class InterfaceDelegationMetadataPathAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        assertTrue(
-            d.frontEndDiagnostics.none { "ListIterator" in it.subject || "ListIterator" in it.reason },
-            "expected no ListIterator diagnostics; got: ${d.frontEndDiagnostics}",
-        )
+        d.frontEndDiagnostics.filter { "ListIterator" in it.subject || "ListIterator" in it.reason }.shouldBeEmpty()
     }
 }

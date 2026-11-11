@@ -8,9 +8,12 @@ import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.allClasses
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -59,7 +62,7 @@ class InnerClassIrProbeTest {
             workingDir = tmp.toFile(),
             outputDir = out.toFile(),
         )
-        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
 
         val classes = Files
             .walk(out)
@@ -321,10 +324,9 @@ class InnerClassIrProbeTest {
         // The contrast IS the proof: `inner` and static-nested are genuinely different JVM shapes, so
         // `irClass.isInner` (read nowhere in this codebase today) is the only signal that can distinguish
         // them upstream of the JVM, at extraction time.
-        assertFalse(
-            HOLDER_PLAIN_CTOR_DESCRIPTOR == OUTER_INNER_CTOR_DESCRIPTOR,
-            "the static-nested control and the inner-class descriptor must differ",
-        )
+        withClue("the static-nested control and the inner-class descriptor must differ") {
+            HOLDER_PLAIN_CTOR_DESCRIPTOR shouldNotBe OUTER_INNER_CTOR_DESCRIPTOR
+        }
     }
 
     @Test
@@ -398,15 +400,13 @@ class InnerClassIrProbeTest {
             "Solo.kt" to NO_ARG_INNER_FIXTURE,
             "GOuter.kt" to GENERIC_OUTER_FIXTURE,
         )
-        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
         // Fully-qualified, not bare "Inner"/"Bare" -- "GInner" contains "Inner" as a substring and would
         // otherwise false-positive.
         for (needle in ["kettle.sample.Inner", "kettle.sample.Bare", "kettle.sample.GInner"]) {
-            assertFalse(
-                needle in result.messages,
-                "expected no compiler diagnostic mentioning '$needle' -- it is a supported inner-class " +
-                    "shape; full messages:\n" + result.messages,
-            )
+            withClue("expected no compiler diagnostic mentioning '$needle' -- it is a supported inner-class shape") {
+                result.messages shouldNotContain needle
+            }
         }
     }
 
@@ -416,10 +416,9 @@ class InnerClassIrProbeTest {
     ) {
         val [_, modules] = compileFixtures(tmp)
         val mapped = modules.single().mapped()
-        assertTrue(
-            mapped.unsupported.isEmpty(),
-            "expected the generic-outer inner class to map with no located diagnostic: ${mapped.diagnostics}",
-        )
+        withClue("expected the generic-outer inner class to map with no located diagnostic: ${mapped.diagnostics}") {
+            mapped.unsupported.shouldBeEmpty()
+        }
         val gouterObject = mapped.units
             .map { it.unit }
             .mapNotNull { it.objectDef }
@@ -477,7 +476,7 @@ class InnerClassIrProbeTest {
         // MEASURED, not assumed: real kotlinc ACCEPTS an inner class's own type parameter reusing its
         // outer's name -- it is not a compile error. The promoted-type-parameter design must therefore
         // handle this as a real, reachable collision, not a shape kotlinc rules out on its own.
-        assertTrue(result.success, "expected the shadowing source to compile:\n" + result.messages)
+        withClue("expected the shadowing source to compile:\n" + result.messages) { result.success.shouldBeTrue() }
         val sinner = allClasses(result.extractedModules).first { it.fullName == NES("kettle.sample.SInner") }
         println("SInner.typeParameters = " + sinner.typeParameters.map { it.name })
         println("SInner.primaryConstructorParams = " + sinner.primaryConstructorParams.map { it.name })
@@ -505,24 +504,21 @@ class InnerClassIrProbeTest {
             workingDir = tmp.toFile(),
             outputDir = Files.createDirectories(tmp.resolve("classes")).toFile(),
         )
-        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
         val ginner2 = allClasses(result.extractedModules).first { it.fullName == NES("kettle.sample.GInner2") }
         val outerValue = ginner2.functions.single { it.name == NES("outerValue") }
         println("GInner2.outerValue().returnType = " + outerValue.returnType)
         println("GInner2.typeParameters = " + ginner2.typeParameters.map { it.name })
-        assertTrue(
-            outerValue.returnType.isTypeParameterRef,
-            "outerValue()'s return type drifted; measured: ${outerValue.returnType}",
-        )
+        withClue("outerValue()'s return type drifted; measured: ${outerValue.returnType}") {
+            outerValue.returnType.isTypeParameterRef.shouldBeTrue()
+        }
         assertEquals(
             NES("P"),
             outerValue.returnType.simpleName,
             "outerValue()'s return type simpleName drifted; measured: ${outerValue.returnType}",
         )
-        assertFalse(
-            ginner2.typeParameters.any { it.name.toString() == "P" },
-            "GInner2.typeParameters unexpectedly already declares P today; measured: " +
-                ginner2.typeParameters.map { it.name },
-        )
+        withClue("GInner2.typeParameters unexpectedly already declares P today") {
+            ginner2.typeParameters.filter { it.name.toString() == "P" }.shouldBeEmpty()
+        }
     }
 }

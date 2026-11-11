@@ -4,8 +4,9 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.plugin.support.readMethodStaticness
 import dev.kettle.util.ZipFile
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -126,22 +127,19 @@ class JvmStaticObjectMemberAcceptanceTest {
         val derived = deriveRegistryJar(tmp)
         val moduleBytes = readJarEntryBytes(derived.jar, "kettle/jvmstatic/Registry$.class")
         val moduleMethods = readMethodStaticness(moduleBytes)
-        assertTrue(
-            moduleMethods.keys.any { it.startsWith("answer(") },
-            $$"expected Registry$.class to declare an 'answer' forwarder; got: $${moduleMethods.keys.sorted()}",
-        )
+        withClue($$"expected Registry$.class to declare an 'answer' forwarder") {
+            moduleMethods.keys.shouldExist { it.startsWith("answer(") }
+        }
 
         val insns = readMethodInstructions(moduleBytes, "answer")
-        assertTrue(
-            insns.any {
+        withClue("expected an INVOKESTATIC kettle/jvmstatic/Registry.getAnswer dispatch") {
+            insns.shouldExist {
                 it.opcode == Opcodes.INVOKESTATIC && it.owner == "kettle/jvmstatic/Registry" &&
                     it.name == "getAnswer"
-            },
-            "expected an INVOKESTATIC kettle/jvmstatic/Registry.getAnswer dispatch; got: $insns",
-        )
-        assertFalse(
-            insns.any { it.opcode == Opcodes.GETSTATIC && it.name == "INSTANCE" },
-            "must NOT read a non-existent GETSTATIC kettle/jvmstatic/Registry.INSTANCE field; got: $insns",
-        )
+            }
+        }
+        withClue("must NOT read a non-existent GETSTATIC kettle/jvmstatic/Registry.INSTANCE field") {
+            insns.filter { it.opcode == Opcodes.GETSTATIC && it.name == "INSTANCE" }.shouldBeEmpty()
+        }
     }
 }

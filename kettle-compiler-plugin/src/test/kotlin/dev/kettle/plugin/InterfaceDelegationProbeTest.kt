@@ -5,9 +5,14 @@ import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.allClasses
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -53,7 +58,7 @@ class InterfaceDelegationProbeTest {
             workingDir = tmp.toFile(),
             outputDir = out.toFile(),
         )
-        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        withClue("reference compile failed:\n" + result.messages) { result.success.shouldBeTrue() }
 
         val classes = Files
             .walk(out)
@@ -226,26 +231,18 @@ class InterfaceDelegationProbeTest {
         val [_, modules] = compileFixtures(tmp)
         val store = allClasses(modules).first { it.fullName == NES("kettle.sample.Store") }
 
-        assertTrue(
-            store.functions.any { it.name == NES("find") },
-            "extracted Store.functions: " + store.functions.map { it.name },
-        )
+        store.functions.shouldExist { it.name == NES("find") }
         val count = store.properties.firstOrNull { it.name.toString() == "count" }
-        val cursor = store.properties.firstOrNull { it.name.toString() == "cursor" }
-        assertTrue(count != null, "extracted Store.properties: " + store.properties.map { it.name })
-        assertTrue(cursor != null, "extracted Store.properties: " + store.properties.map { it.name })
-        assertTrue(cursor!!.isMutable, "delegated `var cursor` must extract as mutable")
+        count.shouldNotBeNull()
+        val cursor = store.properties.firstOrNull { it.name.toString() == "cursor" }.shouldNotBeNull()
+        withClue("delegated `var cursor` must extract as mutable") { cursor.isMutable.shouldBeTrue() }
 
-        assertTrue(
-            store.superInterfaces.any { it.dottedName == NES("kettle.sample.Repo") },
-            "extracted Store.superInterfaces: " + store.superInterfaces.map { it.dottedName },
-        )
+        store.superInterfaces.shouldExist { it.dottedName == NES("kettle.sample.Repo") }
 
         val extractedNames = store.functions.map { it.name.toString() } + store.properties.map { it.name.toString() }
-        assertFalse(
-            extractedNames.any { "delegate" in it },
-            $$$"the $$delegate_0 IrField must be dropped by the extractor; extracted members: $$$extractedNames",
-        )
+        withClue("the \$\$delegate_0 IrField must be dropped by the extractor") {
+            extractedNames.filter { "delegate" in it }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -257,21 +254,16 @@ class InterfaceDelegationProbeTest {
         val tastyFiles = Files.walk(out.classesDir).use { paths ->
             paths.filter { it.name.endsWith(".tasty") }.toList()
         }
-        assertTrue(tastyFiles.isNotEmpty(), "no .tasty emitted under ${out.classesDir}")
+        withClue("no .tasty emitted under ${out.classesDir}") { tastyFiles.shouldNotBeEmpty() }
         for (tasty in tastyFiles) {
             val bytes = Files.readAllBytes(tasty)
-            assertFalse(
-                containsSubsequence(bytes, DELEGATE_MARKER_BYTES),
-                "emitted ${out.classesDir.relativize(tasty)} contains the ASCII bytes `delegate_0`",
-            )
+            withClue("emitted ${out.classesDir.relativize(tasty)} contains the ASCII bytes `delegate_0`") {
+                containsSubsequence(bytes, DELEGATE_MARKER_BYTES).shouldBeFalse()
+            }
         }
 
-        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-        assertTrue(
-            out.attribution.runtimeBacking.skipped
-                .isEmpty(),
-            "expected no skipped runtime-backing forwarders; got: ${out.attribution.runtimeBacking.skipped}",
-        )
+        out.kettleWarnings.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
     }
 
     @Test

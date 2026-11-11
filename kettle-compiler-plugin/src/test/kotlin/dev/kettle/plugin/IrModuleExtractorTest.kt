@@ -9,10 +9,19 @@ import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleCompilationResult
 import dev.kettle.plugin.support.contextParametersFlagArgs
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldMatch
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -219,11 +228,10 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val host = file.classes.single { it.simpleName == NES("Host") }
-        val companion = host.companion
-        assertTrue(companion != null, "expected a companion nested inside Host")
-        assertEquals(KDeclKind.OBJECT, companion!!.kind)
-        assertTrue(companion.isCompanion)
-        assertTrue(companion in host.nested)
+        val companion = withClue("expected a companion nested inside Host") { host.companion.shouldNotBeNull() }
+        assertEquals(KDeclKind.OBJECT, companion.kind)
+        companion.isCompanion.shouldBeTrue()
+        host.nested shouldContain companion
     }
 
     @Test
@@ -267,12 +275,10 @@ class IrModuleExtractorTest {
         )
         assertEquals(listOf(NES("topFun")), file.topLevelFunctions.map { it.name })
         assertEquals(listOf(NES("topVal")), file.topLevelProperties.map { it.name })
-        assertTrue(file.hasTopLevelDeclarations)
-        assertTrue(
-            file.classes.none { it.simpleName.toString().endsWith("Kt") },
-            "no facade class may appear at this point in the pipeline; classes were: " +
-                file.classes.map { it.simpleName },
-        )
+        file.hasTopLevelDeclarations.shouldBeTrue()
+        withClue("no facade class may appear at this point in the pipeline") {
+            file.classes.filter { it.simpleName.toString().endsWith("Kt") }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -296,8 +302,8 @@ class IrModuleExtractorTest {
         assertEquals(listOf(NES("a"), NES("b")), member.valueParameters.map { it.name })
 
         val ext = file.topLevelFunctions.single { it.name == NES("ext") }
-        assertTrue(ext.valueParameters.isEmpty())
-        assertTrue(ext.isExtension)
+        ext.valueParameters.shouldBeEmpty()
+        ext.isExtension.shouldBeTrue()
         assertEquals(NES("kotlin.Int"), ext.extensionReceiver?.type?.dottedName)
     }
 
@@ -316,11 +322,11 @@ class IrModuleExtractorTest {
         )
         val person = file.classes.single()
         val greet = person.functions.single { it.name == NES("greet") }
-        assertTrue(greet.hasParameterClause)
-        assertTrue(greet.valueParameters.isEmpty())
+        greet.hasParameterClause.shouldBeTrue()
+        greet.valueParameters.shouldBeEmpty()
 
-        assertTrue(person.properties.single { it.name == NES("mutableName") }.isMutable)
-        assertTrue(!person.properties.single { it.name == NES("fixedName") }.isMutable)
+        person.properties.single { it.name == NES("mutableName") }.isMutable.shouldBeTrue()
+        person.properties.single { it.name == NES("fixedName") }.isMutable.shouldBeFalse()
     }
 
     @Test
@@ -334,10 +340,10 @@ class IrModuleExtractorTest {
             }
             """.trimIndent(),
         )
-        assertTrue(file.classes.none { it.simpleName == NES("Inner") })
+        file.classes.filter { it.simpleName == NES("Inner") }.shouldBeEmpty()
         val outer = file.classes.single { it.simpleName == NES("Outer") }
         assertEquals(listOf(NES("Inner")), outer.nested.map { it.simpleName })
-        assertTrue(!outer.nested.single().isCompanion)
+        outer.nested.single().isCompanion.shouldBeFalse()
     }
 
     @Test
@@ -352,7 +358,7 @@ class IrModuleExtractorTest {
         val wrapper = file.classes.single()
         assertEquals(NES("T"), wrapper.typeParameters.single().name)
         val valueProp = wrapper.properties.single { it.name == NES("value") }
-        assertTrue(valueProp.type.isTypeParameterRef)
+        valueProp.type.isTypeParameterRef.shouldBeTrue()
         assertEquals(NES("T"), valueProp.type.simpleName)
     }
 
@@ -360,7 +366,7 @@ class IrModuleExtractorTest {
     fun `a data class extracts isData true and ordered primary-constructor params`() {
         val file = extract("Point.kt", "package kettle.sample\ndata class Point(val x: Int, val y: Int)")
         val point = file.classes.single()
-        assertTrue(point.isData)
+        point.isData.shouldBeTrue()
         assertEquals(
             listOf(
                 NES("x") to NES("kotlin.Int"),
@@ -376,10 +382,7 @@ class IrModuleExtractorTest {
         val point = file.classes.single()
         val functionNames = point.functions.map { it.name.toString() }
         for (synthesized in ["equals", "hashCode", "toString", "copy", "component1", "component2"]) {
-            assertFalse(
-                synthesized in functionNames,
-                "expected $synthesized to be excluded from functions, but functions were: $functionNames",
-            )
+            functionNames shouldNotContain synthesized
         }
     }
 
@@ -397,15 +400,11 @@ class IrModuleExtractorTest {
         )
         val named = file.classes.single()
         val functionNames = named.functions.map { it.name.toString() }
-        assertTrue(
-            "toString" in functionNames,
-            "expected user-authored toString to be preserved: $functionNames",
-        )
+        withClue("expected user-authored toString to be preserved") {
+            functionNames shouldContain "toString"
+        }
         for (synthesized in ["equals", "hashCode", "copy", "component1"]) {
-            assertFalse(
-                synthesized in functionNames,
-                "expected $synthesized to still be excluded from functions, but functions were: $functionNames",
-            )
+            functionNames shouldNotContain synthesized
         }
     }
 
@@ -413,7 +412,7 @@ class IrModuleExtractorTest {
     fun `a non-data class still has its primary-constructor params extracted, needed by Phase 5's sealed subtypes`() {
         val file = extract("Plain.kt", "package kettle.sample\nclass Plain(val x: Int)")
         val plain = file.classes.single()
-        assertFalse(plain.isData)
+        plain.isData.shouldBeFalse()
         assertEquals(
             [NES("x") to NES("kotlin.Int")],
             plain.primaryConstructorParams.map { it.name to it.type.dottedName },
@@ -435,7 +434,7 @@ class IrModuleExtractorTest {
                 it.name
             },
         )
-        assertTrue(color.enumEntries.all { !it.hasBodyOverride })
+        color.enumEntries.forAll { it.hasBodyOverride.shouldBeFalse() }
     }
 
     @Test
@@ -454,7 +453,7 @@ class IrModuleExtractorTest {
             listOf(NES("rgb") to NES("kotlin.Int")),
             color.primaryConstructorParams.map { it.name to it.type.dottedName },
         )
-        assertTrue(color.properties.any { it.name == NES("rgb") })
+        color.properties.shouldExist { it.name == NES("rgb") }
     }
 
     @Test
@@ -473,12 +472,10 @@ class IrModuleExtractorTest {
         )
         val state = file.classes.single()
         assertEquals(listOf(NES("WAITING"), NES("TALKING")), state.enumEntries.map { it.name })
-        assertTrue(state.enumEntries.all { it.hasBodyOverride })
-        assertTrue(
-            state.nested.isEmpty(),
-            "anonymous per-entry body classes must not surface as nested classes, got: " +
-                state.nested.map { it.simpleName },
-        )
+        state.enumEntries.forAll { it.hasBodyOverride.shouldBeTrue() }
+        withClue("anonymous per-entry body classes must not surface as nested classes") {
+            state.nested.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -487,10 +484,7 @@ class IrModuleExtractorTest {
         val color = file.classes.single()
         val functionNames = color.functions.map { it.name.toString() }
         for (synthetic in listOf("values", "valueOf", "entries")) {
-            assertFalse(
-                synthetic in functionNames,
-                "expected $synthetic to be excluded from functions, but functions were: $functionNames",
-            )
+            functionNames shouldNotContain synthetic
         }
     }
 
@@ -503,10 +497,7 @@ class IrModuleExtractorTest {
         val file = extract("Color.kt", "package kettle.sample\nenum class Color { RED }")
         val color = file.classes.single()
         val propertyNames = color.properties.map { it.name }
-        assertFalse(
-            NES("entries") in propertyNames,
-            "expected entries to be excluded from properties, but properties were: $propertyNames",
-        )
+        propertyNames shouldNotContain NES("entries")
     }
 
     @Test
@@ -523,8 +514,8 @@ class IrModuleExtractorTest {
             "package kettle.sample\nannotation class Marker\nclass Kept",
         )
         val classNames = file.classes.map { it.simpleName }
-        assertFalse(NES("Marker") in classNames, "expected Marker to be skipped, got: $classNames")
-        assertTrue(NES("Kept") in classNames, "expected Kept to still be extracted, got: $classNames")
+        classNames shouldNotContain NES("Marker")
+        classNames shouldContain NES("Kept")
     }
 
     // --- Sealed hierarchies ---
@@ -543,7 +534,7 @@ class IrModuleExtractorTest {
         )
         check(result.success) { "compilation failed:\n" + result.messages }
         val shape = allClasses(result).single { it.simpleName == NES("Shape") }
-        assertTrue(shape.isSealed)
+        shape.isSealed.shouldBeTrue()
         assertEquals(
             setOf(NES("kettle.sample.Circle"), NES("kettle.sample.Square")),
             shape.sealedSubclasses.map { it.type.dottedName }.toSet(),
@@ -559,7 +550,7 @@ class IrModuleExtractorTest {
         )
         check(result.success) { "compilation failed:\n" + result.messages }
         val shape = allClasses(result).single { it.simpleName == NES("Shape") }
-        assertTrue(shape.isSealed)
+        shape.isSealed.shouldBeTrue()
         assertEquals(
             setOf(NES("kettle.sample.Circle"), NES("kettle.sample.Square")),
             shape.sealedSubclasses.map { it.type.dottedName }.toSet(),
@@ -574,8 +565,8 @@ class IrModuleExtractorTest {
         )
         check(result.success) { "compilation failed:\n" + result.messages }
         val expr = allClasses(result).single { it.simpleName == NES("Expr") }
-        assertTrue(expr.isSealed)
-        assertTrue(expr.isAbstract)
+        expr.isSealed.shouldBeTrue()
+        expr.isAbstract.shouldBeTrue()
         assertEquals(
             setOf(NES("kettle.sample.Lit")),
             expr.sealedSubclasses.map { it.type.dottedName }.toSet(),
@@ -602,10 +593,9 @@ class IrModuleExtractorTest {
             setOf(NES("kettle.sample.NestedLeaf")),
             nestedChild.sealedSubclasses.map { it.type.dottedName }.toSet(),
         )
-        assertTrue(
-            nested.sealedSubclasses.none { it.type.dottedName == NES("kettle.sample.NestedLeaf") },
-            "NestedLeaf must never appear under Nested, its grandparent",
-        )
+        withClue("NestedLeaf must never appear under Nested, its grandparent") {
+            nested.sealedSubclasses.filter { it.type.dottedName == NES("kettle.sample.NestedLeaf") }.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -619,8 +609,8 @@ class IrModuleExtractorTest {
         val resultDecl = allClasses(result).single { it.simpleName == NES("Result") }
         val loading = resultDecl.sealedSubclasses.single { it.type.simpleName == NES("Loading") }
         val loaded = resultDecl.sealedSubclasses.single { it.type.simpleName == NES("Loaded") }
-        assertTrue(loading.isObject)
-        assertFalse(loaded.isObject)
+        loading.isObject.shouldBeTrue()
+        loaded.isObject.shouldBeFalse()
     }
 
     @Test
@@ -643,15 +633,15 @@ class IrModuleExtractorTest {
                 .toString()
                 .endsWith("Inner")
         }
-        assertFalse(inner.isTopLevel)
+        inner.isTopLevel.shouldBeFalse()
     }
 
     @Test
     fun `a non-sealed class still yields isSealed false and an empty sealedSubclasses`() {
         val file = extract("Plain2.kt", "package kettle.sample\nclass Plain2(val x: Int)")
         val plain = file.classes.single()
-        assertFalse(plain.isSealed)
-        assertTrue(plain.sealedSubclasses.isEmpty())
+        plain.isSealed.shouldBeFalse()
+        plain.sealedSubclasses.shouldBeEmpty()
     }
 
     // --- Extension functions ---
@@ -677,17 +667,17 @@ class IrModuleExtractorTest {
     fun `a zero-arg extension function extracts a populated extensionReceiver with no valueParameters and no skipped kinds`() {
         val file = extract("Ext2.kt", extensionFixture)
         val double = file.topLevelFunctions.single { it.name == NES("double") }
-        assertTrue(double.extensionReceiver != null)
+        double.extensionReceiver.shouldNotBeNull()
         assertEquals(NES("kettle.sample.Box"), double.extensionReceiver?.type?.dottedName)
-        assertTrue(double.valueParameters.isEmpty())
-        assertTrue(double.isExtension)
+        double.valueParameters.shouldBeEmpty()
+        double.isExtension.shouldBeTrue()
     }
 
     @Test
     fun `an extension function with its own value parameters keeps both the receiver and the regular parameter`() {
         val file = extract("Ext2.kt", extensionFixture)
         val plus = file.topLevelFunctions.single { it.name == NES("plus") }
-        assertTrue(plus.extensionReceiver != null)
+        plus.extensionReceiver.shouldNotBeNull()
         assertEquals(NES("kettle.sample.Box"), plus.extensionReceiver?.type?.dottedName)
         assertEquals(listOf(NES("n")), plus.valueParameters.map { it.name })
     }
@@ -696,8 +686,8 @@ class IrModuleExtractorTest {
     fun `a non-extension function has no extensionReceiver and isExtension is false`() {
         val file = extract("Ext2.kt", extensionFixture)
         val plain = file.topLevelFunctions.single { it.name == NES("plain") }
-        assertTrue(plain.extensionReceiver == null)
-        assertFalse(plain.isExtension)
+        plain.extensionReceiver.shouldBeNull()
+        plain.isExtension.shouldBeFalse()
     }
 
     @Test
@@ -705,7 +695,9 @@ class IrModuleExtractorTest {
         val file = extract("Ext2.kt", extensionFixture)
         for (fn in file.topLevelFunctions.filter { it.isExtension }) {
             val name = fn.extensionReceiver!!.name.toString()
-            assertTrue(legalIdentifier.matches(name), "receiver name '$name' on ${fn.name} is not a legal identifier")
+            withClue("receiver name '$name' on ${fn.name} is not a legal identifier") {
+                name shouldMatch legalIdentifier
+            }
         }
     }
 
@@ -714,7 +706,7 @@ class IrModuleExtractorTest {
         val file = extract("Ext2.kt", extensionFixture)
         val shadow = file.topLevelFunctions.single { it.name == NES("shadow") }
         val receiverName = shadow.extensionReceiver!!.name
-        assertTrue(shadow.valueParameters.none { it.name == receiverName })
+        shadow.valueParameters.filter { it.name == receiverName }.shouldBeEmpty()
         assertEquals(listOf(NES("self")), shadow.valueParameters.map { it.name })
     }
 
@@ -725,7 +717,7 @@ class IrModuleExtractorTest {
             .single { it.simpleName == NES("Helpers") }
             .functions
             .single { it.name == NES("tripled") }
-        assertTrue(tripled.extensionReceiver != null)
+        tripled.extensionReceiver.shouldNotBeNull()
         assertEquals(NES("kettle.sample.Box"), tripled.extensionReceiver?.type?.dottedName)
     }
 
@@ -736,7 +728,7 @@ class IrModuleExtractorTest {
             .single { it.simpleName == NES("Holder") }
             .functions
             .single { it.name == NES("described") }
-        assertTrue(described.extensionReceiver != null)
+        described.extensionReceiver.shouldNotBeNull()
         assertEquals(NES("kettle.sample.Box"), described.extensionReceiver?.type?.dottedName)
     }
 
@@ -782,7 +774,7 @@ class IrModuleExtractorTest {
                 .type.dottedName,
         )
         assertEquals(listOf(NES("name")), greet.valueParameters.map { it.name })
-        assertTrue(greet.extensionReceiver == null)
+        greet.extensionReceiver.shouldBeNull()
     }
 
     @Test
@@ -800,9 +792,9 @@ class IrModuleExtractorTest {
         val file = extract("Context3.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
         val described = file.topLevelFunctions.single { it.name == NES("described") }
         assertEquals(listOf(NES("logger")), described.contextParameters.map { it.name })
-        assertTrue(described.extensionReceiver != null)
+        described.extensionReceiver.shouldNotBeNull()
         assertEquals(NES("kettle.sample.Box"), described.extensionReceiver?.type?.dottedName)
-        assertTrue(described.valueParameters.isEmpty())
+        described.valueParameters.shouldBeEmpty()
     }
 
     @Test
@@ -810,15 +802,15 @@ class IrModuleExtractorTest {
         val file = extract("Context4.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
         val noOwnParams = file.topLevelFunctions.single { it.name == NES("noOwnParams") }
         assertEquals(listOf(NES("logger")), noOwnParams.contextParameters.map { it.name })
-        assertTrue(noOwnParams.valueParameters.isEmpty())
-        assertTrue(noOwnParams.hasParameterClause)
+        noOwnParams.valueParameters.shouldBeEmpty()
+        noOwnParams.hasParameterClause.shouldBeTrue()
     }
 
     @Test
     fun `a plain function with a same-typed leading parameter extracts zero context parameters -- negative control`() {
         val file = extract("Context5.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
         val plain = file.topLevelFunctions.single { it.name == NES("plain") }
-        assertTrue(plain.contextParameters.isEmpty())
+        plain.contextParameters.shouldBeEmpty()
         assertEquals(listOf(NES("logger"), NES("name")), plain.valueParameters.map { it.name })
     }
 
@@ -826,7 +818,7 @@ class IrModuleExtractorTest {
     fun `a property whose getter carries a context parameter is skipped, not emitted with the wrong arity`() {
         val file = extract("Context6.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
         val holder = file.classes.single { it.simpleName == NES("Holder") }
-        assertTrue(holder.properties.none { it.name == NES("summary") })
+        holder.properties.filter { it.name == NES("summary") }.shouldBeEmpty()
     }
 
     // --- Extraction-layer regression pin ---
@@ -960,8 +952,8 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val fn = file.topLevelFunctions.single()
-        assertTrue(fn.isExtension)
+        fn.isExtension.shouldBeTrue()
         assertEquals(NES("kettle.sample.Box"), fn.extensionReceiver?.type?.dottedName)
-        assertTrue(legalIdentifier.matches(fn.extensionReceiver!!.name.toString()))
+        fn.extensionReceiver!!.name.toString() shouldMatch legalIdentifier
     }
 }

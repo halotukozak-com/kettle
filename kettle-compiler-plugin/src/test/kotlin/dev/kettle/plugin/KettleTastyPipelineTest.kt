@@ -4,6 +4,13 @@ import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldStartWith
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSourceLocation
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
@@ -12,9 +19,7 @@ import org.jetbrains.kotlin.compiler.plugin.CliOptionProcessingException
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.config.JVMConfigurationKeys
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -54,7 +59,7 @@ class KettleTastyPipelineTest {
         val ex = assertThrows<CliOptionProcessingException> {
             processor.processOption(unknown, "x", configuration)
         }
-        assertTrue("notARealOption" in ex.message!!, ex.message)
+        withClue(ex.message) { ex.message!! shouldContain "notARealOption" }
     }
 
     @Test
@@ -94,11 +99,11 @@ class KettleTastyPipelineTest {
         val module = KModule(files = [KFileDecl(packageName = NES("a.b"), fileName = NES("Widget.kt"))])
         val report = KettleTastyPipeline(configuration).run(module)
 
-        assertTrue(report.skippedNoOutputDir)
-        assertTrue(report.writtenFiles.isEmpty())
+        report.skippedNoOutputDir.shouldBeTrue()
+        report.writtenFiles.shouldBeEmpty()
         assertEquals(1, messages.size)
         assertEquals(CompilerMessageSeverity.WARNING, messages.single().first)
-        assertTrue(messages.single().second.startsWith("Kettle:"), messages.single().second)
+        messages.single().second shouldStartWith "Kettle:"
     }
 
     // --- Real-compiler tests, through kctfork ---
@@ -114,9 +119,9 @@ class KettleTastyPipelineTest {
             class Widget
         """.trimIndent()
         val [result, files] = compileAndList(tmp, "Widget.kt" to widgetSource)
-        assertTrue(result.success, result.messages)
-        assertTrue("a/b/Widget.class" in files, "kotlinc's own output must still be there: $files")
-        assertTrue("a/b/Widget.tasty" in files, "the .tasty must sit beside it: $files")
+        withClue(result.messages) { result.success.shouldBeTrue() }
+        withClue("kotlinc's own output must still be there") { files shouldContain "a/b/Widget.class" }
+        withClue("the .tasty must sit beside it") { files shouldContain "a/b/Widget.tasty" }
     }
 
     @Test
@@ -134,9 +139,9 @@ class KettleTastyPipelineTest {
             tmp,
             "Shapes.kt" to shapesSource,
         )
-        assertTrue(result.success, result.messages)
-        assertTrue("a/b/Shape.tasty" in files, "files were: $files")
-        assertTrue("a/b/Circle.tasty" in files, "files were: $files")
+        withClue(result.messages) { result.success.shouldBeTrue() }
+        files shouldContain "a/b/Shape.tasty"
+        files shouldContain "a/b/Circle.tasty"
     }
 
     @Test
@@ -150,8 +155,8 @@ class KettleTastyPipelineTest {
             class Box<out A>
         """.trimIndent()
         val [result, files] = compileAndList(tmp, "Box.kt" to boxSource)
-        assertTrue(result.success, result.messages)
-        assertTrue("a/b/Box.tasty" in files, "files were: $files")
+        withClue(result.messages) { result.success.shouldBeTrue() }
+        files shouldContain "a/b/Box.tasty"
     }
 
     @Test
@@ -170,9 +175,9 @@ class KettleTastyPipelineTest {
             tmp,
             "Solo.kt" to soloSource,
         )
-        assertTrue(result.success, result.messages)
-        assertTrue("a/b/Solo.tasty" in files, "files were: $files")
-        assertTrue("a/b/Solo$.class" in files, "files were: $files")
+        withClue(result.messages) { result.success.shouldBeTrue() }
+        files shouldContain "a/b/Solo.tasty"
+        files shouldContain "a/b/Solo$.class"
     }
 
     @Test
@@ -193,10 +198,10 @@ class KettleTastyPipelineTest {
                 }
                 """.trimIndent(),
         )
-        assertTrue(result.success, result.messages)
-        assertTrue("a/b/Pair.tasty" in files, "files were: $files")
-        assertFalse(files.any { it == "a/b/Pair$.tasty" }, "a companion must not get its own .tasty: $files")
-        assertTrue("a/b/Pair$.class" in files, "files were: $files")
+        withClue(result.messages) { result.success.shouldBeTrue() }
+        files shouldContain "a/b/Pair.tasty"
+        withClue("a companion must not get its own .tasty") { files shouldNotContain "a/b/Pair$.tasty" }
+        files shouldContain "a/b/Pair$.class"
     }
 
     @Test
@@ -214,17 +219,16 @@ class KettleTastyPipelineTest {
                 val topVal: Int = 2
                 """.trimIndent(),
         )
-        assertTrue(result.success, result.messages)
-        assertTrue($$"a/b/Tops$package.tasty" in files, "files were: $files")
+        withClue(result.messages) { result.success.shouldBeTrue() }
+        files shouldContain $$"a/b/Tops$package.tasty"
         val classBytes = Files.readAllBytes(
             resolveOutDir(tmp).resolve($$"a/b/Tops$package.class"),
         )
-        assertTrue(
-            "TASTY" in classBytes.toString(Charsets.ISO_8859_1),
-            "the facade root class must be attributed",
-        )
-        assertTrue($$"a/b/Tops$package$.class" in files, "files were: $files")
-        assertTrue("a/b/TopsKt.class" in files, "kotlinc's own facade must be left alone: $files")
+        withClue("the facade root class must be attributed") {
+            classBytes.toString(Charsets.ISO_8859_1) shouldContain "TASTY"
+        }
+        files shouldContain $$"a/b/Tops$package$.class"
+        withClue("kotlinc's own facade must be left alone") { files shouldContain "a/b/TopsKt.class" }
     }
 
     @Test
@@ -246,8 +250,8 @@ class KettleTastyPipelineTest {
                 }
                 """.trimIndent(),
         )
-        assertTrue(result.success, result.messages)
-        assertTrue("Kettle:" in result.messages, "messages were:\n" + result.messages)
+        withClue(result.messages) { result.success.shouldBeTrue() }
+        result.messages shouldContain "Kettle:"
     }
 
     // --- Helpers ---
