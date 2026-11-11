@@ -5,9 +5,9 @@ import dev.kettle.util.ZipFile
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -32,10 +32,8 @@ class ClasspathIndexTest {
         val index = ClasspathIndex.of([coreFixtureJar, kotlinStdlibJar])
         val sequence = index.resolve(NES("kotlin/sequences/Sequence"))
         val pair = index.resolve(NES("kotlin/Pair"))
-        assertNotNull(sequence)
-        assertNotNull(pair)
-        sequence!!.isInterface.shouldBeTrue()
-        pair!!.isInterface.shouldBeFalse()
+        sequence.shouldNotBeNull().isInterface.shouldBeTrue()
+        pair.shouldNotBeNull().isInterface.shouldBeFalse()
     }
 
     @Test
@@ -48,14 +46,14 @@ class ClasspathIndexTest {
         english.shouldBeInstanceOf<ResolvedClassifier.KotlinAuthored>()
         greeter.isInterface.shouldBeTrue()
         english.isInterface.shouldBeFalse()
-        assertNotNull(greeter.kmClass)
-        assertNotNull(english.kmClass)
+        greeter.kmClass.shouldNotBeNull()
+        english.kmClass.shouldNotBeNull()
     }
 
     @Test
     fun `an unresolved name returns null and nothing is thrown`() {
         val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
-        assertNull(index.resolve(NES("does/not/Exist")))
+        index.resolve(NES("does/not/Exist")).shouldBeNull()
     }
 
     @Test
@@ -65,7 +63,6 @@ class ClasspathIndexTest {
         explode(coreFixtureJar, tempDir)
         val index = ClasspathIndex.of(listOf(tempDir))
         val point = index.resolve(NES("kettle/core/Point"))
-        assertNotNull(point)
         point.shouldBeInstanceOf<ResolvedClassifier.KotlinAuthored>()
     }
 

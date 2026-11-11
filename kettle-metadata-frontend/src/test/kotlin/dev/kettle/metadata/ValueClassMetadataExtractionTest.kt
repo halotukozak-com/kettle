@@ -5,7 +5,7 @@ import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -28,11 +28,9 @@ class ValueClassMetadataExtractionTest {
 
         requireNotNull(decl) { "Duration must no longer be dropped at extraction" }
         withClue("Duration's own KClassDecl must carry isValueClass=true") { decl.isValueClass.shouldBeTrue() }
-        assertEquals(
-            KVisibility.INTERNAL,
-            decl.primaryConstructorVisibility,
-            "Duration's real primary constructor is internal",
-        )
+        withClue("Duration's real primary constructor is internal") {
+            decl.primaryConstructorVisibility shouldBe KVisibility.INTERNAL
+        }
 
         val compareTo = decl.functions.single { it.name == NES("compareTo") }
         withClue("compareTo (a real declared Comparable override) must carry hasDispatchableTwin=true") {

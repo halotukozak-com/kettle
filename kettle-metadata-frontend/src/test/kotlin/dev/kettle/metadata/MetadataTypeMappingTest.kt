@@ -7,8 +7,8 @@ import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
@@ -34,7 +34,7 @@ class MetadataTypeMappingTest {
 
         val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { x.type.toKotlin() } }
 
-        assertEquals(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int")), ref)
+        ref shouldBe KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))
         ref.isNullable.shouldBeFalse()
         ref.isTypeParameterRef.shouldBeFalse()
     }
@@ -51,10 +51,10 @@ class MetadataTypeMappingTest {
             mapper.run { sink.typeParameters.single().toKotlin() }
         }
 
-        assertEquals(NES("T"), crateT.name)
-        assertEquals(KVariance.OUT, crateT.variance)
-        assertEquals(NES("T"), sinkT.name)
-        assertEquals(KVariance.IN, sinkT.variance)
+        crateT.name shouldBe NES("T")
+        crateT.variance shouldBe KVariance.OUT
+        sinkT.name shouldBe NES("T")
+        sinkT.variance shouldBe KVariance.IN
     }
 
     @Test
@@ -66,7 +66,7 @@ class MetadataTypeMappingTest {
 
         val ref = context(KSourceLocation.UNKNOWN, scope) { mapper.run { item.type.toKotlin() } }
 
-        assertEquals(KTypeRef.typeParameter(NES("T")), ref)
+        ref shouldBe KTypeRef.typeParameter(NES("T"))
         ref.isTypeParameterRef.shouldBeTrue()
     }
 
@@ -75,13 +75,13 @@ class MetadataTypeMappingTest {
         val classScope = TypeParameterScope.EMPTY.push([KmTypeParameter("T", 0, KmVariance.INVARIANT)])
         val methodScope = classScope.push([KmTypeParameter("R", 1, KmVariance.INVARIANT)])
 
-        assertEquals("T", methodScope.nameOf(0))
-        assertEquals("R", methodScope.nameOf(1))
+        methodScope.nameOf(0) shouldBe "T"
+        methodScope.nameOf(1) shouldBe "R"
 
         // "Popping" the method scope means going back to the pre-push scope value - R's id is then
         // unresolvable (a diagnostic-bearing fallback at the toK layer, never a crash here).
-        assertEquals("T", classScope.nameOf(0))
-        assertNull(classScope.nameOf(1))
+        classScope.nameOf(0) shouldBe "T"
+        classScope.nameOf(1).shouldBeNull()
     }
 
     @Test
@@ -92,19 +92,19 @@ class MetadataTypeMappingTest {
 
         val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { type.toKotlin() } }
 
-        assertEquals(NES("kettle.core"), ref.packageName)
-        assertEquals(NES("Widget.Companion"), ref.simpleName)
+        ref.packageName shouldBe NES("kettle.core")
+        ref.simpleName shouldBe NES("Widget.Companion")
     }
 
     @Test
     fun `visibility maps 1-to-1, PRIVATE_TO_THIS to PRIVATE, and an unmapped case defaults to PUBLIC`() {
         mapper.run {
-            assertEquals(KVisibility.PUBLIC, Visibility.PUBLIC.toKotlin())
-            assertEquals(KVisibility.PROTECTED, Visibility.PROTECTED.toKotlin())
-            assertEquals(KVisibility.INTERNAL, Visibility.INTERNAL.toKotlin())
-            assertEquals(KVisibility.PRIVATE, Visibility.PRIVATE.toKotlin())
-            assertEquals(KVisibility.PRIVATE, Visibility.PRIVATE_TO_THIS.toKotlin())
-            assertEquals(KVisibility.PUBLIC, Visibility.LOCAL.toKotlin())
+            Visibility.PUBLIC.toKotlin() shouldBe KVisibility.PUBLIC
+            Visibility.PROTECTED.toKotlin() shouldBe KVisibility.PROTECTED
+            Visibility.INTERNAL.toKotlin() shouldBe KVisibility.INTERNAL
+            Visibility.PRIVATE.toKotlin() shouldBe KVisibility.PRIVATE
+            Visibility.PRIVATE_TO_THIS.toKotlin() shouldBe KVisibility.PRIVATE
+            Visibility.LOCAL.toKotlin() shouldBe KVisibility.PUBLIC
         }
     }
 
@@ -121,43 +121,37 @@ class MetadataTypeMappingTest {
     fun `a star projection against an unbounded covariant parameter keeps its slot as kotlin Any`() {
         val ref = starProbeParamType("crate")
 
-        assertEquals(NES("Crate"), ref.simpleName)
-        assertEquals(
-            listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any"))),
-            ref.typeArguments,
-        )
+        ref.simpleName shouldBe NES("Crate")
+        ref.typeArguments shouldBe listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")))
     }
 
     @Test
     fun `a star projection against a contravariant parameter keeps its slot as kotlin Nothing`() {
         val ref = starProbeParamType("sink")
 
-        assertEquals(NES("Sink"), ref.simpleName)
-        assertEquals(
-            listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Nothing"))),
-            ref.typeArguments,
-        )
+        ref.simpleName shouldBe NES("Sink")
+        ref.typeArguments shouldBe listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Nothing")))
     }
 
     @Test
     fun `a star projection against an invariant parameter is still dropped, no single type is sound for it`() {
         val ref = starProbeParamType("shelf")
 
-        assertEquals(emptyList<KTypeRef>(), ref.typeArguments)
+        ref.typeArguments shouldBe emptyList<KTypeRef>()
     }
 
     @Test
     fun `a star projection against an explicitly bounded covariant parameter is still dropped`() {
         val ref = starProbeParamType("labelled")
 
-        assertEquals(emptyList<KTypeRef>(), ref.typeArguments)
+        ref.typeArguments shouldBe emptyList<KTypeRef>()
     }
 
     @Test
     fun `a star projection on a kotlin stdlib type is still dropped`() {
         val ref = starProbeParamType("list")
 
-        assertEquals(emptyList<KTypeRef>(), ref.typeArguments)
+        ref.typeArguments shouldBe emptyList<KTypeRef>()
     }
 
     private fun classType(name: String) = KmType().apply { classifier = KmClassifier.Class(name) }
@@ -199,6 +193,6 @@ class MetadataTypeMappingTest {
 
         val mapped = context(KSourceLocation.UNKNOWN, scope) { mapper.run { tp.toKotlin() } }
 
-        assertEquals(listOf(true, false), mapped.upperBounds.map { it.isInterface })
+        mapped.upperBounds.map { it.isInterface } shouldBe listOf(true, false)
     }
 }

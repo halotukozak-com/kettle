@@ -5,9 +5,10 @@ package dev.kettle.metadata
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.BufferedOutputStream
@@ -72,11 +73,11 @@ class TooNewMetadataVersionDiagnosticTest {
         val result = extract(patchEveryClass(tmp.resolve("all-too-new.jar")))
 
         val moduleDiagnostics = result.diagnostics.filter { it.subject == moduleSubject }
-        assertEquals(
-            1,
-            moduleDiagnostics.size,
+        withClue(
             "expected EXACTLY ONE '<module>' diagnostic regardless of how many classes trip it, got: ${result.diagnostics}",
-        )
+        ) {
+            moduleDiagnostics shouldHaveSize 1
+        }
         val reason = moduleDiagnostics.single().reason
         withClue("reason must name the too-new version") { reason shouldContain "99.0.0" }
         withClue("reason must name the pinned reader ceiling") {
@@ -95,11 +96,9 @@ class TooNewMetadataVersionDiagnosticTest {
         val patched = extract(patchEveryClass(tmp.resolve("all-too-new.jar")))
         val baseline = extract(coreFixtureJar)
 
-        assertEquals(
-            baseline.module,
-            patched.module,
-            "a too-new mv must never degrade/partial the module -- it must extract byte-for-byte identically",
-        )
+        withClue("a too-new mv must never degrade/partial the module -- it must extract byte-for-byte identically") {
+            patched.module shouldBe baseline.module
+        }
     }
 
     @Test
@@ -111,11 +110,11 @@ class TooNewMetadataVersionDiagnosticTest {
         }
         val result = extract(jar)
 
-        assertEquals(
-            1,
-            result.diagnostics.count { it.subject == moduleSubject },
+        withClue(
             "the flag is global to the extract() call, not conditioned on how many classes trip it: ${result.diagnostics}",
-        )
+        ) {
+            result.diagnostics.count { it.subject == moduleSubject } shouldBe 1
+        }
     }
 
     @Test
@@ -132,14 +131,14 @@ class TooNewMetadataVersionDiagnosticTest {
         val result = extract(jar)
 
         val moduleDiagnostics = result.diagnostics.filter { it.subject == moduleSubject }
-        assertEquals(1, moduleDiagnostics.size, "expected the one too-new-mv diagnostic, got: ${result.diagnostics}")
+        moduleDiagnostics shouldHaveSize 1
 
         val strippedDiagnostics = result.diagnostics.filter { it.subject == "kettle/core/Point" }
-        assertEquals(
-            1,
-            strippedDiagnostics.size,
+        withClue(
             "expected the shipped per-class stripped-@Metadata refusal (MetadataModuleExtractor.kt:132), got: ${result.diagnostics}",
-        )
+        ) {
+            strippedDiagnostics shouldHaveSize 1
+        }
         withClue("the stripped-class reason text must be unchanged by this plan") {
             strippedDiagnostics.single().reason shouldContain "no @kotlin.Metadata"
         }

@@ -1,5 +1,6 @@
 package dev.kettle.metadata
 
+import dev.kettle.metadata.support.shouldHaveSingleDiagnostic
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.util.NES
@@ -8,7 +9,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
@@ -44,10 +45,10 @@ class ClassifierRefNormalizationTest {
     fun `toAsmInternalName is package-visible (internal) and still a lossless dot-to-dollar replace`() {
         // Package-visible from this test's own package (dev.kettle.metadata) -- would not compile at all if
         // MetadataClassExtractor.kt's toAsmInternalName were still `private`.
-        assertEquals(NES($$"kettle/nested/Tree$Leaf"), "kettle/nested/Tree.Leaf".toAsmInternalName())
-        assertEquals(NES($$"kettle/nested/Node$Impl"), "kettle/nested/Node.Impl".toAsmInternalName())
+        "kettle/nested/Tree.Leaf".toAsmInternalName() shouldBe NES($$"kettle/nested/Tree$Leaf")
+        "kettle/nested/Node.Impl".toAsmInternalName() shouldBe NES($$"kettle/nested/Node$Impl")
         // A top-level name (no dot) is unaffected.
-        assertEquals(NES("kettle/nested/Wrapper"), "kettle/nested/Wrapper".toAsmInternalName())
+        "kettle/nested/Wrapper".toAsmInternalName() shouldBe NES("kettle/nested/Wrapper")
     }
 
     @Test
@@ -67,8 +68,8 @@ class ClassifierRefNormalizationTest {
 
         val superClass = wrapper.superClass
         withClue("expected Wrapper.superClass to resolve, got null") { superClass.shouldNotBeNull() }
-        assertEquals(NES("kettle.nested"), superClass!!.packageName)
-        assertEquals(NES("Node.Impl"), superClass.simpleName)
+        superClass!!.packageName shouldBe NES("kettle.nested")
+        superClass.simpleName shouldBe NES("Node.Impl")
         // isValueClass would be silently wrong (always false) if this KTypeRef came from an UNRESOLVED
         // classifier -- Node.Impl is not a value class, so false is the correct answer here either way, but
         // reaching a non-null superClass at all already proves the resolve succeeded.
@@ -81,7 +82,7 @@ class ClassifierRefNormalizationTest {
 
         tree.isSealed.shouldBeTrue()
         val names = tree.sealedSubclasses.map { it.type.simpleName }.toSet()
-        assertEquals(setOf(NES("Tree.Leaf"), NES("Tree.Branch")), names)
+        names shouldBe setOf(NES("Tree.Leaf"), NES("Tree.Branch"))
         tree.sealedSubclasses.forEach { subclass ->
             withClue("${subclass.type.simpleName} is a class, not an object") { subclass.isObject.shouldBeFalse() }
             // A NESTED sealed subclass -- isTopLevel must be false (both Leaf and Branch are declared
@@ -109,14 +110,13 @@ class ClassifierRefNormalizationTest {
         val ref = types.run { context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { missingType.toKotlin() } }
 
         // Still a legal, best-effort KTypeRef -- never a crash ("skip with warning, never abort").
-        assertEquals(NES("kettle.nested"), ref.packageName)
-        assertEquals(NES("DoesNotExist"), ref.simpleName)
+        ref.packageName shouldBe NES("kettle.nested")
+        ref.simpleName shouldBe NES("DoesNotExist")
         ref.isValueClass.shouldBeFalse()
 
-        assertEquals(1, diagnostics.all.size, "expected exactly one diagnostic, got: ${diagnostics.all}")
-        val diagnostic = diagnostics.all.single()
-        assertEquals("kettle/nested/DoesNotExist", diagnostic.subject)
-        assertEquals("unresolved classifier on the classpath", diagnostic.reason)
+        val diagnostic = diagnostics.all.shouldHaveSingleDiagnostic()
+        diagnostic.subject shouldBe "kettle/nested/DoesNotExist"
+        diagnostic.reason shouldBe "unresolved classifier on the classpath"
     }
 
     @Test
@@ -132,8 +132,8 @@ class ClassifierRefNormalizationTest {
 
         val ref = types.run { context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { kFunction1Type.toKotlin() } }
 
-        assertEquals(NES("kotlin.reflect"), ref.packageName)
-        assertEquals(NES("KFunction1"), ref.simpleName)
+        ref.packageName shouldBe NES("kotlin.reflect")
+        ref.simpleName shouldBe NES("KFunction1")
         withClue("kotlin.reflect.KFunctionN is an interface") { ref.isInterface.shouldBeTrue() }
         withClue("expected zero diagnostics, got: ${diagnostics.all}") { diagnostics.all.shouldBeEmpty() }
     }

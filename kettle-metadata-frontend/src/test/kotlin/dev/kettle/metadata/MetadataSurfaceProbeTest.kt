@@ -6,8 +6,8 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.declaresDefaultValue
@@ -43,11 +43,11 @@ class MetadataSurfaceProbeTest {
         // This decides KFunctionDecl.isSynthesizedDataClassMember: on the metadata path it is a pure NAME
         // filter (no IR-style "was this member compiler-synthesized" flag needed or available).
         val expectedSynthesized = setOf("copy", "component1", "component2", "equals", "hashCode", "toString")
-        assertEquals(
-            expectedSynthesized,
-            functionNames.toSet(),
+        withClue(
             "OBSERVED functions on data class Pair2(a: Int, b: String): $functionNames — expected exactly the six synthesized members",
-        )
+        ) {
+            functionNames.toSet() shouldBe expectedSynthesized
+        }
     }
 
     @Test
@@ -55,7 +55,9 @@ class MetadataSurfaceProbeTest {
         val pair2 = readClass("kettle/sample/Pair2.class").kmClass
         val ctor = pair2.constructors.single()
         val params = ctor.valueParameters
-        assertEquals(listOf("a", "b"), params.map { it.name }, "OBSERVED primary-constructor parameter names for Pair2")
+        withClue("OBSERVED primary-constructor parameter names for Pair2") {
+            params.map { it.name } shouldBe listOf("a", "b")
+        }
         withClue("OBSERVED: expected no primary-constructor parameter of Pair2 to declare a default value") {
             params.filter { it.declaresDefaultValue }.shouldBeEmpty()
         }
@@ -67,8 +69,8 @@ class MetadataSurfaceProbeTest {
         val describe = probesKt.functions.single { it.name == "describe" }
         val (nameParam, nParam) = describe.valueParameters
 
-        assertEquals("name", nameParam.name)
-        assertEquals("n", nParam.name)
+        nameParam.name shouldBe "name"
+        nParam.name shouldBe "n"
         withClue("OBSERVED: describe's first value parameter (name: Name) must be non-nullable") {
             nameParam.type.isNullable.shouldBeFalse()
         }
@@ -81,12 +83,12 @@ class MetadataSurfaceProbeTest {
     fun `declaration-site variance is carried verbatim`() {
         val out = readClass("kettle/sample/Out.class").kmClass
         val typeParam = out.typeParameters.single()
-        assertEquals("T", typeParam.name)
-        assertEquals(
-            kotlin.metadata.KmVariance.OUT,
-            typeParam.variance,
+        typeParam.name shouldBe "T"
+        withClue(
             "OBSERVED: kettle.sample.Out<out T>'s single type parameter's variance=${typeParam.variance}, expected OUT",
-        )
+        ) {
+            typeParam.variance shouldBe kotlin.metadata.KmVariance.OUT
+        }
     }
 
     @Test
@@ -96,16 +98,12 @@ class MetadataSurfaceProbeTest {
 
         // OBSERVED: Name's underlyingType AND expandedType both classify as kotlin/String — Name is a
         // direct (non-chained) alias, so there is nothing further to expand.
-        assertEquals(
-            KmClassifier.Class("kotlin/String"),
-            alias.underlyingType.classifier,
-            "OBSERVED underlyingType.classifier for typealias Name = String",
-        )
-        assertEquals(
-            KmClassifier.Class("kotlin/String"),
-            alias.expandedType.classifier,
-            "OBSERVED expandedType.classifier for typealias Name = String",
-        )
+        withClue("OBSERVED underlyingType.classifier for typealias Name = String") {
+            alias.underlyingType.classifier shouldBe KmClassifier.Class("kotlin/String")
+        }
+        withClue("OBSERVED expandedType.classifier for typealias Name = String") {
+            alias.expandedType.classifier shouldBe KmClassifier.Class("kotlin/String")
+        }
 
         // OBSERVED: a USE of the alias (describe's first parameter, declared as `name: Name`) reports its
         // classifier as the FULLY EXPANDED kotlin/String — Fir2Ir-style expansion happens in metadata too —
@@ -114,28 +112,24 @@ class MetadataSurfaceProbeTest {
             .single { it.name == "describe" }
             .valueParameters
             .first()
-        assertEquals(
-            KmClassifier.Class("kotlin/String"),
-            nameParam.type.classifier,
-            "OBSERVED: describe's 'name' parameter classifier (should be the fully-expanded kotlin/String)",
-        )
-        val abbreviated = nameParam.type.abbreviatedType
-        assertNotNull(
-            abbreviated,
+        withClue("OBSERVED: describe's 'name' parameter classifier (should be the fully-expanded kotlin/String)") {
+            nameParam.type.classifier shouldBe KmClassifier.Class("kotlin/String")
+        }
+        val abbreviated = withClue(
             "OBSERVED: expected describe's 'name' parameter to carry a non-null abbreviatedType (the alias reference)",
-        )
-        assertEquals(
-            KmClassifier.TypeAlias("kettle/sample/Name"),
-            abbreviated!!.classifier,
-            "OBSERVED abbreviatedType.classifier for a USE of typealias Name",
-        )
+        ) {
+            nameParam.type.abbreviatedType.shouldNotBeNull()
+        }
+        withClue("OBSERVED abbreviatedType.classifier for a USE of typealias Name") {
+            abbreviated.classifier shouldBe KmClassifier.TypeAlias("kettle/sample/Name")
+        }
     }
 
     @Test
     fun `enum entries are listed and a bodied entry's distinguishability is recorded`() {
         val color = readClass("kettle/sample/Color.class").kmClass
         val entryNames = color.kmEnumEntries.map { it.name }
-        assertEquals(listOf("RED", "GREEN"), entryNames, "OBSERVED enum entries for kettle.sample.Color")
+        withClue("OBSERVED enum entries for kettle.sample.Color") { entryNames shouldBe listOf("RED", "GREEN") }
 
         // OBSERVED: nothing in the @Metadata-level KmClass distinguishes GREEN (which overrides label() in
         // an anonymous body) from RED — KmClass.nestedClasses is EMPTY and KmClass.functions carries only
@@ -147,15 +141,15 @@ class MetadataSurfaceProbeTest {
         ) {
             color.nestedClasses.shouldBeEmpty()
         }
-        assertEquals(
-            listOf("label"),
-            color.functions.map { it.name },
+        withClue(
             "OBSERVED: expected only the base declared function 'label' in KmClass.functions, got ${
                 color.functions.map {
                     it.name
                 }
             }",
-        )
+        ) {
+            color.functions.map { it.name } shouldBe listOf("label")
+        }
 
         // The ASM fallback: real bytecode's InnerClasses attribute DOES list the bodied entry's anonymous
         // subclass, `Color$GREEN` — this is the mechanical signal to use instead.
@@ -175,22 +169,24 @@ class MetadataSurfaceProbeTest {
         val component1 = pair2.functions.single { it.name == "component1" }
         val copy = pair2.functions.single { it.name == "copy" }
 
-        assertNotNull(component1.signature, "OBSERVED: expected a non-null JVM signature for Pair2.component1")
-        assertEquals(
-            "component1()I",
-            component1.signature.toString(),
-            "OBSERVED erased descriptor for Pair2.component1",
-        )
-        assertNotNull(copy.signature, "OBSERVED: expected a non-null JVM signature for Pair2.copy")
-        assertEquals(
-            "copy(ILjava/lang/String;)Lkettle/sample/Pair2;",
-            copy.signature.toString(),
-            "OBSERVED erased descriptor for Pair2.copy",
-        )
+        withClue("OBSERVED: expected a non-null JVM signature for Pair2.component1") {
+            component1.signature.shouldNotBeNull()
+        }
+        withClue("OBSERVED erased descriptor for Pair2.component1") {
+            component1.signature.toString() shouldBe "component1()I"
+        }
+        withClue("OBSERVED: expected a non-null JVM signature for Pair2.copy") { copy.signature.shouldNotBeNull() }
+        withClue("OBSERVED erased descriptor for Pair2.copy") {
+            copy.signature.toString() shouldBe "copy(ILjava/lang/String;)Lkettle/sample/Pair2;"
+        }
 
         val propertyA = pair2.properties.single { it.name == "a" }
-        assertNotNull(propertyA.fieldSignature, "OBSERVED: expected a non-null fieldSignature for Pair2.a")
-        assertNotNull(propertyA.getterSignature, "OBSERVED: expected a non-null getterSignature for Pair2.a")
+        withClue("OBSERVED: expected a non-null fieldSignature for Pair2.a") {
+            propertyA.fieldSignature.shouldNotBeNull()
+        }
+        withClue("OBSERVED: expected a non-null getterSignature for Pair2.a") {
+            propertyA.getterSignature.shouldNotBeNull()
+        }
         println(
             "OBSERVED Pair2.a fieldSignature=${propertyA.fieldSignature} getterSignature=${propertyA.getterSignature}",
         )

@@ -1,14 +1,13 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.classBytesFromJar
+import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
 import kotlin.metadata.jvm.JvmMetadataVersion
 import kotlin.metadata.jvm.KotlinClassMetadata
@@ -33,12 +32,12 @@ class MetadataVersionGroundTruthTest {
     @Test
     fun `the reader ceiling of the pinned kotlin-metadata-jvm is 2,5,0`() {
         withClue("JvmMetadataVersion.LATEST_STABLE_SUPPORTED must not be empty") { ceiling.shouldNotBeEmpty() }
-        assertEquals(
-            listOf(2, 5, 0),
-            ceiling,
+        withClue(
             "the pinned kotlin-metadata-jvm's reader ceiling moved from [2, 5, 0] to $ceiling — " +
                 "re-measure the kotlinc-version-skew matrix and update the skew policy before bumping",
-        )
+        ) {
+            ceiling shouldBe listOf(2, 5, 0)
+        }
     }
 
     @Test
@@ -49,30 +48,27 @@ class MetadataVersionGroundTruthTest {
             )
         val bytes = classBytesFromJar(olderJar, "kettle/sample/Point.class")
         val node = classNodeOf(bytes)
-        val mv = node.metadataVersion()
-        assertNotNull(mv, "expected an @Metadata annotation on the older-metadata toy's Point.class")
+        val mv = withClue("expected an @Metadata annotation on the older-metadata toy's Point.class") {
+            node.metadataVersion().shouldNotBeNull()
+        }
         withClue("expected the older-metadata toy's mv to start with [2, 0]") {
-            mv!!.take(2) shouldBe listOf(2, 0)
+            mv.take(2) shouldBe listOf(2, 0)
         }
 
         val metadata = node.readMetadataLenient()
         val kmClass = withClue("expected KotlinClassMetadata.Class for kettle/sample/Point.class, mv=$mv") {
             metadata.shouldBeInstanceOf<KotlinClassMetadata.Class>()
         }.kmClass
-        assertEquals(
-            "kettle/sample/Point",
-            kmClass.name,
-            "class name mismatch, mv=$mv, ceiling=$ceiling",
-        )
+        withClue("class name mismatch, mv=$mv, ceiling=$ceiling") { kmClass.name shouldBe "kettle/sample/Point" }
         val ctorParamNames = kmClass.constructors
             .first()
             .valueParameters
             .map { it.name }
-        assertEquals(
-            listOf("x", "y"),
-            ctorParamNames,
+        withClue(
             "expected Point's primary constructor to carry parameter names ['x', 'y'], observed=$ctorParamNames, mv=$mv",
-        )
+        ) {
+            ctorParamNames shouldBe listOf("x", "y")
+        }
     }
 
     @Test
@@ -83,33 +79,25 @@ class MetadataVersionGroundTruthTest {
         val pinnedNode = classNodeOf(classBytesFromJar(PINNED_TOY_JAR, "kettle/sample/Point.class"))
 
         val olderMv = olderNode.metadataVersion()
-        val pinnedMv = pinnedNode.metadataVersion()
-        assertNotNull(pinnedMv, "expected an @Metadata annotation on the pinned toy's Point.class")
+        val pinnedMv = withClue("expected an @Metadata annotation on the pinned toy's Point.class") {
+            pinnedNode.metadataVersion().shouldNotBeNull()
+        }
 
         val olderClass = (olderNode.readMetadataLenient() as KotlinClassMetadata.Class).kmClass
         val pinnedClass = (pinnedNode.readMetadataLenient() as KotlinClassMetadata.Class).kmClass
 
-        assertEquals(
-            olderClass.name,
-            pinnedClass.name,
-            "class name diverged across the skew matrix: older mv=$olderMv, pinned mv=$pinnedMv",
-        )
-        assertEquals(
-            olderClass.constructors
-                .first()
-                .valueParameters
-                .map { it.name },
-            pinnedClass.constructors
-                .first()
-                .valueParameters
-                .map { it.name },
+        withClue("class name diverged across the skew matrix: older mv=$olderMv, pinned mv=$pinnedMv") {
+            pinnedClass.name shouldBe olderClass.name
+        }
+        withClue(
             "primary-constructor parameter names diverged across the skew matrix: older mv=$olderMv, pinned mv=$pinnedMv",
-        )
-        assertEquals(
-            olderClass.functions.map { it.name }.sorted(),
-            pinnedClass.functions.map { it.name }.sorted(),
-            "function names diverged across the skew matrix: older mv=$olderMv, pinned mv=$pinnedMv",
-        )
+        ) {
+            pinnedClass.constructors.first().valueParameters.map { it.name } shouldBe
+                olderClass.constructors.first().valueParameters.map { it.name }
+        }
+        withClue("function names diverged across the skew matrix: older mv=$olderMv, pinned mv=$pinnedMv") {
+            pinnedClass.functions.map { it.name }.sorted() shouldBe olderClass.functions.map { it.name }.sorted()
+        }
     }
 
     @Test
@@ -118,7 +106,7 @@ class MetadataVersionGroundTruthTest {
         val tooNewMv = [99, 0, 0]
         val patched = patchMetadataVersion(pinnedBytes, tooNewMv)
         val patchedNode = classNodeOf(patched)
-        assertEquals(tooNewMv, patchedNode.metadataVersion(), "the mv patch itself did not take effect")
+        withClue("the mv patch itself did not take effect") { patchedNode.metadataVersion() shouldBe tooNewMv }
 
         val outcome = runCatching {
             patchedNode.readMetadataLenient()
@@ -131,19 +119,15 @@ class MetadataVersionGroundTruthTest {
                 ) {
                     metadata.shouldBeInstanceOf<KotlinClassMetadata.Class>()
                 }.kmClass
-                assertEquals(
-                    "kettle/sample/Point",
-                    kmClass.name,
-                    "OBSERVED: readLenient succeeded on a too-new mv=$tooNewMv but the class name is unreadable",
-                )
-                assertEquals(
-                    listOf("x", "y"),
-                    kmClass.constructors
-                        .first()
-                        .valueParameters
-                        .map { it.name },
+                withClue("OBSERVED: readLenient succeeded on a too-new mv=$tooNewMv but the class name is unreadable") {
+                    kmClass.name shouldBe "kettle/sample/Point"
+                }
+                withClue(
                     "OBSERVED: readLenient succeeded on a too-new mv=$tooNewMv but constructor parameters are unreadable",
-                )
+                ) {
+                    kmClass.constructors.first().valueParameters.map { it.name } shouldBe listOf("x", "y")
+                }
+                Unit
             },
             onFailure = { e ->
                 // A lenient read that itself throws is a valid, PINNED outcome (a located refusal is the
@@ -153,7 +137,10 @@ class MetadataVersionGroundTruthTest {
                     "OBSERVED: readLenient THROWS on mv=$tooNewMv (ceiling=$ceiling): " +
                         "${e::class.qualifiedName}: ${e.message}",
                 )
-                assertNotNull(e.message, "expected a non-null exception message for the too-new mv=$tooNewMv case")
+                withClue("expected a non-null exception message for the too-new mv=$tooNewMv case") {
+                    e.message.shouldNotBeNull()
+                }
+                Unit
             },
         )
 
@@ -164,13 +151,14 @@ class MetadataVersionGroundTruthTest {
         } catch (e: Exception) {
             e
         }
-        assertNotNull(
-            strictEx,
+        val thrown = withClue(
             "OBSERVED: expected KotlinClassMetadata.readStrict to THROW on mv=$tooNewMv " +
                 "(ceiling=$ceiling), but it returned successfully — " +
                 "the measured justification for 'readLenient always' would be wrong",
-        )
-        println("OBSERVED: readStrict on mv=$tooNewMv throws ${strictEx!!::class.qualifiedName}: ${strictEx.message}")
+        ) {
+            strictEx.shouldNotBeNull()
+        }
+        println("OBSERVED: readStrict on mv=$tooNewMv throws ${thrown::class.qualifiedName}: ${thrown.message}")
     }
 
     @Test
@@ -179,16 +167,16 @@ class MetadataVersionGroundTruthTest {
         val stripped = stripMetadata(pinnedBytes)
         val strippedNode = classNodeOf(stripped)
 
-        assertNull(
-            strippedNode.metadataAnnotation(),
-            "expected stripMetadata to remove the @Metadata annotation entirely",
-        )
-        assertNull(
-            strippedNode.readMetadataLenient(),
+        withClue("expected stripMetadata to remove the @Metadata annotation entirely") {
+            strippedNode.metadataAnnotation().shouldBeNull()
+        }
+        withClue(
             "expected readMetadataLenient() to return null for a @Metadata-stripped class — this null is " +
                 "what the front-end turns into the located refusal 'class has no @Metadata — " +
                 "stripped/obfuscated or not Kotlin'; it must never be a silent skip",
-        )
+        ) {
+            strippedNode.readMetadataLenient().shouldBeNull()
+        }
     }
 
     @Test
@@ -201,15 +189,15 @@ class MetadataVersionGroundTruthTest {
         // available at the single-class ASM-read layer this module operates at.
         val javaClassBytes = classBytesFromJar(PINNED_TOY_JAR, "kettle/sample/Point.class").let(::stripMetadata)
         val node = classNodeOf(javaClassBytes)
-        assertNull(
-            node.metadataAnnotation(),
-            "a stripped class and a plain Java class both present no @Metadata annotation",
-        )
-        assertNull(
-            node.readMetadataLenient(),
+        withClue("a stripped class and a plain Java class both present no @Metadata annotation") {
+            node.metadataAnnotation().shouldBeNull()
+        }
+        withClue(
             "OBSERVED: a Java class and a stripped Kotlin class are indistinguishable at the single-class " +
                 "ASM-read layer — both produce a null read. Telling them apart requires jar-level heuristics, " +
                 "not anything this module can do per-class.",
-        )
+        ) {
+            node.readMetadataLenient().shouldBeNull()
+        }
     }
 }

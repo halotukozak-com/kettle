@@ -3,9 +3,9 @@ package dev.kettle.metadata
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeGreaterThan
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -159,38 +159,37 @@ class KmpLibraryMetadataSkewTest {
     ) {
         val summary = summaries.getValue(label)
         val expectedNulls = PINNED_LENIENT_NULL_CLASSES[label].orEmpty()
-        assertEquals(
-            expectedNulls.sorted(),
-            summary.lenientNullClasses.sorted(),
+        withClue(
             "measured null-read set for $label (${summary.coordinate}) diverged from the pinned expectation " +
                 "-- re-measure before loosening this assertion",
-        )
+        ) {
+            summary.lenientNullClasses.sorted() shouldBe expectedNulls.sorted()
+        }
     }
 
     @ParameterizedTest
     @MethodSource("labels")
     fun `at least one class per jar reconstructs a usable KotlinClassMetadata-Class model`(label: String) {
         val summary = summaries.getValue(label)
-        assertNotNull(
-            summary.usableClassSample,
+        withClue(
             "expected at least one class in $label (${summary.coordinate}) to reconstruct a named class with " +
                 "a non-empty function, property or constructor",
-        )
+        ) {
+            summary.usableClassSample.shouldNotBeNull()
+        }
     }
 
     @Test
     fun `stripping @Metadata from a real atomicfu class proves the harness distinguishes a metadata-bearing class from one without`() {
         val [entryName, bytes] = atomicfuMetadataEntry
             ?: error("no @Metadata-bearing class observed in the atomicfu jar during measurement")
-        assertNotNull(
-            MetadataReader.read(bytes).metadata,
-            "expected $entryName's unstripped bytes to read non-null metadata",
-        )
+        withClue("expected $entryName's unstripped bytes to read non-null metadata") {
+            MetadataReader.read(bytes).metadata.shouldNotBeNull()
+        }
         val stripped = stripMetadata(bytes)
-        assertNull(
-            MetadataReader.read(stripped).metadata,
-            "expected $entryName's stripped bytes to read null metadata",
-        )
+        withClue("expected $entryName's stripped bytes to read null metadata") {
+            MetadataReader.read(stripped).metadata.shouldBeNull()
+        }
     }
 
     @Test
