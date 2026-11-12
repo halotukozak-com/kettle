@@ -563,6 +563,7 @@ private fun KFunctionDecl.synthesizeOperatorAlias(
     return primary.copy(
         name = aliasName,
         synthesis = Scala3OperatorAlias(name),
+        jvmMethodName = primary.jvmMethodName?.takeUnless { it.endsWith("-impl") },
         hasParamClause = !aliasName.isUnaryOperatorAliasName || primary.receiverParam != null,
     )
 }

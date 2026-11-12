@@ -183,6 +183,21 @@ class ConstructorDefaultMappingTest {
     }
 
     @Test
+    fun `a value class with a defaulted primary-constructor parameter produces NO init overload`() {
+        // @JvmInline value class Cache<K, V>(val map: Map<K, V> = emptyMap()): its real constructor is the
+        // static constructor-impl$default, there is no marker+mask <init> to forward to.
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Cache"),
+            shape = KPlainClass(isValueClass = true),
+            primaryConstructorParams = [KValueParam(NES("size"), KTypeRef.INT, hasDefault = true)],
+        )
+        val result = mapModule(decl)
+        result.diagnostics.shouldBeEmpty()
+        result.ctorOverloads().shouldBeEmpty()
+    }
+
+    @Test
     fun `a colliding constructor overload is refused with a located DEFAULT_ARGUMENT diagnostic`() {
         // class Clash(val a: Int, val b: Int = 1, val c: Int, val d: Int = 2): drop-d yields (III) and
         // drop-b yields (III) too -- first-seen (drop-d, from the trailing run) wins and drop-b is

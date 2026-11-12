@@ -400,6 +400,45 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             )
     }
 
+    private fun checkcastsOf(classBytes: ByteArray, methodName: String, methodDescriptor: String): List<String> {
+        val casts = mutableListOf<String>()
+        ClassReader(classBytes).accept(
+            object : ClassVisitor(APIVersion.ASM9) {
+                override fun visitMethod(
+                    access: AccessFlag,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
+                    signature: String?,
+                    exceptions: List<NonEmptyString>,
+                ): MethodVisitor? = if (name.toString() == methodName && descriptor.toString() == methodDescriptor) {
+                    object : MethodVisitor(APIVersion.ASM9) {
+                        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+                            if (opcode == Opcode.CHECKCAST) casts += typeName.toString()
+                        }
+                    }
+                } else {
+                    null
+                }
+            },
+        )
+        return casts
+    }
+
+    @Test
+    fun `PlainAccessor reads a Nothing-typed property through kotlinc's Void getter`() {
+        val root = buildRootBytes(ROOT, methods = listOf(StubMethod("getValue", "()Ljava/lang/Void;")))
+        val result = PlainAccessorRuntimeBacking.apply(accessorSpec("value", "Lscala/runtime/Nothing$;"), root)
+        result.shouldBeInstanceOf<BackingResult.Backed<ByteArray>>()
+        val facade = "()Lscala/runtime/Nothing$;"
+        instructionsOf(result.value, "value", facade) shouldBe
+            listOf(
+                "VAR_${Opcode.ALOAD} 0",
+                "INVOKEVIRTUAL $ROOT.getValue()Ljava/lang/Void;",
+                "INSN_${Opcode.ARETURN}",
+            )
+        checkcastsOf(result.value, "value", facade) shouldBe listOf("scala/runtime/Nothing$")
+    }
+
     // ---- allFor: erasedCtorDescriptor ----
 
     private fun boxUnit(

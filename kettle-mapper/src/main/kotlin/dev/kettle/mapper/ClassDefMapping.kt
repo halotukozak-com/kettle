@@ -292,6 +292,8 @@ private fun KClassDecl.mapCtorParams(): CtorParams {
 // overload's BODY (CtorDefaultForwarderRuntimeBacking, kettle-tasty-emitter) calls INTO kotlinc's
 // real marker+mask <init>; that is bytecode Kettle authors, not TASTY Kettle emits.
 //
+// A value class gets none: its real constructor is the static constructor-impl$default, not a marker+mask <init>.
+//
 // Scoped to TOP-LEVEL classes only (!nested), mirroring the equivalent nested-class scoping for
 // auxiliary constructors: synthesizing more than one member of the same kind inside a NESTED class's
 // TEMPLATE was measured to crash real scalac's patternMatcher for `copy` (a pickler-level
@@ -306,7 +308,7 @@ private fun KClassDecl.synthesizeCtorDefaultOverloads(
 ): List<Scala3DefDef> {
     val primary = ctorDefDef(mappedCtorParams)
     val ctorOverloads = mutableListOf<Scala3DefDef>()
-    if (!nested && primaryConstructorParams.any { it.hasDefault }) {
+    if (!nested && !isValueClass && primaryConstructorParams.any { it.hasDefault }) {
         ctorOverloads += primary.defaultOverloads(primaryConstructorParams, mappedCtorParams)
     }
     for (secondary in secondaryConstructors.filter { it.derivesOverloads(eligibleClass = !nested && !isValueClass) }) {

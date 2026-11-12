@@ -47,6 +47,10 @@ internal object PlainAccessorRuntimeBacking {
         }
 
     private val OBJECT_INTERNAL_NAME = NES("java/lang/Object")
+
+    /** kotlinc erases a `Nothing`-typed property to `java.lang.Void` on the host, where scalac keeps `scala.runtime.Nothing$`. */
+    private fun NonEmptyString.withHostNothing(): NonEmptyString =
+        if (this == NES("Lscala/runtime/Nothing$;")) NES("Ljava/lang/Void;") else this
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
 
     /** Final, non-private instance methods declared anywhere up [rootClassBytes]' superclass chain, as far
@@ -81,6 +85,7 @@ internal object PlainAccessorRuntimeBacking {
             override val name: NonEmptyString,
             override val descriptor: NonEmptyString,
             val getterMethodName: NonEmptyString,
+            val hostDescriptor: NonEmptyString = descriptor,
         ) : ResolvedAccessor
     }
 
@@ -128,16 +133,17 @@ internal object PlainAccessorRuntimeBacking {
             when (val real = fieldDescriptors[accessor.name]) {
                 null -> {
                     val getterName = kotlinGetterName(accessor.name)
-                    val getterDescriptor = accessor.descriptor.asNoArgMethodDescriptor()
+                    val hostDescriptor = accessor.descriptor.withHostNothing()
+                    val getterDescriptor = hostDescriptor.asNoArgMethodDescriptor()
                     if (table.methods[NES("$getterName$getterDescriptor")] == false) {
-                        ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName)
+                        ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName, hostDescriptor)
                     } else {
                         // kotlinc mangles a value-class-typed getter (`getLm-OiqZhf4`); take it only when unambiguous.
                         table
                             .mangledCandidates(getterName, getterDescriptor, static = false)
                             .singleOrNull()
                             ?.let { real ->
-                                ResolvedAccessor.Getter(accessor.name, accessor.descriptor, real)
+                                ResolvedAccessor.Getter(accessor.name, accessor.descriptor, real, hostDescriptor)
                             }
                     }
                 }
@@ -205,9 +211,12 @@ internal object PlainAccessorRuntimeBacking {
                                 Opcode.INVOKEVIRTUAL,
                                 root,
                                 accessor.getterMethodName,
-                                accessor.descriptor.asNoArgMethodDescriptor(),
+                                accessor.hostDescriptor.asNoArgMethodDescriptor(),
                                 false,
                             )
+                            if (accessor.hostDescriptor != accessor.descriptor) {
+                                visitTypeInsn(Opcode.CHECKCAST, Type.getType(accessor.descriptor).internalName)
+                            }
                         }
                     }
                     visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcode.IRETURN))

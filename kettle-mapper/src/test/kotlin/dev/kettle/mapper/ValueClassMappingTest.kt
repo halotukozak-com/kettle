@@ -20,6 +20,7 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefaultForward
+import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
 import dev.kettle.util.NES
@@ -991,6 +992,35 @@ class ValueClassMappingTest {
         val get = classDef.methods.single { it.name == NES("get") }
         get.valueClassMemberBridge.shouldBeTrue()
         classDef.methods shouldHaveNoMethodNamed NES("apply")
+    }
+
+    @Test
+    fun `a dispatchable operator member whose jvm name is the static -impl twin aliases the instance method`() {
+        val list = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Listy"),
+            shape = KPlainClass(isValueClass = true),
+            primaryConstructorParams = listOf(KValueParam(NES("all"), KTypeRef.STRING)),
+            functions = listOf(
+                KFunctionDecl(
+                    NES("get"),
+                    KTypeRef.STRING,
+                    valueParameters = listOf(KValueParam(NES("index"), KTypeRef.INT)),
+                    isOperator = true,
+                    hasDispatchableTwin = true,
+                    jvmMethodName = NES("get-impl"),
+                ),
+            ),
+        )
+        val result = mapModuleWithClass(list)
+        result.diagnostics.shouldBeEmpty()
+        val apply = result.units
+            .single()
+            .unit.classDef.shouldNotBeNull()
+            .methods
+            .single { it.name == NES("apply") }
+        apply.jvmMethodName shouldBe null
+        apply.synthesis.shouldBeInstanceOf<Scala3OperatorAlias>().realMethodName shouldBe NES("get")
     }
 
     @Test
