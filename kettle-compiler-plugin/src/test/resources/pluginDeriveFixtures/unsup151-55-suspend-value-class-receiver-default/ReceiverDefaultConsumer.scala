@@ -1,0 +1,20 @@
+package kettle.consumer.suspend
+
+import kettle.sample.mixed
+import kettle.sample.timesBy
+import dev.kettle.runtime.fromSuspend
+import scala.concurrent.Await
+import scala.concurrent.Future
+import scala.concurrent.duration.Duration
+
+object ReceiverDefaultConsumer {
+  private def get[A](future: Future[A]): A = Await.result(future, Duration.Inf)
+
+  def run: String =
+    List(
+      get(Future.fromSuspend(timesBy(3.0)())),
+      get(Future.fromSuspend(timesBy(3.0)(4))),
+      get(Future.fromSuspend(mixed(2.0)("a"))),
+      get(Future.fromSuspend(mixed(2.0)("b", 5)))
+    ).mkString("|")
+}
