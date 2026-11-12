@@ -1059,7 +1059,7 @@ dependencies {
     "atomicfuProbe"(kotlin("stdlib"))
     "kotlinxSerializationCoreProbe"("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0")
     "kotlinxSerializationCoreProbe"(kotlin("stdlib"))
-    "ktorClientCoreProbe"("io.ktor:ktor-client-core-jvm:3.6.0")
+    "ktorClientCoreProbe"("io.ktor:ktor-client-core-jvm:3.6.1")
     "ktorClientCoreProbe"(kotlin("stdlib"))
     // The REAL published libraries for the real-library consumer sweep, resolved (never built).
     "kotlinxSerializationJsonProbe"("org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0")
