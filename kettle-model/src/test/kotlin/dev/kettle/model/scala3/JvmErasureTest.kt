@@ -119,6 +119,16 @@ class JvmErasureTest {
     }
 
     @Test
+    fun `descriptor for scala Array of an AnyRef upper-bounded wildcard is an Object array`() {
+        Scala3TypeRef.array(Scala3TypeRef.ANY_REF_WILDCARD).descriptor() shouldBe NES("[Ljava/lang/Object;")
+    }
+
+    @Test
+    fun `descriptor for a bare wildcard is its upper bound's descriptor`() {
+        Scala3TypeRef.ANY_REF_WILDCARD.descriptor() shouldBe NES("Ljava/lang/Object;")
+    }
+
+    @Test
     fun `an array nested two thousand levels deep still erases`() {
         val depth = 2_000
         val nested = (1..depth).fold(Scala3TypeRef.INT) { element, _ -> Scala3TypeRef.array(element) }

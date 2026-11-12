@@ -965,6 +965,15 @@ class Scala3TreePicklerTest {
     }
 
     @Test
+    fun `an Array of a wildcard pickles a TYPEBOUNDStpt argument bounded by AnyRef`() {
+        val resultType = pickleObjectMethodResultType(Scala3TypeRef.array(Scala3TypeRef.ANY_REF_WILDCARD))
+        resultType.tag shouldBe TastyFormat.APPLIEDtpt()
+        val bounds = resultType.children[1]
+        bounds.tag shouldBe TastyFormat.TYPEBOUNDStpt()
+        bounds.children.map { it.name } shouldBe listOf("Nothing", "AnyRef")
+    }
+
+    @Test
     fun `a two-level owner chain recurses through both owners, not just depth 1`() {
         val root = Scala3TypeRef(NES("a.b"), NES("Root"))
         val mid = Scala3TypeRef(null, NES("Mid"), owner = root)
