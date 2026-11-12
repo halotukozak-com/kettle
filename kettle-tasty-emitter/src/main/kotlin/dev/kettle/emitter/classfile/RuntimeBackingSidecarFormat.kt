@@ -71,6 +71,7 @@ internal val RECEIVER_LOAD_LEADING_PARAM = NES("leading_param")
 internal enum class SidecarSuffixTag(val token: NonEmptyString, val arity: Int) {
     COMPANION(NES("companion"), arity = 2),
     HOST(NES("host"), arity = 1),
+    SUSPEND(NES("suspend"), arity = 0),
     ;
 
     companion {

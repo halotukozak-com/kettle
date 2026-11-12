@@ -121,7 +121,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
     } else {
         facade?.defaultForwarders.orEmpty()
     }
-    for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName) in defaultForwarders) {
+    for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName, isSuspend) in defaultForwarders) {
         val receiverText = receiverToken(receiverSource)
         val companionSuffix = if (companionOuterInternalName != null &&
             companionFieldName != null
@@ -137,9 +137,10 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         } else {
             ""
         }
+        val suspendSuffix = if (isSuspend) " ${SidecarSuffixTag.SUSPEND.token}" else ""
         this += "defaultforward $name $descriptor $hostInternalName " +
             "$defaultMethodDescriptor $mask $receiverText " +
-            droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix
+            droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix + suspendSuffix
     }
     // One line per synthesized partial-`copy` overload, carrying the
     // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an
@@ -342,6 +343,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     companionOuterInternalName = companionOuter,
                     companionFieldName = companionField,
                     hostName = suffixes[SidecarSuffixTag.HOST]?.single() ?: name,
+                    isSuspend = SidecarSuffixTag.SUSPEND in suffixes,
                 )
             }
 

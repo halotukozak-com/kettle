@@ -111,8 +111,10 @@ internal object DefaultForwarderRuntimeBacking {
         }
 
         val receiverCount = if (forwarder.receiverSource == DefaultReceiverSource.NONE) 0 else 1
-        // `$default`'s trailing two arguments are always (int mask, java.lang.Object marker).
-        val originalParamCount = defaultArgTypes.size - receiverCount - 2
+        // `$default`'s trailing two arguments are always (int mask, java.lang.Object marker); a suspend
+        // function's Continuation sits between the real parameters and that pair.
+        val continuationCount = if (forwarder.isSuspend) 1 else 0
+        val originalParamCount = defaultArgTypes.size - receiverCount - continuationCount - 2
         require(
             originalParamCount >= 0 &&
                 Integer.bitCount(forwarder.mask) == forwarder.droppedParamDescriptors.size,
@@ -132,6 +134,9 @@ internal object DefaultForwarderRuntimeBacking {
                 visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
                 slot += argType.size
             }
+        }
+        if (forwarder.isSuspend) {
+            visitVarInsn(Opcode.ALOAD, slot)
         }
         visitLdcInsn(forwarder.mask)
         visitInsn(Opcode.ACONST_NULL)
