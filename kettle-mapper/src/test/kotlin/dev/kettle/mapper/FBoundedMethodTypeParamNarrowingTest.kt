@@ -4,6 +4,7 @@ import dev.kettle.mapper.support.fileWith
 import dev.kettle.mapper.testing.shouldDeclareMethodNamed
 import dev.kettle.mapper.testing.shouldHaveNoMethodNamed
 import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPlainClass
@@ -25,19 +26,10 @@ private val PKG = NES("dev.kettle.mapper.fbound")
 private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(NES(name))
 
 /**
- * This file exists ONLY to pin the narrowing boundary of `KotlinToScala3Mapper.mapTypeParam`'s
- * `FBOUNDED_METHOD_TYPE_PARAMETER` guard: a full deletion of that guard would silently un-refuse the
- * MULTI-bound self-referencing case too, turning "refused with a diagnostic" into "silently broken at
- * runtime": Kotlin erases a multi-bound method type parameter to its FIRST bound, while Scala's
- * `TypeErasure.erasedGlb` uses a lexicographic tie-break (`Comparable & Serializable` -> `Serializable` in
- * Scala, `Comparable` in Kotlin) -- so the module-facade forwarder's descriptor would still mismatch
- * kotlinc's real method. The multi-bound case below is deliberately, permanently still refused. Anyone
- * tempted to delete the guard entirely (rather than narrow it) must understand this divergence first --
- * narrow, never delete.
- *
- * Mirrors `EnclosingClassTypeParamBoundRefusalTest`'s `KModule`/`KClassDecl` construction style and its
- * `encRefusals(result)`-style filtering helper directly -- no kotlinc, no real derivation; this is the
- * mapper's own narrow-shape proof.
+ * Pins the boundary of the multi-bound self-referencing method type parameter shape. kotlinc erases such a
+ * parameter to its first bound while dotc erases the intersection by its own rule, so only an owner whose
+ * members get a facade forwarder (top-level and object functions) can reconcile the two descriptors; a class
+ * member has no forwarder and stays refused.
  */
 class FBoundedMethodTypeParamNarrowingTest {
     private fun fboundRefusals(result: dev.kettle.mapper.MappedModule) = result.unsupported.filter {
@@ -74,7 +66,30 @@ class FBoundedMethodTypeParamNarrowingTest {
     }
 
     @Test
-    fun `a MULTI-bound self-referencing method type parameter is STILL refused (erasedGlb divergence, v2)`() {
+    fun `a MULTI-bound self-referencing top-level function type parameter is mapped with the Scala erasure recorded`() {
+        val comparableOfT = KTypeRef(NES("kotlin"), NES("Comparable"), typeArguments = [tp("T")], isInterface = true)
+        val serializable = KTypeRef(NES("java.io"), NES("Serializable"), isInterface = true)
+        val fn = KFunctionDecl(
+            name = NES("pick"),
+            returnType = tp("T"),
+            typeParameters = [KTypeParam(NES("T"), upperBounds = [comparableOfT, serializable])],
+            valueParameters = [KValueParam(NES("a"), tp("T"))],
+        )
+
+        val result = KModule([KFileDecl(PKG, NES("Tops.kt"), topLevelFunctions = [fn])]).mapped()
+
+        fboundRefusals(result).shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .methods.single { it.name == NES("pick") }
+        val typeParam = method.typeParams.single()
+        typeParam.upperBound.simpleName shouldBe NES("Comparable")
+        typeParam.scalaErasure.shouldNotBeNull().simpleName shouldBe NES("Serializable")
+    }
+
+    @Test
+    fun `a MULTI-bound self-referencing method type parameter of a class member is STILL refused`() {
         // class Holder { fun <T> pick(a: T): T where T : Comparable<T>, T : java.io.Serializable = a }
         val comparableOfT = KTypeRef(NES("kotlin"), NES("Comparable"), typeArguments = [tp("T")])
         val serializable = KTypeRef(NES("java.io"), NES("Serializable"))

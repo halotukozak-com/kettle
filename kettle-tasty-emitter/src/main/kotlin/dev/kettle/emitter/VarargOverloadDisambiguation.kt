@@ -46,6 +46,9 @@ internal object VarargOverloadDisambiguation {
      * neither a reference array (`^\[L.+;$`, rebuilt with `ANEWARRAY`) nor a one-dimensional primitive
      * array (`[B`, rebuilt with `NEWARRAY`) -- no forwarder can be emitted for it at all. `typeParamBounds` is computed internally, so no caller has to supply it.
      *
+     * A type parameter carrying a [dev.kettle.model.scala3.Scala3TypeParam.scalaErasure] erases to it in the
+     * FACADE descriptor and to its first bound in the HOST descriptor.
+     *
      * [Scala3DefDef.suspendClause]: the return component is hardcoded [Scala3TypeRef.OBJECT], never derived
      * from [Scala3DefDef.returnType]'s own erasure rule (real dotc's own `T | CoroutineSuspended` erasure is
      * unconditionally `Object` for every `T`, matching the real compiled Kotlin ABI), and
@@ -56,6 +59,7 @@ internal object VarargOverloadDisambiguation {
      */
     fun descriptorsOf(def: Scala3DefDef): ForwarderDescriptors? {
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
+        val facadeBounds = def.typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
         val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
         val own = def.params.map { it.type }
         val trailing = listOfNotNull(def.suspendClause?.param?.type)
@@ -66,7 +70,7 @@ internal object VarargOverloadDisambiguation {
             typeParamBounds,
             kotlincHost = true,
         )
-        val facadeOwn = JvmDescriptors.methodDescriptor(leading + own + trailing, effectiveReturn, typeParamBounds)
+        val facadeOwn = JvmDescriptors.methodDescriptor(leading + own + trailing, effectiveReturn, facadeBounds)
         val varargParam = def.params.lastOrNull()?.takeIf { it.isVararg }
             ?: return ForwarderDescriptors(facadeOwn, host, null)
 
@@ -75,7 +79,7 @@ internal object VarargOverloadDisambiguation {
             val facade = JvmDescriptors.methodDescriptor(
                 leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ + trailing,
                 effectiveReturn,
-                typeParamBounds,
+                facadeBounds,
             )
             val element = if (arrayDescriptor.isPrimitiveArrayDescriptor) {
                 arrayDescriptor
