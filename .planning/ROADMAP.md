@@ -1365,7 +1365,7 @@ runner stays.
 **Added 2026-11-12** (user decision).
 **Requirements**: UNSUP-ZERO-01
 **Depends on**: Phase 150 (test conventions); independent of 144-149 otherwise
-**Plans**: 56 plans (25 waves, at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12, plans 49-52 in waves 19-21, plans 53 and 54 in waves 20 and 21, plan 55 in wave 22 and plan 56 in wave 14, closing plans 31, 27, 37, 20, 23, 13, 39 moved to waves 14, 15, 21, 22, 23, 24, 25; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
+**Plans**: 58 plans (25 waves, at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12, plans 49-52 in waves 19-21, plans 53 and 54 in waves 20 and 21, plan 55 in wave 22 and plan 56 in wave 14, plans 57 and 58 (empty-package reference in the models, then the UNNAMED_PACKAGE lift, after plan 47 landed only its pickler half) in waves 15 and 16, closing plans 31, 37, 20, 23, 13, 27, 39 moved to waves 14, 21, 22, 23, 24, 18, 25; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
 
 Plans:
 - [ ] 151-01-PLAN.md — census and frozen per-library baselines (evidence only)
@@ -1424,6 +1424,8 @@ Plans:
 - [ ] 151-54-PLAN.md — lift enums and static classes nested in an object, data object or companion (measurement first) (wave 21, after 19, 41, 53)
 - [ ] 151-55-PLAN.md — lift suspend + value class + default-valued parameter (wave 22, after 26, 11, 51)
 - [ ] 151-56-PLAN.md — measure and lift (or prove) the residual companion-apply relocation, getter-less property and value-class companion collision cells (wave 14, after 25, 26, 30, 47)
+- [ ] 151-57-PLAN.md — empty-package type reference in both models, both front ends, erasure and the pickler type-reference writers (wave 15, after 47, 45, 30, 12, 8, 56)
+- [ ] 151-58-PLAN.md — resume plan 47: lift the UNNAMED_PACKAGE mapper refusal, delete the entry, update baseline and docs (wave 16, after 57 and 47)
 
 ### Phase 152: CI-COST-01 — Cut CI Billable Minutes: Reduced Push Matrix, Nightly Full Matrix, Self-Hosted Runner, Wider paths-ignore
 
