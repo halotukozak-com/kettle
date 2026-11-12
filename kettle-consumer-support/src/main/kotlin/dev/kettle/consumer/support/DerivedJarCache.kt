@@ -38,6 +38,7 @@ class DerivedJarCache(private val cacheRoot: File) {
      * twice is fine (the second write atomically replaces the first with identical content). The write is
      * temp-file-then-atomic-rename so a crash mid-write never leaves a file [lookup] would treat as a hit.
      */
+    @IgnorableReturnValue
     fun store(
         jarContentHash: String,
         kettleVersion: String,
