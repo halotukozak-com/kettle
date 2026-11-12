@@ -45,7 +45,7 @@ internal fun KTypeRef.isDirectResult(): Boolean = dottedName == KOTLIN_RESULT_DO
  * `kettle-tasty-emitter`'s runtime backing that `INVOKESTATIC`s kotlinc's own `<name>$default` bridge (ABI
  * measured by `DefaultArgumentGroundTruthTest`). [jvmOwnerIsStatic] is passed IN by the caller since this
  * function cannot tell the three routings apart from [this@mapFunction] alone. [seqForwarded] is false for
- * an owner whose members get no facade forwarder (a class body), where a primitive-element vararg keeps its
+ * an owner whose members get no facade forwarder (a class or interface body), where a vararg keeps its
  * host `Array` type instead of becoming a `Seq`-erased repeated parameter.
  *
  * An extension receiver becomes parameter clause 1 ([Scala3DefDef.receiverParam]), deliberately with NO
@@ -191,11 +191,6 @@ private fun KFunctionDecl.refuseNonIdentifierNameWithBridgedShape(
     }
 }
 
-private val Scala3TypeRef.isPrimitiveArray: Boolean
-    get() = isScalaArray && typeArguments.singleOrNull()?.let {
-        it.packageName == NES("scala") && it.simpleName in KotlinToScala3Mapper.SCALA_PRIMITIVE_NAMES
-    } ?: false
-
 private class ErasedPrimarySignature(
     val erasedReturn: Scala3TypeRef?,
     val contextParams: List<Scala3Param>,
@@ -306,9 +301,8 @@ private fun KFunctionDecl.erasePrimarySignature(
         }
         // Scala allows a repeated parameter only last, and its Seq erasure differs from the host array, which a
         // Scala implementor of an abstract member would miss; every other vararg keeps the host array type. A
-        // primitive-element vararg is repeated only where a forwarder rebuilds the host array from the Seq.
-        val repeated = vp.isVararg && index == valueParameters.lastIndex && !isAbstract &&
-            (seqForwarded || !mapped.isPrimitiveArray)
+        // vararg is repeated only where a forwarder rebuilds the host array from the Seq.
+        val repeated = vp.isVararg && index == valueParameters.lastIndex && !isAbstract && seqForwarded
         Scala3Param(vp.name, mapped, isVararg = repeated)
     }
 

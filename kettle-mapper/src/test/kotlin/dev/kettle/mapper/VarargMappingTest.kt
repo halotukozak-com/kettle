@@ -45,13 +45,19 @@ class VarargMappingTest {
         return KModule([file]).mapped()
     }
 
+    private fun mapTopLevel(fn: KFunctionDecl): List<Scala3DefDef> {
+        val result = KModule([KFileDecl(PKG, NES("Top.kt"), topLevelFunctions = [fn])]).mapped()
+        result.diagnostics.shouldBeEmpty()
+        return result.units.single().unit.objectDef.shouldNotBeNull().methods
+    }
+
     private fun MappedModule.methods(): List<Scala3DefDef> = units
         .single()
         .unit.classDef.shouldNotBeNull()
         .methods
 
     @Test
-    fun `a trailing vararg of a concrete reference element type maps with isVararg true`() {
+    fun `a trailing vararg of a top-level function maps with isVararg true`() {
         val fn = KFunctionDecl(
             NES("echo"),
             KTypeRef.INT,
@@ -63,10 +69,7 @@ class VarargMappingTest {
                 ),
             ],
         )
-        val result = mapHolder(fn)
-        result.diagnostics.shouldBeEmpty()
-        val param = result
-            .methods()
+        val param = mapTopLevel(fn)
             .single { it.name == NES("echo") }
             .params
             .single()
@@ -75,7 +78,7 @@ class VarargMappingTest {
     }
 
     @Test
-    fun `a trailing vararg of a parametrized element type maps with isVararg true and the applied element preserved`() {
+    fun `a trailing vararg of a parametrized element type on a top-level function maps with isVararg true and the applied element preserved`() {
         val fn = KFunctionDecl(
             NES("echoPairs"),
             KTypeRef.INT,
@@ -87,10 +90,7 @@ class VarargMappingTest {
                 ),
             ],
         )
-        val result = mapHolder(fn)
-        result.diagnostics.shouldBeEmpty()
-        val param = result
-            .methods()
+        val param = mapTopLevel(fn)
             .single { it.name == NES("echoPairs") }
             .params
             .single()

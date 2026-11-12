@@ -8,6 +8,7 @@ import dev.kettle.emitter.asm.Type
 import dev.kettle.emitter.classfile.CaseClassRuntimeBacking.constructFromSuppliedAndFields
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
+import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingTrailingSeq
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.ScalaRuntimeMemberNames
 import dev.kettle.model.scala3.isConstructor
@@ -57,6 +58,18 @@ internal object CaseClassRuntimeBacking {
             val type = Type.getType(descriptor)
             visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
             slot += type.size
+        }
+    }
+
+    /** [loadArgs] from slot 1, with a trailing `Seq` copied into the host array when [varargElementInternalName] is set. */
+    private fun MethodVisitor.loadForwarderArgs(
+        descriptors: List<NonEmptyString>,
+        varargElementInternalName: NonEmptyString?,
+    ) {
+        if (varargElementInternalName == null) {
+            loadArgs(descriptors, firstSlot = 1)
+        } else {
+            loadArgsBridgingTrailingSeq(descriptors.map { Type.getType(it) }, varargElementInternalName, firstSlot = 1)
         }
     }
 
@@ -227,85 +240,85 @@ internal object CaseClassRuntimeBacking {
                 visitInsn(Opcode.ARETURN)
             }
 
-            for ([name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, _, _, varargElementInternalName] in spec.facade
+            for ([name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, _, hostDescriptor, varargElementInternalName] in spec.facade
                 ?.forwarders
                 .orEmpty()) {
-                if (varargElementInternalName != null) {
-                    // Seq-to-array forwarding is implemented for module facades only -- without this, the
-                    // Seq-shaped facade descriptor would simply fail the shape.methods lookup below and
-                    // produce a confusing "expected ... but that host declares under ..." message for a
-                    // shape that is deliberately unsupported here.
-                    skippedForwarders += "kettle: $module.$name has a repeated (vararg) parameter; " +
-                        "Seq-to-array forwarding is implemented for module facades only; skipped"
-                } else {
-                    when (val shape = shapeOf(hostInternalName)) {
-                        null -> {
-                            skippedForwarders += "kettle: $module.$name forwards to $hostInternalName, " +
-                                "which has no compiled class file; skipped"
-                        }
+                // A repeated parameter is a Seq on the Scala side and the host's array on the Kotlin side, so
+                // the host lookup and the call use the host descriptor and the trailing Seq is copied into an array.
+                val callDescriptor = if (varargElementInternalName != null) hostDescriptor else descriptor
+                when (val shape = shapeOf(hostInternalName)) {
+                    null -> {
+                        skippedForwarders += "kettle: $module.$name forwards to $hostInternalName, " +
+                            "which has no compiled class file; skipped"
+                    }
 
-                        else -> {
-                            val key = hostName + descriptor
-                            val actualIsStatic = shape.methods[key]
-                            when {
-                                actualIsStatic == null -> {
-                                    skippedForwarders += "kettle: $module.$name expected " +
-                                        "$hostInternalName.$hostName$descriptor, but that host " +
-                                        "declares under '$hostName': " +
-                                        shape.methods.keys.filter { it.startsWith(hostName) }
-                                }
+                    else -> {
+                        val key = hostName + callDescriptor
+                        val actualIsStatic = shape.methods[key]
+                        when {
+                            actualIsStatic == null -> {
+                                skippedForwarders += "kettle: $module.$name expected " +
+                                    "$hostInternalName.$hostName$callDescriptor, but that host " +
+                                    "declares under '$hostName': " +
+                                    shape.methods.keys.filter { it.startsWith(hostName) }
+                            }
 
-                                actualIsStatic != hostIsStatic -> {
-                                    skippedForwarders += "kettle: $module.$name expected " +
-                                        "$hostInternalName.$hostName$descriptor to be " +
-                                        "${if (hostIsStatic) "static" else "an instance method"}, but it is " +
-                                        "${if (actualIsStatic) "static" else "an instance method"}; skipped"
-                                }
+                            actualIsStatic != hostIsStatic -> {
+                                skippedForwarders += "kettle: $module.$name expected " +
+                                    "$hostInternalName.$hostName$callDescriptor to be " +
+                                    "${if (hostIsStatic) "static" else "an instance method"}, but it is " +
+                                    "${if (actualIsStatic) "static" else "an instance method"}; skipped"
+                            }
 
-                                else -> {
-                                    val type = Type.getType(descriptor)
-                                    val paramDescriptors = type.argumentTypes.map { it.descriptor }
-                                    method(name, descriptor) {
-                                        if (hostIsStatic) {
-                                            loadArgs(paramDescriptors, firstSlot = 1)
-                                            visitMethodInsn(
-                                                Opcode.INVOKESTATIC,
-                                                hostInternalName,
-                                                hostName,
-                                                descriptor,
-                                                false,
+                            else -> {
+                                val type = Type.getType(descriptor)
+                                val paramDescriptors = type.argumentTypes.map { it.descriptor }
+                                method(name, descriptor) {
+                                    if (hostIsStatic) {
+                                        loadForwarderArgs(
+                                            paramDescriptors,
+                                            varargElementInternalName,
+                                        )
+                                        visitMethodInsn(
+                                            Opcode.INVOKESTATIC,
+                                            hostInternalName,
+                                            hostName,
+                                            callDescriptor,
+                                            false,
+                                        )
+                                    } else {
+                                        // A COMPANION's singleton is a named static field on its OUTER class
+                                        // (`GETSTATIC outer.<CompanionName>`), never an INSTANCE field on the companion
+                                        // class itself -- the plain-object INSTANCE shape below is for every other instance
+                                        // forwarder (a plain top-level `object`), which really does carry that field.
+                                        if (companionOuterInternalName != null && companionFieldName != null) {
+                                            visitFieldInsn(
+                                                Opcode.GETSTATIC,
+                                                companionOuterInternalName,
+                                                companionFieldName,
+                                                NES("L$hostInternalName;"),
                                             )
                                         } else {
-                                            // A COMPANION's singleton is a named static field on its OUTER class
-                                            // (`GETSTATIC outer.<CompanionName>`), never an INSTANCE field on the companion
-                                            // class itself -- the plain-object INSTANCE shape below is for every other instance
-                                            // forwarder (a plain top-level `object`), which really does carry that field.
-                                            if (companionOuterInternalName != null && companionFieldName != null) {
-                                                visitFieldInsn(
-                                                    Opcode.GETSTATIC,
-                                                    companionOuterInternalName,
-                                                    companionFieldName,
-                                                    NES("L$hostInternalName;"),
-                                                )
-                                            } else {
-                                                visitFieldInsn(
-                                                    Opcode.GETSTATIC,
-                                                    hostInternalName,
-                                                    JvmNames.INSTANCE,
-                                                    NES("L$hostInternalName;"),
-                                                )
-                                            }
-                                            loadArgs(paramDescriptors, firstSlot = 1)
-                                            visitMethodInsn(
-                                                Opcode.INVOKEVIRTUAL,
+                                            visitFieldInsn(
+                                                Opcode.GETSTATIC,
                                                 hostInternalName,
-                                                hostName,
-                                                descriptor,
-                                                false,
+                                                JvmNames.INSTANCE,
+                                                NES("L$hostInternalName;"),
                                             )
                                         }
-                                        emitReturn(type.returnType)
+                                        loadForwarderArgs(
+                                            paramDescriptors,
+                                            varargElementInternalName,
+                                        )
+                                        visitMethodInsn(
+                                            Opcode.INVOKEVIRTUAL,
+                                            hostInternalName,
+                                            hostName,
+                                            callDescriptor,
+                                            false,
+                                        )
                                     }
+                                    emitReturn(type.returnType)
                                 }
                             }
                         }
