@@ -1011,7 +1011,7 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `a value class declaring its own type parameter is refused at the class level`() {
+    fun `a value class declaring its own type parameter derives an abstract generic class with a generic companion apply`() {
         val box = KClassDecl(
             packageName = PKG,
             simpleName = NES("Box"),
@@ -1020,8 +1020,37 @@ class ValueClassMappingTest {
             primaryConstructorParams = listOf(KValueParam(NES("v"), KTypeRef.typeParameter(NES("T")))),
         )
         val result = mapModuleWithClass(box)
-        result.diagnostics.shouldHaveDiagnosticContaining("Box", "FUTURE-05")
-        result.units.shouldBeEmpty()
+        result.diagnostics.shouldBeEmpty()
+        val unit = result.units.single().unit
+        val classDef = unit.classDef.shouldNotBeNull()
+        classDef.isAbstract.shouldBeTrue()
+        classDef.typeParams.map { it.name } shouldBe listOf(NES("T"))
+        val apply = unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("apply") }
+        apply.synthesis.shouldBeInstanceOf<Scala3ValueClassConstructor>()
+        apply.typeParams.map { it.name } shouldBe listOf(NES("T"))
+        apply.params.single().type shouldBe Scala3TypeRef.typeParam(NES("T"))
+        apply.returnType.simpleName shouldBe NES("Box")
+        apply.returnType.typeArguments shouldBe listOf(Scala3TypeRef.typeParam(NES("T")))
+    }
+
+    @Test
+    fun `a generic value class in a direct parameter position stays refused`() {
+        val boxOfString = KTypeRef(
+            PKG,
+            NES("Box"),
+            isValueClass = true,
+            typeArguments = [KTypeRef.STRING],
+            valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
+        )
+        val result = mapTopLevel(
+            KFunctionDecl(NES("take"), KTypeRef.INT, valueParameters = [KValueParam(NES("b"), boxOfString)]),
+        )
+        result.diagnostics.shouldHaveDiagnosticContaining("take", "direct parameter, return, receiver and property")
+        result.units.single().unit.objectDef.shouldNotBeNull()
+            .methods.none { it.name == NES("take") }.shouldBeTrue()
     }
 
     @Test
@@ -1054,22 +1083,6 @@ class ValueClassMappingTest {
         withClue("kotlin.Result's companion must NOT get a synthesized apply -- its constructor is private") {
             objectDef?.methods.orEmpty() shouldHaveNoMethodNamed NES("apply")
         }
-    }
-
-    @Test
-    fun `a different generic value class still refuses at the class level -- narrow-scoping guard`() {
-        // Regression: the kotlin.Result class-level relaxation is scoped to its own fullName, not
-        // generalized to any value class declaring its own type parameter.
-        val box = KClassDecl(
-            packageName = PKG,
-            simpleName = NES("Box"),
-            shape = KPlainClass(isValueClass = true),
-            typeParameters = [KTypeParam(NES("T"))],
-            primaryConstructorParams = [KValueParam(NES("v"), KTypeRef.typeParameter(NES("T")))],
-        )
-        val result = mapModuleWithClass(box)
-        result.diagnostics.shouldHaveDiagnosticContaining("Box", "FUTURE-05")
-        result.units.shouldBeEmpty()
     }
 
     // Construction: a public-primary-constructor value class gets a synthesized companion `apply`

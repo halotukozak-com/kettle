@@ -764,18 +764,26 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `a kotlin Array of an unrepresentable element stays refused`() {
-        // kotlin.Result is representable now (see the tests above), so it can no longer stand in as the
-        // unrepresentable element here -- a different generic value class still refuses and proves the
-        // recursive typeArguments check still works.
-        val boxElement = KTypeRef(
+        val unrepresentable = KTypeRef(NES("kettle.sample"), NES("Outer.`weird name`"))
+        val ref = KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [unrepresentable])
+        Scala3TypeMapping.unrepresentableReason(ref).shouldNotBeNull()
+    }
+
+    @Test
+    fun `a generic value class as a type argument is representable while a direct position stays refused`() {
+        val boxOfInt = KTypeRef(
             NES("kettle.sample"),
             NES("Box"),
             isValueClass = true,
             typeArguments = [KTypeRef.INT],
             valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
         )
-        val ref = KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [boxElement])
-        Scala3TypeMapping.unrepresentableReason(ref).shouldNotBeNull()
+        val listOfBox = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [boxOfInt])
+        Scala3TypeMapping.unrepresentableReason(listOfBox).shouldBeNull()
+        val arrayOfBox = KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [boxOfInt])
+        Scala3TypeMapping.unrepresentableReason(arrayOfBox).shouldBeNull()
+        Scala3TypeMapping.unrepresentableConstruct(boxOfInt) shouldBe
+            dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS
     }
 
     @Test
@@ -803,13 +811,7 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `unrepresentableReason refuses a chain 20000 deep with an unrepresentable leaf`() {
-        val boxLeaf = KTypeRef(
-            NES("kettle.sample"),
-            NES("Box"),
-            isValueClass = true,
-            typeArguments = [KTypeRef.INT],
-            valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
-        )
+        val boxLeaf = KTypeRef(NES("kettle.sample"), NES("Box.`weird name`"))
         val ref = deepList(DEPTH, boxLeaf)
         onSmallStack(STACK_BYTES) {
             Scala3TypeMapping.unrepresentableReason(ref).shouldNotBeNull() shouldContain "Box"
