@@ -598,13 +598,13 @@ milestone's scoping.
 - [x] **Phase 143: TESTUTIL-02 — Kotest Matchers Instead of assertTrue/assertFalse (NEW, added
   2026-11-09)** - Replace the 3609 measured `assertTrue`/`assertFalse` calls across 370 files with named
   Kotest matchers, with Power Assert covering residual boolean conditions.
-- [ ] **Phase 144: TESTUTIL-03 — Uniform Null Unwrapping & Preconditions in Tests (NEW, added 2026-11-09)** -
+- [x] **Phase 144: TESTUTIL-03 — Uniform Null Unwrapping & Preconditions in Tests (NEW, added 2026-11-09)** -
   One convention instead of the mix of `!!`/`requireNotNull`/`check`/`require`/`error`/`?: error` in test code
   (measured 649/198/228/27/310/289 calls); `shouldNotBeNull()`/`shouldBeInstanceOf<T>()` where it fits.
 - [ ] **Phase 145: SCALA-NIGHTLY-01 — Scala Test Legs: 3.3 Floor, 3.9 LTS, 3-next, Manual Nightlies (second revision,
   user-decided 2026-11-10)** - Push/PR run the suite on the newest 3.3.x (TASTY floor), 3.9 LTS and 3-next
   (non-blocking); 3.3/3.9/main nightlies only by manual dispatch.
-- [ ] **Phase 146: TESTFMT-01 — Braces Syntax for Scala Embedded in Test Strings (NEW, LAST by user decision,
+- [x] **Phase 146: TESTFMT-01 — Braces Syntax for Scala Embedded in Test Strings (NEW, LAST by user decision,
   added 2026-11-09)** - Fix IntelliJ-collapsed Scala fixtures and move embedded Scala to `{}` syntax.
 - [ ] **Phase 147: CI-PAR-01 — Split the Single CI Job into Parallel Jobs (NEW, added 2026-11-10)** - `lint`,
   `build`, a `test-kt` matrix (testKt19..24, one job each), `test-default` and `showcase` run in parallel; a
@@ -614,7 +614,7 @@ milestone's scoping.
 - [x] **Phase 149: DEEPREC-01 — Every Recursive Method on DeepRecursiveFunction (NEW, added 2026-11-10)** - Census every
   self-recursive function in Kettle, convert each to `DeepRecursiveFunction` with the `kettle-util` `DeepRecursive.kt`
   helpers, and prove behavior unchanged.
-- [ ] **Phase 150: TESTUTIL-03 — Remaining JUnit Assertions to Kotest Matchers (NEW, added 2026-11-10)** - Every
+- [x] **Phase 150: TESTUTIL-03 — Remaining JUnit Assertions to Kotest Matchers (NEW, added 2026-11-10)** - Every
   remaining `org.junit.jupiter.api` assertion moves to a Kotest matcher, infix where the matcher is `infix`.
 - [ ] **Phase 151: UNSUP-ZERO-01 — Minimize the UnsupportedConstruct Registry to Zero (NEW, added 2026-11-12)** - Census,
   classify (a)/(b)/(c) and lift every liftable `UnsupportedConstruct` test-first with real-library evidence.
@@ -1219,7 +1219,7 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. 0 collapsed lines remain; 281 indentation-significant openers in 48 files converted to braces (the older "176 lines in ~67 files" bound was stale).
   2. Converted with script-assisted rewrites (diffs read in full, disclosed in batch SUMMARYs), verified by `check-braces.py`: 0 residual outside 2 NOT-SCALA ledger rows.
-  3. No `kettle-testkit` class fails with `[E018]` at HEAD (0 E018 hits in 468 tests, 2026-11-12); the 13 failures in 3 classes are Phase 151 behaviour changes; per-testcase outcomes identical before and after the rewrite. External-tool strings (sbt/mill/scala-cli) are CI-PENDING.
+  3. No `kettle-testkit` class fails with `[E018]` at HEAD (0 E018 hits in 468 tests, 2026-11-12); the 13 failures in 3 classes are Phase 151 behaviour changes; per-testcase outcomes identical before and after the rewrite. External-tool strings (sbt/mill/scala-cli) and the Sqldelight strings sit in `@Disabled` tests (backlog 999.3, 999.4) and stay unproven until those are re-enabled.
   4. Per-module test counts are otherwise unchanged.
 **Plans**: 6 plans (4 waves; executes last, after Phases 138-144 and 150)
 

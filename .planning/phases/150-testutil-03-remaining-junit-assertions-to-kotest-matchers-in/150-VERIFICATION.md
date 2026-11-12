@@ -1,3 +1,33 @@
+---
+phase: 150-testutil-03-remaining-junit-assertions-to-kotest-matchers
+verified: 2026-11-12
+status: passed_with_caveats
+score: 5/6 criteria clean, 1 caveat (Scala test sources), 1 style residue
+ci_run: 43284635595 (head 9e0b9cdc, conclusion success, 14/14 jobs success)
+---
+
+# Phase 150 (TESTUTIL-03, 2026-11-10 entry) goal-backward verification on the current tree
+
+Verifier re-ran every check below on master at 9e0b9cdc plus a dirty settings.gradle.kts; no Gradle was run locally. The text after
+the "Closing plan 150-22 record" heading is the earlier closing document, kept verbatim.
+
+| # | Criterion | Command / source | Result | Verdict |
+|---|-----------|------------------|--------|---------|
+| 1 | Zero jupiter assertion imports or `Assertions.` calls in Kotlin/Java/kts test code, all modules | `git grep -nE "org\.junit\.jupiter\.api\.(Assertions\|assert\|fail)\|\bAssertions\.[a-z]\|import org\.junit\.Assert\|import kotlin\.test\.(assert\|fail)" -- '*.kt' '*.kts' '*.java' ':!.planning' \| wc -l` | 0 hits | PASS |
+| 2 | Same over Scala test sources | `git grep -nE "org\.junit\.jupiter\.api\.Assertions" -- '*.scala'` | 11 files still `import org.junit.jupiter.api.Assertions.*`: kettle-runtime/src/test/scala/dev/kettle/runtime/{ConversionsTest:3, CoroutineSuspendedIdentityTest:5, DoubleResumeWithTest:7, FutureContinuationOutcomesTest:5, MultiParamSuspendBridgeTest:4, ToSuspendTest:3}.scala and kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/{CoroutineTypesTest:3, DispatchersTest:4, ExpectActualShapesTest:3, FlowReifiedNegativeControlTest:4, SuspendFlowBridgeTest:6}.scala (~67 assertion/fail call sites). 150-RULES.md section 1 puts every `.scala` file in the STAYS list, so these were excluded by phase design, not missed. | CAVEAT (literal reading of the requirement is not met) |
+| 3 | Only hit outside code dirs: planning spike | `.planning/milestones/v2.0-phases/63-.../evidence/63-00-Spike.kt:5` (`assertTrue`), archived evidence, not test code | n/a | ignored |
+| 4 | Single-arg Kotest/repo matchers written infix where declared infix | SAMPLE regex over repo `infix fun X.shouldY` names (52 distinct) plus common Kotest names (shouldBe, shouldContain, shouldHaveSize, ...): `\.(names)\([^(),]*\)` across `*.kt` | 21 raw lines: 12 are zero-arg `shouldCarryTastyAttribute()` (not single-arg); 8 are `.shouldBe/.shouldContain/.shouldBeInstanceOf(` inside Kotest-as-input source strings (Community2AllEightCollisionTest:230/231, KotestAssertionsCoreRealLibraryConsumerProofTest:148/149/194/240, KotestOkioSqldelightKotlinxIoCollisionTest:121/122), documented STAYS; 1 real non-infix single-arg call: kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendClassMemberRuntimeRoundTripTest.kt:476 `.shouldHaveSize(1)` at the end of a multi-line chain. Count of non-infix single-arg calls of infix matchers = 1. A regex sample only (no Kotlin AST), so multi-line or nested-paren arguments could be missed. Dotted multi-arg calls (27 non-declaration lines) are correct, infix is impossible. Follow-up dd835be6 (plan 150-37) made repo matchers infix, closing the ~170 dotted sites that the 150-22 record listed as FAIL. | PASS (1 style residue) |
+| 5 | CI green incl. per-Kotlin-line, test-rest, test-plugin | `gh run view 43284635595 --json jobs,headSha,conclusion` | headSha 9e0b9cdc, conclusion success; test-kt19, kt20, kt21, kt22, kt23, kt24, test-rest, test-plugin, test-gradle-plugin, build, lint, showcase, collect-reports, resolve: all success | PASS |
+| 6 | Per-module pass/fail/skip counts unchanged | not re-measurable on the current tree: backlog 999.2/999.3/999.4 and commit 582b069d changed counts after the phase; 150-22 section 3 compared light modules against PRE and the heavy modules were compile-only plus CI. The 150-37 SUMMARY states "Unverified: runtime of the heavy-module tests". CI success shows no failures, not equality of counts. | not independently checked | ACCEPTED on CI-green (no regression signal) |
+
+SUMMARY "Unverified" sections: every one of the 37 SUMMARYs lists heavy-module runtime and the like as unverified; CI run 43284635595
+now covers those (all test jobs success), apart from tests deliberately disabled afterwards (999.2-999.4).
+
+Recommendation: mark TESTUTIL-03 (phase 150 row) Complete, noting the Scala-test-source exclusion (11 files, 150-RULES) and one
+infix style residue at SuspendClassMemberRuntimeRoundTripTest.kt:476.
+
+# Closing plan 150-22 record (earlier document, verbatim)
+
 # Phase 150 Verification (TESTUTIL-03)
 
 Closing plan 150-22. Measured at master d3e77dff (all plans 150-01 .. 150-36 landed), worktree `wt-150-22-after` (HEAD plus the
