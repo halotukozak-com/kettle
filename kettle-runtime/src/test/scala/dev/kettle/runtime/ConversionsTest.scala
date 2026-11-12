@@ -9,7 +9,8 @@ import org.junit.jupiter.api.Test
 //    declared `kotlin.Unit.type | T`/`Unit | T` return type is the view candidate scalac consults while
 //    still choosing R, which is why they must stay generic (see conversions.scala's own comment: a
 //    monomorphic-only version silently breaks that inference path). kotlinUnitToScala[T] alone already
-//    covers a bare, non-union `Unit`-typed call site too (T is solved as Nothing there).
+//    covers a `Unit | Int`-typed call site too. A bare `Unit`-typed parameter is NOT a conversion site: scalac
+//    value-discards the argument there (and warns), so the test uses a union parameter.
 //  - scalaUnitValueToKotlin (monomorphic) covers a call site whose expected type is already fixed and
 //    EXACTLY `kotlin.Unit.type`, not a union -- scalaUnitToKotlin[T] can't fire there (confirmed: a bare
 //    `kotlin.Unit.type` target fails to unify against its declared `kotlin.Unit.type | T` return type).
@@ -50,12 +51,12 @@ class ConversionsTest:
   // parameter type. If the `implicit` modifier were ever dropped, or `scala.language.implicitConversions`
   // stopped being in scope, these two would fail to COMPILE, not just fail an assertion.
 
-  private def requiresScalaUnit(u: Unit): Unit = ()
+  private def requiresScalaUnit(u: Unit | Int): Unit | Int = u
 
   private def requiresKotlinUnit(u: kotlin.Unit.type): kotlin.Unit.type = u
 
   @Test
-  def `a kotlin Unit value is implicitly adapted at a bare Scala Unit-typed call site`(): Unit =
+  def `a kotlin Unit value is implicitly adapted at a Scala Unit-typed call site`(): Unit =
     val kotlinUnitValue: kotlin.Unit.type = kotlin.Unit
     assertEquals((), requiresScalaUnit(kotlinUnitValue))
 

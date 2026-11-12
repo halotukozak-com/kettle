@@ -1,3 +1,6 @@
+import org.gradle.api.tasks.scala.ScalaCompile
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
+
 plugins {
     // Version comes from settings.gradle.kts's pluginManagement block.
     id("org.jetbrains.kotlin.jvm") apply false
@@ -84,6 +87,21 @@ subprojects {
                 }
             }
         }
+    }
+}
+
+// Warning guard: a Kotlin or Scala compiler warning fails the build. The Kotlin guard is skipped when
+// -PkotlinVersion pins an older compiler line (the version-matrix legs), whose warning set differs from
+// the default line the sources are kept warning-free on.
+subprojects {
+    val pinnedKotlinLine = findTypedProperty<String>("kotlinVersion") != null
+    if (!pinnedKotlinLine) {
+        tasks.withType<KotlinCompilationTask<*>>().configureEach {
+            compilerOptions.allWarningsAsErrors.set(true)
+        }
+    }
+    tasks.withType<ScalaCompile>().configureEach {
+        scalaCompileOptions.additionalParameters = (scalaCompileOptions.additionalParameters ?: emptyList()) + "-Werror"
     }
 }
 
