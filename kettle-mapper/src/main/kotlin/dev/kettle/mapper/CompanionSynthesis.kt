@@ -229,6 +229,7 @@ internal fun mapDataClassCompanion(
                 decl.fullName,
                 surface.mirrorTraitParents,
                 surface.mirrorTypeAliases,
+                distinctSignaturesCoexist = true,
             ) { name -> "case-class $name" }
         }
     }
@@ -360,7 +361,11 @@ private fun caseClassCompanionSurface(
     )
 }
 
-/** Appends [synthesized] members to an existing companion, keeping the user's own member on a name collision and reporting it. */
+/**
+ * Appends [synthesized] members to an existing companion, keeping the user's own member on a collision and reporting
+ * it. With [distinctSignaturesCoexist] a collision is the same name and erased parameters, so distinct overloads
+ * coexist; otherwise any same-named member collides.
+ */
 context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
 private fun mergeSynthesizedIntoCompanion(
     mapped: Scala3ObjectDef,
@@ -369,17 +374,23 @@ private fun mergeSynthesizedIntoCompanion(
     declFullName: NonEmptyString,
     mirrorTraitParents: List<Scala3TypeRef> = [],
     mirrorTypeAliases: List<Scala3TypeAlias> = [],
+    distinctSignaturesCoexist: Boolean = false,
     describeSkipped: (NonEmptyString) -> String,
 ): Scala3ObjectDef {
-    val existingNames = mapped.methods.map { it.name }.toSet()
+    val existingNames = mapped.methods.mapTo(mutableSetOf()) { it.name }
+    val existingKeys = mapped.methods.mapTo(mutableSetOf()) { it.jvmOverloadKey }
     val toAppend = synthesized.filterNot { member ->
-        val collision = member.name in existingNames
+        val collision = when {
+            distinctSignaturesCoexist -> member.jvmOverloadKey in existingKeys
+            else -> member.name in existingNames
+        }
         collision.onTrue {
+            val sameSignature = if (distinctSignaturesCoexist) " with the same erased signature" else ""
             mapper.refuse(
                 UnsupportedConstruct.MEMBER_NAME_COLLISION,
                 constructLabel,
                 declFullName,
-                "its companion already declares '${member.name}'; Kettle's synthesized " +
+                "its companion already declares '${member.name}'$sameSignature; Kettle's synthesized " +
                     "${describeSkipped(member.name)} was not emitted",
             )
         }

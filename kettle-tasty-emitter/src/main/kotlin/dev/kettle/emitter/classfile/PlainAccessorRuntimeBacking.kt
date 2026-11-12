@@ -4,6 +4,8 @@ import dev.kettle.emitter.asm.ClassReader
 import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.asm.Type
 import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinSetterName
+import dev.kettle.model.scala3.kotlinGetterName
+import dev.kettle.model.scala3.startsWithIsPrefix
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.plus

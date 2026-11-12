@@ -307,21 +307,18 @@ class CrossFileToplevelMergeTest {
     }
 
     @Test
-    fun `a cross-file pair with the same erased signature keeps one member and reports the other`() {
+    fun `a cross-file pair with the same erased signature keeps both members, each with its own JVM owner`() {
         val genericFile = file("Generic", [plainFn("dup", params = [KValueParam(NES("x"), KTypeRef.INT)])])
         val specificFile = file("Specific", [plainFn("dup", params = [KValueParam(NES("x"), KTypeRef.INT)])])
 
         val result = KModule([genericFile, specificFile]).mapped()
 
+        result.unsupported.shouldBeEmpty()
         val hostUnit = result.units.single { it.unit.rootName == NES($$"Generic$package") }
-        hostUnit.unit.objectDef.shouldNotBeNull()
-            .methods
-            .count { it.name == NES("dup") } shouldBe 1
-
-        val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
-        val rendered = collision.render()
-        rendered shouldContain "dup"
-        rendered shouldContain "Specific"
+        val overloads = hostUnit.unit.objectDef.shouldNotBeNull().methods.filter { it.name == NES("dup") }
+        overloads shouldHaveSize 2
+        overloads.map { it.jvmOwnerInternalName }.toSet() shouldBe
+            setOf(NES("kettle/sample/GenericKt"), NES("kettle/sample/SpecificKt"))
     }
 
     @Test
@@ -374,7 +371,7 @@ class CrossFileToplevelMergeTest {
     }
 
     @Test
-    fun `a zero-argument function sharing a property's name is skipped with a located diagnostic and the property is kept`() {
+    fun `a zero-argument function sharing a property's name keeps both and aliases the property getter`() {
         for ([propertyBase, functionBase] in ["Generic" to "Specific", "Beta" to "Alpha"]) {
             val result = KModule(
                 [
@@ -383,25 +380,19 @@ class CrossFileToplevelMergeTest {
                 ],
             ).mapped()
             withClue(functionBase) {
-                result.units
-                    .filter { it.unit.objectDef?.methods.orEmpty().any { m -> m.name == NES("tag") } }
-                    .shouldBeEmpty()
+                result.unsupported.shouldBeEmpty()
+                val facades = result.units.mapNotNull { it.unit.objectDef }
+                facades.flatMap { it.methods }.count { it.name == NES("tag") } shouldBe 1
+                facades
+                    .flatMap { it.values }
+                    .single { it.name == NES("tag") }
+                    .targetName shouldBe NES("getTag")
             }
-            result.units.count {
-                it.unit.objectDef?.values.orEmpty().any { v -> v.name == NES("tag") }
-                } shouldBe
-                1
-            val rendered = result.unsupported
-                .single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
-                .render()
-            rendered shouldContain $$"$$functionBase$package.tag"
-            rendered shouldContain "tag()"
-            rendered shouldNotContain "val and a def"
         }
     }
 
     @Test
-    fun `a defaulted function keeps its full-arity overload and skips only its zero-argument default overload`() {
+    fun `a defaulted function keeps its zero-argument default overload beside a same-named property`() {
         val genericFile = propertyFile("Generic", [KPropertyDecl(NES("tag"), KTypeRef.INT)])
         val specificFile = file(
             "Specific",
@@ -410,15 +401,13 @@ class CrossFileToplevelMergeTest {
 
         val result = KModule([genericFile, specificFile]).mapped()
 
+        result.unsupported.shouldBeEmpty()
         val host = result.units
             .single { it.unit.rootName == NES($$"Generic$package") }
             .unit.objectDef.shouldNotBeNull()
         host.values.map { it.name.toString() } shouldBe listOf("tag")
-        val tagOverloads = host.methods.filter { it.name == NES("tag") }
-        tagOverloads shouldHaveSize 1
-        tagOverloads.single().params shouldHaveSize 1
-        (tagOverloads.single().synthesis is Scala3DefaultForward).shouldBeFalse()
-        result.unsupported.count { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION } shouldBe 1
+        host.values.single().targetName shouldBe NES("getTag")
+        host.methods.filter { it.name == NES("tag") } shouldHaveSize 2
     }
 
     @Test
@@ -520,8 +509,11 @@ class CrossFileToplevelMergeTest {
     }
 
     @Test
-    fun `a skipped zero-argument function is reported under its facade's qualified name`() {
-        val genericFile = propertyFile("Generic", [KPropertyDecl(NES("tag"), KTypeRef.INT)])
+    fun `a zero-argument function beside a getter-less property is skipped and reported under its facade`() {
+        val genericFile = propertyFile(
+            "Generic",
+            [KPropertyDecl(NES("tag"), KTypeRef.INT, jvmFieldName = NES("tag"))],
+        )
         val specificFile = file("Specific", [plainFn("tag"), plainFn("other")])
 
         val result = KModule([genericFile, specificFile]).mapped()
@@ -529,17 +521,5 @@ class CrossFileToplevelMergeTest {
         val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
         collision.declarationKind shouldBe NES("function")
         collision.declarationName shouldBe NES($$"$$PKG.Specific$package.tag")
-    }
-
-    @Test
-    fun `a skipped same-signature cross-file copy is reported under its origin facade's qualified name`() {
-        val genericFile = file("Generic", [plainFn("dup", params = [KValueParam(NES("x"), KTypeRef.INT)])])
-        val specificFile = file("Specific", [plainFn("dup", params = [KValueParam(NES("x"), KTypeRef.INT)])])
-
-        val result = KModule([genericFile, specificFile]).mapped()
-
-        val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
-        collision.declarationKind shouldBe NES("function")
-        collision.declarationName shouldBe NES($$"$$PKG.Specific$package.dup")
     }
 }
