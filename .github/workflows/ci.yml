@@ -10,10 +10,10 @@ on:
 env:
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
 
-# One in-flight run per ref: overlapping runs never resolve the same dependencies at the same time.
+# One in-flight run per ref: a newer push cancels the older run (self-hosted runners and Actions minutes are scarce).
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   # VERSCFG-03: the Scala 3 matrix is GENERATED from gradle.properties rather than duplicated as a YAML
