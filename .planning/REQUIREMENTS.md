@@ -205,6 +205,11 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   (`assertEquals`, `assertNotEquals`, `assertNull`, `assertNotNull`, `assertSame`, `assertArrayEquals`, `assertThrows`,
   `assertInstanceOf`, `assertDoesNotThrow`, `fail`) becomes a Kotest matcher, written infix wherever the matcher is
   `infix`; annotations and runner utilities stay; per-module pass/fail/skip counts unchanged. Widens TESTUTIL-02.
+- [ ] **UNSUP-ZERO-01** (added 2026-11-12, user decision): The `UnsupportedConstruct` registry is minimized to zero.
+  Every refusal Kettle declares today (the `kettle-model` enum, `docs/UNSUPPORTED_CONSTRUCTS.md`, the refusals in
+  `docs/FEATURE_PARITY.md`) is censused and classified as liftable now, liftable with a named mechanism, or
+  fundamentally impossible with a documented proof; every liftable entry is lifted test-first with real-library
+  evidence, and only proven-impossible entries remain.
 
 ### Comment-Citation Re-sweep (COMMENT)
 
@@ -360,6 +365,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LINT-01 | 148 | Pending |
 | DEEPREC-01 | 149 | Complete |
 | TESTUTIL-03 | 150 | Pending |
+| UNSUP-ZERO-01 | 151 | Pending |
 
 **Coverage:**
 - v1 requirements: 26 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b + DEDUP-11 +
