@@ -4,9 +4,11 @@ import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
 import dev.kettle.consumer.support.testing.shouldNotCarryTastyAttribute
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -21,13 +23,11 @@ import java.nio.file.Path
  */
 class DerivedJarAssemblerTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
-        System.getProperty("kettle.dataEnumSealedFixture.jar")
-            ?: error("kettle.dataEnumSealedFixture.jar is not set"),
+        withClue("kettle.dataEnumSealedFixture.jar is not set") { System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull() },
     )
 
     private val plainOnlyFixtureJar: Path = Path.of(
-        System.getProperty("kettle.plainOnlyFixture.jar")
-            ?: error("kettle.plainOnlyFixture.jar is not set"),
+        withClue("kettle.plainOnlyFixture.jar is not set") { System.getProperty("kettle.plainOnlyFixture.jar").shouldNotBeNull() },
     )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
@@ -105,9 +105,9 @@ class DerivedJarAssemblerTest {
             outJar = tmp.resolve("derived.jar"),
         )
 
-        ZipFile(dataEnumSealedFixtureJar.toFile()).getBytes("kettle/dataenum/Money.class")!!
+        ZipFile(dataEnumSealedFixtureJar.toFile()).getBytes("kettle/dataenum/Money.class").shouldNotBeNull()
             .shouldNotCarryTastyAttribute()
-        ZipFile(result.jar.toFile()).getBytes("kettle/dataenum/Money.class")!!.shouldCarryTastyAttribute()
+        ZipFile(result.jar.toFile()).getBytes("kettle/dataenum/Money.class").shouldNotBeNull().shouldCarryTastyAttribute()
     }
 
     @Test

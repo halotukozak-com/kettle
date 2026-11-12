@@ -8,10 +8,13 @@ import dev.kettle.consumer.support.testing.shouldNotCarryTastyAttribute
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -37,7 +40,7 @@ class MultiReleaseJarSupportTest {
      *  expects it: 4 magic bytes (skipped), four single-byte zero nats (major/minor/experimental/
      *  toolingLength), then the 16 UUID bytes. */
     private fun fakeTasty(uuid: ByteArray): ByteArray {
-        require(uuid.size == 16)
+        uuid shouldHaveSize 16
         val header = byteArrayOf(
             0x5C,
             0xA1.toByte(),
@@ -149,8 +152,7 @@ class MultiReleaseJarSupportTest {
     // ---- behaviour 5: end-to-end through the REAL assembler over the toy MRJAR fixture ------------
 
     private val mrjarFixtureJar: Path = Path.of(
-        System.getProperty("kettle.mrjarFixture.jar")
-            ?: error("kettle.mrjarFixture.jar is not set -- the test task must inject the MRJAR fixture jar"),
+        withClue("kettle.mrjarFixture.jar is not set -- the test task must inject the MRJAR fixture jar") { System.getProperty("kettle.mrjarFixture.jar").shouldNotBeNull() },
     )
     private val kotlinStdlibJar: Path = Path.of(
         Unit::class.java.protectionDomain.codeSource.location
@@ -204,7 +206,7 @@ class MultiReleaseJarSupportTest {
             val names = zip.names
             names shouldContain "kettle/mrjar/Coupon.class"
             names shouldContain "META-INF/versions/9/kettle/mrjar/Coupon.class"
-            val manifest = zip.getBytes("META-INF/MANIFEST.MF")!!.toString(Charsets.UTF_8)
+            val manifest = zip.getBytes("META-INF/MANIFEST.MF").shouldNotBeNull().toString(Charsets.UTF_8)
             manifest shouldContain Regex("""(?im)^Multi-Release:\s*true\s*$""")
         }
     }
