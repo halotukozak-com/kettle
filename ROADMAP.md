@@ -1361,7 +1361,7 @@ runner stays.
 **Added 2026-11-12** (user decision).
 **Requirements**: UNSUP-ZERO-01
 **Depends on**: Phase 150 (test conventions); independent of 144-149 otherwise
-**Plans**: 44 plans (19 waves, at most 3 per wave except wave 8 with 4; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
+**Plans**: 48 plans (19 waves, at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12 and closing plans 27, 23, 31 moved to waves 13, 15, 14; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
 
 Plans:
 - [ ] 151-01-PLAN.md — census and frozen per-library baselines (evidence only)
@@ -1403,8 +1403,12 @@ Plans:
 - [ ] 151-37-PLAN.md — closing: reified lane
 - [ ] 151-38-PLAN.md — OPTIONAL context-function DSL for T.() -> R
 - [ ] 151-39-PLAN.md — closing: registry audit, follow-ups, requirement bookkeeping
-- [ ] 151-40-PLAN.md — lift class/object/interface member with a last vararg (Array encoding plus companion extension)
+- [ ] 151-40-PLAN.md — lift class/object/interface member and case-class companion member with a last vararg (Array encoding plus companion extension)
 - [ ] 151-41-PLAN.md — lift parameterised-enum property accessors
 - [ ] 151-42-PLAN.md — update 13 kettle-testkit expectations to Phase 151 behaviour
 - [ ] 151-43-PLAN.md — fix plan-15 regression: no encoded-name alias for value-class -impl names
 - [ ] 151-44-PLAN.md — remove UnsupportedConstruct entries with no production references (APPLIED_GENERIC_TYPE, TYPE_ALIAS, SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING)
+- [ ] 151-45-PLAN.md — lift non-public object, data object, enum and sealed children of a sealed type (wave 11, after 22 and 46)
+- [ ] 151-46-PLAN.md — lift object/enum nested in a hosted nested class and static nested class in a static nested class (wave 10, after 21)
+- [ ] 151-47-PLAN.md — lift UNNAMED_PACKAGE (empty-package TASTY shape) and delete its enum entry (wave 12, after 25 and 45)
+- [ ] 151-48-PLAN.md — lift value class with a bare type-parameter return (wave 11, after 03 and 26)
