@@ -274,16 +274,6 @@ private fun KFunctionDecl.erasePrimarySignature(fullName: NonEmptyString): Erase
             realHostNameMangled = true
         }
 
-        if (vp.isVararg && index != valueParameters.lastIndex) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.OTHER,
-                "function",
-                fullName,
-                "its vararg parameter '${vp.name}' is not the last parameter; Scala 3 requires a " +
-                    "repeated parameter to be last in its clause",
-            )
-        }
-
         // A value-class-erased repeated parameter is unmeasured and outside this phase's locked
         // scope -- mapper.refuse rather than pickle a shape nothing has proven.
         if (erased != null && vp.isVararg) {
@@ -316,7 +306,10 @@ private fun KFunctionDecl.erasePrimarySignature(fullName: NonEmptyString): Erase
             )
         }
 
-        Scala3Param(vp.name, mapped, isVararg = vp.isVararg)
+        // Scala allows a repeated parameter only last, and its Seq erasure differs from the host array, which a
+        // Scala implementor of an abstract member would miss; every other vararg keeps the host array type.
+        val repeated = vp.isVararg && index == valueParameters.lastIndex && !isAbstract
+        Scala3Param(vp.name, mapped, isVararg = repeated)
     }
 
     return ErasedPrimarySignature(
