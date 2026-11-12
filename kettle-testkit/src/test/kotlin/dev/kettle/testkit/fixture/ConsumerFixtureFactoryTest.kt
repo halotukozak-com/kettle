@@ -29,7 +29,7 @@ class ConsumerFixtureFactoryTest {
                 ?.let { Path.of(it.toURI()) }
                 .shouldNotBeNull()
         }
-        val fixtures = ConsumerFixtureRunner.discover(root).filterNot { it.name in KNOWN_BROKEN_FIXTURES }
+        val fixtures = ConsumerFixtureRunner.discover(root)
         withClue({ "no fixture folders found under $root" }) { fixtures.shouldNotBeEmpty() }
         return fixtures.map { dir ->
             val description = ConsumerFixtureSpec.parse(dir.resolve("setup.properties")).description
@@ -42,13 +42,5 @@ class ConsumerFixtureFactoryTest {
                 withClue({ result.failureMessage }) { result.passed.shouldBeTrue() }
             }
         }
-    }
-
-    private companion object {
-        /** Fixtures that fail since Phase 151; excluded until backlog 999.3 fixes them. */
-        val KNOWN_BROKEN_FIXTURES = setOf(
-            "http4k-routes-pair-vararg-handler-count",
-            "http4k-routes-vararg-handler-count",
-        )
     }
 }

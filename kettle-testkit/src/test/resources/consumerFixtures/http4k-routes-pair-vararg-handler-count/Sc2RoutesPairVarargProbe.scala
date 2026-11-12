@@ -14,6 +14,6 @@ object Sc2RoutesPairVarargProbe {
     val p1 = new kotlin.Pair(Method.GET, getHandler)
     val p2 = new kotlin.Pair(Method.POST, postHandler)
     val p3 = new kotlin.Pair(Method.PUT, putHandler)
-    routes(p1, p2, p3).getRoutes().size()
+    routes(p1, p2, p3).routes.size()
   }
 }
