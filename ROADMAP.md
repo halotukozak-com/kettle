@@ -1471,7 +1471,7 @@ Plans:
 **Plans:** 2 plans (153-01 executed, 153-02 open; the Assumptions removal and the warning sweep predate it, see 153-01-SUMMARY.md)
 Plans:
 - [x] 153-01-PLAN.md -- guard: allWarningsAsErrors for Kotlin, -Werror for Scala; green CI run 43290835120
-- [ ] 153-02-PLAN.md -- leftovers found 2026-11-12 after 153-01: (1) `IrCompat.kt:23` isNullable deprecation in compileMainKt21/22/23 (currently exempt from the guard); (2) Scala warnings on the 3.3.x and 3-next legs (measure with 145-01, then fix or ledger); (3) kettle-mill-plugin, kettle-sbt-plugin and examples/ compiled outside Gradle: measure and guard; (4) CI infrastructure warnings: setup-java v4 and Node 20 actions, punycode, JVM CDS notice in test forks; (5) re-tick WARN-ZERO-01 only when 1-4 are zero or explicitly accepted
+- [x] 153-02-PLAN.md -- (executed 2026-11-12; WARN-ZERO-01 stays open: ktlint blocked on Phase 148, Scala 3.3.x/3-next legs on Phase 145) leftovers found 2026-11-12 after 153-01: (1) `IrCompat.kt:23` isNullable deprecation in compileMainKt21/22/23 (currently exempt from the guard); (2) Scala warnings on the 3.3.x and 3-next legs (measure with 145-01, then fix or ledger); (3) kettle-mill-plugin, kettle-sbt-plugin and examples/ compiled outside Gradle: measure and guard; (4) CI infrastructure warnings: setup-java v4 and Node 20 actions, punycode, JVM CDS notice in test forks; (5) re-tick WARN-ZERO-01 only when 1-4 are zero or explicitly accepted
 
 ### Phase 154: PR-TRIAGE-01 — Analyse and merge the open pull requests
 
