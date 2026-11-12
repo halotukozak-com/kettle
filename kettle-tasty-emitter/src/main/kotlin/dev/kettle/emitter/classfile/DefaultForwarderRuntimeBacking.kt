@@ -22,6 +22,31 @@ import dev.kettle.util.reason
  */
 internal object DefaultForwarderRuntimeBacking {
     /**
+     * Returns [forwarder] with [RuntimeBackingSpec.DefaultForwarder.hostName] replaced by the real
+     * `<name>-<hash>` of kotlinc's value-class-mangled `$default`, found in [hostClassBytes] by the shared
+     * [ClassMemberTable.mangledCandidates] scan (the hash is never computed). An exact forwarder, a missing host
+     * and an ambiguous or absent candidate are returned unchanged, so [verify] reports them.
+     */
+    fun resolve(
+        forwarder: RuntimeBackingSpec.DefaultForwarder,
+        hostClassBytes: ByteArray?,
+    ): RuntimeBackingSpec.DefaultForwarder {
+        if (forwarder.hostNameResolution != RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED ||
+            hostClassBytes == null
+        ) {
+            return forwarder
+        }
+        val candidates = ClassMemberTable.read(hostClassBytes)
+            .mangledCandidates(forwarder.hostName, forwarder.defaultMethodDescriptor, static = true)
+            .filter { it.endsWith($$"$default") }
+        val resolved = candidates.singleOrNull() ?: return forwarder
+        return forwarder.copy(
+            hostName = NES(resolved.toString().removeSuffix($$"$default")),
+            hostNameResolution = RuntimeBackingSpec.HostNameResolution.EXACT,
+        )
+    }
+
+    /**
      * Verifies [forwarder]'s real `<name>$default` genuinely exists on [hostClassBytes] as a STATIC method
      * with the expected descriptor — the DESCRIPTOR SAFETY RULE every other runtime-backing file in this
      * package follows: never trust a computed descriptor over the real class file. Returns a human-readable
@@ -174,13 +199,15 @@ internal object DefaultForwarderRuntimeBacking {
         val rootIsInterface = ClassReader(rootClassBytes).access.isInterface
         val skipped = mutableListOf<String>()
         val ok = spec.defaultForwarders.mapNotNull { forwarder ->
-            val rootReason = verify(forwarder, rootClassBytes)
+            val onRoot = resolve(forwarder, rootClassBytes)
+            val rootReason = verify(onRoot, rootClassBytes)
             if (rootReason == null) {
-                forwarder to (rootIsInterface && forwarder.hostInternalName == spec.rootInternalName)
+                onRoot to (rootIsInterface && forwarder.hostInternalName == spec.rootInternalName)
             } else {
                 val defaultImplsHost = $$"$${spec.rootInternalName}$DefaultImpls"
-                val fallback = forwarder.copy(hostInternalName = NES(defaultImplsHost))
-                val fallbackReason = verify(fallback, hostClassBytes(defaultImplsHost))
+                val defaultImplsBytes = hostClassBytes(defaultImplsHost)
+                val fallback = resolve(forwarder.copy(hostInternalName = NES(defaultImplsHost)), defaultImplsBytes)
+                val fallbackReason = verify(fallback, defaultImplsBytes)
                 if (fallbackReason == null) {
                     fallback to false
                 } else {

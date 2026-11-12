@@ -19,6 +19,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
 import dev.kettle.util.NES
@@ -258,7 +259,7 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `a value-class function with a default parameter is a documented refused gap`() {
+    fun `a value-class function with a trailing default parameter maps with a mangled default forwarder`() {
         val result = mapTopLevel(
             KFunctionDecl(
                 NES("scaled"),
@@ -269,7 +270,84 @@ class ValueClassMappingTest {
                 ],
             ),
         )
-        result.diagnostics.shouldHaveDiagnosticContaining("scaled", "FUTURE-05")
+        result.diagnostics.shouldBeEmpty()
+        val scaled = result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .methods
+            .filter { it.name == NES("scaled") }
+        scaled shouldHaveSize 2
+        val reduced = scaled.single { it.synthesis is Scala3DefaultForward }
+        reduced.params.map { it.type } shouldBe listOf(Scala3TypeRef.DOUBLE)
+        reduced.returnType shouldBe Scala3TypeRef.DOUBLE
+        reduced.valueClassMangledHost.shouldBeTrue()
+    }
+
+    @Test
+    fun `a value-class function with a non-trailing default and a defaulted value-class parameter maps`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("mix"),
+                KTypeRef.STRING,
+                valueParameters = [
+                    KValueParam(NES("a"), KTypeRef.INT, hasDefault = true),
+                    KValueParam(NES("m"), metersRef, hasDefault = true),
+                    KValueParam(NES("b"), KTypeRef.STRING),
+                ],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val forwarders = result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .methods
+            .filter { it.name == NES("mix") && it.synthesis is Scala3DefaultForward }
+        forwarders.map { (it.synthesis as Scala3DefaultForward).mask }.sorted() shouldBe listOf(1, 2, 3)
+        forwarders.forAll { it.valueClassMangledHost.shouldBeTrue() }
+    }
+
+    @Test
+    fun `a value-class class member with a default parameter maps with a mangled default forwarder`() {
+        val scaler = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Scaler"),
+            shape = KPlainClass(),
+            functions = [
+                KFunctionDecl(
+                    NES("scale"),
+                    metersRef,
+                    valueParameters = [
+                        KValueParam(NES("m"), metersRef),
+                        KValueParam(NES("by"), KTypeRef.DOUBLE, hasDefault = true),
+                    ],
+                ),
+            ],
+        )
+        val result = mapModuleWithClass(scaler)
+        result.diagnostics.shouldBeEmpty()
+        val reduced = result.units
+            .single()
+            .unit.classDef.shouldNotBeNull()
+            .methods
+            .single { it.synthesis is Scala3DefaultForward }
+        reduced.valueClassMangledHost.shouldBeTrue()
+    }
+
+    @Test
+    fun `a value-class function with a default parameter and a bare type-parameter return stays refused`() {
+        val tRef = KTypeRef(packageName = null, simpleName = NES("T"), isTypeParameterRef = true)
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("asT"),
+                tRef,
+                typeParameters = [KTypeParam(NES("T"))],
+                valueParameters = [
+                    KValueParam(NES("m"), metersRef),
+                    KValueParam(NES("by"), KTypeRef.INT, hasDefault = true),
+                ],
+            ),
+        )
+        result.diagnostics.shouldHaveDiagnosticContaining("asT", "FUTURE-05")
     }
 
     @Test

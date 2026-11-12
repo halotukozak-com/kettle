@@ -1085,10 +1085,13 @@ private fun buildDefaultForwarder(
             },
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldName,
-            // A value-class-mangled `$default` target is left on the Kotlin name, same as today --
-            // that shape is unmeasured against this divergence and stays out of scope here.
             hostName = if (def.valueClassMangledHost) def.name else def.jvmMethodName ?: def.name,
             isSuspend = continuationType != null,
+            hostNameResolution = if (def.valueClassMangledHost) {
+                HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
+            } else {
+                HostNameResolution.EXACT
+            },
         )
     }
 }
