@@ -1473,3 +1473,12 @@ Plans:
 
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
+
+### Phase 999.2: Find and fix the superlinear cost in RuntimeBackingSpec.allFor and re-enable DeepRuntimeBackingSpecTest (BACKLOG)
+
+**Goal:** `DeepRuntimeBackingSpecTest` (kettle-tasty-emitter) builds a 20000-deep nested-object chain on a 256 KiB stack; the first case measured 2764 s locally (the rest of the module runs in seconds) and dominated `test-rest` in CI. The class is `@Disabled` (user decision 2026-11-12) so CI is not bound by it. Locate the superlinear step in `RuntimeBackingSpec.allFor` / `RuntimeBackingSpecBuilders` (suspects: Phase 151 commits that added object-in-object and hosted-nested-class backing), fix it, measure scaling at reduced depths, remove `@Disabled`, and confirm the class finishes in seconds.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd:review-backlog when ready)
