@@ -169,13 +169,9 @@ class ExtensionMappingTest {
     }
 
     /**
-     * A receiver/parameter name collision is already refused at construction by [KFunctionDecl]'s own
-     * invariant (pinned by `KotlinDeclsTest`'s "an extensionReceiver whose name collides with a value
-     * parameter is rejected") — no [KModule] producer can hand [KotlinToScala3Mapper] a colliding fixture
-     * to begin with. `mapFunction`'s own `fn.valueParameters.any { it.name == receiver.name }` guard
-     * (mirroring [dev.kettle.model.scala3.Scala3DefDef]'s matching invariant on the Scala 3 side) is
-     * therefore defense-in-depth that cannot be exercised through normal construction, not dead validation
-     * against a reachable input.
+     * A receiver/parameter name collision is refused at construction by [KFunctionDecl]'s own invariant
+     * (pinned by `KotlinDeclsTest`), so no [KModule] producer can hand the mapper a colliding fixture; both
+     * front ends rename a clashing receiver before building the declaration.
      */
     @Test
     fun `an extension function whose receiver name collides with its own parameter is refused at construction, never reaching the mapper in a bad state`() {
