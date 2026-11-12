@@ -10,6 +10,7 @@ import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.BeforeAll
@@ -36,10 +37,9 @@ import java.nio.file.Path
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NestedClassifierDifferentialTest {
     private val fixtureSrcDir: Path = Path.of(
-        System.getProperty("kettle.nestedClassifierFixture.srcDir")
-            ?: error(
-                "kettle.nestedClassifierFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts",
-            ),
+        withClue("kettle.nestedClassifierFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts") {
+            System.getProperty("kettle.nestedClassifierFixture.srcDir").shouldNotBeNull()
+        },
     )
 
     private lateinit var oracle: KModule

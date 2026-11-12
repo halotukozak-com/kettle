@@ -2,12 +2,12 @@ package dev.kettle.plugin
 
 import dev.kettle.metadata.MetadataExtractionResult
 import dev.kettle.metadata.MetadataModuleExtractor
-import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.testing.shouldContainFunctionNamed
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.NES
-import dev.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -54,7 +54,7 @@ class SuspendDetectionDifferentialTest {
             workingDir = tmp.toFile(),
             outputDir = tmp.resolve("classes").toFile(),
         )
-        check(result.success) { "suspend-detection fixture compilation failed:\n" + result.messages }
+        result.shouldCompile()
         oracle = result.extractedModules.single()
         metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, [kotlinStdlibJar])
     }
@@ -145,34 +145,7 @@ class SuspendDetectionDifferentialTest {
 
     // --- helpers -------------------------------------------------------------------------------------
 
-    private fun functionNamed(module: KModule, name: String): KFunctionDecl {
-        val found = mutableListOf<NonEmptyString>()
-        for ([_, _, classes, topLevelFunctions] in module.files) {
-            for (fn in topLevelFunctions) {
-                found += fn.name
-                if (fn.name.toString() == name) return fn
-            }
-            for (c in classes) {
-                search(c, name, found)?.let { return it }
-            }
-        }
-        error("function '$name' not found (found: $found)")
-    }
-
-    private fun search(
-        c: KClassDecl,
-        name: String,
-        found: MutableList<NonEmptyString>,
-    ): KFunctionDecl? {
-        for (fn in c.functions) {
-            found += fn.name
-            if (fn.name == NES(name)) return fn
-        }
-        for (nested in c.nested) {
-            search(nested, name, found)?.let { return it }
-        }
-        return null
-    }
+    private fun functionNamed(module: KModule, name: String): KFunctionDecl = module shouldContainFunctionNamed name
 
     companion {
         private const val SOURCE = $$"""

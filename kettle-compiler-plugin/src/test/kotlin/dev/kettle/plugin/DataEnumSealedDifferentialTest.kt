@@ -9,6 +9,7 @@ import dev.kettle.plugin.support.renameFunction
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -30,10 +31,9 @@ import java.nio.file.Path
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DataEnumSealedDifferentialTest {
     private val fixtureSrcDir: Path = Path.of(
-        System.getProperty("kettle.dataEnumSealedFixture.srcDir")
-            ?: error(
-                "kettle.dataEnumSealedFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts",
-            ),
+        withClue("kettle.dataEnumSealedFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts") {
+            System.getProperty("kettle.dataEnumSealedFixture.srcDir").shouldNotBeNull()
+        },
     )
 
     private lateinit var oracle: KModule

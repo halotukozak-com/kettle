@@ -12,6 +12,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
@@ -60,7 +61,7 @@ class KettleTastyPipelineTest {
         val ex = shouldThrow<CliOptionProcessingException> {
             processor.processOption(unknown, "x", configuration)
         }
-        ex.message!! shouldContain "notARealOption"
+        ex.message.shouldNotBeNull() shouldContain "notARealOption"
     }
 
     @Test
@@ -263,7 +264,7 @@ class KettleTastyPipelineTest {
     ): Pair<dev.kettle.plugin.support.KettleCompilationResult, List<String>> {
         val out = resolveOutDir(tmp).also(Files::createDirectories)
         val result = KettleCompilation.compile(*sources, workingDir = tmp.toFile(), outputDir = out.toFile())
-        check(result.success) { "compilation failed:\n" + result.messages }
+        result.shouldCompile()
         val listing = Files.walk(out).use { s ->
             s
                 .filter { Files.isRegularFile(it) }

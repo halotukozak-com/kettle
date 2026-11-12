@@ -304,7 +304,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             "label (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "answerLater (Lkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ].forAll { nameDesc ->
-            val flags = access(counter, nameDesc) ?: error("missing $nameDesc")
+            val flags = withClue({ "missing $nameDesc" }) { access(counter, nameDesc).shouldNotBeNull() }
             flags shouldHaveNoAccessBits Opcodes.ACC_STATIC
         }
 
@@ -314,33 +314,46 @@ class SuspendClassMemberRuntimeRoundTripTest {
             "findName (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "deleteAll (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
         ].forAll { nameDesc ->
-            val flags = access(userDao, nameDesc) ?: error("missing $nameDesc on UserDao")
+            val flags = withClue({ "missing $nameDesc on UserDao" }) { access(userDao, nameDesc).shouldNotBeNull() }
             flags shouldHaveAllAccessBits Opcodes.ACC_ABSTRACT
         }
 
         val store = "kettle/sample/Store"
-        val storeGet = access(store, "get (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-            ?: error("missing Store.get")
+        val storeGet = withClue("missing Store.get") {
+            access(store, "get (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;").shouldNotBeNull()
+        }
         storeGet shouldHaveAllAccessBits Opcodes.ACC_ABSTRACT
 
         val greeting = "kettle/sample/Greeting"
-        val greet = access(greeting, "greet (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-            ?: error("missing Greeting.greet")
-        val greetLater = access(
-            greeting,
-            "greetLater (Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-        ) ?: error("missing Greeting.greetLater")
+        val greet = withClue("missing Greeting.greet") {
+            access(
+                greeting,
+                "greet (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            ).shouldNotBeNull()
+        }
+        val greetLater = withClue("missing Greeting.greetLater") {
+            access(
+                greeting,
+                "greetLater (Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            ).shouldNotBeNull()
+        }
         greet shouldHaveNoAccessBits Opcodes.ACC_ABSTRACT
         greetLater shouldHaveNoAccessBits Opcodes.ACC_ABSTRACT
 
         val repo = "kettle/sample/Repo"
         val cachedRepo = "kettle/sample/CachedRepo"
-        val repoLoad = access(repo, "load (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-            ?: error("missing Repo.load")
-        val cachedRepoLoad = access(
-            cachedRepo,
-            "load (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
-        ) ?: error("missing CachedRepo.load")
+        val repoLoad = withClue("missing Repo.load") {
+            access(
+                repo,
+                "load (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            ).shouldNotBeNull()
+        }
+        val cachedRepoLoad = withClue("missing CachedRepo.load") {
+            access(
+                cachedRepo,
+                "load (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            ).shouldNotBeNull()
+        }
         repoLoad shouldHaveNoAccessBits Opcodes.ACC_STATIC
         cachedRepoLoad shouldHaveNoAccessBits Opcodes.ACC_STATIC
         repoLoad shouldHaveNoAccessBits Opcodes.ACC_FINAL

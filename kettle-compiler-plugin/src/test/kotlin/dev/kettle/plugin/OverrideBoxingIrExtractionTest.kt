@@ -3,6 +3,7 @@ package dev.kettle.plugin
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -46,7 +47,7 @@ class OverrideBoxingIrExtractionTest {
     @Test
     fun `a primitive-bound generic-interface override return is flagged, a reference-bound one and a non-override are not`() {
         val result = KettleCompilation.compile("GRepo.kt" to fixture)
-        check(result.success) { "reference compile failed:\n" + result.messages }
+        result.shouldCompile()
         val classes = allClasses(result.extractedModules)
 
         val intRepoOf = classes

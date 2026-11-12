@@ -12,6 +12,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -164,18 +165,22 @@ private class ArrowCoverageBaseline(
 ) {
     companion {
         fun load(): ArrowCoverageBaseline {
-            val text = requireNotNull(
-                ArrowModuleCompileSmokeTest::class.java.getResourceAsStream("/arrow/ARROW-COVERAGE-BASELINE.md"),
-            ) { "src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md was not found on the test classpath" }
+            val text = withClue(
+                "src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md was not found on the test classpath",
+            ) {
+                ArrowModuleCompileSmokeTest::class.java
+                    .getResourceAsStream("/arrow/ARROW-COVERAGE-BASELINE.md")
+                    .shouldNotBeNull()
+            }
                 .bufferedReader()
                 .readText()
 
-            val emittedTastyCount = requireNotNull(Regex("emittedTastyCount:\\s*(\\d+)").find(text)) {
-                "ARROW-COVERAGE-BASELINE.md is missing 'emittedTastyCount: <N>'"
+            val emittedTastyCount = withClue("ARROW-COVERAGE-BASELINE.md is missing 'emittedTastyCount: <N>'") {
+                Regex("emittedTastyCount:\\s*(\\d+)").find(text).shouldNotBeNull()
             }.groupValues[1].toInt()
 
-            val unsupportedCount = requireNotNull(Regex("unsupportedCount:\\s*(\\d+)").find(text)) {
-                "ARROW-COVERAGE-BASELINE.md is missing 'unsupportedCount: <M>'"
+            val unsupportedCount = withClue("ARROW-COVERAGE-BASELINE.md is missing 'unsupportedCount: <M>'") {
+                Regex("unsupportedCount:\\s*(\\d+)").find(text).shouldNotBeNull()
             }.groupValues[1].toInt()
 
             val perConstructCounts = Regex("^\\|\\s*([^|]+?)\\s*\\|\\s*(\\d+)\\s*\\|$", RegexOption.MULTILINE)

@@ -5,6 +5,7 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.jetbrains.kotlin.descriptors.ClassKind
@@ -39,30 +40,34 @@ class DataClassIrOriginTest {
             // IrModuleExtractor may still throw for ClassKind.ENUM_CLASS; the
             // onIrModule callback above already fired with the raw IR before that throw could happen.
         }
-        return captured
-            ?: error(
-                "onIrModule never fired for fixture $fileName; the compilation must have failed before IR generation:\n$source",
-            )
+        return withClue({
+            "onIrModule never fired for fixture $fileName; the compilation must have failed before IR generation:\n$source"
+        }) { captured.shouldNotBeNull() }
     }
 
-    private fun IrModuleFragment.findClass(simpleName: String): IrClass = files
-        .asSequence()
-        .flatMap { it.declarations.asSequence() }
-        .filterIsInstance<IrClass>()
-        .firstOrNull { it.name.asString() == simpleName }
-        ?: error("no class named $simpleName in module; top-level declarations were: " + describeDeclarations())
+    private fun IrModuleFragment.findClass(simpleName: String): IrClass =
+        withClue({ "no class named $simpleName in module; top-level declarations were: " + describeDeclarations() }) {
+            files
+                .asSequence()
+                .flatMap { it.declarations.asSequence() }
+                .filterIsInstance<IrClass>()
+                .firstOrNull { it.name.asString() == simpleName }
+                .shouldNotBeNull()
+        }
 
     private fun IrModuleFragment.describeDeclarations(): String = files
         .flatMap {
             it.declarations
         }.joinToString("\n") { it.describe() }
 
-    private fun IrClass.member(simpleName: String): IrSimpleFunction = declarations
-        .filterIsInstance<IrSimpleFunction>()
-        .firstOrNull { it.name.asString() == simpleName }
-        ?: error(
-            "no function named $simpleName on ${name.asString()}; declarations were:\n" + describeDeclarations(),
-        )
+    private fun IrClass.member(simpleName: String): IrSimpleFunction = withClue({
+        "no function named $simpleName on ${name.asString()}; declarations were:\n" + describeDeclarations()
+    }) {
+        declarations
+            .filterIsInstance<IrSimpleFunction>()
+            .firstOrNull { it.name.asString() == simpleName }
+            .shouldNotBeNull()
+    }
 
     private fun IrClass.describeDeclarations(): String = declarations.joinToString("\n") { it.describe() }
 
@@ -107,10 +112,9 @@ class DataClassIrOriginTest {
             // onIrModule callback above already fired and captured the snapshot before that throw could
             // happen.
         }
-        return captured
-            ?: error(
-                "onIrModule never fired for fixture $fileName; the compilation must have failed before IR generation:\n$source",
-            )
+        return withClue({
+            "onIrModule never fired for fixture $fileName; the compilation must have failed before IR generation:\n$source"
+        }) { captured.shouldNotBeNull() }
     }
 
     private fun IrDeclaration.describe(): String {

@@ -4,6 +4,7 @@ import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.plugin.testing.shouldHaveAllAccessBits
 import dev.kettle.plugin.testing.shouldHaveNoAccessBits
+import io.kotest.assertions.fail
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -57,7 +58,7 @@ class SuspendAbiGroundTruthTest {
                             exceptions: Array<out String>?,
                         ): MethodVisitor? {
                             found.merge(name, descriptor) { a, b ->
-                                error("method name '$name' is not unique in this fixture: '$a' vs '$b'")
+                                fail("method name '$name' is not unique in this fixture: '$a' vs '$b'")
                             }
                             return null
                         }

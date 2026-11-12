@@ -3,7 +3,7 @@ package dev.kettle.plugin
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.plugin.support.readMethodStaticness
-import dev.kettle.util.ZipFile
+import dev.kettle.util.shouldContainEntry
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import org.junit.jupiter.api.Test
@@ -117,7 +117,7 @@ class JvmStaticObjectMemberAcceptanceTest {
     }
 
     private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray =
-        ZipFile(jar.toFile()).getBytes(entryName) ?: error("$entryName not found in $jar")
+        jar shouldContainEntry entryName
 
     @Test
     fun `the derived module class's answer forwarder is INVOKESTATIC, never GETSTATIC INSTANCE`(

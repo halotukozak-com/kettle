@@ -10,6 +10,7 @@ import dev.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
@@ -186,9 +187,9 @@ class ConstructorDefaultGroundTruthTest {
             val sized = loader.loadClass("kettle.sample.Sized")
             val marker = loader.loadClass(MARKER_FQN)
             val ctor = sized.getDeclaredConstructor(
-                Int::class.javaPrimitiveType!!,
-                Int::class.javaPrimitiveType!!,
-                Int::class.javaPrimitiveType!!,
+                Int::class.javaPrimitiveType.shouldNotBeNull(),
+                Int::class.javaPrimitiveType.shouldNotBeNull(),
+                Int::class.javaPrimitiveType.shouldNotBeNull(),
                 marker,
             )
             ctor.isAccessible = true

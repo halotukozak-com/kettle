@@ -3,6 +3,7 @@ package dev.kettle.plugin
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -18,10 +19,11 @@ class KReflectRichSurfaceAcceptanceTest {
     @Test
     fun `the injected kotlin-reflect jar is a real kotlin-reflect file`() {
         val kotlinReflectJar = Path.of(
-            System.getProperty("kettle.kotlinReflect.jar")
-                ?: error(
-                    "kettle.kotlinReflect.jar is not set -- the test task must inject the resolved kotlin-reflect jar",
-                ),
+            withClue(
+                "kettle.kotlinReflect.jar is not set -- the test task must inject the resolved kotlin-reflect jar",
+            ) {
+                System.getProperty("kettle.kotlinReflect.jar").shouldNotBeNull()
+            },
         )
         withClue("expected a real kotlin-reflect jar at $kotlinReflectJar") {
             Files.isRegularFile(kotlinReflectJar).shouldBeTrue()
@@ -31,7 +33,9 @@ class KReflectRichSurfaceAcceptanceTest {
 
     @Test
     fun `the scalaOracle classpath carries no kotlin-reflect jar of its own`() {
-        val scalaOracleClasspath = System.getProperty("kettle.scalaOracle.classpath")!!.split(File.pathSeparator)
+        val scalaOracleClasspath = System.getProperty("kettle.scalaOracle.classpath")
+            .shouldNotBeNull()
+            .split(File.pathSeparator)
         val offendingEntries = scalaOracleClasspath.filter {
             Path.of(it).fileName.toString().startsWith("kotlin-reflect")
         }

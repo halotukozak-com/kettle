@@ -7,9 +7,11 @@ import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.shouldHaveMethod
 import dev.kettle.util.ZipFile
+import dev.kettle.util.shouldContainEntry
 import dev.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -69,8 +71,7 @@ class NothingErasureAcceptanceTest {
     }
 
     private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray =
-        ZipFile(jar.toFile()).getBytes(entryName)
-            ?: error("$entryName not found in $jar; entries were: ${jarEntryNames(jar)}")
+        jar shouldContainEntry entryName
 
     data class NothingErasureFixture(
         val plainJar: Path,
@@ -125,9 +126,13 @@ class NothingErasureAcceptanceTest {
             boomRef?.descriptor shouldBe "(Ljava/lang/String;)Lscala/runtime/Nothing$;"
         }
 
-        val facadeEntry = jarEntryNames(derived.jar).singleOrNull {
-            it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
-        } ?: error("no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}")
+        val facadeEntry = withClue({
+            "no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}"
+        }) {
+            jarEntryNames(derived.jar).singleOrNull {
+                it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
+            }.shouldNotBeNull()
+        }
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
         facadeFacts.shouldHaveMethod("boom", "(Ljava/lang/String;)Lscala/runtime/Nothing$;")
     }
@@ -146,9 +151,13 @@ class NothingErasureAcceptanceTest {
         hostFacts.shouldHaveMethod("pick", "(Ljava/lang/Object;Ljava/lang/Void;)Ljava/lang/Object;")
         hostFacts.shouldHaveMethod("pickInt", "(ILjava/lang/Void;)I")
 
-        val facadeEntry = jarEntryNames(derived.jar).singleOrNull {
-            it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
-        } ?: error("no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}")
+        val facadeEntry = withClue({
+            "no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}"
+        }) {
+            jarEntryNames(derived.jar).singleOrNull {
+                it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
+            }.shouldNotBeNull()
+        }
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
         facadeFacts.shouldHaveMethod("pick", "(Ljava/lang/Object;Lscala/runtime/Nothing$;)Ljava/lang/Object;")
         facadeFacts.shouldHaveMethod("pickInt", "(ILscala/runtime/Nothing$;)I")

@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KVariance
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleCompilationResult
 import dev.kettle.plugin.support.contextParametersFlagArgs
+import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.NES
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -51,7 +52,7 @@ class IrModuleExtractorTest {
         extraArgs: List<String> = [],
     ): KFileDecl {
         val result = KettleCompilation.compile(fileName to source, extraArgs = extraArgs)
-        check(result.success) { "compilation failed:\n" + result.messages }
+        result.shouldCompile()
         return result.extractedModules
             .single()
             .files
@@ -228,7 +229,7 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val point = file.classes.single { it.simpleName == NES("Point") }
-        val companion = requireNotNull(point.companion)
+        val companion = point.companion.shouldNotBeNull()
         val origin = companion.functions.single { it.name == NES("origin") }
         origin.jvmOwnerInternalName shouldBe NES($$"kettle/sample/Point$Companion")
     }
@@ -471,7 +472,7 @@ class IrModuleExtractorTest {
             "Circle.kt" to "package kettle.sample\n\ndata class Circle(val radius: Double) : Shape\n",
             "Square.kt" to "package kettle.sample\n\ndata class Square(val side: Double) : Shape\n",
         )
-        check(result.success) { "compilation failed:\n" + result.messages }
+        result.shouldCompile()
         val shape = allClasses(result).single { it.simpleName == NES("Shape") }
         shape.isSealed.shouldBeTrue()
         shape.sealedSubclasses.map { it.type.dottedName }.toSet() shouldBe
@@ -485,7 +486,7 @@ class IrModuleExtractorTest {
             "Square.kt" to "package kettle.sample\n\ndata class Square(val side: Double) : Shape\n",
             "Shape.kt" to "package kettle.sample\n\nsealed interface Shape\n",
         )
-        check(result.success) { "compilation failed:\n" + result.messages }
+        result.shouldCompile()
         val shape = allClasses(result).single { it.simpleName == NES("Shape") }
         shape.isSealed.shouldBeTrue()
         shape.sealedSubclasses.map { it.type.dottedName }.toSet() shouldBe
@@ -498,7 +499,7 @@ class IrModuleExtractorTest {
             "Expr.kt" to "package kettle.sample\n\nsealed class Expr\n",
             "Lit.kt" to "package kettle.sample\n\nclass Lit(val value: Int) : Expr()\n",
         )
-        check(result.success) { "compilation failed:\n" + result.messages }
+        result.shouldCompile()
         val expr = allClasses(result).single { it.simpleName == NES("Expr") }
         expr.isSealed.shouldBeTrue()
         expr.isAbstract.shouldBeTrue()
@@ -513,7 +514,7 @@ class IrModuleExtractorTest {
             "NestedLeaf.kt" to "package kettle.sample\n\ndata class NestedLeaf(val v: Int) : NestedChild\n",
             "OtherChild.kt" to "package kettle.sample\n\ndata class OtherChild(val v: Int) : Nested\n",
         )
-        check(result.success) { "compilation failed:\n" + result.messages }
+        result.shouldCompile()
         val classes = allClasses(result)
         val nested = classes.single { it.simpleName == NES("Nested") }
         val nestedChild = classes.single { it.simpleName == NES("NestedChild") }
@@ -530,7 +531,7 @@ class IrModuleExtractorTest {
             "Loading.kt" to "package kettle.sample\n\nobject Loading : Result\n",
             "Loaded.kt" to "package kettle.sample\n\ndata class Loaded(val value: Int) : Result\n",
         )
-        check(result.success) { "compilation failed:\n" + result.messages }
+        result.shouldCompile()
         val resultDecl = allClasses(result).single { it.simpleName == NES("Result") }
         val loading = resultDecl.sealedSubclasses.single { it.type.simpleName == NES("Loading") }
         val loaded = resultDecl.sealedSubclasses.single { it.type.simpleName == NES("Loaded") }
@@ -551,7 +552,7 @@ class IrModuleExtractorTest {
                 }
                 """.trimIndent(),
         )
-        check(result.success) { "compilation failed:\n" + result.messages }
+        result.shouldCompile()
         val wrapper = allClasses(result).single { it.simpleName == NES("Wrapper") }
         val inner = wrapper.sealedSubclasses.single {
             it.type.simpleName
@@ -627,7 +628,7 @@ class IrModuleExtractorTest {
     fun `a receiver-name collision with an own parameter is avoided, so construction never throws`() {
         val file = extract("Ext2.kt", extensionFixture)
         val shadow = file.topLevelFunctions.single { it.name == NES("shadow") }
-        val receiverName = shadow.extensionReceiver!!.name
+        val receiverName = shadow.extensionReceiver.shouldNotBeNull().name
         shadow.valueParameters.filter { it.name == receiverName }.shouldBeEmpty()
         shadow.valueParameters.map { it.name } shouldBe listOf(NES("self"))
     }
@@ -810,7 +811,7 @@ class IrModuleExtractorTest {
                 fun beta(): String = "b"
                 """.trimIndent(),
         )
-        check(result.success) { "compilation failed:\n" + result.messages }
+        result.shouldCompile()
         val files = result.extractedModules.single().files
         val alphaFile = files.single { it.fileName == NES("EitherA.kt") }
         val betaFile = files.single { it.fileName == NES("EitherB.kt") }
@@ -858,6 +859,6 @@ class IrModuleExtractorTest {
         val fn = file.topLevelFunctions.single()
         fn.isExtension.shouldBeTrue()
         fn.extensionReceiver?.type?.dottedName shouldBe NES("kettle.sample.Box")
-        fn.extensionReceiver!!.name.toString() shouldMatch legalIdentifier
+        fn.extensionReceiver.shouldNotBeNull().name.toString() shouldMatch legalIdentifier
     }
 }

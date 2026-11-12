@@ -5,10 +5,13 @@ import dev.kettle.plugin.support.allFunctions
 import dev.kettle.plugin.support.contextParametersFlagArgs
 import dev.kettle.plugin.support.named
 import dev.kettle.plugin.support.qualifiedName
+import dev.kettle.plugin.support.shouldCompile
+import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeLessThan
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
@@ -38,8 +41,8 @@ class ContextParameterIrProbeTest {
         var captured: IrModuleFragment? = null
         val result =
             KettleCompilation.compile(fileName to source, onIrModule = { captured = it }, extraArgs = extraArgs)
-        check(result.success) { "reference compile failed:\n" + result.messages }
-        return captured ?: error("onIrModule never fired for fixture $fileName")
+        result.shouldCompile()
+        return withClue({ "onIrModule never fired for fixture $fileName" }) { captured.shouldNotBeNull() }
     }
 
     companion {

@@ -9,6 +9,7 @@ import dev.kettle.testkit.haveMethod
 import dev.kettle.util.urlClassLoaderOf
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -68,22 +69,23 @@ class DataClassRuntimeBackingTest {
         val moduleClass = loader.loadClass("kettle.sample.Point$")
         val module = moduleClass.getField("MODULE$").get(null)
         val pointClass = loader.loadClass("kettle.sample.Point")
+        val intType = Int::class.javaPrimitiveType.shouldNotBeNull()
 
         val result = moduleClass
-            .getMethod("apply", Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!)
+            .getMethod("apply", intType, intType)
             .invoke(module, 1, 2)
 
         pointClass.getMethod("_1").invoke(result) shouldBe 1
         pointClass.getMethod("_2").invoke(result) shouldBe 2
         pointClass.getMethod("x").invoke(result) shouldBe 1
         pointClass.getMethod("productArity").invoke(result) shouldBe 2
-        pointClass.getMethod("productElement", Int::class.javaPrimitiveType!!).invoke(result, 0) shouldBe 1
-        pointClass.getMethod("productElementName", Int::class.javaPrimitiveType!!).invoke(result, 1) shouldBe "y"
+        pointClass.getMethod("productElement", intType).invoke(result, 0) shouldBe 1
+        pointClass.getMethod("productElementName", intType).invoke(result, 1) shouldBe "y"
         pointClass.getMethod("productPrefix").invoke(result) shouldBe "Point"
         pointClass.getMethod("canEqual", Any::class.java).invoke(result, result) shouldBe true
 
         val copy = pointClass
-            .getMethod("copy", Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!)
+            .getMethod("copy", intType, intType)
             .invoke(result, 3, 4)
         pointClass.getMethod("_1").invoke(copy) shouldBe 3
 
