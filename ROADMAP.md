@@ -606,7 +606,7 @@ milestone's scoping.
   (non-blocking); 3.3/3.9/main nightlies only by manual dispatch.
 - [x] **Phase 146: TESTFMT-01 — Braces Syntax for Scala Embedded in Test Strings (NEW, LAST by user decision,
   added 2026-11-09)** - Fix IntelliJ-collapsed Scala fixtures and move embedded Scala to `{}` syntax.
-- [ ] **Phase 147: CI-PAR-01 — Split the Single CI Job into Parallel Jobs (NEW, added 2026-11-10)** - `lint`,
+- [x] **Phase 147: CI-PAR-01 — Split the Single CI Job into Parallel Jobs (NEW, added 2026-11-10)** - `lint`,
   `build`, a `test-kt` matrix (testKt19..24, one job each), `test-default` and `showcase` run in parallel; a
   `collect-reports` job keeps the `test-reports-scala-<ver>` artifact the Phase 139/140 gate scripts read.
 - [ ] **Phase 148: LINT-01 — Real ktlint in CI (NEW, added 2026-11-10)** - A Gradle `ktlintCheck` on the existing

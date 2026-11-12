@@ -197,7 +197,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   (green CI on current master, one at a time), closed with a recorded reason, or deferred with a recorded reason;
   bumps that collide with deliberate pins (Scala 3.9.0 leg, Kotlin lines, sbt/Mill probe versions) are excluded
   through Renovate configuration so they do not reappear. No GitHub comments are posted without the user's approval.
-- [ ] **CI-PAR-01** (added 2026-11-10, user-initiated): The single GitHub Actions job is split into parallel jobs:
+- [x] **CI-PAR-01** (added 2026-11-10, user-initiated): The single GitHub Actions job is split into parallel jobs:
   `lint` (version/doc assertions; no ktlint Gradle task exists, see 147-RESEARCH.md), `build` (assemble + compile
   of every test source set), `test-default` (`test` of all modules, no testKt*), `test-kt` (matrix over
   testKt19..testKt24, one job each) and `showcase` (publish to KettleTestRepo + scala-cli feature/arrow showcases).
@@ -376,7 +376,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TESTUTIL-03 | 144 | Complete |
 | SCALA-NIGHTLY-01 | 145 | Pending |
 | TESTFMT-01 | 146 | Complete |
-| CI-PAR-01 | 147 | Pending |
+| CI-PAR-01 | 147 | Complete |
 | LINT-01 | 148 | Pending |
 | DEEPREC-01 | 149 | Complete |
 | TESTUTIL-03 | 150 | Complete |
