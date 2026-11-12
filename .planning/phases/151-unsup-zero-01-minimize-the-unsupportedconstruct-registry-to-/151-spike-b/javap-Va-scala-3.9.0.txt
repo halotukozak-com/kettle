@@ -1,0 +1,61 @@
+== NonLast$
+  flags: (0x0031) ACC_PUBLIC, ACC_FINAL, ACC_SUPER
+    descriptor: LNonLast$;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+  private NonLast$();
+    descriptor: ()V
+    flags: (0x0002) ACC_PRIVATE
+    descriptor: ()V
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+  private java.lang.Object writeReplace();
+    descriptor: ()Ljava/lang/Object;
+    flags: (0x0002) ACC_PRIVATE
+  public void f(java.lang.String[], boolean);
+    descriptor: ([Ljava/lang/String;Z)V
+    flags: (0x0001) ACC_PUBLIC
+  public java.lang.String joined(java.lang.String[], boolean);
+    descriptor: ([Ljava/lang/String;Z)Ljava/lang/String;
+    flags: (0x0001) ACC_PUBLIC
+  public int lead(int[], int);
+    descriptor: ([II)I
+    flags: (0x0001) ACC_PUBLIC
+== PrimArray$
+  flags: (0x0031) ACC_PUBLIC, ACC_FINAL, ACC_SUPER
+    descriptor: LPrimArray$;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+  private PrimArray$();
+    descriptor: ()V
+    flags: (0x0002) ACC_PRIVATE
+    descriptor: ()V
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+  private java.lang.Object writeReplace();
+    descriptor: ()Ljava/lang/Object;
+    flags: (0x0002) ACC_PRIVATE
+  public int of(byte[]);
+    descriptor: ([B)I
+    flags: (0x0001) ACC_PUBLIC
+== PrimSeq$
+  flags: (0x0031) ACC_PUBLIC, ACC_FINAL, ACC_SUPER
+    descriptor: LPrimSeq$;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+  private PrimSeq$();
+    descriptor: ()V
+    flags: (0x0002) ACC_PRIVATE
+    descriptor: ()V
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+  private java.lang.Object writeReplace();
+    descriptor: ()Ljava/lang/Object;
+    flags: (0x0002) ACC_PRIVATE
+  public int of(scala.collection.immutable.Seq<java.lang.Object>);
+    descriptor: (Lscala/collection/immutable/Seq;)I
+    flags: (0x0001) ACC_PUBLIC
+== DerivedArray
+  flags: (0x0601) ACC_PUBLIC, ACC_INTERFACE, ACC_ABSTRACT
+  public abstract void listen(java.lang.String[]);
+    descriptor: ([Ljava/lang/String;)V
+    flags: (0x0401) ACC_PUBLIC, ACC_ABSTRACT
+== DerivedSeq
+  flags: (0x0601) ACC_PUBLIC, ACC_INTERFACE, ACC_ABSTRACT
+  public abstract void listen(scala.collection.immutable.Seq<java.lang.String>);
+    descriptor: (Lscala/collection/immutable/Seq;)V
+    flags: (0x0401) ACC_PUBLIC, ACC_ABSTRACT

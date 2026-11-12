@@ -1,0 +1,5 @@
+descriptor bareT = java.lang.Object
+descriptor bareTInt = java.lang.Object
+descriptor bareTMeters = java.lang.Object
+T=String -> 1.5; T=Int -> 2; T=Meters -> spike.Meters v=3.0
+kotlin callers: 1.0 2 3.0

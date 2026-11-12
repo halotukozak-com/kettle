@@ -1,0 +1,211 @@
+Classfile /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/s151-03/s240/spike/Meters.class
+  Last modified Nov 12, 2026; size 2076 bytes
+  SHA-256 checksum 77b9ff0fff5265981ae710ffe588f91903a7073ebe73822a79b46c8597d9ecf4
+  Compiled from "Shapes.kt"
+public final class spike.Meters
+  minor version: 0
+  major version: 52
+  flags: (0x0031) ACC_PUBLIC, ACC_FINAL, ACC_SUPER
+  this_class: #2                          // spike/Meters
+  super_class: #4                         // java/lang/Object
+  interfaces: 0, fields: 1, methods: 12, attributes: 2
+{
+  private final double v;
+    descriptor: D
+    flags: (0x0012) ACC_PRIVATE, ACC_FINAL
+  public final double getV();
+    descriptor: ()D
+    flags: (0x0011) ACC_PUBLIC, ACC_FINAL
+    Code:
+      stack=2, locals=1, args_size=1
+         0: aload_0
+         1: getfield      #10                 // Field v:D
+         4: dreturn
+      LineNumberTable:
+        line 3: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lspike/Meters;
+  public static java.lang.String toString-impl(double);
+    descriptor: (D)Ljava/lang/String;
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+    Code:
+      stack=3, locals=2, args_size=1
+         0: new           #16                 // class java/lang/StringBuilder
+         3: dup
+         4: invokespecial #20                 // Method java/lang/StringBuilder."<init>":()V
+         7: ldc           #22                 // String Meters(v=
+         9: invokevirtual #26                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+        12: dload_0
+        13: invokevirtual #29                 // Method java/lang/StringBuilder.append:(D)Ljava/lang/StringBuilder;
+        16: bipush        41
+        18: invokevirtual #32                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+        21: invokevirtual #36                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+        24: areturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      25     0  arg0   D
+  public java.lang.String toString();
+    descriptor: ()Ljava/lang/String;
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=2, locals=1, args_size=1
+         0: aload_0
+         1: getfield      #10                 // Field v:D
+         4: invokestatic  #39                 // Method "toString-impl":(D)Ljava/lang/String;
+         7: areturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       8     0  this   Lspike/Meters;
+  public static int hashCode-impl(double);
+    descriptor: (D)I
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+    Code:
+      stack=2, locals=2, args_size=1
+         0: dload_0
+         1: invokestatic  #46                 // Method java/lang/Double.hashCode:(D)I
+         4: ireturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  arg0   D
+  public int hashCode();
+    descriptor: ()I
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=2, locals=1, args_size=1
+         0: aload_0
+         1: getfield      #10                 // Field v:D
+         4: invokestatic  #49                 // Method "hashCode-impl":(D)I
+         7: ireturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       8     0  this   Lspike/Meters;
+  public static boolean equals-impl(double, java.lang.Object);
+    descriptor: (DLjava/lang/Object;)Z
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+    Code:
+      stack=4, locals=5, args_size=2
+         0: aload_2
+         1: instanceof    #2                  // class spike/Meters
+         4: ifne          9
+         7: iconst_0
+         8: ireturn
+         9: aload_2
+        10: checkcast     #2                  // class spike/Meters
+        13: invokevirtual #54                 // Method "unbox-impl":()D
+        16: dstore_3
+        17: dload_0
+        18: dload_3
+        19: invokestatic  #58                 // Method java/lang/Double.compare:(DD)I
+        22: ifeq          27
+        25: iconst_0
+        26: ireturn
+        27: iconst_1
+        28: ireturn
+      StackMapTable: number_of_entries = 2
+        frame_type = 9 /* same */
+        frame_type = 252 /* append */
+          offset_delta = 17
+          locals = [ double ]
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      29     0  arg0   D
+            0      29     2 other   Ljava/lang/Object;
+  public boolean equals(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)Z
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=2, args_size=2
+         0: aload_0
+         1: getfield      #10                 // Field v:D
+         4: aload_1
+         5: invokestatic  #64                 // Method "equals-impl":(DLjava/lang/Object;)Z
+         8: ireturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       9     0  this   Lspike/Meters;
+            0       9     1 other   Ljava/lang/Object;
+  private spike.Meters(double);
+    descriptor: (D)V
+    flags: (0x1002) ACC_PRIVATE, ACC_SYNTHETIC
+    Code:
+      stack=3, locals=3, args_size=2
+         0: aload_0
+         1: invokespecial #66                 // Method java/lang/Object."<init>":()V
+         4: aload_0
+         5: dload_1
+         6: putfield      #10                 // Field v:D
+         9: return
+      LineNumberTable:
+        line 3: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      10     0  this   Lspike/Meters;
+            0      10     1     v   D
+  public static double constructor-impl(double);
+    descriptor: (D)D
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+    Code:
+      stack=2, locals=2, args_size=1
+         0: dload_0
+         1: dreturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       2     0     v   D
+  public static final spike.Meters box-impl(double);
+    descriptor: (D)Lspike/Meters;
+    flags: (0x1019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL, ACC_SYNTHETIC
+    Code:
+      stack=4, locals=2, args_size=1
+         0: new           #2                  // class spike/Meters
+         3: dup
+         4: dload_0
+         5: invokespecial #72                 // Method "<init>":(D)V
+         8: areturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       9     0     v   D
+  public final double unbox-impl();
+    descriptor: ()D
+    flags: (0x1011) ACC_PUBLIC, ACC_FINAL, ACC_SYNTHETIC
+    Code:
+      stack=2, locals=1, args_size=1
+         0: aload_0
+         1: getfield      #10                 // Field v:D
+         4: dreturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lspike/Meters;
+  public static final boolean equals-impl0(double, double);
+    descriptor: (DD)Z
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=4, locals=4, args_size=2
+         0: dload_0
+         1: dload_2
+         2: invokestatic  #58                 // Method java/lang/Double.compare:(DD)I
+         5: ifne          12
+         8: iconst_1
+         9: goto          13
+        12: iconst_0
+        13: ireturn
+      StackMapTable: number_of_entries = 2
+        frame_type = 12 /* same */
+        frame_type = 64 /* same_locals_1_stack_item */
+          stack = [ int ]
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      14     0    p1   D
+            0      14     2    p2   D
+}
+RuntimeVisibleAnnotations:
+  0: #77()
+    kotlin.jvm.JvmInline
+  1: #78(#79=[I#80,I#81,I#82],#83=I#84,#85=I#86,#87=[s#88],#89=[s#12,s#90,s#7,s#90,s#67,s#68,s#5,s#6,s#61,s#90,s#59,s#50,s#51,s#44,s#90,s#40,s#41,s#33,s#90,s#13,s#14,s#77])
+    kotlin.Metadata(
+      mv=[2,4,0]
+      k=1
+      xi=48
+      d1=["\u0000.\n\u0002\u0018\u0002\n\u0002\u0010\u0000\n\u0000\n\u0002\u0010\u0006\n\u0002\b\u0005\n\u0002\u0010\u000b\n\u0002\b\u0004\n\u0002\u0010\b\n\u0002\b\u0003\n\u0002\u0010\u000e\n\u0002\b\u0002\n\u0002\u0018\u0002\b\u0087@\u0018\u00002\u00020\u0001B\u000f\u0012\u0006\u0010\u0002\u001a\u00020\u0003¢\u0006\u0004\b\u0004\u0010\u0005J\u001b\u0010\b\u001a\u00020\t2\b\u0010\n\u001a\u0004\u0018\u00010\u0001HÖ\u0083\u0004¢\u0006\u0004\b\u000b\u0010\fJ\u0011\u0010\r\u001a\u00020\u000eHÖ\u0081\u0004¢\u0006\u0004\b\u000f\u0010\u0010J\u0011\u0010\u0011\u001a\u00020\u0012HÖ\u0081\u0004¢\u0006\u0004\b\u0013\u0010\u0014R\u0011\u0010\u0002\u001a\u00020\u0003¢\u0006\b\n\u0000\u001a\u0004\b\u0006\u0010\u0007\u0088\u0001\u0002Ê\u0001\u0002\b\u0015"]
+      d2=["Lspike/Meters;","","v","","constructor-impl","(D)D","getV","()D","equals","","other","equals-impl","(DLjava/lang/Object;)Z","hashCode","","hashCode-impl","(D)I","toString","","toString-impl","(D)Ljava/lang/String;","Lkotlin/jvm/JvmInline;"]
+    )
