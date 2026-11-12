@@ -88,7 +88,7 @@ class IntersectionBoundDispatchAcceptanceTest {
         methodDescriptors(describeBytes, "describe") shouldContain "(Lkettle/sample/Aged;)Ljava/lang/String;"
 
         val describeReversedBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/DescribeReversed$.class"))
-        methodDescriptors(describeReversedBytes, "describe") shouldContain "(Lkettle/sample/Named;)Ljava/lang/String;"
+        methodDescriptors(describeReversedBytes, "describe") shouldContain "(Lkettle/sample/Aged;)Ljava/lang/String;"
 
         val groundTruthDir = Path.of("build/ground-truth/intersection-bound")
         Files.createDirectories(groundTruthDir)

@@ -813,9 +813,9 @@ data class Scala3ClassDef(
 ) {
     init {
         require(!isPrivate || owner != null) { "$simpleName is private but has no owning companion" }
-        require(owner == null || packageName != null) {
+        require(owner == null || packageName != null || owner.isRootedInEmptyPackage) {
             "$simpleName is owner-qualified but has a blank packageName; a nested class still needs its " +
-                "own package for JVM naming"
+                "own package for JVM naming unless its owner chain starts in the empty package"
         }
         require((kind is Scala3Trait) == (classParent == null)) {
             "$simpleName: a class needs exactly one classParent and a trait must have none; " +
@@ -1025,3 +1025,7 @@ data class Scala3SourceUnit(
 
     val fullName: NonEmptyString get() = packageName dot rootName
 }
+
+/** True when this reference's owner chain ends at a class declared in the empty (default) package. */
+private val Scala3TypeRef.isRootedInEmptyPackage: Boolean
+    get() = generateSequence(this) { it.owner }.last() is Scala3TypeRef.EmptyPackageTopLevel
