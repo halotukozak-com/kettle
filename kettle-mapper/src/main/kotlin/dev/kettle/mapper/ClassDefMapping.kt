@@ -39,6 +39,7 @@ internal fun KClassDecl.mapClassDef(
     pkg: NonEmptyString?,
     childIsEmittable: (KSealedSubclass) -> Boolean = { it.isTopLevel },
     nested: Boolean = false,
+    hostedHiddenChildren: Map<NonEmptyString, KSealedSubclass> = emptyMap(),
 ): Scala3ClassDef? = nullable {
     context(location) {
         validateValueClassShape()
@@ -110,7 +111,7 @@ internal fun KClassDecl.mapClassDef(
         }
         val caseAccessors = if (isData) ctorParams.mapped.map { Scala3ValDef(it.name, it.type) } else []
 
-        val sealedAnnotations = computeSealedAnnotations(isTrait, childIsEmittable)
+        val sealedAnnotations = computeSealedAnnotations(isTrait, childIsEmittable, hostedHiddenChildren)
 
         // A Kotlin class's shape is exactly one of these -- isTrait/isData/isValueClass are
         // mutually exclusive by Kotlin's own language rules (KClassDecl.isData already requires
@@ -145,6 +146,42 @@ internal fun KClassDecl.mapClassDef(
             // enum root un-instantiable while still declaring real constructor parameters.
             isAbstract = (isAbstract || isValueClass) && !isTrait,
             annotations = sealedAnnotations.annotations,
+        )
+    }
+}
+
+/**
+ * A non-public implementor of a sealed type as the private, member-less class that stands for it in the sealed
+ * type's companion ([ownerRef]). The class exists in the Scala view only so that exhaustivity checking counts
+ * the hidden case; clients cannot name it, and its Kotlin members stay unexposed. Null when the child is not a
+ * shape this stands in for (an object, an enum, a sealed or inner or value class), or when a supertype or type
+ * parameter of it is not representable.
+ */
+context(mapper: KotlinToScala3Mapper)
+internal fun KClassDecl.mapHiddenSealedChild(
+    pkg: NonEmptyString?,
+    ownerRef: Scala3TypeRef,
+): Scala3ClassDef? = nullable {
+    context(location) {
+        assume(kind == KDeclKind.CLASS || kind == KDeclKind.INTERFACE)
+        assume(!isSealed && !isInner && !isValueClass)
+        val supertypes = listOfNotNull(superClass) + superInterfaces
+        assume(supertypes.all { Scala3TypeMapping.unrepresentableReason(it) == null })
+        assume(typeParameters.all { it.isMappable })
+
+        val isTrait = kind == KDeclKind.INTERFACE
+        val typeParams = typeParameters.map { it.toScala3(fullName, ownerIsClass = true).nn() }
+        val parents = mapParentsAndInterfaces(isTrait)
+        return Scala3ClassDef(
+            packageName = pkg,
+            simpleName = simpleName,
+            kind = if (isTrait) Scala3Trait else Scala3PlainClass,
+            typeParams = typeParams,
+            classParent = parents.classParent,
+            traitParents = parents.traitParents,
+            isAbstract = isAbstract && !isTrait,
+            owner = ownerRef,
+            isPrivate = true,
         )
     }
 }
@@ -345,16 +382,21 @@ private class SealedAnnotations(val emitSealed: Boolean, val annotations: List<S
 // (IrClass.sealedSubclasses, read by IrModuleExtractor) — Kettle runs no discovery pass
 // of its own. Applied uniformly to a root and to an intermediate sealed node; there is
 // deliberately no root detection here.
+//
+// [hostedHiddenChildren] maps the Kotlin name of a non-public top-level child to the sealed subclass that
+// names the private class standing for it in this type's companion; such a child is emittable, needs no
+// mapping check of its own, and its @Child points at the hosted class.
 context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
 private fun KClassDecl.computeSealedAnnotations(
     isTrait: Boolean,
     childIsEmittable: (KSealedSubclass) -> Boolean,
+    hostedHiddenChildren: Map<NonEmptyString, KSealedSubclass>,
 ): SealedAnnotations {
     val sealedReason = ifOrNull(isSealed) {
         SealedHierarchySynthesis.unrepresentableReason(
             this,
-            { sub -> sealedChildMappingFailureReason(sub) },
-            childIsEmittable,
+            { sub -> ifOrNull(sub.type.dottedName !in hostedHiddenChildren) { sealedChildMappingFailureReason(sub) } },
+            { sub -> sub.type.dottedName in hostedHiddenChildren || childIsEmittable(sub) },
         )
     }
 
@@ -367,7 +409,12 @@ private fun KClassDecl.computeSealedAnnotations(
         )
     }
     val emitSealed = isSealed && sealedReason == null
-    val annotations = if (emitSealed) SealedHierarchySynthesis.childAnnotations(sealedSubclasses) else []
+    val annotations = if (emitSealed) {
+        val children = sealedSubclasses.map { hostedHiddenChildren[it.type.dottedName] ?: it }
+        SealedHierarchySynthesis.childAnnotations(children)
+    } else {
+        []
+    }
     return SealedAnnotations(emitSealed, annotations)
 }
 

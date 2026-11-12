@@ -126,12 +126,17 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             //   sealed trait    -> SEALED, TRAIT
             //   sealed abstract -> SEALED, ABSTRACT
             //   plain trait     -> TRAIT
+            //   private member  -> PRIVATE, LOCAL after any of the above
             // TRAIT after SEALED is safe because no shape combines TRAIT with any other flag.
             if (cls.isCase) writeByte(TastyFormat.CASE())
             if (cls.isEnum) writeByte(TastyFormat.ENUM())
             if (cls.isSealed) writeByte(TastyFormat.SEALED())
             if (cls.isTrait) writeByte(TastyFormat.TRAIT())
             if (cls.isAbstract) writeByte(TastyFormat.ABSTRACT())
+            if (cls.isPrivate) {
+                writeByte(TastyFormat.PRIVATE())
+                writeByte(TastyFormat.LOCAL())
+            }
         }
         val annotations = concat(cls.annotations.map { annotation(it, cls) })
         val typedef = lengthFramedPicked(

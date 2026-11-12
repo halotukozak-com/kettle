@@ -746,8 +746,15 @@ data class Scala3ClassDef(
      * `Scala3TypeRef`'s invariant — the two types encode different things (a declaration vs. a reference).
      */
     val owner: Scala3TypeRef? = null,
+    /**
+     * True for a class declared `private` in its owner's companion: a hidden implementor of a sealed type,
+     * known to the compiler (so exhaustivity checking counts it) but unnameable by clients. Only a nested
+     * class can be private; a top-level one has no JVM-level private form to pickle.
+     */
+    val isPrivate: Boolean = false,
 ) {
     init {
+        require(!isPrivate || owner != null) { "$simpleName is private but has no owning companion" }
         require(owner == null || packageName != null) {
             "$simpleName is owner-qualified but has a blank packageName; a nested class still needs its " +
                 "own package for JVM naming"
