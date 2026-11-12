@@ -1,0 +1,8 @@
+dev.kettle.testkit.testing.AnnotationNodeMatchersTest#haveAnnotationValue negated fails when the key exists() PASS
+dev.kettle.testkit.testing.AnnotationNodeMatchersTest#metadataVersion reads the mv array and fails when Metadata or mv is missing() PASS
+dev.kettle.testkit.testing.AnnotationNodeMatchersTest#shouldHaveValue fails naming the key the descriptor and the existing keys() PASS
+dev.kettle.testkit.testing.AnnotationNodeMatchersTest#shouldHaveValue fails when the annotation has no values() PASS
+dev.kettle.testkit.testing.AnnotationNodeMatchersTest#shouldHaveValue returns the value stored under the key() PASS
+dev.kettle.testkit.testing.AnnotationNodeMatchersTest#shouldHaveVisibleAnnotation fails naming the descriptor and the annotations found() PASS
+dev.kettle.testkit.testing.AnnotationNodeMatchersTest#shouldHaveVisibleAnnotation fails on a class without annotations() PASS
+dev.kettle.testkit.testing.AnnotationNodeMatchersTest#shouldHaveVisibleAnnotation returns the annotation node() PASS
