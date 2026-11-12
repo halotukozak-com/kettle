@@ -420,15 +420,15 @@ data class KSealedSubclass(
 }
 
 /**
- * One Kotlin SECONDARY constructor (`constructor(...) : this(...)`), carried on [KClassDecl] purely so
- * `KotlinToScala3Mapper` (`kettle-mapper`) can DIAGNOSE one — it is never turned into a `Scala3DefDef`
- * anywhere; representing/emitting a secondary constructor at all is out of scope. A defaulted
- * secondary-constructor parameter gets a located [UnsupportedConstruct.DEFAULT_ARGUMENT] diagnostic
- * rather than being silently dropped.
+ * One Kotlin SECONDARY constructor (`constructor(...) : this(...)`). `KotlinToScala3Mapper` (`kettle-mapper`)
+ * turns a [KVisibility.PUBLIC] one that carries a defaulted parameter into a declared `<init>` plus one
+ * reduced-arity overload per omittable parameter set; a secondary constructor with no defaulted parameter
+ * stays unrepresented.
  */
 data class KSecondaryConstructor(
     val params: List<KValueParam>,
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
+    val visibility: KVisibility = KVisibility.PUBLIC,
 )
 
 /**

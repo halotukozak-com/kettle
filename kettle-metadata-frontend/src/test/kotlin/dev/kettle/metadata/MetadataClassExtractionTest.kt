@@ -26,9 +26,11 @@ import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmConstructor
 import kotlin.metadata.KmType
 import kotlin.metadata.KmValueParameter
+import kotlin.metadata.Visibility
 import kotlin.metadata.declaresDefaultValue
 import kotlin.metadata.isSecondary
 import kotlin.metadata.kind
+import kotlin.metadata.visibility
 
 /**
  * Proves `MetadataClassExtractor` against the real core fixture jar -- a `KmClass` maps to a `KClassDecl`
@@ -172,7 +174,10 @@ class MetadataClassExtractionTest {
                 type = KmType().apply { classifier = KmClassifier.Class("kotlin/Int") }
             }
         }
-        val secondaryCtor1 = KmConstructor().apply { isSecondary = true }
+        val secondaryCtor1 = KmConstructor().apply {
+            isSecondary = true
+            visibility = Visibility.PUBLIC
+        }
         secondaryCtor1.valueParameters += KmValueParameter("s").apply {
             type = KmType().apply { classifier = KmClassifier.Class("kotlin/String") }
         }
@@ -180,7 +185,10 @@ class MetadataClassExtractionTest {
             type = KmType().apply { classifier = KmClassifier.Class("kotlin/Boolean") }
             declaresDefaultValue = true
         }
-        val secondaryCtor2 = KmConstructor().apply { isSecondary = true }
+        val secondaryCtor2 = KmConstructor().apply {
+            isSecondary = true
+            visibility = Visibility.PUBLIC
+        }
 
         kmClass.constructors += primaryCtor
         kmClass.constructors += secondaryCtor1

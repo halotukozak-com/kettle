@@ -456,6 +456,7 @@ class MetadataClassExtractor(
             KSecondaryConstructor(
                 params = ctor.valueParameters.map { it.toKotlin() },
                 location = contextOf<KSourceLocation>(),
+                visibility = ctor.visibility.toKotlin(),
             )
         }
 
