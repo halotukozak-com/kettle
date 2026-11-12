@@ -115,7 +115,7 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
         val methods = functions
             .asSequence()
             .filter { it.visibility == KVisibility.PUBLIC }
-            .flatMap { it.toScala3(fullName, jvmOwnerIsStatic = false) }
+            .flatMap { it.toScala3(fullName, jvmOwnerIsStatic = false, seqForwarded = false) }
             .toList()
             .resolveOperatorAliasCollisions(fullName)
             .resolveDefaultOverloadCollisions(fullName)
@@ -155,7 +155,7 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
             ?.functions
             ?.asSequence()
             ?.filter { it.visibility == KVisibility.PUBLIC }
-            ?.flatMap { it.toScala3(companion.fullName, jvmOwnerIsStatic = false) }
+            ?.flatMap { it.toScala3(companion.fullName, jvmOwnerIsStatic = false, seqForwarded = false) }
             ?.toList()
             ?.resolveOperatorAliasCollisions(companion.fullName)
             ?.let { context(companion.location) { it.resolveDefaultOverloadCollisions(companion.fullName) } }

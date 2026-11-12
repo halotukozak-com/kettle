@@ -152,7 +152,7 @@ class VarargMappingTest {
     }
 
     @Test
-    fun `a primitive-element vararg that is not last is still refused`() {
+    fun `a non-last primitive-element vararg maps to a plain primitive Array parameter at its original position`() {
         val fn = KFunctionDecl(
             NES("leadingInts"),
             KTypeRef.INT,
@@ -162,23 +162,72 @@ class VarargMappingTest {
             ],
         )
         val result = mapHolder(fn)
-        result.methods().filter { it.name == NES("leadingInts") }.shouldBeEmpty()
-        result.unsupported shouldHaveSize 1
-        result.diagnostics.single() shouldContain "JVM-primitive element type"
+        result.diagnostics.shouldBeEmpty()
+        val params = result.methods().single { it.name == NES("leadingInts") }.params
+        params.first().isVararg.shouldBeFalse()
+        params.first().type shouldBe Scala3TypeRef.array(Scala3TypeRef.INT)
     }
 
     @Test
-    fun `a primitive-element vararg is refused, absent from the mapped output, with a located diagnostic`() {
+    fun `a trailing primitive-element vararg of a top-level function maps with isVararg true for every primitive`() {
+        val primitives = mapOf(
+            "ByteArray" to Scala3TypeRef.BYTE,
+            "ShortArray" to Scala3TypeRef.SHORT,
+            "CharArray" to Scala3TypeRef.CHAR,
+            "IntArray" to Scala3TypeRef.INT,
+            "LongArray" to Scala3TypeRef.LONG,
+            "FloatArray" to Scala3TypeRef.FLOAT,
+            "DoubleArray" to Scala3TypeRef.DOUBLE,
+            "BooleanArray" to Scala3TypeRef.BOOLEAN,
+        )
+        val functions = primitives.keys.map { arrayName ->
+            KFunctionDecl(
+                NES("sum$arrayName"),
+                KTypeRef.INT,
+                valueParameters = [
+                    KValueParam(NES("xs"), KTypeRef(NES("kotlin"), NES(arrayName)), varargElementType = KTypeRef.INT),
+                ],
+            )
+        }
+        val result = KModule([KFileDecl(PKG, NES("Top.kt"), topLevelFunctions = functions)]).mapped()
+        result.diagnostics.shouldBeEmpty()
+        val methods = result.units.single().unit.objectDef.shouldNotBeNull().methods
+        for ((arrayName, element) in primitives) {
+            val param = methods.single { it.name == NES("sum$arrayName") }.params.single()
+            param.isVararg.shouldBeTrue()
+            param.type shouldBe Scala3TypeRef.array(element)
+        }
+    }
+
+    @Test
+    fun `a trailing primitive-element vararg of a class member maps to a plain primitive Array parameter`() {
         val fn = KFunctionDecl(
             NES("sum"),
             KTypeRef.INT,
             valueParameters = [KValueParam(NES("xs"), INT_ARRAY, varargElementType = KTypeRef.INT)],
         )
         val result = mapHolder(fn)
-        result.methods().filter { it.name == NES("sum") }.shouldBeEmpty()
+        result.diagnostics.shouldBeEmpty()
+        val param = result.methods().single { it.name == NES("sum") }.params.single()
+        param.isVararg.shouldBeFalse()
+        param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.INT)
+    }
+
+    @Test
+    fun `a vararg of a value class element is still refused`() {
+        val meters = KTypeRef(
+            NES("kettle.sample"),
+            NES("Meters"),
+            isValueClass = true,
+            valueClassUnderlying = KTypeRef.INT,
+        )
+        val fn = KFunctionDecl(
+            NES("total"),
+            KTypeRef.INT,
+            valueParameters = [KValueParam(NES("xs"), meters, varargElementType = meters)],
+        )
+        val result = mapHolder(fn)
+        result.methods().filter { it.name == NES("total") }.shouldBeEmpty()
         result.unsupported shouldHaveSize 1
-        val diagnostic = result.diagnostics.single()
-        diagnostic shouldContain "sum"
-        diagnostic shouldContain "JVM-primitive element type"
     }
 }

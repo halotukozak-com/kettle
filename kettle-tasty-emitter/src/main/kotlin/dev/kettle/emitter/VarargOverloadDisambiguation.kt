@@ -4,8 +4,10 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.JvmDescriptors
 import dev.kettle.emitter.classfile.isObjectArrayDescriptor
+import dev.kettle.emitter.classfile.isPrimitiveArrayDescriptor
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.catchToNull
 import dev.kettle.util.removePrefix
@@ -26,6 +28,8 @@ internal object VarargOverloadDisambiguation {
     data class ForwarderDescriptors(
         val facade: NonEmptyString,
         val host: NonEmptyString,
+        /** The element's internal name for a reference array, or the whole array descriptor (`[B`) for a
+         *  primitive array; null when the last parameter is not a repeated one. */
         val varargElementInternalName: NonEmptyString?,
     )
 
@@ -39,9 +43,8 @@ internal object VarargOverloadDisambiguation {
      * FACADE must declare the Seq shape while the REAL kotlinc host keeps its array shape; the vararg's own
      * array descriptor and element name stay scalac-mode (Kotlin forbids `Array<Nothing>`, so no Nothing
      * vararg element can ever reach this branch). Returns null when the vararg's own array descriptor is
-     * not a reference array (`^\[L.+;$`) -- `ANEWARRAY`, the instruction the forwarder body adapter needs to
-     * rebuild the array from a `Seq`, only builds reference arrays, so no forwarder can be emitted for it at
-     * all. `typeParamBounds` is computed internally, so no caller has to supply it.
+     * neither a reference array (`^\[L.+;$`, rebuilt with `ANEWARRAY`) nor a one-dimensional primitive
+     * array (`[B`, rebuilt with `NEWARRAY`) -- no forwarder can be emitted for it at all. `typeParamBounds` is computed internally, so no caller has to supply it.
      *
      * [Scala3DefDef.suspendClause]: the return component is hardcoded [Scala3TypeRef.OBJECT], never derived
      * from [Scala3DefDef.returnType]'s own erasure rule (real dotc's own `T | CoroutineSuspended` erasure is
@@ -68,13 +71,18 @@ internal object VarargOverloadDisambiguation {
             ?: return ForwarderDescriptors(facadeOwn, host, null)
 
         val arrayDescriptor = JvmDescriptors.descriptorOf(varargParam.type, typeParamBounds)
-        return ifOrNull(arrayDescriptor.isObjectArrayDescriptor) {
+        return ifOrNull(arrayDescriptor.isObjectArrayDescriptor || arrayDescriptor.isPrimitiveArrayDescriptor) {
             val facade = JvmDescriptors.methodDescriptor(
                 leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ + trailing,
                 effectiveReturn,
                 typeParamBounds,
             )
-            ForwarderDescriptors(facade, host, arrayDescriptor.removePrefix("[L").removeSuffix(";"))
+            val element = if (arrayDescriptor.isPrimitiveArrayDescriptor) {
+                arrayDescriptor
+            } else {
+                arrayDescriptor.removePrefix("[L").removeSuffix(";")
+            }
+            ForwarderDescriptors(facade, host, element)
         }
     }
 
@@ -118,6 +126,15 @@ internal object VarargOverloadDisambiguation {
         return result
     }
 
+    private val PRIMITIVE_ELEMENT_NAMES = mapOf(
+        'Z' to "Boolean", 'B' to "Byte", 'C' to "Char", 'S' to "Short",
+        'I' to "Int", 'J' to "Long", 'F' to "Float", 'D' to "Double",
+    )
+
     private fun simpleElementName(internalName: NonEmptyString): NonEmptyString =
-        internalName.substringAfterLast('/').substringAfterLast('$')
+        if (internalName.isPrimitiveArrayDescriptor) {
+            NES(PRIMITIVE_ELEMENT_NAMES.getValue(internalName[1]))
+        } else {
+            internalName.substringAfterLast('/').substringAfterLast('$')
+        }
 }

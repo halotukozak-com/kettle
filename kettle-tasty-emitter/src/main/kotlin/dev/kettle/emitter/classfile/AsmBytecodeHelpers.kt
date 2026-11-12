@@ -19,6 +19,10 @@ internal val NonEmptyString.isReferenceDescriptor: Boolean
 internal val NonEmptyString.isObjectArrayDescriptor: Boolean
     get() = startsWith("[L") && endsWith(";")
 
+/** `[B`, `[I`, ... -- a one-dimensional array-of-primitives descriptor. */
+internal val NonEmptyString.isPrimitiveArrayDescriptor: Boolean
+    get() = length == 2 && startsWith("[") && this[1] in "ZBCSIJFD"
+
 /** Wraps a return-type descriptor as a no-argument method descriptor, e.g. `I` -> `()I`. */
 internal fun NonEmptyString.asNoArgMethodDescriptor(): NonEmptyString = NES("()$this")
 
