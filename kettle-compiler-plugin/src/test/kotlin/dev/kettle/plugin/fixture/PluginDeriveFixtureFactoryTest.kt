@@ -1,6 +1,8 @@
 package dev.kettle.plugin.fixture
 
 import dev.kettle.testkit.FixtureDescription
+import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.ScalaVersions
 import dev.kettle.testkit.discoverFixtureDirs
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -36,6 +38,7 @@ class PluginDeriveFixtureFactoryTest {
         return fixtures
             .map { dir -> dir to PluginDeriveFixtureSpec.parse(dir.resolve("setup.properties")) }
             .filterNot { (_, spec) -> kotlinLine != null && kotlinLine in spec.skipKotlinLines }
+            .filter { (_, spec) -> spec.minScalaVersion?.let { appliesToOracle(it) } ?: true }
             .map { (dir, spec) ->
                 val displayName = FixtureDescription.displayName(dir.name, spec.description)
                 DynamicTest.dynamicTest(displayName) {
@@ -46,5 +49,10 @@ class PluginDeriveFixtureFactoryTest {
                     result.shouldHavePassed()
                 }
             }
+    }
+
+    private fun appliesToOracle(minScalaVersion: String): Boolean {
+        val [major, minor] = ScalaVersions.parse(minScalaVersion)
+        return ScalaVersions.atLeast(ScalaOracle.scalaVersion, major, minor)
     }
 }

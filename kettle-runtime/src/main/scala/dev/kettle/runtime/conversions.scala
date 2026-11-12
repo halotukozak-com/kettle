@@ -2,9 +2,9 @@ package dev.kettle.runtime
 
 import scala.language.implicitConversions
 
-implicit def kotlinUnitToScala[T](unit: kotlin.Unit.type | T): Unit | T = unit.runtimeChecked match
-  case kotlin.Unit() => ()
-  case other: T @unchecked => other
+implicit def kotlinUnitToScala[T](unit: kotlin.Unit.type | T): Unit | T = (unit: Any) match
+  case _: kotlin.Unit.type => ()
+  case other => other.asInstanceOf[T]
 
 implicit def scalaUnitToKotlin[T](unit: Unit | T): kotlin.Unit.type | T =
   if unit == () then kotlin.Unit else unit.asInstanceOf[T]

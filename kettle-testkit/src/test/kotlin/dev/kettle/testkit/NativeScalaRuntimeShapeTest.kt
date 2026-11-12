@@ -68,6 +68,9 @@ class NativeScalaRuntimeShapeTest {
 
         """.trimIndent() + "\n"
 
+        /** Scala 3.10 compiles the last case of an exhaustive enum match without touching that case's field. */
+        private val LAST_ENUM_CASE_REF = MemberRef(RefKind.FIELD, "kettle/gt/Color$", "Blue", "Lkettle/gt/Color;")
+
         /** 24 rows, Red/Green/Blue expanded to 3 refs. */
         private val FROZEN_CONSUMER_REFS: Set<MemberRef> = [
             MemberRef(RefKind.FIELD, "kettle/gt/Point$", "MODULE$", "Lkettle/gt/Point$;"),
@@ -205,11 +208,17 @@ class NativeScalaRuntimeShapeTest {
 
         val actual = ClassFileFacts.referencesFrom(consumerOut, "kettle/gt/")
 
+        val expected = if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 10)) {
+            FROZEN_CONSUMER_REFS - LAST_ENUM_CASE_REF
+        } else {
+            FROZEN_CONSUMER_REFS
+        }
+
         withClue(
-            "expected:\n" + FROZEN_CONSUMER_REFS.sortedBy { it.toString() }.joinToString("\n") +
+            "expected:\n" + expected.sortedBy { it.toString() }.joinToString("\n") +
                 "\nactual:\n" + actual.sortedBy { it.toString() }.joinToString("\n"),
         ) {
-            actual.sortedBy { it.toString() } shouldBe FROZEN_CONSUMER_REFS.sortedBy { it.toString() }
+            actual.sortedBy { it.toString() } shouldBe expected.sortedBy { it.toString() }
         }
     }
 

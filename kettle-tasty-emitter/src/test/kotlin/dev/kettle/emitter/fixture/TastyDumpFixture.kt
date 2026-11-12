@@ -5,6 +5,7 @@ import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.ScalaVersions
 import dev.kettle.testkit.SetupProperties
 import dev.kettle.testkit.discoverFixtureDirs
 import dev.kettle.util.ZipFile
@@ -16,6 +17,7 @@ import io.kotest.matchers.shouldBe
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.exists
 import kotlin.io.path.extension
 import kotlin.io.path.name
 import kotlin.io.path.readText
@@ -117,11 +119,24 @@ object TastyDumpFixtureRunner {
     private fun normalizeSourcePaths(dump: String): String =
         Regex("""name="[^"]*/([\w.$-]+\.(?:scala|kt))"""").replace(dump) { """name="${it.groupValues[1]}"""" }
 
+    /** The golden for [dir]: a `scala` fixture records what the oracle scalac itself pickles, which differs
+     *  across Scala 3 minor lines, so `expected.scala-<major>.<minor>.check` takes precedence over
+     *  `expected.check` when the oracle runs that line. */
+    private fun expectedCheckFile(dir: Path, spec: TastyDumpFixtureSpec): Path {
+        if (spec.sourceKind == SourceKind.SCALA) {
+            val [major, minor] = ScalaVersions.parse(ScalaOracle.scalaVersion)
+            val lineSpecific = dir.resolve("expected.scala-$major.$minor.check")
+            if (lineSpecific.exists()) return lineSpecific
+        }
+        return dir.resolve("expected.check")
+    }
+
     /** Runs the fixture folder at [dir] (one `setup.properties`, for [SourceKind.SCALA] exactly one
      *  `*.scala` file, and one `expected.check`) and returns the outcome. */
     fun run(dir: Path, tmp: Path): TastyDumpFixtureResult {
         val spec = TastyDumpFixtureSpec.parse(dir.resolve("setup.properties"))
-        val expectedCheck = dir.resolve("expected.check").readText().trim()
+        val expectedFile = expectedCheckFile(dir, spec)
+        val expectedCheck = expectedFile.readText().trim()
 
         val diagnostics = StringBuilder()
 
@@ -236,7 +251,7 @@ object TastyDumpFixtureRunner {
 
         return if (actual != expectedCheck) {
             fail(
-                "rendered AST dump did not match expected.check exactly.\n--- expected ---\n$expectedCheck\n" +
+                "rendered AST dump did not match ${expectedFile.name} exactly.\n--- expected ---\n$expectedCheck\n" +
                     "--- actual ---\n$actual",
             )
         } else {

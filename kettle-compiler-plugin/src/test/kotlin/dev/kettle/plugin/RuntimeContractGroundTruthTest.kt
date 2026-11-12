@@ -7,6 +7,7 @@ import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.MemberRef
 import dev.kettle.testkit.RefKind
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.ScalaVersions
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContainAnyOf
@@ -37,6 +38,16 @@ class RuntimeContractGroundTruthTest {
             MemberRef(RefKind.METHOD, "kettle/sample/Point", "_1", "()I"),
             MemberRef(RefKind.METHOD, "kettle/sample/Point", "_2", "()I"),
         ]
+
+        /** Scala 3.10 compiles the last case of an exhaustive enum match without touching that case's field. */
+        private val LAST_ENUM_CASE_REF = MemberRef(RefKind.FIELD, "kettle/sample/Color$", "BLUE", "Lkettle/sample/Color;")
+
+        private fun requiredConsumerRefs(): Set<MemberRef> =
+            if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 10)) {
+                RuntimeContract.REQUIRED - LAST_ENUM_CASE_REF
+            } else {
+                RuntimeContract.REQUIRED
+            }
     }
 
     private fun kettleOutput(tmp: Path) =
@@ -56,7 +67,7 @@ class RuntimeContractGroundTruthTest {
         ok.shouldCompile()
 
         val actual = ClassFileFacts.referencesFrom(consumerOut, RuntimeContract.PACKAGE_PREFIX) - UNSTABLE_REFS
-        actual.sortedBy { it.toString() } shouldBe RuntimeContract.REQUIRED.sortedBy { it.toString() }
+        actual.sortedBy { it.toString() } shouldBe requiredConsumerRefs().sortedBy { it.toString() }
     }
 
     /**

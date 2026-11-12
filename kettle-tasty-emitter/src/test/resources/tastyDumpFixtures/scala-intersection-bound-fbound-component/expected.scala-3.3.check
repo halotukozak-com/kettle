@@ -1,0 +1,93 @@
+PACKAGE(128) len=192
+  TERMREFpkg(64) name="kettle.ref"
+  VALDEF(129) len=18 name="FBound"
+    IDENTtpt(111) name="FBound$"
+      TYPEREFsymbol(116) name="Class"
+        TERMREFpkg(64) name="kettle.ref"
+    APPLY(136) len=8
+      SELECTin(176) len=6 name="<init>[Signed():kettle.ref.FBound$]"
+        NEW(95)
+          SHAREDterm(60) name="kettle.ref.FBound$"
+        SHAREDtype(61) name="java"
+    OBJECT(19)
+  TYPEDEF(131) len=167 name="FBound$"
+    TEMPLATE(156) len=142
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="Boolean"
+      SELFDEF(118) name="_"
+        SINGLETONtpt(101)
+          TERMREFsymbol(114) name="FBound$"
+            SHAREDtype(61) name="java.lang"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      DEFDEF(130) len=23 name="writeReplace"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="AnyRef"
+          SHAREDtype(61)
+        APPLY(136) len=13
+          SELECTin(176) len=8 name="<init>[Signed(java.lang.Class):scala.runtime.ModuleSerializationProxy]"
+            NEW(95)
+              TYPEREF(117) name="ModuleSerializationProxy"
+                TERMREFpkg(64) name="scala.runtime"
+            SHAREDtype(61)
+          CLASSconst(92)
+            SHAREDtype(61) name="scala.annotation"
+        PRIVATE(6)
+        SYNTHETIC(23)
+      DEFDEF(130) len=87 name="maxOf"
+        TYPEPARAM(133) len=33 name="T"
+          TYPEBOUNDStpt(164) len=30
+            TYPEREF(117) name="Nothing"
+              SHAREDtype(61)
+            APPLIEDtpt(162) len=24
+              IDENTtpt(111) name="&"
+                TYPEREF(117) name="&"
+                  TERMREFpkg(64) name="scala"
+              APPLIEDtpt(162) len=10
+                IDENTtpt(111) name="Comparable"
+                  TYPEREF(117) name="Comparable"
+                    TERMREFpkg(64) name="java.lang"
+                IDENTtpt(111) name="T"
+                  TYPEREFdirect(63)
+              SELECTtpt(113) name="Serializable"
+                SELECT(112) name="io"
+                  TERMREFpkg(64) name="java"
+        PARAM(134) len=5 name="x"
+          IDENTtpt(111) name="T"
+            SHAREDtype(61)
+        PARAM(134) len=5 name="y"
+          IDENTtpt(111) name="T"
+            SHAREDtype(61)
+        IDENTtpt(111) name="T"
+          SHAREDtype(61)
+        IF(141) len=31
+          APPLY(136) len=23
+            SELECTin(176) len=19 name=">=[Signed(scala.Int):scala.Boolean]"
+              APPLY(136) len=12
+                SELECTin(176) len=7 name="compareTo[Signed(java.lang.Object):scala.Int]"
+                  TERMREFdirect(62)
+                  TYPEREF(117) name="Comparable"
+                    SHAREDtype(61) name="Int"
+                TERMREFdirect(62)
+              TYPEREF(117) name="Int"
+                SHAREDtype(61)
+            INTconst(70)
+          SHAREDtype(61)
+          SHAREDtype(61)
+    OBJECT(19)
+    ANNOTATION(173) len=18
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=12
+        SELECTin(176) len=8 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="FBound.scala"

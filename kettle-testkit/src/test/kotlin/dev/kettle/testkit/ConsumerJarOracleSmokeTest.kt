@@ -1,7 +1,6 @@
 package dev.kettle.testkit
 
 import dev.kettle.testkit.testing.shouldNotCompile
-import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -63,12 +62,5 @@ class ConsumerJarOracleSmokeTest {
         val result = ConsumerJarOracle.compile(mapOf("FieldShapeConsumer.scala" to src), out, derived)
         result.shouldNotCompile()
         result.output shouldContain "x"
-    }
-
-    @Test
-    fun `the harness reports the running Scala version`() {
-        withClue("unexpected Scala version: ${ScalaOracle.scalaVersion} — possible matrix-leg mix-up") {
-            ScalaOracle.scalaVersion shouldBe "3.9.0"
-        }
     }
 }

@@ -145,7 +145,7 @@ class JsonReflectiveLibrariesCollisionTest {
             object ExposedCombinedProbe {
               def run: String = {
                 val qb = new org.jetbrains.exposed.v1.core.QueryBuilder(false)
-                qb.invoke(b => { b.append("users.id"); kotlin.Unit.INSTANCE })
+                qb.invoke(b => { b.append("users.id"); () })
                 qb.toString
               }
             }
@@ -153,7 +153,7 @@ class JsonReflectiveLibrariesCollisionTest {
             object KxJsonCombinedProbe {
               def run: String = {
                 val defaultJson = kotlinx.serialization.json.Json(
-                  (jb: kotlinx.serialization.json.JsonBuilder) => kotlin.Unit.INSTANCE,
+                  (jb: kotlinx.serialization.json.JsonBuilder) => (),
                 )
                 val ints = kotlinx.serialization.builtins.BuiltinSerializersKt.serializer(
                   kotlin.jvm.internal.IntCompanionObject.INSTANCE,
