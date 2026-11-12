@@ -1,6 +1,7 @@
 package dev.kettle.plugin
 
 import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -22,8 +23,8 @@ class ValueClassAcceptanceTest {
      */
     @Test
     fun `the Arrow JvmInline value-class refusal count in the baseline stays unmoved`() {
-        val text = requireNotNull(javaClass.getResourceAsStream("/arrow/ARROW-COVERAGE-BASELINE.md")) {
-            "ARROW-COVERAGE-BASELINE.md was not found on the test classpath"
+        val text = withClue("ARROW-COVERAGE-BASELINE.md was not found on the test classpath") {
+            javaClass.getResourceAsStream("/arrow/ARROW-COVERAGE-BASELINE.md").shouldNotBeNull()
         }.bufferedReader().readText()
         val row = Regex("""^\|\s*@JvmInline value class\s*\|\s*(\d+)\s*\|$""", RegexOption.MULTILINE).find(text)
         withClue(

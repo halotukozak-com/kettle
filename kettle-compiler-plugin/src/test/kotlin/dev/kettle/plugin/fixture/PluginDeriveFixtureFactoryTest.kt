@@ -2,6 +2,9 @@ package dev.kettle.plugin.fixture
 
 import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.discoverFixtureDirs
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
@@ -22,12 +25,14 @@ class PluginDeriveFixtureFactoryTest {
     @TestFactory
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `plugin derive fixtures`(): List<DynamicTest> {
-        val root = javaClass.classLoader
-            .getResource("pluginDeriveFixtures")
-            ?.let { Path.of(it.toURI()) }
-            ?: error("pluginDeriveFixtures resource directory not found on the test runtime classpath")
+        val root = withClue("pluginDeriveFixtures resource directory not found on the test runtime classpath") {
+            javaClass.classLoader
+                .getResource("pluginDeriveFixtures")
+                ?.let { Path.of(it.toURI()) }
+                .shouldNotBeNull()
+        }
         val fixtures = discoverFixtureDirs(root)
-        check(fixtures.isNotEmpty()) { "no fixture folders found under $root" }
+        withClue("no fixture folders found under $root") { fixtures.shouldNotBeEmpty() }
         return fixtures.map { dir ->
             val spec = PluginDeriveFixtureSpec.parse(dir.resolve("setup.properties"))
             val description = spec.description
@@ -39,7 +44,7 @@ class PluginDeriveFixtureFactoryTest {
                 val result = PluginDeriveFixtureRunner.run(dir, tmp)
                 // Print BEFORE asserting -- a red run must never destroy its own evidence.
                 println(result.diagnostics)
-                check(result.passed) { result.failureMessage }
+                result.shouldHavePassed()
             }
         }
     }

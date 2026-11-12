@@ -5,6 +5,8 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.plugin.testing.shouldHaveAllAccessBits
 import dev.kettle.plugin.testing.shouldHaveNoAccessBits
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -72,17 +74,20 @@ class ValueClassMemberPositionAcceptanceTest {
         val out = result.outputDirectory.toPath()
 
         val boxClass = out.resolve("kettle/sample/Box.class")
-        val privateCtor = accessFlagsOf(boxClass, "<init>", "(D)V")
-        val markerCtor = accessFlagsOf(boxClass, "<init>", "(DLkotlin/jvm/internal/DefaultConstructorMarker;)V")
-        checkNotNull(privateCtor) { "Box must declare <init>(D)V on kotlinc 2.4.20" }
-        checkNotNull(markerCtor) { "Box must declare the public marker-twin constructor on kotlinc 2.4.20" }
+        val privateCtor = withClue("Box must declare <init>(D)V on kotlinc 2.4.20") {
+            accessFlagsOf(boxClass, "<init>", "(D)V").shouldNotBeNull()
+        }
+        val markerCtor = withClue("Box must declare the public marker-twin constructor on kotlinc 2.4.20") {
+            accessFlagsOf(boxClass, "<init>", "(DLkotlin/jvm/internal/DefaultConstructorMarker;)V").shouldNotBeNull()
+        }
         privateCtor shouldHaveAllAccessBits Opcodes.ACC_PRIVATE
         markerCtor shouldHaveAllAccessBits Opcodes.ACC_PUBLIC
         markerCtor shouldHaveAllAccessBits Opcodes.ACC_SYNTHETIC
 
         val pointyClass = out.resolve("kettle/sample/Pointy.class")
-        val pointyPrivateCtor = accessFlagsOf(pointyClass, "<init>", "(D)V")
-        checkNotNull(pointyPrivateCtor) { "Pointy must declare <init>(D)V on kotlinc 2.4.20" }
+        val pointyPrivateCtor = withClue("Pointy must declare <init>(D)V on kotlinc 2.4.20") {
+            accessFlagsOf(pointyClass, "<init>", "(D)V").shouldNotBeNull()
+        }
         pointyPrivateCtor shouldHaveAllAccessBits Opcodes.ACC_PRIVATE
     }
 
@@ -93,8 +98,9 @@ class ValueClassMemberPositionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "Ctor.kt" to CTOR_FIXTURE.trimIndent())
-        val plainCtorAccess = accessFlagsOf(out.classesDir.resolve("kettle/sample/Plain.class"), "<init>", "(I)V")
-        checkNotNull(plainCtorAccess) { "Plain must declare <init>(I)V" }
+        val plainCtorAccess = withClue("Plain must declare <init>(I)V") {
+            accessFlagsOf(out.classesDir.resolve("kettle/sample/Plain.class"), "<init>", "(I)V").shouldNotBeNull()
+        }
         plainCtorAccess shouldHaveAllAccessBits Opcodes.ACC_PUBLIC
         plainCtorAccess shouldHaveNoAccessBits Opcodes.ACC_PRIVATE
     }

@@ -1,6 +1,8 @@
 package dev.kettle.plugin.support
 
 import dev.kettle.emitter.classfile.TastyAttributionPass
+import io.kotest.assertions.withClue
+import io.kotest.matchers.comparables.shouldBeGreaterThan
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -68,13 +70,10 @@ object KettleEmittedClasspath {
     }
 
     private fun finish(classesDir: Path, result: KettleCompilationResult): KettleEmittedOutput {
-        check(result.success) {
-            "the Kotlin fixture did not compile — fix the fixture, not the assertion:\n" + result.messages
-        }
+        withClue("the Kotlin fixture did not compile — fix the fixture, not the assertion") { result.shouldCompile() }
         val attribution = TastyAttributionPass.run(classesDir)
-        check(attribution.total > 0) {
-            "no .tasty was found under $classesDir; the plugin wrote nothing. Compiler said:\n" +
-                result.messages
+        withClue({ "no .tasty was found under $classesDir; the plugin wrote nothing. Compiler said:\n" + result.messages }) {
+            attribution.total shouldBeGreaterThan 0
         }
         return KettleEmittedOutput(classesDir, result.messages, attribution)
     }

@@ -1,5 +1,7 @@
 package dev.kettle.plugin.support
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -16,8 +18,8 @@ object ArrowSourceFixture {
 
     /** The vendored tree's root, resolved from the test classpath so it works from any working directory. */
     val root: Path = Paths.get(
-        requireNotNull(ArrowSourceFixture::class.java.getResource("/arrow")) {
-            "src/test/resources/arrow was not found on the test classpath"
+        withClue("src/test/resources/arrow was not found on the test classpath") {
+            ArrowSourceFixture::class.java.getResource("/arrow").shouldNotBeNull()
         }.toURI(),
     )
 
