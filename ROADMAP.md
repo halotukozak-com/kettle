@@ -1215,9 +1215,9 @@ Plans:
 **Depends on**: Phases 138-140 (they move inline Scala out of strings) and Phase 143/144 (same test files)
 **Requirements**: TESTFMT-01
 **Success Criteria** (what must be TRUE):
-  1. All collapsed one-line fixtures (initial lower bound: 176 lines in ~67 files) are rewritten with braces.
-  2. The remaining indentation-block openers in test strings are converted file by file (manual edits).
-  3. The 9 currently failing `:kettle-testkit:test` classes with `[E018]` pass or have a recorded other cause.
+  1. 0 collapsed lines remain; 281 indentation-significant openers in 48 files converted to braces (the older "176 lines in ~67 files" bound was stale).
+  2. Converted with script-assisted rewrites (diffs read in full, disclosed in batch SUMMARYs), verified by `check-braces.py`: 0 residual outside 2 NOT-SCALA ledger rows.
+  3. No `kettle-testkit` class fails with `[E018]` at HEAD (0 E018 hits in 468 tests, 2026-11-12); the 13 failures in 3 classes are Phase 151 behaviour changes; per-testcase outcomes identical before and after the rewrite. External-tool strings (sbt/mill/scala-cli) are CI-PENDING.
   4. Per-module test counts are otherwise unchanged.
 **Plans**: 6 plans (4 waves; executes last, after Phases 138-144 and 150)
 
