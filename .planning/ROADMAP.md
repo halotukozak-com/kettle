@@ -1468,9 +1468,10 @@ Plans:
 **Goal:** Compiling the repo prints no compiler warnings (user report 2026-11-12: a very large number during compilation; a full-run log counted 121 Kotlin warnings, all in test sources: ~95 ignored return values under the return-value checker, 15 supertype parameter-name mismatches in kettle-tasty-emitter tests, one unresolved `ExperimentalCompilerApi` opt-in marker, one KSP deprecation, one unused expression), fixed at the root without `-nowarn` or blanket `@Suppress`. Tests are never skipped (user decision 2026-11-12): every `org.junit.jupiter.api.Assumptions` use (7 test files) is removed; a missing launcher, a failed bootstrap or an unmet precondition fails loudly through Kotest, fixtures that do not apply to a Kotlin line are filtered out before a test is created, and a property-disabled probe is not run at all. A guard (warnings as errors where feasible, otherwise a warning-count check in CI) keeps the count at zero. Two executors were started ad hoc on 2026-11-12 (Assumptions to Kotest in the 7 files; warnings sweep in all other test files); planning records their commits and covers leftovers, Scala and Gradle warnings, and the guard.
 **Requirements**: WARN-ZERO-01
 **Depends on:** Phase 152
-**Plans:** 1 plan (153-01 executed; the Assumptions removal and the warning sweep predate it, see 153-01-SUMMARY.md)
+**Plans:** 2 plans (153-01 executed, 153-02 open; the Assumptions removal and the warning sweep predate it, see 153-01-SUMMARY.md)
 Plans:
 - [x] 153-01-PLAN.md -- guard: allWarningsAsErrors for Kotlin, -Werror for Scala; green CI run 43290835120
+- [ ] 153-02-PLAN.md -- leftovers found 2026-11-12 after 153-01: (1) `IrCompat.kt:23` isNullable deprecation in compileMainKt21/22/23 (currently exempt from the guard); (2) Scala warnings on the 3.3.x and 3-next legs (measure with 145-01, then fix or ledger); (3) kettle-mill-plugin, kettle-sbt-plugin and examples/ compiled outside Gradle: measure and guard; (4) CI infrastructure warnings: setup-java v4 and Node 20 actions, punycode, JVM CDS notice in test forks; (5) re-tick WARN-ZERO-01 only when 1-4 are zero or explicitly accepted
 
 ### Phase 154: PR-TRIAGE-01 — Analyse and merge the open pull requests
 
