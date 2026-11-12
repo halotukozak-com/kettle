@@ -2,6 +2,7 @@ package dev.kettle.plugin
 
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -30,7 +31,7 @@ import org.junit.jupiter.api.Test
 class TypeAliasExtractionTest {
     private fun extract(fileName: String, source: String): KFileDecl {
         val result = KettleCompilation.compile(fileName to source)
-        check(result.success) { "compilation failed:\n" + result.messages }
+        result.shouldCompile()
         return result.extractedModules
             .single()
             .files

@@ -1,7 +1,9 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.shouldCompile
 import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -25,7 +27,7 @@ class GenericOverrideBoxingGroundTruthTest {
             .start()
         val output = process.inputStream.bufferedReader().readText()
         val exit = process.waitFor()
-        check(exit == 0) { "javap failed (exit $exit) for $className:\n$output" }
+        withClue({ "javap failed for $className:\n$output" }) { exit shouldBe 0 }
         return output
     }
 
@@ -40,7 +42,7 @@ class GenericOverrideBoxingGroundTruthTest {
             workingDir = tmp.toFile(),
             outputDir = classesDir.toFile(),
         )
-        check(result.success) { "reference compile failed:\n" + result.messages }
+        result.shouldCompile()
 
         val comparatorOutput = javap(classesDir, "kettle.sample.IntComparator")
         val boxOutput = javap(classesDir, "kettle.sample.IntBox")

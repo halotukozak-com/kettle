@@ -10,6 +10,7 @@ import dev.kettle.util.urlClassLoaderOf
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
@@ -93,7 +94,7 @@ class EnumRuntimeBackingTest {
         val green = moduleClass.getMethod("valueOf", String::class.java).invoke(module, "GREEN")
         green shouldBeSameInstanceAs colorClass.getField("GREEN").get(null)
 
-        val red = moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType!!).invoke(module, 0)
+        val red = moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType.shouldNotBeNull()).invoke(module, 0)
         red shouldBeSameInstanceAs nativeRed
 
         moduleClass.getMethod("ordinal", colorClass).invoke(module, nativeRed) shouldBe 0

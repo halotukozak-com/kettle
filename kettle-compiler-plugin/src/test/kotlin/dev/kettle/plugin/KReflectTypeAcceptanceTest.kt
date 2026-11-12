@@ -2,7 +2,9 @@ package dev.kettle.plugin
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.compilePlainFixtureJar
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -29,8 +31,9 @@ class KReflectTypeAcceptanceTest {
 
     private fun fixtureSource(folder: String, fileName: String): String {
         val resource = "pluginDeriveFixtures/$folder/$fileName"
-        val url = KReflectTypeAcceptanceTest::class.java.classLoader.getResource(resource)
-            ?: error("fixture resource $resource not found on the test classpath")
+        val url = withClue({ "fixture resource $resource not found on the test classpath" }) {
+            KReflectTypeAcceptanceTest::class.java.classLoader.getResource(resource).shouldNotBeNull()
+        }
         return url.readText()
     }
 

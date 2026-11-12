@@ -5,7 +5,9 @@ import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.RefKind
 import dev.kettle.testkit.shouldHaveAccessFlag
 import dev.kettle.testkit.shouldNotHaveAccessFlag
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -95,9 +97,14 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         baseBaz shouldHaveAccessFlag Opcodes.ACC_PUBLIC
 
         val refs = ClassFileFacts.referencesFrom(classesDir, "kettle/sample/")
-        val barDefaultRef = refs.singleOrNull { it.name == $$"bar$default" }
-            ?: refs.singleOrNull { it.ownerInternalName.endsWith($$"$DefaultImpls") && it.name == $$"bar$default" }
-        requireNotNull(barDefaultRef) { $$"expected an INVOKESTATIC to bar$default; found refs: $$refs" }
+        val barDefaultRef = withClue({ $$"expected an INVOKESTATIC to bar$default; found refs: $$refs" }) {
+            (
+                refs.singleOrNull { it.name == $$"bar$default" }
+                    ?: refs.singleOrNull {
+                        it.ownerInternalName.endsWith($$"$DefaultImpls") && it.name == $$"bar$default"
+                    }
+            ).shouldNotBeNull()
+        }
         val hostIsInterface = !barDefaultRef.ownerInternalName.endsWith($$"$DefaultImpls")
         barDefaultRef.kind shouldBe (if (hostIsInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD)
 

@@ -8,9 +8,11 @@ import dev.kettle.plugin.support.compileDifferentialFixture
 import dev.kettle.plugin.support.renameFunction
 import dev.kettle.plugin.testing.shouldHaveEntryContainingAll
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.BeforeAll
@@ -35,8 +37,9 @@ import java.nio.file.Path
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FidelityReachDifferentialTest {
     private val fixtureSrcDir: Path = Path.of(
-        System.getProperty("kettle.reachFixture.srcDir")
-            ?: error("kettle.reachFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
+        withClue("kettle.reachFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts") {
+            System.getProperty("kettle.reachFixture.srcDir").shouldNotBeNull()
+        },
     )
 
     private lateinit var oracle: KModule

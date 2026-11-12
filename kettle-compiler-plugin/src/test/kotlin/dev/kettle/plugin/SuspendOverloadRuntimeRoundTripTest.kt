@@ -11,6 +11,7 @@ import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.plugin.support.callSites
+import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.plugin.testing.shouldHaveEntryEndingWith
 import dev.kettle.plugin.testing.shouldHaveSingleEntryContaining
 import dev.kettle.plugin.testing.shouldHaveValueFor
@@ -18,11 +19,13 @@ import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.util.NES
+import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldContainKey
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.intellij.lang.annotations.Language
@@ -211,8 +214,11 @@ class SuspendOverloadRuntimeRoundTripTest {
          * appends the module-suffix `$` itself.
          */
         fun facadeModuleFqn(out: KettleEmittedOutput): String {
-            val facadeTastyFile = out.files.singleOrNull { it.endsWith($$"$package.tasty") }
-                ?: error($$"expected exactly one $package.tasty facade; files were: $${out.files}")
+            val facadeTastyFile = withClue({
+                $$"expected exactly one $package.tasty facade; files were: $${out.files}"
+            }) {
+                out.files.singleOrNull { it.endsWith($$"$package.tasty") }.shouldNotBeNull()
+            }
             return facadeTastyFile.removeSuffix(".tasty").replace('/', '.')
         }
 
@@ -249,14 +255,14 @@ class SuspendOverloadRuntimeRoundTripTest {
             .mapped()
             .units
             .single { it.unit.objectDef != null }
-            .unit.objectDef!!
+            .unit.objectDef.shouldNotBeNull()
             .methods
 
         fun mappedClassMethods(module: KModule, simpleName: String): List<Scala3DefDef> = module
             .mapped()
             .units
             .single { it.unit.classDef?.simpleName == NES(simpleName) }
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
             .methods
     }
 
@@ -350,7 +356,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             workingDir = tmp.toFile(),
             outputDir = tmp.resolve("classes").toFile(),
         )
-        check(result.success) { "fixture did not compile:\n" + result.messages }
+        result.shouldCompile()
         val oracle = result.extractedModules.single()
         val metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, [kotlinStdlibJar]).module
 

@@ -14,6 +14,7 @@ import dev.kettle.util.substringAfterLast
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.BeforeAll
@@ -41,8 +42,9 @@ import java.nio.file.Path
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DifferentialEquivalenceTest {
     private val fixtureSrcDir: Path = Path.of(
-        System.getProperty("kettle.coreFixture.srcDir")
-            ?: error("kettle.coreFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
+        withClue("kettle.coreFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts") {
+            System.getProperty("kettle.coreFixture.srcDir").shouldNotBeNull()
+        },
     )
 
     private lateinit var oracle: KModule
@@ -177,7 +179,7 @@ class DifferentialEquivalenceTest {
 private fun mergeMultifileFacades(module: KModule): KModule {
     val [multifile, rest] = module.files.partition { it.jvmFacadeInternalName != null }
     val merged = multifile
-        .groupBy { it.packageName to requireNotNull(it.jvmFacadeInternalName) }
+        .groupBy { it.packageName to it.jvmFacadeInternalName.shouldNotBeNull() }
         .map { [key, parts] ->
             val [packageName, facade] = key
             KFileDecl(
