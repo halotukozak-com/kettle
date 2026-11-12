@@ -1,0 +1,15 @@
+jar	class	method	public	defaultVariant	crossinlineClass	ops	inlinedCallees	otherInvokes	verdict
+mockk	io/mockk/MockKKt$registerInstanceFactory$lambda$0$$inlined$internalRegisterInstanceFactory$1	instantiate	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+mockk	io/mockk/MockKKt$withInstanceFactory$lambda$0$$inlined$internalWithInstanceFactory$1	instantiate	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+mockk	io/mockk/MockKKt	mockk	true	false	false	{JAVA_CLASS=2}	[internalMockk, mockk, useImpl]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+mockk	io/mockk/MockKKt	mockk$default	true	true	false	{JAVA_CLASS=2}	[internalMockk, mockk, useImpl]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+mockk	io/mockk/MockKKt	spyk	true	false	false	{JAVA_CLASS=1}	[internalSpyk, spyk, useImpl]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+mockk	io/mockk/MockKKt	spyk$default	true	true	false	{JAVA_CLASS=1}	[internalSpyk, spyk, useImpl]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+mockk	io/mockk/MockKKt	registerInstanceFactory	true	false	false	{}	[internalRegisterInstanceFactory, registerInstanceFactory, useImpl]	[]	NONSIMPLE:crossinline-lambda
+mockk	io/mockk/MockKKt	withInstanceFactory	true	false	false	{}	[internalRegisterInstanceFactory, internalWithInstanceFactory, use, useImpl, withInstanceFactory]	[]	NONSIMPLE:crossinline-lambda
+mockk	io/mockk/impl/InternalPlatform	loadPlugin	true	false	false	{JAVA_CLASS=1}	[loadPlugin]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+mockk	io/mockk/impl/InternalPlatform	loadPlugin$default	true	true	false	{JAVA_CLASS=1}	[loadPlugin]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+mockk	io/mockk/impl/annotations/JvmMockInitializer	annotated	false	false	false	{AS=1, IS=1}	[annotated, findAnnotation, firstOrNull]	[]	SIMPLE
+mockk	io/mockk/impl/annotations/JvmMockInitializer	annotated$default	false	true	false	{AS=1, IS=1}	[annotated, findAnnotation, firstOrNull]	[]	SIMPLE
+mockk	io/mockk/impl/annotations/JvmMockInitializer	isAnnotatedWith	false	false	false	{AS=1, IS=1}	[findAnnotation, firstOrNull, isAnnotatedWith]	[]	SIMPLE
+mockk	io/mockk/impl/log/Logger$Companion	invoke	true	false	false	{JAVA_CLASS=1}	[invoke]	[Reflection.getOrCreateKotlinClass]	SIMPLE

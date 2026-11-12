@@ -1,0 +1,14 @@
+jar	class	method	public	defaultVariant	crossinlineClass	ops	inlinedCallees	otherInvokes	verdict
+ktor-utils	io/ktor/util/AttributesKt	AttributeKey	true	false	false	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[AttributeKey, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	NONSIMPLE:TYPE_OF
+ktor-utils	io/ktor/util/converters/DataConversion$Configuration	convert	true	false	false	{TYPE_OF=1}	[convert]	[]	NONSIMPLE:TYPE_OF
+ktor-utils	io/ktor/util/internal/LockFreeLinkedListHead	forEach	true	false	false	{IS=1}	[forEach]	[]	SIMPLE
+ktor-utils	io/ktor/util/internal/LockFreeLinkedListNode	removeFirstIfIsInstanceOf	true	false	false	{IS=1}	[removeFirstIfIsInstanceOf]	[]	SIMPLE
+ktor-utils	io/ktor/util/internal/LockFreeLinkedListNode	removeFirstIfIsInstanceOfOrPeekIf	true	false	false	{IS=1}	[removeFirstIfIsInstanceOfOrPeekIf]	[]	SIMPLE
+ktor-utils	io/ktor/util/pipeline/PipelineKt$intercept$1	invokeSuspend	true	false	true	{IS=1}	[]	[]	ANON-BODY
+ktor-utils	io/ktor/util/pipeline/PipelineKt$intercept$1	invoke	true	false	true	{}	[]	[]	ANON-BODY
+ktor-utils	io/ktor/util/pipeline/PipelineKt	intercept	true	false	false	{}	[intercept]	[]	NONSIMPLE:crossinline-lambda
+ktor-utils	io/ktor/util/reflect/ServiceLoaderKt	loadServicesAsSequence	true	false	false	{JAVA_CLASS=2}	[loadServicesAsSequence]	[]	SIMPLE
+ktor-utils	io/ktor/util/reflect/ServiceLoaderKt	loadServices	true	false	false	{JAVA_CLASS=2}	[loadServices, loadServicesAsSequence]	[]	SIMPLE
+ktor-utils	io/ktor/util/reflect/ServiceLoaderKt	loadServiceOrNull	true	false	false	{JAVA_CLASS=2}	[loadServiceOrNull, loadServicesAsSequence]	[]	SIMPLE
+ktor-utils	io/ktor/util/reflect/TypeKt	typeInfo	true	false	false	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	NONSIMPLE:TYPE_OF
+ktor-utils	io/ktor/util/reflect/TypeKt	typeOfOrNull	true	false	false	{TYPE_OF=1}	[typeOfOrNull]	[]	NONSIMPLE:TYPE_OF
