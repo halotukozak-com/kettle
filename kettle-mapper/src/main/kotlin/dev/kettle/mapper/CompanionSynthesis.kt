@@ -42,7 +42,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
     companion: KClassDecl,
 ): Scala3ObjectDef {
     val name = NES(companion.simpleName.toString().substringAfterLast('.'))
-    val owner = Scala3TypeRef(pkg, ownerSimpleName)
+    val owner = Scala3TypeRef.inPackage(pkg, ownerSimpleName)
     val handle = Scala3TypeRef(null, name, owner = owner)
     return if (nestedClasses.any { it.simpleName == name } || values.any { it.name == name }) {
         this
@@ -126,7 +126,7 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
             .mapNotNull { it.toScala3(fullName, jvmOwnerIsStatic = false, eraseValueClass = true) }
             .toList()
 
-        val selfType = if (owner == null) Scala3TypeRef(pkg, simpleName) else Scala3TypeRef(null, simpleName, owner = owner)
+        val selfType = if (owner == null) Scala3TypeRef.inPackage(pkg, simpleName) else Scala3TypeRef(null, simpleName, owner = owner)
         // Every entry maps to a plain companion val. An entry body adds nothing Scala can name: members
         // declared only there are unreachable without reflection and overrides dispatch through the real class.
         val entryNames = enumEntries.map { it.name }
@@ -207,7 +207,7 @@ internal fun mapDataClassCompanion(
     companion: KClassDecl?,
 ): Scala3ObjectDef? = nullable {
     context(decl.location) {
-        val selfType = Scala3TypeRef(
+        val selfType = Scala3TypeRef.inPackage(
             pkg,
             decl.simpleName,
             typeArguments = classDef.typeParams.map { Scala3TypeRef.typeParam(it.name) },
@@ -261,7 +261,7 @@ internal fun mapValueClassCompanion(
     context(decl.location) {
         // A generic value class's `apply` is generic over the class's own type parameters: kotlinc's box-impl and
         // constructor-impl erase them uniformly to the bound, so the factory is a plain generic forwarder.
-        val selfType = Scala3TypeRef(
+        val selfType = Scala3TypeRef.inPackage(
             pkg,
             decl.simpleName,
             typeArguments = classDef.typeParams.map { Scala3TypeRef.typeParam(it.name) },

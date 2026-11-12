@@ -55,7 +55,7 @@ internal fun KClassDecl.mapClassDef(
         // so a synthesized member returning "the class's own type" -- copy's return type, most directly --
         // actually names Some[T], not the un-parametrized (and TASTY-invalid for a generic class) bare
         // `Some`. Non-generic classes (typeParams empty) keep the exact prior bare-reference shape.
-        val selfType = Scala3TypeRef(
+        val selfType = Scala3TypeRef.inPackage(
             pkg,
             simpleName,
             typeArguments = typeParams.map { Scala3TypeRef.typeParam(it.name) },

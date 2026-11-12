@@ -87,7 +87,6 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      */
     DEFAULT_ARGUMENT("default argument", "FIDELITY-01"),
 
-    UNNAMED_PACKAGE("declaration in the default (unnamed) package", "v1 representability limit"),
     NON_IDENTIFIER_NAME("name that is not a plain identifier", "v1 representability limit"),
 
     /**

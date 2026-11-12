@@ -364,19 +364,6 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
 context(mapper: KotlinToScala3Mapper)
 internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
     context(KSourceLocation(fileName, 0)) {
-        // Kotlin's default (unnamed) package has no measured TASTY shape — every fixture measured
-        // pickles a named `TERMREFpkg`, and `NameTableWriter.qualified` rejects a blank dotted name outright.
-        // Skip with a diagnostic rather than let the pickler crash and take the whole Kotlin build down with
-        // it; a real Kotlin/Scala interop target is expected to declare a package in practice.
-        if (packageName == null) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.UNNAMED_PACKAGE,
-                "file",
-                fileName,
-                "declarations in the default (unnamed) package have no representable TASTY shape",
-            )
-        }
-
         val classUnits = classes
             .asSequence()
             .filter { it.visibility == KVisibility.PUBLIC }
