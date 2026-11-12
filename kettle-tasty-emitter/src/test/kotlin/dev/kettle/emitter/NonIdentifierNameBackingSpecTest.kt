@@ -105,6 +105,29 @@ class NonIdentifierNameBackingSpecTest {
     }
 
     @Test
+    fun `a value class member compiled under a mangled -impl name gets no encoded-name alias`() {
+        val unit = Scala3SourceUnit(
+            pkg,
+            NES("Meters"),
+            classDef = Scala3ClassDef(
+                packageName = pkg,
+                simpleName = NES("Meters"),
+                classParent = Scala3TypeRef.OBJECT,
+                methods = [
+                    Scala3DefDef(
+                        NES("equals-impl"),
+                        Scala3TypeRef.BOOLEAN,
+                        params = [Scala3Param(NES("other"), Scala3TypeRef.OBJECT)],
+                        jvmMethodName = NES("equals-impl"),
+                    ),
+                ],
+            ),
+        )
+
+        RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.OperatorAliasRoot>() shouldHaveSize 0
+    }
+
+    @Test
     fun `a plain identifier member needs no alias`() {
         val unit = Scala3SourceUnit(
             pkg,

@@ -15,8 +15,8 @@ fun countArray(parts: Array<String>): Int = parts.size
 /** Negative control: no array anywhere. Must keep working byte-identically across this whole phase. */
 fun plain(name: String): Int = name.length
 
-/** A NON-LAST vararg (Kotlin permits it; Scala 3 does not). Plan 40-04 must REFUSE this shape with a
- *  located diagnostic rather than mis-emit it. */
+/** A NON-LAST vararg (Kotlin permits it; Scala 3 does not). The derived facade exposes it with an
+ *  explicit `Array[String]` parameter at that position, called as `leadingVararg(Array("a", "b"), 5)`. */
 fun leadingVararg(vararg parts: String, tail: Int): Int = parts.size + tail
 
 /** The real http4k `routes(...)` collision shape: two same-named vararg overloads whose Seq-shaped
