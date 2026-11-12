@@ -26,3 +26,19 @@ Local, offline, force36: `:kettle-tasty-emitter:test --tests '*JvmDescriptorsTes
 `:kettle-testkit:test --tests '*KotlinxDatetimeConsumerProofTest*' --tests '*KotlinxIoCoreRealLibraryConsumerProofTest*'`
 green (11 tests; both failures reproduced before the edit). The consumer jars were present in the gradle cache.
 CI re-run remains the final confirmation.
+
+## CI job test-kt19 (task :kettle-compiler-plugin:testKt19)
+
+Both failures reproduced locally offline (force36) with `testKt19 --tests`.
+
+1. `ExpectActualDefaultExtractionTest` refusal parity: stale pin, not a production regression. The scale refusal
+   ("takes or returns a @JvmInline value class AND has a default-valued parameter") is now only emitted for suspend
+   value-class functions (`FunctionMapping.refuseCompoundingShapes`), so a non-suspend `scale` is lifted in both the
+   multiplatform and plain compiles. Fixing that exposed a second stale pin behind it: on the Kotlin 2.0.x leg the
+   multiplatform compile no longer reports the fetch expect/actual duplicate as a name collision (no Kettle line names
+   fetch). The test now pins Conn's refusal parity, and that neither compile refuses scale or fetch, on every leg.
+   Verified green on testKt19 and the default test task.
+2. `ValueClassVarargKotlincRejectionTest`: kotlinc 2.0.x words the diagnostic "Forbidden vararg parameter type", the
+   default line "Prohibited vararg parameter type". The assertion now matches the stable part ("vararg parameter type",
+   case-insensitive) plus the UserId name, still a real pin of kotlinc rejecting the vararg while the controls compile.
+   Verified green on testKt19 and the default test task.
