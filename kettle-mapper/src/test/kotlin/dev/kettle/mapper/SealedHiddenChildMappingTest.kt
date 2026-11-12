@@ -3,6 +3,8 @@ package dev.kettle.mapper
 import dev.kettle.mapper.support.fileWith
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KClassShape
+import dev.kettle.model.intermediate.KEnumClass
+import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KInterface
 import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KPlainClass
@@ -12,7 +14,9 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3Annotation
+import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.model.scala3.TypeArg
 import dev.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -20,6 +24,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -169,15 +174,156 @@ class SealedHiddenChildMappingTest {
         unit.objectDef.shouldNotBeNull().nestedClasses.single().typeParams shouldHaveSize 1
     }
 
-    // --- controls: shapes that still refuse ---
+    // --- hidden object, enum and sealed intermediate children ---
+
+    private val shapeOwner = Scala3TypeRef(PKG, NES("Shape"))
+
+    private fun sealedShapeOf(unit: Scala3SourceUnit) =
+        unit.classDef.shouldNotBeNull().also { it.isSealed.shouldBeTrue() }
 
     @Test
-    fun `a hidden object child keeps the refusal`() {
-        val hiddenObject = hiddenChild(shape = KObject()).copy(superInterfaces = [SHAPE_REF])
+    fun `a hidden object child keeps the interface sealed and is hosted as a private object`() {
+        val hiddenObject = hiddenChild(shape = KObject())
+        val result = fileWith(
+            PKG,
+            sealedShape(child("Circle"), KSealedSubclass(KTypeRef(PKG, NES("Hidden")), isObject = true)),
+            publicChild(),
+            hiddenObject,
+        ).mapped()
+
+        result.unsupported.shouldBeEmpty()
+        result.units.map { it.unit.rootName } shouldContainExactlyInAnyOrder [NES("Circle"), NES("Shape")]
+        val unit = result.units.single { it.unit.rootName == NES("Shape") }.unit
+        val shape = sealedShapeOf(unit)
+        shape.annotations shouldContain Scala3Annotation(argument = TermOwnerArg(shapeOwner, NES("Hidden")))
+        val companion = unit.objectDef.shouldNotBeNull()
+        companion.nestedClasses.shouldBeEmpty()
+        val hidden = companion.nestedObjects.single()
+        hidden.simpleName shouldBe NES("Hidden")
+        hidden.isPrivate.shouldBeTrue()
+        hidden.traitParents shouldContain shapeOwner
+        hidden.methods.shouldBeEmpty()
+        hidden.values.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a hidden data object child is hosted the same way`() {
         val result = fileWith(
             PKG,
             sealedShape(KSealedSubclass(KTypeRef(PKG, NES("Hidden")), isObject = true)),
-            hiddenObject,
+            hiddenChild(KVisibility.INTERNAL, shape = KObject(isData = true)),
+        ).mapped()
+
+        result.unsupported.shouldBeEmpty()
+        val unit = result.units.single { it.unit.rootName == NES("Shape") }.unit
+        sealedShapeOf(unit)
+        unit.objectDef.shouldNotBeNull().nestedObjects.single().isPrivate.shouldBeTrue()
+    }
+
+    @Test
+    fun `a private nested object child is hosted under its own name`() {
+        val nestedObject = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Empty"),
+            shape = KObject(),
+            superClass = KTypeRef(PKG, NES("Tree")),
+            visibility = KVisibility.PRIVATE,
+        )
+        val tree = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Tree"),
+            shape = KPlainClass(
+                isSealed = true,
+                sealedSubclasses = [
+                    KSealedSubclass(KTypeRef(PKG, NES("Tree.Empty")), isObject = true, isTopLevel = false),
+                ],
+            ),
+            isAbstract = true,
+            nested = [nestedObject],
+        )
+        val result = fileWith(PKG, tree).mapped()
+
+        result.unsupported.shouldBeEmpty()
+        val unit = result.units.single().unit
+        val companion = unit.objectDef.shouldNotBeNull()
+        sealedShapeOf(unit).annotations shouldContain
+            Scala3Annotation(argument = TermOwnerArg(Scala3TypeRef(PKG, NES("Tree")), NES("Empty")))
+        companion.nestedObjects.single().isPrivate.shouldBeTrue()
+    }
+
+    @Test
+    fun `a hidden enum child is hosted as a private enum root with a private companion`() {
+        val hiddenEnum = hiddenChild(shape = KEnumClass(entries = [KEnumEntry(NES("A")), KEnumEntry(NES("B"))]))
+        val result = fileWith(PKG, sealedShape(child("Circle"), child("Hidden")), publicChild(), hiddenEnum).mapped()
+
+        result.unsupported.shouldBeEmpty()
+        result.units.map { it.unit.rootName } shouldContainExactlyInAnyOrder [NES("Circle"), NES("Shape")]
+        val unit = result.units.single { it.unit.rootName == NES("Shape") }.unit
+        val hostedRef = Scala3TypeRef(null, NES("Hidden"), owner = shapeOwner)
+        sealedShapeOf(unit).annotations shouldContain Scala3Annotation(argument = TypeArg(hostedRef))
+        val companion = unit.objectDef.shouldNotBeNull()
+        val root = companion.nestedClasses.single()
+        root.isEnum.shouldBeTrue()
+        root.isPrivate.shouldBeTrue()
+        root.owner shouldBe shapeOwner
+        val enumCompanion = companion.nestedObjects.single { it.simpleName == NES("Hidden") }
+        enumCompanion.isPrivate.shouldBeTrue()
+        enumCompanion.enumCases.map { it.name } shouldContainExactly [NES("A"), NES("B")]
+    }
+
+    @Test
+    fun `a hidden sealed child keeps the parent sealed and hosts its own hidden children`() {
+        val midRef = KTypeRef(PKG, NES("Mid"))
+        val mid = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Mid"),
+            shape = KPlainClass(isSealed = true, sealedSubclasses = [child("SubA"), child("SubB")]),
+            isAbstract = true,
+            superInterfaces = [SHAPE_REF],
+            visibility = KVisibility.INTERNAL,
+        )
+        fun sub(name: String) = KClassDecl(
+            packageName = PKG,
+            simpleName = NES(name),
+            shape = KPlainClass(),
+            superClass = midRef,
+            visibility = KVisibility.INTERNAL,
+        )
+        val shape = sealedShape(child("Circle"), child("Mid"))
+        val result = fileWith(PKG, shape, publicChild(), mid, sub("SubA"), sub("SubB")).mapped()
+
+        result.unsupported.shouldBeEmpty()
+        result.units.map { it.unit.rootName } shouldContainExactlyInAnyOrder [NES("Circle"), NES("Shape")]
+        val unit = result.units.single { it.unit.rootName == NES("Shape") }.unit
+        val midHosted = Scala3TypeRef(null, NES("Mid"), owner = shapeOwner)
+        sealedShapeOf(unit).annotations shouldContain Scala3Annotation(argument = TypeArg(midHosted))
+        val companion = unit.objectDef.shouldNotBeNull()
+        val hostedMid = companion.nestedClasses.single()
+        hostedMid.isPrivate.shouldBeTrue()
+        hostedMid.isSealed.shouldBeTrue()
+        hostedMid.traitParents shouldContain shapeOwner
+        val midCompanion = companion.nestedObjects.single { it.simpleName == NES("Mid") }
+        midCompanion.isPrivate.shouldBeTrue()
+        midCompanion.nestedClasses.map { it.simpleName } shouldContainExactly [NES("SubA"), NES("SubB")]
+        val subA = midCompanion.nestedClasses.first()
+        subA.isPrivate.shouldBeTrue()
+        subA.classParent shouldBe midHosted
+        val subOwner = Scala3TypeRef(null, NES("Mid"), owner = shapeOwner)
+        hostedMid.annotations shouldContain
+            Scala3Annotation(argument = TypeArg(Scala3TypeRef(null, NES("SubA"), owner = subOwner)))
+    }
+
+    // --- controls: shapes that still refuse ---
+
+    @Test
+    fun `a hidden object child with an unrepresentable supertype keeps the refusal`() {
+        val badObject = hiddenChild(shape = KObject()).copy(
+            superInterfaces = [SHAPE_REF, KTypeRef(PKG, NES("Outer.9Inner"))],
+        )
+        val result = fileWith(
+            PKG,
+            sealedShape(KSealedSubclass(KTypeRef(PKG, NES("Hidden")), isObject = true)),
+            badObject,
         ).mapped()
 
         result.unsupported.map { it.construct } shouldContain UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
@@ -190,9 +336,9 @@ class SealedHiddenChildMappingTest {
     }
 
     @Test
-    fun `a hidden child that is itself sealed keeps the refusal`() {
-        val hiddenSealed = hiddenChild(shape = KInterface(isSealed = true, sealedSubclasses = []))
-        val result = fileWith(PKG, sealedShape(child("Hidden")), hiddenSealed).mapped()
+    fun `a hidden sealed child whose own child is unrepresentable keeps the refusal`() {
+        val mid = hiddenChild(shape = KPlainClass(isSealed = true, sealedSubclasses = [child("Ghost")]))
+        val result = fileWith(PKG, sealedShape(child("Hidden")), mid).mapped()
 
         result.unsupported.map { it.construct } shouldContain UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
         result.units

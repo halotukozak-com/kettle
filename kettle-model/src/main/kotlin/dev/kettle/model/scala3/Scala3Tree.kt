@@ -865,8 +865,15 @@ data class Scala3ObjectDef(
      * operator-alias forwarder ([Scala3OperatorAlias]). See the `init` block below for the exact check.
      */
     val nestedObjects: List<Scala3ObjectDef> = [],
+    /**
+     * True for an object declared `private` in its owner's companion: a hidden implementor of a sealed type
+     * (or the companion of a hidden enum or sealed node), known to the compiler but unnameable by clients.
+     * Only a member of another object's [nestedObjects] can be private; the pickler rejects a top-level one.
+     */
+    val isPrivate: Boolean = false,
 ) {
     init {
+        require(!isPrivate || !isSynthetic) { "$simpleName is private but is the synthetic file facade" }
         require(enumCases.map { it.name }.toSet().size == enumCases.size) {
             "$simpleName has duplicate enum case names: ${enumCases.map { it.name }}"
         }

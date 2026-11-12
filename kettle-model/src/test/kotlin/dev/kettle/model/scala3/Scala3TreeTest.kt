@@ -125,6 +125,13 @@ class Scala3TreeTest {
     }
 
     @Test
+    fun `the synthetic file facade cannot be private`() {
+        shouldThrow<IllegalArgumentException> {
+            Scala3ObjectDef(packageName = pkg, simpleName = NES("Facade"), isSynthetic = true, isPrivate = true)
+        }
+    }
+
+    @Test
     fun `a private class owned by a companion is valid`() {
         val hidden = Scala3ClassDef(
             packageName = pkg,

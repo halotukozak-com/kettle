@@ -749,8 +749,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * (never a nested case class -- locked for runtime-representation correctness
      * against Kotlin's one-JVM-class enum bytecode) plus any [Scala3ObjectDef.typeAliases].
      */
-    private fun pickleObject(obj: Scala3ObjectDef): Picked =
-        concatPicked([plain(moduleValue(obj, owner = null)), moduleClass(obj, owner = null)])
+    private fun pickleObject(obj: Scala3ObjectDef): Picked {
+        require(!obj.isPrivate) { "${obj.simpleName} is private but is not a member of an owning companion" }
+        return concatPicked([plain(moduleValue(obj, owner = null)), moduleClass(obj, owner = null)])
+    }
 
     /**
      * [owner]: non-null only when [obj] is a NESTED companion (one of another object's own
@@ -802,7 +804,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                 writeByte(TastyFormat.SINGLETONtpt())
             } + moduleValueTermRef(obj, owner)
             val constructor = moduleConstructor()
-            val nested = nestedObjectMembersFunction.callRecursive(obj)
+            val nested = nestedObjectMembersFunction.callRecursive(Pair(obj, owner))
             // The shared collision decision, computed ONCE per object -- both this pickler and
             // RuntimeBackingSpec's own forwarder consult VarargOverloadDisambiguation so they always agree.
             val varargTargetNames = VarargOverloadDisambiguation.targetNames(obj.methods)
@@ -842,8 +844,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             )
         }
 
-    private val nestedObjectMembersFunction: DeepRecursiveFunction<Scala3ObjectDef, List<Picked>> =
-        DeepRecursiveFunction { obj ->
+    private val nestedObjectMembersFunction: DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, List<Picked>> =
+        DeepRecursiveFunction { (obj, objOwner) ->
             val companionMembers = DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, List<Picked>> { (nestedObj, owner) ->
                 [plain(moduleValue(nestedObj, owner = owner)), callRecursive(moduleClassFunction, nestedObj, owner)]
             }
@@ -871,7 +873,11 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             // order, and an object with NO standalone entries pickles only its paired entries.
             val pairedNestedObjectNames = obj.nestedClasses.map { it.simpleName }.toSet()
             val standaloneNestedObjects = obj.nestedObjects.filterNot { it.simpleName in pairedNestedObjectNames }
-            val standaloneOwner = Scala3TypeRef(obj.packageName, obj.simpleName)
+            val standaloneOwner = if (objOwner == null) {
+                Scala3TypeRef(obj.packageName, obj.simpleName)
+            } else {
+                Scala3TypeRef(null, obj.simpleName, owner = objOwner)
+            }
             val standaloneNested = standaloneNestedObjects.flatMap { callRecursive(companionMembers, it, standaloneOwner) }
             paired + standaloneNested
         }
@@ -938,9 +944,14 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         )
     }
 
-    /** `OBJECT`, then `SYNTHETIC` for the `<File>$package` facade. Measured order. */
+    /**
+     * `OBJECT`, then `SYNTHETIC` for the `<File>$package` facade. Measured order. A private member object is
+     * `PRIVATE OBJECT LOCAL`, as scalac writes `private object P` in an object (dumped from scalac 3.9.0).
+     */
     private fun moduleFlags(obj: Scala3ObjectDef): ByteArray = buffer {
+        if (obj.isPrivate) writeByte(TastyFormat.PRIVATE())
         writeByte(TastyFormat.OBJECT())
+        if (obj.isPrivate) writeByte(TastyFormat.LOCAL())
         if (obj.isSynthetic) writeByte(TastyFormat.SYNTHETIC())
     }
 
