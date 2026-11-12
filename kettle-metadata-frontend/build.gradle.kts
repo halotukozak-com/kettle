@@ -140,7 +140,7 @@ dependencies {
         project(mapOf("path" to ":kettle-testkit", "configuration" to "actualTypeAliasFixtureElements")),
     )
     add("kmpVersionSkewProbe", "org.jetbrains.kotlinx:atomicfu-jvm:0.33.0")
-    add("kmpVersionSkewProbe", "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0")
+    add("kmpVersionSkewProbe", "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0")
     add("kmpVersionSkewProbe", "io.ktor:ktor-client-core-jvm:3.6.0")
 }
 

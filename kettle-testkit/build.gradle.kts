@@ -1057,7 +1057,7 @@ dependencies {
     // built), for a real-library consumer-path sweep.
     "atomicfuProbe"("org.jetbrains.kotlinx:atomicfu-jvm:0.33.0")
     "atomicfuProbe"(kotlin("stdlib"))
-    "kotlinxSerializationCoreProbe"("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0")
+    "kotlinxSerializationCoreProbe"("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0")
     "kotlinxSerializationCoreProbe"(kotlin("stdlib"))
     "ktorClientCoreProbe"("io.ktor:ktor-client-core-jvm:3.6.0")
     "ktorClientCoreProbe"(kotlin("stdlib"))
