@@ -1502,8 +1502,10 @@ Plans:
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
 
-### Phase 999.3: Fix the 17 kettle-testkit tests disabled after Phase 151 (BACKLOG)
+### Phase 999.3: Fix the 17 kettle-testkit tests disabled after Phase 151 (RESOLVED 2026-11-12)
 
+
+**Resolved 2026-11-12:** all 17 re-enabled. Arrow x8 was a real regression (commit 261ffb70: value-class ctor-default overloads, `-impl` operator aliases, Void-typed accessors). Sqldelight x6 (893d706d) and Http4k x3 (stale pins from Phase 151 plans 30/32) were stale; open gap: no companion `apply` for the nested generic value class `QueryResult.Value<T>`. Stale-vs-regression was judged from history and current behaviour, not reproduced on the pre-151 base.
 **Goal:** `:kettle-testkit:test` ran 468 tests with 17 failures; user decision 2026-11-12: disable them (`@Disabled`, reason cites this item) and plan the fix. Each is either a pin made stale by a Phase 151 lift or a genuine regression, to be decided per cluster, then the test re-enabled (or rewritten to the new truth) and its `@Disabled` removed:
 - `ArrowConsumerProofTest` x8 (runtime-backing skips on arrow-core-jvm `<init>(AtomicReference;I;DefaultConstructorMarker)`: "the real arrow-core-jvm derivation has no runtime-backing skips", Raise DSL either/recover, context-parameter raise, result builders, EagerEffect toResult, context bind on Result, ResultRaise member bind).
 - `SqldelightRuntimeRealLibraryConsumerProofTest` x6 (scalac E112 "Cannot extend sealed trait QueryResult in a different source file" in the generated stub; also the real-jar smoke test, SqlDriver currentTransaction/addListener/notifyListeners, Query of String subclass, QueryResult Value of T).
