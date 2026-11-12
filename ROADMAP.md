@@ -1361,7 +1361,7 @@ runner stays.
 **Added 2026-11-12** (user decision).
 **Requirements**: UNSUP-ZERO-01
 **Depends on**: Phase 150 (test conventions); independent of 144-149 otherwise
-**Plans**: 53 plans (24 waves, at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12, plans 49-52 in waves 19-21, plan 53 in wave 20, and closing plans 27, 31, 13, 37, 20, 23, 39 moved to waves 13, 14, 20, 21, 22, 23, 24; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
+**Plans**: 54 plans (24 waves, at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12, plans 49-52 in waves 19-21, plans 53 and 54 in waves 20 and 21, and closing plans 27, 31, 13, 37, 20, 23, 39 moved to waves 13, 14, 20, 21, 22, 23, 24; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
 
 Plans:
 - [ ] 151-01-PLAN.md — census and frozen per-library baselines (evidence only)
@@ -1417,3 +1417,4 @@ Plans:
 - [ ] 151-51-PLAN.md — lift non-identifier-name functions with vararg, value-class or direct Result signatures (wave 21, after 15, 16, 18, 29)
 - [ ] 151-52-PLAN.md — measure and lift (or prove) nested class with a non-identifier name (wave 19, after 21 and 46)
 - [ ] 151-53-PLAN.md — lift object/data object inside a hosted nested class (finishes 46; owner threading in pickler and spec builders) (wave 20, after 40 and 46)
+- [ ] 151-54-PLAN.md — lift enums and static classes nested in an object, data object or companion (measurement first) (wave 21, after 19, 41, 53)
