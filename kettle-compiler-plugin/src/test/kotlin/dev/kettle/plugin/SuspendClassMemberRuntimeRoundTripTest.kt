@@ -13,6 +13,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldStartWith
 import org.intellij.lang.annotations.Language
@@ -142,9 +143,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             }
         """
 
-        // Negative control, measured not assumed: a class-body suspend member taking a @JvmInline value
-        // class parameter, plus its non-suspend twin -- kept separate from the clean FIXTURE_SOURCE above
-        // so `out.kettleWarnings.isEmpty()` (asserted by `run`) stays meaningful.
+        // A class-body suspend member taking a @JvmInline value class parameter, plus its non-suspend twin --
+        // kept separate from the clean FIXTURE_SOURCE above.
         //language=kotlin
         const val VALUE_CLASS_MEMBER_FIXTURE_SOURCE = """
             package kettle.sample
@@ -460,22 +460,19 @@ class SuspendClassMemberRuntimeRoundTripTest {
     }
 
     /**
-     * The refusal of `suspend fun lengthPlusOneSuspend(m: Meters)` (one SUSPEND-02 warning, no runtime-backing
-     * skip, absent from the derived facade) is the `suspendmember-value-class-*` fixture folder. What stays here
-     * is what that folder cannot express: no verified runtime-backing entry for the refused member, and the
-     * non-suspend twin's mangled `lengthPlusOne-<hash>` host method in kotlinc's own class.
+     * A suspend member taking a value class is no longer refused: its runtime-backing entry resolves kotlinc's
+     * mangled `lengthPlusOneSuspend-<hash>` host method, next to the non-suspend twin's `lengthPlusOne-<hash>`.
+     * The consumer round trip is the `unsup151-11-suspend-value-class-param*` fixture folders.
      */
     @Test
-    fun `value-class class member -- a suspend member taking a value class is refused, its non-suspend twin compiles`(
+    fun `value-class class member -- a suspend member taking a value class resolves its mangled host method`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp, VALUE_CLASS_MEMBER_FIXTURE_SOURCE)
         out.attribution.runtimeBacking.verified
-            .filter { "lengthPlusOneSuspend" in it }
-            .shouldBeEmpty()
+            .filter { it.startsWith("kettle/sample/Track.lengthPlusOneSuspend-") }
+            .shouldHaveSize(1)
 
-        // The non-suspend twin is recorded as-is, not asserted broken: kotlinc's own real host class carries
-        // a real, mangled lengthPlusOne-<hash> method for it.
         val trackShape = compiledClasses(out.classesDir)["kettle/sample/Track"]
         val lengthPlusOneEntry = trackShape?.methods?.keys?.singleOrNull { it.startsWith("lengthPlusOne-") }
         withClue(

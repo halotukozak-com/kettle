@@ -1,9 +1,7 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.asm.ClassReader
-import dev.kettle.util.abort
-import dev.kettle.util.assume
-import dev.kettle.util.reason
+import dev.kettle.util.NES
+import dev.kettle.util.NonEmptyString
 
 /**
  * Suspend-specific real-host descriptor verification for [RuntimeBackingSpec.SuspendForward.suspendForwarders]
@@ -16,52 +14,58 @@ import dev.kettle.util.reason
  * ABI is just one extra trailing reference parameter (`Continuation`) and an `Object` return, both already
  * carried in [RuntimeBackingSpec.Forwarder.descriptor]/[RuntimeBackingSpec.Forwarder.hostDescriptor] by
  * [dev.kettle.emitter.VarargOverloadDisambiguation.descriptorsOf]'s suspend-aware branch. This file's ONLY job is a
- * suspend-specific, separately-prefixed verify step, so a suspend forwarder's real mismatch is diagnosed as
+ * suspend-specific, separately-prefixed resolve step, so a suspend forwarder's real mismatch is diagnosed as
  * such in a build log ("fails loud, a located skip") rather than folded anonymously into an ordinary
  * forwarder's own generic skip reason.
  */
 internal object SuspendRuntimeBacking {
-    /** name+descriptor -> true when declared `ACC_STATIC`, built via the shared `readDeclaredMembers` walker. */
-    private fun readMembers(classBytes: ByteArray): Map<String, Boolean> = buildMap {
-        ClassReader(classBytes).visit(
-            onMethod = { access, name, descriptor ->
-                this["$name$descriptor"] = access.isStatic
-            },
-        )
-    }
-
     /**
-     * Verifies [forwarder]'s real host method genuinely exists on [hostClassBytes] under
-     * [RuntimeBackingSpec.Forwarder.hostName]/[RuntimeBackingSpec.Forwarder.hostDescriptor] with the expected
-     * `ACC_STATIC`-ness. Returns a human-readable, "kettle: suspend forwarder ..."-prefixed skip reason, or
-     * null when it is safe to emit -- never a crash, never bytecode that lies.
-     *
-     * Handles the [RuntimeBackingSpec.HostNameResolution.EXACT] shape only (the one shape measured and
-     * tested): a suspend member combined with a value-class name-mangled host is untested and would
-     * simply fail this EXACT lookup, SKIPPED with a reason -- never silently mis-resolved.
+     * Resolves [forwarder]'s real host method on [hostClassBytes] and returns its real JVM name: the declared
+     * name when it exists (always for [RuntimeBackingSpec.HostNameResolution.EXACT], and for a mangled forwarder
+     * whose metadata already carries the real mangled name), otherwise the single `<name>-<hash>` method whose
+     * erased descriptor matches for [RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED] (the hash is
+     * never computed, the real class file is searched, exactly like an ordinary forwarder). Skipped with a
+     * "kettle: suspend forwarder ..."-prefixed reason when the host, the member, or its `ACC_STATIC`-ness does
+     * not match -- never a crash, never bytecode that lies.
      */
-    fun verify(forwarder: RuntimeBackingSpec.Forwarder, hostClassBytes: ByteArray?): String? = reason {
-        assume(hostClassBytes != null) {
-            "kettle: suspend forwarder ${forwarder.name} targets ${forwarder.hostInternalName}, " +
-                "which has no compiled class file; skipped"
+    fun resolve(forwarder: RuntimeBackingSpec.Forwarder, hostClassBytes: ByteArray?): BackingResult<NonEmptyString> {
+        if (hostClassBytes == null) {
+            return BackingResult.Skipped(
+                "kettle: suspend forwarder ${forwarder.name} targets ${forwarder.hostInternalName}, " +
+                    "which has no compiled class file; skipped",
+            )
         }
-        val key = "${forwarder.hostName}${forwarder.hostDescriptor}"
-        when (val resolvedStatic = readMembers(hostClassBytes)[key]) {
-            null -> {
-                abort {
-                    "kettle: suspend forwarder expected ${forwarder.hostInternalName}.$key, but that host " +
-                        "declares no such member (a real suspend forwarder's descriptor must match the " +
-                        "post-lowering compiled shape exactly, trailing Continuation included); skipped"
-                }
-            }
+        val table = ClassMemberTable.read(hostClassBytes)
+        val hostName = forwarder.hostName
+        val exactKey = NES("$hostName${forwarder.hostDescriptor}")
+        val effectiveName = when {
+            forwarder.hostNameResolution == RuntimeBackingSpec.HostNameResolution.EXACT || exactKey in table.methods -> hostName
 
             else -> {
-                assume(resolvedStatic == forwarder.hostIsStatic) {
-                    "kettle: suspend forwarder expected ${forwarder.hostInternalName}.$key to be " +
-                        "${if (forwarder.hostIsStatic) "static" else "an instance method"}, but it is " +
-                        "${if (resolvedStatic) "static" else "an instance method"}; skipped"
+                val candidates = table.mangledCandidates(forwarder.name, forwarder.hostDescriptor, forwarder.hostIsStatic)
+                if (candidates.size != 1) {
+                    return BackingResult.Skipped(
+                        "kettle: suspend forwarder ${forwarder.name} on ${forwarder.hostInternalName}: expected " +
+                            "exactly one name-mangled method matching '${forwarder.name}-*${forwarder.hostDescriptor}', " +
+                            "found ${candidates.size}: $candidates; skipped",
+                    )
                 }
+                candidates.single()
             }
         }
+        val key = NES("$effectiveName${forwarder.hostDescriptor}")
+        val resolvedStatic = table.methods[key] ?: return BackingResult.Skipped(
+            "kettle: suspend forwarder expected ${forwarder.hostInternalName}.$key, but that host " +
+                "declares no such member (a real suspend forwarder's descriptor must match the " +
+                "post-lowering compiled shape exactly, trailing Continuation included); skipped",
+        )
+        if (resolvedStatic != forwarder.hostIsStatic) {
+            return BackingResult.Skipped(
+                "kettle: suspend forwarder expected ${forwarder.hostInternalName}.$key to be " +
+                    "${if (forwarder.hostIsStatic) "static" else "an instance method"}, but it is " +
+                    "${if (resolvedStatic) "static" else "an instance method"}; skipped",
+            )
+        }
+        return BackingResult.Backed(effectiveName)
     }
 }

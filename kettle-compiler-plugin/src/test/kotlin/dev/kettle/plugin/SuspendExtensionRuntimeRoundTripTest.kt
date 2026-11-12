@@ -62,11 +62,8 @@ class SuspendExtensionRuntimeRoundTripTest {
         """
 
         // Separate fixture, NOT merged into FIXTURE_SOURCE above (which must keep asserting zero warnings).
-        // Meters is a table-stakes (non-generic, no interface) value-class receiver: it now erases the same
-        // way a value-class-typed ORDINARY parameter/return does. plusOneSuspend still refuses, but via the
-        // pre-existing, unrelated SUSPEND_VALUE_CLASS_COMPOUNDING guard (a suspend function's own compiled
-        // host name-mangling is not yet resolvable by the suspend forwarder's exact-lookup, regardless of
-        // whether the mangling comes from a parameter or a receiver).
+        // Meters is a table-stakes (non-generic, no interface) value-class receiver: it erases the same
+        // way for the suspend and the ordinary extension.
         //language=kotlin
         const val VALUE_CLASS_RECEIVER_FIXTURE_SOURCE = """
             package kettle.sample
@@ -155,16 +152,13 @@ class SuspendExtensionRuntimeRoundTripTest {
     }
 
     /**
-     * A table-stakes value-class receiver (Meters, no own type params, no interface) now erases the same
-     * way a value-class-typed ordinary parameter/return does -- `plusOne` ships (its consumer round trip is the
-     * `suspendext-value-class-receiver-*` fixture). `plusOneSuspend` still refuses, but through the pre-existing, unrelated
-     * SUSPEND_VALUE_CLASS_COMPOUNDING guard: a suspend function's own compiled host is
-     * name-mangled the same way whether the mangling comes from a parameter or a receiver, and the suspend
-     * forwarder's exact host-name lookup cannot resolve either shape yet -- this was true before and stays
-     * true after erasing the receiver, so it is not a new regression here.
+     * A table-stakes value-class receiver (Meters, no own type params, no interface) erases the same way for
+     * `plusOne` and `plusOneSuspend`: both ship, the suspend one through kotlinc's mangled
+     * `plusOneSuspend-<hash>` host method. The consumer round trip is the
+     * `unsup151-11-suspend-value-class-receiver*` fixture folders.
      */
     @Test
-    fun `value-class receiver -- the non-suspend twin now ships and round-trips, the suspend twin stays refused via SUSPEND-02`(
+    fun `value-class receiver -- the suspend extension ships next to its non-suspend twin`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp, VALUE_CLASS_RECEIVER_FIXTURE_SOURCE)
@@ -172,6 +166,6 @@ class SuspendExtensionRuntimeRoundTripTest {
         val facadeMembers = compiledMembers(out.classesDir)[$$"kettle/sample/SuspendExtension$package$"]
         facadeMembers.shouldNotBeNull()
         facadeMembers shouldExist { it.startsWith("plusOne ") }
-        facadeMembers.filter { it.startsWith("plusOneSuspend") }.shouldBeEmpty()
+        facadeMembers shouldExist { it.startsWith("plusOneSuspend ") }
     }
 }

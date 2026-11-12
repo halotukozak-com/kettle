@@ -336,14 +336,14 @@ object RuntimeBackingPass {
         // kotlinc's output and never writes.
         val rootBytes = Files.readAllBytes(rootClassFile)
         for (forwarder in spec.suspendForwarders) {
-            when (val reason = SuspendRuntimeBacking.verify(forwarder, rootBytes)) {
-                null -> {
+            when (val resolved = SuspendRuntimeBacking.resolve(forwarder, rootBytes)) {
+                is BackingResult.Backed -> {
                     verifiedMembers +=
-                        "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.hostDescriptor}"
+                        "${forwarder.hostInternalName}.${resolved.value}${forwarder.hostDescriptor}"
                 }
 
-                else -> {
-                    skippedReasons += reason
+                is BackingResult.Skipped -> {
+                    skippedReasons += resolved.reason
                 }
             }
         }

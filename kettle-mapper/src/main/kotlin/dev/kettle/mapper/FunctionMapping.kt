@@ -367,22 +367,18 @@ private fun KFunctionDecl.refuseCompoundingShapes(fullName: NonEmptyString, valu
         )
     }
 
-    // A real end-to-end measurement found that SuspendRuntimeBacking.verify performs an
-    // EXACT host-name/descriptor lookup only for a suspend forwarder, never consulting
-    // hostNameResolution/KOTLIN_VALUE_CLASS_MANGLED the way an ordinary forwarder does -- so a
-    // value-class-erased suspend function's real, kotlinc-mangled host method name is never found
-    // and its forwarder is silently SKIPPED, even though the function's own TASTY signature would
-    // otherwise still be emitted (a real, measured NoSuchMethodError-shaped trap). Refused here,
-    // before emission.
-    if (isSuspend && valueClassInSignature) {
+    // A suspend function's result travels through `Continuation<T>` as a boxed object, so a value-class
+    // return keeps kotlinc's boxed `Meters` while the mapper would type it as the erased underlying
+    // primitive: the consumer's result cast fails at run time. Value-class parameters and receivers
+    // erase identically for suspend and ordinary functions and resolve to the mangled host name.
+    if (isSuspend && Scala3TypeMapping.tableStakesValueClassUnderlying(returnType) != null) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING,
             "function",
             fullName,
-            "is a suspend function AND takes or returns a @JvmInline value class; the real compiled " +
-                "host method's name-mangled form is not resolvable by the suspend forwarder's exact " +
-                "host-name lookup (measured: a real, located runtime-backing skip) -- " +
-                "refusing rather than emitting a signature with no working forwarder behind it",
+            "is a suspend function AND returns a @JvmInline value class; the result is delivered boxed " +
+                "through the Continuation, so the erased underlying type the signature would declare " +
+                "does not match the real result",
         )
     }
 

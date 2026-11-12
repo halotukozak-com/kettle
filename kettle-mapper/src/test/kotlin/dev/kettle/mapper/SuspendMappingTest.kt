@@ -283,6 +283,60 @@ class SuspendMappingTest {
     }
 
     @Test
+    fun `a suspend function taking a value class parameter maps erased and marks the mangled host`() {
+        val fn = KFunctionDecl(
+            NES("add"),
+            KTypeRef.STRING,
+            valueParameters = [KValueParam(NES("m"), METERS_REF)],
+            isSuspend = true,
+        )
+        val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
+        val result = mapModule(KModule([file]))
+
+        result.unsupported.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .methods
+            .single()
+        method.suspendClause.shouldNotBeNull()
+        method.valueClassMangledHost.shouldBeTrue()
+        method.params.single().type shouldBe Scala3TypeRef.DOUBLE
+    }
+
+    @Test
+    fun `a suspend extension on a value class receiver maps erased and marks the mangled host`() {
+        val fn = KFunctionDecl(
+            NES("plusOneSuspend"),
+            KTypeRef.DOUBLE,
+            extensionReceiver = KValueParam(NES("self"), METERS_REF),
+            isSuspend = true,
+        )
+        val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
+        val result = mapModule(KModule([file]))
+
+        result.unsupported.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .methods
+            .single()
+        method.suspendClause.shouldNotBeNull()
+        method.valueClassMangledHost.shouldBeTrue()
+        method.receiverParam?.type shouldBe Scala3TypeRef.DOUBLE
+    }
+
+    @Test
+    fun `a suspend function returning a value class is still refused -- the result is boxed, not erased`() {
+        val fn = KFunctionDecl(NES("fresh"), METERS_REF, isSuspend = true)
+        val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
+        val result = mapModule(KModule([file]))
+
+        result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING
+        result.units.flatMap { it.unit.objectDef?.methods.orEmpty() }.shouldBeEmpty()
+    }
+
+    @Test
     fun `a non-suspend function with a default-valued parameter is unaffected -- default-forward synthesis still fires`() {
         val fn = KFunctionDecl(
             NES("greet"),
@@ -356,14 +410,9 @@ class SuspendMappingTest {
         method.suspendClause.shouldNotBeNull()
     }
 
-    /**
-     * Negative control: [KFunctionDecl.toScala3] is the SAME call site for top-level, object,
-     * AND class/interface members ([KotlinToScala3Mapper.mapClassDef]'s `functions.flatMap { it.map(...) }`),
-     * so the existing `isSuspend && valueClassMangledHost` refusal already fires here too -- re-measured
-     * on a class-body member rather than assumed from the top-level/extension precedent.
-     */
+    /** [KFunctionDecl.toScala3] is the same call site for top-level, object and class members. */
     @Test
-    fun `a suspend class member taking a value class is refused with SUSPEND_VALUE_CLASS_COMPOUNDING, and the class keeps its other members`() {
+    fun `a suspend class member taking a value class maps erased next to its other members`() {
         val lengthSuspend = KFunctionDecl(
             NES("lengthSuspend"),
             KTypeRef.DOUBLE,
@@ -380,14 +429,13 @@ class SuspendMappingTest {
         val file = KFileDecl(PKG, NES("Suspend.kt"), classes = [track])
         val result = mapModule(KModule([file]))
 
-        val unsupported = result.unsupported.single() shouldHaveConstruct
-            UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING
-        unsupported.render() shouldContain "lengthSuspend"
+        result.unsupported.shouldBeEmpty()
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Track") }
             .unit.classDef.shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("ok")
+        methods.map { it.name.toString() } shouldBe listOf("lengthSuspend", "ok")
+        methods.single { it.name == NES("lengthSuspend") }.valueClassMangledHost.shouldBeTrue()
     }
 
     @Test
