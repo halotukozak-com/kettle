@@ -1,6 +1,6 @@
 # Phase 144 Plan 03: Null unwrapping and preconditions, kettle-gradle-plugin batch Summary
 
-Test-side `requireNotNull`, `!!`, `?: error`, `check`, `require` and `error` in 24 kettle-gradle-plugin test files are now `shouldNotBeNull()`, `withClue` plus matchers and `fail`; per-testcase outcomes of the scoped run are identical before and after.
+Test-side `requireNotNull`, `!!`, `?: error`, `check`, `require` and `error` in 24 of the 25 listed kettle-gradle-plugin test files are now `shouldNotBeNull()`, `withClue` plus matchers and `fail`; per-testcase outcomes of the scoped run are identical before and after.
 
 Requirement: TESTUTIL-03 (the requirement stays open until the closing plan).
 
@@ -8,7 +8,7 @@ Requirement: TESTUTIL-03 (the requirement stays open until the closing plan).
 
 Both worktrees were cut from master f221d3ef. Master moved afterwards (2aba94f9, 9b7016cc) but neither commit touches kettle-gradle-plugin, so the baselines stay valid.
 
-Live inventory at f221d3ef (`residual.py`): 92 sites in the 25 listed files (bang 1, reqnn 61, check 13, require 1, error 16). `KettleGradlePluginTest.kt` had no site left (Phase 150 converted them), so 24 files are edited; no listed file was foreign-dirty.
+Live inventory at f221d3ef (`residual.py`): 92 sites in the 25 listed files (bang 1, reqnn 61, check 13, require 1, error 16). 24 files are edited; `BspProbeSupport.kt` holds only the kept site and is unchanged. No listed file was foreign-dirty.
 
 | Kind | Before | After | Notes |
 |------|--------|-------|-------|
