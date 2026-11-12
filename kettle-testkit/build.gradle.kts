@@ -1086,7 +1086,7 @@ dependencies {
     "ktorServerTestHostProbe"(kotlin("stdlib"))
     "kotestAssertionsCoreProbe"("io.kotest:kotest-assertions-core-jvm:6.2.6")
     "kotestAssertionsCoreProbe"(kotlin("stdlib"))
-    "mockkProbe"("io.mockk:mockk-jvm:1.14.11")
+    "mockkProbe"("io.mockk:mockk-jvm:1.14.12")
     "mockkProbe"(kotlin("stdlib"))
     "okioProbe"("com.squareup.okio:okio-jvm:3.18.2")
     "okioProbe"(kotlin("stdlib"))
