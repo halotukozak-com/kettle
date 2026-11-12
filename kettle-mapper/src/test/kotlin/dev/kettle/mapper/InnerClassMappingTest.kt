@@ -193,12 +193,15 @@ class InnerClassMappingTest {
     }
 
     @Test
-    fun `a multi-level nested inner class is refused, one level up from the leaf`() {
+    fun `a multi-level inner chain is hosted level by level in nested companions`() {
         val leaf = KClassDecl(
             packageName = PKG,
             simpleName = NES("Leaf"),
             shape = KPlainClass(isInner = true),
-            primaryConstructorParams = [KValueParam(NES("outer"), KTypeRef(PKG, NES("Middle")))],
+            primaryConstructorParams = [
+                KValueParam(NES("outer"), KTypeRef(PKG, NES("Outer.Middle"))),
+                KValueParam(NES("z"), KTypeRef.INT),
+            ],
         )
         val middle = KClassDecl(
             packageName = PKG,
@@ -206,7 +209,6 @@ class InnerClassMappingTest {
             shape = KPlainClass(isInner = true),
             primaryConstructorParams = [KValueParam(NES("outer"), KTypeRef(PKG, NES("Outer")))],
             nested = [leaf],
-            location = loc,
         )
         val outer = KClassDecl(
             packageName = PKG,
@@ -217,17 +219,51 @@ class InnerClassMappingTest {
         )
 
         val result = fileWith(PKG, outer).mapped()
-        val refusal = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.INNER_CLASS
-        refusal.declarationName shouldBe NES("kettle.sample.Middle")
-        refusal.reason.toString() shouldContain "multi-level"
-        val objectDef = result.units
+        result.unsupported.shouldBeEmpty()
+        val outerCompanion = result.units
             .single()
-            .unit.objectDef
-        objectDef
-            ?.nestedClasses
-            .orEmpty()
-            .filter { it.simpleName == NES("Middle") }
-            .shouldBeEmpty()
+            .unit.objectDef.shouldNotBeNull()
+        outerCompanion.nestedClasses.single().simpleName shouldBe NES("Middle")
+        val middleCompanion = outerCompanion.nestedObjects.single { it.simpleName == NES("Middle") }
+        val mappedLeaf = middleCompanion.nestedClasses.single()
+        mappedLeaf.simpleName shouldBe NES("Leaf")
+        mappedLeaf.owner.shouldNotBeNull().dottedName shouldBe NES("kettle.sample.Outer.Middle")
+        mappedLeaf.ctorParams.first().type.dottedName shouldBe NES("kettle.sample.Outer.Middle")
+    }
+
+    @Test
+    fun `an inner class of a static nested class is hosted in the nested class's companion`() {
+        val leaf = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Leaf"),
+            shape = KPlainClass(isInner = true),
+            primaryConstructorParams = [KValueParam(NES("outer"), KTypeRef(PKG, NES("Outer.Middle")))],
+        )
+        val middle = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Middle"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+            nested = [leaf],
+        )
+        val outer = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Outer"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+            nested = [middle],
+        )
+
+        val result = fileWith(PKG, outer).mapped()
+        result.unsupported.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .nestedObjects
+            .single { it.simpleName == NES("Middle") }
+            .nestedClasses
+            .single()
+            .simpleName shouldBe NES("Leaf")
     }
 
     @Test
