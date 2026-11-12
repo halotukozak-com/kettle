@@ -1,4 +1,5 @@
 //> using scala 3.3.8
+//> using options -feature -deprecation -unchecked -Werror
 //> using dep "org.jetbrains.kotlin:kotlin-stdlib:2.4.0"
 //> using dep "com.example.features:feature-showcase-kotlin-lib:0.1.0"
 

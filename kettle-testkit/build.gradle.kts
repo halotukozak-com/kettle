@@ -1120,6 +1120,9 @@ javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeE
 
 tasks.test {
     useJUnitPlatform()
+    // The real mockk jar attaches a ByteBuddy agent that appends to the bootstrap classpath, after which
+    // the JVM prints a CDS "Sharing is only supported for boot loader classes" warning per attach.
+    jvmArgs("-Xshare:off")
     // Context-reuse spike switch. Defaults keep the committed suite green and cheap: per-compile
     // ContextBase isolation (what ScalaOracle already does) and no benchmark. `providers.gradleProperty`
     // rather than `findProperty` so the value is a configuration-cache-safe value source.

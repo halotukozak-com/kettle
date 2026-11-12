@@ -379,20 +379,20 @@ fun registerKotlinLineTestTask(
 // The 1.9 line has neither opt-in marker; only the 2.4 line's compiler has CompilerConfiguration.Internals.
 registerKotlinLineTestTask(
     line = "19",
-    compatSeamDirs = listOf("compatPre22", "compatKt19", "compatPluginIdDirect"),
+    compatSeamDirs = listOf("compatPre22", "compatIrTypeLegacy", "compatKt19", "compatPluginIdDirect"),
     mainOptIns = emptyList(),
     testOptIns = emptyList(),
 )
 registerKotlinLineTestTask(
     line = "20",
-    compatSeamDirs = listOf("compatPre22", "compatKt20", "compatPluginIdDirect"),
+    compatSeamDirs = listOf("compatPre22", "compatIrTypeLegacy", "compatKt20", "compatPluginIdDirect"),
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
 )
 // 2.1.x keeps 2.0.x's CommonConfigurationKeys message collector, so it shares compatKt20.
 registerKotlinLineTestTask(
     line = "21",
-    compatSeamDirs = listOf("compatPre22", "compatKt20", "compatPluginIdDirect"),
+    compatSeamDirs = listOf("compatPre22", "compatIrTypeUtil", "compatKt20", "compatPluginIdDirect"),
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     embeddableCompilerOnlyAtTestRuntime = true,
@@ -402,7 +402,7 @@ registerKotlinLineTestTask(
 // IrCompat.kt from a plain deprecation warning (still true on the 2.1.x line) to an opt-in-required error.
 registerKotlinLineTestTask(
     line = "22",
-    compatSeamDirs = listOf("compatPre22", "compatKt20", "compatPluginIdDirect"),
+    compatSeamDirs = listOf("compatPre22", "compatIrTypeUtil", "compatKt20", "compatPluginIdDirect"),
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn, deprecatedForRemovalCompilerApiOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     embeddableCompilerOnlyAtTestRuntime = true,
@@ -412,7 +412,7 @@ registerKotlinLineTestTask(
 // keeps 2.2.x's ungated message collector and pre-unification IR accessors, checked against the line-23 compiler jar.
 registerKotlinLineTestTask(
     line = "23",
-    compatSeamDirs = listOf("compatPre22", "compatKt20", "compatPluginIdOverride"),
+    compatSeamDirs = listOf("compatPre22", "compatIrTypeUtil", "compatKt20", "compatPluginIdOverride"),
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn, deprecatedForRemovalCompilerApiOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     contextParametersNeedFlag = true,

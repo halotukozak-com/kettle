@@ -17,6 +17,8 @@ object `package` extends ScalaModule, PublishModule {
   def scalaVersion   = "3.7.4"
   def jvmVersion     = "11"
 
+  def scalacOptions = super.scalacOptions() ++ Seq("-deprecation", "-feature", "-unchecked", "-Werror")
+
   // MEASURED CORRECTION (real Mill 1.0.6 `publishM2Local`): the root `object \`package\`` form's DEFAULT
   // `artifactName` is the empty string (derived from `millModuleSegments`, which is empty at the build
   // root) -- an un-overridden publish landed at .../dev/kettle/_mill1_3/0.1.0-SNAPSHOT/, NOT
