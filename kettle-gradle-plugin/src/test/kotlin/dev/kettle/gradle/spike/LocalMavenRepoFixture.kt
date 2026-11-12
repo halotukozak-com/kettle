@@ -1,5 +1,9 @@
 package dev.kettle.gradle.spike
 
+import io.kotest.assertions.fail
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -62,13 +66,13 @@ object LocalMavenRepoFixture {
                 }
 
                 ChecksumMode.MISMATCHED -> {
-                    requireNotNull(checksumSourceJar) {
-                        "checksumSourceJar is required when checksumMode == MISMATCHED"
+                    withClue("checksumSourceJar is required when checksumMode == MISMATCHED") {
+                        checksumSourceJar.shouldNotBeNull()
                     }
                 }
 
                 ChecksumMode.NONE -> {
-                    error("unreachable")
+                    fail("unreachable")
                 }
             }
             writeChecksums(jarTarget, digestSource)
@@ -89,8 +93,9 @@ object LocalMavenRepoFixture {
      * give byte-divergent jars at the SAME FQN -- the shadow-vs-original pair this probe resolves between.
      */
     fun buildMarkerJar(workDir: Path, marker: String): Path {
-        val compiler = ToolProvider.getSystemJavaCompiler()
-            ?: error("no system Java compiler -- the spike must run on a JDK, not a JRE")
+        val compiler = withClue("no system Java compiler -- the spike must run on a JDK, not a JRE") {
+            ToolProvider.getSystemJavaCompiler().shouldNotBeNull()
+        }
 
         val sourceDir = Files.createDirectories(workDir.resolve("src-$marker/com/example"))
         val javaSource = sourceDir.resolve("Foo.java")
@@ -113,7 +118,9 @@ object LocalMavenRepoFixture {
             classesDir.toString(),
             javaSource.toString(),
         )
-        check(exit == 0) { "javac failed compiling $javaSource (exit=$exit)" }
+        withClue({ "javac failed compiling $javaSource (exit=$exit)" }) {
+            exit shouldBe 0
+        }
 
         val classFile = classesDir.resolve("com/example/Foo.class")
         val jarPath = workDir.resolve("foo-1.0-$marker.jar")

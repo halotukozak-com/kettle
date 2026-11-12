@@ -3,6 +3,7 @@ package dev.kettle.gradle.spike
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -28,10 +29,10 @@ class SbtHostileNeighborProbeTest {
 
         publishFixture(fixtureRepoDir)
 
-        val kettleTestRepo = Path.of(requireNotNull(System.getProperty("kettle.testRepo")))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
+        val kettleTestRepo = Path.of(System.getProperty("kettle.testRepo").shouldNotBeNull())
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
 
         SbtScratchProject.writeIsolationProbe(
             projectDir = projectDir,

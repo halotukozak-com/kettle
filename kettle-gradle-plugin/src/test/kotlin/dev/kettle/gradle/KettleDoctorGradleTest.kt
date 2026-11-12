@@ -8,6 +8,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldMatch
@@ -30,8 +31,10 @@ class KettleDoctorGradleTest {
     fun `kettleDoctor prints a report for compile and runtime without deriving anything`(
         @TempDir projectDir: Path,
     ) {
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion")) {
-            "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        val kotlinVersion = withClue(
+            "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
         }
         KettleConsumerSampleProject.write(
             projectDir,
@@ -55,8 +58,10 @@ class KettleDoctorGradleTest {
     fun `kettleDoctor prints the same rows under the configuration cache`(
         @TempDir projectDir: Path,
     ) {
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion")) {
-            "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        val kotlinVersion = withClue(
+            "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
         }
         KettleConsumerSampleProject.write(
             projectDir,

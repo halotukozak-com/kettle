@@ -7,6 +7,7 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldBeADirectory
 import io.kotest.matchers.shouldBe
 import org.gradle.testkit.runner.GradleRunner
@@ -82,11 +83,9 @@ class ConsumerTransformAcceptanceTest {
         // The resolved jar's own Money.class entry must carry the TASTY class-file attribute
         // (KettleGradlePluginFunctionalTest's byte-scan idiom).
         val moneyClassBytes = ZipFile(derivedJar.toFile()).let { zip ->
-            zip.getBytes("kettle/dataenum/Money.class")
-                ?: error(
-                    "no kettle/dataenum/Money.class in $derivedJar; entries: " +
-                        zip.names,
-                )
+            withClue({ "no kettle/dataenum/Money.class in $derivedJar; entries: " + zip.names }) {
+                zip.getBytes("kettle/dataenum/Money.class").shouldNotBeNull()
+            }
         }
         moneyClassBytes.shouldCarryTastyAttribute()
 

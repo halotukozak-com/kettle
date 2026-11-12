@@ -9,6 +9,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldBeAFile
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
@@ -49,8 +50,10 @@ class StdlibPassThroughTest {
          *  SHA-256 comparison is meaningful (never the ambient classloader's own, possibly-different-version
          *  kotlin-stdlib). */
         private val realKotlinStdlibJar: Path by lazy {
-            val raw = requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar")) {
-                "kettle.kotlinStdlibProbe.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            val raw = withClue(
+                "kettle.kotlinStdlibProbe.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+            ) {
+                System.getProperty("kettle.kotlinStdlibProbe.jar").shouldNotBeNull()
             }
             Path.of(raw.split(java.io.File.pathSeparator).first { it.isNotBlank() })
         }
@@ -187,8 +190,10 @@ class StdlibPassThroughTest {
     fun `transform on a real kotlin-stdlib jar in a real nested build passes it through byte-identical and compileScala still succeeds`(
         @TempDir projectDir: Path,
     ) {
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion")) {
-            "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        val kotlinVersion = withClue(
+            "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
         }
         KettleConsumerSampleProject.write(
             projectDir,

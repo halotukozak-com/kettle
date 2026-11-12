@@ -6,6 +6,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -57,14 +58,14 @@ class ConsumerToolClasspathResolverTest {
     companion {
         private val kettleTestRepo: Path
             get() = Path.of(
-                requireNotNull(System.getProperty("kettle.testRepo")) {
-                    "kettle.testRepo is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+                withClue("kettle.testRepo is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts") {
+                    System.getProperty("kettle.testRepo").shouldNotBeNull()
                 },
             )
 
         private val kettleVersion: String
-            get() = requireNotNull(System.getProperty("kettle.version")) {
-                "kettle.version is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            get() = withClue("kettle.version is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts") {
+                System.getProperty("kettle.version").shouldNotBeNull()
             }
 
         /** One nested build serves the three assertions about its result; the fourth needs its own. */

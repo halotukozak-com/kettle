@@ -149,8 +149,8 @@ class SbtMajorVersionSplitProbeTest {
         }
 
         // --- attempt the cross-major resolution: the failure IS the measurement, so no requireSuccess ----
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version")) {
-            "kettle.scalaOracle.version system property is not set"
+        val scalaVersion = withClue("kettle.scalaOracle.version system property is not set") {
+            System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
         }
         val consumer2x = temp.resolve("consumer-2x")
         // Same forced correction as the first test method above: sbt 2.x's thin-client server socket path

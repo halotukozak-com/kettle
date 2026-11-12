@@ -37,8 +37,10 @@ class KettleKmpGroundTruthTest {
     private lateinit var controlResult: BuildResult
 
     private val kotlinStdlibJar: Path by lazy {
-        val raw = requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar")) {
-            "kettle.kotlinStdlibProbe.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        val raw = withClue(
+            "kettle.kotlinStdlibProbe.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.kotlinStdlibProbe.jar").shouldNotBeNull()
         }
         Path.of(raw.split(File.pathSeparator).first { it.isNotBlank() })
     }
@@ -72,8 +74,9 @@ class KettleKmpGroundTruthTest {
     private fun controlClassesDir(): Path = controlDir.resolve(KettleKmpSampleProject.PLAIN_CLASSES_DIR)
 
     private fun attributionTaskPath(result: BuildResult): String =
-        result.tasks.map { it.path }.firstOrNull { "kettleAttachTasty" in it }
-            ?: error("no kettleAttachTasty* task ran -- tasks: ${result.tasks.map { it.path }}\n${result.output}")
+        withClue({ "no kettleAttachTasty* task ran -- tasks: ${result.tasks.map { it.path }}\n${result.output}" }) {
+            result.tasks.map { it.path }.firstOrNull { "kettleAttachTasty" in it }.shouldNotBeNull()
+        }
 
     @Test
     fun `a real multiplatform jvm compile runs with the kettle compiler plugin attached`() {

@@ -3,6 +3,9 @@ package dev.kettle.gradle.spike
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.net.URI
@@ -44,7 +47,7 @@ class MillClasspathOverrideProbeTest {
 
         val originalLauncherProperty = System.getProperty(ExternalLauncher.MILL_LAUNCHER_PROPERTY)
         val installedMillVersionLine = runCatching {
-            val dir = Path.of(requireNotNull(System.getProperty(ExternalLauncher.EVIDENCE_DIR_PROPERTY)))
+            val dir = Path.of(System.getProperty(ExternalLauncher.EVIDENCE_DIR_PROPERTY).shouldNotBeNull())
             Files.readAllLines(dir.resolve("26-01-mill-version.txt")).first { it.isNotBlank() }
         }.getOrDefault("Mill Build Tool version 0.12.5 (see 26-01-mill-version.txt)")
 
@@ -260,7 +263,10 @@ private fun downloadMill1xLauncher(bootstrapDir: Path, version: String): Path? {
 private fun extractJsonArrayEntries(output: String): List<String> {
     val start = output.indexOf('[')
     val end = output.lastIndexOf(']')
-    check(start >= 0 && end > start) { "no JSON array bracket block in mill show output:\n$output" }
+    withClue({ "no JSON array bracket block in mill show output:\n$output" }) {
+        start shouldBeGreaterThanOrEqualTo 0
+        end shouldBeGreaterThan start
+    }
     val block = output.substring(start, end + 1)
     return Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(block).map { it.groupValues[1] }.toList()
 }

@@ -8,6 +8,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldMatch
@@ -41,9 +42,9 @@ class KettleDoctorCrossToolTest {
         val sbtLauncher = ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
         val millLauncher = MillPluginFixture.millLauncher()
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
         val stdlibCoordinate = "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"
 
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }
@@ -325,9 +326,13 @@ private class DoctorRun(
             val fields = row.split(" | ")
             fields.size >= 3 && fields[1] == "scope=$scope" && fields[2].startsWith(fileNamePrefix)
         }
-        check(matches.size == 1) {
-            "[$label] expected exactly one scope=$scope row starting with '$fileNamePrefix', found " +
-                "${matches.size}: $matches\nfull output:\n$output"
+        withClue(
+            {
+                "[$label] expected exactly one scope=$scope row starting with '$fileNamePrefix', found " +
+                    "${matches.size}: $matches\nfull output:\n$output"
+            },
+        ) {
+            matches shouldHaveSize 1
         }
         return matches.single()
     }

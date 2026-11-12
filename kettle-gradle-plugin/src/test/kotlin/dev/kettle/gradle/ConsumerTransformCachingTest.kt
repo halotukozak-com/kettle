@@ -5,6 +5,7 @@ import dev.kettle.gradle.testing.shouldBeUpToDate
 import dev.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
@@ -94,8 +95,10 @@ class ConsumerTransformCachingTest {
 
     private val fixtureJar: Path
         get() = Path.of(
-            requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {
-                "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            withClue(
+                "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+            ) {
+                System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull()
             },
         )
 

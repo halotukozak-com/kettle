@@ -1,11 +1,13 @@
 package dev.kettle.gradle.spike
 
+import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldBeEmpty
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Assumptions
@@ -43,7 +45,7 @@ class MillPluginPurityTest {
         val launcher = runCatching { MillPluginFixture.millLauncher() }
             .getOrElse { e ->
                 Assumptions.assumeTrue(false, "mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
-                error("unreachable")
+                fail("unreachable")
             }
 
         val publish = MillPluginFixture.publishOnce()
@@ -202,7 +204,7 @@ class MillPluginPurityTest {
         val launcher = runCatching { MillPluginFixture.millLauncher() }
             .getOrElse { e ->
                 Assumptions.assumeTrue(false, "mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
-                error("unreachable")
+                fail("unreachable")
             }
 
         val publish = MillPluginFixture.publishOnce()
@@ -211,8 +213,8 @@ class MillPluginPurityTest {
         publishFixture(fixtureRepo)
 
         val projectDir = Files.createDirectories(temp.resolve("consumer"))
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
 
         // Deliberately NO Kettle-specific SETTING here beyond the mixin -- that is the point of the test.
         // The `//| repositories` header line (written by MillPluginFixture.writeConsumer) exists ONLY

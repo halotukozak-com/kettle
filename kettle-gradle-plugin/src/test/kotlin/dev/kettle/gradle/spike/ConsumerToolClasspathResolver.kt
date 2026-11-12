@@ -1,5 +1,8 @@
 package dev.kettle.gradle.spike
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.paths.shouldBeADirectory
+import io.kotest.matchers.paths.shouldBeAFile
 import org.gradle.testkit.runner.GradleRunner
 import java.nio.file.Files
 import java.nio.file.Path
@@ -20,8 +23,8 @@ internal object ConsumerToolClasspathResolver {
         kettleTestRepo: Path,
         kettleVersion: String,
     ): List<Path> {
-        require(Files.isDirectory(kettleTestRepo)) {
-            "kettle.testRepo does not name an existing directory: $kettleTestRepo"
+        withClue({ "kettle.testRepo does not name an existing directory: $kettleTestRepo" }) {
+            kettleTestRepo.shouldBeADirectory()
         }
         Files.createDirectories(workDir)
         Files.writeString(
@@ -38,8 +41,8 @@ internal object ConsumerToolClasspathResolver {
             .build()
 
         val classpathFile = workDir.resolve("build").resolve(OUTPUT_FILE)
-        check(Files.isRegularFile(classpathFile)) {
-            "the probe build reported success but wrote no $OUTPUT_FILE in $workDir"
+        withClue({ "the probe build reported success but wrote no $OUTPUT_FILE in $workDir" }) {
+            classpathFile.shouldBeAFile()
         }
         return Files
             .readAllLines(classpathFile)

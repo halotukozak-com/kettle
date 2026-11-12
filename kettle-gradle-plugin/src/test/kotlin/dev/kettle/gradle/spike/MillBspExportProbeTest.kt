@@ -1,6 +1,7 @@
 package dev.kettle.gradle.spike
 
 import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
@@ -27,9 +28,9 @@ class MillBspExportProbeTest {
         val publish = MillPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
 
         val projectDir = Files.createDirectories(temp.resolve("project"))
         MillPluginFixture.writeDataEnumConsumer(
@@ -106,10 +107,13 @@ class MillBspExportProbeTest {
         } else {
             null to null
         }
-        val session = primarySession ?: fallbackSession
-        check(session != null) {
-            "neither `--bsp` nor `--bsp --no-daemon` produced a real BSP handshake -- the measurement itself is " +
-                "broken, not a NO-GO:\n$primaryAttemptLabel\n${fallbackAttemptLabel.orEmpty()}"
+        val session = withClue(
+            {
+                "neither `--bsp` nor `--bsp --no-daemon` produced a real BSP handshake -- the measurement itself is " +
+                    "broken, not a NO-GO:\n$primaryAttemptLabel\n${fallbackAttemptLabel.orEmpty()}"
+            },
+        ) {
+            (primarySession ?: fallbackSession).shouldNotBeNull()
         }
         val millVisibility = classifyKettleSubstitution(jarUris(session.scalacOptionsResponse))
         withClue(

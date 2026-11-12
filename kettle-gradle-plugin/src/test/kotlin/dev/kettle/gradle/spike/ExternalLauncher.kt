@@ -1,6 +1,9 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.gradle.spike.ExternalLauncher.launch
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Assumptions
 import java.nio.file.Files
 import java.nio.file.Path
@@ -19,10 +22,14 @@ class LaunchResult(
      *  carries the full captured output. */
     @IgnorableReturnValue
     fun requireSuccess(context: String): LaunchResult {
-        check(succeeded) {
-            "$context failed (exit=$exitCode, timedOut=$timedOut)\ncommand: ${
-                command.joinToString(" ")
-            }\n--- output ---\n$output"
+        withClue(
+            {
+                "$context failed (exit=$exitCode, timedOut=$timedOut)\ncommand: ${
+                    command.joinToString(" ")
+                }\n--- output ---\n$output"
+            },
+        ) {
+            succeeded.shouldBeTrue()
         }
         return this
     }
@@ -80,7 +87,7 @@ object ExternalLauncher {
             launcher != null,
             "$property does not point at an executable file -- launcher genuinely absent",
         )
-        return launcher!!
+        return launcher.shouldNotBeNull()
     }
 
     /** Per-run isolation dirs: gb/ boot/ ivy/ csr/ millhome/ xdg/ scalacli/ -- created under [temp]. */
@@ -214,8 +221,10 @@ object ExternalLauncher {
     /** Writes [content] to `<kettle.spikeEvidence.dir>/<fileName>`; errors loudly if the property is unset. */
     @IgnorableReturnValue
     fun recordEvidence(fileName: String, content: String): Path {
-        val dirProperty = requireNotNull(System.getProperty(EVIDENCE_DIR_PROPERTY)) {
-            "$EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        val dirProperty = withClue(
+            { "$EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts" },
+        ) {
+            System.getProperty(EVIDENCE_DIR_PROPERTY).shouldNotBeNull()
         }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)
@@ -228,8 +237,10 @@ object ExternalLauncher {
      *  keeps sbt delivery's evidence out of the verdict-cited `kettle.spikeEvidence.dir`. */
     @IgnorableReturnValue
     fun recordDeliveryEvidence(fileName: String, content: String): Path {
-        val dirProperty = requireNotNull(System.getProperty(DELIVERY_EVIDENCE_DIR_PROPERTY)) {
-            "$DELIVERY_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        val dirProperty = withClue(
+            { "$DELIVERY_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts" },
+        ) {
+            System.getProperty(DELIVERY_EVIDENCE_DIR_PROPERTY).shouldNotBeNull()
         }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)
@@ -242,8 +253,10 @@ object ExternalLauncher {
      *  Mill's evidence out of the other verdict-cited evidence dirs. */
     @IgnorableReturnValue
     fun recordMillEvidence(fileName: String, content: String): Path {
-        val dirProperty = requireNotNull(System.getProperty(MILL_EVIDENCE_DIR_PROPERTY)) {
-            "$MILL_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        val dirProperty = withClue(
+            { "$MILL_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts" },
+        ) {
+            System.getProperty(MILL_EVIDENCE_DIR_PROPERTY).shouldNotBeNull()
         }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)
@@ -256,8 +269,10 @@ object ExternalLauncher {
      *  scala-cli's evidence out of the other verdict-cited evidence dirs. */
     @IgnorableReturnValue
     fun recordScalaCliEvidence(fileName: String, content: String): Path {
-        val dirProperty = requireNotNull(System.getProperty(SCALA_CLI_EVIDENCE_DIR_PROPERTY)) {
-            "$SCALA_CLI_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        val dirProperty = withClue(
+            { "$SCALA_CLI_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts" },
+        ) {
+            System.getProperty(SCALA_CLI_EVIDENCE_DIR_PROPERTY).shouldNotBeNull()
         }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)
@@ -270,8 +285,10 @@ object ExternalLauncher {
      *  keeps this evidence out of the other verdict-cited evidence dirs. */
     @IgnorableReturnValue
     fun recordErgonomicsEvidence(fileName: String, content: String): Path {
-        val dirProperty = requireNotNull(System.getProperty(ERGONOMICS_EVIDENCE_DIR_PROPERTY)) {
-            "$ERGONOMICS_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        val dirProperty = withClue(
+            { "$ERGONOMICS_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts" },
+        ) {
+            System.getProperty(ERGONOMICS_EVIDENCE_DIR_PROPERTY).shouldNotBeNull()
         }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)

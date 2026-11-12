@@ -8,6 +8,7 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldBeADirectory
 import io.kotest.matchers.paths.shouldBeAFile
 import io.kotest.matchers.shouldBe
@@ -71,24 +72,31 @@ class ArrowTransformAcceptanceTest {
 
         // The real published arrow-core resolves to arrow-core-jvm; the transform must have substituted it
         // with a consumer-derived jar carrying TASTY.
-        val derivedArrowCore = files.singleOrNull {
-            it.fileName.toString().startsWith("arrow-core-jvm") &&
-                it.fileName.toString().endsWith("-kettle-derived.jar")
+        val derivedArrowCore = withClue(
+            { "no arrow-core-jvm*-kettle-derived.jar on the resolved runtimeClasspath: $names" },
+        ) {
+            files
+                .singleOrNull {
+                    it.fileName.toString().startsWith("arrow-core-jvm") &&
+                        it.fileName.toString().endsWith("-kettle-derived.jar")
+                }.shouldNotBeNull()
         }
-            ?: error("no arrow-core-jvm*-kettle-derived.jar on the resolved runtimeClasspath: $names")
 
-        val eitherClassBytes = ZipFile(derivedArrowCore.toFile()).getBytes("arrow/core/Either.class")
-            ?: error("no arrow/core/Either.class in $derivedArrowCore")
+        val eitherClassBytes = withClue({ "no arrow/core/Either.class in $derivedArrowCore" }) {
+            ZipFile(derivedArrowCore.toFile()).getBytes("arrow/core/Either.class").shouldNotBeNull()
+        }
         eitherClassBytes.shouldCarryTastyAttribute()
 
         // The glue library the consumer imports (com.example.arrowglue.*) must also be TASTY-carrying.
-        val derivedGlue = files.singleOrNull {
-            it.fileName.toString().startsWith(KettleConsumerSampleProject.ARROW_GLUE_NAME) &&
-                it.fileName.toString().endsWith("-kettle-derived.jar")
+        val derivedGlue = withClue(
+            { "no ${KettleConsumerSampleProject.ARROW_GLUE_NAME}*-kettle-derived.jar on the resolved runtimeClasspath: $names" },
+        ) {
+            files
+                .singleOrNull {
+                    it.fileName.toString().startsWith(KettleConsumerSampleProject.ARROW_GLUE_NAME) &&
+                        it.fileName.toString().endsWith("-kettle-derived.jar")
+                }.shouldNotBeNull()
         }
-            ?: error(
-                "no ${KettleConsumerSampleProject.ARROW_GLUE_NAME}*-kettle-derived.jar on the resolved runtimeClasspath: $names",
-            )
 
         // The Arrow sibling jars may be derived OR pass through — either is acceptable, the build is
         // green either way. Record which happened below.
