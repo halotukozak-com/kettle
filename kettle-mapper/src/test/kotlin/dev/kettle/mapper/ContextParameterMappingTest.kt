@@ -174,34 +174,6 @@ class ContextParameterMappingTest {
             .map { it.name.toString() } shouldBe listOf("a\$u0020b")
     }
 
-    @Test
-    fun `a non-identifier name combined with a vararg or a direct Result position stays refused`() {
-        val vararg = KFunctionDecl(
-            NES("join all"),
-            KTypeRef.STRING,
-            valueParameters = [
-                KValueParam(
-                    NES("parts"),
-                    KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [KTypeRef.STRING]),
-                    varargElementType = KTypeRef.STRING,
-                ),
-            ],
-        )
-        val resultRef = KTypeRef(NES("kotlin"), NES("Result"), typeArguments = [KTypeRef.INT], isValueClass = true)
-        val direct = KFunctionDecl(NES("try it"), resultRef)
-        val fine = KFunctionDecl(NES("plain"), KTypeRef.INT)
-        val file = KFileDecl(PKG, NES("Names.kt"), topLevelFunctions = [vararg, direct, fine])
-        val result = KModule([file]).mapped()
-
-        result.unsupported.map { it.construct } shouldBe
-            listOf(UnsupportedConstruct.NON_IDENTIFIER_NAME, UnsupportedConstruct.NON_IDENTIFIER_NAME)
-        result.units
-            .single()
-            .unit.objectDef.shouldNotBeNull()
-            .methods
-            .map { it.name.toString() } shouldBe listOf("plain")
-    }
-
     /**
      * The context + extension-receiver combination: 10-02's `ContextParameterGroundTruthTest` measured
      * `EXTENSION_WITH_USING_IS_REPRODUCIBLE == true` -- real scalac's own `[PARAM(GIVEN), SPLITCLAUSE,

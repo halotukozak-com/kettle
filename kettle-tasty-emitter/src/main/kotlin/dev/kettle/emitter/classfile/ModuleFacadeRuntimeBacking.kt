@@ -587,11 +587,11 @@ internal object ModuleFacadeRuntimeBacking {
 
                         RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED -> {
                             val candidates = shape.keys.filter {
-                                it.startsWith("$name-") && it.endsWith(hostDescriptor)
+                                it.startsWith("$hostName-") && it.endsWith(hostDescriptor)
                             }
                             if (candidates.size != 1) {
                                 skip(
-                                    "kettle: $moduleInternalName.$name -> a name-mangled " + "value-class method on $hostInternalName: expected exactly one method " + "matching '$name-*$hostDescriptor', found ${candidates.size}: " + "$candidates; skipped",
+                                    "kettle: $moduleInternalName.$name -> a name-mangled " + "value-class method on $hostInternalName: expected exactly one method " + "matching '$hostName-*$hostDescriptor', found ${candidates.size}: " + "$candidates; skipped",
                                 )
                             }
                             effectiveHostName = candidates.single().removeSuffix(hostDescriptor)

@@ -20,7 +20,6 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.model.scala3.SuspendClause
-import dev.kettle.model.scala3.scalaJvmName
 import dev.kettle.util.BreakContext
 import dev.kettle.util.DeepRecursiveFunction3
 import dev.kettle.util.NES
@@ -125,8 +124,6 @@ private fun KFunctionDecl.mapErased(
 
         val bridges = computeDirectResultBridges()
 
-        refuseNonIdentifierNameWithBridgedShape(fullName, ownerIsValueClass, signature, bridges)
-
         refuseCompoundingShapes(fullName, signature.valueClassInSignature)
 
         val primary = buildPrimaryDefDef(
@@ -213,32 +210,6 @@ private fun KFunctionDecl.refuseUnsupportedShapes(
         param.toScala3(fullName, ownerIsMethod = true).nn()
     }
     return mappedTypeParams
-}
-
-/**
- * A name scalac encodes differently is made callable by a forwarder under the encoded name. That forwarder
- * cannot also carry a value-class mangle, a `kotlin.Result` box/unbox bridge or a vararg array adapter,
- * so those combinations stay refused.
- */
-context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
-private fun KFunctionDecl.refuseNonIdentifierNameWithBridgedShape(
-    fullName: NonEmptyString,
-    ownerIsValueClass: Boolean,
-    signature: ErasedPrimarySignature,
-    bridges: DirectResultBridges,
-) {
-    val bridged = ownerIsValueClass || signature.realHostNameMangled || bridges.directBridgeReturn ||
-        bridges.directBridgeParamIndices.isNotEmpty() || bridges.directBridgeReceiver ||
-        valueParameters.any { it.isVararg }
-    if (bridged && scalaJvmName(name) != name) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.NON_IDENTIFIER_NAME,
-            "function",
-            fullName,
-            "its name is not a plain identifier and the function also has a vararg, a value-class or a " +
-                "kotlin.Result position, which the forwarder for the encoded name does not carry",
-        )
-    }
 }
 
 private class ErasedPrimarySignature(
