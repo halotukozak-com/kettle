@@ -187,6 +187,10 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   schedule and workflow_dispatch; the runner is selectable by a repository variable (default ubuntu-latest, optional
   self-hosted Mac); `paths-ignore` is widened only for audit-proven unread paths; savings are measured from `gh run
   view` job minutes against run 43198161861 (73 job minutes).
+- [ ] **WARN-ZERO-01** (added 2026-11-12, user report): Compiling the repository prints zero compiler warnings,
+  fixed at the root (no `-nowarn`, no blanket `@Suppress`), and no code references `org.junit.jupiter.api.Assumptions`
+  (Kotest-based replacement; skip semantics decided in planning because `kotest-assertions-core` has no skip API).
+  A guard keeps the warning count at zero in CI.
 - [ ] **CI-PAR-01** (added 2026-11-10, user-initiated): The single GitHub Actions job is split into parallel jobs:
   `lint` (version/doc assertions; no ktlint Gradle task exists, see 147-RESEARCH.md), `build` (assemble + compile
   of every test source set), `test-default` (`test` of all modules, no testKt*), `test-kt` (matrix over
@@ -372,6 +376,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TESTUTIL-03 | 150 | Pending |
 | UNSUP-ZERO-01 | 151 | Pending |
 | CI-COST-01 | 152 | Pending |
+| WARN-ZERO-01 | 153 | Pending |
 
 **Coverage:**
 - v1 requirements: 26 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b + DEDUP-11 +

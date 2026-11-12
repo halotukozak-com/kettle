@@ -1463,6 +1463,16 @@ Plans:
 - [ ] 152-04-PLAN.md -- wave 3: audit-proven `paths-ignore` widening with a guard script
 - [ ] 152-05-PLAN.md -- wave 4: before/after job-minute comparison from CI data, final docs
 
+### Phase 153: WARN-ZERO-01 — Zero compiler warnings and Kotest in place of JUnit Assumptions
+
+**Goal:** Compiling the repo prints no compiler warnings (user report 2026-11-12: a very large number during compilation; a full-run log counted 121 Kotlin warnings, all in test sources: ~95 ignored return values under the return-value checker, 15 supertype parameter-name mismatches in kettle-tasty-emitter tests, one unresolved `ExperimentalCompilerApi` opt-in marker, one KSP deprecation, one unused expression), fixed at the root without `-nowarn` or blanket `@Suppress`. Every `org.junit.jupiter.api.Assumptions` use (7 test files) is replaced by its Kotest equivalent. A guard (warnings as errors where feasible, otherwise a warning-count check in CI) keeps the count at zero. Two executors were started ad hoc on 2026-11-12 (Assumptions to Kotest in the 7 files; warnings sweep in all other test files); planning records their commits and covers leftovers, Scala and Gradle warnings, and the guard.
+**Requirements**: WARN-ZERO-01
+**Depends on:** Phase 152
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 153 to break down)
+
 ## Backlog
 
 ### Phase 999.1: Migrate the kettle repository to the halotukozak-com GitHub organization (BACKLOG)
