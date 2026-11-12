@@ -1,5 +1,0 @@
-class kettle.sample.Wrapped
-declares its own type parameter(s)
-
-type alias kettle.sample.Slot
-kettle.sample.Wrapped is a @JvmInline value class declaring its own type parameter(s)

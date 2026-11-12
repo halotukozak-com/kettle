@@ -4,8 +4,7 @@ import dev.kettle.plugin.support.ArrowEmittedClasspath
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.jupiter.api.Test
 
 /**
@@ -33,22 +32,17 @@ class ArrowIorAcceptanceTest {
             ArrowEmittedClasspath.emittedTasty("Both").shouldBeFalse()
         }
 
-        // `public typealias IorNel<A, B> = Ior<Nel<A>, B>` (Ior.kt line 15) is a GENERIC typealias. A
-        // top-level typealias IS extracted (KTypeAliasDecl on KFileDecl) and routed through the mapper,
-        // which maps a generic alias but refuses this one with a located, categorized diagnostic: its target
-        // mentions the generic value class NonEmptyList. It is never silently dropped and never emitted:
-        // no `.tasty`, one diagnostic that names it.
+        // `public typealias IorNel<A, B> = Ior<Nel<A>, B>` (Ior.kt line 15) is a generic typealias whose target
+        // mentions the generic value class NonEmptyList. A generic value class is derivable now, so the alias is
+        // mapped without a diagnostic; being an alias it still has no .tasty of its own.
         withClue("IorNel is a typealias and must not have its own .tasty") {
             ArrowEmittedClasspath.emittedTasty("IorNel").shouldBeFalse()
         }
-        // "IorNel" as a substring also matches `toIorNel` (an ordinary FUNCTION returning the IorNel alias)
-        // -- it is refused because its real return type contains a @JvmInline
-        // value class (NonEmptyList); excluded here by name so the remaining warning is the alias's own.
+        // "IorNel" as a substring also matches `toIorNel` (an ordinary FUNCTION returning the alias), which keeps
+        // its own refusal for the direct value-class return position; excluded by name.
         val iorNelWarnings = ArrowEmittedClasspath.warningsMentioning("IorNel").filterNot { "toIorNel" in it }
-        iorNelWarnings shouldHaveSize 1
-        withClue("expected the IorNel diagnostic to be the located refusal naming its value-class target: $iorNelWarnings") {
-            iorNelWarnings.single() shouldContain "type alias arrow.core.IorNel"
-            iorNelWarnings.single() shouldContain "arrow.core.NonEmptyList is a @JvmInline value class"
+        withClue("the IorNel alias must derive without a diagnostic: $iorNelWarnings") {
+            iorNelWarnings.shouldBeEmpty()
         }
     }
 }
