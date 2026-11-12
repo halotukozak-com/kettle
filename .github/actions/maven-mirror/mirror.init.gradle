@@ -1,0 +1,17 @@
+// CI-only: resolve from a Maven Central mirror first, so a Maven Central HTTP 429 (rate limit on the runner's IP)
+// cannot fail the build. Installed into <GRADLE_USER_HOME>/init.d by .github/actions/maven-mirror; an init script
+// also reaches buildSrc, whose plugin classpath resolves before the root settings run.
+def mirror = System.getenv('KETTLE_MAVEN_MIRROR_URL')
+if (mirror) {
+    beforeSettings { settings ->
+        settings.pluginManagement.repositories {
+            maven { name = 'ciMirror'; url = mirror }
+            gradlePluginPortal() // declaring any plugin repository drops the implicit portal (buildSrc declares none)
+        }
+        settings.dependencyResolutionManagement.repositories { maven { name = 'ciMirror'; url = mirror } }
+    }
+    allprojects { project ->
+        project.buildscript.repositories { maven { name = 'ciMirror'; url = mirror } }
+        project.repositories { maven { name = 'ciMirror'; url = mirror } } // buildSrc declares its own repositories
+    }
+}
