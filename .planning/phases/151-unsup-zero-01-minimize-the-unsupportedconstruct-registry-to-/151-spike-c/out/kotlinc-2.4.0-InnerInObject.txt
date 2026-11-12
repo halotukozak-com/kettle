@@ -1,0 +1,1 @@
+kt/InnerInObject.kt:4:5: error: modifier 'inner' is not applicable inside 'standalone object'.

@@ -1,0 +1,63 @@
+=== S1
+=== S2a
+-- [E120] Naming Error: scala/coll/S2a.scala:5:6 -------------------------------
+5 |  def pick(xs: List[Int]): String = "i" + xs.size
+  |      ^
+  |Conflicting definitions:
+  |def pick(xs: List[String]): String in object Merged at line 4 and
+  |def pick(xs: List[Int]): String in object Merged at line 5
+  |have the same type (xs: List): String after erasure.
+  |
+  |Consider adding a @targetName annotation to one of the conflicting definitions
+  |for disambiguation.
+  |
+  | longer explanation available when compiling with `-explain`
+=== S2b
+--- S2b javap:
+    descriptor: Lcoll2/Merged$;
+    descriptor: ()V
+    descriptor: ()V
+    descriptor: ()Ljava/lang/Object;
+  public java.lang.String pick(scala.collection.immutable.List<java.lang.String>);
+    descriptor: (Lscala/collection/immutable/List;)Ljava/lang/String;
+  public java.lang.String pick$C2b(scala.collection.immutable.List<java.lang.Object>);
+    descriptor: (Lscala/collection/immutable/List;)Ljava/lang/String;
+S2c consumer compiled
+=== S3a_b
+-- [E161] Naming Error: scala/coll/S3b.scala:3:4 -------------------------------
+3 |def Foo(s: String): Foo = new Foo(s.length)
+  |^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |Foo is already defined as object Foo in scala/coll/S3a.scala
+1 error found
+=== S3a_c
+-- [E161] Naming Error: scala/coll/S3c.scala:3:23 ------------------------------
+3 |extension (r: Int) def Foo(): Foo = new Foo(r)
+  |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |              Foo is already defined as object Foo in scala/coll/S3a.scala
+1 error found
+=== S3a_b_d
+-- [E161] Naming Error: scala/coll/S3b.scala:3:4 -------------------------------
+3 |def Foo(s: String): Foo = new Foo(s.length)
+  |^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |Foo is already defined as object Foo in scala/coll/S3a.scala
+-- [E007] Type Mismatch Error: scala/coll/S3d.scala:6:19 -----------------------
+6 |  def a: Foo = Foo("abc")
+  |                   ^^^^^
+  |                   Found:    ("abc" : String)
+  |                   Required: Int
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E008] Not Found Error: scala/coll/S3d.scala:7:17 ---------------------------
+=== S4
+=== S4b
+=== S5a
+=== S5b
+=== S6
+-- [E120] Naming Error: scala/coll/S6.scala:5:6 --------------------------------
+5 |  def foo(): Int = 2
+  |      ^
+  |      Conflicting definitions:
+  |      val foo: Int in object C6Kt at line 4 and
+  |      def foo(): Int in object C6Kt at line 5
+1 error found
+=== S6b

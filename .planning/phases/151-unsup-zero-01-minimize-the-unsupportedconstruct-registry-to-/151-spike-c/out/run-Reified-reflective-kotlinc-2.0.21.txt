@@ -1,0 +1,5 @@
+== kotlinc 2.0.21 reified runtime
+declared: public static final java.lang.Object spike.ReifiedKt.plainInline(java.lang.Object) public=true
+isA -> InvocationTargetException cause: java.lang.UnsupportedOperationException: This function has a reified type parameter and thus can only be inlined at compilation time, not called directly.
+clsOf -> InvocationTargetException cause: java.lang.UnsupportedOperationException: This function has a reified type parameter and thus can only be inlined at compilation time, not called directly.
+plainInline (reified T unused at runtime) -> x

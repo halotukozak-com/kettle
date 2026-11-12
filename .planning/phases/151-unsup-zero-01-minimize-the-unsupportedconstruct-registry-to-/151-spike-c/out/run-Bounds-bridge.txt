@@ -1,0 +1,9 @@
+### consumer call site
+       3: getstatic     #37                 // Field spike/Fns$.MODULE$:Lspike/Fns$;
+      10: invokevirtual #45                 // Method spike/Fns$.pick:(Ljava/io/Serializable;Ljava/io/Serializable;)Ljava/io/Serializable;
+### run with descriptor-reconciling bridge (Scala-erased descriptor, casts to Kotlin descriptor)
+pear
+### run with Kotlin-descriptor stub (no reconciliation)
+Exception in thread "main" java.lang.NoSuchMethodError: 'java.io.Serializable spike.Fns$.pick(java.io.Serializable, java.io.Serializable)'
+	at spike.client.BoundsConsumer$package$.runBounds(BoundsConsumer.scala:4)
+	at spike.client.runBounds.main(BoundsConsumer.scala:3)

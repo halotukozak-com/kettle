@@ -1,0 +1,2 @@
+kt/Inner.kt:4:5: error: modifier 'inner' is incompatible with 'data'.
+kt/Inner.kt:4:11: error: modifier 'data' is incompatible with 'inner'.

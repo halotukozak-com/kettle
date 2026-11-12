@@ -1,0 +1,1 @@
+kt/InnerInCompanion.kt:5:9: error: modifier 'inner' is not applicable inside 'companion object'.

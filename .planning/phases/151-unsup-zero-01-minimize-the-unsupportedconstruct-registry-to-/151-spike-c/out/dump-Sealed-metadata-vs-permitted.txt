@@ -1,0 +1,6 @@
+spike.S metadata.sealedSubclasses=[spike/IntTop, spike/Mid, spike/PrivTop, spike/S.Obj, spike/S.Priv, spike/S.Pub, spike/Top]
+spike.S PermittedSubclasses=[spike.IntTop, spike.Mid, spike.PrivTop, spike.S$Obj, spike.S$Priv, spike.S$Pub, spike.Top]
+spike.SC metadata.sealedSubclasses=[spike/SC.A, spike/SC.B]
+spike.SC PermittedSubclasses=[spike.SC$A, spike.SC$B]
+spike.Mid metadata.sealedSubclasses=[spike/MidImpl, spike/MidPriv]
+spike.Mid PermittedSubclasses=[spike.MidImpl, spike.MidPriv]

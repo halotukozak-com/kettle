@@ -1,0 +1,9 @@
+public interface spike.S
+  #47 = Utf8               PermittedSubclasses
+PermittedSubclasses:
+public abstract class spike.SC
+  #43 = Utf8               PermittedSubclasses
+PermittedSubclasses:
+public interface spike.Mid extends spike.S
+  #30 = Utf8               PermittedSubclasses
+PermittedSubclasses:

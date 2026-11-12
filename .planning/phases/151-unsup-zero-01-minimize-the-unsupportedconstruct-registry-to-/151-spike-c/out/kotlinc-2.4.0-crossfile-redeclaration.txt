@@ -1,0 +1,6 @@
+== two-file same-name top-level property
+kt/coll/V1a.kt:3:5: error: conflicting declarations:
+kt/coll/V1b.kt:3:5: error: conflicting declarations:
+== two-file same-signature top-level function
+kt/coll/V2a.kt:3:1: error: conflicting overloads:
+kt/coll/V2b.kt:3:1: error: conflicting overloads:

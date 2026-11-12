@@ -1,0 +1,123 @@
+### scalac 3.9.0 Paired
+Compiled from "Bounds.scala"
+public class spike.Paired<A, B extends java.lang.Comparable<A>> {
+  private final A a;
+    descriptor: Ljava/lang/Object;
+  private final B b;
+    descriptor: Ljava/lang/Comparable;
+  public spike.Paired(A, B);
+    descriptor: (Ljava/lang/Object;Ljava/lang/Comparable;)V
+
+  public A a();
+    descriptor: ()Ljava/lang/Object;
+
+  public B b();
+    descriptor: ()Ljava/lang/Comparable;
+
+  public java.lang.String both();
+    descriptor: ()Ljava/lang/String;
+}
+### scalac Ranked
+Compiled from "Bounds.scala"
+public class spike.Ranked<T extends java.io.Serializable & java.lang.Comparable<T>> {
+  private final T t;
+    descriptor: Ljava/io/Serializable;
+  public spike.Ranked(T);
+    descriptor: (Ljava/io/Serializable;)V
+
+  public T t();
+    descriptor: ()Ljava/io/Serializable;
+
+  public T one();
+    descriptor: ()Ljava/io/Serializable;
+
+  public int cmp(T);
+    descriptor: (Ljava/io/Serializable;)I
+}
+### scalac Fns
+Compiled from "Bounds.scala"
+public final class spike.Fns$ {
+  public static final spike.Fns$ MODULE$;
+    descriptor: Lspike/Fns$;
+  private spike.Fns$();
+    descriptor: ()V
+
+  public static {};
+    descriptor: ()V
+
+  private java.lang.Object writeReplace();
+    descriptor: ()Ljava/lang/Object;
+
+  public <T extends java.io.Serializable & java.lang.Comparable<T>> T pick(T, T);
+    descriptor: (Ljava/io/Serializable;Ljava/io/Serializable;)Ljava/io/Serializable;
+
+  public <T extends java.io.Serializable & java.lang.Comparable<T>> T pickRev(T, T);
+    descriptor: (Ljava/io/Serializable;Ljava/io/Serializable;)Ljava/io/Serializable;
+}
+Compiled from "Bounds.scala"
+public final class spike.Fns {
+  public static <T extends java.io.Serializable & java.lang.Comparable<T>> T pick(T, T);
+    descriptor: (Ljava/io/Serializable;Ljava/io/Serializable;)Ljava/io/Serializable;
+
+  public static <T extends java.io.Serializable & java.lang.Comparable<T>> T pickRev(T, T);
+    descriptor: (Ljava/io/Serializable;Ljava/io/Serializable;)Ljava/io/Serializable;
+}
+### kotlinc 2.4.0 Paired
+Compiled from "Bounds.kt"
+public final class spike.Paired<A, B extends java.lang.Comparable<? super A>> {
+  private final A a;
+    descriptor: Ljava/lang/Object;
+  private final B b;
+    descriptor: Ljava/lang/Comparable;
+  public spike.Paired(A, B);
+    descriptor: (Ljava/lang/Object;Ljava/lang/Comparable;)V
+
+  public final A getA();
+    descriptor: ()Ljava/lang/Object;
+
+  public final B getB();
+    descriptor: ()Ljava/lang/Comparable;
+
+  public final java.lang.String both();
+    descriptor: ()Ljava/lang/String;
+}
+### kotlinc Ranked
+Compiled from "Bounds.kt"
+public final class spike.Ranked<T extends java.lang.Comparable<? super T> & java.io.Serializable> {
+  private final T t;
+    descriptor: Ljava/lang/Comparable;
+  public spike.Ranked(T);
+    descriptor: (Ljava/lang/Comparable;)V
+
+  public final T getT();
+    descriptor: ()Ljava/lang/Comparable;
+
+  public final T one();
+    descriptor: ()Ljava/lang/Comparable;
+
+  public final int cmp(T);
+    descriptor: (Ljava/lang/Comparable;)I
+}
+### kotlinc RankedRev
+Compiled from "Bounds.kt"
+public final class spike.RankedRev<T extends java.io.Serializable & java.lang.Comparable<? super T>> {
+  private final T t;
+    descriptor: Ljava/io/Serializable;
+  public spike.RankedRev(T);
+    descriptor: (Ljava/io/Serializable;)V
+
+  public final T getT();
+    descriptor: ()Ljava/io/Serializable;
+
+  public final T one();
+    descriptor: ()Ljava/io/Serializable;
+}
+### kotlinc BoundsKt
+Compiled from "Bounds.kt"
+public final class spike.BoundsKt {
+  public static final <T extends java.lang.Comparable<? super T> & java.io.Serializable> T pick(T, T);
+    descriptor: (Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;
+
+  public static final <T extends java.io.Serializable & java.lang.Comparable<? super T>> T pickRev(T, T);
+    descriptor: (Ljava/io/Serializable;Ljava/io/Serializable;)Ljava/io/Serializable;
+}

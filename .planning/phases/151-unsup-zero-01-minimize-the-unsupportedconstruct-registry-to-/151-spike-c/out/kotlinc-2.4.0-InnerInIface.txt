@@ -1,0 +1,1 @@
+kt/InnerInIface.kt:4:5: error: modifier 'inner' is not applicable inside 'interface'.

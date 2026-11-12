@@ -1,0 +1,20 @@
+# spike.S$Priv
+final class spike.S$Priv implements spike.S
+  flags: (0x0030) ACC_FINAL, ACC_SUPER
+    flags: (0x0001) ACC_PUBLIC
+# spike.PrivTop
+final class spike.PrivTop implements spike.S
+  flags: (0x0030) ACC_FINAL, ACC_SUPER
+    flags: (0x0001) ACC_PUBLIC
+# spike.IntTop
+public final class spike.IntTop implements spike.S
+  flags: (0x0031) ACC_PUBLIC, ACC_FINAL, ACC_SUPER
+    flags: (0x0001) ACC_PUBLIC
+# spike.SC$B
+final class spike.SC$B extends spike.SC
+  flags: (0x0030) ACC_FINAL, ACC_SUPER
+    flags: (0x0001) ACC_PUBLIC
+# spike.MidPriv
+final class spike.MidPriv implements spike.Mid
+  flags: (0x0030) ACC_FINAL, ACC_SUPER
+    flags: (0x0001) ACC_PUBLIC
