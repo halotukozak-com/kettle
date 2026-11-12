@@ -1,5 +1,6 @@
 package dev.kettle.gradle
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.support.KettleKmpSampleProject
 import dev.kettle.gradle.support.KettleKmpSampleProject.NonJvmTarget
 import dev.kettle.gradle.support.KmpGroundTruthSupport
@@ -89,7 +90,7 @@ class KettleKmpGroundTruthDualTargetTest {
     }
 
     private fun runner(dir: Path, vararg args: String): GradleRunner =
-        GradleRunner.create().withProjectDir(dir.toFile()).withArguments(*args)
+        GradleRunner.create().withProjectDir(dir.toFile()).withArguments(*ciMirrorArgs, *args)
 
     // -- Kotlin/Native toolchain gate (DECISION 1) --------------------------------------------------------
 

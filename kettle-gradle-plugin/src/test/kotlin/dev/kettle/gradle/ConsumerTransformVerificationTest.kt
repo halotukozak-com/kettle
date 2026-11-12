@@ -1,5 +1,6 @@
 package dev.kettle.gradle
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.matchers.shouldBe
@@ -80,7 +81,7 @@ class ConsumerTransformVerificationTest {
         val result = GradleRunner
             .create()
             .withProjectDir(projectDir.toFile())
-            .withArguments("compileScala", "--stacktrace")
+            .withArguments(*ciMirrorArgs, "compileScala", "--stacktrace")
             .forwardOutput()
             .build()
 

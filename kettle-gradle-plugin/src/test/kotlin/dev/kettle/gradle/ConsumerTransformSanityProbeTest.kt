@@ -1,5 +1,6 @@
 package dev.kettle.gradle
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.gradle.testing.shouldHaveSucceeded
 import dev.kettle.util.ZipFile
@@ -27,7 +28,7 @@ class ConsumerTransformSanityProbeTest {
         val result = GradleRunner
             .create()
             .withProjectDir(projectDir.toFile())
-            .withArguments("compileScala", "kettleResolveCompileClasspath", "--stacktrace")
+            .withArguments(*ciMirrorArgs, "compileScala", "kettleResolveCompileClasspath", "--stacktrace")
             .forwardOutput()
             .build()
 

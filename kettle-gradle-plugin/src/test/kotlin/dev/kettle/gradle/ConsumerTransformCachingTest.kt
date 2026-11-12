@@ -1,5 +1,6 @@
 package dev.kettle.gradle
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.gradle.testing.shouldBeUpToDate
 import dev.kettle.gradle.testing.shouldHaveSucceeded
@@ -48,7 +49,7 @@ class ConsumerTransformCachingTest {
         .create()
         .withProjectDir(projectDir.toFile())
         .withTestKitDir(gradleUserHome.toFile())
-        .withArguments(*args, "--stacktrace")
+        .withArguments(*ciMirrorArgs, *args, "--stacktrace")
         // debug: runs the build in this JVM instead of forking a daemon, so nothing outlives the test
         // method to hold a lock under gradleUserHome/caches when JUnit auto-deletes the @TempDir.
         .withDebug(true)

@@ -1,5 +1,6 @@
 package dev.kettle.gradle
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.consumer.support.testing.shouldBeKotlinRuntimeJar
 import dev.kettle.consumer.support.testing.shouldNotBeKotlinRuntimeJar
 import dev.kettle.gradle.consumer.KettleDerivedJarTransform
@@ -203,7 +204,7 @@ class StdlibPassThroughTest {
         val result = GradleRunner
             .create()
             .withProjectDir(projectDir.toFile())
-            .withArguments("compileScala", "kettleResolveRuntimeClasspath", "--stacktrace")
+            .withArguments(*ciMirrorArgs, "compileScala", "kettleResolveRuntimeClasspath", "--stacktrace")
             .forwardOutput()
             .build()
 

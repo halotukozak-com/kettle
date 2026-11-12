@@ -1,5 +1,6 @@
 package dev.kettle.gradle
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.support.KettleSampleProject
 import dev.kettle.gradle.testing.shouldHaveSucceeded
 import dev.kettle.testkit.ScalaOracle
@@ -94,7 +95,7 @@ class ScalaConsumerDependencyTest {
             val result = GradleRunner
                 .create()
                 .withProjectDir(projectDir.toFile())
-                .withArguments("jar", "--stacktrace")
+                .withArguments(*ciMirrorArgs, "jar", "--stacktrace")
                 .forwardOutput()
                 .build()
             result shouldHaveSucceeded ":compileKotlin"

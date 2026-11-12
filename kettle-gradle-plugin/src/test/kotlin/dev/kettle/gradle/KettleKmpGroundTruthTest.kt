@@ -1,5 +1,6 @@
 package dev.kettle.gradle
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.support.KettleKmpSampleProject
 import dev.kettle.gradle.support.KmpGroundTruthSupport.compareStructure
 import dev.kettle.gradle.support.KmpGroundTruthSupport.compilerArgs
@@ -67,7 +68,7 @@ class KettleKmpGroundTruthTest {
     private fun runner(dir: Path): GradleRunner = GradleRunner
         .create()
         .withProjectDir(dir.toFile())
-        .withArguments("build", "--stacktrace", "-Pkotlin.internal.compiler.arguments.log.level=warning")
+        .withArguments(*ciMirrorArgs, "build", "--stacktrace", "-Pkotlin.internal.compiler.arguments.log.level=warning")
 
     private fun kmpClassesDir(): Path = kmpDir.resolve(KettleKmpSampleProject.KMP_JVM_CLASSES_DIR)
 

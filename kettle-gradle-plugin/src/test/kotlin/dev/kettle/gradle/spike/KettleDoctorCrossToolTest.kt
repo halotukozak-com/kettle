@@ -1,5 +1,6 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.consumer.support.KettleDoctorReport
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.gradle.testing.shouldHaveSucceeded
@@ -55,7 +56,7 @@ class KettleDoctorCrossToolTest {
         val gradleResult = GradleRunner
             .create()
             .withProjectDir(gradleDir.toFile())
-            .withArguments("kettleDoctor", "--stacktrace")
+            .withArguments(*ciMirrorArgs, "kettleDoctor", "--stacktrace")
             .forwardOutput()
             .build()
         gradleResult shouldHaveSucceeded ":kettleDoctor"

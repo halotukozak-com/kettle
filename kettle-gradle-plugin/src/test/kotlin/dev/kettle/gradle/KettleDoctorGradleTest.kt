@@ -1,5 +1,6 @@
 package dev.kettle.gradle
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.consumer.support.KettleDoctorReport
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.gradle.testing.shouldHaveSucceeded
@@ -44,7 +45,7 @@ class KettleDoctorGradleTest {
         val result = GradleRunner
             .create()
             .withProjectDir(projectDir.toFile())
-            .withArguments("kettleDoctor", "--stacktrace")
+            .withArguments(*ciMirrorArgs, "kettleDoctor", "--stacktrace")
             .forwardOutput()
             .build()
 
@@ -71,14 +72,14 @@ class KettleDoctorGradleTest {
         GradleRunner
             .create()
             .withProjectDir(projectDir.toFile())
-            .withArguments("kettleDoctor", "--configuration-cache", "--stacktrace")
+            .withArguments(*ciMirrorArgs, "kettleDoctor", "--configuration-cache", "--stacktrace")
             .forwardOutput()
             .build()
 
         val second = GradleRunner
             .create()
             .withProjectDir(projectDir.toFile())
-            .withArguments("kettleDoctor", "--configuration-cache", "--stacktrace")
+            .withArguments(*ciMirrorArgs, "kettleDoctor", "--configuration-cache", "--stacktrace")
             .forwardOutput()
             .build()
 
