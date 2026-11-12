@@ -3,12 +3,16 @@ description: >-
   Installs a Gradle init script that resolves from a Maven Central mirror first (Maven Central answers HTTP 429 to
   rate-limited runner IPs). The default is JetBrains' caching proxy. Disable with the repository variable
   MAVEN_MIRROR_URL=off, or point it at another Maven Central mirror.
+inputs:
+  url:
+    description: Mirror URL, empty for the default, or 'off' (pass vars.MAVEN_MIRROR_URL; composite actions cannot read the vars context)
+    default: ''
 runs:
   using: composite
   steps:
     - shell: bash
       env:
-        MIRROR: ${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
+        MIRROR: ${{ inputs.url || 'https://cache-redirector.jetbrains.com/maven-central' }}
       run: |
         set -euo pipefail
         if [ "$MIRROR" = "off" ]; then echo "Maven mirror disabled (MAVEN_MIRROR_URL=off)"; exit 0; fi
