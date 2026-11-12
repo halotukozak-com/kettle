@@ -1,0 +1,21 @@
+jar	class	method	public	defaultVariant	crossinlineClass	ops	inlinedCallees	otherInvokes	verdict
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt$readValues$1	nextValue	true	false	true	{IS=2, JAVA_CLASS=1}	[checkTypeMismatch]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt$readValuesTyped$1	next	true	false	true	{IS=2, JAVA_CLASS=1}	[checkTypeMismatch]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	checkTypeMismatch	true	false	false	{IS=2, JAVA_CLASS=1}	[checkTypeMismatch]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	readValue	true	false	false	{IS=2, JAVA_CLASS=1}	[checkTypeMismatch, jacksonTypeRef, readValue]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	readValues	true	false	false	{}	[jacksonTypeRef, readValues]	[]	NONSIMPLE:crossinline-lambda
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	readValue	true	false	false	{IS=2, JAVA_CLASS=1}	[checkTypeMismatch, jacksonTypeRef, readValue]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	readValue	true	false	false	{IS=2, JAVA_CLASS=1}	[checkTypeMismatch, jacksonTypeRef, readValue]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	readValue	true	false	false	{IS=2, JAVA_CLASS=1}	[checkTypeMismatch, jacksonTypeRef, readValue]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	readValue	true	false	false	{IS=2, JAVA_CLASS=1}	[checkTypeMismatch, jacksonTypeRef, readValue]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	readValue	true	false	false	{IS=2, JAVA_CLASS=1}	[checkTypeMismatch, jacksonTypeRef, readValue]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	readValue	true	false	false	{IS=2, JAVA_CLASS=1}	[checkTypeMismatch, jacksonTypeRef, readValue]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	treeToValue	true	false	false	{IS=2, JAVA_CLASS=1}	[checkTypeMismatch, jacksonTypeRef, treeToValue]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	convertValue	true	false	false	{IS=2, JAVA_CLASS=1}	[checkTypeMismatch, convertValue, jacksonTypeRef]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	readValueTyped	true	false	false	{IS=2, JAVA_CLASS=1}	[checkTypeMismatch, jacksonTypeRef, readValueTyped]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	readValuesTyped	true	false	false	{}	[jacksonTypeRef, readValuesTyped]	[]	NONSIMPLE:crossinline-lambda
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	addMixIn	true	false	false	{JAVA_CLASS=2}	[addMixIn]	[]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	addMixIn	true	false	false	{JAVA_CLASS=2}	[addMixIn]	[]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	addMixIn	true	false	false	{JAVA_CLASS=2}	[addMixIn]	[]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	configOverride	true	false	false	{JAVA_CLASS=1}	[configOverride]	[]	SIMPLE
+jackson-module-kotlin	com/fasterxml/jackson/module/kotlin/ExtensionsKt	configOverride	true	false	false	{JAVA_CLASS=1}	[configOverride]	[]	SIMPLE

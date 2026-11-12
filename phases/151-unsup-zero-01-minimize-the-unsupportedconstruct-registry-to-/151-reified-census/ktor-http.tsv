@@ -1,0 +1,2 @@
+jar	class	method	public	defaultVariant	crossinlineClass	ops	inlinedCallees	otherInvokes	verdict
+ktor-http	io/ktor/http/parsing/ParserDslKt	flatten	true	false	false	{IS=1}	[flatten, forEach]	[]	SIMPLE

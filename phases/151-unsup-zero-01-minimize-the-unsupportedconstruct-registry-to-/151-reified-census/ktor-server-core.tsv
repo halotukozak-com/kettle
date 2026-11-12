@@ -1,0 +1,62 @@
+jar	class	method	public	defaultVariant	crossinlineClass	ops	inlinedCallees	otherInvokes	verdict
+ktor-server-core	io/ktor/server/config/ApplicationConfigKt	property	true	false	false	{AS=4, IS=1, JAVA_CLASS=1, TYPE_OF=1}	[getAs, property, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass, Reflection.nullableTypeOf, Reflection.typeOf]	NONSIMPLE:TYPE_OF
+ktor-server-core	io/ktor/server/config/ApplicationConfigKt	propertyOrNull	true	false	false	{AS=4, IS=1, JAVA_CLASS=1, TYPE_OF=1}	[getAs, propertyOrNull, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass, Reflection.nullableTypeOf, Reflection.typeOf]	NONSIMPLE:TYPE_OF
+ktor-server-core	io/ktor/server/config/ApplicationConfigKt	getAs	true	false	false	{AS=1, IS=1, JAVA_CLASS=1, TYPE_OF=1}	[getAs, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	NONSIMPLE:TYPE_OF
+ktor-server-core	io/ktor/server/config/ApplicationConfigKt	getAs	true	false	false	{AS=4, IS=1, JAVA_CLASS=1, TYPE_OF=1}	[getAs, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass, Reflection.nullableTypeOf, Reflection.typeOf]	NONSIMPLE:TYPE_OF
+ktor-server-core	io/ktor/server/request/ApplicationReceiveFunctionsKt	receiveOrNull	true	false	false	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receiveOrNull, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	NONSIMPLE:TYPE_OF
+ktor-server-core	io/ktor/server/request/ApplicationReceiveFunctionsKt	receive	true	false	false	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	NONSIMPLE:TYPE_OF
+ktor-server-core	io/ktor/server/request/ApplicationReceiveFunctionsKt	receiveNullable	true	false	false	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, receiveNullable, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	NONSIMPLE:TYPE_OF
+ktor-server-core	io/ktor/server/response/ApplicationResponseFunctionsKt	respond	true	false	false	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[respond, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	NONSIMPLE:TYPE_OF
+ktor-server-core	io/ktor/server/response/ApplicationResponseFunctionsKt	respondNullable	true	false	false	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[respondNullable, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	NONSIMPLE:TYPE_OF
+ktor-server-core	io/ktor/server/response/ApplicationResponseFunctionsKt	respondWithType	true	false	false	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[respond, respondWithType, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	NONSIMPLE:TYPE_OF
+ktor-server-core	io/ktor/server/response/ApplicationResponseFunctionsKt	respondNullable	true	false	false	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[respondNullable, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	NONSIMPLE:TYPE_OF
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt$patch$2	invokeSuspend	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt$patch$2	invokeSuspend$$forInline	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt$patch$2	create	true	false	true	{}	[]	[]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt$post$2	invokeSuspend	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt$post$2	invokeSuspend$$forInline	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt$post$2	create	true	false	true	{}	[]	[]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt$put$2	invokeSuspend	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt$put$2	invokeSuspend$$forInline	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt$put$2	create	true	false	true	{}	[]	[]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt$query$2	invokeSuspend	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt$query$2	invokeSuspend$$forInline	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt$query$2	create	true	false	true	{}	[]	[]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt	postTypedPath	true	false	false	{}	[postTypedPath]	[]	NONSIMPLE:crossinline-lambda
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt	putTypedPath	true	false	false	{}	[putTypedPath]	[]	NONSIMPLE:crossinline-lambda
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt	patchTypedPath	true	false	false	{}	[patchTypedPath]	[]	NONSIMPLE:crossinline-lambda
+ktor-server-core	io/ktor/server/routing/RegexRoutingKt	queryTypedPath	true	false	false	{}	[queryTypedPath]	[]	NONSIMPLE:crossinline-lambda
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$patch$3	invokeSuspend	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$patch$3	invokeSuspend$$forInline	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$patch$3	create	true	false	true	{}	[]	[]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$patch$4	invokeSuspend	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$patch$4	invokeSuspend$$forInline	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$patch$4	create	true	false	true	{}	[]	[]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$post$2	invokeSuspend	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$post$2	invokeSuspend$$forInline	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$post$2	create	true	false	true	{}	[]	[]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$post$3	invokeSuspend	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$post$3	invokeSuspend$$forInline	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$post$3	create	true	false	true	{}	[]	[]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$put$3	invokeSuspend	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$put$3	invokeSuspend$$forInline	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$put$3	create	true	false	true	{}	[]	[]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$put$4	invokeSuspend	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$put$4	invokeSuspend$$forInline	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$put$4	create	true	false	true	{}	[]	[]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$query$3	invokeSuspend	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$query$3	invokeSuspend$$forInline	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$query$3	create	true	false	true	{}	[]	[]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$query$4	invokeSuspend	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$query$4	invokeSuspend$$forInline	true	false	true	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[receive, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt$query$4	create	true	false	true	{}	[]	[]	ANON-BODY
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt	postTyped	true	false	false	{}	[postTyped]	[]	NONSIMPLE:crossinline-lambda
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt	postTypedPath	true	false	false	{}	[postTypedPath]	[]	NONSIMPLE:crossinline-lambda
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt	putTyped	true	false	false	{}	[putTyped]	[]	NONSIMPLE:crossinline-lambda
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt	putTypedPath	true	false	false	{}	[putTypedPath]	[]	NONSIMPLE:crossinline-lambda
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt	patchTyped	true	false	false	{}	[patchTyped]	[]	NONSIMPLE:crossinline-lambda
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt	patchTypedPath	true	false	false	{}	[patchTypedPath]	[]	NONSIMPLE:crossinline-lambda
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt	queryTyped	true	false	false	{}	[queryTyped]	[]	NONSIMPLE:crossinline-lambda
+ktor-server-core	io/ktor/server/routing/RoutingBuilderKt	queryTypedPath	true	false	false	{}	[queryTypedPath]	[]	NONSIMPLE:crossinline-lambda
+ktor-server-core	io/ktor/server/util/ParametersKt	getValue	true	false	false	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[getOrFail, getValue, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	NONSIMPLE:TYPE_OF
+ktor-server-core	io/ktor/server/util/ParametersKt	getOrFail	true	false	false	{IS=1, JAVA_CLASS=1, TYPE_OF=1}	[getOrFail, typeInfo, typeOfOrNull]	[Reflection.getOrCreateKotlinClass]	NONSIMPLE:TYPE_OF

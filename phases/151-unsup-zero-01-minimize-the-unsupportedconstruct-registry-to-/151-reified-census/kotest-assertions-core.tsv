@@ -1,0 +1,138 @@
+jar	class	method	public	defaultVariant	crossinlineClass	ops	inlinedCallees	otherInvokes	verdict
+kotest-assertions-core	io/kotest/assertions/eq/EqOverrides	register	true	false	false	{JAVA_CLASS=1}	[register]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/assertions/throwables/CovariantThrowableHandlingKt	shouldThrowUnit	true	false	false	{IS=1, JAVA_CLASS=1}	[shouldThrow, shouldThrowUnit]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/assertions/throwables/CovariantThrowableHandlingKt	shouldThrowUnitWithMessage	true	false	false	{IS=1, JAVA_CLASS=1}	[shouldThrow, shouldThrowUnit, shouldThrowUnitWithMessage]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/assertions/throwables/CovariantThrowableHandlingKt	shouldNotThrowUnit	true	false	false	{IS=1}	[shouldNotThrow, shouldNotThrowUnit, tryRunning]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/assertions/throwables/CovariantThrowableHandlingKt	shouldThrow	true	false	false	{IS=1, JAVA_CLASS=1}	[shouldThrow]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/assertions/throwables/CovariantThrowableHandlingKt	shouldThrowSoftly	true	false	false	{IS=1, JAVA_CLASS=1}	[shouldThrowSoftly, tryRunning]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/assertions/throwables/CovariantThrowableHandlingKt	shouldThrowWithMessage	true	false	false	{IS=1, JAVA_CLASS=1}	[shouldThrow, shouldThrowWithMessage]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/assertions/throwables/CovariantThrowableHandlingKt	shouldNotThrow	true	false	false	{IS=1}	[shouldNotThrow, tryRunning]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/assertions/throwables/StrictThrowableHandlingKt	shouldThrowExactlyUnit	true	false	false	{AS=1, JAVA_CLASS=2}	[shouldThrowExactly, shouldThrowExactlyUnit]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/assertions/throwables/StrictThrowableHandlingKt	shouldNotThrowExactlyUnit	true	false	false	{JAVA_CLASS=1}	[shouldNotThrowExactly, shouldNotThrowExactlyUnit]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/assertions/throwables/StrictThrowableHandlingKt	shouldThrowExactly	true	false	false	{AS=1, JAVA_CLASS=2}	[shouldThrowExactly]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/assertions/throwables/StrictThrowableHandlingKt	shouldNotThrowExactly	true	false	false	{JAVA_CLASS=1}	[shouldNotThrowExactly]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/equality/CustomComparisonKt	customComparison	true	false	false	{IS=2}	[customComparison]	[]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/ranges/BewithinKt	shouldBeWithin	true	false	false	{JAVA_CLASS=1}	[shouldBeWithin]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/ranges/BewithinKt	shouldNotBeWithin	true	false	false	{JAVA_CLASS=1}	[shouldNotBeWithin]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$beClassAnnotatedWith$1$test$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$beClassAnnotatedWith$1$test$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$beClassAnnotatedWith$1	test	true	false	true	{AS=1, IS=1}	[findAnnotation, firstOrNull]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$beSubtypeOf$1$test$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$beSubtypeOf$1$test$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$beSubtypeOf$1	test	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$beSuperTypeOf$1$test$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$beSuperTypeOf$1$test$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$beSuperTypeOf$1	test	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldBeAnnotatedWith$$inlined$beClassAnnotatedWith$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldBeAnnotatedWith$$inlined$beClassAnnotatedWith$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldBeAnnotatedWith$$inlined$beClassAnnotatedWith$1	test	true	false	true	{AS=1, IS=1}	[findAnnotation, firstOrNull]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldBeSubtypeOf$$inlined$beSubtypeOf$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldBeSubtypeOf$$inlined$beSubtypeOf$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldBeSubtypeOf$$inlined$beSubtypeOf$1	test	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldBeSupertypeOf$$inlined$beSuperTypeOf$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldBeSupertypeOf$$inlined$beSuperTypeOf$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldBeSupertypeOf$$inlined$beSuperTypeOf$1	test	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldNotBeAnnotatedWith$$inlined$beClassAnnotatedWith$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldNotBeAnnotatedWith$$inlined$beClassAnnotatedWith$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldNotBeAnnotatedWith$$inlined$beClassAnnotatedWith$1	test	true	false	true	{AS=1, IS=1}	[findAnnotation, firstOrNull]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldNotBeSubtypeOf$$inlined$beSubtypeOf$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldNotBeSubtypeOf$$inlined$beSubtypeOf$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldNotBeSubtypeOf$$inlined$beSubtypeOf$1	test	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldNotBeSupertypeOf$$inlined$beSuperTypeOf$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldNotBeSupertypeOf$$inlined$beSuperTypeOf$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt$shouldNotBeSupertypeOf$$inlined$beSuperTypeOf$1	test	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt	shouldBeAnnotatedWith	true	false	false	{AS=1, IS=1}	[beClassAnnotatedWith, findAnnotation, firstOrNull, shouldBeAnnotatedWith]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt	shouldBeAnnotatedWith$default	true	true	false	{AS=1, IS=1}	[beClassAnnotatedWith, findAnnotation, firstOrNull, shouldBeAnnotatedWith]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt	shouldNotBeAnnotatedWith	true	false	false	{}	[beClassAnnotatedWith, shouldNotBeAnnotatedWith]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt	beClassAnnotatedWith	true	false	false	{}	[beClassAnnotatedWith]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt	shouldBeSubtypeOf	true	false	false	{}	[beSubtypeOf, shouldBeSubtypeOf]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt	shouldNotBeSubtypeOf	true	false	false	{}	[beSubtypeOf, shouldNotBeSubtypeOf]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt	beSubtypeOf	true	false	false	{}	[beSubtypeOf]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt	shouldBeSupertypeOf	true	false	false	{}	[beSuperTypeOf, shouldBeSupertypeOf]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt	shouldNotBeSupertypeOf	true	false	false	{}	[beSuperTypeOf, shouldNotBeSupertypeOf]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/ClassMatchersKt	beSuperTypeOf	true	false	false	{}	[beSuperTypeOf]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$beAnnotatedWith$1$test$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$beAnnotatedWith$1$test$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$beAnnotatedWith$1	test	true	false	true	{AS=1, IS=1}	[findAnnotation, firstOrNull]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$shouldBeAnnotatedWith$$inlined$beAnnotatedWith$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$shouldBeAnnotatedWith$$inlined$beAnnotatedWith$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$shouldBeAnnotatedWith$$inlined$beAnnotatedWith$1	test	true	false	true	{AS=1, IS=1}	[findAnnotation, firstOrNull]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$shouldHaveReturnType$$inlined$shouldBeOfType$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$shouldHaveReturnType$$inlined$shouldBeOfType$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$shouldHaveReturnType$$inlined$shouldBeOfType$1	test	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$shouldNotBeAnnotatedWith$$inlined$beAnnotatedWith$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$shouldNotBeAnnotatedWith$$inlined$beAnnotatedWith$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$shouldNotBeAnnotatedWith$$inlined$beAnnotatedWith$1	test	true	false	true	{AS=1, IS=1}	[findAnnotation, firstOrNull]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$shouldNotHaveReturnType$$inlined$shouldNotBeOfType$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$shouldNotHaveReturnType$$inlined$shouldNotBeOfType$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt$shouldNotHaveReturnType$$inlined$shouldNotBeOfType$1	test	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt	shouldBeAnnotatedWith	true	false	false	{AS=1, IS=1}	[beAnnotatedWith, findAnnotation, firstOrNull, shouldBeAnnotatedWith]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt	shouldBeAnnotatedWith$default	true	true	false	{AS=1, IS=1}	[beAnnotatedWith, findAnnotation, firstOrNull, shouldBeAnnotatedWith]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt	shouldNotBeAnnotatedWith	true	false	false	{}	[beAnnotatedWith, shouldNotBeAnnotatedWith]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt	beAnnotatedWith	true	false	false	{}	[beAnnotatedWith]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt	shouldHaveReturnType	true	false	false	{}	[beOfType, shouldBeOfType, shouldHaveReturnType]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/FunctionMatchersKt	shouldNotHaveReturnType	true	false	false	{}	[beOfType, shouldNotBeOfType, shouldNotHaveReturnType]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/PropertyMatchersKt$shouldBeOfType$$inlined$shouldBeOfType$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/PropertyMatchersKt$shouldBeOfType$$inlined$shouldBeOfType$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/PropertyMatchersKt$shouldBeOfType$$inlined$shouldBeOfType$1	test	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/PropertyMatchersKt$shouldNotBeOfType$$inlined$shouldNotBeOfType$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/PropertyMatchersKt$shouldNotBeOfType$$inlined$shouldNotBeOfType$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/PropertyMatchersKt$shouldNotBeOfType$$inlined$shouldNotBeOfType$1	test	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/PropertyMatchersKt	shouldBeOfType	true	false	false	{}	[beOfType, shouldBeOfType]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/PropertyMatchersKt	shouldNotBeOfType	true	false	false	{}	[beOfType, shouldNotBeOfType]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/TypeMatchersKt$beOfType$1$test$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/TypeMatchersKt$beOfType$1$test$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/TypeMatchersKt$beOfType$1	test	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/TypeMatchersKt$shouldBeOfType$$inlined$beOfType$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/TypeMatchersKt$shouldBeOfType$$inlined$beOfType$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/TypeMatchersKt$shouldBeOfType$$inlined$beOfType$1	test	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/TypeMatchersKt$shouldNotBeOfType$$inlined$beOfType$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/TypeMatchersKt$shouldNotBeOfType$$inlined$beOfType$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/TypeMatchersKt$shouldNotBeOfType$$inlined$beOfType$1	test	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/reflection/TypeMatchersKt	shouldBeOfType	true	false	false	{}	[beOfType, shouldBeOfType]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/TypeMatchersKt	shouldNotBeOfType	true	false	false	{}	[beOfType, shouldNotBeOfType]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/reflection/TypeMatchersKt	beOfType	true	false	false	{}	[beOfType]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/result/FailuresKt	shouldBeFailureT	true	false	false	{AS=1, JAVA_CLASS=1}	[shouldBeFailureT]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/result/FailuresKt	shouldBeFailureT$default	true	true	false	{AS=1, JAVA_CLASS=1}	[shouldBeFailureT]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$haveCauseInstanceOf$1$test$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$haveCauseInstanceOf$1$test$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$haveCauseInstanceOf$1$test$2	<clinit>	false	false	true	{}	[]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$haveCauseInstanceOf$1	test	true	false	true	{IS=1}	[]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$haveCauseOfType$1$test$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$haveCauseOfType$1$test$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$haveCauseOfType$1$test$2	<clinit>	false	false	true	{}	[]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$haveCauseOfType$1	test	true	false	true	{JAVA_CLASS=1}	[]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldHaveCauseInstanceOf$$inlined$haveCauseInstanceOf$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldHaveCauseInstanceOf$$inlined$haveCauseInstanceOf$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldHaveCauseInstanceOf$$inlined$haveCauseInstanceOf$1$2	<clinit>	false	false	true	{}	[]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldHaveCauseInstanceOf$$inlined$haveCauseInstanceOf$1	test	true	false	true	{IS=1}	[]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldHaveCauseOfType$$inlined$haveCauseOfType$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldHaveCauseOfType$$inlined$haveCauseOfType$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldHaveCauseOfType$$inlined$haveCauseOfType$1$2	<clinit>	false	false	true	{}	[]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldHaveCauseOfType$$inlined$haveCauseOfType$1	test	true	false	true	{JAVA_CLASS=1}	[]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldNotHaveCauseInstanceOf$$inlined$haveCauseInstanceOf$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldNotHaveCauseInstanceOf$$inlined$haveCauseInstanceOf$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldNotHaveCauseInstanceOf$$inlined$haveCauseInstanceOf$1$2	<clinit>	false	false	true	{}	[]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldNotHaveCauseInstanceOf$$inlined$haveCauseInstanceOf$1	test	true	false	true	{IS=1}	[]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldNotHaveCauseOfType$$inlined$haveCauseOfType$1$1	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldNotHaveCauseOfType$$inlined$haveCauseOfType$1$2	invoke	true	false	true	{JAVA_CLASS=1}	[]	[Reflection.getOrCreateKotlinClass]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldNotHaveCauseOfType$$inlined$haveCauseOfType$1$2	<clinit>	false	false	true	{}	[]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt$shouldNotHaveCauseOfType$$inlined$haveCauseOfType$1	test	true	false	true	{JAVA_CLASS=1}	[]	[]	ANON-BODY
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt	shouldHaveCauseInstanceOf	true	false	false	{}	[haveCauseInstanceOf, shouldHaveCauseInstanceOf]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt	shouldNotHaveCauseInstanceOf	true	false	false	{}	[haveCauseInstanceOf, shouldNotHaveCauseInstanceOf]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt	haveCauseInstanceOf	true	false	false	{}	[haveCauseInstanceOf]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt	shouldHaveCauseOfType	true	false	false	{}	[haveCauseOfType, shouldHaveCauseOfType]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt	shouldNotHaveCauseOfType	true	false	false	{}	[haveCauseOfType, shouldNotHaveCauseOfType]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/throwable/MatchersKt	haveCauseOfType	true	false	false	{}	[haveCauseOfType]	[]	NONSIMPLE:crossinline-lambda
+kotest-assertions-core	io/kotest/matchers/types/MatchersKt	shouldBeInstanceOf	true	false	false	{AS=1, JAVA_CLASS=1}	[beInstanceOf, instanceOf, shouldBeInstanceOf]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/types/MatchersKt	shouldBeInstanceOf$default	true	true	false	{AS=1, JAVA_CLASS=1}	[beInstanceOf, instanceOf, shouldBeInstanceOf]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/types/MatchersKt	shouldBeInstanceOf	true	false	false	{AS=1, JAVA_CLASS=1}	[beInstanceOf, instanceOf, shouldBeInstanceOf]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/types/MatchersKt	shouldNotBeInstanceOf	true	false	false	{JAVA_CLASS=1}	[beInstanceOf, instanceOf, shouldNotBeInstanceOf]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/types/MatchersKt	shouldBeTypeOf	true	false	false	{AS=1, JAVA_CLASS=1}	[beOfType, shouldBeTypeOf]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/types/MatchersKt	shouldBeTypeOf$default	true	true	false	{AS=1, JAVA_CLASS=1}	[beOfType, shouldBeTypeOf]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/types/MatchersKt	shouldBeTypeOf	true	false	false	{AS=1, JAVA_CLASS=1}	[beOfType, shouldBeTypeOf]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/types/MatchersKt	shouldNotBeTypeOf	true	false	false	{JAVA_CLASS=1}	[beOfType, shouldNotBeTypeOf]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/types/TypeMatchersKt	instanceOf	true	false	false	{JAVA_CLASS=1}	[instanceOf]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/types/TypeMatchersKt	beInstanceOf	true	false	false	{JAVA_CLASS=1}	[beInstanceOf, instanceOf]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/types/TypeMatchersKt	beOfType	true	false	false	{JAVA_CLASS=1}	[beOfType]	[Reflection.getOrCreateKotlinClass]	SIMPLE
+kotest-assertions-core	io/kotest/matchers/types/jvmTypeMatchersKt	shouldHaveAnnotation	true	false	false	{JAVA_CLASS=1}	[shouldHaveAnnotation]	[]	SIMPLE

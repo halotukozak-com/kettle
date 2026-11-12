@@ -1,0 +1,14 @@
+jar	class	method	public	defaultVariant	crossinlineClass	ops	inlinedCallees	otherInvokes	verdict
+arrow-core	arrow/core/Either$Companion	catchOrThrow	true	false	false	{IS=1}	[catch, catchOrThrow, catchReified]	[]	SIMPLE
+arrow-core	arrow/core/EitherKt__EitherKt	catch	true	false	false	{IS=1}	[_fold, _foldOrThrow, catch, either, handleErrorWith, recover]	[]	SIMPLE
+arrow-core	arrow/core/MapKt	filterIsInstance	true	false	false	{IS=1}	[filterIsInstance, filterValues]	[]	SIMPLE
+arrow-core	arrow/core/OptionKt	filterIsInstance	true	false	false	{IS=1}	[filterIsInstance, flatMap]	[]	SIMPLE
+arrow-core	arrow/core/raise/RaiseKt__ErrorHandlersKt$catch$2	invokeSuspend	true	false	true	{IS=1}	[catch, catchReified]	[]	ANON-BODY
+arrow-core	arrow/core/raise/RaiseKt__ErrorHandlersKt$catch$2	invokeSuspend$$forInline	true	false	true	{IS=1}	[catch, catchReified]	[]	ANON-BODY
+arrow-core	arrow/core/raise/RaiseKt__ErrorHandlersKt$catch$2	create	true	false	true	{}	[]	[]	ANON-BODY
+arrow-core	arrow/core/raise/RaiseKt__ErrorHandlersKt$catch$5	invoke	true	false	true	{IS=1}	[catch, catchReified]	[]	ANON-BODY
+arrow-core	arrow/core/raise/RaiseKt__ErrorHandlersKt	catchReified	true	false	false	{}	[catchReified, effect]	[]	NONSIMPLE:crossinline-lambda
+arrow-core	arrow/core/raise/RaiseKt__ErrorHandlersKt	catchReified	true	false	false	{}	[catchReified, eagerEffect]	[]	NONSIMPLE:crossinline-lambda
+arrow-core	arrow/core/raise/RaiseKt__RaiseKt	recoverReified	true	false	false	{IS=1}	[_fold, identity, recoverReified]	[]	SIMPLE
+arrow-core	arrow/core/raise/RaiseKt__RaiseKt	catchReified	true	false	false	{IS=1}	[catch, catchReified]	[]	SIMPLE
+arrow-core	arrow/core/raise/RaiseKt__RaiseKt	catchReified	true	false	false	{IS=1}	[catch, catchReified]	[]	SIMPLE
