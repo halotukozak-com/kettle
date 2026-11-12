@@ -397,8 +397,9 @@ jobs:
         with:
           jvm: '' # keep the JDK 21 from setup-java: the default temurin:17 would be fetched through coursier
           # scala-cli-setup adds scala-cli to this list itself but installs only when the input is non-empty, so ''
-          # installs nothing at all; the default (sbtn) is not used here.
-          apps: 'scala-cli'
+          # installs nothing at all, and naming scala-cli here too makes `cs install` take its lock twice and hang.
+          # Keep the action's default app (sbtn): it is only the trigger for the install, nothing here uses it.
+          apps: 'sbtn'
 
       - name: Publish plugin modules to the test repo
         run: |
