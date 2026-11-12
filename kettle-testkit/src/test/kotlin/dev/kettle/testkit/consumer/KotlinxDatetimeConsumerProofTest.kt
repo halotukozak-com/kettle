@@ -366,20 +366,21 @@ class KotlinxDatetimeConsumerProofTest {
         }
         println(content)
 
-        val jvmZeroArgCopy = utcOffsetEntries.filter {
-            $$"UtcOffsetJvm$package.UtcOffset:" in it && "same erased JVM signature UtcOffset()" in it
+        // 2026-11-12: the cross-file merge now keeps both facades' overloads under the host facade, so the
+        // redundant zero-arg copy is refused once, as an occupied companion apply(), attributed to the host.
+        val occupiedApplyRefusals = utcOffsetEntries.filter {
+            $$"kotlinx.datetime.UtcOffset$package.UtcOffset:" in it && "an existing apply already occupies" in it
         }
         withClue(
-            $$"expected exactly one skip/unsupported entry for the synthesized UtcOffsetJvm$package.UtcOffset() " +
-                "zero-arg copy\n\n$content",
+            "expected exactly one occupied-apply refusal for the redundant zero-arg UtcOffset() copy\n\n$content",
         ) {
-            jvmZeroArgCopy shouldHaveSize 1
+            occupiedApplyRefusals shouldHaveSize 1
         }
         withClue(
-            $$"the host UtcOffset$package's declared UtcOffset() and its 1/2/3-arg overloads must never be " +
-                "skipped\n\n$content",
+            $$"no other UtcOffset$package.UtcOffset overload and no UtcOffsetJvm$package entry may be skipped" +
+                "\n\n$content",
         ) {
-            utcOffsetEntries.filter { $$"kotlinx.datetime.UtcOffset$package.UtcOffset:" in it }.shouldBeEmpty()
+            utcOffsetEntries.filter { $$"UtcOffset$package.UtcOffset:" in it } shouldBe occupiedApplyRefusals
         }
     }
 

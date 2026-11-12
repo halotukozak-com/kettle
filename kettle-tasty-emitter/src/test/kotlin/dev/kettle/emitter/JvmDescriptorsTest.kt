@@ -310,42 +310,36 @@ class JvmDescriptorsTest {
                 KFileDecl(
                     NES("bounds"),
                     NES("BoundedVararg.kt"),
-                    classes = [
-                        KClassDecl(
-                            packageName = NES("bounds"),
-                            simpleName = NES("BoundedVararg"),
-                            shape = KPlainClass(),
-                            functions = [
-                                KFunctionDecl(
-                                    name = NES("sortedOf"),
-                                    returnType = KTypeRef(
-                                        NES("kotlin.collections"),
-                                        NES("List"),
+                    jvmFacadeInternalName = NES("bounds/BoundedVarargKt"),
+                    topLevelFunctions = [
+                        KFunctionDecl(
+                            name = NES("sortedOf"),
+                            returnType = KTypeRef(
+                                NES("kotlin.collections"),
+                                NES("List"),
+                                typeArguments = [KTypeRef.typeParameter(NES("T"))],
+                            ),
+                            typeParameters = [
+                                KTypeParam(
+                                    NES("T"),
+                                    upperBounds = [
+                                        KTypeRef(
+                                            NES("kotlin"),
+                                            NES("Comparable"),
+                                            typeArguments = [KTypeRef.typeParameter(NES("T"))],
+                                        ),
+                                    ],
+                                ),
+                            ],
+                            valueParameters = [
+                                KValueParam(
+                                    NES("xs"),
+                                    KTypeRef(
+                                        NES("kotlin"),
+                                        NES("Array"),
                                         typeArguments = [KTypeRef.typeParameter(NES("T"))],
                                     ),
-                                    typeParameters = [
-                                        KTypeParam(
-                                            NES("T"),
-                                            upperBounds = [
-                                                KTypeRef(
-                                                    NES("kotlin"),
-                                                    NES("Comparable"),
-                                                    typeArguments = [KTypeRef.typeParameter(NES("T"))],
-                                                ),
-                                            ],
-                                        ),
-                                    ],
-                                    valueParameters = [
-                                        KValueParam(
-                                            NES("xs"),
-                                            KTypeRef(
-                                                NES("kotlin"),
-                                                NES("Array"),
-                                                typeArguments = [KTypeRef.typeParameter(NES("T"))],
-                                            ),
-                                            varargElementType = KTypeRef.typeParameter(NES("T")),
-                                        ),
-                                    ],
+                                    varargElementType = KTypeRef.typeParameter(NES("T")),
                                 ),
                             ],
                         ),
@@ -356,7 +350,7 @@ class JvmDescriptorsTest {
         module.unsupported.shouldBeEmpty()
         val def = module.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.objectDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("sortedOf") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
