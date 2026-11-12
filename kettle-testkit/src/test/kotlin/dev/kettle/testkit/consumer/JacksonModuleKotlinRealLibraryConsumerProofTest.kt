@@ -7,6 +7,7 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -27,16 +28,16 @@ import java.util.concurrent.TimeUnit
  * permanent `REIFIED_TYPE_PARAMETER` boundary, and is never called from this Scala consumer.
  */
 class JacksonModuleKotlinRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.jacksonModuleKotlinJvm.files")
-            ?: error(
-                "kettle.jacksonModuleKotlinJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
-            )
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.jacksonModuleKotlinJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.jacksonModuleKotlinJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull {
-        it.fileName.toString() == "jackson-module-kotlin-2.22.4.jar"
-    } ?: error("expected exactly one jackson-module-kotlin-2.22.4.jar in the resolved file list: $files")
+    private val libJar: Path =
+        withClue({ "expected exactly one jackson-module-kotlin-2.22.4.jar in the resolved file list: $files" }) {
+            files.singleOrNull { it.fileName.toString() == "jackson-module-kotlin-2.22.4.jar" }.shouldNotBeNull()
+        }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 

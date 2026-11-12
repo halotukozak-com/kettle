@@ -9,6 +9,7 @@ import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -30,16 +31,17 @@ import java.util.concurrent.TimeUnit
  * that triggers its lazy derivation, even under `PER_CLASS` lifecycle.
  */
 class JsonCompletionConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.http4kFormatJackson.files")
-            ?: error(
-                "kettle.http4kFormatJackson.files is not set -- the test task must inject the resolved " +
-                    "http4k-format-jackson file list",
-            )
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.http4kFormatJackson.files is not set -- the test task must inject the resolved " +
+            "http4k-format-jackson file list",
+    ) {
+        System.getProperty("kettle.http4kFormatJackson.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private fun single(prefix: String): Path = files.singleOrNull { it.fileName.toString().startsWith(prefix) }
-        ?: error("expected exactly one $prefix*.jar in the resolved file list: $files")
+    private fun single(prefix: String): Path =
+        withClue({ "expected exactly one $prefix*.jar in the resolved file list: $files" }) {
+            files.singleOrNull { it.fileName.toString().startsWith(prefix) }.shouldNotBeNull()
+        }
 
     /** The four real http4k jars under test, keyed by their own prefix without a trailing `-`. */
     private val http4kJars: Map<String, Path> = [

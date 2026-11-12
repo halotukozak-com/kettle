@@ -4,7 +4,9 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.testing.shouldCompile
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -28,11 +30,12 @@ class DerivedStdlibSelfConsistencyTest {
             .filter { it.isNotBlank() }
             .map { Path.of(it) }
             .filter { it.fileName.toString().startsWith("kotlin-stdlib") }
-        candidates.singleOrNull { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
-            ?: error(
-                "expected exactly one kotlin-stdlib-derived.jar on java.class.path, " +
-                    "found kotlin-stdlib* entries: $candidates",
-            )
+        withClue({
+            "expected exactly one kotlin-stdlib-derived.jar on java.class.path, " +
+                "found kotlin-stdlib* entries: $candidates"
+        }) {
+            candidates.singleOrNull { it.fileName.toString() == "kotlin-stdlib-derived.jar" }.shouldNotBeNull()
+        }
     }
 
     /** Every `*.class` entry name in [jar], in `Class.forName`-ready dotted form, skipping `META-INF/` and

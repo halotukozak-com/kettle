@@ -63,8 +63,8 @@ class DerivedJarAssemblyTest {
                 tmp.resolve("toy-derived.jar"),
             ).result
 
-        val tastyBytes = requireNotNull(entryBytes(result.derivedJar, "kettle/sample/Point.tasty"))
-        val classBytes = requireNotNull(entryBytes(result.derivedJar, "kettle/sample/Point.class"))
+        val tastyBytes = entryBytes(result.derivedJar, "kettle/sample/Point.tasty").shouldNotBeNull()
+        val classBytes = entryBytes(result.derivedJar, "kettle/sample/Point.class").shouldNotBeNull()
 
         val uuid = TastyAttributionPass.uuidOf(tastyBytes)
         uuid shouldHaveSize 16

@@ -2,8 +2,10 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -20,13 +22,16 @@ import java.util.concurrent.TimeUnit
  * this proof's scope (recorded as a scope note in the evidence file, not a defect).
  */
 class ExposedCoreRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.exposedCoreJvm.files")
-            ?: error("kettle.exposedCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.exposedCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.exposedCoreJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull { it.fileName.toString() == "exposed-core-1.6.0.jar" }
-        ?: error("expected exactly one exposed-core-1.6.0.jar in the resolved file list: $files")
+    private val libJar: Path =
+        withClue({ "expected exactly one exposed-core-1.6.0.jar in the resolved file list: $files" }) {
+            files.singleOrNull { it.fileName.toString() == "exposed-core-1.6.0.jar" }.shouldNotBeNull()
+        }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 

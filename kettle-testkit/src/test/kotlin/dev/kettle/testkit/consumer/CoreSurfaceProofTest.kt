@@ -2,9 +2,11 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.testkit.ConsumerJarOracle
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -20,7 +22,9 @@ import java.nio.file.Path
  */
 class CoreSurfaceProofTest {
     private val coreFixtureJar: Path = Path.of(
-        System.getProperty("kettle.coreFixture.jar") ?: error("kettle.coreFixture.jar is not set"),
+        withClue("kettle.coreFixture.jar is not set") {
+            System.getProperty("kettle.coreFixture.jar").shouldNotBeNull()
+        },
     )
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
@@ -52,7 +56,7 @@ class CoreSurfaceProofTest {
         @TempDir tmp: Path,
     ) {
         val extracted = MetadataModuleExtractor.extractFrom(coreFixtureJar, [kotlinStdlibJar])
-        check(extracted.diagnostics.isEmpty()) { "front-end diagnostics: ${extracted.diagnostics}" }
+        withClue({ "front-end diagnostics: ${extracted.diagnostics}" }) { extracted.diagnostics.shouldBeEmpty() }
         val report = DerivedJarAssembler
             .assembleReporting(
                 plainJar = coreFixtureJar,

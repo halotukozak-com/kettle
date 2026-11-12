@@ -10,6 +10,7 @@ import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -31,8 +32,9 @@ import java.util.concurrent.TimeUnit
  */
 class DefaultBridgeFixtureTest {
     private val defaultBridgeFixtureJar: Path = Path.of(
-        System.getProperty("kettle.defaultBridgeFixture.jar")
-            ?: error("kettle.defaultBridgeFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.defaultBridgeFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.defaultBridgeFixture.jar").shouldNotBeNull()
+        },
     )
 
     /** Drives the fixture jar through the REAL production assembler. */

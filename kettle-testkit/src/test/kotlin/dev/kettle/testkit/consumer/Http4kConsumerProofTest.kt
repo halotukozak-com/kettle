@@ -21,6 +21,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -64,14 +65,16 @@ class Http4kConsumerProofTest {
      * `kotlin-stdlib`'s own transitive `org.jetbrains:annotations` jar. Split exactly the way
      * `OkHttpConsumerProofTest` splits `kettle.okhttpJvm.files`.
      */
-    private val http4kFiles: List<Path> = (
-        System.getProperty("kettle.http4kJvm.files")
-            ?: error("kettle.http4kJvm.files is not set -- the test task must inject the resolved http4k file list")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val http4kFiles: List<Path> = withClue(
+        "kettle.http4kJvm.files is not set -- the test task must inject the resolved http4k file list",
+    ) {
+        System.getProperty("kettle.http4kJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val http4kCoreJar: Path =
-        http4kFiles.singleOrNull { it.fileName.toString().startsWith("http4k-core") }
-            ?: error("expected exactly one http4k-core-*.jar in the resolved file list: $http4kFiles")
+        withClue({ "expected exactly one http4k-core-*.jar in the resolved file list: $http4kFiles" }) {
+            http4kFiles.singleOrNull { it.fileName.toString().startsWith("http4k-core") }.shouldNotBeNull()
+        }
 
     /** kotlin-stdlib and its own annotations jar -- resolve-only classpath, NEVER a plainJar under test. */
     private val http4kSiblingJars: List<Path> = http4kFiles.filterNot { it == http4kCoreJar }
@@ -387,7 +390,7 @@ class Http4kConsumerProofTest {
         val d = deriveRecording(tmp, "40.1-03-queryfacade")
 
         val queryFacadeEntryName = "org/http4k/lens/Query$.class"
-        val facadeBytes = ZipFile(d.jar.toFile()).getBytes(queryFacadeEntryName)!!
+        val facadeBytes = ZipFile(d.jar.toFile()).getBytes(queryFacadeEntryName).shouldNotBeNull()
         val facts = ClassFileFacts.read(facadeBytes)
         val queryMentioningSkips = d.skipped.filter { "Query" in it }
 
@@ -631,11 +634,11 @@ class Http4kConsumerProofTest {
     ) {
         val d = deriveRecording(tmp, "34.1-05-http4k-routing-classdef-probe")
         val entries = DerivedTastyInspector.tastyEntries(d.jar)
-        val routingHttpHandlerTasty = entries["org/http4k/routing/RoutingHttpHandler.tasty"]
-            ?: error(
-                "expected org/http4k/routing/RoutingHttpHandler.tasty among derived entries; keys: " +
-                    entries.keys,
-            )
+        val routingHttpHandlerTasty = withClue({
+            "expected org/http4k/routing/RoutingHttpHandler.tasty among derived entries; keys: " + entries.keys
+        }) {
+            entries["org/http4k/routing/RoutingHttpHandler.tasty"].shouldNotBeNull()
+        }
         val asts = DerivedTastyInspector.sections(routingHttpHandlerTasty).first { it.name == "ASTs" }.bytes
 
         // The 17-byte suffix immediately following classParentApply's own tag byte, in BOTH doubled-typeTree

@@ -2,6 +2,8 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.maps.shouldNotBeEmpty
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.lang.reflect.InvocationTargetException
@@ -79,8 +81,8 @@ internal class DerivedTastyLoadSweep : AutoCloseable {
      */
     fun sweep(jar: Path, tmp: Path): List<TastyLoadFailure> {
         val entries = DerivedTastyInspector.tastyEntries(jar)
-        require(entries.isNotEmpty()) {
-            "DerivedTastyLoadSweep over $jar found zero .tasty entries -- a vacuous sweep is a defect"
+        withClue({ "DerivedTastyLoadSweep over $jar found zero .tasty entries -- a vacuous sweep is a defect" }) {
+            entries.shouldNotBeEmpty()
         }
         val sweepRoot = tmp.resolve("sweep")
         val failures = mutableListOf<TastyLoadFailure>()
@@ -93,7 +95,7 @@ internal class DerivedTastyLoadSweep : AutoCloseable {
             try {
                 output = reader.read(file)
             } catch (t: Throwable) {
-                val cause = if (t is InvocationTargetException && t.cause != null) t.cause!! else t
+                val cause = (t as? InvocationTargetException)?.cause ?: t
                 failures += TastyLoadFailure(entry, bytes.size, "threw $cause")
                 continue
             }

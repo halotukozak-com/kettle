@@ -14,6 +14,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContainAnyOf
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -36,8 +37,9 @@ import java.util.concurrent.TimeUnit
  */
 class CompanionFixtureTest {
     private val companionFixtureJar: Path = Path.of(
-        System.getProperty("kettle.companionFixture.jar")
-            ?: error("kettle.companionFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.companionFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.companionFixture.jar").shouldNotBeNull()
+        },
     )
 
     /** Drives the fixture jar through the REAL production assembler. */
@@ -59,7 +61,7 @@ class CompanionFixtureTest {
 
     private fun classNode(entry: String): ClassNode {
         val node = ClassNode()
-        ClassReader(ZipFile(companionFixtureJar.toFile()).getBytes(entry)!!)
+        ClassReader(ZipFile(companionFixtureJar.toFile()).getBytes(entry).shouldNotBeNull())
             .accept(node, ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
         return node
     }
