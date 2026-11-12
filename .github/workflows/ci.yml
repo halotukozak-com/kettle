@@ -187,6 +187,7 @@ jobs:
     name: test-kt${{ matrix.kt }} (Scala 3 ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
     runs-on: self-hosted
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -229,6 +230,7 @@ jobs:
     name: test-plugin (Scala 3 ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
     runs-on: self-hosted
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -270,6 +272,7 @@ jobs:
     name: test-rest (Scala 3 ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
     runs-on: self-hosted
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -311,6 +314,7 @@ jobs:
     name: test-gradle-plugin (Scala 3 ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
     runs-on: self-hosted
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -353,6 +357,9 @@ jobs:
     name: showcase (Scala 3 ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
     runs-on: self-hosted
+    timeout-minutes: 25
+    env:
+      COURSIER_REPOSITORIES: ${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
     strategy:
       fail-fast: false
       matrix:
