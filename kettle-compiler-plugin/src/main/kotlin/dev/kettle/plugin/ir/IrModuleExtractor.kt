@@ -37,6 +37,7 @@ import dev.kettle.util.invoke
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.toNonEmpty
+import dev.kettle.util.toNonEmptyOrNull
 import org.jetbrains.kotlin.backend.jvm.lower.getFileClassInfo
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibility
@@ -112,9 +113,6 @@ class IrModuleExtractor {
         ]
     }
 
-    /** A Kotlin package name's own empty-default-package sentinel, translated to [KTypeRef.packageName]'s null. */
-    private fun String.toPackageNameOrNull(): NonEmptyString? = ifEmpty { null }?.toNonEmpty()
-
     fun extract(module: IrModuleFragment): KModule = KModule(files = module.files.map { extractFile(it) })
 
     private fun extractFile(file: IrFile): KFileDecl {
@@ -162,7 +160,7 @@ class IrModuleExtractor {
             file.jvmFacadeInternalName().toNonEmpty()
         }
         return KFileDecl(
-            packageName = pkg.toPackageNameOrNull(),
+            packageName = pkg.toNonEmptyOrNull(),
             fileName = NES(file.fileEntry.name.substringAfterLast('/')),
             classes = classes,
             topLevelFunctions = functions.map { it.copy(jvmOwnerInternalName = facadeInternalName) },
@@ -258,7 +256,7 @@ class IrModuleExtractor {
                     KDeclKind.ENUM_CLASS -> KEnumClass(entries = entries)
                 }
                 KClassDecl(
-                    packageName = pkg.toPackageNameOrNull(),
+                    packageName = pkg.toNonEmptyOrNull(),
                     simpleName = NES(irClass.name.asString()),
                     shape = shape,
                     typeParameters = irClass.typeParameters.map { it.toKotlin() },
@@ -621,7 +619,7 @@ class IrModuleExtractor {
                     ?: error("$this: type has neither a type-parameter nor a class classifier")
                 val classId = classSymbol.owner.classIdOrFail
                 val packageName = classId.packageFqName.asString()
-                val ownPackage = packageName.toPackageNameOrNull()
+                val ownPackage = packageName.toNonEmptyOrNull()
                 // A star projection (`typeOrNull == null`) is replaced by its sound substitute, the same rule the
                 // metadata front end applies, so both producer paths agree on the same reference's arity.
                 val arguments = (this as? IrSimpleType)?.arguments.orEmpty()
@@ -715,7 +713,7 @@ class IrModuleExtractor {
         return KSealedSubclass(
             type = classId.packageFqName.asString().let { pkg ->
                 KTypeRef(
-                    packageName = pkg.toPackageNameOrNull(),
+                    packageName = pkg.toNonEmptyOrNull(),
                     simpleName = NES(classId.relativeClassName.asString()),
                     inEmptyPackage = pkg.isEmpty(),
                 )
