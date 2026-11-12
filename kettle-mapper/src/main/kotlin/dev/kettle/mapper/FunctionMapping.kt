@@ -20,6 +20,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.model.scala3.SuspendClause
+import dev.kettle.model.scala3.scalaJvmName
 import dev.kettle.util.BreakContext
 import dev.kettle.util.DeepRecursiveFunction3
 import dev.kettle.util.NES
@@ -70,6 +71,8 @@ internal fun KFunctionDecl.toScala3(
         val signature = erasePrimarySignature(fullName)
 
         val bridges = computeDirectResultBridges()
+
+        refuseNonIdentifierNameWithBridgedShape(fullName, ownerIsValueClass, signature, bridges)
 
         refuseCompoundingShapes(fullName, signature.valueClassInSignature)
 
@@ -156,15 +159,33 @@ private fun KFunctionDecl.refuseUnsupportedShapes(
     val mappedTypeParams = typeParameters.map { param ->
         param.toScala3(fullName, ownerIsMethod = true).nn()
     }
-    if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(name)) {
+    return mappedTypeParams
+}
+
+/**
+ * A name scalac encodes differently is made callable by a forwarder under the encoded name. That forwarder
+ * cannot also carry a value-class mangle, a `kotlin.Result` box/unbox bridge or a vararg array adapter,
+ * so those combinations stay refused.
+ */
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KFunctionDecl.refuseNonIdentifierNameWithBridgedShape(
+    fullName: NonEmptyString,
+    ownerIsValueClass: Boolean,
+    signature: ErasedPrimarySignature,
+    bridges: DirectResultBridges,
+) {
+    val bridged = ownerIsValueClass || signature.realHostNameMangled || bridges.directBridgeReturn ||
+        bridges.directBridgeParamIndices.isNotEmpty() || bridges.directBridgeReceiver ||
+        valueParameters.any { it.isVararg }
+    if (bridged && scalaJvmName(name) != name) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.NON_IDENTIFIER_NAME,
             "function",
             fullName,
-            "name is not a plain identifier",
+            "its name is not a plain identifier and the function also has a vararg, a value-class or a " +
+                "kotlin.Result position, which the forwarder for the encoded name does not carry",
         )
     }
-    return mappedTypeParams
 }
 
 private class ErasedPrimarySignature(
@@ -197,14 +218,6 @@ private fun KFunctionDecl.erasePrimarySignature(fullName: NonEmptyString): Erase
     // what Kettle's existing receiverClause/splitClause/clause pickler machinery already produces once
     // a leading context clause is prepended.
     val contextParams = contextParameters.map { (name, type) ->
-        if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(name)) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.NON_IDENTIFIER_NAME,
-                "contextual function",
-                fullName,
-                "its context parameter name '$name' is not a plain identifier",
-            )
-        }
         mapper.refuseAndAbortIfUnrepresentable(type, "contextual function", fullName)
         Scala3Param(name, type.toScala3())
     }

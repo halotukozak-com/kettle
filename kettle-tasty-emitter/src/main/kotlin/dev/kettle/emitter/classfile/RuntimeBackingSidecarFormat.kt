@@ -6,6 +6,7 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolution
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
+import dev.kettle.util.replace
 import dev.kettle.util.toNonEmpty
 
 /**
@@ -102,6 +103,15 @@ internal fun parseSidecarSuffixes(
     return result
 }
 
+/**
+ * Sidecar lines are split on single spaces, but a Kotlin member name may itself contain a space. A method
+ * name is written with `%` as `%25` and a space as `%20`, which [unescapeSidecarName] reverses; every name
+ * without either character is written unchanged.
+ */
+internal fun NonEmptyString.escapeSidecarName(): NonEmptyString = replace("%", "%25").replace(" ", "%20")
+
+internal fun NonEmptyString.unescapeSidecarName(): NonEmptyString = replace("%20", " ").replace("%25", "%")
+
 internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
     val (name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, hostNameResolution) = forwarder
     val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
@@ -155,7 +165,7 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
     } else {
         ""
     }
-    return "$directive $name $hostName $descriptor $hostInternalName " +
+    return "$directive ${name.escapeSidecarName()} ${hostName.escapeSidecarName()} $descriptor $hostInternalName " +
         (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + hostDescSuffix +
         mangledSuffix + directBridgeSuffix
 }
@@ -210,11 +220,11 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
         null to null
     }
     return Forwarder(
-        parts[0],
+        parts[0].unescapeSidecarName(),
         parts[2],
         parts[3],
         hostIsStatic,
-        hostName = parts[1],
+        hostName = parts[1].unescapeSidecarName(),
         companionOuterInternalName = companionOuter,
         companionFieldName = companionField,
         hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,

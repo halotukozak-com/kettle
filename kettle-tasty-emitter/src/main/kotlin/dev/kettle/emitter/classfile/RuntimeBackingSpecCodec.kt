@@ -133,12 +133,12 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         // Omitted whenever hostName == name (every pre-existing forwarder, and still every forwarder
         // with no real-host divergence): keeps the line 7/10-part shape byte-identical to before.
         val hostSuffix = if (hostName != name) {
-            " ${SidecarSuffixTag.HOST.token} $hostName"
+            " ${SidecarSuffixTag.HOST.token} ${hostName.escapeSidecarName()}"
         } else {
             ""
         }
         val suspendSuffix = if (isSuspend) " ${SidecarSuffixTag.SUSPEND.token}" else ""
-        this += "defaultforward $name $descriptor $hostInternalName " +
+        this += "defaultforward ${name.escapeSidecarName()} $descriptor $hostInternalName " +
             "$defaultMethodDescriptor $mask $receiverText " +
             droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix + suspendSuffix
     }
@@ -166,7 +166,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         } else {
             ""
         }
-        this += "operatoralias $name $descriptor $hostInternalName $realMethodName " +
+        this += "operatoralias ${name.escapeSidecarName()} $descriptor $hostInternalName ${realMethodName.escapeSidecarName()} " +
             receiverText + companionSuffix
     }
     // One line per direct-position kotlin.Result box/unbox bridge. paramBridgedIndices is
@@ -331,7 +331,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 val droppedParamDescriptors = if (parts[6].isEmpty()) [] else parts[6].split(",").map { NES(it) }
                 val [companionOuter, companionField] = suffixes[SidecarSuffixTag.COMPANION]
                     ?.let { it[0] to it[1] } ?: (null to null)
-                val name = parts[0]
+                val name = parts[0].unescapeSidecarName()
                 defaultForwarders += DefaultForwarder(
                     name = name,
                     descriptor = parts[1],
@@ -342,7 +342,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     droppedParamDescriptors = droppedParamDescriptors,
                     companionOuterInternalName = companionOuter,
                     companionFieldName = companionField,
-                    hostName = suffixes[SidecarSuffixTag.HOST]?.single() ?: name,
+                    hostName = suffixes[SidecarSuffixTag.HOST]?.single()?.unescapeSidecarName() ?: name,
                     isSuspend = SidecarSuffixTag.SUSPEND in suffixes,
                 )
             }
@@ -377,10 +377,10 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 val [companionOuter, companionField] = suffixes[SidecarSuffixTag.COMPANION]
                     ?.let { it[0] to it[1] } ?: (null to null)
                 operatorAliases += OperatorAlias(
-                    name = parts[0],
+                    name = parts[0].unescapeSidecarName(),
                     descriptor = parts[1],
                     hostInternalName = parts[2],
-                    realMethodName = parts[3],
+                    realMethodName = parts[3].unescapeSidecarName(),
                     receiverSource = receiverSource,
                     companionOuterInternalName = companionOuter,
                     companionFieldName = companionField,

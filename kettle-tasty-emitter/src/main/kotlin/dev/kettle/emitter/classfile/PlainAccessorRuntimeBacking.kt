@@ -220,7 +220,7 @@ internal object PlainAccessorRuntimeBacking {
                 // no such method (measured: NoSuchMethodError: Counter.label_$eq(...) before this fix).
                 // The suffix is always exactly "_=" (never a general operator name), so a fixed
                 // substitution suffices -- no need for RuntimeBackingSpec's own general per-character
-                // scalaJvmOperatorName encoder.
+                // scalaJvmName encoder.
                 method(NES($$"$${setter.name}_$eq"), NES("(${setter.descriptor})V")) {
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcode.ILOAD), 1)

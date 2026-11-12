@@ -29,6 +29,7 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
+import dev.kettle.model.scala3.scalaJvmName
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.assume
@@ -695,7 +696,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         // KotlinToScala3Mapper's FBOUNDED_METHOD_TYPE_PARAMETER guard.
         val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
         Forwarder(
-            name = NES(varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name.toString()),
+            name = scalaJvmName(NES(varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name.toString())),
             descriptor = descriptors.facade,
             hostDescriptor = descriptors.host,
             varargElementInternalName = descriptors.varargElementInternalName,
@@ -740,7 +741,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             bridgedParamIndices,
         )
         Forwarder(
-            name = NES(varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name.toString()),
+            name = scalaJvmName(NES(varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name.toString())),
             descriptor = descriptors.facade,
             hostDescriptor = hostDescriptor,
             varargElementInternalName = descriptors.varargElementInternalName,
@@ -795,9 +796,9 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             // The facade's own exposed name must be the REAL JVM-legal, NameTransformer-encoded
             // name (`mutable_$eq`), not the bare TASTY-visible `mutable_=` -- real scalac's own
             // compiled call site for an assignment invokes the ENCODED name (measured via the
-            // same mechanism scalaJvmOperatorName's own KDoc documents for an operator alias;
+            // same mechanism scalaJvmName's own KDoc documents for an operator alias;
             // mutableSetterDefDef's own TASTY DEFDEF name stays unencoded, matching dotc).
-            name = scalaJvmOperatorName(NES("${value.name}_=")),
+            name = scalaJvmName(NES("${value.name}_=")),
             descriptor = descriptor,
             hostInternalName = host,
             hostIsStatic = value.jvmOwnerIsStatic,
@@ -918,7 +919,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         val host = (def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
         val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
         Forwarder(
-            name = scalaJvmOperatorName(def.name),
+            name = scalaJvmName(def.name),
             descriptor = descriptors.facade,
             hostDescriptor = descriptors.host,
             varargElementInternalName = descriptors.varargElementInternalName,
@@ -1052,7 +1053,7 @@ private fun buildDefaultForwarder(
             "ILjava/lang/Object;)" +
             JvmDescriptors.descriptorOf(returnType, typeParamBounds)
         DefaultForwarder(
-            name = def.name,
+            name = scalaJvmName(def.name),
             descriptor = descriptor,
             hostInternalName = host,
             defaultMethodDescriptor = NES(defaultMethodDescriptor),
@@ -1073,7 +1074,8 @@ private fun buildDefaultForwarder(
 
 /**
  * Builds one [OperatorAlias] for [def] (a synthesized operator-alias forwarder -- `def.synthesis`
- * must be a [Scala3OperatorAlias]; returns null otherwise, or when a type is not descriptor-representable) that
+ * must be a [Scala3OperatorAlias] -- or a member whose name is not a plain identifier, see
+ * [encodedNameForwardDescriptor]; returns null otherwise, or when a type is not descriptor-representable) that
  * lands on [host], the real class declaring the alias's plain-named method. [def]'s own
  * `name`/`params`/`returnType` are IDENTICAL to that real method's (see [Scala3OperatorAlias]'s
  * own KDoc), so unlike [buildDefaultForwarder] this new method's descriptor is the SAME as the real
@@ -1087,21 +1089,38 @@ private fun buildOperatorAlias(
     companionOuterInternalName: NonEmptyString? = null,
     companionFieldName: NonEmptyString? = null,
 ): OperatorAlias? = nullable {
-    val realName = (def.synthesis as? Scala3OperatorAlias)?.realMethodName.nn()
+    val operatorRealName = (def.synthesis as? Scala3OperatorAlias)?.realMethodName
+    val encodedMemberDescriptor = ifOrNull(operatorRealName == null) { encodedNameForwardDescriptor(def) }
+    assume(operatorRealName != null || encodedMemberDescriptor != null)
     return catchToNull {
-        val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
         OperatorAlias(
-            name = scalaJvmOperatorName(def.name),
-            descriptor = descriptor,
+            name = scalaJvmName(def.name),
+            descriptor = encodedMemberDescriptor ?: JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType),
             hostInternalName = host,
             // Target the real @JvmName-compiled method name, falling back to the
             // Kotlin operator name (realName) for every non-diverging alias.
-            realMethodName = def.jvmMethodName ?: realName,
+            realMethodName = def.jvmMethodName ?: operatorRealName ?: def.name,
             receiverSource = receiverSource,
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldName,
         )
     }
+}
+
+/**
+ * The descriptor shared by [def] and its real host method when [def] is an unsynthesized, directly
+ * forwardable member whose name is not a plain identifier -- scalac compiles a call to it under the
+ * encoded name [scalaJvmName], which the real class does not declare, so a forwarder under that name is
+ * added. Null for every other def, and for a shape whose facade and host descriptors differ or whose host
+ * name is mangled.
+ */
+private fun encodedNameForwardDescriptor(def: Scala3DefDef): NonEmptyString? = nullable {
+    assume(def.synthesis == null && def.name != CONSTRUCTOR_NAME && scalaJvmName(def.name) != def.name)
+    assume(!def.valueClassMangledHost && !def.valueClassMemberBridge)
+    assume(!def.directBridgeReturn && def.directBridgeParamIndices.isEmpty() && !def.directBridgeReceiver)
+    val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
+    assume(descriptors.facade == descriptors.host)
+    descriptors.facade
 }
 
 /**
@@ -1285,46 +1304,3 @@ internal fun startsWithIsPrefix(name: NonEmptyString): Boolean =
 /** Kotlin's own JavaBean-style setter-method convention for a property named [propertyName]. */
 private fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString =
     NES("set") + propertyName.replaceFirstChar { it.uppercaseChar() }
-
-/**
- * `scala.reflect.NameTransformer`'s own per-character encoding of a JVM-illegal-for-tooling
- * symbolic identifier character into its `$word` form — the STANDARD table real dotc's own JVM
- * backend applies to EVERY reference to a symbolic-named method, at BOTH the definition site (were
- * dotc itself compiling one) and every CALL site, regardless of where that method is really defined.
- * Ground-truth measured: a real scalac 3.x consumer compiling `a + b` against
- * this alias's OWN TASTY name (`Scala3DefDef.name`, e.g. literally `"+"`, pickled UNENCODED --
- * `Scala3TreePickler` needs no change) emits `INVOKEVIRTUAL Vec.$plus(...)`, not `INVOKEVIRTUAL
- * Vec.+(...)` -- so the REAL JVM method Kettle patches onto the host class must be named `$plus`,
- * never the bare TASTY name, or the consumer's own compiled call site finds no such method
- * (`NoSuchMethodError`, reproduced before this table existed). `unary_-`-style mixed identifiers
- * encode PER-CHARACTER, leaving an alphanumeric/underscore prefix like `unary_` untouched --
- * `unary_-` -> `unary_$minus` -- exactly what this function does by mapping one [Char] at a time.
- */
-private val OPERATOR_CHAR_ENCODINGS: Map<Char, String> = mapOf(
-    '~' to $$"$tilde",
-    '=' to $$"$eq",
-    '<' to $$"$less",
-    '>' to $$"$greater",
-    '!' to $$"$bang",
-    '#' to $$"$hash",
-    '%' to $$"$percent",
-    '^' to $$"$up",
-    '&' to $$"$amp",
-    '|' to $$"$bar",
-    '+' to $$"$plus",
-    '-' to $$"$minus",
-    ':' to $$"$colon",
-    '\\' to $$"$bslash",
-    '/' to $$"$div",
-    '*' to $$"$times",
-    '?' to $$"$qmark",
-    '@' to $$"$at",
-)
-
-/** Encodes [name] (a TASTY-visible Scala method name, e.g. `+` or `unary_-`) into the real JVM-legal
- *  method name real scalac itself would emit/expect for it -- see [OPERATOR_CHAR_ENCODINGS]'s own KDoc. */
-private fun scalaJvmOperatorName(name: NonEmptyString): NonEmptyString = NES(
-    name
-        .map { ch -> OPERATOR_CHAR_ENCODINGS[ch] ?: ch }
-        .joinToString(""),
-)

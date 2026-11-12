@@ -7,6 +7,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.scalaJvmName
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.dot
 
@@ -22,16 +23,30 @@ import dev.kettle.util.dot
  * alias to `apply(Int)`. An ordinary, plain-Kotlin-named method can never coincidentally collide with a
  * symbolic alias (`+`, `-`, ...): those characters are not legal Kotlin identifiers. Kotlin itself
  * already rejects two members sharing (name, erased parameter types), so a non-alias entry never needs
- * dropping here — this function only ever removes an alias, never original user code.
+ * dropping here for that reason.
+ *
+ * The one original member it does drop is a member whose name is not a plain identifier and whose
+ * JVM-encoded name ([scalaJvmName]) equals the real JVM name of another member with the same erased
+ * parameters: the forwarder that makes the encoded name callable would shadow that other member.
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> =
     context(KSourceLocation.UNKNOWN) {
         val seenSignatures = mutableSetOf<Triple<NonEmptyString, Scala3TypeRef?, List<Scala3TypeRef>>>()
+        val realJvmKeys = filter { it.synthesis == null }.mapTo(mutableSetOf()) { it.realJvmOverloadKey }
         mapNotNull { method ->
             val signature = Triple(method.name, method.receiverParam?.type, method.params.map { it.type })
             val alias = method.synthesis
+            val encodedKey = method.encodedJvmOverloadKey
             when {
+                alias == null && encodedKey != null && encodedKey in realJvmKeys -> mapper.refuse(
+                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                    "function",
+                    ownerFullName dot method.name,
+                    "is a name that encodes to the same JVM name '${scalaJvmName(method.name)}' as another " +
+                        "member with the same erased parameters; it is skipped and the other member is kept",
+                )
+
                 seenSignatures.add(signature) || alias !is Scala3OperatorAlias -> method
 
                 else -> mapper.refuse(
