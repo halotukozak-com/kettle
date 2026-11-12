@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 class UtilTestFixturesConsumptionTest {
     @Test
     fun `kettle-util test fixtures onSmallStack is callable from this module`() {
-        val thrown = shouldThrow<NumberFormatException> { onSmallStack(1L shl 20) { "kettle".toInt() } }
+        val thrown = shouldThrow<NumberFormatException> { onSmallStack(1L shl 20) { val _ = "kettle".toInt() } }
         thrown.message.orEmpty() shouldContain "kettle"
     }
 }

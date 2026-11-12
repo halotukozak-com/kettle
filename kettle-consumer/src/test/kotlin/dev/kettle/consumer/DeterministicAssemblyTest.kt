@@ -73,12 +73,13 @@ class DeterministicAssemblyTest {
         val beforeDigest = sha256(beforeBytes)
         val beforeMtime = Files.getLastModifiedTime(dataEnumSealedFixtureJar)
 
-        DerivedJarAssembler.assemble(
+        val derived = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
             classpath = [kotlinStdlibJar],
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
+        Files.exists(derived.jar) shouldBe true
 
         val afterBytes = Files.readAllBytes(dataEnumSealedFixtureJar)
         val afterDigest = sha256(afterBytes)
