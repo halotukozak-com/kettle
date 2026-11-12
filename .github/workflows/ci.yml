@@ -63,6 +63,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: ./.github/actions/maven-mirror
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -156,6 +158,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: ./.github/actions/maven-mirror
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -186,6 +190,8 @@ jobs:
         kt: [ 19, 20, 21, 22, 23, 24 ]
     steps:
       - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/maven-mirror
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -224,6 +230,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: ./.github/actions/maven-mirror
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -260,6 +268,8 @@ jobs:
         scala3-version: ${{ fromJson(needs.matrix.outputs.scala3-versions) }}
     steps:
       - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/maven-mirror
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -298,6 +308,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: ./.github/actions/maven-mirror
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -335,6 +347,8 @@ jobs:
         scala3-version: ${{ fromJson(needs.matrix.outputs.scala3-versions) }}
     steps:
       - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/maven-mirror
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
