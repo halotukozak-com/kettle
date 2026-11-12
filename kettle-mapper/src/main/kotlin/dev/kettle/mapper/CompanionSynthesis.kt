@@ -248,8 +248,8 @@ internal fun mapDataClassCompanion(
  * only its construction path is refused.
  *
  * Merges into an existing Kotlin companion's own mapped members exactly like
- * [mapDataClassCompanion]'s own `apply`/`unapply` synthesis: a user's own colliding `apply` wins, with
- * a diagnostic, and this synthesized one is dropped.
+ * [mapDataClassCompanion]'s own `apply`/`unapply` synthesis: a user's own `apply` with the same erased
+ * parameters wins, with a diagnostic, and this synthesized one is dropped; a distinct signature coexists.
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun mapValueClassCompanion(
@@ -305,9 +305,13 @@ internal fun mapValueClassCompanion(
             }
         } else {
             val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false).nn()
-            mergeSynthesizedIntoCompanion(mapped, synthesized, "value class", decl.fullName) {
-                "value-class construction entry point"
-            }
+            mergeSynthesizedIntoCompanion(
+                mapped,
+                synthesized,
+                "value class",
+                decl.fullName,
+                distinctSignaturesCoexist = true,
+            ) { "value-class construction entry point" }
         }
     }
 }

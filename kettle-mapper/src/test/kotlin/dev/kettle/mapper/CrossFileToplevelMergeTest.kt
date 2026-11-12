@@ -22,6 +22,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -509,7 +510,7 @@ class CrossFileToplevelMergeTest {
     }
 
     @Test
-    fun `a zero-argument function beside a getter-less property is skipped and reported under its facade`() {
+    fun `a zero-argument function beside a getter-less property keeps both and aliases the property accessor`() {
         val genericFile = propertyFile(
             "Generic",
             [KPropertyDecl(NES("tag"), KTypeRef.INT, jvmFieldName = NES("tag"))],
@@ -518,8 +519,12 @@ class CrossFileToplevelMergeTest {
 
         val result = KModule([genericFile, specificFile]).mapped()
 
-        val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
-        collision.declarationKind shouldBe NES("function")
-        collision.declarationName shouldBe NES($$"$$PKG.Specific$package.tag")
+        result.unsupported.shouldBeEmpty()
+        val facades = result.units.mapNotNull { it.unit.objectDef }
+        facades.flatMap { it.methods }.count { it.name == NES("tag") } shouldBe 1
+        val property = facades.flatMap { it.values }.single { it.name == NES("tag") }
+        property.targetName shouldBe NES("getTag")
+        property.jvmFieldName shouldBe NES("tag")
+        property.jvmGetterName.shouldBeNull()
     }
 }

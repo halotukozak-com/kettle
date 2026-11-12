@@ -520,6 +520,12 @@ data class Scala3DefDef(
      * instance method under this name that forwards to the real one.
      */
     val valueClassMemberBridge: Boolean = false,
+    /**
+     * The Kotlin source name of a [valueClassMangledHost] method whose Scala [name] differs from it -- a top-level
+     * factory re-homed as companion `apply`. The runtime backing scans the host for `<hostSourceName>-<hash>`;
+     * null means [name] is that prefix.
+     */
+    val hostSourceName: NonEmptyString? = null,
 ) : Scala3JvmBackedMember {
     init {
         require(!valueClassMangledHost || synthesis !is Scala3OperatorAlias) {
