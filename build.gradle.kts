@@ -106,6 +106,8 @@ subprojects {
     }
 }
 
+registerKtlintTasks(project, libs.versions.ktlint.get())
+
 // A machine-readable echo of the versions this build ACTUALLY resolved, so CI (and a developer
 // running one command locally) can assert that -PkotlinVersion / -PscalaTestVersion genuinely reached every
 // consumption site instead of silently no-op'ing. gradle.properties is the single source of truth for all
