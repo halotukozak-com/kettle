@@ -22,7 +22,7 @@ import dev.kettle.util.nullable
 import dev.kettle.util.replace
 
 /**
- * Why Kettle refuses this `inner class`, or null if it is the single-level case that's supported.
+ * Why Kettle refuses this `inner class`, or null if it is a supported shape.
  * Ordered most-specific-first so the diagnostic names the real cause, never a generic "inner class"
  * message. Every branch here corresponds to a deliberately-deferred inner-class shape, or to a
  * hazard measured against real Scala 3 tooling.
@@ -40,8 +40,6 @@ internal fun innerRefusalReason(owner: KClassDecl, inner: KClassDecl): String? =
 
     owner.isCompanion || owner.kind == KDeclKind.OBJECT ->
         "an inner class declared inside a companion object or an `object` is not supported"
-
-    inner.nested.any { it.isInner } -> "a multi-level nested inner class (Outer.Middle.Inner) is not supported; only single-level is"
 
     else -> null
 }
@@ -182,6 +180,31 @@ private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
 
 private class ClassWithCompanion(val classDef: Scala3ClassDef, val objectDef: Scala3ObjectDef?)
 
+private class HostedClass(val classDef: Scala3ClassDef, val companion: Scala3ObjectDef?)
+
+/**
+ * Maps a nested class owned by [ownerRef] together with the companion that hosts it: a case class's
+ * synthesized companion, and the inner classes declared in its own body (each hosted one level deeper in
+ * this class's companion, so `Host.Mid.Leaf` mirrors kotlinc's `Host$Mid$Leaf`).
+ */
+context(mapper: KotlinToScala3Mapper, _: BreakContext)
+private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3TypeRef): HostedClass? {
+    val classDef = mapClassDef(pkg, nested = true)?.copy(owner = ownerRef) ?: return null
+    val hostedInner = emittableNestedDecls()
+        .filter { it.isInner }
+        .mapNotNull { it.mapHostedClass(pkg, Scala3TypeRef(null, simpleName, owner = ownerRef)) }
+    val baseCompanion = when {
+        classDef.isCase -> classDef.nestedCaseCompanion(pkg)
+        hostedInner.isNotEmpty() -> Scala3ObjectDef(pkg, simpleName)
+        else -> null
+    }
+    val companion = baseCompanion?.copy(
+        nestedClasses = hostedInner.map { it.classDef },
+        nestedObjects = hostedInner.mapNotNull { it.companion },
+    )
+    return HostedClass(classDef, companion)
+}
+
 /**
  * Maps the class with its nested declarations hosted in its companion; nested children map first so the
  * class's sealed check sees which ones mapped.
@@ -192,13 +215,11 @@ private fun KClassDecl.buildCompanionObjectDef(
     emittableNested: List<KClassDecl>,
 ): ClassWithCompanion {
     val ownerRef = Scala3TypeRef(pkg, simpleName)
-    val nestedPlainClasses = emittableNested
-        .asSequence()
+    val hostedClasses = emittableNested
         .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
-        .mapNotNull { it.mapClassDef(pkg, nested = true) }
-        .map { it.copy(owner = ownerRef) }
-        .toList()
-    val nestedCaseCompanions = nestedPlainClasses.filter { it.isCase }.map { it.nestedCaseCompanion(pkg) }
+        .mapNotNull { it.mapHostedClass(pkg, ownerRef) }
+    val nestedPlainClasses = hostedClasses.map { it.classDef }
+    val nestedClassCompanions = hostedClasses.mapNotNull { it.companion }
     // A nested object is mapped through the existing mapObjectDef -- never mapDataClassCompanion or
     // CaseClassSynthesis, so no apply/unapply/copy/componentN is synthesised for it (a Kotlin `data object`
     // has none of them by design). mapObjectDef computes `jvmFacadeInternalName` as `<pkg>/<simpleName>`,
@@ -247,7 +268,7 @@ private fun KClassDecl.buildCompanionObjectDef(
         // synthesize an empty-but-real companion rather than dropping them.
         objectDef = (objectDef ?: Scala3ObjectDef(pkg, simpleName)).copy(
             nestedClasses = nestedClasses,
-            nestedObjects = nestedCaseCompanions + nestedObjects + nestedEnums.map { it.objectDef },
+            nestedObjects = nestedClassCompanions + nestedObjects + nestedEnums.map { it.objectDef },
         )
     }
     if (companion != null) {
