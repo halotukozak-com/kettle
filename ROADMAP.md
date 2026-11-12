@@ -1492,3 +1492,17 @@ Plans:
 
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
+
+### Phase 999.3: Fix the 17 kettle-testkit tests disabled after Phase 151 (BACKLOG)
+
+**Goal:** `:kettle-testkit:test` ran 468 tests with 17 failures; user decision 2026-11-12: disable them (`@Disabled`, reason cites this item) and plan the fix. Each is either a pin made stale by a Phase 151 lift or a genuine regression, to be decided per cluster, then the test re-enabled (or rewritten to the new truth) and its `@Disabled` removed:
+- `ArrowConsumerProofTest` x8 (runtime-backing skips on arrow-core-jvm `<init>(AtomicReference;I;DefaultConstructorMarker)`: "the real arrow-core-jvm derivation has no runtime-backing skips", Raise DSL either/recover, context-parameter raise, result builders, EagerEffect toResult, context bind on Result, ResultRaise member bind).
+- `SqldelightRuntimeRealLibraryConsumerProofTest` x6 (scalac E112 "Cannot extend sealed trait QueryResult in a different source file" in the generated stub; also the real-jar smoke test, SqlDriver currentTransaction/addListener/notifyListeners, Query of String subclass, QueryResult Value of T).
+- `Http4kConsumerProofTest` x1 ("real http4k's class-level f-bounded EnumParam derives..."): the pin expects `RoutingHandler.Self` to stay refused, which no longer holds after Phase 151 plan 32.
+- `ConsumerFixtureFactoryTest` x2, excluded via `KNOWN_BROKEN_FIXTURES`: `http4k-routes-pair-vararg-handler-count` (`getRoutes` is not a member of `RoutingHttpHandler`) and `http4k-routes-vararg-handler-count`.
+Reproduce each cluster on the pre-Phase-151 base in a detached worktree before classifying it as stale versus regression; fix regressions in the engine, update stale pins, and refresh `ARROW-COVERAGE-BASELINE.md` if counts move.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd:review-backlog when ready)
