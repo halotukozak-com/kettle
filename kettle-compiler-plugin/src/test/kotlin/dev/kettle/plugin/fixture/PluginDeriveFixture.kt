@@ -10,6 +10,14 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.SetupProperties
+import io.kotest.assertions.fail
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.maps.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -33,7 +41,7 @@ enum class PluginDeriveMode {
         fun parse(value: String) = when (value) {
             "new-plugin-derive" -> IR_PLUGIN
             "new-plugin-derive(derived-jar-mode)" -> DERIVED_JAR
-            else -> error(
+            else -> fail(
                 "$value's mode must be 'new-plugin-derive' or 'new-plugin-derive(derived-jar-mode)'",
             )
         }
@@ -69,7 +77,7 @@ enum class PluginDeriveExpect {
             "crash" -> CRASH
             "runtime-error" -> RUNTIME_ERROR
             "compile-success" -> COMPILE_SUCCESS
-            else -> error("$value's expect must be success|compile-error|crash|runtime-error|compile-success")
+            else -> fail("$value's expect must be success|compile-error|crash|runtime-error|compile-success")
         }
     }
 }
@@ -142,11 +150,15 @@ class PluginDeriveFixtureSpec(
             }
             val [entryPointFqn, entryPointMethod] = if (entryPoint != null) {
                 val lastDot = entryPoint.lastIndexOf('.')
-                check(lastDot > 0) { "$setupFile's entryPoint '$entryPoint' must be 'fully.qualified.Object.method'" }
+                withClue("$setupFile's entryPoint '$entryPoint' must be 'fully.qualified.Object.method'") {
+                    lastDot shouldBeGreaterThan 0
+                }
                 entryPoint.substring(0, lastDot) to entryPoint.substring(lastDot + 1)
             } else {
-                check(expect in ENTRY_POINT_OPTIONAL) {
-                    "$setupFile is missing required key 'entryPoint' (only optional when expect is compile-error/crash/compile-success)"
+                withClue(
+                    "$setupFile is missing required key 'entryPoint' (only optional when expect is compile-error/crash/compile-success)",
+                ) {
+                    ENTRY_POINT_OPTIONAL shouldContain expect
                 }
                 null to null
             }
@@ -437,7 +449,9 @@ object PluginDeriveFixtureRunner {
     }
 
     private fun pathsOfProperty(name: String): List<Path> {
-        val value = checkNotNull(System.getProperty(name)?.ifBlank { null }) { "system property '$name' is not set" }
+        val value = withClue("system property '$name' is not set") {
+            System.getProperty(name)?.ifBlank { null }.shouldNotBeNull()
+        }
         return value.split(java.io.File.pathSeparator).filter { it.isNotBlank() }.map(Paths::get)
     }
 
@@ -449,7 +463,7 @@ object PluginDeriveFixtureRunner {
         val ktFiles = Files.list(dir).use { stream ->
             stream.filter { it.extension == "kt" }.sorted(compareBy { it.name }).toList()
         }
-        check(ktFiles.isNotEmpty()) { "$dir has no .kt source files" }
+        withClue("$dir has no .kt source files") { ktFiles.shouldNotBeEmpty() }
         return when (spec.mode) {
             PluginDeriveMode.IR_PLUGIN -> {
                 val out = if (ktFiles.size == 1) {
@@ -475,8 +489,8 @@ object PluginDeriveFixtureRunner {
             }
 
             PluginDeriveMode.DERIVED_JAR -> {
-                check(ktFiles.size == 1) {
-                    "$dir: derived-jar-mode requires exactly one .kt file, found ${ktFiles.map { it.name }}"
+                withClue({ "$dir: derived-jar-mode requires exactly one .kt file, found ${ktFiles.map { it.name }}" }) {
+                    ktFiles shouldHaveSize 1
                 }
                 val ktFile = ktFiles.single()
                 val plainJar = compilePlainFixtureJar(tmp, ktFile.name, ktFile.readText())
@@ -507,7 +521,7 @@ object PluginDeriveFixtureRunner {
         val scalaSources = Files.list(dir).use { stream ->
             stream.filter { it.extension == "scala" }.toList().associate { it.name to it.readText() }
         }
-        check(scalaSources.isNotEmpty()) { "$dir has no .scala source files" }
+        withClue("$dir has no .scala source files") { scalaSources.shouldNotBeEmpty() }
 
         val diagnostics = StringBuilder()
 
@@ -560,8 +574,8 @@ object PluginDeriveFixtureRunner {
                 val actual = ScalaOracle
                     .invokeObjectMethod(
                         [outDir] + invokeClasspath,
-                        requireNotNull(spec.entryPointFqn),
-                        requireNotNull(spec.entryPointMethod),
+                        spec.entryPointFqn.shouldNotBeNull(),
+                        spec.entryPointMethod.shouldNotBeNull(),
                     ).toString()
                     .trim()
                 log("[${dir.name}] actual: $actual")
@@ -622,8 +636,8 @@ object PluginDeriveFixtureRunner {
                 val thrown = runCatching {
                     ScalaOracle.invokeObjectMethod(
                         [outDir] + invokeClasspath,
-                        requireNotNull(spec.entryPointFqn),
-                        requireNotNull(spec.entryPointMethod),
+                        spec.entryPointFqn.shouldNotBeNull(),
+                        spec.entryPointMethod.shouldNotBeNull(),
                     )
                 }.exceptionOrNull()
                     ?: return fail("expected real JVM execution to throw but it returned normally")

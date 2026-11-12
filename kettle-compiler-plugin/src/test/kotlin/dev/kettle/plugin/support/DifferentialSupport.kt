@@ -6,6 +6,7 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.util.NES
+import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import java.nio.file.Files
@@ -30,7 +31,7 @@ fun compileDifferentialFixture(fixtureSrcDir: Path, fixtureLabel: String, tmp: P
         stream.filter { it.toString().endsWith(".kt") }.sorted().toList()
     }
     val result = KettleCompilation.compileFiles(files, outputDir = tmp.resolve("kettle-out").toFile())
-    check(result.success) { "$fixtureLabel compilation failed:\n" + result.messages }
+    withClue("$fixtureLabel compilation failed") { result.shouldCompile() }
     return DifferentialCompilation(
         oracle = result.extractedModules.single(),
         metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, [kotlinStdlibJar]),
@@ -55,7 +56,7 @@ fun classIn(module: KModule, simpleName: String): KClassDecl {
     for (file in module.files) {
         search(file.classes)?.let { return it }
     }
-    error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
+    fail("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
 }
 
 /** Normalizes a single extracted class by wrapping it in a throwaway one-class [KModule] and reusing the

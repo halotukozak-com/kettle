@@ -7,6 +7,7 @@ import dev.kettle.plugin.support.allFunctions
 import dev.kettle.plugin.support.captureIrModule
 import dev.kettle.plugin.support.named
 import dev.kettle.plugin.support.qualifiedName
+import dev.kettle.plugin.support.shouldCompile
 import dev.kettle.util.NES
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -109,7 +110,7 @@ class VarargIrProbeTest {
     @Test
     fun `IrModuleExtractor carries the vararg element type into KValueParam, null for non-vararg parameters`() {
         val result = KettleCompilation.compile("Vararg.kt" to VARARG_SOURCE)
-        check(result.success) { "compilation failed:\n" + result.messages }
+        result.shouldCompile()
         val file = result.extractedModules
             .single()
             .files

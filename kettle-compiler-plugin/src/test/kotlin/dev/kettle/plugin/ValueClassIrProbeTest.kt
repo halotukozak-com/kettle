@@ -145,21 +145,26 @@ class ValueClassIrProbeTest {
 
     /** The real compiled member (name+descriptor) whose name is exactly [base] or starts with `"$base-"` (kotlinc's own mangle-suffix convention). */
     private fun realMember(info: ClassInfo, base: String): MemberInfo =
-        info.methods.singleOrNull { it.name == base || it.name.startsWith("$base-") }
-            ?: error(
+        withClue(
+            {
                 "no method named '$base' or '$base-<hash>' found; measured: ${
                     info.methods.map {
                         it.nameDescriptor
                     }.sorted()
-                }",
-            )
+                }"
+            },
+        ) {
+            info.methods.singleOrNull { it.name == base || it.name.startsWith("$base-") }.shouldNotBeNull()
+        }
 
-    private fun IrModuleFragment.findClass(simpleName: String): IrClass = files
-        .asSequence()
-        .flatMap { it.declarations.asSequence() }
-        .filterIsInstance<IrClass>()
-        .firstOrNull { it.name.asString() == simpleName }
-        ?: error("no class named $simpleName in module")
+    private fun IrModuleFragment.findClass(simpleName: String): IrClass = withClue("no class named $simpleName in module") {
+        files
+            .asSequence()
+            .flatMap { it.declarations.asSequence() }
+            .filterIsInstance<IrClass>()
+            .firstOrNull { it.name.asString() == simpleName }
+            .shouldNotBeNull()
+    }
 
     companion {
         val kotlinStdlibJar: Path by lazy {
@@ -550,8 +555,9 @@ class ValueClassIrProbeTest {
             )
             for ((internalName, expected) in expectedUnderlying) {
                 val [descriptor, underlyingLabel] = expected
-                val entry =
-                    jar.getEntry("$internalName.class") ?: error("$internalName.class not found in $kotlinStdlibJar")
+                val entry = withClue("$internalName.class not found in $kotlinStdlibJar") {
+                    jar.getEntry("$internalName.class").shouldNotBeNull()
+                }
                 val [_, info] = readClassInfo(jar.getInputStream(entry).readBytes())
                 val constructorImpl = withClue(
                     "$internalName must carry a constructor-impl static factory, same shape as a source value class; " +
@@ -648,7 +654,7 @@ class ValueClassIrProbeTest {
             },
         )
         result.shouldCompile()
-        val byName = signals ?: error("onIrModule never fired")
+        val byName = withClue("onIrModule never fired") { signals.shouldNotBeNull() }
 
         withClue(
             "compareTo (a real declared interface override) must carry a non-empty overriddenSymbols; measured: $byName",
@@ -741,7 +747,7 @@ class ValueClassIrProbeTest {
             },
         )
         result.shouldCompile()
-        val irVis = irVisibilities ?: error("onIrModule never fired")
+        val irVis = withClue("onIrModule never fired") { irVisibilities.shouldNotBeNull() }
 
         val metaVis = mutableMapOf<String, String>()
         val ctorImplAccess = mutableMapOf<String, Int>()
@@ -756,10 +762,12 @@ class ValueClassIrProbeTest {
             initAccess[name] = info.methods.single { it.name == "<init>" }.access
 
             val kcf = MetadataReader.read(bytes)
-            val kmClass = (kcf.metadata as? KotlinClassMetadata.Class)?.kmClass
-                ?: error("$name carries no readable Kotlin @Metadata; kettle-metadata-frontend cannot see it")
-            val primaryCtor = kmClass.constructors.firstOrNull { !it.isSecondary }
-                ?: error("$name's metadata carries no primary constructor")
+            val kmClass = withClue("$name carries no readable Kotlin @Metadata; kettle-metadata-frontend cannot see it") {
+                (kcf.metadata as? KotlinClassMetadata.Class)?.kmClass.shouldNotBeNull()
+            }
+            val primaryCtor = withClue("$name's metadata carries no primary constructor") {
+                kmClass.constructors.firstOrNull { !it.isSecondary }.shouldNotBeNull()
+            }
             metaVis[name] = primaryCtor.visibility.toString()
         }
 

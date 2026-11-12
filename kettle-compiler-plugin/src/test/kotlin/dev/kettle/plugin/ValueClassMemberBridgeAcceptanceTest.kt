@@ -15,6 +15,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.maps.shouldContainKey
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -92,7 +93,7 @@ class ValueClassMemberBridgeAcceptanceTest {
     /** Reads one entry's method staticness straight out of a real jar, without exploding it -- used to read
      *  both the derived Duration slice jar and the ORIGINAL pinned kotlin-stdlib jar's own Duration.class. */
     private fun readJarEntryMethodStaticness(jar: Path, entryName: String): Map<String, Boolean> =
-        readMethodStaticness(ZipFile(jar.toFile()).getBytes(entryName) ?: error("$entryName not found in $jar"))
+        readMethodStaticness(withClue("$entryName not found in $jar") { ZipFile(jar.toFile()).getBytes(entryName).shouldNotBeNull() })
 
     /** Copies exactly `kotlin/time/Duration.class` + its `$Companion.class` (bytes unchanged) out of the
      *  real pinned kotlin-stdlib jar into a fresh slice jar -- deriving the WHOLE stdlib jar aborts before
@@ -103,7 +104,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         ZipFile(kotlinStdlibJar.toFile()).use { zip ->
             JarOutputStream(Files.newOutputStream(slice)).use { jos ->
                 for (name in ["kotlin/time/Duration.class", $$"kotlin/time/Duration$Companion.class"]) {
-                    val entry = zip.getEntry(name) ?: error("$name not found in $kotlinStdlibJar")
+                    val entry = withClue("$name not found in $kotlinStdlibJar") { zip.getEntry(name).shouldNotBeNull() }
                     jos.putNextEntry(JarEntry(name))
                     zip.getInputStream(entry).use { it.copyTo(jos) }
                     jos.closeEntry()
