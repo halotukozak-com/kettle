@@ -197,8 +197,9 @@ class KtorServerCoreRealLibraryConsumerProofTest {
             "KtorGlueRoundTripConsumer.scala" to """
                 package kettle.consumer.ktor
 
-                object KtorGlueRoundTripConsumer:
+                object KtorGlueRoundTripConsumer {
                   def run(): String = kettle.ktorglue.KtorGlueKt.runRoutingSmokeTest()
+                }
             """.trimIndent(),
         )
 

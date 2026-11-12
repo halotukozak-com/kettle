@@ -133,14 +133,16 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
 
                 import arrow.fx.coroutines.ExitCase
 
-                object ExitCaseConsumer:
-                  def run(): String =
+                object ExitCaseConsumer {
+                  def run(): String = {
                     val completed: ExitCase = ExitCase.Completed
                     val cancelled: ExitCase = new ExitCase.Cancelled(new java.util.concurrent.CancellationException("c"))
                     val failed: ExitCase = new ExitCase.Failure(new RuntimeException("boom"))
                     val viaCompanion: ExitCase = ExitCase.ExitCase(new RuntimeException("viaCompanion"))
                     val kinds = List(completed, cancelled, failed, viaCompanion).map(_.getClass.getSimpleName)
                     kinds.mkString(",") + "|" + cancelled.toString
+                  }
+                }
             """.trimIndent(),
         )
         val value = ConsumerJarOracle.assertRoundTripsAgainst(
@@ -168,15 +170,18 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
                 import scala.concurrent.Future
                 import kotlinx.coroutines.CoroutineScope
 
-                object ParZipConsumer:
-                  def run(): String =
+                object ParZipConsumer {
+                  def run(): String = {
                     val branch1 = suspend[CoroutineScope, Integer](_ => Integer.valueOf(1))
                     val branch2 = suspend[CoroutineScope, Integer](_ => Integer.valueOf(2))
                     val combine = suspend3[CoroutineScope, Integer, Integer, Integer]((_, a, b) => Integer.valueOf(a.intValue() + b.intValue()))
-                    val fut = Future.fromSuspend[Integer]: c ?=>
+                    val fut = Future.fromSuspend[Integer] { c ?=>
                       arrow.fx.coroutines.ParZipKt.parZip[Integer, Integer, Integer](branch1, branch2, combine, c)
                         .asInstanceOf[Integer | CoroutineSuspended]
+                    }
                     scala.concurrent.Await.result(fut, scala.concurrent.duration.DurationInt(5).seconds).toString
+                  }
+                }
             """.trimIndent(),
         )
         val value = ConsumerJarOracle.assertRoundTripsAgainst(
@@ -204,17 +209,20 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
                 import scala.concurrent.Future
                 import arrow.fx.coroutines.CountDownLatch
 
-                object CountDownLatchConsumer:
-                  def run(): String =
+                object CountDownLatchConsumer {
+                  def run(): String = {
                     val latch = new CountDownLatch(2L)
                     val before = latch.count()
                     latch.countDown()
                     val afterOne = latch.count()
-                    val fut = Future.fromSuspend[Unit]:
+                    val fut = Future.fromSuspend[Unit] {
                       latch.countDown()
                       latch.await()
+                    }
                     scala.concurrent.Await.result(fut, scala.concurrent.duration.DurationInt(5).seconds)
                     s"${'$'}before|${'$'}afterOne|${'$'}{latch.count()}"
+                  }
+                }
             """.trimIndent(),
         )
         val value = ConsumerJarOracle.assertRoundTripsAgainst(

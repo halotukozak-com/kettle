@@ -137,13 +137,15 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             package kettle.consumer.kotlinxio
             import kotlinx.io.Buffer
 
-            object ByteProbe:
-              def run: String =
+            object ByteProbe {
+              def run: String = {
                 val buf = Buffer()
                 buf.writeByte(65)
                 val b = buf.readByte()
                 val empty = buf.exhausted()
                 b.toInt.toString + "|" + empty.toString
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out-byte")
         val result = ConsumerJarOracle.compileAgainst(mapOf("ByteProbe.scala" to src), outDir, listOf(d.jar) + siblings)
@@ -175,14 +177,16 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             // Kotlin's `operator fun get(index: Long): Byte` compiles to a plain `get` method; Kettle's
             // operator alias forwarder exposes it under Scala 3's own fixed indexed-access name, so the
             // real call site is apply-sugar over that forwarder, not a literal `.get(...)` call.
-            object IndexProbe:
-              def run: String =
+            object IndexProbe {
+              def run: String = {
                 val buf2 = Buffer()
                 buf2.writeByte(10)
                 buf2.writeByte(20)
                 val first = buf2(0)
                 val sizeAfter = buf2.size
                 first.toString + "|" + sizeAfter.toString
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out-index")
         val result = ConsumerJarOracle.compileAgainst(mapOf("IndexProbe.scala" to src), outDir, listOf(d.jar) + siblings)
@@ -215,11 +219,13 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
 
             // Both are real Kotlin extension functions (receiver Sink/Buffer), so the real call site is
             // Scala 3 dot-syntax over the imported extension method, not a static facade call.
-            object Utf8Probe:
-              def run: String =
+            object Utf8Probe {
+              def run: String = {
                 val buf3 = Buffer()
                 buf3.writeString("hi", 0, 2)
                 buf3.readString()
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out-utf8")
         val result = ConsumerJarOracle.compileAgainst(mapOf("Utf8Probe.scala" to src), outDir, listOf(d.jar) + siblings)

@@ -144,16 +144,19 @@ class KotlinLoggingRealLibraryConsumerProofTest {
             // reproduced independent of Kettle), IS already a DirectLoggerFactory. A distinct custom
             // KLoggerFactory identity is assigned instead, so `before eq after` genuinely distinguishes a
             // real assignment from a no-op read.
-            object CustomLoggerFactory extends KLoggerFactory:
+            object CustomLoggerFactory extends KLoggerFactory {
               override def logger(name: String): KLogger = DirectLoggerFactory.logger(name)
+            }
 
-            object SetterProbe:
-              def run: String =
+            object SetterProbe {
+              def run: String = {
                 System.setProperty("kotlin-logging-to-direct", "true")
                 val before = KotlinLoggingConfiguration.loggerFactory
                 KotlinLoggingConfiguration.loggerFactory = CustomLoggerFactory
                 val after = KotlinLoggingConfiguration.loggerFactory
                 (before eq after).toString + "|" + (after eq CustomLoggerFactory).toString
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out")
         val result = ConsumerJarOracle.compileAgainst(

@@ -142,14 +142,16 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             import io.kotest.matchers.*
             import io.kotest.matchers.string.*
 
-            object StringProbe:
-              def run: String =
+            object StringProbe {
+              def run: String = {
                 val base = "alpha"
                 val r1 = base.shouldBe("alpha")
                 val r2 = base.shouldContain("lph")
                 val r3 = "".shouldBeEmpty()
                 val r4 = "   ".shouldBeBlank()
                 r1 + "|" + r2 + "|" + r3 + "|" + r4
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out-string")
         val result = ConsumerJarOracle.compileAgainst(
@@ -186,16 +188,19 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             package kettle.consumer.kotest
             import io.kotest.matchers.collections.*
 
-            object SizeProbe:
-              def run: String =
+            object SizeProbe {
+              def run: String = {
                 val xs: java.util.List[Integer] = java.util.Arrays.asList(1, 2, 3)
                 val sized = xs.shouldHaveSize(3)
                 val buf = new StringBuilder()
                 val it = sized.iterator()
-                while it.hasNext do
+                while (it.hasNext) {
                   buf.append(it.next())
                   if it.hasNext then buf.append(",")
+                }
                 buf.toString
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out-size")
         val result = ConsumerJarOracle.compileAgainst(
@@ -228,12 +233,14 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             package kettle.consumer.kotest
             import io.kotest.matchers.types.*
 
-            object InstanceOfProbe:
-              def run: String =
+            object InstanceOfProbe {
+              def run: String = {
                 val any: AnyRef = "alpha"
                 val kClass = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[String])
                 val typed = any.shouldBeInstanceOf(kClass)
                 typed
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out-instanceof")
         val result = ConsumerJarOracle.compileAgainst(
@@ -272,10 +279,12 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             package kettle.consumer.kotest
             import io.kotest.matchers.types.*
 
-            object BoundaryProbe:
-              def run: String =
+            object BoundaryProbe {
+              def run: String = {
                 val any: AnyRef = "alpha"
                 any.shouldBeInstanceOf[String]()
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out-boundary")
         val result = ConsumerJarOracle.compileAgainst(

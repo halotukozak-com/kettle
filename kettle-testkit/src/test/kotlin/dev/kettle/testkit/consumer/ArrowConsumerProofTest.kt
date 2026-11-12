@@ -377,9 +377,10 @@ class ArrowConsumerProofTest {
         val src = """
             package kettle.consumer.arrow
             object ArrowRaiseConsumer {
-              def run(): String =
+              def run(): String = {
                 try { arrow.core.raise.context.raise(using com.example.arrowglue.throwingRaise())("boom"); "not raised" }
                 catch { case e: IllegalStateException => e.getMessage }
+              }
             }
         """.trimIndent()
         val value = try {
@@ -435,12 +436,13 @@ class ArrowConsumerProofTest {
             import arrow.core.raise.ensure
 
             object ArrowEitherConsumer {
-              def positive(n: Int): arrow.core.Either[String, Int] =
+              def positive(n: Int): arrow.core.Either[String, Int] = {
                 arrow.core.raise.either(raise => {
                   raise.ensure(n >= 0, () => "negative: " + n)
                   if (n == 13) arrow.core.raise.context.raise(using raise)("unlucky: " + n)
                   n
                 })
+              }
               def run(): String = positive(5).toString + "|" + positive(-5).toString + "|" + positive(13).toString
             }
         """.trimIndent()

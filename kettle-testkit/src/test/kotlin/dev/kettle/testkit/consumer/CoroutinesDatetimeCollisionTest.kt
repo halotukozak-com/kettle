@@ -108,20 +108,26 @@ class CoroutinesDatetimeCollisionTest {
         val combinedSrc = """
             package kettle.consumer.wave3
 
-            object DatetimeCombinedProbe:
-              def run: String =
+            object DatetimeCombinedProbe {
+              def run: String = {
                 val common = kotlinx.datetime.LocalDate(2024, 1, 1)
                 val jvm = kotlinx.datetime.LocalDate(2024, java.time.Month.JANUARY, 1)
                 common.toString + "|" + jvm.toString
+              }
+            }
 
-            object CoroutinesCombinedProbe:
-              def run: String =
+            object CoroutinesCombinedProbe {
+              def run: String = {
                 val d = kotlinx.coroutines.CompletableDeferredKt.CompletableDeferred("done")
                 d.isCompleted.toString + "|" + d.getCompleted()
+              }
+            }
 
-            object Combined:
-              def run: String =
+            object Combined {
+              def run: String = {
                 DatetimeCombinedProbe.run + "|" + CoroutinesCombinedProbe.run
+              }
+            }
         """.trimIndent()
 
         val outDir = tmp.resolve("out")

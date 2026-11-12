@@ -111,25 +111,32 @@ class CliktRealLibraryConsumerProofTest {
                 import com.github.ajalt.clikt.parameters.arguments.ArgumentKt
                 import com.github.ajalt.clikt.parameters.options.OptionWithValuesKt
 
-                object Props:
-                  def of(name: String): kotlin.reflect.KProperty[?] =
+                object Props {
+                  def of(name: String): kotlin.reflect.KProperty[?] = {
                     kotlin.jvm.internal.Reflection.property1(
                       new kotlin.jvm.internal.PropertyReference1Impl(classOf[CliktSmokeCommand], name, "get" + name, 0))
+                  }
+                }
 
-                class CliktSmokeCommand extends CliktCommand("smoke"):
-                  val nameArg =
+                class CliktSmokeCommand extends CliktCommand("smoke") {
+                  val nameArg = {
                     ArgumentKt.argument(this, "name", "a name", java.util.Map.of(), null).provideDelegate(this, Props.of("nameArg"))
-                  val greetingOpt =
+                  }
+                  val greetingOpt = {
                     OptionWithValuesKt.option(this, Array("--greeting"), "a greeting prefix", null, false, null,
                       java.util.Map.of(), null, null, false).provideDelegate(this, Props.of("greetingOpt"))
+                  }
 
                   override def run(): Unit = ()
+                }
 
-                object CliktConsumer:
-                  def run(): String =
+                object CliktConsumer {
+                  def run(): String = {
                     val cmd = new CliktSmokeCommand()
                     CoreCliktCommandKt.parse(cmd, Array("kettle", "--greeting", "hi"))
                     cmd.nameArg.getValue(cmd, Props.of("nameArg")) + "|" + cmd.greetingOpt.getValue(cmd, Props.of("greetingOpt")) + "|" + cmd.getCommandName()
+                  }
+                }
             """.trimIndent(),
         )
 
