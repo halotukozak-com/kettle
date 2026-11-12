@@ -138,8 +138,8 @@ class ValueClassMemberBridgeAcceptanceTest {
         package kettle.consumer.vc621duration
         import kettle.sample.{fiveSecondsBoxed, threeSeconds, eightSeconds, wholeSeconds}
 
-        object Consumer:
-          def run: String =
+        object Consumer {
+          def run: String = {
             val d = fiveSecondsBoxed()
             val three: Long = threeSeconds()
             List(
@@ -151,13 +151,17 @@ class ValueClassMemberBridgeAcceptanceTest {
               wholeSeconds(d.div(2.0)),
               wholeSeconds(d.unaryMinus()),
             ).mkString(",") + "|" + d.div(three).toString
+          }
+        }
 
-        object CompareConsumer:
-          def run: String =
+        object CompareConsumer {
+          def run: String = {
             val d = fiveSecondsBoxed()
             val three: Long = threeSeconds()
             val eight: Long = eightSeconds()
             s"${d.compareTo(three)},${d.compareTo(eight)}"
+          }
+        }
         """.trimIndent()
 
     @Test

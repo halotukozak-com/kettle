@@ -52,14 +52,18 @@ class SbtPluginSubstitutionTest {
 
             import kettle.dataenum.Money
 
-            object TransformConsumer:
-              def run: Int =
+            object TransformConsumer {
+              def run: Int = {
                 val bumped = Money(5, "USD").copy(amount = 8)
-                bumped match
+                bumped match {
                   case Money(amount, _) => amount
+                }
+              }
+            }
 
-            object TransformMain:
+            object TransformMain {
               def main(args: Array[String]): Unit = println("KETTLE-SBT-RUN=" + TransformConsumer.run)
+            }
         """.trimIndent()
 
         // EXACTLY this shape -- no `addSbtPlugin`/Kettle-plugin-configuration line anywhere in the

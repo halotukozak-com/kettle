@@ -120,14 +120,18 @@ class ScalaCliExportSbtTest {
 
             import kettle.dataenum.Money
 
-            object TransformConsumer:
-              def run: Int =
+            object TransformConsumer {
+              def run: Int = {
                 val bumped = Money(5, "USD").copy(amount = 8)
-                bumped match
+                bumped match {
                   case Money(amount, _) => amount
+                }
+              }
+            }
 
-            object TransformMain:
+            object TransformMain {
               def main(args: Array[String]): Unit = println("KETTLE-SCALACLI-RUN=" + TransformConsumer.run)
+            }
         """.trimIndent()
         Files.writeString(exportDir.resolve("src/main/scala/Main.scala"), transformSource.trimEnd() + "\n")
 

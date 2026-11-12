@@ -116,8 +116,9 @@ object SbtScratchProject {
 
             /** Java-interop shape only: the fixture jar on this classpath is the PLAIN Kotlin jar (no TASTY), so a
              *  successful compile here proves the fixture resolved -- it is NOT a TASTY claim. */
-            object Probe:
+            object Probe {
               def run(): Int = new kettle.dataenum.Money(5, "USD").$MONEY_INTEROP_ACCESSOR
+            }
         """.trimIndent() + "\n"
         writeFile(projectDir.resolve("src/main/scala/probe/Probe.scala"), probeScala)
 

@@ -162,14 +162,18 @@ object SbtPluginFixture {
 
             import kettle.dataenum.Money
 
-            object TransformConsumer:
-              def run: Int =
+            object TransformConsumer {
+              def run: Int = {
                 val bumped = Money(5, "USD").copy(amount = 8)
-                bumped match
+                bumped match {
                   case Money(amount, _) => amount
+                }
+              }
+            }
 
-            object TransformMain:
+            object TransformMain {
               def main(args: Array[String]): Unit = println("KETTLE-SBT-RUN=" + TransformConsumer.run)
+            }
         """.trimIndent()
 
         val buildSbtBody = """
@@ -240,9 +244,11 @@ object SbtPluginFixture {
         val arrowSbtMainSource = """
             package kettle.consumer.arrow
 
-            object ArrowSbtMain:
-              def main(args: Array[String]): Unit =
+            object ArrowSbtMain {
+              def main(args: Array[String]): Unit = {
                 println("KETTLE-SBT-ARROW=" + ArrowTransformConsumer.run())
+              }
+            }
         """.trimIndent()
 
         return writeConsumer(

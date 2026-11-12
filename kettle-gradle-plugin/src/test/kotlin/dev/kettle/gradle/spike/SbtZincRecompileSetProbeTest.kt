@@ -195,10 +195,13 @@ private val KETTLE_DIRECT_USER = """
 
     import kettle.zincbump.Greeting
 
-    object DirectUser:
-      def describe: String =
-        Greeting("hi", 1).copy(volume = 2) match
+    object DirectUser {
+      def describe: String = {
+        Greeting("hi", 1).copy(volume = 2) match {
           case Greeting(text, volume) => text + ":" + volume
+        }
+      }
+    }
 """.trimIndent()
 
 private val KETTLE_LEDGER_USER = """
@@ -206,38 +209,45 @@ private val KETTLE_LEDGER_USER = """
 
     import kettle.zincbump.Ledger
 
-    object LedgerUser:
-      def count: Int =
-        Ledger(3) match
+    object LedgerUser {
+      def count: Int = {
+        Ledger(3) match {
           case Ledger(entries) => entries
+        }
+      }
+    }
 """.trimIndent()
 
 private val CONTROL_DIRECT_USER = """
     package kettle.consumer.zinc
 
-    object DirectUser:
+    object DirectUser {
       def describe: String = kettle.zincbump.Greeting("hi", 2).render()
+    }
 """.trimIndent()
 
 private val CONTROL_LEDGER_USER = """
     package kettle.consumer.zinc
 
-    object LedgerUser:
+    object LedgerUser {
       def count: Int = kettle.zincbump.Ledger(3).total()
+    }
 """.trimIndent()
 
 private val ZINC_TRANSITIVE_USER = """
     package kettle.consumer.zinc
 
-    object TransitiveUser:
+    object TransitiveUser {
       def run: String = DirectUser.describe + "/done"
+    }
 """.trimIndent()
 
 private val ZINC_INDEPENDENT = """
     package kettle.consumer.zinc
 
-    object Independent:
+    object Independent {
       def value: Int = 42
+    }
 """.trimIndent()
 
 private fun zincSourceFiles(kettleLeg: Boolean): Map<String, String> = mapOf(
