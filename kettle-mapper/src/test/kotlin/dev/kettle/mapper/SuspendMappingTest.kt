@@ -41,6 +41,7 @@ private val CONTINUATION_OF_INT_REF =
     KTypeRef(NES("kotlin.coroutines"), NES("Continuation"), typeArguments = [KTypeRef.INT])
 
 /** Asserts exactly one suspend/one non-suspend member named [name] survived mapping, returns (suspend, plain). */
+@IgnorableReturnValue
 private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3DefDef, Scala3DefDef> {
     val matches = methods.filter { it.name == NES(name) }
     withClue("expected exactly two members named $name, got: $matches") {

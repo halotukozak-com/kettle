@@ -178,6 +178,7 @@ class SealedHiddenChildMappingTest {
 
     private val shapeOwner = Scala3TypeRef(PKG, NES("Shape"))
 
+    @IgnorableReturnValue
     private fun sealedShapeOf(unit: Scala3SourceUnit) =
         unit.classDef.shouldNotBeNull().also { it.isSealed.shouldBeTrue() }
 

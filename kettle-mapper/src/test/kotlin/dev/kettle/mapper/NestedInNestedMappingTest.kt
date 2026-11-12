@@ -47,6 +47,7 @@ class NestedInNestedMappingTest {
         .single()
         .unit.objectDef.shouldNotBeNull()
 
+    @IgnorableReturnValue
     private fun Scala3ObjectDef.hostedObject(name: String): Scala3ObjectDef =
         nestedObjects.single { it.simpleName == NES(name) }
 
