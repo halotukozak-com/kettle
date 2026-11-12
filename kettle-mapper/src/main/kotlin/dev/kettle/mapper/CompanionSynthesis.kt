@@ -76,9 +76,6 @@ internal fun Scala3ObjectDef.withCompanionHandle(
 context(mapper: KotlinToScala3Mapper)
 internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullable {
     context(location) {
-        if (enumEntries.isEmpty()) {
-            mapper.refuseAndAbort(UnsupportedConstruct.OTHER, "enum class", fullName, "has no entries")
-        }
         val typeParams = typeParameters.map { it.toScala3(fullName, ownerIsClass = true).nn() }
 
         // An enum class is never a value class -- its own ctor param always erases.
@@ -112,20 +109,9 @@ internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullab
             .toList()
 
         val selfType = Scala3TypeRef(pkg, simpleName)
+        // Every entry maps to a plain companion val. An entry body adds nothing Scala can name: members
+        // declared only there are unreachable without reflection and overrides dispatch through the real class.
         val entryNames = enumEntries.map { it.name }
-
-        // Every entry is a plain companion val, even one with a body override — the
-        // anonymous-class body is dropped and reported, never silently mangled into a nested TYPEDEF.
-        for ((name, hasBodyOverride) in enumEntries) {
-            if (hasBodyOverride) {
-                mapper.refuse(
-                    UnsupportedConstruct.OTHER,
-                    "enum entry",
-                    fullName dot name,
-                    "its anonymous-class body is dropped; Scala 3 enum cases carry no per-entry members",
-                )
-            }
-        }
 
         val classDef = Scala3ClassDef(
             packageName = pkg,
