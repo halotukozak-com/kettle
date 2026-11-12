@@ -305,10 +305,10 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
     // for any OTHER class's own member (never a value class's own, and never already covered by a
     // more specific marker): a member whose parameter/return/receiver erased through a value class
     // (`def.valueClassMangledHost`) but which is not itself a value-class member bridge, not
-    // abstract (nothing to patch a forwarder onto), not a constructor, not suspend (refused in the
-    // mapper already), and not already carrying its own default-forward/operator-alias/receiver/
-    // context-param shape (each of those already builds its OWN forwarder elsewhere in this
-    // function). `rootClassDef.isValueClass`/`isTrait` are excluded: a value class's own member
+    // abstract (nothing to patch a forwarder onto), not a constructor, and not already carrying its own
+    // default-forward/operator-alias/receiver/context-param shape (each of those already builds its OWN
+    // forwarder elsewhere in this function). A suspend member's descriptor carries the trailing
+    // Continuation and the Object return. `rootClassDef.isValueClass`/`isTrait` are excluded: a value class's own member
     // belongs to [valueClassMemberBridgeSpec] above, and an interface has no root-class method body
     // to patch a forwarder onto.
     // This spec ALSO carries [ValueClassErasureBridge.erasedCtorDescriptor] when the class's own primary
@@ -322,7 +322,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ?.methods
         ?.asSequence()
         ?.filter { d ->
-            d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract && d.suspendClause == null &&
+            d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract &&
                 d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
                 d.synthesis !is Scala3OperatorAlias &&
                 d.receiverParam == null && d.contextParams.isEmpty()
@@ -330,7 +330,11 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             catchToNull {
                 ValueClassErasureForwarder(
                     d.name,
-                    JvmDescriptors.methodDescriptor(d.params.map { it.type }, d.returnType),
+                    if (d.suspendClause != null) {
+                        requireNotNull(VarargOverloadDisambiguation.descriptorsOf(d)).host
+                    } else {
+                        JvmDescriptors.methodDescriptor(d.params.map { it.type }, d.returnType)
+                    },
                     rootInternalName,
                     d.name,
                 )

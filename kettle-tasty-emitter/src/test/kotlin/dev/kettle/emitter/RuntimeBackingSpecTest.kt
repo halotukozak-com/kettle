@@ -2466,4 +2466,28 @@ class RuntimeBackingSpecTest {
         forwarder.companionOuterInternalName shouldBe NES("kettle/sample/Money")
         forwarder.companionFieldName shouldBe NES("Companion")
     }
+
+    @Test
+    fun `a suspend class member taking a value class gets an erasure forwarder with the Continuation descriptor`() {
+        val lookup = Scala3DefDef(
+            name = NES("lookup"),
+            returnType = Scala3TypeRef.STRING,
+            params = [Scala3Param(NES("id"), Scala3TypeRef.STRING)],
+            jvmMethodName = NES("lookup-abc123"),
+            valueClassMangledHost = true,
+            suspendClause = SuspendClause(
+                Scala3Param(NES($$"$completion"), Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
+            ),
+        )
+        val classDef = Scala3ClassDef(pkg, NES("Directory"), classParent = Scala3TypeRef.OBJECT, methods = [lookup])
+        val unit = Scala3SourceUnit(pkg, NES("Directory"), classDef)
+
+        val spec = RuntimeBackingSpec.allFor(unit)
+            .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
+            .single()
+
+        val forwarder = spec.valueClassErasureForwarders.single()
+        forwarder.name shouldBe NES("lookup")
+        forwarder.descriptor shouldBe NES("(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+    }
 }
