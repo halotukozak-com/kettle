@@ -2,6 +2,7 @@ package dev.kettle.testkit.testing
 
 import io.kotest.matchers.Matcher
 import io.kotest.matchers.MatcherResult
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.objectweb.asm.tree.AnnotationNode
@@ -42,13 +43,13 @@ fun haveVisibleAnnotation(descriptor: String): Matcher<ClassNode> = Matcher { no
 /** Asserts the annotation stores a value under [key] and returns it. */
 infix fun AnnotationNode.shouldHaveValue(key: String): Any {
     this should haveAnnotationValue(key)
-    return checkNotNull(valueOf(key))
+    return valueOf(key).shouldNotBeNull()
 }
 
 /** Asserts the class carries the visible annotation [descriptor] and returns its node. */
 infix fun ClassNode.shouldHaveVisibleAnnotation(descriptor: String): AnnotationNode {
     this should haveVisibleAnnotation(descriptor)
-    return checkNotNull(visibleAnnotations.orEmpty().firstOrNull { it.desc == descriptor })
+    return visibleAnnotations.orEmpty().firstOrNull { it.desc == descriptor }.shouldNotBeNull()
 }
 
 /** The `mv` array of the class's `@kotlin.Metadata`; fails when the annotation or the key is absent. */

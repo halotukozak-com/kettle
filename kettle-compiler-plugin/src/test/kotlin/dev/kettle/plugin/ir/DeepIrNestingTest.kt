@@ -4,6 +4,7 @@ import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.plugin.support.captureIrModule
 import dev.kettle.util.onSmallStack
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.jetbrains.kotlin.ir.builders.declarations.buildClass
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -38,7 +39,7 @@ class DeepIrNestingTest {
         val probe = module.classNamed("Holder").declarations.filterIsInstance<IrSimpleFunction>()
             .single { it.name.asString() == "probe" }
         val parameter = probe.regularParameters().single()
-        val innermost = checkNotNull((parameter.type as IrSimpleType).arguments.single().typeOrNull)
+        val innermost = (parameter.type as IrSimpleType).arguments.single().typeOrNull.shouldNotBeNull()
         var deep = innermost
         repeat(TYPE_DEPTH) { deep = box.symbol.typeWith(deep) }
         parameter.type = deep
@@ -68,7 +69,7 @@ class DeepIrNestingTest {
             child?.let { level.declarations += it }
             child = level
         }
-        spine.declarations += checkNotNull(child)
+        spine.declarations += child.shouldNotBeNull()
 
         onSmallStack(STACK_BYTES) {
             val file = IrModuleExtractor().extract(module).files.single()

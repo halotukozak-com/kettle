@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import io.kotest.matchers.Matcher
 import io.kotest.matchers.MatcherResult
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 
 private fun KClassDecl.withNested(): Sequence<KClassDecl> = sequence {
@@ -43,11 +44,11 @@ fun containFunctionNamed(name: String): Matcher<KModule> = Matcher { module ->
 /** Asserts the module declares a class named [simpleName] (depth-first over files and nested classes) and returns it. */
 infix fun KModule.shouldContainClassNamed(simpleName: String): KClassDecl {
     this should containClassNamed(simpleName)
-    return checkNotNull(findClass(simpleName))
+    return findClass(simpleName).shouldNotBeNull()
 }
 
 /** Asserts the module declares a function named [name] (top-level functions first, then members) and returns it. */
 infix fun KModule.shouldContainFunctionNamed(name: String): KFunctionDecl {
     this should containFunctionNamed(name)
-    return checkNotNull(findFunction(name))
+    return findFunction(name).shouldNotBeNull()
 }

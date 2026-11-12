@@ -1,6 +1,7 @@
 package dev.kettle.plugin.support
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Test
@@ -18,6 +19,6 @@ class KettleCompilationMatchersTest {
         val failure = shouldThrow<AssertionError> { result.shouldCompile() }
         failure.message shouldBe
             "kotlinc rejected the sources (exit code ${result.result.exitCode}), messages:\n${result.messages}"
-        failure.message!! shouldStartWith "kotlinc rejected the sources"
+        failure.message.shouldNotBeNull() shouldStartWith "kotlinc rejected the sources"
     }
 }
