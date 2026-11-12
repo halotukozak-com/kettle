@@ -11,6 +11,7 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -37,8 +38,9 @@ import java.nio.file.Path
  */
 class MultiReleaseJarAssemblerProofTest {
     private val mrjarFixtureJar: Path = Path.of(
-        System.getProperty("kettle.mrjarFixture.jar")
-            ?: error("kettle.mrjarFixture.jar is not set -- the test task must inject the MRJAR fixture jar"),
+        withClue("kettle.mrjarFixture.jar is not set -- the test task must inject the MRJAR fixture jar") {
+            System.getProperty("kettle.mrjarFixture.jar").shouldNotBeNull()
+        },
     )
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
@@ -53,12 +55,12 @@ class MultiReleaseJarAssemblerProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("mrjar-derived.jar"),
         )
-        check(d.frontEndDiagnostics.isEmpty()) { "front-end diagnostics: ${d.frontEndDiagnostics}" }
+        withClue({ "front-end diagnostics: ${d.frontEndDiagnostics}" }) { d.frontEndDiagnostics.shouldBeEmpty() }
         return DerivedJarResult(d.jar, d.skipped)
     }
 
     private fun entryBytes(jar: Path, name: String): ByteArray =
-        ZipFile(jar.toFile()).getBytes(name) ?: error("$name not found in $jar")
+        withClue({ "$name not found in $jar" }) { ZipFile(jar.toFile()).getBytes(name).shouldNotBeNull() }
 
     @Test
     fun `the derived MRJAR assembles with zero front-end diagnostics and zero runtime-backing skips`(
@@ -134,7 +136,7 @@ class MultiReleaseJarAssemblerProofTest {
         baseClass.shouldCarryTastyUuid(wantUuid, baseEntry)
         versionedClass.shouldCarryTastyUuid(wantUuid, versionedEntry)
 
-        val manifest = ZipFile(jar.toFile()).getBytes("META-INF/MANIFEST.MF")!!.toString(Charsets.UTF_8)
+        val manifest = ZipFile(jar.toFile()).getBytes("META-INF/MANIFEST.MF").shouldNotBeNull().toString(Charsets.UTF_8)
         manifest shouldContain Regex("""(?im)^Multi-Release:\s*true\s*$""")
 
         // Recorded verbatim for the SUMMARY, per leg.

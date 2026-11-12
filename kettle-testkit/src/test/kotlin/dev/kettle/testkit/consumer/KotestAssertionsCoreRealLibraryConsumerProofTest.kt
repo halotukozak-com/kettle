@@ -12,6 +12,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -39,13 +40,17 @@ import java.util.concurrent.TimeUnit
  * their receiver as `AnyRef`; a Scala `Any` (which also admits `AnyVal`) does not conform.
  */
 class KotestAssertionsCoreRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.kotestAssertionsCoreJvm.files")
-            ?: error("kettle.kotestAssertionsCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.kotestAssertionsCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.kotestAssertionsCoreJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull { it.fileName.toString() == "kotest-assertions-core-jvm-6.2.6.jar" }
-        ?: error("expected exactly one kotest-assertions-core-jvm-6.2.6.jar (exact filename) in the resolved file list: $files")
+    private val libJar: Path = withClue({
+        "expected exactly one kotest-assertions-core-jvm-6.2.6.jar (exact filename) in the resolved file list: $files"
+    }) {
+        files.singleOrNull { it.fileName.toString() == "kotest-assertions-core-jvm-6.2.6.jar" }.shouldNotBeNull()
+    }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 

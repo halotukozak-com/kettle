@@ -17,6 +17,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
@@ -79,10 +80,9 @@ private fun multifileClassEntries(jar: Path): List<Pair<String, ByteArray>> = Zi
  */
 class MultiFileFacadeFixtureTest {
     private val fixtureJar: Path = Path.of(
-        System.getProperty("kettle.multifileFixture.jar")
-            ?: error(
-                "kettle.multifileFixture.jar is not set -- see tasks.test in kettle-testkit/build.gradle.kts",
-            ),
+        withClue("kettle.multifileFixture.jar is not set -- see tasks.test in kettle-testkit/build.gradle.kts") {
+            System.getProperty("kettle.multifileFixture.jar").shouldNotBeNull()
+        },
     )
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar

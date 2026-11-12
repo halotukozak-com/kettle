@@ -10,6 +10,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -37,14 +38,17 @@ import java.util.concurrent.TimeUnit
  * `MockKDsl` entry points themselves.
  */
 class MockkRealLibraryConsumerProofTest {
-    private val mockkFiles: List<Path> = (
-        System.getProperty("kettle.mockkJvm.files")
-            ?: error("kettle.mockkJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val mockkFiles: List<Path> = withClue(
+        "kettle.mockkJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.mockkJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private fun exactlyOne(fileName: String): Path =
-        mockkFiles.singleOrNull { it.fileName.toString() == fileName }
-            ?: error("expected exactly one $fileName (exact filename) in the resolved mockk file list: $mockkFiles")
+    private fun exactlyOne(fileName: String): Path = withClue({
+        "expected exactly one $fileName (exact filename) in the resolved mockk file list: $mockkFiles"
+    }) {
+        mockkFiles.singleOrNull { it.fileName.toString() == fileName }.shouldNotBeNull()
+    }
 
     private val libJar: Path = exactlyOne("mockk-jvm-1.14.11.jar")
     private val dslJar: Path = exactlyOne("mockk-dsl-jvm-1.14.11.jar")

@@ -7,6 +7,7 @@ import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -36,13 +37,17 @@ import java.util.concurrent.TimeUnit
  * these five members is correctly callable from a real Scala 3 consumer, confirmed below.
  */
 class KoinCoreRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.koinCoreJvm.files")
-            ?: error("kettle.koinCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.koinCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.koinCoreJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull { it.fileName.toString() == "koin-core-jvm-4.2.2.jar" }
-        ?: error("expected exactly one koin-core-jvm-4.2.2.jar (exact filename) in the resolved file list: $files")
+    private val libJar: Path = withClue({
+        "expected exactly one koin-core-jvm-4.2.2.jar (exact filename) in the resolved file list: $files"
+    }) {
+        files.singleOrNull { it.fileName.toString() == "koin-core-jvm-4.2.2.jar" }.shouldNotBeNull()
+    }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 

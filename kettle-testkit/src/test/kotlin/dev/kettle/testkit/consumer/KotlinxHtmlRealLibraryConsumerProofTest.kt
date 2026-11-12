@@ -77,13 +77,17 @@ private fun htmlDeclarationNameOf(message: String): String {
  * jar's own class/`.tasty` layout that the folder-based `ConsumerFixture` format cannot express.
  */
 class KotlinxHtmlRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.kotlinxHtmlJvm.files")
-            ?: error("kettle.kotlinxHtmlJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.kotlinxHtmlJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.kotlinxHtmlJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull { it.fileName.toString() == "kotlinx-html-jvm-0.12.0.jar" }
-        ?: error("expected exactly one kotlinx-html-jvm-0.12.0.jar (exact filename) in the resolved file list: $files")
+    private val libJar: Path = withClue({
+        "expected exactly one kotlinx-html-jvm-0.12.0.jar (exact filename) in the resolved file list: $files"
+    }) {
+        files.singleOrNull { it.fileName.toString() == "kotlinx-html-jvm-0.12.0.jar" }.shouldNotBeNull()
+    }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 

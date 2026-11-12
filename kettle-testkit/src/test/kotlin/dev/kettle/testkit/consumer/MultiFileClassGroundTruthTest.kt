@@ -18,6 +18,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.maps.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotBeEmpty
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -39,7 +40,7 @@ private fun classNodeWithCodeOf(bytes: ByteArray): ClassNode = ClassNode().also 
 private fun classEntriesOf(jar: Path): List<Pair<String, ByteArray>> = ZipFile(jar.toFile()).use { zip ->
     zip
         .classFiles().names
-        .map { name -> name to zip.getBytes(name)!! }
+        .map { name -> name to zip.getBytes(name).shouldNotBeNull() }
         .toList()
 }
 
@@ -84,21 +85,22 @@ class MultiFileClassGroundTruthTest {
      * `kotlinx-datetime-jvm-0.8.0.jar` plus its real transitive `kotlin-stdlib-*.jar` (and that jar's own
      * transitive `org.jetbrains:annotations`). Read exactly the way `RequestBodyConsumerProofTest` reads
      * `okhttpProbe`. */
-    private val datetimeFiles: List<Path> = (
-        System.getProperty("kettle.kotlinxDatetimeJvm.files")
-            ?: error(
-                "kettle.kotlinxDatetimeJvm.files is not set -- see tasks.test in kettle-testkit/build.gradle.kts",
-            )
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val datetimeFiles: List<Path> = withClue(
+        "kettle.kotlinxDatetimeJvm.files is not set -- see tasks.test in kettle-testkit/build.gradle.kts",
+    ) {
+        System.getProperty("kettle.kotlinxDatetimeJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val datetimeJar: Path =
-        datetimeFiles.singleOrNull { it.fileName.toString().startsWith("kotlinx-datetime-jvm") }
-            ?: error("expected exactly one kotlinx-datetime-jvm-*.jar: $datetimeFiles")
+    private val datetimeJar: Path = withClue({ "expected exactly one kotlinx-datetime-jvm-*.jar: $datetimeFiles" }) {
+        datetimeFiles.singleOrNull { it.fileName.toString().startsWith("kotlinx-datetime-jvm") }.shouldNotBeNull()
+    }
 
     private val datetimeSiblingJars: List<Path> = datetimeFiles.filterNot { it == datetimeJar }
 
     private val coreFixtureJar: Path = Path.of(
-        System.getProperty("kettle.coreFixture.jar") ?: error("kettle.coreFixture.jar is not set"),
+        withClue("kettle.coreFixture.jar is not set") {
+            System.getProperty("kettle.coreFixture.jar").shouldNotBeNull()
+        },
     )
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
@@ -210,14 +212,11 @@ class MultiFileClassGroundTruthTest {
         MultiFileEvidence.record("33-01-kotlinx-datetime-metadata-shape", content)
 
         facades.shouldNotBeEmpty()
-        val ldt = facades.singleOrNull { it.internalName == "kotlinx/datetime/LocalDateTimeKt" }
-            ?: error(
-                "expected kotlinx/datetime/LocalDateTimeKt among the measured facades: ${
-                    facades.map {
-                        it.internalName
-                    }
-                }",
-            )
+        val ldt = withClue({
+            "expected kotlinx/datetime/LocalDateTimeKt among the measured facades: ${facades.map { it.internalName }}"
+        }) {
+            facades.singleOrNull { it.internalName == "kotlinx/datetime/LocalDateTimeKt" }.shouldNotBeNull()
+        }
         val ldtDecoded = ldt.decoded as KotlinClassMetadata.MultiFileClassFacade
         val ldtParts = partsByFacade[ldt.internalName]?.map { it.internalName }?.toSet() ?: emptySet()
         ldtParts shouldBe ldtDecoded.partClassNames.toSet()
@@ -239,7 +238,9 @@ class MultiFileClassGroundTruthTest {
             "kotlinx/datetime/LocalDateJvmKt.class",
             "kotlinx/datetime/LocalDate.class",
         ]
-        val facts = names.map { n -> factsOf(entries[n] ?: error("no entry $n in $datetimeJar")) }
+        val facts = names.map { n ->
+            factsOf(withClue({ "no entry $n in $datetimeJar" }) { entries[n].shouldNotBeNull() })
+        }
 
         val sb = StringBuilder()
         sb.appendLine("# 33-01 Method 2 -- LocalDate Shape B, measured")
@@ -282,14 +283,15 @@ class MultiFileClassGroundTruthTest {
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the facade's methods are pure invokestatic forwarders onto its parts`() {
         val facadeEntryName = "kotlinx/datetime/LocalDateTimeKt.class"
-        val bytes = ZipFile(datetimeJar.toFile()).getBytes(facadeEntryName)
-            ?: error("no $facadeEntryName in $datetimeJar")
-        val skipCodeNode = MetadataReader.classNodeOf(bytes)
-        val metadataAnn = skipCodeNode.metadataAnnotation()?.toKotlinMetadata() ?: error("$facadeEntryName carries no @Metadata")
-        val decoded = KotlinClassMetadata.readLenient(metadataAnn)
-        check(decoded is KotlinClassMetadata.MultiFileClassFacade) {
-            "expected $facadeEntryName to decode as MultiFileClassFacade, observed=$decoded"
+        val bytes = withClue({ "no $facadeEntryName in $datetimeJar" }) {
+            ZipFile(datetimeJar.toFile()).getBytes(facadeEntryName).shouldNotBeNull()
         }
+        val skipCodeNode = MetadataReader.classNodeOf(bytes)
+        val metadataAnn = withClue({ "$facadeEntryName carries no @Metadata" }) {
+            skipCodeNode.metadataAnnotation()?.toKotlinMetadata().shouldNotBeNull()
+        }
+        val decoded = KotlinClassMetadata.readLenient(metadataAnn)
+            .shouldBeInstanceOf<KotlinClassMetadata.MultiFileClassFacade>()
         val partNames = decoded.partClassNames.toSet()
 
         val fullNode = classNodeWithCodeOf(bytes)
@@ -400,14 +402,11 @@ class MultiFileClassGroundTruthTest {
                     it.fileName == NES("UtilsB.kt")
             }.shouldBeEmpty()
         }
-        val mergedUtils = fixture.module.files.singleOrNull { it.fileName == NES("Utils.kt") }
-            ?: error(
-                "expected ONE merged Utils.kt KFileDecl, found: ${
-                    fixture.module.files.map {
-                        it.fileName
-                    }
-                }",
-            )
+        val mergedUtils = withClue({
+            "expected ONE merged Utils.kt KFileDecl, found: ${fixture.module.files.map { it.fileName }}"
+        }) {
+            fixture.module.files.singleOrNull { it.fileName == NES("Utils.kt") }.shouldNotBeNull()
+        }
         mergedUtils.jvmFacadeInternalName shouldBe NES("kettle/core/Utils")
 
         // Every real multi-file-class facade (LocalDateTimeKt, DayOfWeekKt, MonthKt, LocalTimeKt, TimeZoneKt,

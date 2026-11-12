@@ -14,6 +14,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContainAnyOf
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -61,8 +62,9 @@ import java.util.concurrent.TimeUnit
  */
 class RequestBodyFixtureTest {
     private val requestBodyFixtureJar: Path = Path.of(
-        System.getProperty("kettle.requestBodyFixture.jar")
-            ?: error("kettle.requestBodyFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.requestBodyFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.requestBodyFixture.jar").shouldNotBeNull()
+        },
     )
 
     /** Drives the fixture jar through the REAL production assembler. */
@@ -95,7 +97,9 @@ class RequestBodyFixtureTest {
     }
 
     private fun classBytesFromFixtureJar(entry: String): ByteArray =
-        ZipFile(requestBodyFixtureJar.toFile()).getBytes(entry) ?: error("no $entry entry in $requestBodyFixtureJar")
+        withClue({ "no $entry entry in $requestBodyFixtureJar" }) {
+            ZipFile(requestBodyFixtureJar.toFile()).getBytes(entry).shouldNotBeNull()
+        }
 
     private fun classNode(entry: String): ClassNode {
         val node = ClassNode()

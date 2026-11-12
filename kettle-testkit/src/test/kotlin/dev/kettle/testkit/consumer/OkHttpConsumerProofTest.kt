@@ -8,6 +8,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -37,13 +38,17 @@ class OkHttpConsumerProofTest {
      * `kotlin-stdlib-2.4.0.jar`, and `kotlin-stdlib`'s own transitive `org.jetbrains:annotations` jar.
      * Split exactly the way `ArrowConsumerProofTest` splits `kettle.arrowCore.files`.
      */
-    private val okhttpFiles: List<Path> = (
-        System.getProperty("kettle.okhttpJvm.files")
-            ?: error("kettle.okhttpJvm.files is not set -- the test task must inject the resolved OkHttp file list")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val okhttpFiles: List<Path> = withClue(
+        "kettle.okhttpJvm.files is not set -- the test task must inject the resolved OkHttp file list",
+    ) {
+        System.getProperty("kettle.okhttpJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val okhttpJvmJar: Path = okhttpFiles.singleOrNull { it.fileName.toString().startsWith("okhttp-jvm") }
-        ?: error("expected exactly one okhttp-jvm-*.jar in the resolved OkHttp file list: $okhttpFiles")
+    private val okhttpJvmJar: Path = withClue({
+        "expected exactly one okhttp-jvm-*.jar in the resolved OkHttp file list: $okhttpFiles"
+    }) {
+        okhttpFiles.singleOrNull { it.fileName.toString().startsWith("okhttp-jvm") }.shouldNotBeNull()
+    }
 
     /** okio-jvm, kotlin-stdlib and stdlib's own annotations jar -- resolve-only classpath, NEVER a plainJar
      *  under test (only okhttp-jvm is derived, mirroring `ArrowConsumerProofTest`'s own arrow-core-only rule). */

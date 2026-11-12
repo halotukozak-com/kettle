@@ -2,8 +2,10 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -20,20 +22,19 @@ import java.util.concurrent.TimeUnit
  * reified type parameters anywhere in this jar's public API.
  */
 class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.kotlinxCollectionsImmutableJvm.files")
-            ?: error(
-                "kettle.kotlinxCollectionsImmutableJvm.files is not set -- run via Gradle: " +
-                    "./gradlew :kettle-testkit:test",
-            )
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.kotlinxCollectionsImmutableJvm.files is not set -- run via Gradle: " +
+            "./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.kotlinxCollectionsImmutableJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path =
-        files.singleOrNull { it.fileName.toString() == "kotlinx-collections-immutable-jvm-0.5.2.jar" }
-            ?: error(
-                "expected exactly one kotlinx-collections-immutable-jvm-0.5.2.jar (exact filename) in the " +
-                    "resolved file list: $files",
-            )
+    private val libJar: Path = withClue({
+        "expected exactly one kotlinx-collections-immutable-jvm-0.5.2.jar (exact filename) in the " +
+            "resolved file list: $files"
+    }) {
+        files.singleOrNull { it.fileName.toString() == "kotlinx-collections-immutable-jvm-0.5.2.jar" }.shouldNotBeNull()
+    }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 

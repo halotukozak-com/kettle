@@ -7,6 +7,7 @@ import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -33,27 +34,30 @@ import java.util.concurrent.TimeUnit
  * union of both lists, de-duplicated by [Path] equality, with the single headline file removed.
  */
 class KtorServerCoreRealLibraryConsumerProofTest {
-    private val coreFiles: List<Path> = (
-        System.getProperty("kettle.ktorServerCoreJvm.files")
-            ?: error("kettle.ktorServerCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val coreFiles: List<Path> = withClue(
+        "kettle.ktorServerCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.ktorServerCoreJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val testHostFiles: List<Path> = (
-        System.getProperty("kettle.ktorServerTestHostJvm.files")
-            ?: error("kettle.ktorServerTestHostJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val testHostFiles: List<Path> = withClue(
+        "kettle.ktorServerTestHostJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.ktorServerTestHostJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val ktorGlueFixtureJar: Path = Path.of(
-        System.getProperty("kettle.ktorGlueFixture.jar")
-            ?: error("kettle.ktorGlueFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test"),
+        withClue("kettle.ktorGlueFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test") {
+            System.getProperty("kettle.ktorGlueFixture.jar").shouldNotBeNull()
+        },
     )
 
-    private val libJar: Path =
-        coreFiles.singleOrNull { it.fileName.toString() == "ktor-server-core-jvm-3.6.1.jar" }
-            ?: error(
-                "expected exactly one ktor-server-core-jvm-3.6.1.jar (exact filename) in the resolved core " +
-                    "file list: $coreFiles",
-            )
+    private val libJar: Path = withClue({
+        "expected exactly one ktor-server-core-jvm-3.6.1.jar (exact filename) in the resolved core " +
+            "file list: $coreFiles"
+    }) {
+        coreFiles.singleOrNull { it.fileName.toString() == "ktor-server-core-jvm-3.6.1.jar" }.shouldNotBeNull()
+    }
 
     // ktor-server-core-jvm-3.6.1.jar is byte-identical in both probes' resolved lists (same Maven
     // coordinate/version, same Ktor 3.6.1 release line) -- a plain Path-equality distinct() removes the

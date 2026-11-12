@@ -5,8 +5,11 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.testing.shouldCompile
+import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.paths.shouldBeADirectory
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -46,8 +49,9 @@ import java.nio.file.Path
  */
 class MirrorFormalValidationTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
-        System.getProperty("kettle.dataEnumSealedFixture.jar")
-            ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull()
+        },
     )
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
@@ -64,7 +68,7 @@ class MirrorFormalValidationTest {
             workRoot = tmp,
             outJar = tmp.resolve("mirror-formal-validation-derived.jar"),
         )
-        check(d.frontEndDiagnostics.isEmpty()) { "front-end diagnostics: ${d.frontEndDiagnostics}" }
+        withClue({ "front-end diagnostics: ${d.frontEndDiagnostics}" }) { d.frontEndDiagnostics.shouldBeEmpty() }
         return DerivedJarResult(d.jar, d.skipped)
     }
 
@@ -212,7 +216,7 @@ class MirrorFormalValidationTest {
         val surfaceFiles = sortedSetOf<String>()
         ["kettle-mapper/src/main", "kettle-tasty-emitter/src/main", "kettle-model/src/main"].forEach { rel ->
             val dir = root.resolve(rel)
-            check(Files.isDirectory(dir)) { "expected source directory to exist: $dir" }
+            dir.shouldBeADirectory()
             dir.toFile().walkTopDown().filter { it.isFile }.forEach { file ->
                 if (file.readLines().any { mirrorToken.containsMatchIn(it) }) {
                     surfaceFiles += root.relativize(file.toPath()).toString().replace('\\', '/')
@@ -248,6 +252,6 @@ class MirrorFormalValidationTest {
             if (Files.isRegularFile(dir.resolve("settings.gradle.kts"))) return dir
             dir = dir.parent
         }
-        error("could not locate repo root (no settings.gradle.kts above ${Path.of("").toAbsolutePath()})")
+        fail("could not locate repo root (no settings.gradle.kts above ${Path.of("").toAbsolutePath()})")
     }
 }
