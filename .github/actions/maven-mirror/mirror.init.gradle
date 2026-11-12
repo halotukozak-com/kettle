@@ -5,13 +5,15 @@ def mirror = System.getenv('KETTLE_MAVEN_MIRROR_URL')
 if (mirror) {
     beforeSettings { settings ->
         settings.pluginManagement.repositories {
-            maven { name = 'ciMirror'; url = mirror }
-            gradlePluginPortal() // declaring any plugin repository drops the implicit portal (buildSrc declares none)
+            maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(dev\\.kettle|com\\.example)(\\..*)?') } }
+            // declaring any plugin repository drops the implicit portal; buildSrc declares none, and a nested test
+            // project declares its own (after its local plugin repo, which the portal must not precede)
+            if (settings.settingsDir.name == 'buildSrc') gradlePluginPortal()
         }
-        settings.dependencyResolutionManagement.repositories { maven { name = 'ciMirror'; url = mirror } }
+        settings.dependencyResolutionManagement.repositories { maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(dev\\.kettle|com\\.example)(\\..*)?') } } }
     }
     allprojects { project ->
-        project.buildscript.repositories { maven { name = 'ciMirror'; url = mirror } }
-        project.repositories { maven { name = 'ciMirror'; url = mirror } } // buildSrc declares its own repositories
+        project.buildscript.repositories { maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(dev\\.kettle|com\\.example)(\\..*)?') } } }
+        project.repositories { maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(dev\\.kettle|com\\.example)(\\..*)?') } } } // buildSrc declares its own repositories
     }
 }
