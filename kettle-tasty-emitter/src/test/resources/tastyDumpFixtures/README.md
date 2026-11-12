@@ -37,6 +37,8 @@ A folder contains:
         MUTABLE(0)
         ...
   ```
+  For `sourceKind=scala`, an optional `expected.scala-<major>.<minor>.check` (same format) replaces it when the
+  oracle runs that Scala 3 line, because the golden is what that scalac pickles.
   Never hand-write this -- run the fixture once, copy the REAL printed `actual dump:` from the test's own
   `println` output (visible in the JUnit report / console), and paste that verbatim. Never guess the dump.
 

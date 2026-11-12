@@ -3,7 +3,9 @@ package dev.kettle.emitter
 import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.emitter.testing.shouldCompile
+import dev.kettle.emitter.testing.shouldNotCompile
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.ScalaVersions
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeLessThan
@@ -50,8 +52,8 @@ class TastyGroundTruthTest {
     fun `scalac stamps its own tasty minor version, which is why the emitter must hardcode its target`() {
         val layout = TastyDump.parse(referenceTasty)
         layout.majorVersion shouldBe 28
-        withClue("unexpected -PscalaTestVersion") { ScalaOracle.scalaVersion shouldBe "3.9.0" }
-        withClue("tooling was " + layout.toolingVersion) { layout.minorVersion shouldBe 9 }
+        val expectedMinor = ScalaVersions.parse(ScalaOracle.scalaVersion).minor
+        withClue("tooling was " + layout.toolingVersion) { layout.minorVersion shouldBe expectedMinor }
         layout.experimentalVersion shouldBe 0
         layout.toolingVersion shouldStartWith "Scala "
     }
@@ -59,9 +61,9 @@ class TastyGroundTruthTest {
     @Test
     fun `section layout starts ASTs then Positions then Comments, and name index 0 is ASTs`() {
         val layout = TastyDump.parse(referenceTasty)
-        withClue("unexpected -PscalaTestVersion") { ScalaOracle.scalaVersion shouldBe "3.9.0" }
-        // Measured against real scalac 3.9.0: a trailing "Attributes" section follows ASTs/Positions/Comments.
-        layout.sectionNames shouldBe listOf("ASTs", "Positions", "Comments", "Attributes")
+        // scalac writes a trailing "Attributes" section after ASTs/Positions/Comments from Scala 3.4 on.
+        val hasAttributes = ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 4)
+        layout.sectionNames shouldBe listOf("ASTs", "Positions", "Comments") + if (hasAttributes) listOf("Attributes") else []
         layout.names[0] shouldBe "ASTs"
         layout.sections[0].nameRef shouldBe 0
     }
@@ -99,13 +101,15 @@ class TastyGroundTruthTest {
             outDir = tmp.resolve("consumer"),
             extraClasspath = [dep],
         )
-        withClue("unexpected -PscalaTestVersion") { ScalaOracle.scalaVersion shouldBe "3.9.0" }
-        // scalac 3.9.0 natively resolves a lone .tasty file with no companion .class. The emitter still
-        // always ships a companion class regardless: on the project's former 3.3.8 LTS floor (no longer
-        // exercised by the matrix) a bare .tasty with no companion .class was invisible -- scalac's
-        // classpath scanner only considered a package member present when a .class file backed it, so it
-        // never even attempted to read the .tasty.
-        result.shouldCompile()
-        result.errorCount shouldBe 0
+        // From Scala 3.8 scalac natively resolves a lone .tasty file with no companion .class. The emitter
+        // still always ships a companion class regardless: on Scala 3.3.x a bare .tasty with no companion
+        // .class is invisible -- scalac's classpath scanner only considers a package member present when a
+        // .class file backs it, so it never even attempts to read the .tasty.
+        if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 8)) {
+            result.shouldCompile()
+            result.errorCount shouldBe 0
+        } else {
+            result.shouldNotCompile()
+        }
     }
 }

@@ -5,6 +5,7 @@ import dev.kettle.emitter.pickle.TastyVersionTarget
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.emitter.support.openEmitter
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.ScalaVersions
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
@@ -68,7 +69,6 @@ class TastyHeaderVersionTest {
         val kettleMinor = TastyDump.parse(emitter.emit(BAR).tastyBytes).minorVersion
 
         kettleMinor shouldBe 3
-        withClue("unexpected -PscalaTestVersion") { ScalaOracle.scalaVersion shouldBe "3.9.0" }
-        scalacMinor shouldBe 9
+        scalacMinor shouldBe ScalaVersions.parse(ScalaOracle.scalaVersion).minor
     }
 }

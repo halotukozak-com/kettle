@@ -14,7 +14,7 @@ class ScalaOracleSmokeTest {
     @Test
     fun `oracle jars match the requested scala 3 version`() {
         val version = ScalaOracle.scalaVersion
-        version shouldBe "3.9.0"
+        ScalaVersions.parse(version).major shouldBe 3
         ScalaOracle.scala3CompilerJar.fileName.toString() shouldBe "scala3-compiler_3-$version.jar"
         ScalaOracle.scala3LibraryJar.fileName.toString() shouldBe "scala3-library_3-$version.jar"
     }

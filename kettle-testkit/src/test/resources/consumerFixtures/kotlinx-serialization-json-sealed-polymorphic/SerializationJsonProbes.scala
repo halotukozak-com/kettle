@@ -85,7 +85,7 @@ object Shapes:
   val json: Json = Json { (jb: JsonBuilder) =>
     jb.serializersModule = module
     jb.classDiscriminator = "kind"
-    kotlin.Unit.INSTANCE
+    ()
   }
   val poly = new PolymorphicSerializer(base)
 
@@ -94,7 +94,7 @@ object DefaultProbe:
     // The same reduced-arity overload as Shapes.json, with a no-op builder action: the resulting instance
     // carries the exact same configuration values as `Json.Default` (an empty SerializersModule and a
     // bare default JsonConfiguration), proven below by asserting its own classDiscriminator default.
-    val defaultJson: Json = Json((jb: JsonBuilder) => kotlin.Unit.INSTANCE)
+    val defaultJson: Json = Json((jb: JsonBuilder) => ())
     val ints = BuiltinSerializersKt.serializer(kotlin.jvm.internal.IntCompanionObject.INSTANCE)
     val listOfInts = BuiltinSerializersKt.ListSerializer(ints)
     val encoded = defaultJson.encodeToString(listOfInts, java.util.List.of(1, 2, 3))

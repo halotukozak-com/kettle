@@ -1,0 +1,358 @@
+PACKAGE(128) len=759
+  TERMREFpkg(64) name="kettle.ref"
+  TYPEDEF(131) len=131 name="Color"
+    TEMPLATE(156) len=38
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="Red"
+      TYPEREF(117) name="Enum"
+        TERMREFpkg(64) name="scala.reflect"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      IMPORT(132) len=11
+        TERMREFsymbol(114)
+          TERMREFpkg(64) name="kettle.ref"
+        IMPORTED(75) name="Red"
+        IMPORTED(75) name="Green"
+        IMPORTED(75) name="Blue"
+    ENUM(21)
+    SEALED(11)
+    ABSTRACT(9)
+    ANNOTATION(173) len=16
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61) name="apply"
+          SHAREDtype(61) name="apply"
+        STRINGconst(74) name="Color.scala"
+    ANNOTATION(173) len=25
+      TYPEREF(117) name="Child"
+        SHAREDtype(61) name="scala.collection"
+      APPLY(136) len=19
+        TYPEAPPLY(137) len=17
+          SELECTin(176) len=6 name="<init>[Signed(<ref127>):scala.annotation.internal.Child]"
+            NEW(95)
+              SHAREDtype(61) name="values"
+            SHAREDtype(61) name="values"
+          TERMREFsymbol(114)
+            THIS(90)
+              TYPEREFsymbol(116)
+                SHAREDtype(61) name="deriving"
+    ANNOTATION(173) len=19
+      SHAREDtype(61) name="values"
+      APPLY(136) len=15
+        TYPEAPPLY(137) len=13
+          SELECTin(176) len=6 name="<init>[Signed(<ref127>):scala.annotation.internal.Child]"
+            NEW(95)
+              SHAREDtype(61) name="values"
+            SHAREDtype(61) name="values"
+          TERMREFsymbol(114)
+            SHAREDtype(61) name="<init>[Signed():kettle.ref.Color]"
+    ANNOTATION(173) len=19
+      SHAREDtype(61) name="values"
+      APPLY(136) len=15
+        TYPEAPPLY(137) len=13
+          SELECTin(176) len=6 name="<init>[Signed(<ref127>):scala.annotation.internal.Child]"
+            NEW(95)
+              SHAREDtype(61) name="values"
+            SHAREDtype(61) name="values"
+          TERMREFsymbol(114)
+            SHAREDtype(61) name="<init>[Signed():kettle.ref.Color]"
+  VALDEF(129) len=18 name="Color"
+    IDENTtpt(111) name="Color$"
+      SHAREDtype(61) name="_root_"
+    APPLY(136) len=9
+      SELECTin(176) len=7 name="<init>[Signed():kettle.ref.Color$]"
+        NEW(95)
+          SHAREDterm(60)
+        SHAREDtype(61) name="_root_"
+    OBJECT(19)
+    SYNTHETIC(23)
+  TYPEDEF(131) len=600 name="Color$"
+    TEMPLATE(156) len=578
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="AnyRef"
+              SHAREDtype(61) name="Color$"
+          SHAREDtype(61) name="Red"
+      TYPEREF(117) name="Sum"
+        THIS(90)
+          TYPEREF(117) name="Mirror$"
+            TERMREFpkg(64) name="scala.deriving"
+      SELFDEF(118) name="_"
+        SINGLETONtpt(101)
+          SHAREDtype(61) name="Sum"
+      DEFDEF(130) len=4 name="<init>"
+        EMPTYCLAUSE(45)
+        SHAREDtype(61) name="scala.annotation.internal.Child"
+      DEFDEF(130) len=23 name="writeReplace"
+        EMPTYCLAUSE(45)
+        SHAREDtype(61)
+        APPLY(136) len=14
+          SELECTin(176) len=9 name="<init>[Signed(java.lang.Class):scala.runtime.ModuleSerializationProxy]"
+            NEW(95)
+              TYPEREF(117) name="ModuleSerializationProxy"
+                TERMREFpkg(64) name="scala.runtime"
+            SHAREDtype(61)
+          CLASSconst(92)
+            SHAREDtype(61) name="Sum"
+        PRIVATE(6)
+        SYNTHETIC(23)
+      VALDEF(129) len=19 name="Red"
+        TYPEREFsymbol(116) name="<init>"
+          SHAREDtype(61) name="deriving"
+        APPLY(136) len=9
+          TERMREFsymbol(114)
+            SHAREDtype(61) name="<init>[Signed():kettle.ref.Color]"
+          INTconst(70)
+          STRINGconst(74) name="Red"
+        CASE(12)
+        STATIC(18)
+        ENUM(21)
+      VALDEF(129) len=16 name="Green"
+        SHAREDtype(61)
+        APPLY(136) len=7
+          SHAREDtype(61)
+          INTconst(70)
+          STRINGconst(74) name="Green"
+        CASE(12)
+        STATIC(18)
+        ENUM(21)
+      VALDEF(129) len=16 name="Blue"
+        SHAREDtype(61)
+        APPLY(136) len=7
+          SHAREDtype(61)
+          INTconst(70)
+          STRINGconst(74) name="Blue"
+        CASE(12)
+        STATIC(18)
+        ENUM(21)
+      VALDEF(129) len=89 name="$values"
+        APPLIEDtype(161) len=7
+          TYPEREF(117) name="Array"
+            SHAREDtype(61) name="Color$"
+          SHAREDtype(61)
+        APPLY(136) len=74
+          APPLY(136) len=46
+            TYPEAPPLY(137) len=14
+              SELECTin(176) len=9 name="apply[Signed(<ref127>,scala.collection.immutable.Seq,scala.reflect.ClassTag):java.lang.Object]"
+                TERMREF(115) name="Array"
+                  SHAREDtype(61) name="Color$"
+                TYPEREF(117) name="Array$"
+                  SHAREDtype(61) name="Color$"
+              SHAREDtype(61)
+            TYPED(138) len=28
+              REPEATED(149) len=17
+                SHAREDtype(61)
+                SELECT(112) name="Red"
+                  SHAREDtype(61) name="<init>[Signed():kettle.ref.Color]"
+                SELECT(112) name="Green"
+                  SHAREDterm(60)
+                SELECT(112) name="Blue"
+                  SHAREDterm(60)
+              APPLIEDtype(161) len=7
+                TYPEREF(117) name="<repeated>"
+                  SHAREDtype(61) name="Color$"
+                SHAREDtype(61)
+          APPLY(136) len=24
+            TYPEAPPLY(137) len=10
+              TERMREF(115) name="apply[Signed(<ref127>,java.lang.Class):scala.reflect.ClassTag]"
+                THIS(90)
+                  TYPEREF(117) name="ClassTag$"
+                    SHAREDtype(61) name="scala.annotation.internal.SourceFile"
+              SHAREDterm(60)
+            TYPEAPPLY(137) len=10
+              TERMREF(115) name="classOf[Signed(<ref127>):java.lang.Class]"
+                THIS(90)
+                  TYPEREF(117) name="Predef$"
+                    SHAREDtype(61) name="Color$"
+              SHAREDterm(60)
+        PRIVATE(6)
+        LOCAL(22)
+        SYNTHETIC(23)
+      DEFDEF(130) len=23 name="values"
+        APPLIEDtpt(162) len=6
+          SHAREDtype(61)
+          SHAREDterm(60)
+        APPLY(136) len=11
+          SELECTin(176) len=9 name="clone[Signed():java.lang.Object]"
+            TERMREFsymbol(114)
+              SHAREDtype(61) name="<init>[Signed():kettle.ref.Color]"
+            SHAREDtype(61)
+        SYNTHETIC(23)
+      DEFDEF(130) len=72 name="valueOf"
+        PARAM(134) len=5 name="$name"
+          TYPEREF(117) name="String"
+            SHAREDtype(61) name="Blue"
+        SHAREDtype(61)
+        MATCH(143) len=58
+          TERMREFdirect(62)
+          CASEDEF(155) len=5
+            STRINGconst(74) name="Red"
+            SHAREDterm(60)
+          CASEDEF(155) len=5
+            STRINGconst(74) name="Green"
+            SHAREDterm(60)
+          CASEDEF(155) len=5
+            STRINGconst(74) name="Blue"
+            SHAREDterm(60)
+          CASEDEF(155) len=32
+            IDENT(110) name="_"
+              SHAREDtype(61)
+            THROW(96)
+              APPLY(136) len=24
+                SELECTin(176) len=9 name="<init>[Signed(java.lang.String):java.lang.IllegalArgumentException]"
+                  NEW(95)
+                    TYPEREF(117) name="IllegalArgumentException"
+                      SHAREDtype(61) name="Blue"
+                  SHAREDtype(61)
+                APPLY(136) len=11
+                  SELECTin(176) len=6 name="+[Signed(java.lang.Object):java.lang.String]"
+                    STRINGconst(74) name="enum kettle.ref.Color has no case with name: "
+                    SHAREDtype(61)
+                  SHAREDtype(61)
+        SYNTHETIC(23)
+      DEFDEF(130) len=171 name="$new"
+        PARAM(134) len=5 name="_$ordinal"
+          TYPEREF(117) name="Int"
+            SHAREDtype(61) name="Color$"
+        PARAM(134) len=4 name="$name"
+          SHAREDtype(61)
+        SHAREDtype(61)
+        BLOCK(140) len=148
+          TYPED(138) len=23
+            APPLY(136) len=12
+              SELECTin(176) len=10 name="<init>[Signed():kettle.ref.Color$._$$anon]"
+                NEW(95)
+                  IDENTtpt(111) name="$anon"
+                    TYPEREFdirect(63)
+                SHAREDtype(61)
+            ANDtype(165) len=7
+              SHAREDtype(61)
+              TYPEREF(117) name="EnumValue"
+                TERMREFpkg(64) name="scala.runtime"
+          TYPEDEF(131) len=121 name="$anon"
+            TEMPLATE(156) len=116
+              APPLY(136) len=10
+                SELECTin(176) len=8 name="<init>[Signed():kettle.ref.Color]"
+                  NEW(95)
+                    SHAREDtype(61)
+                  SHAREDtype(61)
+              SELECTtpt(113) name="EnumValue"
+                SELECT(112) name="runtime"
+                  SELECT(112) name="scala"
+                    TERMREFpkg(64) name="_root_"
+              TYPEREF(117) name="Singleton"
+                SHAREDtype(61)
+              DEFDEF(130) len=5 name="<init>"
+                EMPTYCLAUSE(45)
+                SHAREDtype(61) name="scala.annotation.internal.Child"
+                STABLE(32)
+              DEFDEF(130) len=24 name="readResolve"
+                EMPTYCLAUSE(45)
+                SHAREDtype(61)
+                APPLY(136) len=15
+                  SELECTin(176) len=5 name="fromOrdinal[Signed(scala.Int):kettle.ref.Color]"
+                    SHAREDtype(61) name="Sum"
+                    SHAREDtype(61) name="_root_"
+                  SELECT(112) name="ordinal"
+                    QUALTHIS(91)
+                      IDENTtpt(111) name="$anon"
+                        SHAREDtype(61)
+                PRIVATE(6)
+                SYNTHETIC(23)
+              DEFDEF(130) len=12 name="productPrefix"
+                TYPEREF(117) name="String"
+                  TERMREF(115) name="Predef"
+                    SHAREDtype(61) name="Color$"
+                TERMREFdirect(62)
+                OVERRIDE(15)
+                SYNTHETIC(23)
+              DEFDEF(130) len=10 name="toString"
+                EMPTYCLAUSE(45)
+                SHAREDtype(61)
+                SHAREDtype(61)
+                OVERRIDE(15)
+                SYNTHETIC(23)
+              DEFDEF(130) len=10 name="ordinal"
+                TYPEREF(117) name="Int"
+                  TERMREFpkg(64) name="scala"
+                TERMREFdirect(62)
+                OVERRIDE(15)
+                SYNTHETIC(23)
+              DEFDEF(130) len=18 name="hashCode"
+                EMPTYCLAUSE(45)
+                SHAREDtype(61)
+                APPLY(136) len=9
+                  SELECTin(176) len=7 name="hashCode[Signed():scala.Int]"
+                    SHAREDtype(61)
+                    SHAREDtype(61)
+                OVERRIDE(15)
+                SYNTHETIC(23)
+            FINAL(10)
+            SYNTHETIC(23)
+        PRIVATE(6)
+        LOCAL(22)
+        SYNTHETIC(23)
+      DEFDEF(130) len=71 name="fromOrdinal"
+        PARAM(134) len=4 name="ordinal"
+          SHAREDtype(61)
+        SHAREDtype(61)
+        TRY(146) len=58
+          APPLY(136) len=12
+            SELECTin(176) len=7 name="apply[Signed(scala.Int):java.lang.Object]"
+              SHAREDtype(61)
+              SHAREDtype(61)
+            TERMREFdirect(62)
+          CASEDEF(155) len=42
+            IDENT(110) name="_"
+              TYPEREF(117) name="Throwable"
+                SHAREDtype(61) name="Blue"
+            THROW(96)
+              APPLY(136) len=33
+                SELECTin(176) len=9 name="<init>[Signed(java.lang.String):java.util.NoSuchElementException]"
+                  NEW(95)
+                    TYPEREF(117) name="NoSuchElementException"
+                      TERMREFpkg(64) name="java.util"
+                  SHAREDtype(61)
+                APPLY(136) len=20
+                  SELECTin(176) len=6 name="+[Signed(java.lang.Object):java.lang.String]"
+                    STRINGconst(74) name="enum kettle.ref.Color has no case with ordinal: "
+                    SHAREDtype(61)
+                  APPLY(136) len=10
+                    SELECTin(176) len=8 name="toString[Signed():java.lang.String]"
+                      SHAREDterm(60)
+                      TYPEREF(117) name="Any"
+                        SHAREDtype(61) name="Color$"
+        SYNTHETIC(23)
+      TYPEDEF(131) len=7 name="MirroredMonoType"
+        TYPEBOUNDS(163) len=3
+          SHAREDtype(61)
+        SYNTHETIC(23)
+      DEFDEF(130) len=18 name="ordinal"
+        PARAM(134) len=6 name="x$0"
+          TYPEREFsymbol(116)
+            SHAREDtype(61) name="<init>[Signed():kettle.ref.Color]"
+        SHAREDtype(61)
+        SELECT(112) name="ordinal"
+          TERMREFdirect(62)
+        SYNTHETIC(23)
+    OBJECT(19)
+    SYNTHETIC(23)
+    ANNOTATION(173) len=14
+      SHAREDtype(61) name="apply"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61) name="apply"
+          SHAREDtype(61) name="apply"
+        STRINGconst(74) name="Color.scala"

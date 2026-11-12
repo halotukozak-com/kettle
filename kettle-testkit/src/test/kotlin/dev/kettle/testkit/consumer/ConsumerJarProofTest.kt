@@ -3,11 +3,11 @@ package dev.kettle.testkit.consumer
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.ScalaVersions
 import dev.kettle.testkit.testing.shouldCompile
 import dev.kettle.testkit.testing.shouldNotCompile
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -29,9 +29,9 @@ import kotlin.io.path.outputStream
  * matching `TASTY` attribute, plus generated `.tasty`, plus runtime-backing classes -- resolves in real
  * scalac and a `-Werror` Scala 3 consumer executes a concrete value against it.
  *
- * The matrix is single-leg (3.9.0; see `gradle.properties`'s `kettleScalaLtsVersion`/
- * `kettleScalaLatestVersion`). Notes below about Scala 3.3.8 record a measured finding outside the matrix,
- * not a checked behavior.
+ * The oracle version is the matrix leg (see `gradle.properties`'s `kettleScalaLtsVersion`/
+ * `kettleScalaLatestVersion`); version-dependent compile-time outcomes are asserted on both sides of the
+ * Scala 3.8 line.
  *
  * Also carries three negative controls: a mismatched TASTY UUID produces a loud dotty failure under
  * `-Werror`; a bare `.tasty` with no attributed sibling `.class` never rung-3-executes; and the original
@@ -212,9 +212,9 @@ class ConsumerJarProofTest {
     /**
      * A bare `.tasty` with no TASTY-attributed sibling `.class` -- no runtime backing, no forwarders.
      *
-     * Scala 3.3.8 (outside the matrix) silently ignores a bare `.tasty` at compile time, so `p.x` fails to
-     * typecheck. On 3.8.4/3.9.0, `p.x` compiles against a bare `.tasty`, with or without a sibling `.class`:
-     * dotty resolves a standalone `.tasty` on the compile-time classpath, which 3.3.8 does not.
+     * Scala 3.3.x silently ignores a bare `.tasty` at compile time, so `p.x` fails to typecheck. From 3.8 on,
+     * `p.x` compiles against a bare `.tasty`, with or without a sibling `.class`: dotty resolves a
+     * standalone `.tasty` on the compile-time classpath, which 3.3.x does not.
      *
      * The reason a derived jar is still mandatory regardless: rung-3 execution always fails against a bare
      * `.tasty`. Real JVM execution throws `NoSuchMethodError: kettle.sample.Point.x()` (no
@@ -244,6 +244,7 @@ class ConsumerJarProofTest {
             ),
         )
 
+        val resolvesBareTasty = ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 8)
         val fieldResult = ConsumerJarOracle.compileAgainst(
             mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
             tmp.resolve("out-field"),
@@ -253,15 +254,12 @@ class ConsumerJarProofTest {
             "[CSPIKE-01] bare .tasty (unattributed sibling .class present) COMPILE-time result on " +
                 "${ScalaOracle.scalaVersion}: success=${fieldResult.success}\n${fieldResult.output}",
         )
-        withClue("possible matrix-leg mix-up") {
-            ScalaOracle.scalaVersion shouldBe "3.9.0"
-        }
         withClue(
-            "MEASURED divergence from the former 3.3.8 leg, RE-CONFIRMED from 3.8.4: expected p.x to " +
-                "actually COMPILE against a bare .tasty (the standalone-.tasty COMPILE-time mode first " +
-                "measured on 3.8.4 survives into 3.9.0) -- got:\n${fieldResult.output}",
+            "expected p.x to ${if (resolvesBareTasty) "COMPILE" else "FAIL to compile"} against a bare .tasty " +
+                "on ${ScalaOracle.scalaVersion} (standalone-.tasty compile-time resolution exists from Scala 3.8) " +
+                "-- got:\n${fieldResult.output}",
         ) {
-            fieldResult.success.shouldBeTrue()
+            fieldResult.success shouldBe resolvesBareTasty
         }
 
         // Regardless of the compile-time leg divergence above: if it compiled, RUNG-3 EXECUTION must still
@@ -311,22 +309,19 @@ class ConsumerJarProofTest {
             "[CSPIKE-01] bare .tasty Java-interop-shape (getX()) COMPILE-time result on " +
                 "${ScalaOracle.scalaVersion}: success=${javaShapeResult.success}\n${javaShapeResult.output}",
         )
-        withClue("possible matrix-leg mix-up") {
-            ScalaOracle.scalaVersion shouldBe "3.9.0"
-        }
         withClue(
-            "MEASURED divergence from the former 3.3.8 leg, RE-CONFIRMED from 3.8.4: expected " +
-                "p.getX() to FAIL to compile against a bare .tasty on 3.9.0 -- once the .tasty " +
-                "resolves, it eclipses the real .class's own Java-interop shape entirely (ToyKModule's " +
-                "own TASTY never declared getX) -- got:\n${javaShapeResult.output}",
+            "expected p.getX() to ${if (resolvesBareTasty) "FAIL to compile" else "COMPILE"} against a bare " +
+                ".tasty on ${ScalaOracle.scalaVersion}: once the .tasty resolves it eclipses the real .class's " +
+                "own Java-interop shape (ToyKModule's own TASTY never declared getX); before Scala 3.8 the " +
+                ".tasty is ignored and the .class shape stays visible -- got:\n${javaShapeResult.output}",
         ) {
-            javaShapeResult.success.shouldBeFalse()
+            javaShapeResult.success shouldBe !resolvesBareTasty
         }
 
-        // A narrower question than the implicit default-resolution behaviour above: does 3.9.0 advertise a
+        // A narrower question than the implicit default-resolution behaviour above: does the oracle advertise a
         // named CLI flag for classpath-level tasty resolution (distinct from the known single-file
         // `-from-tasty` compile mode)? Reuses ScalaOracle.compile's own -help pass-through.
-        if (ScalaOracle.scalaVersion == "3.9.0") {
+        run {
             val helpResult = ScalaOracle.compile(
                 mapOf("Nothing0.scala" to "object Nothing0"),
                 tmp.resolve("help-out"),
@@ -334,7 +329,7 @@ class ConsumerJarProofTest {
             )
             if (helpResult.output.isBlank()) {
                 println(
-                    "[CSPIKE-01] 3.9.0: -help produced no captured compiler output through ScalaOracle; " +
+                    "[CSPIKE-01] ${ScalaOracle.scalaVersion}: -help produced no captured compiler output through ScalaOracle; " +
                         "falling back to this test's own behavioural result (measured above: compile-time " +
                         "resolution exists implicitly, execution always fails) as the standalone-.tasty-mode " +
                         "evidence -- textual flag scan unavailable.",
@@ -348,13 +343,13 @@ class ConsumerJarProofTest {
                     .toList()
                 val classpathModeFlags = matches.filterNot { it == "-from-tasty" }
                 withClue(
-                    "found what looks like a NAMED classpath-level tasty-resolution flag on 3.9.0: " +
+                    "found what looks like a NAMED classpath-level tasty-resolution flag on ${ScalaOracle.scalaVersion}: " +
                         "$classpathModeFlags -- -help output:\n${helpResult.output}",
                 ) {
                     classpathModeFlags.shouldBeEmpty()
                 }
                 println(
-                    "[CSPIKE-01] 3.9.0 -help output scanned for a standalone-.tasty classpath-resolution " +
+                    "[CSPIKE-01] ${ScalaOracle.scalaVersion} -help output scanned for a standalone-.tasty classpath-resolution " +
                         "flag; all matches (informational, includes the known -from-tasty COMPILE mode): $matches",
                 )
             }

@@ -1,0 +1,387 @@
+PACKAGE(128) len=816
+  TERMREFpkg(64) name="kettle.ref"
+  TYPEDEF(131) len=121 name="Level"
+    TEMPLATE(156) len=49
+      PARAM(134) len=5 name="rank"
+        TYPEREF(117) name="Int"
+          TERMREFpkg(64) name="scala"
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="scala.annotation"
+      TYPEREF(117) name="Enum"
+        TERMREFpkg(64) name="scala.reflect"
+      DEFDEF(130) len=13 name="<init>"
+        PARAM(134) len=5 name="rank"
+          IDENTtpt(111) name="Int"
+            SHAREDtype(61) name="java.lang.Object"
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      IMPORT(132) len=9
+        TERMREFsymbol(114)
+          TERMREFpkg(64) name="kettle.ref"
+        IMPORTED(75) name="Low"
+        IMPORTED(75) name="High"
+    ENUM(21)
+    SEALED(11)
+    ABSTRACT(9)
+    ANNOTATION(173) len=16
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61) name="fromOrdinal[Signed(scala.Int):kettle.ref.Level]"
+          SHAREDtype(61) name="fromOrdinal[Signed(scala.Int):kettle.ref.Level]"
+        STRINGconst(74) name="Level.scala"
+    ANNOTATION(173) len=25
+      TYPEREF(117) name="Child"
+        SHAREDtype(61) name="productPrefix"
+      APPLY(136) len=19
+        TYPEAPPLY(137) len=17
+          SELECTin(176) len=6 name="<init>[Signed(<ref127>):scala.annotation.internal.Child]"
+            NEW(95)
+              SHAREDtype(61) name="apply[Signed(<ref127>,scala.collection.immutable.Seq,scala.reflect.ClassTag):java.lang.Object]"
+            SHAREDtype(61) name="apply[Signed(<ref127>,scala.collection.immutable.Seq,scala.reflect.ClassTag):java.lang.Object]"
+          TERMREFsymbol(114)
+            THIS(90)
+              TYPEREFsymbol(116)
+                SHAREDtype(61) name="_$$anon"
+    ANNOTATION(173) len=19
+      SHAREDtype(61) name="apply[Signed(<ref127>,scala.collection.immutable.Seq,scala.reflect.ClassTag):java.lang.Object]"
+      APPLY(136) len=15
+        TYPEAPPLY(137) len=13
+          SELECTin(176) len=6 name="<init>[Signed(<ref127>):scala.annotation.internal.Child]"
+            NEW(95)
+              SHAREDtype(61) name="apply[Signed(<ref127>,scala.collection.immutable.Seq,scala.reflect.ClassTag):java.lang.Object]"
+            SHAREDtype(61) name="apply[Signed(<ref127>,scala.collection.immutable.Seq,scala.reflect.ClassTag):java.lang.Object]"
+          TERMREFsymbol(114)
+            SHAREDtype(61) name="apply[Signed(scala.Int):java.lang.Object]"
+  VALDEF(129) len=18 name="Level"
+    IDENTtpt(111) name="Level$"
+      SHAREDtype(61) name="Throwable"
+    APPLY(136) len=9
+      SELECTin(176) len=7 name="<init>[Signed():kettle.ref.Level$]"
+        NEW(95)
+          SHAREDterm(60)
+        SHAREDtype(61) name="Throwable"
+    OBJECT(19)
+    SYNTHETIC(23)
+  TYPEDEF(131) len=668 name="Level$"
+    TEMPLATE(156) len=646
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="AnyRef"
+              SHAREDtype(61) name="writeReplace"
+          SHAREDtype(61) name="scala.annotation"
+      TYPEREF(117) name="Sum"
+        THIS(90)
+          TYPEREF(117) name="Mirror$"
+            TERMREFpkg(64) name="scala.deriving"
+      SELFDEF(118) name="_"
+        SINGLETONtpt(101)
+          SHAREDtype(61) name="Class"
+      DEFDEF(130) len=4 name="<init>"
+        EMPTYCLAUSE(45)
+        SHAREDtype(61) name="scala.deriving"
+      DEFDEF(130) len=23 name="writeReplace"
+        EMPTYCLAUSE(45)
+        SHAREDtype(61)
+        APPLY(136) len=14
+          SELECTin(176) len=9 name="<init>[Signed(java.lang.Class):scala.runtime.ModuleSerializationProxy]"
+            NEW(95)
+              TYPEREF(117) name="ModuleSerializationProxy"
+                TERMREFpkg(64) name="scala.runtime"
+            SHAREDtype(61)
+          CLASSconst(92)
+            SHAREDtype(61) name="Class"
+        PRIVATE(6)
+        SYNTHETIC(23)
+      VALDEF(129) len=160 name="Low"
+        TYPEREFsymbol(116) name="rank"
+          SHAREDtype(61) name="_$$anon"
+        BLOCK(140) len=149
+          TYPED(138) len=23
+            APPLY(136) len=12
+              SELECTin(176) len=10 name="<init>[Signed():kettle.ref.Level$._$$anon]"
+                NEW(95)
+                  IDENTtpt(111) name="$anon"
+                    TYPEREFdirect(63)
+                SHAREDtype(61)
+            ANDtype(165) len=7
+              SHAREDtype(61)
+              TYPEREF(117) name="EnumValue"
+                TERMREFpkg(64) name="scala.runtime"
+          TYPEDEF(131) len=122 name="$anon"
+            TEMPLATE(156) len=117
+              APPLY(136) len=14
+                SELECTin(176) len=10 name="<init>[Signed(scala.Int):kettle.ref.Level]"
+                  NEW(95)
+                    IDENTtpt(111) name="Level"
+                      SHAREDtype(61)
+                  SHAREDtype(61)
+                INTconst(70)
+              SELECTtpt(113) name="EnumValue"
+                SELECT(112) name="runtime"
+                  SELECT(112) name="scala"
+                    TERMREFpkg(64) name="_root_"
+              TYPEREF(117) name="Singleton"
+                SHAREDtype(61)
+              DEFDEF(130) len=4 name="<init>"
+                EMPTYCLAUSE(45)
+                SHAREDtype(61) name="scala.deriving"
+              DEFDEF(130) len=24 name="readResolve"
+                EMPTYCLAUSE(45)
+                SHAREDtype(61)
+                APPLY(136) len=15
+                  SELECTin(176) len=5 name="fromOrdinal[Signed(scala.Int):kettle.ref.Level]"
+                    SHAREDtype(61) name="Class"
+                    SHAREDtype(61) name="Throwable"
+                  SELECT(112) name="ordinal"
+                    QUALTHIS(91)
+                      IDENTtpt(111) name="$anon"
+                        SHAREDtype(61)
+                PRIVATE(6)
+                SYNTHETIC(23)
+              DEFDEF(130) len=11 name="productPrefix"
+                TYPEREF(117) name="String"
+                  TERMREF(115) name="Predef"
+                    SHAREDtype(61) name="writeReplace"
+                STRINGconst(74) name="Low"
+                OVERRIDE(15)
+                SYNTHETIC(23)
+              DEFDEF(130) len=10 name="toString"
+                EMPTYCLAUSE(45)
+                TYPEREF(117) name="String"
+                  SHAREDtype(61) name="scala.annotation.internal"
+                STRINGconst(74) name="Low"
+                OVERRIDE(15)
+                SYNTHETIC(23)
+              DEFDEF(130) len=9 name="ordinal"
+                TYPEREF(117) name="Int"
+                  SHAREDtype(61) name="Enum"
+                INTconst(70)
+                OVERRIDE(15)
+                SYNTHETIC(23)
+              DEFDEF(130) len=18 name="hashCode"
+                EMPTYCLAUSE(45)
+                TYPEREF(117) name="Int"
+                  SHAREDtype(61) name="writeReplace"
+                APPLY(136) len=8
+                  SELECTin(176) len=6 name="hashCode[Signed():scala.Int]"
+                    STRINGconst(74) name="Low"
+                    SHAREDtype(61)
+                OVERRIDE(15)
+                SYNTHETIC(23)
+            FINAL(10)
+            SYNTHETIC(23)
+        CASE(12)
+        STATIC(18)
+        ENUM(21)
+      VALDEF(129) len=146 name="High"
+        SHAREDtype(61)
+        BLOCK(140) len=136
+          TYPED(138) len=17
+            APPLY(136) len=12
+              SELECTin(176) len=10 name="<init>[Signed():kettle.ref.Level$._$$anon]"
+                NEW(95)
+                  IDENTtpt(111) name="$anon"
+                    TYPEREFdirect(63)
+                SHAREDtype(61)
+            SHAREDtype(61)
+          TYPEDEF(131) len=115 name="$anon"
+            TEMPLATE(156) len=110
+              APPLY(136) len=14
+                SELECTin(176) len=10 name="<init>[Signed(scala.Int):kettle.ref.Level]"
+                  NEW(95)
+                    IDENTtpt(111) name="Level"
+                      SHAREDtype(61)
+                  SHAREDtype(61)
+                INTconst(70)
+              SELECTtpt(113) name="EnumValue"
+                SELECT(112) name="runtime"
+                  SELECT(112) name="scala"
+                    SHAREDtype(61)
+              SHAREDtype(61)
+              DEFDEF(130) len=4 name="<init>"
+                EMPTYCLAUSE(45)
+                SHAREDtype(61) name="scala.deriving"
+              DEFDEF(130) len=24 name="readResolve"
+                EMPTYCLAUSE(45)
+                SHAREDtype(61)
+                APPLY(136) len=15
+                  SELECTin(176) len=5 name="fromOrdinal[Signed(scala.Int):kettle.ref.Level]"
+                    SHAREDtype(61) name="Class"
+                    SHAREDtype(61) name="Throwable"
+                  SELECT(112) name="ordinal"
+                    QUALTHIS(91)
+                      IDENTtpt(111) name="$anon"
+                        SHAREDtype(61)
+                PRIVATE(6)
+                SYNTHETIC(23)
+              DEFDEF(130) len=8 name="productPrefix"
+                SHAREDtype(61)
+                STRINGconst(74) name="High"
+                OVERRIDE(15)
+                SYNTHETIC(23)
+              DEFDEF(130) len=9 name="toString"
+                EMPTYCLAUSE(45)
+                SHAREDtype(61)
+                STRINGconst(74) name="High"
+                OVERRIDE(15)
+                SYNTHETIC(23)
+              DEFDEF(130) len=8 name="ordinal"
+                SHAREDtype(61)
+                INTconst(70)
+                OVERRIDE(15)
+                SYNTHETIC(23)
+              DEFDEF(130) len=17 name="hashCode"
+                EMPTYCLAUSE(45)
+                SHAREDtype(61)
+                APPLY(136) len=8
+                  SELECTin(176) len=6 name="hashCode[Signed():scala.Int]"
+                    STRINGconst(74) name="High"
+                    SHAREDtype(61)
+                OVERRIDE(15)
+                SYNTHETIC(23)
+            FINAL(10)
+            SYNTHETIC(23)
+        CASE(12)
+        STATIC(18)
+        ENUM(21)
+      VALDEF(129) len=84 name="$values"
+        APPLIEDtype(161) len=7
+          TYPEREF(117) name="Array"
+            SHAREDtype(61) name="writeReplace"
+          SHAREDtype(61)
+        APPLY(136) len=69
+          APPLY(136) len=41
+            TYPEAPPLY(137) len=14
+              SELECTin(176) len=9 name="apply[Signed(<ref127>,scala.collection.immutable.Seq,scala.reflect.ClassTag):java.lang.Object]"
+                TERMREF(115) name="Array"
+                  SHAREDtype(61) name="writeReplace"
+                TYPEREF(117) name="Array$"
+                  SHAREDtype(61) name="writeReplace"
+              SHAREDtype(61)
+            TYPED(138) len=23
+              REPEATED(149) len=12
+                SHAREDtype(61)
+                SELECT(112) name="Low"
+                  SHAREDtype(61) name="apply[Signed(scala.Int):java.lang.Object]"
+                SELECT(112) name="High"
+                  SHAREDterm(60)
+              APPLIEDtype(161) len=7
+                TYPEREF(117) name="<repeated>"
+                  SHAREDtype(61) name="writeReplace"
+                SHAREDtype(61)
+          APPLY(136) len=24
+            TYPEAPPLY(137) len=10
+              TERMREF(115) name="apply[Signed(<ref127>,java.lang.Class):scala.reflect.ClassTag]"
+                THIS(90)
+                  TYPEREF(117) name="ClassTag$"
+                    SHAREDtype(61) name="Child"
+              SHAREDterm(60)
+            TYPEAPPLY(137) len=10
+              TERMREF(115) name="classOf[Signed(<ref127>):java.lang.Class]"
+                THIS(90)
+                  TYPEREF(117) name="Predef$"
+                    SHAREDtype(61) name="writeReplace"
+              SHAREDterm(60)
+        PRIVATE(6)
+        LOCAL(22)
+        SYNTHETIC(23)
+      DEFDEF(130) len=23 name="values"
+        APPLIEDtpt(162) len=6
+          SHAREDtype(61)
+          SHAREDterm(60)
+        APPLY(136) len=11
+          SELECTin(176) len=9 name="clone[Signed():java.lang.Object]"
+            TERMREFsymbol(114)
+              SHAREDtype(61) name="apply[Signed(scala.Int):java.lang.Object]"
+            SHAREDtype(61)
+        SYNTHETIC(23)
+      DEFDEF(130) len=64 name="valueOf"
+        PARAM(134) len=4 name="$name"
+          SHAREDtype(61)
+        SHAREDtype(61)
+        MATCH(143) len=51
+          TERMREFdirect(62)
+          CASEDEF(155) len=5
+            STRINGconst(74) name="Low"
+            SHAREDterm(60)
+          CASEDEF(155) len=5
+            STRINGconst(74) name="High"
+            SHAREDterm(60)
+          CASEDEF(155) len=32
+            IDENT(110) name="_"
+              SHAREDtype(61)
+            THROW(96)
+              APPLY(136) len=24
+                SELECTin(176) len=9 name="<init>[Signed(java.lang.String):java.lang.IllegalArgumentException]"
+                  NEW(95)
+                    TYPEREF(117) name="IllegalArgumentException"
+                      SHAREDtype(61) name="scala.annotation.internal"
+                  SHAREDtype(61)
+                APPLY(136) len=11
+                  SELECTin(176) len=6 name="+[Signed(java.lang.Object):java.lang.String]"
+                    STRINGconst(74) name="enum kettle.ref.Level has no case with name: "
+                    SHAREDtype(61)
+                  SHAREDtype(61)
+        SYNTHETIC(23)
+      DEFDEF(130) len=71 name="fromOrdinal"
+        PARAM(134) len=4 name="ordinal"
+          SHAREDtype(61)
+        SHAREDtype(61)
+        TRY(146) len=58
+          APPLY(136) len=12
+            SELECTin(176) len=7 name="apply[Signed(scala.Int):java.lang.Object]"
+              SHAREDtype(61)
+              SHAREDtype(61)
+            TERMREFdirect(62)
+          CASEDEF(155) len=42
+            IDENT(110) name="_"
+              TYPEREF(117) name="Throwable"
+                SHAREDtype(61) name="scala.annotation.internal"
+            THROW(96)
+              APPLY(136) len=33
+                SELECTin(176) len=9 name="<init>[Signed(java.lang.String):java.util.NoSuchElementException]"
+                  NEW(95)
+                    TYPEREF(117) name="NoSuchElementException"
+                      TERMREFpkg(64) name="java.util"
+                  SHAREDtype(61)
+                APPLY(136) len=20
+                  SELECTin(176) len=6 name="+[Signed(java.lang.Object):java.lang.String]"
+                    STRINGconst(74) name="enum kettle.ref.Level has no case with ordinal: "
+                    SHAREDtype(61)
+                  APPLY(136) len=10
+                    SELECTin(176) len=8 name="toString[Signed():java.lang.String]"
+                      SHAREDterm(60)
+                      TYPEREF(117) name="Any"
+                        SHAREDtype(61) name="writeReplace"
+        SYNTHETIC(23)
+      TYPEDEF(131) len=7 name="MirroredMonoType"
+        TYPEBOUNDS(163) len=3
+          SHAREDtype(61)
+        SYNTHETIC(23)
+      DEFDEF(130) len=18 name="ordinal"
+        PARAM(134) len=6 name="x$0"
+          TYPEREFsymbol(116)
+            SHAREDtype(61) name="apply[Signed(scala.Int):java.lang.Object]"
+        SHAREDtype(61)
+        SELECT(112) name="ordinal"
+          TERMREFdirect(62)
+        SYNTHETIC(23)
+    OBJECT(19)
+    SYNTHETIC(23)
+    ANNOTATION(173) len=14
+      SHAREDtype(61) name="fromOrdinal[Signed(scala.Int):kettle.ref.Level]"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61) name="fromOrdinal[Signed(scala.Int):kettle.ref.Level]"
+          SHAREDtype(61) name="fromOrdinal[Signed(scala.Int):kettle.ref.Level]"
+        STRINGconst(74) name="Level.scala"

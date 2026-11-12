@@ -83,9 +83,4 @@ class StdlibSymbolsTest {
             truncated.resolve(QualifiedRef.PRODUCT)
         }
     }
-
-    @Test
-    fun `the oracle version under test is the single matrix leg`() {
-        ScalaOracle.scalaVersion shouldBe "3.9.0"
-    }
 }

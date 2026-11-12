@@ -9,6 +9,7 @@ import dev.kettle.plugin.support.contextParametersFlagArgs
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.ScalaVersions
 import dev.kettle.testkit.SetupProperties
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
@@ -106,6 +107,9 @@ class PluginDeriveFixtureSpec(
     val expectConsumerOutputBlank: Boolean = false,
     /** Kotlin test lines (`19`..`24`, from `-Dkettle.kotlinLine`) on which the fixture is skipped, each with a ledger-style reason in the description or README. */
     val skipKotlinLines: List<String> = [],
+    /** Oldest Scala 3 line (`major.minor`) the fixture applies to; on an older oracle it is not generated, because
+     *  scalac itself lacks the behaviour the fixture exercises. */
+    val minScalaVersion: String? = null,
 ) {
     companion {
         private val KOTLIN_LINE_TOKENS = ["19", "20", "21", "22", "23", "24"]
@@ -114,7 +118,7 @@ class PluginDeriveFixtureSpec(
             "mode", "expect", "entryPoint", "scalaOptions", "arrowCore", "description",
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
             "kotlincArgs", "jvmTarget", "consumerClasspath", "invokeClasspath", "expectFiles",
-            "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "skipKotlinLines",
+            "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "skipKotlinLines", "minScalaVersion",
         ]
 
         private const val CONTEXT_PARAMETERS_TOKEN = "@context-parameters"
@@ -208,6 +212,8 @@ class PluginDeriveFixtureSpec(
                 invokeClasspath = tokens("invokeClasspath", INVOKE_CLASSPATH_TOKENS),
                 expectConsumerOutputBlank = expectBlank,
                 skipKotlinLines = tokens("skipKotlinLines", KOTLIN_LINE_TOKENS),
+                minScalaVersion = props.getProperty("minScalaVersion")?.trim()?.ifBlank { null }
+                    ?.also { check(ScalaVersions.parse(it).major == 3) { "$setupFile's minScalaVersion must be a Scala 3 line" } },
             )
         }
 
