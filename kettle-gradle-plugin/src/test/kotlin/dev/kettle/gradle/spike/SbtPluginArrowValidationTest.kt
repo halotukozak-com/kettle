@@ -39,7 +39,7 @@ class SbtPluginArrowValidationTest {
     fun `real published Arrow consumed through only the new sbt plugin compiles and executes on a real JVM`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val pluginRepo = SbtPluginFixture.publishOnce()
         val glueRepo = temp.resolve("glue-repo").also { SbtPluginFixture.publishArrowGlue(it) }

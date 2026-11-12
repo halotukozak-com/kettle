@@ -20,7 +20,7 @@ class SbtMajorVersionSplitProbeTest {
     fun `the same AutoPlugin source targets Scala 2_12 under sbt 1_x and Scala 3 under sbt 2_x`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val evidence = StringBuilder()
 
@@ -104,7 +104,7 @@ class SbtMajorVersionSplitProbeTest {
     fun `an sbt 1_x-published plugin artifact does not resolve on an sbt 2_x consumer build`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val pluginRepo = temp.resolve("plugin-repo")
         val evidence = StringBuilder()

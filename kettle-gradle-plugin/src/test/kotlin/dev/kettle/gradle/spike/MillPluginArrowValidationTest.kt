@@ -13,7 +13,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -48,8 +47,7 @@ class MillPluginArrowValidationTest {
     ) {
         val launcher = runCatching { MillPluginFixture.millLauncher() }
             .getOrElse { e ->
-                Assumptions.assumeTrue(false, "mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
-                fail("unreachable")
+                fail("mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
             }
 
         val publish = MillPluginFixture.publishOnce()

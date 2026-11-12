@@ -34,7 +34,7 @@ class MillClasspathOverrideProbeTest {
     fun `a Mill runClasspath override returns PathRefs into the task dest on the chosen Mill line`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.MILL_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.MILL_LAUNCHER_PROPERTY)
 
         val fooRepo = Files.createDirectories(temp.resolve("foo-repo"))
         val work = Files.createDirectories(temp.resolve("work"))

@@ -191,7 +191,9 @@ val kettleTestRepoPublishTasks = listOf(
 ).map { "$it:publishAllPublicationsToKettleTestRepoRepository" }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        if (findTypedProperty<String>("kmpNativeProbe") == "false") excludeTags("kotlin-native")
+    }
     // A real Gradle build (GradleRunner) AND an in-process scalac both run inside this task now
     // (ScalaConsumerDependencyTest) — matches kettle-compiler-plugin's own maxHeapSize for the same reason.
     maxHeapSize = "4g"
@@ -205,11 +207,11 @@ tasks.test {
     )
     systemProperty("kettle.version", project.version.toString())
     systemProperty("kettle.kotlinVersion", kotlinVersion)
-    // Kotlin/Native-target KMP probe: auto (run if the toolchain is already present) | true | false.
+    // Kotlin/Native-target KMP probe: auto (needs the toolchain already present, else fails) | true (KGP downloads
+    // it) | false (the `kotlin-native` tagged tests are excluded).
     systemProperty("kettle.kmpNativeProbe", findTypedProperty<String>("kmpNativeProbe") ?: "auto")
     // The REAL external build-tool launchers the spike probes shell out to.
-    // Overridable with -PsbtLauncher / -PmillLauncher; the probe tests `assumeTrue` (skip) only when the
-    // binary is genuinely absent -- a launcher that RUNS and fails is a loud failure, never a skip.
+    // Overridable with -PsbtLauncher / -PmillLauncher; a probe test fails when the binary is absent.
     systemProperty(
         "kettle.sbtLauncher",
         findTypedProperty<String>("sbtLauncher") ?: "/opt/homebrew/bin/sbt",
@@ -264,8 +266,7 @@ tasks.test {
     inputs.file(rootProject.layout.projectDirectory.file("kettle-mill-plugin/build.mill"))
         .withPropertyName("kettleMillPluginBuildMill")
     // The REAL scala-cli launcher the export-redirect tests shell out to.
-    // Overridable with -PscalaCliLauncher; the tests `assumeTrue` (skip) ONLY when the binary is
-    // genuinely absent -- a launcher that RUNS and fails is a loud failure, never a skip.
+    // Overridable with -PscalaCliLauncher; a test fails when the binary is absent.
     systemProperty(
         "kettle.scalaCliLauncher",
         findTypedProperty<String>("scalaCliLauncher") ?: "/opt/homebrew/bin/scala-cli",

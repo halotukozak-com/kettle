@@ -26,7 +26,7 @@ class ShadowMavenRepoProbeTest {
     fun `with a byte-divergent shadow repo prepended, a clean-cache resolve picks one jar and its hash is recorded`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val work = Files.createDirectories(temp.resolve("work"))
         val originalRepo = Files.createDirectories(temp.resolve("original-repo"))
@@ -120,7 +120,7 @@ class ShadowMavenRepoProbeTest {
     fun `a shadow jar carrying the original's published sha1 produces a recorded coursier outcome`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val work = Files.createDirectories(temp.resolve("work"))
         val originalRepo = Files.createDirectories(temp.resolve("original-repo"))
@@ -214,7 +214,7 @@ class ShadowMavenRepoProbeTest {
     fun `a warm coursier cache records whether a newly-added shadow repo ever wins`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val work = Files.createDirectories(temp.resolve("work"))
         val originalRepo = Files.createDirectories(temp.resolve("original-repo"))

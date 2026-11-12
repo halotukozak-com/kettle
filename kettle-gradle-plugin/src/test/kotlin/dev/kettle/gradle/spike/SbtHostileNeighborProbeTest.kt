@@ -21,7 +21,7 @@ class SbtHostileNeighborProbeTest {
     fun `a conflicting global-plugin ASM changes neither the host classpath nor the forked derivation`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val fixtureRepoDir = Files.createDirectories(temp.resolve("fixture-repo"))
         val projectDir = Files.createDirectories(temp.resolve("project"))

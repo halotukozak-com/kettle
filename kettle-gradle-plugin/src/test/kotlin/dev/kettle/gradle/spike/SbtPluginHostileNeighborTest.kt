@@ -37,7 +37,7 @@ class SbtPluginHostileNeighborTest {
     fun `a conflicting global-plugin ASM leaves both scoped classpaths tool-clean and substitution intact`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val pluginRepo = SbtPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }
@@ -233,7 +233,7 @@ class SbtPluginHostileNeighborTest {
     fun `derivation runs out of process -- ConsumerMain and kotlin-metadata are not loadable from sbt's own classloader`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val pluginRepo = SbtPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }

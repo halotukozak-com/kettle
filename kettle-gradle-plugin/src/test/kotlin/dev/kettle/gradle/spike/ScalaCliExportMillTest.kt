@@ -37,7 +37,7 @@ class ScalaCliExportMillTest {
     ) {
         // Skip ONLY when scala-cli is genuinely absent -- never guard on MILL_LAUNCHER_PROPERTY (this test
         // uses the EXPORTED project's own self-bootstrapping launcher, never the installed Homebrew Mill).
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SCALA_CLI_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SCALA_CLI_LAUNCHER_PROPERTY)
 
         val publish = MillPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }

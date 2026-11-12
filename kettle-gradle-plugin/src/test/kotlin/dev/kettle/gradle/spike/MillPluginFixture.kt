@@ -52,8 +52,7 @@ object MillPluginFixture {
      * `mill-dist-1.0.6-mill.sh` launcher script from Maven Central. NEVER falls back to the installed
      * Homebrew 0.12.5 launcher -- `mvn"..."`/`Task{}`/`Seq[PathRef]` do not exist there and a silent 0.12
      * run would produce meaningless evidence. Throws (with the URL and status in the message) on a genuine
-     * download failure; callers turn that into `Assumptions.assumeTrue(false, ...)` at the test boundary
-     * ONLY for a genuine network failure.
+     * download failure; callers fail the test with that message.
      */
     @Synchronized
     fun millLauncher(): Path {
@@ -247,6 +246,7 @@ object MillPluginFixture {
      * [moduleBody]. This writer does NOT police [moduleBody] for a `kettle` substring -- the caller owns
      * the "no other Kettle setting" bar, exactly as `SbtPluginFixture.writeConsumer` does.
      */
+    @IgnorableReturnValue
     fun writeConsumer(
         projectDir: Path,
         pluginRepo: Path,
@@ -355,6 +355,7 @@ object MillPluginFixture {
      *     execution -- i.e. from whichever JVM, daemon or otherwise, is currently evaluating the build --
      *     printing a `KETTLE-MILL-FORK-PROOF:` line and returning it as the task's own `T[String]` result).
      */
+    @IgnorableReturnValue
     fun writeHostileNeighborConsumer(
         projectDir: Path,
         pluginRepo: Path,
@@ -465,6 +466,7 @@ object MillPluginFixture {
      * fails to compile against real Mill 1.0.6 (`CoursierModule.repositories` is `Task.Simple[Seq[String]]`,
      * not `Seq[coursier.Repository]`) -- the same already-working form [writeDataEnumConsumer] uses.
      */
+    @IgnorableReturnValue
     fun writeArrowConsumer(
         projectDir: Path,
         pluginRepo: Path,
@@ -536,6 +538,7 @@ object MillPluginFixture {
      * [dev.kettle.gradle.ArrowTransformAcceptanceTest] and `SbtPluginFixture.publishArrowGlue` consume)
      * into [repoRoot] as a local Maven-format repo, mirroring this plugin's own `publishFixture`.
      */
+    @IgnorableReturnValue
     fun publishArrowGlue(repoRoot: Path): Path = publishArrowGlueFixture(repoRoot)
 
     /**

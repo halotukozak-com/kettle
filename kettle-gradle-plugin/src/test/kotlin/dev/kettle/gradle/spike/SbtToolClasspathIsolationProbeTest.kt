@@ -25,7 +25,7 @@ class SbtToolClasspathIsolationProbeTest {
     fun `kettle-consumer resolves into a hidden Ivy config without leaking onto Compile or Runtime`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val fixtureRepoDir = Files.createDirectories(temp.resolve("fixture-repo"))
         val projectDir = Files.createDirectories(temp.resolve("project"))
@@ -113,7 +113,7 @@ class SbtToolClasspathIsolationProbeTest {
     fun `a forked ConsumerMain driven from an sbt task writes a tasty-carrying derived jar`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val fixtureRepoDir = Files.createDirectories(temp.resolve("fixture-repo"))
         val projectDir = Files.createDirectories(temp.resolve("project"))

@@ -31,7 +31,7 @@ class SpikeHarnessSmokeTest {
         @TempDir isolationDir: Path,
         @TempDir projectDir: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val fixtureJar = Path.of(
             withClue(
@@ -76,7 +76,7 @@ class SpikeHarnessSmokeTest {
         @TempDir isolationDir: Path,
         @TempDir projectDir: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.MILL_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.MILL_LAUNCHER_PROPERTY)
 
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
         val result = ExternalLauncher.runMill(projectDir, isolation, ["--version"])
@@ -119,7 +119,7 @@ class SpikeHarnessSmokeTest {
     ) {
         ExternalLauncher.launcherOrNull("kettle.spike.nonexistentLauncher").shouldBeNull()
 
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
         val result = ExternalLauncher.runSbt(emptyProjectDir, isolation, listOf("thisCommandDoesNotExist"))

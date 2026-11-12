@@ -36,7 +36,7 @@ class SbtZincRecompileSetProbeTest {
     fun `Zinc's own recompile set after a one-class dependency bump is measured on a Kettle leg and a no-Kettle control leg`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val pluginRepo = SbtPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo"))

@@ -10,6 +10,7 @@ import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -141,10 +142,9 @@ class InnerClassConsumerProofTest {
                         it.location,
                     )
                 }
-        org.junit.jupiter.api.Assumptions.assumeTrue(
-            blockingDiags.isEmpty(),
-            "Outer.Inner is a LOCATED SKIP on this run; identity control is only meaningful when it ships",
-        )
+        withClue("Outer.Inner is a LOCATED SKIP on this run; identity control is only meaningful when it ships") {
+            blockingDiags.shouldBeEmpty()
+        }
         val src = """
             package kettle.consumer.reach
             import kettle.reach.Outer
