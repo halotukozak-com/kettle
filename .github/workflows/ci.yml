@@ -21,7 +21,7 @@ jobs:
   # is the single source of truth for every Kotlin/Scala version in this repo.
   matrix:
     name: resolve Scala 3 matrix
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     outputs:
       scala3-versions: ${{ steps.gen.outputs.scala3-versions }}
     steps:
@@ -55,7 +55,7 @@ jobs:
   lint:
     name: lint (Scala 3 ${{ matrix.scala3-version }})
     needs: matrix
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     strategy:
       fail-fast: false
       matrix:
@@ -148,7 +148,7 @@ jobs:
   build:
     name: build (Scala 3 ${{ matrix.scala3-version }})
     needs: matrix
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     strategy:
       fail-fast: false
       matrix:
@@ -178,7 +178,7 @@ jobs:
   test-kt:
     name: test-kt${{ matrix.kt }} (Scala 3 ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     strategy:
       fail-fast: false
       matrix:
@@ -216,7 +216,7 @@ jobs:
   test-plugin:
     name: test-plugin (Scala 3 ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     strategy:
       fail-fast: false
       matrix:
@@ -253,7 +253,7 @@ jobs:
   test-rest:
     name: test-rest (Scala 3 ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     strategy:
       fail-fast: false
       matrix:
@@ -290,7 +290,7 @@ jobs:
   test-gradle-plugin:
     name: test-gradle-plugin (Scala 3 ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     strategy:
       fail-fast: false
       matrix:
@@ -328,7 +328,7 @@ jobs:
   showcase:
     name: showcase (Scala 3 ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     strategy:
       fail-fast: false
       matrix:
@@ -376,7 +376,7 @@ jobs:
     name: collect-reports (Scala 3 ${{ matrix.scala3-version }})
     needs: [ matrix, test-plugin, test-rest, test-gradle-plugin, test-kt ]
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     strategy:
       fail-fast: false
       matrix:
