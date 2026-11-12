@@ -6,11 +6,14 @@ import dev.kettle.metadata.MetadataReader
 import dev.kettle.metadata.metadataAnnotation
 import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Test
@@ -96,8 +99,8 @@ class PerUnitEmissionRobustnessTest {
             jvmTarget = "21"
         }
         val result = compilation.compile()
-        check(result.exitCode == KotlinCompilation.ExitCode.OK) {
-            "robustness fixture did not compile: ${result.messages}"
+        withClue({ "robustness fixture did not compile: ${result.messages}" }) {
+            result.exitCode shouldBe KotlinCompilation.ExitCode.OK
         }
         val classesDir = result.outputDirectory.toPath()
         val out = tmp.resolve("robustness-fixture.jar")
@@ -218,8 +221,9 @@ private fun injectDanglingClassTypeParameterBound(
     danglingId: Int = 999,
 ): ByteArray {
     val node = MetadataReader.classNodeOf(classBytes)
-    val annotation = node.metadataAnnotation()
-        ?: error("no @Metadata annotation on ${node.name}")
+    val annotation = withClue({ "no @Metadata annotation on ${node.name}" }) {
+        node.metadataAnnotation().shouldNotBeNull()
+    }
     val original = annotation.toKotlinMetadata()
     val parsed = KotlinClassMetadata.readStrict(original) as KotlinClassMetadata.Class
     val typeParam = parsed.kmClass.typeParameters.single { it.name == typeParamName }

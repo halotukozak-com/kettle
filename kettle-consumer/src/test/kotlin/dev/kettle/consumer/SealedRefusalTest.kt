@@ -41,8 +41,7 @@ import kotlin.io.path.outputStream
  */
 class SealedRefusalTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
-        System.getProperty("kettle.dataEnumSealedFixture.jar")
-            ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar") { System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull() },
     )
 
     private val kotlinStdlibJar: Path = Path.of(
@@ -62,7 +61,7 @@ class SealedRefusalTest {
             zip
                 .files()
                 .filterNot { it.name == omit }
-                .associate { entry -> entry.name to zip.getBytes(entry.name)!! }
+                .associate { entry -> entry.name to zip.getBytes(entry.name).shouldNotBeNull() }
         }
         Files.createDirectories(out.parent)
         ZipOutputStream(BufferedOutputStream(out.outputStream())).use { zos ->
@@ -147,7 +146,7 @@ class SealedRefusalTest {
             withClue("expected a mapped unit for Polygon, got units: ${mapped.units.map { it.unit.rootName }}") {
                 mapped.units.singleOrNull { it.unit.classDef?.simpleName == NES("Polygon") }.shouldNotBeNull()
             }
-        val polygonClassDef = polygonUnit.unit.classDef!!
+        val polygonClassDef = polygonUnit.unit.classDef.shouldNotBeNull()
         polygonClassDef.isSealed.shouldBeFalse()
         polygonClassDef.annotations.shouldBeEmpty()
 
@@ -179,7 +178,7 @@ class SealedRefusalTest {
             withClue("expected a mapped unit for Shape, got units: ${mapped.units.map { it.unit.rootName }}") {
                 mapped.units.singleOrNull { it.unit.classDef?.simpleName == NES("Shape") }.shouldNotBeNull()
             }
-        val shapeClassDef = shapeUnit.unit.classDef!!
+        val shapeClassDef = shapeUnit.unit.classDef.shouldNotBeNull()
 
         val shapeRefusal = mapped.unsupported.any { "Shape" in it.declarationName.toString() }
         shapeRefusal.shouldBeFalse()

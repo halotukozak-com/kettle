@@ -11,6 +11,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -34,8 +35,7 @@ import kotlin.io.path.readBytes
  */
 class PermittedSubclassesDisagreementTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
-        System.getProperty("kettle.dataEnumSealedFixture.jar")
-            ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar") { System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull() },
     )
 
     private val kotlinStdlibJar: Path = Path.of(
@@ -57,7 +57,7 @@ class PermittedSubclassesDisagreementTest {
     private fun patchedJar(out: Path, mutate: (MutableList<String>) -> Unit): Path {
         val entries = ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
             zip.files().associate { entry ->
-                val bytes = zip.getBytes(entry)!!
+                val bytes = zip.getBytes(entry).shouldNotBeNull()
                 entry.name to if (entry.name == shapeEntry) patchedShapeBytes(bytes, mutate) else bytes
             }
         }
@@ -98,10 +98,10 @@ class PermittedSubclassesDisagreementTest {
         mapped.unsupported.filter { "PermittedSubclasses" in it.reason }.shouldBeEmpty()
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
         val polygonClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Polygon") }
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
         shapeClassDef.isSealed.shouldBeTrue()
         polygonClassDef.isSealed.shouldBeTrue()
 
@@ -130,7 +130,7 @@ class PermittedSubclassesDisagreementTest {
 
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
         shapeClassDef.isSealed.shouldBeFalse()
 
         sha256(dataEnumSealedFixtureJar) shouldBe originalHashBefore
@@ -156,7 +156,7 @@ class PermittedSubclassesDisagreementTest {
 
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }
-            .unit.classDef!!
+            .unit.classDef.shouldNotBeNull()
         shapeClassDef.isSealed.shouldBeFalse()
 
         sha256(dataEnumSealedFixtureJar) shouldBe originalHashBefore

@@ -2,8 +2,10 @@ package dev.kettle.consumer
 
 import dev.kettle.util.IO
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -18,8 +20,7 @@ import java.nio.file.Path
  */
 class ConsumerMainTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
-        System.getProperty("kettle.dataEnumSealedFixture.jar")
-            ?: error("kettle.dataEnumSealedFixture.jar is not set"),
+        withClue("kettle.dataEnumSealedFixture.jar is not set") { System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull() },
     )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the

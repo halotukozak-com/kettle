@@ -11,6 +11,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -25,8 +26,7 @@ import java.nio.file.Path
  */
 class DeterministicAssemblyTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
-        System.getProperty("kettle.dataEnumSealedFixture.jar")
-            ?: error("kettle.dataEnumSealedFixture.jar is not set"),
+        withClue("kettle.dataEnumSealedFixture.jar is not set") { System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull() },
     )
 
     private val kotlinStdlibJar: Path = Path.of(
@@ -110,8 +110,8 @@ class DeterministicAssemblyTest {
             val className = tastyName.removeSuffix(".tasty") + ".class"
             names shouldContain className
 
-            val tastyBytes = ZipFile(result.jar.toFile()).getBytes(tastyName)!!
-            val classBytes = ZipFile(result.jar.toFile()).getBytes(className)!!
+            val tastyBytes = ZipFile(result.jar.toFile()).getBytes(tastyName).shouldNotBeNull()
+            val classBytes = ZipFile(result.jar.toFile()).getBytes(className).shouldNotBeNull()
             withClue("$className has no TASTY attribute -- would arm the 3.8.4-only bare-.tasty trap") {
                 classBytes.shouldCarryTastyAttribute()
             }
