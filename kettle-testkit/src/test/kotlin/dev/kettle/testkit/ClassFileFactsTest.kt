@@ -2,6 +2,7 @@ package dev.kettle.testkit
 
 import dev.kettle.testkit.shouldHaveField
 import dev.kettle.testkit.shouldHaveMethod
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.shouldBe
@@ -29,7 +30,7 @@ class ClassFileFactsTest {
             ),
             outDir = outDir,
         )
-        check(result.success) { "fixture compilation failed:\n" + result.output }
+        result.shouldCompile()
         return outDir
     }
 
@@ -120,7 +121,7 @@ class ClassFileFactsTest {
             ),
             outDir = outDir,
         )
-        check(result.success) { "mirror-consumer fixture compilation failed:\n" + result.output }
+        result.shouldCompile()
         return outDir
     }
 

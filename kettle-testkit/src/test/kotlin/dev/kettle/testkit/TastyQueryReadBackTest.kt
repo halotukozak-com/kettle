@@ -1,10 +1,12 @@
 package dev.kettle.testkit
 
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -20,10 +22,8 @@ class TastyQueryReadBackTest {
         fun compileFixture() {
             outDir = Files.createTempDirectory("kettle-readback-out")
             val result = ScalaOracle.compile(ScalaFixtures.placeholderSources(), outDir)
-            check(result.success) { "fixture compilation failed:\n" + result.output }
-            check(Files.exists(outDir.resolve(ScalaFixtures.PLACEHOLDER_TASTY_PATH))) {
-                "no .tasty produced at " + ScalaFixtures.PLACEHOLDER_TASTY_PATH
-            }
+            result.shouldCompile()
+            outDir.resolve(ScalaFixtures.PLACEHOLDER_TASTY_PATH).shouldExist()
             inspector = TastyInspector.open([outDir, ScalaOracle.scala3LibraryJar])
         }
     }

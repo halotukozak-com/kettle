@@ -4,10 +4,13 @@ import dev.kettle.metadata.MetadataReader
 import dev.kettle.metadata.metadataAnnotation
 import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.metadata.KmClassifier
@@ -17,7 +20,9 @@ import kotlin.metadata.jvm.KotlinClassMetadata
 /** Reads one `.class` entry's `@Metadata` as a [KotlinClassMetadata], failing loudly if there is none. */
 private fun readMetadata(jar: Path, entry: String): KotlinClassMetadata {
     val node = MetadataReader.classNodeOf(classBytes(jar, entry))
-    val ann = node.metadataAnnotation()?.toKotlinMetadata() ?: error("$entry in $jar carries no @kotlin.Metadata")
+    val ann = withClue("$entry in $jar carries no @kotlin.Metadata") {
+        node.metadataAnnotation()?.toKotlinMetadata().shouldNotBeNull()
+    }
     return KotlinClassMetadata.readLenient(ann)
 }
 
@@ -40,8 +45,9 @@ private fun KmType.render(): String =
  */
 class ActualTypeAliasFixtureHygieneTest {
     private val jar: Path = Path.of(
-        System.getProperty("kettle.actualTypeAliasFixture.jar")
-            ?: error("kettle.actualTypeAliasFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test"),
+        withClue("kettle.actualTypeAliasFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test") {
+            System.getProperty("kettle.actualTypeAliasFixture.jar").shouldNotBeNull()
+        },
     )
 
     @Test
@@ -57,22 +63,23 @@ class ActualTypeAliasFixtureHygieneTest {
     fun `AtomicRef, Lock and Label are each declared as a KmTypeAlias on the expected facade`() {
         val jvmFacade = readMetadata(jar, "kettle/aliasfix/AtomicsJvmKt.class")
         val commonFacade = readMetadata(jar, "kettle/aliasfix/AtomicsKt.class")
-        check(jvmFacade is KotlinClassMetadata.FileFacade) { "AtomicsJvmKt did not read as a FileFacade: $jvmFacade" }
-        check(
-            commonFacade is KotlinClassMetadata.FileFacade,
-        ) { "AtomicsKt did not read as a FileFacade: $commonFacade" }
+        jvmFacade.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>()
+        commonFacade.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>()
 
         val jvmAliasNames = jvmFacade.kmPackage.typeAliases.map { it.name }
         val commonAliasNames = commonFacade.kmPackage.typeAliases.map { it.name }
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED AtomicsJvmKt.typeAliases=$jvmAliasNames")
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED AtomicsKt.typeAliases=$commonAliasNames")
 
-        val atomicRef = jvmFacade.kmPackage.typeAliases.firstOrNull { it.name == "AtomicRef" }
-            ?: error("AtomicsJvmKt.kmPackage.typeAliases has no 'AtomicRef' entry: $jvmAliasNames")
-        val lock = jvmFacade.kmPackage.typeAliases.firstOrNull { it.name == "Lock" }
-            ?: error("AtomicsJvmKt.kmPackage.typeAliases has no 'Lock' entry: $jvmAliasNames")
-        val label = commonFacade.kmPackage.typeAliases.firstOrNull { it.name == "Label" }
-            ?: error("AtomicsKt.kmPackage.typeAliases has no 'Label' entry: $commonAliasNames")
+        val atomicRef = withClue("AtomicsJvmKt.kmPackage.typeAliases has no 'AtomicRef' entry: $jvmAliasNames") {
+            jvmFacade.kmPackage.typeAliases.firstOrNull { it.name == "AtomicRef" }.shouldNotBeNull()
+        }
+        val lock = withClue("AtomicsJvmKt.kmPackage.typeAliases has no 'Lock' entry: $jvmAliasNames") {
+            jvmFacade.kmPackage.typeAliases.firstOrNull { it.name == "Lock" }.shouldNotBeNull()
+        }
+        val label = withClue("AtomicsKt.kmPackage.typeAliases has no 'Label' entry: $commonAliasNames") {
+            commonFacade.kmPackage.typeAliases.firstOrNull { it.name == "Label" }.shouldNotBeNull()
+        }
 
         println(
             "[ActualTypeAliasFixtureHygieneTest] MEASURED AtomicRef.expandedType=${atomicRef.expandedType.render()}",

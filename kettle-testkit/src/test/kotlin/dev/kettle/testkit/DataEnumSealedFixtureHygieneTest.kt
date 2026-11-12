@@ -7,6 +7,7 @@ import dev.kettle.testkit.testing.shouldBeUnsignedJar
 import dev.kettle.testkit.testing.shouldHaveSourceFile
 import dev.kettle.testkit.testing.shouldNotBeAbstract
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
@@ -30,14 +31,16 @@ import java.nio.file.Path
  */
 class DataEnumSealedFixtureHygieneTest {
     private val dataEnumSealedFixtureJarPath: Path by lazy {
-        val raw = System.getProperty("kettle.dataEnumSealedFixture.jar") ?: error(
+        val raw = withClue(
             "kettle.dataEnumSealedFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
-        )
+        ) {
+            System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull()
+        }
         Path.of(raw)
     }
 
     private fun classNode(entryName: String): ClassNode = ZipFile(dataEnumSealedFixtureJarPath.toFile()).use { zip ->
-        val entry = zip[entryName] ?: error("$entryName not found in jar")
+        val entry = withClue("$entryName not found in jar") { zip[entryName].shouldNotBeNull() }
         val bytes = zip.getInputStream(entry).use { it.readBytes() }
         val node = ClassNode()
         ClassReader(bytes).accept(node, ClassReader.SKIP_CODE)
@@ -58,7 +61,7 @@ class DataEnumSealedFixtureHygieneTest {
             val classEntries = zip.classFiles().names
             classEntries.shouldNotBeEmpty()
             for (entryName in classEntries) {
-                val bytes = zip.getBytes(entryName) ?: error("$entryName not found in jar")
+                val bytes = withClue("$entryName not found in jar") { zip.getBytes(entryName).shouldNotBeNull() }
                 val text = bytes.toString(StandardCharsets.ISO_8859_1)
                 text shouldBeFreeOfKettleMarkers entryName
             }

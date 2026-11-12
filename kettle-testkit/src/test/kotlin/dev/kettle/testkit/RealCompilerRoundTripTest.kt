@@ -3,6 +3,7 @@ package dev.kettle.testkit
 import dev.kettle.testkit.testing.shouldCompile
 import dev.kettle.testkit.testing.shouldNotCompile
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -18,10 +19,8 @@ class RealCompilerRoundTripTest {
         fun compileFixture() {
             fixtureOut = Files.createTempDirectory("kettle-roundtrip-fixture")
             val result = ScalaOracle.compile(ScalaFixtures.placeholderSources(), fixtureOut)
-            check(result.success) { "fixture compilation failed:\n" + result.output }
-            check(Files.exists(fixtureOut.resolve(ScalaFixtures.PLACEHOLDER_TASTY_PATH))) {
-                "no .tasty produced at " + ScalaFixtures.PLACEHOLDER_TASTY_PATH
-            }
+            result.shouldCompile()
+            fixtureOut.resolve(ScalaFixtures.PLACEHOLDER_TASTY_PATH).shouldExist()
         }
     }
 

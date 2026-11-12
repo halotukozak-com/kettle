@@ -2,6 +2,7 @@ package dev.kettle.testkit
 
 import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
@@ -23,8 +24,9 @@ import java.nio.file.Path
  */
 class MrjarFixtureHygieneTest {
     private val mrjarFixtureJarPath: Path by lazy {
-        val raw = System.getProperty("kettle.mrjarFixture.jar")
-            ?: error("kettle.mrjarFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
+        val raw = withClue("kettle.mrjarFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test") {
+            System.getProperty("kettle.mrjarFixture.jar").shouldNotBeNull()
+        }
         Path.of(raw)
     }
 
@@ -37,7 +39,7 @@ class MrjarFixtureHygieneTest {
         mrjarFixtureJarPath.shouldExist()
         ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
             for (entry in zip.classFiles()) {
-                val text = zip.getBytes(entry)!!.toString(StandardCharsets.ISO_8859_1)
+                val text = zip.getBytes(entry).shouldNotBeNull().toString(StandardCharsets.ISO_8859_1)
                 text shouldBeFreeOfKettleMarkers entry.name
             }
         }
@@ -45,7 +47,10 @@ class MrjarFixtureHygieneTest {
 
     @Test
     fun `the manifest carries Multi-Release true`() {
-        val manifest = ZipFile(mrjarFixtureJarPath.toFile()).getBytes("META-INF/MANIFEST.MF")!!.toString(UTF_8)
+        val manifest = ZipFile(mrjarFixtureJarPath.toFile())
+            .getBytes("META-INF/MANIFEST.MF")
+            .shouldNotBeNull()
+            .toString(UTF_8)
         manifest shouldContain Regex("""(?im)^Multi-Release:\s*true\s*$""")
     }
 
@@ -60,8 +65,8 @@ class MrjarFixtureHygieneTest {
 
     @Test
     fun `the base and versioned Coupon class entries are byte-identical (API-identical by duplication)`() {
-        val base = ZipFile(mrjarFixtureJarPath.toFile()).getBytes(baseEntry)!!
-        val versioned = ZipFile(mrjarFixtureJarPath.toFile()).getBytes(versionedEntry)!!
+        val base = ZipFile(mrjarFixtureJarPath.toFile()).getBytes(baseEntry).shouldNotBeNull()
+        val versioned = ZipFile(mrjarFixtureJarPath.toFile()).getBytes(versionedEntry).shouldNotBeNull()
         // The fixture-generation task duplicates the same compiled bytes.
         println("[MrjarFixtureHygieneTest] Coupon.class base size=${base.size}, versions/9 size=${versioned.size}")
         versioned shouldBe base

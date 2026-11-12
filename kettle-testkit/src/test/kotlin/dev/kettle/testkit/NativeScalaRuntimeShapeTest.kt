@@ -2,6 +2,7 @@ package dev.kettle.testkit
 
 import dev.kettle.testkit.shouldHaveField
 import dev.kettle.testkit.shouldHaveMethod
+import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldContain
@@ -108,7 +109,7 @@ class NativeScalaRuntimeShapeTest {
 
     private fun compileShapes(outDir: Path): Path {
         val result = ScalaOracle.compile(mapOf("Shapes.scala" to SHAPES_SOURCE), outDir)
-        check(result.success) { "Shapes.scala fixture compilation failed:\n" + result.output }
+        result.shouldCompile()
         return outDir
     }
 
@@ -118,7 +119,7 @@ class NativeScalaRuntimeShapeTest {
             consumerOut,
             extraClasspath = [shapesOut],
         )
-        check(result.success) { "Consumer.scala fixture compilation failed:\n" + result.output }
+        result.shouldCompile()
         return consumerOut
     }
 

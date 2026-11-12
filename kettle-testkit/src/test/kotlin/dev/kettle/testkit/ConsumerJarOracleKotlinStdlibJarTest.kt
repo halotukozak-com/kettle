@@ -2,6 +2,7 @@ package dev.kettle.testkit
 
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
@@ -40,10 +41,11 @@ class ConsumerJarOracleKotlinStdlibJarTest {
     @Test
     fun `kotlinStdlibJar is the real published kotlin-stdlib jar by sha256, not the derived copy`() {
         val derivedEntry = classpathEntries().single { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
-        val koinFiles = (
-            System.getProperty("kettle.koinCoreJvm.files")
-                ?: error("kettle.koinCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+        val koinFiles = withClue(
+            "kettle.koinCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+        ) {
+            System.getProperty("kettle.koinCoreJvm.files").shouldNotBeNull()
+        }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
         val reference = koinFiles.single { realStdlibShape.matches(it.fileName.toString()) }
 
         val resolved = ConsumerJarOracle.kotlinStdlibJar

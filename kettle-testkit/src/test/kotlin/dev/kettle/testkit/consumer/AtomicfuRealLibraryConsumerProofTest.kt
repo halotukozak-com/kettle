@@ -2,9 +2,11 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -27,13 +29,15 @@ import java.util.concurrent.TimeUnit
  * evidence file's own "honest scope" note.
  */
 class AtomicfuRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.atomicfuJvm.files")
-            ?: error("kettle.atomicfuJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.atomicfuJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.atomicfuJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull { it.fileName.toString().startsWith("atomicfu-jvm") }
-        ?: error("expected exactly one atomicfu-jvm-*.jar in the resolved file list: $files")
+    private val libJar: Path = withClue("expected exactly one atomicfu-jvm-*.jar in the resolved file list: $files") {
+        files.singleOrNull { it.fileName.toString().startsWith("atomicfu-jvm") }.shouldNotBeNull()
+    }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 
