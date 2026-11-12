@@ -3,6 +3,9 @@ package dev.kettle.testkit.spike
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.nulls.shouldNotBeNull
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.PrintStream
@@ -63,7 +66,7 @@ internal class ContextReuseOracle(private val strategy: ContextStrategy) : AutoC
         extraClasspath: List<Path> = [],
         options: List<String> = [],
     ): ScalaCompileResult {
-        check(!closed) { "ContextReuseOracle($strategy) is closed" }
+        withClue({ "ContextReuseOracle($strategy) is closed" }) { closed.shouldBeFalse() }
         Files.createDirectories(outDir)
         val srcDir = Files.createTempDirectory("kettle-spike-src")
         val sourceFiles = sources.map { (name, text) ->
@@ -110,8 +113,10 @@ internal class ContextReuseOracle(private val strategy: ContextStrategy) : AutoC
                 // FreshContext.setReporter mutates and returns `this`; taking the return value when it is
                 // non-null costs nothing and survives a signature change.
                 val readyCtx = setReporter.invoke(freshCtx, ourReporter) ?: freshCtx
-                processMethod.invoke(driver(), args, readyCtx)
-            } ?: error("dotc Driver.process(String[], Context) returned null")
+                withClue("dotc Driver.process(String[], Context) returned null") {
+                    processMethod.invoke(driver(), args, readyCtx).shouldNotBeNull()
+                }
+            }
         } finally {
             Thread.currentThread().contextClassLoader = originalContextLoader
         }

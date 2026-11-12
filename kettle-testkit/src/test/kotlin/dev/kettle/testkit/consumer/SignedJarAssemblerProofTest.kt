@@ -7,6 +7,7 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -28,10 +29,11 @@ import java.nio.file.Path
  */
 class SignedJarAssemblerProofTest {
     private val signedFixtureJar: Path = Path.of(
-        System.getProperty("kettle.signedFixture.signedJar.jar")
-            ?: error(
-                "kettle.signedFixture.signedJar.jar is not set -- the test task must inject the signed fixture jar",
-            ),
+        withClue(
+            "kettle.signedFixture.signedJar.jar is not set -- the test task must inject the signed fixture jar",
+        ) {
+            System.getProperty("kettle.signedFixture.signedJar.jar").shouldNotBeNull()
+        },
     )
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
@@ -45,7 +47,7 @@ class SignedJarAssemblerProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("signed-derived.jar"),
         )
-        check(d.frontEndDiagnostics.isEmpty()) { "front-end diagnostics: ${d.frontEndDiagnostics}" }
+        withClue({ "front-end diagnostics: ${d.frontEndDiagnostics}" }) { d.frontEndDiagnostics.shouldBeEmpty() }
         return DerivedJarResult(d.jar, d.skipped)
     }
 

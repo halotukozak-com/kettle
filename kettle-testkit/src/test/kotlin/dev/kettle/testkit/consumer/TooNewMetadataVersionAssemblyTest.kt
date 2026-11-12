@@ -12,6 +12,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -55,8 +56,9 @@ import kotlin.io.path.outputStream
  */
 class TooNewMetadataVersionAssemblyTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
-        System.getProperty("kettle.dataEnumSealedFixture.jar")
-            ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull()
+        },
     )
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar

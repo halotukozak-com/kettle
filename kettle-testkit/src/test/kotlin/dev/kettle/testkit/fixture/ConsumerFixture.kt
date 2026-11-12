@@ -6,6 +6,11 @@ import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.SetupProperties
 import dev.kettle.testkit.discoverFixtureDirs
+import io.kotest.assertions.fail
+import io.kotest.assertions.withClue
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.maps.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -88,7 +93,9 @@ class ConsumerFixtureSpec(
 
             val entryPoint = setup.require("entryPoint")
             val lastDot = entryPoint.lastIndexOf('.')
-            check(lastDot > 0) { "$setupFile's entryPoint '$entryPoint' must be 'fully.qualified.Object.method'" }
+            withClue({ "$setupFile's entryPoint '$entryPoint' must be 'fully.qualified.Object.method'" }) {
+                lastDot shouldBeGreaterThan 0
+            }
 
             return ConsumerFixtureSpec(
                 library = setup.require("library"),
@@ -115,7 +122,7 @@ class ConsumerFixtureSpec(
                     "compile-error" -> Expect.COMPILE_ERROR
                     "crash" -> Expect.CRASH
                     "runtime-error" -> Expect.RUNTIME_ERROR
-                    else -> error("$setupFile's expect must be success|compile-error|crash|runtime-error")
+                    else -> fail("$setupFile's expect must be success|compile-error|crash|runtime-error")
                 },
                 scalaOptions = props
                     .getProperty("scalaOptions")
@@ -153,7 +160,7 @@ object ConsumerFixtureRunner {
                 .toList()
                 .associate { it.name to it.readText() }
         }
-        check(scalaSources.isNotEmpty()) { "$dir has no .scala source files" }
+        withClue({ "$dir has no .scala source files" }) { scalaSources.shouldNotBeEmpty() }
 
         val diagnostics = StringBuilder()
 
@@ -166,24 +173,30 @@ object ConsumerFixtureRunner {
         val filesProperty = "kettle.${spec.library}.files"
         val [libJar, files] = System.getProperty(singleJarProperty)?.let { Path.of(it) to emptyList<Path>() }
             ?: run {
-                val resolvedFiles = (
-                    System.getProperty(filesProperty)
-                        ?: error(
-                            "neither $singleJarProperty nor $filesProperty is set -- run via Gradle: " +
-                                "./gradlew :kettle-testkit:test",
-                        )
-                    ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
-                val mainJar = spec.mainJar
-                    ?: error("$filesProperty resolves to a file list; setup.properties needs 'mainJar' too")
-                val jar = resolvedFiles.singleOrNull { it.name == mainJar }
-                    ?: error("expected exactly one '$mainJar' among $filesProperty's resolved files: $resolvedFiles")
+                val filesValue = withClue({
+                    "neither $singleJarProperty nor $filesProperty is set -- run via Gradle: " +
+                        "./gradlew :kettle-testkit:test"
+                }) {
+                    System.getProperty(filesProperty).shouldNotBeNull()
+                }
+                val resolvedFiles = filesValue.split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
+                val mainJar = withClue({
+                    "$filesProperty resolves to a file list; setup.properties needs 'mainJar' too"
+                }) {
+                    spec.mainJar.shouldNotBeNull()
+                }
+                val jar = withClue({
+                    "expected exactly one '$mainJar' among $filesProperty's resolved files: $resolvedFiles"
+                }) {
+                    resolvedFiles.singleOrNull { it.name == mainJar }.shouldNotBeNull()
+                }
                 jar to resolvedFiles
             }
         val extraJars = spec.extraJarProperties.flatMap { propName ->
-            (
-                System.getProperty(propName)
-                    ?: error("$propName is not set -- the test task must inject it")
-                ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
+            val value = withClue({ "$propName is not set -- the test task must inject it" }) {
+                System.getProperty(propName).shouldNotBeNull()
+            }
+            value.split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
         } + (if (spec.includeKotlinStdlib) listOf(ConsumerJarOracle.kotlinStdlibJar) else emptyList())
         val siblings = files.filterNot { it == libJar } + extraJars
 
@@ -218,8 +231,9 @@ object ConsumerFixtureRunner {
             val isLast = stageNum == spec.secondaryLibraries.size
             val secondaryJarProperty = "kettle.$secondaryLibrary.jar"
             val secondaryJar = Path.of(
-                System.getProperty(secondaryJarProperty)
-                    ?: error("$secondaryJarProperty is not set -- the test task must inject it"),
+                withClue({ "$secondaryJarProperty is not set -- the test task must inject it" }) {
+                    System.getProperty(secondaryJarProperty).shouldNotBeNull()
+                },
             )
             val stageSiblings = listOf(stage.jar) + stage.siblings
             val next = DerivedJarAssembler.assemble(

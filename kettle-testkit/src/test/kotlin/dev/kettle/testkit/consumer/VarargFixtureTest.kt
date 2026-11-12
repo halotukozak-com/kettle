@@ -17,6 +17,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -36,8 +37,9 @@ import java.util.concurrent.TimeUnit
  */
 class VarargFixtureTest {
     private val varargFixtureJar: Path = Path.of(
-        System.getProperty("kettle.varargFixture.jar")
-            ?: error("kettle.varargFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.varargFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.varargFixture.jar").shouldNotBeNull()
+        },
     )
 
     /** Drives the fixture jar through the REAL production assembler. */
@@ -63,10 +65,12 @@ class VarargFixtureTest {
      * convention, not guaranteed spelling to hand-assume).
      */
     private fun facadeClassBytes(jar: Path): Pair<String, ByteArray> = ZipFile(jar.toFile()).use { zip ->
-        val entry = zip.classFiles().firstOrNull {
-            it.name.startsWith("kettle/vararg/") && it.name.endsWith($$"$package$.class")
-        } ?: error($$"no kettle/vararg/*$package$.class entry found in $$jar")
-        entry.name.removeSuffix(".class") to zip.getBytes(entry)!!
+        val entry = withClue({ $$"no kettle/vararg/*$package$.class entry found in $$jar" }) {
+            zip.classFiles().firstOrNull {
+                it.name.startsWith("kettle/vararg/") && it.name.endsWith($$"$package$.class")
+            }.shouldNotBeNull()
+        }
+        entry.name.removeSuffix(".class") to zip.getBytes(entry).shouldNotBeNull()
     }
 
     @Test
@@ -225,16 +229,22 @@ class VarargFixtureTest {
         }
         collisionDiagnostics.shouldBeEmpty()
 
-        requireNotNull(echoMember) { "expected the facade to declare echo; methods were: ${facts.methodSignatures}" }
-        requireNotNull(
-            echoPairsMember,
-        ) { "expected the facade to declare echoPairs; methods were: ${facts.methodSignatures}" }
-        requireNotNull(countArrayMember) {
-            "expected the facade to declare countArray; methods were: ${facts.methodSignatures}"
+        val echo = withClue({ "expected the facade to declare echo; methods were: ${facts.methodSignatures}" }) {
+            echoMember.shouldNotBeNull()
         }
-        echoMember.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
-        echoPairsMember.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
-        countArrayMember.descriptor shouldBe "([Ljava/lang/String;)I"
+        val echoPairs = withClue({
+            "expected the facade to declare echoPairs; methods were: ${facts.methodSignatures}"
+        }) {
+            echoPairsMember.shouldNotBeNull()
+        }
+        val countArray = withClue({
+            "expected the facade to declare countArray; methods were: ${facts.methodSignatures}"
+        }) {
+            countArrayMember.shouldNotBeNull()
+        }
+        echo.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        echoPairs.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        countArray.descriptor shouldBe "([Ljava/lang/String;)I"
         varargsFlaggedMembers.shouldBeEmpty()
 
         directResult.shouldCompile()
@@ -397,14 +407,18 @@ class VarargFixtureTest {
             declinedDisambiguation.shouldBeEmpty()
         }
 
-        requireNotNull(mergeStringMember) {
+        val mergeString = withClue({
             $$"expected the facade to declare merge$vararg$String; methods were: $${facts.methodSignatures}"
+        }) {
+            mergeStringMember.shouldNotBeNull()
         }
-        requireNotNull(mergePairMember) {
+        val mergePair = withClue({
             $$"expected the facade to declare merge$vararg$Pair; methods were: $${facts.methodSignatures}"
+        }) {
+            mergePairMember.shouldNotBeNull()
         }
-        mergeStringMember.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
-        mergePairMember.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        mergeString.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        mergePair.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
         bareMergeMembers.shouldBeEmpty()
 
         mergeStringResult.shouldCompile()
@@ -433,7 +447,7 @@ class VarargFixtureTest {
     /** Reads `kettle/vararg/EchoKt.class` directly out of the plain (pre-derivation) fixture jar -- the real,
      *  plain-kotlinc-compiled bytecode, not anything Kettle produced. */
     private fun plainEchoKtFacts(): ClassFacts =
-        ClassFileFacts.read(ZipFile(varargFixtureJar.toFile()).getBytes("kettle/vararg/EchoKt.class")!!)
+        ClassFileFacts.read(ZipFile(varargFixtureJar.toFile()).getBytes("kettle/vararg/EchoKt.class").shouldNotBeNull())
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -603,18 +617,24 @@ class VarargFixtureTest {
             unexpectedMapperUnsupported.shouldBeEmpty()
         }
 
-        requireNotNull(
-            sortedOfMember,
-        ) { "expected the facade to declare sortedOf; methods were: ${facts.methodSignatures}" }
-        requireNotNull(
-            maxOfAllMember,
-        ) { "expected the facade to declare maxOfAll; methods were: ${facts.methodSignatures}" }
-        requireNotNull(totalLengthMember) {
-            "expected the facade to declare totalLength; methods were: ${facts.methodSignatures}"
+        val sortedOf = withClue({
+            "expected the facade to declare sortedOf; methods were: ${facts.methodSignatures}"
+        }) {
+            sortedOfMember.shouldNotBeNull()
         }
-        sortedOfMember.descriptor shouldContain "Lscala/collection/immutable/Seq;"
-        maxOfAllMember.descriptor shouldContain "Lscala/collection/immutable/Seq;"
-        totalLengthMember.descriptor shouldContain "Lscala/collection/immutable/Seq;"
+        val maxOfAll = withClue({
+            "expected the facade to declare maxOfAll; methods were: ${facts.methodSignatures}"
+        }) {
+            maxOfAllMember.shouldNotBeNull()
+        }
+        val totalLength = withClue({
+            "expected the facade to declare totalLength; methods were: ${facts.methodSignatures}"
+        }) {
+            totalLengthMember.shouldNotBeNull()
+        }
+        sortedOf.descriptor shouldContain "Lscala/collection/immutable/Seq;"
+        maxOfAll.descriptor shouldContain "Lscala/collection/immutable/Seq;"
+        totalLength.descriptor shouldContain "Lscala/collection/immutable/Seq;"
         varargsFlaggedMembers.shouldBeEmpty()
 
         sortedResult.shouldCompile()
