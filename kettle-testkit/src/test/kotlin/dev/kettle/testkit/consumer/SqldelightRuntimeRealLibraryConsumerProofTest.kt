@@ -12,13 +12,10 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
-import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -68,7 +65,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
                 appendLine(
                     "[SqldelightRuntimeRealLibraryConsumerProofTest] frontEndDiagnostics (${d.frontEndDiagnostics.size}):",
                 )
-                d.frontEndDiagnostics.forEach { appendLine("  $it") }
+                d.frontEndDiagnostics.forEach { appendLine("  ${it.subject}: ${it.reason}") }
                 appendLine("[SqldelightRuntimeRealLibraryConsumerProofTest] skipped (${d.skipped.size}):")
                 d.skipped.forEach { appendLine("  $it") }
                 appendLine(
@@ -82,7 +79,6 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
     }
 
     @Test
-    @Disabled("stale after Phase 151 or real regression, tracked as backlog 999.3")
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the real jar derives and none of the smoke call sites is skipped or refused`(
         @TempDir tmp: Path,
@@ -124,17 +120,17 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             frontEndSubjects shouldNotContain fqn
         }
 
-        // Measured refusal on a member a smoke probe touches, pinned rather than fixed: the generic
-        // @JvmInline value class QueryResult.Value (reported under its simple nested name) has no
-        // representable box/unbox ABI.
-        val pinnedRefusals = ["app.cash.sqldelight.db.Value"]
+        // Measured refusal, pinned rather than fixed: the companion property `QueryResult.Unit` is typed with
+        // the generic @JvmInline value class `QueryResult.Value<Unit>` in a direct position, which has no
+        // representable box/unbox bridge.
+        val pinnedRefusals = ["app.cash.sqldelight.db.Companion.Unit"]
         mapperUnsupportedNames shouldContainAll pinnedRefusals
+        d.mapperUnsupported
+            .single { it.declarationName.toString() == "app.cash.sqldelight.db.Companion.Unit" }
+            .construct shouldBe UnsupportedConstruct.VALUE_CLASS
 
-        // QueryResult itself still derives: its only entry is the sealed-to-open downgrade, never a refusal.
-        val queryResultEntries = d.mapperUnsupported.filter {
-            it.declarationName.toString() == "app.cash.sqldelight.db.QueryResult"
-        }
-        queryResultEntries.map { it.construct } shouldBe [UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE]
+        // QueryResult derives as a sealed type, with no sealed-to-open downgrade and no refusal of its own.
+        mapperUnsupportedNames shouldNotContain "app.cash.sqldelight.db.QueryResult"
     }
 
     /**
@@ -206,9 +202,8 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
     }
 
     @Test
-    @Disabled("stale after Phase 151 or real regression, tracked as backlog 999.3")
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `QueryResult Value of T is not constructible from Scala -- the generic value class is refused`(
+    fun `QueryResult Value of T is a nameable type but has no companion apply to construct it from Scala`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -225,19 +220,33 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             }
         """.trimIndent()
         val result = compile(d, tmp, "QueryResultValueConsumer.scala", src)
-        // A generic @JvmInline value class has no representable box/unbox ABI, so the mapper refuses it and
-        // no Scala-visible QueryResult.Value exists to construct.
-        d.mapperUnsupported.shouldExist { it.declarationName.toString() == "app.cash.sqldelight.db.Value" }
+        // The nested generic @JvmInline value class derives, so it is no longer refused, but a class nested in
+        // an owner's companion gets no value-class companion carrying `apply`: the term `QueryResult.Value`
+        // does not exist and no Scala-visible construction path remains.
+        d.mapperUnsupported.map { it.declarationName.toString() } shouldNotContain "app.cash.sqldelight.db.Value"
         result.success.shouldBeFalse()
         result.output shouldContain "value Value is not a member of object app.cash.sqldelight.db.QueryResult"
-        println("SQLDELIGHT-RUNTIME-E2E-2: PINNED-GAP QueryResult.Value is not constructible from Scala")
+        val typeProbe = """
+            package kettle.consumer.sqldelight
+            import app.cash.sqldelight.db.QueryResult
+
+            object QueryResultValueTypeConsumer {
+              def isValue(q: QueryResult[Int]): Boolean = q match {
+                case _: QueryResult.Value[?] => true
+                case _ => false
+              }
+            }
+        """.trimIndent()
+        compile(d, tmp, mapOf("QueryResultValueTypeConsumer.scala" to typeProbe), [kettleRuntimeJar]).shouldCompile()
+        println("SQLDELIGHT-RUNTIME-E2E-2: PINNED-GAP QueryResult.Value is a type but not constructible from Scala")
     }
 
     /**
      * Hand-written Scala implementations of the derived Kotlin interfaces: a canned `SqlCursor`, a
      * `SqlDriver` with every member its derived trait declares, a `Query[String]` with its 3 overrides, and
-     * a minimal `QueryResult` (QueryResult.Value is refused, so a canned result is the only way to return
-     * one). The `SqlDriver` listener methods carry a Kotlin vararg that the derived trait encodes as an
+     * a `QueryResult` factory. `QueryResult` derives sealed and `QueryResult.Value` has no constructor, so
+     * Scala source cannot extend it: a `java.lang.reflect.Proxy` over the derived interface is the only way
+     * to hand a real instance back to the library. The `SqlDriver` listener methods carry a Kotlin vararg that the derived trait encodes as an
      * `Array[String]` parameter, so the stub overrides them with that shape.
      */
     private val interfaceStubs = """
@@ -246,9 +255,19 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         import app.cash.sqldelight.db.{QueryResult, SqlCursor, SqlDriver, SqlPreparedStatement}
         import kotlin.jvm.functions.Function1
 
-        final class Canned[T](v: T) extends QueryResult[T] {
-          override val value: T = v
-          override def await()(using c: kotlin.coroutines.Continuation[T]): T | dev.kettle.runtime.CoroutineSuspended = v
+        object Canned {
+          def apply[T](v: T): QueryResult[T] =
+            java.lang.reflect.Proxy
+              .newProxyInstance(
+                classOf[QueryResult[?]].getClassLoader,
+                Array[Class[?]](classOf[QueryResult[?]]),
+                (_: Object, method: java.lang.reflect.Method, _: Array[Object]) =>
+                  method.getName match {
+                    case "getValue" | "value" | "await" => v.asInstanceOf[Object]
+                    case other => throw new UnsupportedOperationException(other)
+                  },
+              )
+              .asInstanceOf[QueryResult[T]]
         }
 
         final class CannedCursor extends SqlCursor {
@@ -256,7 +275,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
           override def next(): QueryResult[Boolean] = {
             val hasRow = rows > 0
             rows -= 1
-            new Canned[Boolean](hasRow)
+            Canned[Boolean](hasRow)
           }
           override def getString(index: Int): String = "hello"
           override def getLong(index: Int): java.lang.Long = java.lang.Long.valueOf(7L)
@@ -281,8 +300,8 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             sql: String,
             parameters: Int,
             binders: Function1[SqlPreparedStatement, Unit],
-          ): QueryResult[Long] = new Canned[Long](0L)
-          override def newTransaction(): QueryResult[Transacter.Transaction] = new Canned[Transacter.Transaction](null)
+          ): QueryResult[Long] = Canned[Long](0L)
+          override def newTransaction(): QueryResult[Transacter.Transaction] = Canned[Transacter.Transaction](null)
           override def currentTransaction(): Transacter.Transaction = null
           override def notifyListeners(queryKeys: Array[String]): Unit = notified ++= queryKeys
           override def close(): Unit = closed = true
@@ -299,7 +318,6 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
     """.trimIndent()
 
     @Test
-    @Disabled("stale after Phase 151 or real regression, tracked as backlog 999.3")
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `a Scala SqlDriver stub's currentTransaction and inherited close dispatch through the derived interface`(
         @TempDir tmp: Path,
@@ -334,7 +352,6 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
     }
 
     @Test
-    @Disabled("stale after Phase 151 or real regression, tracked as backlog 999.3")
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the real vararg notifyListeners is overridden and called with an Array of String that reaches the Java method`(
         @TempDir tmp: Path,
@@ -380,9 +397,8 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
     }
 
     @Test
-    @Disabled("stale after Phase 151 or real regression, tracked as backlog 999.3")
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `a Scala Query of String subclass runs executeAsOne through the stubs but cannot construct its QueryResult`(
+    fun `a Scala Query of String subclass runs executeAsOne through the stubs with a proxy-backed QueryResult`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -400,19 +416,12 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             [kettleRuntimeJar],
         )
         result.shouldCompile()
-        val outcome = runCatching { run(d, tmp, "kettle.consumer.sqldelight.QueryStubProbe", [kettleRuntimeJar]) }
-        val rootCause = generateSequence(outcome.exceptionOrNull()) { it.cause }.lastOrNull()
-        println("SQLDELIGHT-RUNTIME-E2E-4: $outcome root cause: $rootCause")
-        rootCause?.stackTrace?.take(8)?.forEach { println("    at $it") }
-        // The derived QueryResult pickles Kotlin's abstract `val value` as a concrete trait val, so dotc
-        // makes the Scala implementor call QueryResult.$init$, which a real Kotlin interface never has.
-        rootCause.shouldBeInstanceOf<NoSuchMethodError>()
-        rootCause.message.shouldNotBeNull() shouldContain $$"app.cash.sqldelight.db.QueryResult.$init$"
-        rootCause.stackTrace.shouldExist { it.className == "kettle.consumer.sqldelight.Canned" }
+        val value = run(d, tmp, "kettle.consumer.sqldelight.QueryStubProbe", [kettleRuntimeJar])
+        println("SQLDELIGHT-RUNTIME-E2E-4: $value")
+        value shouldBe "hello"
     }
 
     @Test
-    @Disabled("stale after Phase 151 or real regression, tracked as backlog 999.3")
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `SqlDriver addListener is callable through the derived interface with an Array of String -- non-last vararg lifted`(
         @TempDir tmp: Path,
