@@ -19,6 +19,7 @@ import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3ClassKind
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
+import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3PlainClass
 import dev.kettle.model.scala3.Scala3Trait
@@ -151,23 +152,40 @@ internal fun KClassDecl.mapClassDef(
 }
 
 /**
+ * Where a hosted sealed node's own children are placed, so a child's reference to that node as its parent names
+ * the hosted node rather than the Kotlin top-level declaration that is never emitted.
+ */
+internal class ParentRewrite(val node: KClassDecl, val hostedRef: Scala3TypeRef) {
+    fun apply(ref: Scala3TypeRef): Scala3TypeRef =
+        if (ref.owner == null && ref.packageName == node.packageName && ref.simpleName == node.simpleName) {
+            Scala3TypeRef(null, hostedRef.simpleName, typeArguments = ref.typeArguments, owner = hostedRef.owner)
+        } else {
+            ref
+        }
+}
+
+/**
  * A non-public implementor of a sealed type as the private, member-less class that stands for it in the sealed
  * type's companion ([ownerRef]). The class exists in the Scala view only so that exhaustivity checking counts
- * the hidden case; clients cannot name it, and its Kotlin members stay unexposed. Null when the child is not a
- * shape this stands in for (an object, an enum, a sealed or inner or value class), or when a supertype or type
+ * the hidden case; clients cannot name it, and its Kotlin members stay unexposed. A sealed implementor keeps
+ * `sealed`, its own children being those in [hostedChildren]. Null when the child is not a shape this stands in
+ * for (an inner or value class, a sealed class with a child that is not hosted), or when a supertype or type
  * parameter of it is not representable.
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun KClassDecl.mapHiddenSealedChild(
     pkg: NonEmptyString?,
     ownerRef: Scala3TypeRef,
+    parentRewrite: ParentRewrite? = null,
+    hostedChildren: Map<NonEmptyString, KSealedSubclass> = emptyMap(),
 ): Scala3ClassDef? = nullable {
     context(location) {
         assume(kind == KDeclKind.CLASS || kind == KDeclKind.INTERFACE)
-        assume(!isSealed && !isInner && !isValueClass)
+        assume(!isInner && !isValueClass)
         val supertypes = listOfNotNull(superClass) + superInterfaces
         assume(supertypes.all { Scala3TypeMapping.unrepresentableReason(it) == null })
         assume(typeParameters.all { it.isMappable })
+        assume(!isSealed || hierarchyReason(hostedChildren) { false } == null)
 
         val isTrait = kind == KDeclKind.INTERFACE
         val typeParams = typeParameters.map { it.toScala3(fullName, ownerIsClass = true).nn() }
@@ -177,14 +195,40 @@ internal fun KClassDecl.mapHiddenSealedChild(
             simpleName = simpleName,
             kind = if (isTrait) Scala3Trait else Scala3PlainClass,
             typeParams = typeParams,
-            classParent = parents.classParent,
-            traitParents = parents.traitParents,
+            classParent = parents.classParent?.let { parentRewrite.rewrite(it) },
+            traitParents = parents.traitParents.map { parentRewrite.rewrite(it) },
+            isSealed = isSealed,
             isAbstract = isAbstract && !isTrait,
+            annotations = if (isSealed) childAnnotations(hostedChildren) else [],
             owner = ownerRef,
             isPrivate = true,
         )
     }
 }
+
+/** A non-public (data) object implementor of a sealed type as the private, member-less object standing for it. */
+context(mapper: KotlinToScala3Mapper)
+internal fun KClassDecl.mapHiddenSealedObject(
+    pkg: NonEmptyString?,
+    parentRewrite: ParentRewrite? = null,
+): Scala3ObjectDef? = nullable {
+    context(location) {
+        assume(kind == KDeclKind.OBJECT)
+        val supertypes = listOfNotNull(superClass) + superInterfaces
+        assume(supertypes.all { Scala3TypeMapping.unrepresentableReason(it) == null })
+
+        val parents = mapParentsAndInterfaces(isTrait = false)
+        return Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = simpleName,
+            classParent = parents.classParent.nn().let { parentRewrite.rewrite(it) },
+            traitParents = parents.traitParents.map { parentRewrite.rewrite(it) },
+            isPrivate = true,
+        )
+    }
+}
+
+private fun ParentRewrite?.rewrite(ref: Scala3TypeRef): Scala3TypeRef = this?.apply(ref) ?: ref
 
 // A @JvmInline value class derives as an ordinary Scala3ClassDef through the SAME machinery
 // below -- superClass/superInterfaces/methods/properties -- with two adjustments applied
@@ -392,13 +436,7 @@ private fun KClassDecl.computeSealedAnnotations(
     childIsEmittable: (KSealedSubclass) -> Boolean,
     hostedHiddenChildren: Map<NonEmptyString, KSealedSubclass>,
 ): SealedAnnotations {
-    val sealedReason = ifOrNull(isSealed) {
-        SealedHierarchySynthesis.unrepresentableReason(
-            this,
-            { sub -> ifOrNull(sub.type.dottedName !in hostedHiddenChildren) { sealedChildMappingFailureReason(sub) } },
-            { sub -> sub.type.dottedName in hostedHiddenChildren || childIsEmittable(sub) },
-        )
-    }
+    val sealedReason = ifOrNull(isSealed) { hierarchyReason(hostedHiddenChildren, childIsEmittable) }
 
     if (sealedReason != null) {
         mapper.refuse(
@@ -410,13 +448,26 @@ private fun KClassDecl.computeSealedAnnotations(
     }
     val emitSealed = isSealed && sealedReason == null
     val annotations = if (emitSealed) {
-        val children = sealedSubclasses.map { hostedHiddenChildren[it.type.dottedName] ?: it }
-        SealedHierarchySynthesis.childAnnotations(children)
+        childAnnotations(hostedHiddenChildren)
     } else {
         []
     }
     return SealedAnnotations(emitSealed, annotations)
 }
+
+/** Why this sealed type cannot be emitted sealed, or null; a child in [hosted] is checked no further. */
+context(mapper: KotlinToScala3Mapper)
+private fun KClassDecl.hierarchyReason(
+    hosted: Map<NonEmptyString, KSealedSubclass>,
+    childIsEmittable: (KSealedSubclass) -> Boolean,
+): String? = SealedHierarchySynthesis.unrepresentableReason(
+    this,
+    { sub -> ifOrNull(sub.type.dottedName !in hosted) { sealedChildMappingFailureReason(sub) } },
+    { sub -> sub.type.dottedName in hosted || childIsEmittable(sub) },
+)
+
+private fun KClassDecl.childAnnotations(hosted: Map<NonEmptyString, KSealedSubclass>): List<Scala3Annotation> =
+    SealedHierarchySynthesis.childAnnotations(sealedSubclasses.map { hosted[it.type.dottedName] ?: it })
 
 /**
  * Why sealed subclass [sub] would itself fail to map to Scala 3, for a reason UNRELATED to sealedness

@@ -486,6 +486,10 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
 companion fun RuntimeBackingSpec.of(unit: Scala3SourceUnit): RuntimeBackingSpec? = allFor(unit).firstOrNull()
 
 /**
+ * A private nested class or object is a hidden implementor of a sealed type that exists in the Scala view only;
+ * no client can name it and its real JVM class (if any) is the Kotlin compiler's, so neither walk below writes
+ * a spec for it or for anything hosted beneath it.
+ *
  * One [RuntimeBackingSpec] per STANDALONE nested singleton in [objectDef] — a `nestedObjects`
  * entry with NO matching `nestedClasses` sibling, i.e. a Kotlin `object`/`data object` that is a
  * sealed-hierarchy child declared in its parent's class body (http4k's real `sealed class BodyMode
@@ -505,7 +509,7 @@ private val standaloneNestedModuleSpecsForFunction:
     DeepRecursiveFunction { objectDef ->
         val pairedNames = objectDef.nestedClasses.map { it.simpleName }.toSet()
         val ownerRef = Scala3TypeRef(objectDef.packageName, objectDef.simpleName)
-        objectDef.nestedObjects.filterNot { it.simpleName in pairedNames }.flatMap { nested ->
+        objectDef.nestedObjects.filterNot { it.simpleName in pairedNames || it.isPrivate }.flatMap { nested ->
             val nestedRef = Scala3TypeRef(null, nested.simpleName, owner = ownerRef)
             val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
             val facade = RuntimeBackingSpec.facadeForwarders(nested)
@@ -577,7 +581,7 @@ private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec>
 
 private val nestedSpecsForFunction: DeepRecursiveFunction<Scala3ObjectDef, List<RuntimeBackingSpec>> =
     DeepRecursiveFunction { objectDef ->
-        objectDef.nestedClasses.flatMap { cls ->
+        objectDef.nestedClasses.filterNot { it.isPrivate }.flatMap { cls ->
             val nestedRef = Scala3TypeRef(null, cls.simpleName, owner = requireNotNull(cls.owner))
             val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
             val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
