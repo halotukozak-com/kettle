@@ -8,6 +8,7 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
@@ -60,8 +61,9 @@ class PermittedSubclassesRealLibraryTest {
     ): LibraryProbe? {
         val files = resolveFiles(property)
         if (files.isEmpty()) return null
-        val libJar = files.singleOrNull { it.fileName.toString().startsWith(mainJarPrefix) }
-            ?: error("expected exactly one $mainJarPrefix*.jar in $property, got: $files")
+        val libJar = withClue({ "expected exactly one $mainJarPrefix*.jar in $property, got: $files" }) {
+            files.singleOrNull { it.fileName.toString().startsWith(mainJarPrefix) }.shouldNotBeNull()
+        }
         return LibraryProbe(label, libJar, files.filterNot { it == libJar })
     }
 

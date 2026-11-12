@@ -5,8 +5,10 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.testing.shouldCompile
+import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -28,22 +30,24 @@ import java.util.concurrent.TimeUnit
  * `PolymorphicSerializer` API -- this is a deliberate scope decision, not an engine gap.
  */
 class KotlinxSerializationJsonRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.kotlinxSerializationJsonJvm.files")
-            ?: error(
-                "kettle.kotlinxSerializationJsonJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
-            )
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.kotlinxSerializationJsonJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.kotlinxSerializationJsonJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull {
-        it.fileName.toString() == "kotlinx-serialization-json-jvm-1.11.0.jar"
-    } ?: error("expected exactly one kotlinx-serialization-json-jvm-1.11.0.jar in the resolved file list: $files")
+    private val libJar: Path = withClue({
+        "expected exactly one kotlinx-serialization-json-jvm-1.11.0.jar in the resolved file list: $files"
+    }) {
+        files.singleOrNull { it.fileName.toString() == "kotlinx-serialization-json-jvm-1.11.0.jar" }.shouldNotBeNull()
+    }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 
     private val fixtureJar: Path = Path.of(
-        System.getProperty("kettle.reflectiveTargetFixture.jar")
-            ?: error("kettle.reflectiveTargetFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test"),
+        withClue("kettle.reflectiveTargetFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test") {
+            System.getProperty("kettle.reflectiveTargetFixture.jar").shouldNotBeNull()
+        },
     )
 
     /** Drives the real jar through the REAL production assembler, printing a full report BEFORE any

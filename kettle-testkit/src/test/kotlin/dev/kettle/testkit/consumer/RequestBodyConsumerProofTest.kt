@@ -111,13 +111,17 @@ class RequestBodyConsumerProofTest {
      * `org.jetbrains:annotations` jar. Read EXACTLY the way `OkHttpConsumerProofTest` reads it -- no new
      * configuration, no `kettle-testkit/build.gradle.kts` edit.
      */
-    private val okhttpFiles: List<Path> = (
-        System.getProperty("kettle.okhttpJvm.files")
-            ?: error("kettle.okhttpJvm.files is not set -- the test task must inject the resolved OkHttp file list")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val okhttpFiles: List<Path> = withClue(
+        "kettle.okhttpJvm.files is not set -- the test task must inject the resolved OkHttp file list",
+    ) {
+        System.getProperty("kettle.okhttpJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val okhttpJvmJar: Path = okhttpFiles.singleOrNull { it.fileName.toString().startsWith("okhttp-jvm") }
-        ?: error("expected exactly one okhttp-jvm-*.jar in the resolved OkHttp file list: $okhttpFiles")
+    private val okhttpJvmJar: Path = withClue({
+        "expected exactly one okhttp-jvm-*.jar in the resolved OkHttp file list: $okhttpFiles"
+    }) {
+        okhttpFiles.singleOrNull { it.fileName.toString().startsWith("okhttp-jvm") }.shouldNotBeNull()
+    }
 
     private val okhttpSiblingJars: List<Path> = okhttpFiles.filterNot { it == okhttpJvmJar }
 
@@ -131,7 +135,7 @@ class RequestBodyConsumerProofTest {
             ?: Regex("""Cannot resolve reference to type (kotlin\.type\.\S+)""").find(output)?.groupValues?.get(1)
 
     private fun classNodeFromJar(jar: Path, entry: String): ClassNode {
-        val bytes = ZipFile(jar.toFile()).getBytes(entry) ?: error("no $entry entry in $jar")
+        val bytes = withClue({ "no $entry entry in $jar" }) { ZipFile(jar.toFile()).getBytes(entry).shouldNotBeNull() }
         val node = ClassNode()
         ClassReader(bytes).accept(node, ClassReader.SKIP_CODE)
         return node

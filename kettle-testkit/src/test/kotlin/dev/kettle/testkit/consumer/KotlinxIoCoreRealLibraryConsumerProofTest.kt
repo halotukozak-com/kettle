@@ -8,6 +8,7 @@ import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -29,13 +30,17 @@ import java.util.concurrent.TimeUnit
  * 4 plus 1, not near the hard cap.
  */
 class KotlinxIoCoreRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.kotlinxIoCoreJvm.files")
-            ?: error("kettle.kotlinxIoCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.kotlinxIoCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.kotlinxIoCoreJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull { it.fileName.toString() == "kotlinx-io-core-jvm-0.9.2.jar" }
-        ?: error("expected exactly one kotlinx-io-core-jvm-0.9.2.jar (exact filename) in the resolved file list: $files")
+    private val libJar: Path = withClue({
+        "expected exactly one kotlinx-io-core-jvm-0.9.2.jar (exact filename) in the resolved file list: $files"
+    }) {
+        files.singleOrNull { it.fileName.toString() == "kotlinx-io-core-jvm-0.9.2.jar" }.shouldNotBeNull()
+    }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 

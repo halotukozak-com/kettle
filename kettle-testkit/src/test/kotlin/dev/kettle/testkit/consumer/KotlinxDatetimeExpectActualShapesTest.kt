@@ -3,6 +3,7 @@ package dev.kettle.testkit.consumer
 import dev.kettle.consumer.DerivedJarAssembler
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -21,16 +22,15 @@ import java.util.concurrent.TimeUnit
  * KDoc for the measured, pre-existing, non-expect/actual-specific reason.
  */
 class KotlinxDatetimeExpectActualShapesTest {
-    private val datetimeFiles: List<Path> = (
-        System.getProperty("kettle.kotlinxDatetimeJvm.files")
-            ?: error(
-                "kettle.kotlinxDatetimeJvm.files is not set -- the test task must inject the resolved file list",
-            )
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val datetimeFiles: List<Path> = withClue(
+        "kettle.kotlinxDatetimeJvm.files is not set -- the test task must inject the resolved file list",
+    ) {
+        System.getProperty("kettle.kotlinxDatetimeJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val datetimeJar: Path =
-        datetimeFiles.singleOrNull { it.fileName.toString().startsWith("kotlinx-datetime-jvm") }
-            ?: error("expected exactly one kotlinx-datetime-jvm-*.jar: $datetimeFiles")
+    private val datetimeJar: Path = withClue({ "expected exactly one kotlinx-datetime-jvm-*.jar: $datetimeFiles" }) {
+        datetimeFiles.singleOrNull { it.fileName.toString().startsWith("kotlinx-datetime-jvm") }.shouldNotBeNull()
+    }
 
     private val datetimeSiblingJars: List<Path> = datetimeFiles.filterNot { it == datetimeJar }
 

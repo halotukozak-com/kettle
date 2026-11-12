@@ -11,6 +11,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContainAnyOf
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -32,13 +33,17 @@ import java.util.concurrent.TimeUnit
  * research alone.
  */
 class OkioRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.okioJvm.files")
-            ?: error("kettle.okioJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.okioJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.okioJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull { it.fileName.toString() == "okio-jvm-3.18.2.jar" }
-        ?: error("expected exactly one okio-jvm-3.18.2.jar (exact filename) in the resolved file list: $files")
+    private val libJar: Path = withClue({
+        "expected exactly one okio-jvm-3.18.2.jar (exact filename) in the resolved file list: $files"
+    }) {
+        files.singleOrNull { it.fileName.toString() == "okio-jvm-3.18.2.jar" }.shouldNotBeNull()
+    }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 

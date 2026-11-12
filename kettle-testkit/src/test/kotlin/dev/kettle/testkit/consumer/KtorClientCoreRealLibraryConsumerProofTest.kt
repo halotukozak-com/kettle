@@ -7,6 +7,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -37,13 +38,17 @@ import java.util.concurrent.TimeUnit
  * the classpath; unrelated to Kettle, confirmed by this plan's own research before writing this test.
  */
 class KtorClientCoreRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.ktorClientCoreJvm.files")
-            ?: error("kettle.ktorClientCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.ktorClientCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.ktorClientCoreJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull { it.fileName.toString().startsWith("ktor-client-core-jvm") }
-        ?: error("expected exactly one ktor-client-core-jvm-*.jar in the resolved file list: $files")
+    private val libJar: Path = withClue({
+        "expected exactly one ktor-client-core-jvm-*.jar in the resolved file list: $files"
+    }) {
+        files.singleOrNull { it.fileName.toString().startsWith("ktor-client-core-jvm") }.shouldNotBeNull()
+    }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 

@@ -2,9 +2,11 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -26,16 +28,17 @@ import java.util.concurrent.TimeUnit
  * members are individually exercised; see the evidence file's own "honest scope" note.
  */
 class SerializationCoreRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.kotlinxSerializationCoreJvm.files")
-            ?: error(
-                "kettle.kotlinxSerializationCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
-            )
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.kotlinxSerializationCoreJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.kotlinxSerializationCoreJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull {
-        it.fileName.toString().startsWith("kotlinx-serialization-core-jvm")
-    } ?: error("expected exactly one kotlinx-serialization-core-jvm-*.jar in the resolved file list: $files")
+    private val libJar: Path = withClue({
+        "expected exactly one kotlinx-serialization-core-jvm-*.jar in the resolved file list: $files"
+    }) {
+        files.singleOrNull { it.fileName.toString().startsWith("kotlinx-serialization-core-jvm") }.shouldNotBeNull()
+    }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 

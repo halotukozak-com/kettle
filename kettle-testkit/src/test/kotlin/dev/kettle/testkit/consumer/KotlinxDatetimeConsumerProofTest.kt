@@ -20,6 +20,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.longs.shouldBeGreaterThan
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -180,16 +181,15 @@ class KotlinxDatetimeConsumerProofTest {
      * exactly the way `MultiFileClassGroundTruthTest` reads it -- no new configuration, no
      * `kettle-testkit/build.gradle.kts` edit.
      */
-    private val datetimeFiles: List<Path> = (
-        System.getProperty("kettle.kotlinxDatetimeJvm.files")
-            ?: error(
-                "kettle.kotlinxDatetimeJvm.files is not set -- the test task must inject the resolved file list",
-            )
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val datetimeFiles: List<Path> = withClue(
+        "kettle.kotlinxDatetimeJvm.files is not set -- the test task must inject the resolved file list",
+    ) {
+        System.getProperty("kettle.kotlinxDatetimeJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val datetimeJar: Path =
-        datetimeFiles.singleOrNull { it.fileName.toString().startsWith("kotlinx-datetime-jvm") }
-            ?: error("expected exactly one kotlinx-datetime-jvm-*.jar: $datetimeFiles")
+    private val datetimeJar: Path = withClue({ "expected exactly one kotlinx-datetime-jvm-*.jar: $datetimeFiles" }) {
+        datetimeFiles.singleOrNull { it.fileName.toString().startsWith("kotlinx-datetime-jvm") }.shouldNotBeNull()
+    }
 
     private val datetimeSiblingJars: List<Path> = datetimeFiles.filterNot { it == datetimeJar }
 
@@ -268,8 +268,9 @@ class KotlinxDatetimeConsumerProofTest {
             facades.shouldNotBeEmpty()
         }
 
-        val ldtFact = facts.singleOrNull { it.internalName == "kotlinx/datetime/LocalDateTimeKt" }
-            ?: error("expected kotlinx/datetime/LocalDateTimeKt among the measured classes\n\n$content")
+        val ldtFact = withClue({ "expected kotlinx/datetime/LocalDateTimeKt among the measured classes\n\n$content" }) {
+            facts.singleOrNull { it.internalName == "kotlinx/datetime/LocalDateTimeKt" }.shouldNotBeNull()
+        }
         val ldtDecoded = ldtFact.decoded
         withClue("expected LocalDateTimeKt to decode as MultiFileClassFacade (k=4), observed=$ldtDecoded\n\n$content") {
             ldtDecoded.shouldBeInstanceOf<KotlinClassMetadata.MultiFileClassFacade>()

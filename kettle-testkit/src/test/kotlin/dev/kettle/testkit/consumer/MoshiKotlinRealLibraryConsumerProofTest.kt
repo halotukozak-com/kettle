@@ -9,6 +9,7 @@ import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -33,13 +34,17 @@ import java.util.concurrent.TimeUnit
  * executes against the real derived jar.
  */
 class MoshiKotlinRealLibraryConsumerProofTest {
-    private val files: List<Path> = (
-        System.getProperty("kettle.moshiKotlinJvm.files")
-            ?: error("kettle.moshiKotlinJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val files: List<Path> = withClue(
+        "kettle.moshiKotlinJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.moshiKotlinJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull { it.fileName.toString() == "moshi-kotlin-1.15.2.jar" }
-        ?: error("expected exactly one moshi-kotlin-1.15.2.jar (exact filename) in the resolved file list: $files")
+    private val libJar: Path = withClue({
+        "expected exactly one moshi-kotlin-1.15.2.jar (exact filename) in the resolved file list: $files"
+    }) {
+        files.singleOrNull { it.fileName.toString() == "moshi-kotlin-1.15.2.jar" }.shouldNotBeNull()
+    }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 
