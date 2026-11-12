@@ -31,6 +31,7 @@ import java.nio.file.Path
 class ClassMemberSuspendRuntimeBackingTest {
     private val pkg = NES("kettle.sample")
 
+    @IgnorableReturnValue
     private fun writeClass(
         tmp: Path,
         internalName: String,
@@ -42,6 +43,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         return file
     }
 
+    @IgnorableReturnValue
     private fun writeSidecar(tmp: Path, spec: RuntimeBackingSpec): Path {
         val file = tmp.resolve(
             "${spec.rootInternalName}.${RuntimeBackingSpec.sidecarKindTag(spec)}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",

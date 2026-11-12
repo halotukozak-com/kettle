@@ -1751,14 +1751,14 @@ class ModuleFacadeRuntimeBackingTest {
      *  the emitted evidence for which super-constructor shape [ModuleFacadeRuntimeBacking] actually chose,
      *  read from the real bytecode rather than inferred from the spec alone. */
     private fun superInitCallOf(classBytes: ByteArray): Pair<String, String> {
-        var owner = ""
-        var descriptor = ""
+        var superOwner = ""
+        var superDescriptor = ""
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    methodDescriptor: NonEmptyString,
+                    descriptor: NonEmptyString,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
@@ -1766,21 +1766,21 @@ class ModuleFacadeRuntimeBackingTest {
                     return object : MethodVisitor(APIVersion.ASM9) {
                         override fun visitMethodInsn(
                             opcode: Opcode,
-                            insnOwner: NonEmptyString,
-                            insnName: NonEmptyString,
-                            insnDescriptor: NonEmptyString,
+                            owner: NonEmptyString,
+                            name: NonEmptyString,
+                            descriptor: NonEmptyString,
                             isInterface: Boolean,
                         ) {
-                            if (opcode == Opcode.INVOKESPECIAL && insnName.toString() == "<init>") {
-                                owner = insnOwner.toString()
-                                descriptor = insnDescriptor.toString()
+                            if (opcode == Opcode.INVOKESPECIAL && name.toString() == "<init>") {
+                                superOwner = owner.toString()
+                                superDescriptor = descriptor.toString()
                             }
                         }
                     }
                 }
             },
         )
-        return owner to descriptor
+        return superOwner to superDescriptor
     }
 
     /** Every `owner.name` this class's own `<init>` invokes, in call order -- used by the PRECEDENCE pin to
@@ -1800,12 +1800,12 @@ class ModuleFacadeRuntimeBackingTest {
                     return object : MethodVisitor(APIVersion.ASM9) {
                         override fun visitMethodInsn(
                             opcode: Opcode,
-                            insnOwner: NonEmptyString,
-                            insnName: NonEmptyString,
-                            insnDescriptor: NonEmptyString,
+                            owner: NonEmptyString,
+                            name: NonEmptyString,
+                            descriptor: NonEmptyString,
                             isInterface: Boolean,
                         ) {
-                            insns += "$insnOwner.$insnName"
+                            insns += "$owner.$name"
                         }
                     }
                 }

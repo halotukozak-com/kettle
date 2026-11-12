@@ -328,11 +328,11 @@ class DefaultForwarderRuntimeBackingTest {
                         override fun visitMethodInsn(
                             opcode: Opcode,
                             owner: NonEmptyString,
-                            insnName: NonEmptyString,
-                            insnDescriptor: NonEmptyString,
+                            name: NonEmptyString,
+                            descriptor: NonEmptyString,
                             isInterface: Boolean,
                         ) {
-                            if (opcode == Opcode.INVOKESTATIC && insnName.toString() == targetName) {
+                            if (opcode == Opcode.INVOKESTATIC && name.toString() == targetName) {
                                 found = isInterface
                             }
                         }
@@ -412,12 +412,12 @@ class DefaultForwarderRuntimeBackingTest {
                         override fun visitMethodInsn(
                             opcode: Opcode,
                             owner: NonEmptyString,
-                            insnName: NonEmptyString,
-                            insnDescriptor: NonEmptyString,
+                            name: NonEmptyString,
+                            descriptor: NonEmptyString,
                             isInterface: Boolean,
                         ) {
                             if (opcode == Opcode.INVOKESTATIC) {
-                                found = owner.toString() to insnName.toString()
+                                found = owner.toString() to name.toString()
                             }
                         }
                     }

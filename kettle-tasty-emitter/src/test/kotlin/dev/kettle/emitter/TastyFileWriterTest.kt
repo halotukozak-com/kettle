@@ -133,7 +133,7 @@ class TastyFileWriterTest {
         val bar = names.qualified(NES("com.example.Bar"))
         val method = names.signed("doThing", NES("java.lang.String"))
 
-        TastyFileWriter.assemble(names, asts)
+        TastyFileWriter.assemble(names, asts).size shouldBeGreaterThan 0
 
         names.utf8("com.example.Foo") shouldBe foo
         names.qualified(NES("com.example.Bar")) shouldBe bar

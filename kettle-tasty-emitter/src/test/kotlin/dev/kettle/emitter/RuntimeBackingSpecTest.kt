@@ -579,13 +579,14 @@ class RuntimeBackingSpecTest {
     // java.lang.Void -- the SAME shape of divergence a vararg or a suspend direct-bridge already explains.
     @Test
     fun `a Forwarder whose facade and host differ only by Nothing versus Void is accepted`() {
-        RuntimeBackingSpec.Forwarder(
+        val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES("boom"),
             descriptor = NES("(Ljava/lang/String;)Lscala/runtime/Nothing$;"),
             hostInternalName = NES("p/BoomKt"),
             hostIsStatic = true,
             hostDescriptor = NES("(Ljava/lang/String;)Ljava/lang/Void;"),
         )
+        forwarder.hostDescriptor shouldBe NES("(Ljava/lang/String;)Ljava/lang/Void;")
     }
 
     @Test

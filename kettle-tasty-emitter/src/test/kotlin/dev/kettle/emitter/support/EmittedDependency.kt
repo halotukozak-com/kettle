@@ -19,6 +19,7 @@ import java.nio.file.Path
  */
 object EmittedDependency {
     /** Writes [unit] into [outDir] and returns [outDir], ready to pass as `extraClasspath`. */
+    @IgnorableReturnValue
     fun write(unit: Scala3SourceUnit, outDir: Path): Path {
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(unit)
@@ -53,7 +54,7 @@ object EmittedDependency {
 
     /** Writes every [units] entry into the same [outDir] — e.g. a class and an unrelated dependency. */
     fun write(units: List<Scala3SourceUnit>, outDir: Path): Path {
-        units.forEach { write(it, outDir) }
+        for (unit in units) write(unit, outDir)
         return outDir
     }
 }

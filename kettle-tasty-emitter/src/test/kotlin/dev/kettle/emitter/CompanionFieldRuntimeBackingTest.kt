@@ -93,23 +93,23 @@ class CompanionFieldRuntimeBackingTest {
         }
     }
 
-    /** True when [classBytes] declares a method named [name] with exactly [descriptor], read without code. */
+    /** True when [classBytes] declares a method named [methodName] with exactly [methodDescriptor], read without code. */
     private fun declaresMethod(
         classBytes: ByteArray,
-        name: String,
-        descriptor: String,
+        methodName: String,
+        methodDescriptor: String,
     ): Boolean {
         var found = false
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
                     access: AccessFlag,
-                    mName: NonEmptyString,
-                    mDescriptor: NonEmptyString,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
-                    if (mName.toString() == name && mDescriptor.toString() == descriptor) found = true
+                    if (name.toString() == methodName && descriptor.toString() == methodDescriptor) found = true
                     return null
                 }
             },

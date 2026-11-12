@@ -244,23 +244,23 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         toByteArray()
     }
 
-    /** [name]+[descriptor]'s own real ASM access flags, or null when no such method is declared. */
+    /** [methodName]+[methodDescriptor]'s own real ASM access flags, or null when no such method is declared. */
     private fun accessFlagsOf(
         classBytes: ByteArray,
-        name: String,
-        descriptor: String,
+        methodName: String,
+        methodDescriptor: String,
     ): AccessFlag? {
         var found: AccessFlag? = null
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
                     access: AccessFlag,
-                    methodName: NonEmptyString,
-                    methodDescriptor: NonEmptyString,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
-                    if (methodName.toString() == name && methodDescriptor.toString() == descriptor) found = access
+                    if (name.toString() == methodName && descriptor.toString() == methodDescriptor) found = access
                     return null
                 }
             },
