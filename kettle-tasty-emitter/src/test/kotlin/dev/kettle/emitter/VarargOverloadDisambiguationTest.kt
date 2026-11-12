@@ -459,4 +459,31 @@ class VarargOverloadDisambiguationTest {
             withClue("'$expectedName' should already be interned by pickling") { names.size shouldBe sizeBefore }
         }
     }
+
+    @Test
+    fun `a multi-bound type parameter erases to its Scala erasure on the facade and to its first bound on the host`() {
+        val comparable = Scala3TypeRef(NES("java.lang"), NES("Comparable"))
+        val serializable = Scala3TypeRef(NES("java.io"), NES("Serializable"))
+        val t = Scala3TypeRef.typeParam(NES("T"))
+        val def = Scala3DefDef(
+            name = NES("pick"),
+            returnType = t,
+            typeParams = [
+                Scala3TypeParam(
+                    NES("T"),
+                    upperBound = comparable,
+                    additionalUpperBounds = [serializable],
+                    scalaErasure = serializable,
+                ),
+            ],
+            params = [Scala3Param(NES("a"), t)],
+            jvmOwnerInternalName = NES("kettle/sample/PickKt"),
+            jvmOwnerIsStatic = true,
+        )
+
+        val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
+
+        descriptors.facade shouldBe NES("(Ljava/io/Serializable;)Ljava/io/Serializable;")
+        descriptors.host shouldBe NES("(Ljava/lang/Comparable;)Ljava/lang/Comparable;")
+    }
 }

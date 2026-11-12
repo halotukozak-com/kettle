@@ -90,6 +90,26 @@ internal object ModuleFacadeRuntimeBacking {
         }
     }
 
+    /** Emits `CHECKCAST` to [hostParam] when the facade declares a different class for the argument than the
+     *  host: a type parameter with several interface bounds erases to the interface dotc picks on the facade
+     *  and to the first bound on the host. */
+    private fun MethodVisitor.castBoundArg(facadeParam: Type, hostParam: Type) {
+        if (isBoundErasureDivergence(facadeParam, hostParam)) {
+            visitTypeInsn(Opcode.CHECKCAST, hostParam.internalName)
+        }
+    }
+
+    /** The return-position mirror of [castBoundArg]: casts the host's result to the facade's declared class. */
+    private fun MethodVisitor.castBoundReturn(facadeReturn: Type, hostReturn: Type) {
+        if (isBoundErasureDivergence(facadeReturn, hostReturn)) {
+            visitTypeInsn(Opcode.CHECKCAST, facadeReturn.internalName)
+        }
+    }
+
+    private fun isBoundErasureDivergence(facade: Type, host: Type): Boolean =
+        facade.descriptor != host.descriptor && facade.descriptor.startsWith("L") && host.descriptor.startsWith("L") &&
+            host.descriptor != JAVA_VOID_DESCRIPTOR && facade.descriptor != SCALA_NOTHING_DESCRIPTOR
+
     /** [loadArgs], but casts each loaded argument from its facade-declared shape to its host-declared shape
      *  via [castNothingArg] -- a true no-op (zero extra bytecode) whenever [facadeParams] and
      *  [hostParam] agree position for position, which is every def without a Nothing component. */
@@ -102,6 +122,7 @@ internal object ModuleFacadeRuntimeBacking {
         for ([index, type] in facadeParams.withIndex()) {
             visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
             castNothingArg(type, hostParam[index])
+            castBoundArg(type, hostParam[index])
             slot += type.size
         }
     }
@@ -724,6 +745,7 @@ internal object ModuleFacadeRuntimeBacking {
                     // facade's) -- every path, transplanted or not, ends with this SAME, correctly-typed
                     // return. castNothingReturn is a no-op whenever the host didn't just return Void.
                     castNothingReturn(descriptorTpe.returnType.descriptor, hostParamTpe.returnType.descriptor)
+                    castBoundReturn(descriptorTpe.returnType, hostParamTpe.returnType)
                     emitReturn(descriptorTpe.returnType)
                 }
             }

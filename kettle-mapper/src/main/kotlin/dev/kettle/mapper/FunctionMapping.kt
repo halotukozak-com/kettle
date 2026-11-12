@@ -11,6 +11,7 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3OperatorAlias
@@ -118,7 +119,7 @@ private fun KFunctionDecl.mapErased(
     context(location) {
         val fullName = ownerFullName dot name
 
-        val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass)
+        val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass, seqForwarded)
 
         val signature = erasePrimarySignature(fullName, seqForwarded, jvmOwnerIsStatic)
 
@@ -169,6 +170,7 @@ context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 private fun KFunctionDecl.refuseUnsupportedShapes(
     fullName: NonEmptyString,
     ownerIsValueClass: Boolean,
+    forwarderBacked: Boolean,
 ): List<Scala3TypeParam> {
     // A reified function is refused, never mapped as an ordinary generic method: a `reified` type parameter
     // is achieved ENTIRELY by kotlinc inlining the function's SOURCE at every call site; its own
@@ -207,7 +209,7 @@ private fun KFunctionDecl.refuseUnsupportedShapes(
     // UnsupportedFeature registry. Kotlin method type parameters are always KVariance.INVARIANT (declaration-site variance
     // is a class-level construct in Kotlin), so mapVariance needs no special-casing here.
     val mappedTypeParams = typeParameters.map { param ->
-        param.toScala3(fullName, ownerIsMethod = true).nn()
+        param.toScala3(fullName, ownerIsMethod = true, forwarderBacked = forwarderBacked).nn()
     }
     return mappedTypeParams
 }
@@ -657,6 +659,7 @@ internal fun KTypeParam.toScala3(
     ownerFullName: NonEmptyString,
     ownerIsClass: Boolean = false,
     ownerIsMethod: Boolean = false,
+    forwarderBacked: Boolean = false,
 ): Scala3TypeParam? = nullable {
     // Real kotlinc always erases a multi-bound type parameter with a class bound first, regardless of
     // `where`-clause declaration order -- interface bounds keep their relative declaration order after
@@ -702,25 +705,23 @@ internal fun KTypeParam.toScala3(
     // erasure (`Ljava/lang/Comparable;`), matching kotlinc's real
     // `(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;` descriptor.
     //
-    // The MULTI-bound case (`where T : Comparable<T>, T : Serializable`) is refused: Kotlin erases a
-    // multi-bound method type parameter to its FIRST bound while Scala's `TypeErasure.erasedGlb` uses a
-    // lexicographic tie-break (`Comparable & Serializable` -> `Serializable` in Scala, `Comparable` in
-    // Kotlin), so the forwarder descriptor cannot match kotlinc's. Do NOT fix `TypeErasure.erasedGlb`'s
-    // ordering here. `FBoundedMethodTypeParamNarrowingTest` pins this exact boundary -- do not widen or
-    // delete this guard without updating that test's own KDoc first.
+    // The MULTI-bound case (`where T : Comparable<T>, T : Serializable`) erases differently on the two
+    // sides: kotlinc takes the FIRST bound, dotc's `erasedGlb` picks one interface by its own rule. A member
+    // of an owner whose methods get a facade forwarder reconciles that by declaring the Scala erasure on the
+    // forwarder ([Scala3TypeParam.scalaErasure]); a class member has no forwarder, so it stays refused.
     //
     // A SIBLING-typed bound (Arrow's `Atomic.update <V, U: V, R>` -- U's bound is V, not U) is NOT
     // self-referential and must NOT be refused; `referencesTypeParam` only matches when `name` itself
     // appears, transitively, inside one of the parameter's own upper bounds' type arguments.
-    if (ownerIsMethod && remainingBounds.size > 1 && remainingBounds.any { it.referencesTypeParam(name) }) {
+    if (ownerIsMethod && !forwarderBacked && remainingBounds.size > 1 && remainingBounds.any { it.referencesTypeParam(name) }) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER,
             "type parameter",
             ownerFullName dot name,
-            "the method type parameter has MULTIPLE upper bounds and one of them references itself; " +
+            "the member's type parameter has MULTIPLE upper bounds and one of them references itself; " +
                 "Kotlin erases a multi-bound to its FIRST bound while Scala's TypeErasure.erasedGlb " +
-                "uses a lexicographic tie-break, so Kettle's forwarder descriptor cannot match " +
-                "kotlinc's erased signature for this case; only the single-bound case is supported.",
+                "picks one by its own rule, and a class member has no forwarder to reconcile the two " +
+                "descriptors; only the single-bound case is supported.",
         )
     }
 
@@ -728,11 +729,17 @@ internal fun KTypeParam.toScala3(
     // Scala3TreePickler.defDef threads its real enclosing Scala3ClassDef through
     // selfAwareConstructorLevelTypeParam, emitting a TYPEREF -> THIS -> TYPEREF <owner> chain.
 
+    // Several interface bounds: dotc picks the lexicographically smallest erased name, kotlinc the first.
+    val scalaErasure = ifOrNull(ownerIsMethod && forwarderBacked && remainingBounds.all { it.isInterface }) {
+        mapped.minByOrNull { JvmErasure.internalNameOf(it).toString() }
+    }?.takeIf { it != mapped.first() }
+
     return Scala3TypeParam(
         name = name,
         variance = variance.toScala3(),
         upperBound = mapped.firstOrNull() ?: Scala3TypeRef.ANY,
         additionalUpperBounds = mapped.drop(1),
+        scalaErasure = scalaErasure,
     )
 }
 

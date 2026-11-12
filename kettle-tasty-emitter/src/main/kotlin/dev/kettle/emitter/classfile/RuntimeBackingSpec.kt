@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.asm.Type
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.replace
@@ -508,10 +509,11 @@ sealed interface RuntimeBackingSpec {
                 descriptor.replace("Lscala/runtime/Nothing$;", "Ljava/lang/Void;") == hostDescriptor
             require(
                 hostDescriptor == descriptor || varargElementInternalName != null || directBridged ||
-                    nothingVoidDivergence,
+                    nothingVoidDivergence || differsOnlyInReferenceClasses(descriptor, hostDescriptor),
             ) {
                 "Forwarder $name: hostDescriptor/descriptor divergence must be explained by a vararg, a " +
-                    "suspend direct-bridge marker, or a Nothing/Void erasure divergence; got " +
+                    "suspend direct-bridge marker, a Nothing/Void erasure divergence, or a different bound " +
+                    "erasure of a multi-bound type parameter; got " +
                     "descriptor=$descriptor hostDescriptor=$hostDescriptor " +
                     "element=$varargElementInternalName directBridgeReturn=$directBridgeReturn " +
                     "directBridgeParamIndices=$directBridgeParamIndices"
@@ -547,4 +549,14 @@ sealed interface RuntimeBackingSpec {
          *  and [RuntimeBackingPass] walks the derived-jar output directory for. */
         const val SIDECAR_EXTENSION: String = "kettle-backing"
     }
+}
+
+/** True when both method descriptors have the same shape and every differing position names a class
+ *  in both: the erasure of a type parameter with several interface bounds. */
+private fun differsOnlyInReferenceClasses(facade: NonEmptyString, host: NonEmptyString): Boolean {
+    val facadeType = Type.getMethodType(facade)
+    val hostType = Type.getMethodType(host)
+    val pairs = facadeType.argumentTypes.zip(hostType.argumentTypes) + (facadeType.returnType to hostType.returnType)
+    return facadeType.argumentCount == hostType.argumentCount &&
+        pairs.all { [f, h] -> f == h || (f.descriptor.startsWith("L") && h.descriptor.startsWith("L")) }
 }
