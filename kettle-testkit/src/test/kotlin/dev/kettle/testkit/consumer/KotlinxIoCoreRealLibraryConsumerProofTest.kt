@@ -118,10 +118,10 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
         forbiddenOwners.forAll { owner ->
             mapperUnsupportedNames.filter { it == owner || it.startsWith("$owner.") }.shouldBeEmpty()
         }
-        // Positive control: the three known refusals are still reported, so the check above can fail.
-        withClue("the sealed-hierarchy refusals the owner check relies on as its positive control") {
-            mapperUnsupportedNames.toSet() shouldBe
-                setOf("kotlinx.io.Sink", "kotlinx.io.Source", "kotlinx.io.files.FileSystem")
+        // 2026-11-12: Sink, Source and FileSystem (sealed with non-public children) were refused here before
+        // the hidden-child lift; they now derive, so the whole module reports no refusal.
+        withClue("kotlinx-io-core derives without any mapper refusal") {
+            mapperUnsupportedNames.shouldBeEmpty()
         }
     }
 
