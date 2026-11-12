@@ -14,7 +14,6 @@ import dev.kettle.testkit.testing.shouldNotReferenceOwner
 import dev.kettle.testkit.testing.shouldReferenceMember
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -81,12 +80,11 @@ class VarargFixtureTest {
         val d = deriveRecording(tmp, "40-05-green-rung3")
 
         // (b) derivation health for THIS fixture's own members.
-        val concerning = ["echo", "echoPairs", "countArray", "plain"]
+        val concerning = ["echo", "echoPairs", "countArray", "plain", "leadingVararg"]
         val unexpectedSkips = d.skipped.filter { skip -> concerning.any { it in skip } }
         val unexpectedMapperUnsupported = d.mapperUnsupported.filter { u ->
             concerning.any { it in u.declarationName }
         }
-        val leadingVarargRefused = d.mapperUnsupported.any { "leadingVararg" in it.declarationName }
         val collisionDiagnostics = d.skipped.filter { "repeated parameters" in it }
 
         // (c) the derived facade's own declared shape.
@@ -94,6 +92,7 @@ class VarargFixtureTest {
         val facts = ClassFileFacts.read(facadeBytes)
         val echoMember = facts.methods.singleOrNull { it.name == "echo" }
         val echoPairsMember = facts.methods.singleOrNull { it.name == "echoPairs" }
+        val leadingVarargMember = facts.methods.singleOrNull { it.name == "leadingVararg" }
         val countArrayMember = facts.methods.singleOrNull { it.name == "countArray" }
         val varargsFlaggedMembers = facts.methods.filter { it.access and Opcodes.ACC_VARARGS != 0 }
 
@@ -148,6 +147,17 @@ class VarargFixtureTest {
             classpath,
         )
 
+        val leadingSrc = """
+            package kettle.consumer.vararg
+            object LeadingProbe { def go(): Int = kettle.vararg.leadingVararg(Array("a", "b"), 5) }
+        """.trimIndent()
+        val leadingOutDir = tmp.resolve("out-leading")
+        val leadingResult = ConsumerJarOracle.compileAgainst(
+            mapOf("LeadingProbe.scala" to leadingSrc),
+            leadingOutDir,
+            classpath,
+        )
+
         fun runProbe(outDir: Path, objectFqn: String) = runCatching {
             ConsumerJarOracle.run(DerivedJarResult(d.jar, d.skipped), outDir, objectFqn, "go")
         }
@@ -159,6 +169,8 @@ class VarargFixtureTest {
         val pairOutcome = ifOrNull(pairResult.success) { runProbe(pairOutDir, "kettle.consumer.vararg.PairProbe") }
         val controlOutcome =
             ifOrNull(controlResult.success) { runProbe(controlOutDir, "kettle.consumer.vararg.ControlProbe") }
+        val leadingOutcome =
+            ifOrNull(leadingResult.success) { runProbe(leadingOutDir, "kettle.consumer.vararg.LeadingProbe") }
 
         // (e) the call-site shape the whole phase turns on.
         val directRefs = if (directResult.success) {
@@ -179,7 +191,6 @@ class VarargFixtureTest {
                 d.mapperUnsupported.forEach { appendLine("  $it") }
                 appendLine("unexpectedSkips (mentioning echo/echoPairs/countArray/plain): $unexpectedSkips")
                 appendLine("unexpectedMapperUnsupported: $unexpectedMapperUnsupported")
-                appendLine("leadingVarargRefused: $leadingVarargRefused")
                 appendLine("collisionDiagnostics: $collisionDiagnostics")
                 appendLine()
                 appendLine("facade internal name: $facadeInternalName")
@@ -188,6 +199,7 @@ class VarargFixtureTest {
                 appendLine("echo member: $echoMember")
                 appendLine("echoPairs member: $echoPairsMember")
                 appendLine("countArray member: $countArrayMember")
+                appendLine("leadingVararg member: $leadingVarargMember")
                 appendLine()
                 appendLine("=== DIRECT PROBE ===")
                 appendLine(directSrc)
@@ -213,6 +225,12 @@ class VarargFixtureTest {
                 appendLine("compile.success = ${controlResult.success}")
                 appendLine(controlResult.output)
                 appendLine("run outcome: $controlOutcome")
+                appendLine()
+                appendLine("=== LEADING PROBE ===")
+                appendLine(leadingSrc)
+                appendLine("compile.success = ${leadingResult.success}")
+                appendLine(leadingResult.output)
+                appendLine("run outcome: $leadingOutcome")
             },
         )
 
@@ -223,9 +241,6 @@ class VarargFixtureTest {
         }
         withClue("unexpected mapperUnsupported: $unexpectedMapperUnsupported (full: ${d.mapperUnsupported})") {
             unexpectedMapperUnsupported.shouldBeEmpty()
-        }
-        withClue("expected leadingVararg to stay refused (non-last vararg); mapperUnsupported was: ${d.mapperUnsupported}") {
-            leadingVarargRefused.shouldBeTrue()
         }
         collisionDiagnostics.shouldBeEmpty()
 
@@ -245,6 +260,12 @@ class VarargFixtureTest {
         echo.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
         echoPairs.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
         countArray.descriptor shouldBe "([Ljava/lang/String;)I"
+        val leadingVararg = withClue({
+            "expected the facade to declare leadingVararg; methods were: ${facts.methodSignatures}"
+        }) {
+            leadingVarargMember.shouldNotBeNull()
+        }
+        leadingVararg.descriptor shouldBe "([Ljava/lang/String;I)I"
         varargsFlaggedMembers.shouldBeEmpty()
 
         directResult.shouldCompile()
@@ -258,6 +279,9 @@ class VarargFixtureTest {
 
         controlResult.shouldCompile()
         controlOutcome?.getOrThrow() shouldBe 4
+
+        leadingResult.shouldCompile()
+        leadingOutcome?.getOrThrow() shouldBe 7
 
         directRefs.shouldReferenceMember(facadeInternalName, "echo", "(Lscala/collection/immutable/Seq;)I")
         directRefs shouldNotReferenceOwner "kettle/vararg/EchoKt"

@@ -98,6 +98,8 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             "app.cash.sqldelight.db.SqlDriver",
             "app.cash.sqldelight.db.SqlDriver.executeQuery",
             "app.cash.sqldelight.db.SqlDriver.notifyListeners",
+            "app.cash.sqldelight.db.SqlDriver.addListener",
+            "app.cash.sqldelight.db.SqlDriver.removeListener",
             "app.cash.sqldelight.db.SqlDriver.currentTransaction",
             "app.cash.sqldelight.db.SqlCursor",
             "app.cash.sqldelight.db.SqlCursor.getString",
@@ -120,14 +122,10 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             frontEndSubjects shouldNotContain fqn
         }
 
-        // Measured refusals on members a smoke probe touches, pinned rather than fixed: the generic
+        // Measured refusal on a member a smoke probe touches, pinned rather than fixed: the generic
         // @JvmInline value class QueryResult.Value (reported under its simple nested name) has no
-        // representable box/unbox ABI, and SqlDriver's two listener methods carry a non-last vararg.
-        val pinnedRefusals = [
-            "app.cash.sqldelight.db.Value",
-            "app.cash.sqldelight.db.SqlDriver.addListener",
-            "app.cash.sqldelight.db.SqlDriver.removeListener",
-        ]
+        // representable box/unbox ABI.
+        val pinnedRefusals = ["app.cash.sqldelight.db.Value"]
         mapperUnsupportedNames shouldContainAll pinnedRefusals
 
         // QueryResult itself still derives: its only entry is the sealed-to-open downgrade, never a refusal.
@@ -236,8 +234,8 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
      * Hand-written Scala implementations of the derived Kotlin interfaces: a canned `SqlCursor`, a
      * `SqlDriver` with every member its derived trait declares, a `Query[String]` with its 3 overrides, and
      * a minimal `QueryResult` (QueryResult.Value is refused, so a canned result is the only way to return
-     * one). The `SqlDriver` listener methods carry a non-last Kotlin vararg the mapper refuses, so the
-     * derived trait omits them; they are declared here as plain methods matching the JVM descriptor.
+     * one). The `SqlDriver` listener methods carry a Kotlin vararg that the derived trait encodes as an
+     * `Array[String]` parameter, so the stub overrides them with that shape.
      */
     private val interfaceStubs = """
         package kettle.consumer.sqldelight
@@ -266,6 +264,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
 
         final class StubDriver(cursor: SqlCursor) extends SqlDriver {
           val notified = scala.collection.mutable.ListBuffer.empty[String]
+          val listened = scala.collection.mutable.ListBuffer.empty[String]
           var closed = false
           override def executeQuery[R](
             identifier: Integer,
@@ -282,10 +281,10 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
           ): QueryResult[Long] = new Canned[Long](0L)
           override def newTransaction(): QueryResult[Transacter.Transaction] = new Canned[Transacter.Transaction](null)
           override def currentTransaction(): Transacter.Transaction = null
-          override def notifyListeners(queryKeys: String*): Unit = notified ++= queryKeys
+          override def notifyListeners(queryKeys: Array[String]): Unit = notified ++= queryKeys
           override def close(): Unit = closed = true
-          def addListener(queryKeys: Array[String], listener: Query.Listener): Unit = ()
-          def removeListener(queryKeys: Array[String], listener: Query.Listener): Unit = ()
+          override def addListener(queryKeys: Array[String], listener: Query.Listener): Unit = listened ++= queryKeys
+          override def removeListener(queryKeys: Array[String], listener: Query.Listener): Unit = ()
         }
 
         final class HelloQuery(driver: SqlDriver) extends Query[String]((c: SqlCursor) => c.getString(0)) {
@@ -332,7 +331,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `the real vararg notifyListeners compiles but neither its override nor its call reaches the Java varargs method`(
+    fun `the real vararg notifyListeners is overridden and called with an Array of String that reaches the Java method`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -353,7 +352,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
               def run(): String = {
                 val stub = new StubDriver(new CannedCursor)
                 val driver: SqlDriver = stub
-                driver.notifyListeners("a", "b")
+                driver.notifyListeners(Array("a", "b"))
                 stub.notified.mkString(",")
               }
             }
@@ -365,18 +364,14 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             [kettleRuntimeJar],
         )
         result.shouldCompile()
-        // The derived trait declares the Kotlin vararg as a Scala repeated parameter (erasing to Seq), not a
-        // Java varargs array, so the override never implements notifyListeners(String[]) and the call site
-        // targets a notifyListeners(Seq) the real interface does not have.
+        // The derived trait encodes the Kotlin vararg as an Array[String] parameter, so the override implements
+        // notifyListeners(String[]) and the call site targets the method the real interface declares.
         val overrideShape = run(d, tmp, "kettle.consumer.sqldelight.NotifyOverrideShape", [kettleRuntimeJar])
         println("SQLDELIGHT-RUNTIME-E2E-5: override parameter types = $overrideShape")
-        overrideShape shouldBe "scala.collection.immutable.Seq"
-        val outcome = runCatching { run(d, tmp, "kettle.consumer.sqldelight.NotifyCallProbe", [kettleRuntimeJar]) }
-        val rootCause = generateSequence(outcome.exceptionOrNull()) { it.cause }.lastOrNull()
-        println("SQLDELIGHT-RUNTIME-E2E-6: $outcome root cause: $rootCause")
-        rootCause.shouldBeInstanceOf<NoSuchMethodError>()
-        rootCause.message.shouldNotBeNull() shouldContain
-            "void app.cash.sqldelight.db.SqlDriver.notifyListeners(scala.collection.immutable.Seq)"
+        overrideShape shouldBe "[Ljava.lang.String;"
+        val notified = run(d, tmp, "kettle.consumer.sqldelight.NotifyCallProbe", [kettleRuntimeJar])
+        println("SQLDELIGHT-RUNTIME-E2E-6: notified = $notified")
+        notified shouldBe "a,b"
     }
 
     @Test
@@ -412,7 +407,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `SqlDriver addListener is not callable through the derived interface -- non-last vararg refused`(
+    fun `SqlDriver addListener is callable through the derived interface with an Array of String -- non-last vararg lifted`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -421,13 +416,25 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             import app.cash.sqldelight.db.SqlDriver
 
             object ListenerProbe {
-              def register(driver: SqlDriver): Unit = driver.addListener(Array("k"), null)
+              def run(): String = {
+                val stub = new StubDriver(new CannedCursor)
+                val driver: SqlDriver = stub
+                driver.addListener(Array("k1", "k2"), null)
+                stub.listened.mkString(",")
+              }
             }
         """.trimIndent()
-        val result = compile(d, tmp, "ListenerProbe.scala", probe)
-        // The mapper refuses a Kotlin vararg that is not the last parameter, so the derived trait omits it.
-        d.mapperUnsupported.shouldExist { it.declarationName.toString() == "app.cash.sqldelight.db.SqlDriver.addListener" }
-        result.success.shouldBeFalse()
-        result.output shouldContain "value addListener is not a member of app.cash.sqldelight.db.SqlDriver"
+        val result = compile(
+            d,
+            tmp,
+            mapOf("InterfaceStubs.scala" to interfaceStubs, "ListenerProbe.scala" to probe),
+            [kettleRuntimeJar],
+        )
+        // The mapper encodes a Kotlin vararg that is not the last parameter as a plain Array at its position.
+        d.mapperUnsupported.map { it.declarationName.toString() } shouldNotContain "app.cash.sqldelight.db.SqlDriver.addListener"
+        result.shouldCompile()
+        val listened = run(d, tmp, "kettle.consumer.sqldelight.ListenerProbe", [kettleRuntimeJar])
+        println("SQLDELIGHT-RUNTIME-E2E-7: listened = $listened")
+        listened shouldBe "k1,k2"
     }
 }
