@@ -1361,7 +1361,7 @@ runner stays.
 **Added 2026-11-12** (user decision).
 **Requirements**: UNSUP-ZERO-01
 **Depends on**: Phase 150 (test conventions); independent of 144-149 otherwise
-**Plans**: 55 plans (25 waves, at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12, plans 49-52 in waves 19-21, plans 53 and 54 in waves 20 and 21, and plan 55 in wave 22, closing plans 27, 31, 37, 20, 23, 13, 39 moved to waves 13, 14, 21, 22, 23, 24, 25; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
+**Plans**: 56 plans (25 waves, at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12, plans 49-52 in waves 19-21, plans 53 and 54 in waves 20 and 21, plan 55 in wave 22 and plan 56 in wave 14, closing plans 31, 27, 37, 20, 23, 13, 39 moved to waves 14, 15, 21, 22, 23, 24, 25; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
 
 Plans:
 - [ ] 151-01-PLAN.md — census and frozen per-library baselines (evidence only)
@@ -1419,3 +1419,4 @@ Plans:
 - [ ] 151-53-PLAN.md — lift object/data object inside a hosted nested class (finishes 46; owner threading in pickler and spec builders) (wave 20, after 40 and 46)
 - [ ] 151-54-PLAN.md — lift enums and static classes nested in an object, data object or companion (measurement first) (wave 21, after 19, 41, 53)
 - [ ] 151-55-PLAN.md — lift suspend + value class + default-valued parameter (wave 22, after 26, 11, 51)
+- [ ] 151-56-PLAN.md — measure and lift (or prove) the residual companion-apply relocation, getter-less property and value-class companion collision cells (wave 14, after 25, 26, 30, 47)
