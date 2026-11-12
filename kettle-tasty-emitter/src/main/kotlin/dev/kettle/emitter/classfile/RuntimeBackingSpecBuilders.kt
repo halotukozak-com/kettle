@@ -303,10 +303,10 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
     // for any OTHER class's own member (never a value class's own, and never already covered by a
     // more specific marker): a member whose parameter/return/receiver erased through a value class
     // (`def.valueClassMangledHost`) but which is not itself a value-class member bridge, not
-    // abstract (nothing to patch a forwarder onto), not a constructor, and not already carrying its own
-    // default-forward/operator-alias/receiver/context-param shape (each of those already builds its OWN
-    // forwarder elsewhere in this function). A suspend member's descriptor carries the trailing
-    // Continuation and the Object return. `rootClassDef.isValueClass`/`isTrait` are excluded: a value class's own member
+    // abstract (nothing to patch a forwarder onto), not a constructor, not suspend (refused in the
+    // mapper already), and not already carrying its own default-forward/operator-alias/receiver/
+    // context-param shape (each of those already builds its OWN forwarder elsewhere in this
+    // function). `rootClassDef.isValueClass`/`isTrait` are excluded: a value class's own member
     // belongs to [valueClassMemberBridgeSpec] above, and an interface has no root-class method body
     // to patch a forwarder onto.
     // This spec ALSO carries [ValueClassErasureBridge.erasedCtorDescriptor] when the class's own primary
@@ -320,7 +320,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ?.methods
         ?.asSequence()
         ?.filter { d ->
-            d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract &&
+            d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract && d.suspendClause == null &&
                 d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
                 d.synthesis !is Scala3OperatorAlias &&
                 d.receiverParam == null && d.contextParams.isEmpty()
@@ -328,11 +328,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             catchToNull {
                 ValueClassErasureForwarder(
                     d.name,
-                    if (d.suspendClause != null) {
-                        requireNotNull(VarargOverloadDisambiguation.descriptorsOf(d)).host
-                    } else {
-                        JvmDescriptors.methodDescriptor(d.params.map { it.type }, d.returnType)
-                    },
+                    JvmDescriptors.methodDescriptor(d.params.map { it.type }, d.returnType),
                     rootInternalName,
                     d.name,
                 )
@@ -370,7 +366,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
     val ctorDefaultForwardSpec = classDef
         ?.methods
         ?.filter { it.name == CONSTRUCTOR_NAME }
-        ?.mapNotNull { def -> buildCtorDefaultForwarder(def, classDef) }
+        ?.mapNotNull { def -> buildCtorDefaultForwarder(def) }
         ?.takeIf { it.isNotEmpty() }
         ?.let { entries ->
             CtorDefaultForward(
@@ -1247,19 +1243,21 @@ private fun classMemberSuspendForwarder(def: Scala3DefDef, host: NonEmptyString)
 /**
  * Builds one [CtorDefaultForwarder] for [def] (a synthesized reduced-arity constructor overload --
  * `def.name == CONSTRUCTOR_NAME` and `def.synthesis` must be a [Scala3DefaultForward]; returns null
- * otherwise, or when a type is not descriptor-representable). The full ORIGINAL constructor parameter
- * list is read straight from [classDef.ctorParams][Scala3ClassDef.ctorParams] -- already in original
- * declaration order, so no mask-driven reconstruction from `def.params + forward.droppedParams`
- * is needed and cannot drift. Mirrors [buildDefaultForwarder]/[buildOperatorAlias]'s own never-throw
- * contract: a computation failure drops just this one forwarder.
+ * otherwise, or when a type is not descriptor-representable). The constructor the overload forwards to
+ * (the primary or a secondary one) is reconstructed by merging `def.params` with the dropped parameters
+ * at the mask positions, so the marker+mask descriptor always names the real, defaulted constructor.
+ * Mirrors [buildDefaultForwarder]/[buildOperatorAlias]'s own never-throw contract: a computation
+ * failure drops just this one forwarder.
  */
-private fun buildCtorDefaultForwarder(def: Scala3DefDef, classDef: Scala3ClassDef): CtorDefaultForwarder? = nullable {
+private fun buildCtorDefaultForwarder(def: Scala3DefDef): CtorDefaultForwarder? = nullable {
     val forward = (def.synthesis as? Scala3DefaultForward).nn()
     catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, Scala3TypeRef.UNIT)
-        val fullParamDescriptors = classDef.ctorParams.joinToString(
-            "",
-        ) { JvmDescriptors.descriptorOf(it.type) }
+        val kept = def.params.iterator()
+        val dropped = forward.droppedParams.iterator()
+        val fullParamDescriptors = (0 until def.params.size + forward.droppedParams.size).joinToString("") { i ->
+            JvmDescriptors.descriptorOf((if (forward.mask and (1 shl i) != 0) dropped.next() else kept.next()).type)
+        }
         val defaultCtorDescriptor = "($fullParamDescriptors" + "I$DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)V"
         CtorDefaultForwarder(
             descriptor = descriptor,

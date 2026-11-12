@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KSecondaryConstructor
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -31,7 +32,7 @@ private val FUNCTION1_REF =
  * no TASTY bytes and no scalac. Pins the primary-constructor overload set the mapper produces
  * (trailing-suffix drops, a single non-trailing drop, the no-op class with no defaulted constructor
  * parameter), the mandatory erased-signature collision guard shared with default-argument overloads, and
- * the secondary-constructor refusal scoped exactly to a defaulted secondary constructor.
+ * the secondary-constructor overload set derived from a defaulted public secondary constructor.
  */
 class ConstructorDefaultMappingTest {
     private fun mapModule(decl: KClassDecl): MappedModule {
@@ -213,8 +214,8 @@ class ConstructorDefaultMappingTest {
     }
 
     @Test
-    fun `a secondary constructor WITH a default is refused, one WITHOUT a default is silent`() {
-        val withDefault = KClassDecl(
+    fun `a secondary constructor WITH a default derives itself plus one reduced overload per omission`() {
+        val decl = KClassDecl(
             packageName = PKG,
             simpleName = NES("Labeled"),
             shape = KPlainClass(),
@@ -233,17 +234,17 @@ class ConstructorDefaultMappingTest {
                 ),
             ],
         )
-        val labeledResult = mapModule(withDefault)
-        val refusal = labeledResult.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
-        val rendered = refusal.render()
-        rendered shouldContain "kettle.sample.Labeled"
-        rendered shouldContain "Labeled.kt:5"
-        rendered shouldContain "[default argument; tracked as FIDELITY-01]"
-        // The refusal is scoped to the secondary constructor only -- the module still compiles, and the
-        // primary constructor's own overload set is untouched (Labeled's primary has no default at all).
-        labeledResult.ctorOverloads().shouldBeEmpty()
+        val result = mapModule(decl)
 
-        val withoutDefault = KClassDecl(
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
+        val overloads = result.ctorOverloads()
+        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe [["tag", "count", "extra"], ["tag", "extra"]]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [null, 2]
+    }
+
+    @Test
+    fun `a secondary constructor WITHOUT a default stays unrepresented and silent`() {
+        val decl = KClassDecl(
             packageName = PKG,
             simpleName = NES("Plain2"),
             shape = KPlainClass(),
@@ -258,8 +259,58 @@ class ConstructorDefaultMappingTest {
                 ),
             ],
         )
-        val plainResult = mapModule(withoutDefault)
-        plainResult.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
+        val result = mapModule(decl)
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
+        result.ctorOverloads().shouldBeEmpty()
+    }
+
+    @Test
+    fun `a secondary-constructor omission that erases like the primary constructor is still refused`() {
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Folded"),
+            shape = KPlainClass(),
+            primaryConstructorParams = [KValueParam(NES("a"), KTypeRef.INT)],
+            secondaryConstructors = [
+                KSecondaryConstructor(
+                    params = [
+                        KValueParam(NES("a"), KTypeRef.INT),
+                        KValueParam(NES("b"), KTypeRef.INT, hasDefault = true),
+                    ],
+                    location = KSourceLocation(NES("Folded.kt"), 4),
+                ),
+            ],
+        )
+        val result = mapModule(decl)
+
+        val rendered = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }.render()
+        rendered shouldContain "kettle.sample.Folded"
+        rendered shouldContain "JVM signature"
+        rendered shouldContain "[default argument; tracked as FIDELITY-01]"
+        result.ctorOverloads().map { it.params.map { p -> p.name.toString() } } shouldBe [["a", "b"]]
+    }
+
+    @Test
+    fun `a non-public secondary constructor with a default derives nothing and is silent`() {
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Hidden"),
+            shape = KPlainClass(),
+            primaryConstructorParams = [KValueParam(NES("a"), KTypeRef.INT)],
+            secondaryConstructors = [
+                KSecondaryConstructor(
+                    params = [
+                        KValueParam(NES("a"), KTypeRef.INT),
+                        KValueParam(NES("b"), KTypeRef.INT, hasDefault = true),
+                    ],
+                    visibility = KVisibility.PRIVATE,
+                    location = KSourceLocation(NES("Hidden.kt"), 4),
+                ),
+            ],
+        )
+        val result = mapModule(decl)
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
+        result.ctorOverloads().shouldBeEmpty()
     }
 
     @Test

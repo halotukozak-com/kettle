@@ -362,12 +362,8 @@ class IrModuleExtractor {
     }
 
     private fun extractSecondaryConstructors(irClass: IrClass, file: IrFile): List<KSecondaryConstructor> {
-        // Secondary constructors are read only enough to DIAGNOSE one carrying a defaulted parameter --
-        // representing/emitting them is out of scope. `IrConstructor` is a distinct IR type from
-        // `IrSimpleFunction` and stays excluded from every `filterIsInstance<IrSimpleFunction>()` walk
-        // below (this is the one narrow, additional `IrConstructor` read in this whole extractor).
-        // `KSecondaryConstructor.location` lets the mapper emit a located
-        // `UnsupportedConstruct.DEFAULT_ARGUMENT` diagnostic instead of silently dropping it.
+        // `IrConstructor` is a distinct IR type from `IrSimpleFunction` and stays excluded from every
+        // `filterIsInstance<IrSimpleFunction>()` walk below; this is the one additional `IrConstructor` read.
         return irClass.declarations
             .asSequence()
             .filterIsInstance<IrConstructor>()
@@ -376,6 +372,7 @@ class IrModuleExtractor {
                 KSecondaryConstructor(
                     params = ctor.regularParameters().map { it.toKotlin() },
                     location = ctor.locationIn(file),
+                    visibility = ctor.visibility.toKVisibility(),
                 )
             }.toList()
     }

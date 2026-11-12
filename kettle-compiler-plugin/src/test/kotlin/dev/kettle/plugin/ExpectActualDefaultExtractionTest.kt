@@ -305,7 +305,7 @@ class ExpectActualDefaultExtractionTest {
         val cases = [
             "fetch" to "is a suspend function AND has a default-valued parameter",
             "scale" to "AND has a default-valued parameter",
-            "Conn" to "its defaulted parameters cannot be omitted from Scala",
+            "Conn" to "would produce the JVM signature",
         ]
         cases.forAll { [declName, reason] ->
             val mppHas = mppLines.any { declName in it && reason in it }
