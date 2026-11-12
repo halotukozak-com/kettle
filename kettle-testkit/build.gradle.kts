@@ -1051,7 +1051,7 @@ dependencies {
     "http4kFormatJacksonProbe"(kotlin("stdlib"))
     // The REAL published kotlinx-datetime-jvm jar, resolved (never built), for
     // the multi-file-class-facade gate.
-    "kotlinxDatetimeProbe"("org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0")
+    "kotlinxDatetimeProbe"("org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0-0.6.x-compat")
     "kotlinxDatetimeProbe"(kotlin("stdlib"))
     // The REAL published atomicfu/kotlinx-serialization-core/ktor-client-core jars, resolved (never
     // built), for a real-library consumer-path sweep.
