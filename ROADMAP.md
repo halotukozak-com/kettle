@@ -1525,3 +1525,12 @@ Plans:
 
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
+
+### Phase 999.5: Clean up local git worktrees: merge or delete (BACKLOG)
+
+**Goal:** Dozens of local worktrees have piled up from agent and verification runs (user request 2026-11-12): detached verification trees under the session scratchpads (`wt-*`, `lt-*`, `base-*`) and `.claude/worktrees/agent-*` (some locked, some on `worktree-agent-*` branches such as `worktree-agent-afd06af28abad26f1`). For each one decide: merge its commits into master (when they hold work not yet on master, checked with `git branch --contains` / `git log master..<head>`), or remove it (`git worktree remove`, then delete the leftover `worktree-agent-*` branch, then `git worktree prune`). Locked trees need `git worktree unlock` first, and only when no agent still runs in them. Produce a table (path, head, ahead-of-master commits, dirty or clean, decision) for approval before deleting anything with unmerged or uncommitted work; trees whose head is already an ancestor of master can go without asking.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd:review-backlog when ready)
