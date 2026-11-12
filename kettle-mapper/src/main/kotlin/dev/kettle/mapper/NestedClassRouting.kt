@@ -112,7 +112,11 @@ context(mapper: KotlinToScala3Mapper)
 internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit> = nullable {
     when (kind) {
         KDeclKind.OBJECT -> {
-            val objectDef = mapObjectDef(pkg, simpleName, this, isSynthetic = false).nn()
+            val objectDef = withHostedDeclarations(
+                mapObjectDef(pkg, simpleName, this, isSynthetic = false).nn(),
+                pkg,
+                Scala3TypeRef.inPackage(pkg, simpleName),
+            )
             val unit = Scala3SourceUnit(packageName = pkg, rootName = simpleName, objectDef = objectDef)
             [MappedUnit(unit, kettleMustCreateRootClassFile = false)]
         }
@@ -186,8 +190,7 @@ private class HostedClass(val classDef: Scala3ClassDef, val companion: Scala3Obj
 /**
  * Maps a nested class owned by [ownerRef] together with the companion that hosts it: a case class's
  * synthesized companion, and every class and enum declared in its own body (each hosted one level
- * deeper in this class's companion, so `Host.Mid.Leaf` mirrors kotlinc's `Host$Mid$Leaf`). Nested objects are
- * not hosted here yet: their runtime backing class names are derived from a flat owner.
+ * deeper in this class's companion, so `Host.Mid.Leaf` mirrors kotlinc's `Host$Mid$Leaf`).
  */
 context(mapper: KotlinToScala3Mapper, _: BreakContext)
 private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3TypeRef): HostedClass? {
@@ -210,6 +213,29 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
     return HostedClass(classDef, companion)
 }
 
+/**
+ * [objectDef] with this declaration's nested classes, interfaces, enums and objects hosted in it, owned by
+ * [ownerRef]; Kotlin's `Holder$Kind` is the class a Scala client reaches as `Holder.Kind`.
+ */
+context(mapper: KotlinToScala3Mapper, _: BreakContext)
+private fun KClassDecl.withHostedDeclarations(
+    objectDef: Scala3ObjectDef,
+    pkg: NonEmptyString?,
+    ownerRef: Scala3TypeRef,
+): Scala3ObjectDef {
+    val emittableNested = emittableNestedDecls()
+    val hostedClasses = emittableNested
+        .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
+        .mapNotNull { it.mapHostedClass(pkg, ownerRef) }
+    val hostedObjects = hostNestedObjects(emittableNested, pkg, ownerRef)
+    val hostedEnums = hostNestedEnums(emittableNested, pkg, ownerRef)
+    return objectDef.copy(
+        nestedClasses = objectDef.nestedClasses + hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef },
+        nestedObjects = objectDef.nestedObjects + hostedClasses.mapNotNull { it.companion } + hostedObjects +
+            hostedEnums.map { it.objectDef },
+    )
+}
+
 // A nested object is mapped through the existing mapObjectDef -- never mapDataClassCompanion or
 // CaseClassSynthesis, so no apply/unapply/copy/componentN is synthesised for it (a Kotlin `data object`
 // has none of them by design). mapObjectDef computes `jvmFacadeInternalName` as `<pkg>/<simpleName>`,
@@ -217,7 +243,7 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
 // overridden here with the `$`-joining JvmErasure.internalNameOf performs for a nested Scala3TypeRef.
 // A null result (an unrepresentable super-interface, say) is left out of the hosted set, so a sealed
 // parent's `childIsEmittable` correctly returns false and the hierarchy degrades gracefully.
-context(mapper: KotlinToScala3Mapper)
+context(mapper: KotlinToScala3Mapper, _: BreakContext)
 private fun KClassDecl.hostNestedObjects(
     emittableNested: List<KClassDecl>,
     pkg: NonEmptyString?,
@@ -227,10 +253,9 @@ private fun KClassDecl.hostNestedObjects(
     .mapNotNull { objectDecl ->
         val objectRef = Scala3TypeRef(null, objectDecl.simpleName, owner = ownerRef)
         mapObjectDef(pkg, objectDecl.simpleName, objectDecl, isSynthetic = false)
-            ?.copy(
-                jvmFacadeInternalName = JvmErasure.internalNameOf(objectRef),
-                nestedObjects = objectDecl.hostNestedObjects(objectDecl.emittableNestedDecls(), pkg, objectRef),
-            ).also { if (it == null) mapper.refusedNestedTypeNames += fullName dot objectDecl.simpleName }
+            ?.copy(jvmFacadeInternalName = JvmErasure.internalNameOf(objectRef))
+            ?.let { objectDecl.withHostedDeclarations(it, pkg, objectRef) }
+            .also { if (it == null) mapper.refusedNestedTypeNames += fullName dot objectDecl.simpleName }
     }
 
 // A nested enum class is an enum root plus its own companion, hosted as a nestedClasses/nestedObjects
