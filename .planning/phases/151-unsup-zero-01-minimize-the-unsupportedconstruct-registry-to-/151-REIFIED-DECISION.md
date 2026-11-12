@@ -49,3 +49,7 @@ Plans 36 and 37 are route-a only for their build work and need no gating-text ch
 3. Plan 38 (`depends_on: [36, 34]`): no change needed unless it consumes 36's output; confirm it does not assume a rewritten variant exists.
 4. Plan 39 (audit; `depends_on` currently lists 37 and 38 but not 40): add 40 to `depends_on` and to the registry audit table; the reified non-simple markers row stays "user-deferred, PARTIAL".
 5. Undo on GO: if the user objects and flips to GO, plan 36 builds as written, plan 40 is folded into the same lane (still required, the marker-free shape is not served by the rewrite), and amendment 2's user-deferred classification narrows to the shapes the rewrite does not cover (typeOf with generics, crossinline bodies).
+
+## Superseded 2026-11-12 (user decision): no marker-scan plan
+
+The user deferred the marker-scan lift for a `reified` type parameter that the body never uses to the later KType-macro milestone. The section "Required new lift plan: marker-scan lift (new plan number 40)" and amendments 1, 2 (the `[36, 40]` dependency) and 4 above are void: plan number 40 is now the class-member vararg plan, no marker-scan plan exists, plan 37 keeps `depends_on: [36]` and never retires REIFIED_TYPE_PARAMETER, and the deferral is listed in plan 39's follow-ups (151-FOLLOWUPS.md). The route-a NO-GO line above stands.
