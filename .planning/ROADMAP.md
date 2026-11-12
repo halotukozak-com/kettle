@@ -1349,3 +1349,14 @@ runner stays.
 | 148. LINT-01 -- Real ktlint in CI | 0/? | Not started | - |
 | 149. DEEPREC-01 -- Every Recursive Method on DeepRecursiveFunction | 0/? | Not started | - |
 | 150. TESTUTIL-03 -- Remaining JUnit Assertions to Kotest Matchers | 0/? | Not started | - |
+
+### Phase 151: UNSUP-ZERO-01 — Minimize the UnsupportedConstruct Registry to Zero
+
+**Goal**: Every refusal Kettle declares today (the `UnsupportedConstruct` enum in `kettle-model`, `docs/UNSUPPORTED_CONSTRUCTS.md`, the refusals in `docs/FEATURE_PARITY.md`) is censused and classified as (a) liftable now, (b) liftable with a named mechanism (for example context-function DSL forwarders for `T.() -> R`, reified type parameters via inline-site analysis), or (c) fundamentally impossible with a documented proof; every (a) and (b) entry is then lifted one at a time, test-first, with real-library evidence, until the registry holds only proven (c) entries.
+**Added 2026-11-12** (user decision).
+**Requirements**: UNSUP-ZERO-01
+**Depends on**: Phase 150 (test conventions); independent of 144-149 otherwise
+**Plans**: 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 151 to break down)
