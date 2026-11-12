@@ -27,6 +27,7 @@ import kotlinx.datetime.{DayOfWeek as KxDayOfWeek, LocalDateTime as KxLocalDateT
 import kotlinx.datetime.atStartOfDayIn
 import java.util.concurrent.atomic.AtomicInteger
 import scala.collection.mutable
+import scala.language.implicitConversions
 
 import Describe.given
 

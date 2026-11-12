@@ -1,4 +1,5 @@
 ThisBuild / scalaVersion := "3.3.8" // the same LTS floor arrow-showcase/feature-showcase target
+ThisBuild / scalacOptions ++= Seq("-feature", "-deprecation", "-unchecked", "-Werror")
 name := "kettle-consumer-showcase"
 version := "0.1.0"
 

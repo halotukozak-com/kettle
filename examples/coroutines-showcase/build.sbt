@@ -5,6 +5,7 @@
 // sbt still invokes the older compiler -- a real TASTy major/minor mismatch, not a hypothetical one.
 ThisBuild / scalaVersion := "3.9.0"
 
+ThisBuild / scalacOptions ++= Seq("-feature", "-deprecation", "-unchecked", "-Werror")
 name := "kettle-coroutines-showcase"
 version := "0.1.0"
 

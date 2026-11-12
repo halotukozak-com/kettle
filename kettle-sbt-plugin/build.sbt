@@ -11,6 +11,7 @@ val kettleVersion = "0.1.0-SNAPSHOT"
 
 ThisBuild / organization := "dev.kettle"
 ThisBuild / version := kettleVersion
+ThisBuild / versionScheme := Some("early-semver")
 // sbt 1.x plugins compile against Scala 2.12 regardless of the CONSUMER project's own Scala version
 // (26-SPIKE-VERDICT.md section 2, measured scalaVersion=2.12.20 under sbt.version=1.10.7).
 ThisBuild / scalaVersion := "2.12.20"
@@ -61,3 +62,5 @@ Compile / sourceGenerators += Def.task {
   )
   Seq(f)
 }.taskValue
+
+scalacOptions ++= Seq("-deprecation", "-feature", "-unchecked", "-Xlint", "-Werror")
