@@ -1469,9 +1469,8 @@ Plans:
 **Requirements**: WARN-ZERO-01
 **Depends on:** Phase 152
 **Plans:** 1 plan (153-01 executed; the Assumptions removal and the warning sweep predate it, see 153-01-SUMMARY.md)
-
+Plans:
 - [x] 153-01-PLAN.md -- guard: allWarningsAsErrors for Kotlin, -Werror for Scala; green CI run 43290835120
-- [ ] TBD (run /gsd-plan-phase 153 to break down)
 
 ### Phase 154: PR-TRIAGE-01 — Analyse and merge the open pull requests
 
