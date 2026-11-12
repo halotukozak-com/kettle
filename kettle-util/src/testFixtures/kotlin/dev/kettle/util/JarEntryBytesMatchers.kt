@@ -2,6 +2,7 @@ package dev.kettle.util
 
 import io.kotest.matchers.Matcher
 import io.kotest.matchers.MatcherResult
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import java.nio.file.Path
 
@@ -22,5 +23,5 @@ fun containEntry(name: String): Matcher<Path> = Matcher { jar ->
 /** Asserts the jar holds an entry called [name] and returns that entry's bytes. */
 infix fun Path.shouldContainEntry(name: String): ByteArray {
     this should containEntry(name)
-    return ZipFile(toFile()).use { checkNotNull(it.getBytes(name)) }
+    return ZipFile(toFile()).use { it.getBytes(name).shouldNotBeNull() }
 }

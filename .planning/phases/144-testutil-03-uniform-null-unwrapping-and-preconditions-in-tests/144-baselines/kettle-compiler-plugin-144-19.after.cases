@@ -1,0 +1,4 @@
+dev.kettle.plugin.ir.DeepIrNestingTest#a nested class chain 2000 deep extracts on a 256 KiB stack() PASS
+dev.kettle.plugin.ir.DeepIrNestingTest#an IrType nested through type arguments 20000 deep converts on a 256 KiB stack() PASS
+dev.kettle.plugin.support.KettleCompilationMatchersTest#shouldCompile fails with the exit code and the compiler messages() PASS
+dev.kettle.plugin.support.KettleCompilationMatchersTest#shouldCompile returns the result of a clean compilation() PASS
