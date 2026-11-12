@@ -35,8 +35,8 @@ CI-PAR-01 (147, parallel CI jobs) are planned; 143/144/146 remain (143-05, 10-24
 - Phase 140: plans 01-06 landed (99 fixture folders), 07 and 08 executing, 09 (emitter before/after from CI) and
   10 (closing gate, verdict PASS/FAIL from CI) pending. FIXTURE-02b and FIXTURE-03 stay Pending until 140-10.
 - Phase 142 planned (13 plans; compiler-plugin plans gated on Phase 140 closed). Phase 145 planned (2 plans).
-- Phase 147: 147-01 landed (`ci.yml` split into lint / build / test-kt matrix / test-default / collect-reports),
-  its CI parity gate is pending a completed run; 147-02 and 147-03 pending.
+- Phase 147 closed docs-only 2026-11-12 (147-01/02/03/07 done, 147-04/05/06 closed deferred); no further CI splits.
+  CI-PAR-01 stays Pending (see 147-CLOSING-SUMMARY.md).
 - CI: green on master since commit f4725a92 (runs 42812021957, 42817056674). `arrow-showcase` step removed.
 
 ## Standing Rules (user decisions)

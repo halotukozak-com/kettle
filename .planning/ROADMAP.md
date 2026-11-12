@@ -1246,15 +1246,18 @@ before Phase 145 plan 01, which also edits `.github/workflows/ci.yml` (see 147-R
      billable minutes rise < 30 percent (or the user accepts more), the rendered `test` case list is identical and
      the `test-reports-scala-<ver>` contract holds; otherwise the negative result is recorded in 147-EXPERIMENTS.md
      and ci.yml is unchanged. The job count per Scala leg (Phase 145) is stated for any adopted layout.
+     Outcome 2026-11-12 (docs-only closing, see 147-EXPERIMENTS.md and 147-VERIFICATION.md): no variant was adopted
+     through this rule and further splits are not adopted (Actions minutes); the 147-07 split and a later
+     `test-gradle-plugin` job (3fca855b) are in ci.yml without the 3-run measurement.
 **Plans**: 7 plans (147-04 optional; 147-05 superseded and 147-06 deferred by 147-07)
 Plans:
 - [x] 147-01-PLAN.md -- wave 1: lint + build + test-kt matrix + collect-reports (old job shrinks to test-default)
 - [x] 147-02-PLAN.md -- wave 2: split showcase out of test-default
 - [x] 147-03-PLAN.md -- measure from CI, document the layout (its fork-lever trial is superseded by 147-04..06)
-- [ ] 147-04-PLAN.md -- wave 4 (optional/deferred): dispatch-only experiment harness (ci-experiments.yml, scripts/ci_timing.py, runbook)
-- [ ] 147-05-PLAN.md -- wave 5 (superseded by 147-07 for the module split): 147-EXPERIMENTS.md, rule-based decision, conditional ci.yml split, confirmation runs
-- [ ] 147-06-PLAN.md -- wave 6 (deferred): kettle.fixtureShard flag, E5 measurement, conditional sharding
-- [ ] 147-07-PLAN.md -- wave 4: split test-default into test-plugin (`:kettle-compiler-plugin:test`) and test-rest (rest of `build`), artifact contract + case-list parity vs run 42853684303 + per-job timing gate
+- [ ] 147-04-PLAN.md -- wave 4 (optional/deferred): dispatch-only experiment harness (ci-experiments.yml, scripts/ci_timing.py, runbook) (closed deferred 2026-11-12)
+- [ ] 147-05-PLAN.md -- wave 5 (superseded by 147-07 for the module split): 147-EXPERIMENTS.md, rule-based decision, conditional ci.yml split, confirmation runs (closed superseded 2026-11-12)
+- [ ] 147-06-PLAN.md -- wave 6 (deferred): kettle.fixtureShard flag, E5 measurement, conditional sharding (closed deferred 2026-11-12)
+- [x] 147-07-PLAN.md -- wave 4: split test-default into test-plugin (`:kettle-compiler-plugin:test`) and test-rest (rest of `build`), artifact contract + case-list parity vs run 42853684303 + per-job timing gate
 
 ### Phase 148: LINT-01 — Real ktlint in CI
 
@@ -1345,7 +1348,7 @@ runner stays.
 | 144. TESTUTIL-03 -- Uniform Null Unwrapping & Preconditions in Tests | 0/? | Not started | - |
 | 145. SCALA-NIGHTLY-01 -- Scala Test Legs (3.3 floor, 3.9 LTS, 3-next, manual nightlies) | 0/5 | Planned | - |
 | 146. TESTFMT-01 -- Braces Syntax for Scala Embedded in Test Strings | 0/? | Not started | - |
-| 147. CI-PAR-01 -- Split the Single CI Job into Parallel Jobs | 1/6 | In progress | - |
+| 147. CI-PAR-01 -- Split the Single CI Job into Parallel Jobs | 4/7 | Closed (docs-only), CI-PAR-01 pending | 2026-11-12 |
 | 148. LINT-01 -- Real ktlint in CI | 0/? | Not started | - |
 | 149. DEEPREC-01 -- Every Recursive Method on DeepRecursiveFunction | 0/? | Not started | - |
 | 150. TESTUTIL-03 -- Remaining JUnit Assertions to Kotest Matchers | 0/? | Not started | - |
