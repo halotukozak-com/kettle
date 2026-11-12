@@ -74,25 +74,58 @@ class TypeAliasMappingTest {
     }
 
     @Test
-    fun `a generic alias is refused with a located TYPE_ALIAS diagnostic and produces no alias`() {
-        val result = mapAlias(
-            KTypeAliasDecl(
-                NES("Pair2"),
-                KTypeRef(
-                    NES("kotlin.collections"),
-                    NES("List"),
-                    typeArguments = [KTypeRef.typeParameter(NES("T"))],
-                ),
-                typeParameterNames = ["T"],
-                location = loc,
-            ),
+    fun `a generic function-type alias maps to a Scala3TypeAlias carrying its type parameter`() {
+        val typeParam = KTypeRef.typeParameter(NES("T"))
+        val target = KTypeRef(NES("kotlin"), NES("Function1"), typeArguments = [typeParam, KTypeRef.UNIT])
+        val result = mapAlias(KTypeAliasDecl(NES("Handler"), target, typeParameterNames = ["T"], location = loc))
+        result.unsupported.shouldBeEmpty()
+        val alias = result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .typeAliases
+            .single()
+        alias.name shouldBe NES("Handler")
+        alias.typeParams shouldBe listOf("T")
+        alias.target.simpleName shouldBe NES("Function1")
+    }
+
+    @Test
+    fun `a generic collection alias maps to a Scala3TypeAlias carrying both type parameters`() {
+        val list = KTypeRef(
+            NES("kotlin.collections"),
+            NES("List"),
+            typeArguments = [KTypeRef.typeParameter(NES("V"))],
         )
+        val target = KTypeRef(
+            NES("kotlin.collections"),
+            NES("Map"),
+            typeArguments = [KTypeRef.typeParameter(NES("K")), list],
+        )
+        val result = mapAlias(KTypeAliasDecl(NES("Table"), target, typeParameterNames = ["K", "V"], location = loc))
+        result.unsupported.shouldBeEmpty()
+        val alias = result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .typeAliases
+            .single()
+        alias.name shouldBe NES("Table")
+        alias.typeParams shouldBe listOf("K", "V")
+    }
+
+    @Test
+    fun `a generic alias to a refused target is refused with the target's own reason`() {
+        val target = KTypeRef(
+            NES("kettle.sample"),
+            NES("Box"),
+            isValueClass = true,
+            typeArguments = [KTypeRef.typeParameter(NES("T"))],
+            valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
+        )
+        val result = mapAlias(KTypeAliasDecl(NES("Id"), target, typeParameterNames = ["T"], location = loc))
         result.units.shouldBeEmpty()
-        val refusal = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.TYPE_ALIAS
-        refusal.declarationKind shouldBe NES("type alias")
-        refusal.declarationName shouldBe NES("kettle.sample.Pair2")
+        val refusal = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.VALUE_CLASS
+        refusal.reason.toString() shouldBe Scala3TypeMapping.unrepresentableReason(target)
         refusal shouldBeLocatedAt loc
-        refusal.reason.toString() shouldContain "type lambda"
     }
 
     @Test
@@ -146,14 +179,8 @@ class TypeAliasMappingTest {
 
     @Test
     fun `a file whose only alias is refused produces no unit at all`() {
-        val result = mapAlias(
-            KTypeAliasDecl(
-                NES("G"),
-                KTypeRef(NES("kotlin.collections"), NES("List")),
-                typeParameterNames = ["T"],
-                location = loc,
-            ),
-        )
+        val target = KTypeRef(NES("kettle.sample"), NES("Outer.1Inner"))
+        val result = mapAlias(KTypeAliasDecl(NES("G"), target, location = loc))
         result.units.shouldBeEmpty()
         result.unsupported shouldHaveSize 1
     }
