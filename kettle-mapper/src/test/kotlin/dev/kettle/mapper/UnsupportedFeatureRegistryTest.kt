@@ -114,14 +114,6 @@ class UnsupportedFeatureRegistryTest {
     }
 
     @Test
-    fun `a declaration in the default package is refused as UNNAMED_PACKAGE`() {
-        val topFun = KFunctionDecl(NES("topFun"), KTypeRef.INT)
-        val module = KModule([KFileDecl(null, NES("Tops.kt"), topLevelFunctions = [topFun])])
-        val result = module.mapped()
-        result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.UNNAMED_PACKAGE
-    }
-
-    @Test
     fun `the refused declaration is skipped and its supported sibling still maps`() {
         val ok = KFunctionDecl(NES("ok"), KTypeRef.INT)
         val bad = KFunctionDecl(NES("bad"), KTypeRef(PKG, NES("Outer.9Inner")))

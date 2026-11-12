@@ -40,11 +40,11 @@ mostly supported feature). The tables say which.
 
 ## Summary
 
-The enum has 15 categories.
+The enum has 14 categories.
 
 | Status today   | Count | Categories                                                                                                                                                                                  |
 |----------------|-------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Refused        | 5     | `REIFIED_TYPE_PARAMETER`, `SUSPEND_VALUE_CLASS_COMPOUNDING`, `VALUE_CLASS_MEMBER_BRIDGE`, `UNNAMED_PACKAGE`, `NON_IDENTIFIER_NAME`                |
+| Refused        | 4     | `REIFIED_TYPE_PARAMETER`, `SUSPEND_VALUE_CLASS_COMPOUNDING`, `VALUE_CLASS_MEMBER_BRIDGE`, `NON_IDENTIFIER_NAME`                |
 | Partly refused | 10    | `NESTED_CLASS`, `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER`, `OTHER` |
 
 Categories Kettle never reports are not kept in the registry: a construct that cannot occur in Kotlin
@@ -272,18 +272,17 @@ Diagnostic: `[default argument; tracked as FIDELITY-01]`.
 
 | Construct (`ENUM_NAME`)                           | Kotlin that is refused                                                              | Status today                                                                     | Why                                                                                                | Could we? | Condition                                                                   |
 |---------------------------------------------------|-------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|-----------|-----------------------------------------------------------------------------|
-| Default package (`UNNAMED_PACKAGE`)               | a `.kt` file with no `package` line                                                 | Refused (the whole file)                                                         | The pickler names every declaration through a package; an empty name is rejected                   | No        | Only code in Scala's own empty package could see it (inferred)              |
 | Non-identifier name (`NON_IDENTIFIER_NAME`)       | ``fun `parses empty input`()``; `fun größe()`; a context parameter named `9logger`  | Refused: a function (or context parameter) whose name is not `[A-Za-z_][A-Za-z0-9_]*` | scalac re-encodes non-identifier characters in JVM names, so calls miss the real Kotlin method     | Maybe     | A way to carry the real JVM name, such as `@targetName` (inferred, unmeasured) |
 | Member name collision (`MEMBER_NAME_COLLISION`)   | see note                                                                            | Partly refused: the colliding member is skipped, its neighbors ship              | One Scala object or package cannot hold two members with one erased signature                      | Maybe     | Case by case; a better placement scheme per collision kind                  |
 
 ### Default package
 
-Kettle has no measured TASTY shape for an unnamed package; every fixture pickles a named package and the name
-table writer rejects a blank dotted name. The file is skipped with one diagnostic. Even with a shape, Scala
-does not let code in a named package reference definitions in the empty package (a Scala language rule,
-inferred to apply here), so the result would be unusable for almost any consumer. Pinned by
-`UnsupportedFeatureRegistryTest` ("a declaration in the default package is refused as UNNAMED_PACKAGE"); no
-end-to-end test. Diagnostic: `[declaration in the default (unnamed) package; tracked as v1 representability limit]`.
+A `.kt` file with no `package` line is derived, not refused. The pickler writes the empty package as scalac does
+(`<empty>`) and type references to its classes use the empty-package case of the type model. Reach is limited by a
+Scala language rule: only Scala code that is itself in the empty package can name these classes. A consumer in a named
+package fails with scalac's own error (pinned by the `unsup151-47-named-package-consumer` fixtures); a consumer in
+the empty package constructs the classes, calls members and top-level functions through the facade, and extends
+hierarchies (pinned by the `unsup151-47-empty-package-*` fixtures).
 
 ### Non-identifier name
 

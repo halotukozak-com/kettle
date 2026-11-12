@@ -11,7 +11,6 @@ unsupportedCount: 116
 | @JvmInline value class                                             | 105   |
 | @JvmInline value class member with no instance-dispatchable form   | 0     |
 | default argument                                                   | 0     |
-| declaration in the default (unnamed) package                       | 0     |
 | name that is not a plain identifier                                | 0     |
 | sealed hierarchy with an unemittable child                         | 1     |
 | member name collision with a synthesized member                    | 1     |
