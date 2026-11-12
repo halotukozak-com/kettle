@@ -245,14 +245,6 @@ private fun KFunctionDecl.erasePrimarySignature(
                 mapper.refuseAndAbort(receiverInfo.construct, "extension function", fullName, receiverInfo.reason)
             }
         }
-        if (valueParameters.any { it.name == receiver.name }) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                "extension function",
-                fullName,
-                "its receiver name '${receiver.name}' collides with one of its own parameters",
-            )
-        }
         Scala3Param(receiver.name, erasedReceiver ?: receiver.type.toScala3())
     }
 
@@ -405,20 +397,6 @@ private fun KFunctionDecl.buildPrimaryDefDef(
     signature: ErasedPrimarySignature,
     bridges: DirectResultBridges,
 ): Scala3DefDef {
-    // Scala3DefDef's own invariants THROW on a collision; a throw inside the mapper is not a
-    // diagnostic, it aborts the whole module. Refuse explicitly, in the mapper's own established
-    // mapper.refuse-and-return-null style, before ever constructing the Scala3DefDef.
-    if (signature.contextParams.any { cp -> signature.params.any { it.name == cp.name } } ||
-        (signature.receiverParam != null && signature.contextParams.any { it.name == signature.receiverParam.name })
-    ) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.MEMBER_NAME_COLLISION,
-            "contextual function",
-            fullName,
-            "one of its context parameter names collides with its receiver or one of its own parameters",
-        )
-    }
-
     // The pickler-side machinery builds a trailing `using Continuation[T]` clause for this --
     // T is the function's own real (possibly value-class-erased) return type, never the
     // pickler's own `T | CoroutineSuspended` wrap (that stays Scala3TreePickler's job). `$completion`
