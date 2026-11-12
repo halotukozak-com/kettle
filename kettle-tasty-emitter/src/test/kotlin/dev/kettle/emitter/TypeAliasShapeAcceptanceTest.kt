@@ -39,8 +39,9 @@ class TypeAliasShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer
 
-            object C:
+            object C {
               def take(n: kettle.emitted.Name): String = n.toString
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
@@ -64,8 +65,9 @@ class TypeAliasShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer
 
-            object C2:
+            object C2 {
               def use(h: kettle.emitted.Handler): String = "ok"
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C2.scala" to consumer),
@@ -91,8 +93,9 @@ class TypeAliasShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer.bad
 
-            object D:
+            object D {
               def take(n: kettle.emitted.NotDeclared): String = n.toString
+            }
         """.trimIndent()
         val bad = ScalaOracle.compile(
             mapOf("D.scala" to consumer),

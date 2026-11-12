@@ -65,11 +65,13 @@ class MutableObjectRuntimeBackingTest {
             package kettle.consumer.mutableobj
             import kettle.mutableobj.MutableObjectFixture
             import kettle.mutableobj.MixedMutableAndImmutableObjectFixture
-            object ReadProbe:
-              def run: String =
+            object ReadProbe {
+              def run: String = {
                 MutableObjectFixture.x.toString + "|" +
                   MixedMutableAndImmutableObjectFixture.mutable.toString + "|" +
                   MixedMutableAndImmutableObjectFixture.immutable.toString
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out")
         val result = ConsumerJarOracle.compileAgainst(
@@ -101,10 +103,12 @@ class MutableObjectRuntimeBackingTest {
         val src = """
             package kettle.consumer.mutableobj
             import kettle.mutableobj.MutableObjectFixture
-            object WriteProbeX:
-              def run: String =
+            object WriteProbeX {
+              def run: String = {
                 MutableObjectFixture.x = 5
                 MutableObjectFixture.x.toString
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out")
 
@@ -130,10 +134,12 @@ class MutableObjectRuntimeBackingTest {
         val src = """
             package kettle.consumer.mutableobj
             import kettle.mutableobj.MixedMutableAndImmutableObjectFixture
-            object WriteProbeMutable:
-              def run: String =
+            object WriteProbeMutable {
+              def run: String = {
                 MixedMutableAndImmutableObjectFixture.mutable = 5
                 MixedMutableAndImmutableObjectFixture.mutable.toString
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out")
 
@@ -159,10 +165,12 @@ class MutableObjectRuntimeBackingTest {
         val src = """
             package kettle.consumer.mutableobj
             import kettle.mutableobj.MixedMutableAndImmutableObjectFixture
-            object WriteProbeImmutable:
-              def run: String =
+            object WriteProbeImmutable {
+              def run: String = {
                 MixedMutableAndImmutableObjectFixture.immutable = 99
                 MixedMutableAndImmutableObjectFixture.immutable.toString
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out")
 

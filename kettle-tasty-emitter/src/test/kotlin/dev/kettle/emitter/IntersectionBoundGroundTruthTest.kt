@@ -35,35 +35,42 @@ class IntersectionBoundGroundTruthTest {
 
             final class AB(val a: Int, val b: Int) extends A, B, java.io.Serializable
 
-            object Bounds:
+            object Bounds {
               def pick[T <: A & B](x: T): Int = x.a + x.b
+            }
 
-            class Holder[T <: A & B](val value: T):
+            class Holder[T <: A & B](val value: T) {
               def sum: Int = value.a + value.b
+            }
 
-            object BoundsProbe:
-              def run: Int =
+            object BoundsProbe {
+              def run: Int = {
                 val ab = AB(3, 4)
                 Bounds.pick(ab) + Holder(ab).sum
+              }
+            }
         """.trimIndent()
 
         //language=Scala
         private val CONSUMER_OK_SOURCE = """
             package kettle.consumer
 
-            object Use:
+            object Use {
               def f(x: kettle.ref.AB): Int = kettle.ref.Bounds.pick(x) + new kettle.ref.Holder(x).sum
+            }
         """.trimIndent()
 
         //language=Scala
         private val CONSUMER_BAD_SOURCE = """
             package kettle.consumer
 
-            class OnlyA extends kettle.ref.A:
+            class OnlyA extends kettle.ref.A {
               def a: Int = 1
+            }
 
-            object BadUse:
+            object BadUse {
               def f(x: OnlyA): Int = kettle.ref.Bounds.pick(x)
+            }
         """.trimIndent()
     }
 

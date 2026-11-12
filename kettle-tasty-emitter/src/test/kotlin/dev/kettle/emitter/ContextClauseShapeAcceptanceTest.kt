@@ -41,9 +41,10 @@ class ContextClauseShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer
 
-            object CtxGiven:
+            object CtxGiven {
               given kettle.emitted.Logger = new kettle.emitted.Logger {}
               def use: String = kettle.emitted.Ctx.greet()
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("CtxGiven.scala" to consumer),
@@ -63,9 +64,10 @@ class ContextClauseShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer
 
-            object CtxExplicit:
+            object CtxExplicit {
               val l: kettle.emitted.Logger = new kettle.emitted.Logger {}
               def use: String = kettle.emitted.Ctx.greet(using l)()
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("CtxExplicit.scala" to consumer),
@@ -85,9 +87,10 @@ class ContextClauseShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer
 
-            object CtxMixed:
+            object CtxMixed {
               given kettle.emitted.Logger = new kettle.emitted.Logger {}
               def use: String = kettle.emitted.Ctx.greetMixed("bob")
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("CtxMixed.scala" to consumer),
@@ -107,8 +110,9 @@ class ContextClauseShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer
 
-            object CtxMissingGiven:
+            object CtxMissingGiven {
               def use: String = kettle.emitted.Ctx.greet()
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("CtxMissingGiven.scala" to consumer),
@@ -130,10 +134,11 @@ class ContextClauseShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer
 
-            object CtxTwo:
+            object CtxTwo {
               given kettle.emitted.Logger = new kettle.emitted.Logger {}
               given String = "extra"
               def use: String = kettle.emitted.Ctx.greetTwo()
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("CtxTwo.scala" to consumer),

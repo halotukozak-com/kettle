@@ -1,0 +1,35 @@
+dev.kettle.emitter.ArrowShapeGroundTruthTest#a nested class declared inside a class body() PASS
+dev.kettle.emitter.ContextClauseShapeAcceptanceTest#a Kettle-emitted contextual method is callable with a given in implicit scope(Path) PASS
+dev.kettle.emitter.ContextClauseShapeAcceptanceTest#a Kettle-emitted contextual method is callable with an explicit using application(Path) PASS
+dev.kettle.emitter.ContextClauseShapeAcceptanceTest#a Kettle-emitted contextual method with a mixed clause is callable with the own param supplied and the context implicit(Path) PASS
+dev.kettle.emitter.ContextClauseShapeAcceptanceTest#a Kettle-emitted method with two context parameters is callable with both givens in scope(Path) PASS
+dev.kettle.emitter.ContextClauseShapeAcceptanceTest#the SAME method call WITHOUT a given in scope is rejected -- negative control proving GIVEN is load-bearing(Path) PASS
+dev.kettle.emitter.ExtensionGroundTruthTest#TastyFormat EXTENSION is the measured modifier byte 36() PASS
+dev.kettle.emitter.ExtensionGroundTruthTest#two same-named extension methods on DIFFERENT receiver types resolve per the measured per-version SIP-54 capability() PASS
+dev.kettle.emitter.ExtensionGroundTruthTest#two same-named extension methods on the SAME receiver type are still genuinely diagnosed, with a per-version-measured message() PASS
+dev.kettle.emitter.GenericTypeAliasGroundTruthTest#the generic alias is transparent to a real set-then-get round trip through a separately-compiled use site() PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#a Kettle-emitted generic type alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#a cross-package name-based reference to a generic alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#a same-package name-based reference to a generic alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#a same-package name-based reference to a monomorphic alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#an alias reference erases through its expansion, never its own name() PASS
+dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest#the emitted generic alias is really read back, preserving its own name, not silently expanded(Path) PASS
+dev.kettle.emitter.InnerClassShapeAcceptanceTest#a Kettle-emitted inner class resolves from a real Scala 3 consumer, outer instance first(Path) PASS
+dev.kettle.emitter.InnerClassShapeAcceptanceTest#the emitted inner class is really read, not silently ignored(Path) PASS
+dev.kettle.emitter.InnerClassShapeAcceptanceTest#the outer parameter is required, not optional(Path) PASS
+dev.kettle.emitter.IntersectionBoundGroundTruthTest#scalac ACCEPTS the dumped intersection bound — a consumer module resolves it() PASS
+dev.kettle.emitter.MutableObjectRuntimeBackingTest#assigning MixedMutableAndImmutableObjectFixture immutable fails to compile, never a runtime crash(Path) PASS
+dev.kettle.emitter.MutableObjectRuntimeBackingTest#assigning MixedMutableAndImmutableObjectFixture mutable compiles and executes, round-tripping the real assigned value(Path) PASS
+dev.kettle.emitter.MutableObjectRuntimeBackingTest#assigning MutableObjectFixture x compiles and executes, round-tripping the real assigned value(Path) PASS
+dev.kettle.emitter.MutableObjectRuntimeBackingTest#the read path round-trips correctly for both fixtures, pre-fix(Path) PASS
+dev.kettle.emitter.SuspendOverloadShapeAcceptanceTest#Kettle's own TASTY carries exactly two DEFDEFs per suspend-overloaded name() PASS
+dev.kettle.emitter.SuspendOverloadShapeAcceptanceTest#descriptorsOf yields distinct host descriptors per pair and targetNames renames nothing() PASS
+dev.kettle.emitter.SuspendOverloadShapeAcceptanceTest#only the suspend member of each pair carries a GIVEN trailing param and an ORtype return() PASS
+dev.kettle.emitter.SuspendOverloadShapeAcceptanceTest#real scalac compiles a consumer calling both members of every pair(Path) PASS
+dev.kettle.emitter.TypeAliasShapeAcceptanceTest#a Kettle-emitted function-type alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.TypeAliasShapeAcceptanceTest#a Kettle-emitted top-level type alias resolves from a real Scala 3 consumer(Path) PASS
+dev.kettle.emitter.TypeAliasShapeAcceptanceTest#the emitted alias is really read, not silently ignored(Path) PASS
+dev.kettle.emitter.UnionReturnTypeShapeAcceptanceTest#a real consumer can pattern-match the union result against CoroutineSuspended-shaped and T-shaped branches(Path) PASS
+dev.kettle.emitter.UnionReturnTypeShapeAcceptanceTest#arity-0 suspend-shaped def carries a trailing using clause and ORtype return real scalac accepts(Path) PASS
+dev.kettle.emitter.UnionReturnTypeShapeAcceptanceTest#arity-N suspend-shaped def carries a trailing using clause after two ordinary params(Path) PASS
+dev.kettle.emitter.UnionReturnTypeShapeAcceptanceTest#primitive-T suspend-shaped def unions Int with CoroutineSuspended, not merely reference types(Path) PASS

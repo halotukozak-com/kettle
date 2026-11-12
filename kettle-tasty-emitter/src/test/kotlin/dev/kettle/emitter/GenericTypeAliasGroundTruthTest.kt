@@ -100,11 +100,13 @@ class GenericTypeAliasGroundTruthTest {
                     """
                     package kettle.ref
 
-                    object AliasProbe:
-                      def run: String =
+                    object AliasProbe {
+                      def run: String = {
                         val r: kettle.ref.AtomicRef[String] = kettle.ref.newRef("a")
                         r.set("b")
                         r.get()
+                      }
+                    }
                     """.trimIndent(),
             ),
             probeOut,

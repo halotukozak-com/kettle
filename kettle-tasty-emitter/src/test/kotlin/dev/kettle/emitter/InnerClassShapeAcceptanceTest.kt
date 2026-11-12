@@ -40,9 +40,10 @@ class InnerClassShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer
 
-            object C:
+            object C {
               def make(o: kettle.emitted.Outer): kettle.emitted.Outer.Inner =
                 new kettle.emitted.Outer.Inner(o, 5)
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
@@ -62,8 +63,9 @@ class InnerClassShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer
 
-            object D:
+            object D {
               def bad(): kettle.emitted.Outer.Inner = new kettle.emitted.Outer.Inner(5)
+            }
         """.trimIndent()
         val bad = ScalaOracle.compile(
             mapOf("D.scala" to consumer),
@@ -85,8 +87,9 @@ class InnerClassShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer.bad
 
-            object E:
+            object E {
               val x: kettle.emitted.Outer.NotDeclared = null
+            }
         """.trimIndent()
         val bad = ScalaOracle.compile(
             mapOf("E.scala" to consumer),
