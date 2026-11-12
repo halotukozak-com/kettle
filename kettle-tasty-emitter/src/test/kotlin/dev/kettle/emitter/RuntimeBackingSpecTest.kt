@@ -516,6 +516,31 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    fun `a re-homed value-class-mangled factory forwards to its Kotlin source name prefix`() {
+        val cfg = Scala3TypeRef(pkg, NES("Cfg"))
+        val full = Scala3DefDef(
+            name = NES("apply"),
+            returnType = cfg,
+            params = [Scala3Param(NES("from"), cfg), Scala3Param(NES("width"), Scala3TypeRef.INT)],
+            jvmMethodName = NES("Cfg"),
+            jvmOwnerInternalName = NES("kettle/sample/CfgFactoryKt"),
+            jvmOwnerIsStatic = true,
+            valueClassMangledHost = true,
+            hostSourceName = NES("Cfg"),
+        )
+        val reduced = full.copy(
+            params = [Scala3Param(NES("width"), Scala3TypeRef.INT)],
+            synthesis = Scala3DefaultForward(droppedParams = [Scala3Param(NES("from"), cfg)], mask = 1),
+        )
+        val classDef = Scala3ClassDef(pkg, NES("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
+        val unit = Scala3SourceUnit(pkg, NES("Cfg"), classDef, Scala3ObjectDef(pkg, NES("Cfg"), methods = [full, reduced]))
+
+        val spec = RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
+        spec.facade.defaultForwarders.single().hostName shouldBe NES("Cfg")
+        spec.facade.forwarders.single { it.name == NES("apply") }.hostName shouldBe NES("Cfg")
+    }
+
+    @Test
     fun `an @JvmName-renamed top-level function's default forwarder targets the JVM name`() {
         val reduced = Scala3DefDef(
             name = NES("greet"),
@@ -2027,6 +2052,33 @@ class RuntimeBackingSpecTest {
         field.fieldOwnerInternalName shouldBe NES("kettle/companion/Signal")
         field.fieldName shouldBe NES("READY")
         spec.facade.forwarders.filter { it.name == NES("READY") }.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a getter-less JvmField top-level val carrying a targetName gets its field forwarder under that name`() {
+        val facade = Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = NES($$"Tops$package"),
+            isSynthetic = true,
+            jvmFacadeInternalName = NES("kettle/sample/TopsKt"),
+            values = [
+                Scala3ValDef(
+                    NES("tag"),
+                    Scala3TypeRef.INT,
+                    jvmOwnerInternalName = NES("kettle/sample/AlphaKt"),
+                    jvmGetterName = null,
+                    jvmFieldName = NES("tag"),
+                    targetName = NES("getTag"),
+                ),
+            ],
+        )
+        val unit = Scala3SourceUnit(pkg, NES($$"Tops$package"), objectDef = facade)
+
+        val spec = RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
+        val field = spec.facade.fieldForwarders.single()
+        field.name shouldBe NES("getTag")
+        field.fieldName shouldBe NES("tag")
+        field.fieldOwnerInternalName shouldBe NES("kettle/sample/AlphaKt")
     }
 
     @Test

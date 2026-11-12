@@ -16,6 +16,7 @@ import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.testing.shouldHaveConstruct
 import dev.kettle.util.NES
@@ -43,8 +44,8 @@ private val PLAIN_REF = KTypeRef(PKG, NES("Plain"))
  * companion as `apply`: Scala cannot have a package-level term and a companion object sharing one name, so
  * Kettle must move the function rather than emit a shape no Scala source can even express. Enum companions
  * are excluded because their runtime backing has no forwarders; a companion-less class is left alone; and a
- * shape that cannot become an ordinary `apply` (an extension receiver, suspend, an
- * operator alias, or a value-class-mangled default) stays at package level and is reported with a located
+ * shape that cannot become an ordinary `apply` (an extension receiver or an
+ * operator alias) stays at package level and is reported with a located
  * diagnostic instead.
  */
 class CompanionFactoryRelocationTest {
@@ -130,6 +131,62 @@ class CompanionFactoryRelocationTest {
         apply.contextParams.map { it.name.toString() } shouldBe ["prefix"]
         apply.jvmMethodName shouldBe NES("Cfg")
         apply.jvmOwnerInternalName shouldBe NES("kettle/sample/CfgFactoryKt")
+    }
+
+    private fun relocatedApplies(factory: KFunctionDecl): List<Scala3DefDef> {
+        val cfgFile = KFileDecl(PKG, NES("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
+        val factoryFile = KFileDecl(
+            PKG,
+            NES("CfgFactory.kt"),
+            topLevelFunctions = [factory],
+            jvmFacadeInternalName = NES("kettle/sample/CfgFactoryKt"),
+        )
+        val result = KModule([cfgFile, factoryFile]).mapped()
+        result.unsupported.shouldBeEmpty()
+        return result.units
+            .single { it.unit.fullName == NES("$PKG.Cfg") }
+            .unit.objectDef.shouldNotBeNull()
+            .methods
+            .filter { it.name == NES("apply") }
+    }
+
+    @Test
+    fun `a suspend factory named like a class becomes a companion apply keeping its suspend clause`() {
+        val apply = relocatedApplies(
+            KFunctionDecl(
+                NES("Cfg"),
+                CFG_REF,
+                valueParameters = [KValueParam(NES("width"), KTypeRef.INT)],
+                isSuspend = true,
+            ),
+        ).single()
+
+        apply.suspendClause.shouldNotBeNull()
+        apply.jvmMethodName shouldBe NES("Cfg")
+        apply.jvmOwnerInternalName shouldBe NES("kettle/sample/CfgFactoryKt")
+        apply.jvmOwnerIsStatic.shouldBeTrue()
+    }
+
+    @Test
+    fun `a value-class-mangled default factory becomes companion apply overloads remembering its source name`() {
+        val meters = KTypeRef(PKG, NES("Meters"), isValueClass = true, valueClassUnderlying = KTypeRef.DOUBLE)
+        val applies = relocatedApplies(
+            KFunctionDecl(
+                NES("Cfg"),
+                CFG_REF,
+                valueParameters = [
+                    KValueParam(NES("m"), meters),
+                    KValueParam(NES("n"), KTypeRef.INT, hasDefault = true),
+                ],
+            ),
+        )
+
+        applies shouldHaveSize 2
+        applies.forAll {
+            it.valueClassMangledHost.shouldBeTrue()
+            it.hostSourceName shouldBe NES("Cfg")
+        }
+        applies.shouldExist { it.synthesis is Scala3DefaultForward }
     }
 
     @Test

@@ -1185,29 +1185,30 @@ class ValueClassMappingTest {
         objectDef.typeAliases.shouldBeEmpty()
     }
 
+    private fun valueClassWithCompanionApply(applyParam: KTypeRef): KClassDecl = KClassDecl(
+        packageName = PKG,
+        simpleName = NES("UserId"),
+        shape = KPlainClass(isValueClass = true),
+        primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
+        nested = [
+            KClassDecl(
+                packageName = PKG,
+                simpleName = NES("Companion"),
+                shape = KObject(isCompanion = true),
+                functions = [
+                    KFunctionDecl(
+                        NES("apply"),
+                        KTypeRef.STRING,
+                        valueParameters = [KValueParam(NES("raw"), applyParam)],
+                    ),
+                ],
+            ),
+        ],
+    )
+
     @Test
-    fun `a value class companion already declaring apply keeps it and reports the construction-entry-point wording`() {
-        val userId = KClassDecl(
-            packageName = PKG,
-            simpleName = NES("UserId"),
-            shape = KPlainClass(isValueClass = true),
-            primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
-            nested = [
-                KClassDecl(
-                    packageName = PKG,
-                    simpleName = NES("Companion"),
-                    shape = KObject(isCompanion = true),
-                    functions = [
-                        KFunctionDecl(
-                            NES("apply"),
-                            KTypeRef.STRING,
-                            valueParameters = [KValueParam(NES("raw"), KTypeRef.INT)],
-                        ),
-                    ],
-                ),
-            ],
-        )
-        val result = mapModuleWithClass(userId)
+    fun `a value class companion declaring apply with the same erased signature keeps it and reports the construction-entry-point wording`() {
+        val result = mapModuleWithClass(valueClassWithCompanionApply(KTypeRef.STRING))
         val objectDef = result.units.single().unit.objectDef.shouldNotBeNull()
         val applyMember = objectDef.methods.single { it.name == NES("apply") }
         (applyMember.synthesis is Scala3ValueClassConstructor).shouldBeFalse()
@@ -1216,9 +1217,24 @@ class ValueClassMappingTest {
         collision.declarationName shouldBe NES("${PKG}.UserId")
         collision.reason shouldBe
             NES(
-                "its companion already declares 'apply'; Kettle's synthesized value-class " +
-                    "construction entry point was not emitted",
+                "its companion already declares 'apply' with the same erased signature; Kettle's synthesized " +
+                    "value-class construction entry point was not emitted",
             )
+    }
+
+    @Test
+    fun `a value class companion declaring apply with a distinct signature keeps it beside the construction entry point`() {
+        val result = mapModuleWithClass(valueClassWithCompanionApply(KTypeRef.INT))
+
+        result.unsupported.shouldBeEmpty()
+        val applies = result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .methods
+            .filter { it.name == NES("apply") }
+        applies shouldHaveSize 2
+        applies.single { it.synthesis is Scala3ValueClassConstructor }.params.map { it.type } shouldBe
+            listOf(KTypeRef.STRING.toScala3())
     }
 
     // directBridgeReturn/directBridgeParamIndices: direct-position kotlin.Result<T> detection, computed

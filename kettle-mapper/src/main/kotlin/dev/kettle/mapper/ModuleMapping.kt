@@ -9,9 +9,7 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
-import dev.kettle.model.scala3.Scala3CopyOverload
 import dev.kettle.model.scala3.Scala3DefDef
-import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3SourceUnit
@@ -117,58 +115,28 @@ internal fun mergeCrossFileToplevelCollisions(
             }
         }
 
-        fun skipPropertyClashingFunctions(
-            pkg: NonEmptyString?,
-            name: NonEmptyString,
-            propertyKey: NonEmptyString,
-            clashingRefs: List<FacadeRef>,
-        ) {
-            for (ref in clashingRefs) {
-                val facade = objectDefAt(ref)
-                for (clashing in facade.methods.filter { it.name == name && it.jvmOverloadKey == propertyKey }) {
-                    context(KSourceLocation(ref.file.fileName, 0)) {
-                        mapper.refuse(
-                            UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                            "function",
-                            facade.fullName dot clashing.name,
-                            "takes no arguments, so it has the same erased JVM signature $propertyKey as the getter " +
-                                "of the top-level property $name in package $pkg, which has no getter to alias; one " +
-                                "Scala object cannot hold two members with one erased signature, so this overload " +
-                                "is skipped and the property is kept",
-                        )
-                    }
-                }
-                val remaining = facade.methods.filterNot { it.name == name && it.jvmOverloadKey == propertyKey }
-                updateFacade(ref, facade.copy(methods = remaining))
-            }
-        }
-
         fun filterErasureClashes(methodContributors: List<FacadeRef>, valueContributors: List<FacadeRef>): FacadeRef? =
             valueContributors.singleOrNull()?.also { valueRef ->
                 // A property's getter erases to `name()`, so it coexists with every same-named function
-                // overload except one that also takes no arguments. When the property has a real getter
-                // the property is aliased to that getter's own JVM name and both stay; a getter-less
-                // @JvmField property has no such name, so the zero-argument overload is skipped instead.
+                // overload except one that also takes no arguments. The property is then aliased to its
+                // own JVM accessor name (the real getter, or the conventional one for a getter-less
+                // @JvmField property, whose facade accessor reads the static field) and both stay.
                 val propertyKey = NES("$name()")
-                val clashingRefs = methodContributors.filter { ref ->
+                val clashes = methodContributors.any { ref ->
                     objectDefAt(ref).methods.any { it.name == name && it.jvmOverloadKey == propertyKey }
                 }
-                if (clashingRefs.isNotEmpty()) {
+                if (clashes) {
                     val propertyFacade = objectDefAt(valueRef)
                     val property = propertyFacade.values.single { it.name == name }
-                    if (property.jvmGetterName != null || property.jvmFieldName == null) {
-                        val getterName = property.jvmGetterName ?: kotlinGetterName(name)
-                        updateFacade(
-                            valueRef,
-                            propertyFacade.copy(
-                                values = propertyFacade.values.map {
-                                    if (it.name == name) it.copy(targetName = getterName) else it
-                                },
-                            ),
-                        )
-                    } else {
-                        skipPropertyClashingFunctions(pkg, name, propertyKey, clashingRefs)
-                    }
+                    val getterName = property.jvmGetterName ?: kotlinGetterName(name)
+                    updateFacade(
+                        valueRef,
+                        propertyFacade.copy(
+                            values = propertyFacade.values.map {
+                                if (it.name == name) it.copy(targetName = getterName) else it
+                            },
+                        ),
+                    )
                 }
             }
 
@@ -284,7 +252,7 @@ internal fun mergeCrossFileToplevelCollisions(
  * there instead of staying on the file facade. Enum companions are excluded on purpose: the ENUM
  * runtime-backing spec builds no forwarders for its companion, so a relocated `apply` there would
  * compile but have nothing behind it at runtime. A shape that cannot become an ordinary `apply` (an
- * extension receiver, suspend, an operator alias, or a value-class-mangled default)
+ * extension receiver or an operator alias)
  * is left exactly where it is and reported, rather than risk emitting a broken companion member.
  */
 context(mapper: KotlinToScala3Mapper)
@@ -318,18 +286,8 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                             keptMethods += m
                         }
 
-                        m.receiverParam != null || m.suspendClause != null ||
-                            m.synthesis is Scala3OperatorAlias ||
-                            m.synthesis is Scala3CopyOverload ||
-                            (m.valueClassMangledHost && m.synthesis is Scala3DefaultForward)
-                            -> {
-                            val reason = when {
-                                m.receiverParam != null -> "extension receiver"
-                                m.suspendClause != null -> "suspend"
-                                m.synthesis is Scala3OperatorAlias -> "operator alias"
-                                m.valueClassMangledHost && m.synthesis is Scala3DefaultForward -> "value-class mangled default"
-                                else -> "synthesized copy overload"
-                            }
+                        m.receiverParam != null || m.synthesis is Scala3OperatorAlias -> {
+                            val reason = if (m.receiverParam != null) "extension receiver" else "operator alias"
                             keptMethods += m
                             mapper.refuse(
                                 UnsupportedConstruct.MEMBER_NAME_COLLISION,
@@ -345,6 +303,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                             val moved = m.copy(
                                 name = ScalaRuntimeMemberNames.APPLY,
                                 jvmMethodName = m.jvmMethodName ?: m.name,
+                                hostSourceName = ifOrNull(m.valueClassMangledHost) { m.name },
                                 jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName,
                                 jvmOwnerIsStatic = true,
                             )

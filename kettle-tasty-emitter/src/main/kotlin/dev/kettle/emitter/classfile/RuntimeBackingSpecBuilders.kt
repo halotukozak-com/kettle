@@ -747,7 +747,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             // An @JvmName-renamed declaration's real compiled method name diverges
             // from its Kotlin source name (http4k's `@JvmName("create") operator fun invoke`) --
             // target the real name, falling back to `def.name` for every non-diverging member.
-            hostName = if (def.valueClassMangledHost) def.name else def.jvmMethodName ?: def.name,
+            hostName = if (def.valueClassMangledHost) def.hostSourceName ?: def.name else def.jvmMethodName ?: def.name,
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldNameFor(host),
             // A value-class-erased `fun` forwards to kotlinc's name-mangled method.
@@ -789,7 +789,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             varargElementInternalName = descriptors.varargElementInternalName,
             hostInternalName = host,
             hostIsStatic = def.jvmOwnerIsStatic,
-            hostName = if (def.valueClassMangledHost) def.name else def.jvmMethodName ?: def.name,
+            hostName = if (def.valueClassMangledHost) def.hostSourceName ?: def.name else def.jvmMethodName ?: def.name,
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldNameFor(host),
             hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
@@ -861,7 +861,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         val host = (value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
         val descriptor = catchToNull { JvmDescriptors.methodDescriptor([], value.type) }.nn()
         FieldForwarder(
-            name = value.name,
+            name = value.targetName ?: value.name,
             descriptor = descriptor,
             fieldOwnerInternalName = companionOuterInternalName ?: host,
             fieldName = value.jvmFieldName.nn(),
@@ -1107,7 +1107,7 @@ private fun buildDefaultForwarder(
             },
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldName,
-            hostName = if (def.valueClassMangledHost) def.name else def.jvmMethodName ?: def.name,
+            hostName = if (def.valueClassMangledHost) def.hostSourceName ?: def.name else def.jvmMethodName ?: def.name,
             isSuspend = continuationType != null,
             hostNameResolution = if (def.valueClassMangledHost || valueClassUnderlying != null) {
                 HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED

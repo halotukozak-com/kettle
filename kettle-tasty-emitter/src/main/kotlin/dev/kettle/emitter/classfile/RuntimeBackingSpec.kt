@@ -529,7 +529,7 @@ sealed interface RuntimeBackingSpec {
      * `KmProperty.fieldSignature == "OK:Lorg/http4k/core/Status;"`. See [CompanionFieldRuntimeBacking].
      */
     data class FieldForwarder(
-        /** The Scala-visible zero-arg accessor name on the module class (the property's own TASTY name). */
+        /** The zero-arg accessor name on the module class: the property's `@targetName` when it has one, else its own name. */
         val name: NonEmptyString,
         /** Its JVM method descriptor, e.g. `()Lkettle/companion/Signal;`. */
         val descriptor: NonEmptyString,
