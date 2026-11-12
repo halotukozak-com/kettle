@@ -1356,7 +1356,7 @@ runner stays.
 **Added 2026-11-12** (user decision).
 **Requirements**: UNSUP-ZERO-01
 **Depends on**: Phase 150 (test conventions); independent of 144-149 otherwise
-**Plans**: 39 plans (19 waves, at most 3 per wave; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
+**Plans**: 42 plans (19 waves, at most 3 per wave except wave 8 with 4; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
 
 Plans:
 - [ ] 151-01-PLAN.md — census and frozen per-library baselines (evidence only)
@@ -1386,7 +1386,7 @@ Plans:
 - [ ] 151-25-PLAN.md — lift name collisions (module, companion, overload causes)
 - [ ] 151-26-PLAN.md — lift value-class function with defaults
 - [ ] 151-27-PLAN.md — closing: collisions, UNNAMED_PACKAGE proof
-- [ ] 151-28-PLAN.md — lift value-class vararg
+- [ ] 151-28-PLAN.md — value-class vararg: kotlinc rejection proof and unreachable-guard note (evidence only)
 - [ ] 151-29-PLAN.md — lift value-class member bridges
 - [ ] 151-30-PLAN.md — generic value class (measured lift or proof)
 - [ ] 151-31-PLAN.md — closing: value-class lane
@@ -1398,3 +1398,6 @@ Plans:
 - [ ] 151-37-PLAN.md — closing: reified lane
 - [ ] 151-38-PLAN.md — OPTIONAL context-function DSL for T.() -> R
 - [ ] 151-39-PLAN.md — closing: registry audit, follow-ups, requirement bookkeeping
+- [ ] 151-40-PLAN.md — lift class/object/interface member with a last vararg (Array encoding plus companion extension)
+- [ ] 151-41-PLAN.md — lift parameterised-enum property accessors
+- [ ] 151-42-PLAN.md — update 13 kettle-testkit expectations to Phase 151 behaviour
