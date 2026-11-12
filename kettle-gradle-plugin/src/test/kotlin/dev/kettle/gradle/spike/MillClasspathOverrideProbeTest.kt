@@ -1,5 +1,6 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.gradle.support.mavenCentralBase
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -237,7 +238,7 @@ private const val SCALA_LTS = "3.3.8"
  * (a genuine, recorded "1.x bootstrap offline-blocked" condition).
  */
 private fun downloadMill1xLauncher(bootstrapDir: Path, version: String): Path? {
-    val url = "https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/$version/mill-dist-$version-mill.sh"
+    val url = "$mavenCentralBase/com/lihaoyi/mill-dist/$version/mill-dist-$version-mill.sh"
     return try {
         val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build()
         val request = HttpRequest

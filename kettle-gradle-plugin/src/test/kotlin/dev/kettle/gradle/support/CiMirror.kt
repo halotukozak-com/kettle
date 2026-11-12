@@ -7,3 +7,12 @@ package dev.kettle.gradle.support
  */
 val ciMirrorArgs: Array<String> =
     System.getenv("KETTLE_MAVEN_MIRROR_INIT_SCRIPT")?.takeIf { it.isNotBlank() }?.let { arrayOf("-I", it) } ?: []
+
+/**
+ * Base URL (no trailing slash) of the Maven Central layout for downloads a test makes itself, outside Gradle: the CI
+ * mirror when `KETTLE_MAVEN_MIRROR_URL` names one, Maven Central itself otherwise. Maven Central answers HTTP 429 to
+ * the shared CI runner IPs, which fails a direct download.
+ */
+val mavenCentralBase: String =
+    System.getenv("KETTLE_MAVEN_MIRROR_URL")?.trim()?.takeIf { it.isNotEmpty() && it != "off" }?.trimEnd('/')
+        ?: "https://repo1.maven.org/maven2"
