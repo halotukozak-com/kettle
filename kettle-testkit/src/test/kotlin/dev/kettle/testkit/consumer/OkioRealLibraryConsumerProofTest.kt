@@ -7,13 +7,11 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
-import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -115,15 +113,7 @@ class OkioRealLibraryConsumerProofTest {
             "Okio.use",
         ]
         mapperUnsupportedNames shouldNotContainAnyOf forbiddenMapperNames
-
-        // Known gap: the mapper refuses a vararg whose element type is a JVM primitive, so the
-        // `of(vararg data: Byte)` factory is never emitted and the vararg probe below cannot compile.
-        withClue("expected the primitive-vararg refusal of okio.Companion.of to still be present: $mapperUnsupportedText") {
-            d.mapperUnsupported.shouldExist {
-                it.declarationName.toString() == "okio.Companion.of" &&
-                    "vararg parameter 'data' has a JVM-primitive element type" in it.reason.toString()
-            }
-        }
+        mapperUnsupportedNames shouldNotContain "okio.Companion.of"
 
         // frontEndDiagnostics entries are matched by their own `subject` field, a bare member name.
         val forbiddenMemberNames = forbiddenMapperNames.map { it.substringAfterLast('.') }.distinct()
@@ -217,7 +207,7 @@ class OkioRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `ByteString Companion of with primitive vararg bytes does not resolve from Scala, a pinned known gap`(
+    fun `ByteString Companion of with primitive vararg bytes builds the real ByteString`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -241,15 +231,16 @@ class OkioRealLibraryConsumerProofTest {
             listOf(d.jar) + siblings,
         )
         println("[OkioRealLibraryConsumerProofTest] VarargProbe compiler output:\n${result.output}")
-        println("OKIO-E2E-3: compile.success=${result.success}")
+        result.shouldCompile()
 
-        // Known gap: the primitive-element vararg `of(vararg data: Byte)` is refused by the mapper and never
-        // emitted, so only the non-vararg `of` overloads exist on the derived object and this call cannot
-        // resolve. Pinned in place of the planned "HI" / 2 value assertions until the refusal is lifted.
-        withClue("the vararg call compiled; replace this tripwire with the value assertions") {
-            result.success.shouldBeFalse()
-        }
-        result.output shouldContain "None of the overloaded alternatives of method of in object ByteString"
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.okio.VarargProbe",
+            "run",
+        )
+        println("OKIO-E2E-3: $value")
+        value shouldBe "HI|2"
     }
 
     @Test

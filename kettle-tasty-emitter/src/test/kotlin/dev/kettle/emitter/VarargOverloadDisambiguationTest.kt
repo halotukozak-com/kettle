@@ -65,7 +65,24 @@ class VarargOverloadDisambiguationTest {
                 Scala3Param(NES("values"), Scala3TypeRef.array(Scala3TypeRef.INT), isVararg = true),
             ),
         ).withStaticOwner()
-        VarargOverloadDisambiguation.descriptorsOf(primitiveElementVararg).shouldBeNull()
+        val primitiveDescriptors = VarargOverloadDisambiguation.descriptorsOf(primitiveElementVararg).shouldNotBeNull()
+        primitiveDescriptors.facade shouldBe NES("(Lscala/collection/immutable/Seq;)I")
+        primitiveDescriptors.host shouldBe NES("([I)I")
+        primitiveDescriptors.varargElementInternalName shouldBe NES("[I")
+    }
+
+    @Test
+    fun `two same-named primitive vararg overloads get distinct valid JVM names`() {
+        fun sum(array: Scala3TypeRef) = Scala3DefDef(
+            name = NES("sum"),
+            returnType = Scala3TypeRef.INT,
+            params = listOf(Scala3Param(NES("values"), Scala3TypeRef.array(array), isVararg = true)),
+        ).withStaticOwner()
+
+        val names = VarargOverloadDisambiguation.targetNames(
+            listOf(sum(Scala3TypeRef.BYTE), sum(Scala3TypeRef.SHORT)),
+        )
+        names.values.toSet() shouldBe setOf($$"sum$vararg$Byte", $$"sum$vararg$Short")
     }
 
     // Arrow's real sort(A, vararg A) shape: a leading bounded param plus a bounded vararg -- kotlinc erases

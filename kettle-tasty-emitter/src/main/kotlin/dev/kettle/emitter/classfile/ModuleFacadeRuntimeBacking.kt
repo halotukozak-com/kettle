@@ -5,6 +5,7 @@ package dev.kettle.emitter.classfile
 import dev.kettle.emitter.asm.AccessFlag
 import dev.kettle.emitter.asm.ClassReader
 import dev.kettle.emitter.asm.MethodVisitor
+import dev.kettle.emitter.asm.NewArrayType
 import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.asm.Type
 import dev.kettle.emitter.classfile.ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC
@@ -135,7 +136,9 @@ internal object ModuleFacadeRuntimeBacking {
      * Loads the leading args, then converts the trailing `scala.collection.immutable.Seq` argument into the
      * real `[L<element>;` array kotlinc's method expects. Branch-free -- javap-measured against real
      * `scala-library-2.13.x`, `size()I`/`copyToArray(Ljava/lang/Object;)I` both resolve through ordinary
-     * superinterface lookup (`scala.collection.IterableOnceOps`'s own `default` methods).
+     * superinterface lookup (`scala.collection.IterableOnceOps`'s own `default` methods). A primitive array
+     * ([elementInternalName] is its `[B`-style descriptor) is built with `NEWARRAY`; `copyToArray` stores the
+     * boxed elements into it through `ScalaRunTime.array_update`, which unboxes.
      */
     private fun MethodVisitor.loadArgsBridgingTrailingSeq(
         facadeParams: List<Type>,
@@ -146,7 +149,7 @@ internal object ModuleFacadeRuntimeBacking {
         visitVarInsn(Opcode.ALOAD, seqSlot) // seq
         visitInsn(Opcode.DUP) // seq, seq
         visitMethodInsn(Opcode.INVOKEINTERFACE, SCALA_SEQ_INTERNAL_NAME, NES("size"), NES("()I"), true)
-        visitTypeInsn(Opcode.ANEWARRAY, elementInternalName) // seq, arr
+        visitNewArray(elementInternalName) // seq, arr
         visitInsn(Opcode.DUP_X1) // arr, seq, arr
         visitMethodInsn(
             Opcode.INVOKEINTERFACE,
@@ -156,6 +159,26 @@ internal object ModuleFacadeRuntimeBacking {
             true,
         ) // arr, count
         visitInsn(Opcode.POP) // arr
+    }
+
+    private val NEW_ARRAY_TYPES = mapOf(
+        'Z' to NewArrayType.BOOLEAN,
+        'B' to NewArrayType.BYTE,
+        'C' to NewArrayType.CHAR,
+        'S' to NewArrayType.SHORT,
+        'I' to NewArrayType.INT,
+        'J' to NewArrayType.LONG,
+        'F' to NewArrayType.FLOAT,
+        'D' to NewArrayType.DOUBLE,
+    )
+
+    /** Pops the length and pushes a new array: `NEWARRAY` for a primitive-array descriptor, else `ANEWARRAY`. */
+    private fun MethodVisitor.visitNewArray(elementInternalName: NonEmptyString) {
+        if (elementInternalName.isPrimitiveArrayDescriptor) {
+            visitIntInsn(Opcode.NEWARRAY, NEW_ARRAY_TYPES.getValue(elementInternalName[1]).underlying)
+        } else {
+            visitTypeInsn(Opcode.ANEWARRAY, elementInternalName)
+        }
     }
 
     /** A real, accessible superclass `<init>` [ClassFileEditor.moduleClass] can safely delegate to. */

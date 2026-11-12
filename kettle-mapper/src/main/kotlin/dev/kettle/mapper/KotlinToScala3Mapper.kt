@@ -93,13 +93,7 @@ class KotlinToScala3Mapper {
             "set" to "update",
         ).associate { [key, value] -> NES(key) to NES(value) }
 
-        /**
-         * A repeated parameter's forwarder adapter rebuilds a real JVM array from a `Seq` via `ANEWARRAY`,
-         * which only builds REFERENCE arrays. A primitive-element vararg (`vararg xs: Int`, erasing through
-         * `kotlin.IntArray` to `scala.Array[scala.Int]`) is refused rather than mis-emitted -- it would need
-         * `NEWARRAY` plus unmeasured primitive-aware `copyToArray` behaviour, out of scope for the concrete
-         * REFERENCE-element case this handles.
-         */
+        /** The Scala value types that erase to a JVM primitive; an `Array` of one is a JVM primitive array. */
         val SCALA_PRIMITIVE_NAMES: Set<NonEmptyString> = [
             "Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit",
         ].map { NES(it) }.toSet()

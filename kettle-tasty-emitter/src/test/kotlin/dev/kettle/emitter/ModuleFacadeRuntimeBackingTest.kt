@@ -1037,6 +1037,92 @@ class ModuleFacadeRuntimeBackingTest {
         reason shouldNotContain "Lscala/collection/immutable/Seq;"
     }
 
+    private fun stubPrimitiveVarargHostBytes(arrayDescriptor: String): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+            visit(
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+                NES("kettle/sample/PrimitivesKt"),
+                superName = NES("java/lang/Object"),
+            )
+            with(
+                visitMethod(
+                    AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.VARARGS,
+                    NES("total"),
+                    NES("($arrayDescriptor)I"),
+                ).shouldNotBeNull(),
+            ) {
+                visitCode()
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitInsn(Opcode.ARRAYLENGTH)
+                visitInsn(Opcode.IRETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+            toByteArray()
+        }
+
+    @Test
+    fun `a primitive-element vararg forwarder builds the host primitive array with NEWARRAY and verifies for every primitive`() {
+        for (arrayDescriptor in ["[Z", "[B", "[C", "[S", "[I", "[J", "[F", "[D"]) {
+            val spec = RuntimeBackingSpec.ModuleFacade(
+                rootInternalName = NES($$"kettle/sample/Primitives$package"),
+                moduleInternalName = NES($$"kettle/sample/Primitives$package$"),
+                simpleName = NES("Primitives"),
+                facade = RuntimeBackingSpec.FacadeForwarders(
+                    forwarders = [
+                        RuntimeBackingSpec.Forwarder(
+                            name = NES("total"),
+                            descriptor = NES("(Lscala/collection/immutable/Seq;)I"),
+                            hostInternalName = NES("kettle/sample/PrimitivesKt"),
+                            hostIsStatic = true,
+                            hostDescriptor = NES("($arrayDescriptor)I"),
+                            varargElementInternalName = NES(arrayDescriptor),
+                        ),
+                    ],
+                    defaultForwarders = [],
+                ),
+            )
+            val hostBytes = stubPrimitiveVarargHostBytes(arrayDescriptor)
+            val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+                ifOrNull(host == NES("kettle/sample/PrimitivesKt")) { hostBytes }
+            }
+            result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
+            withClue(arrayDescriptor) {
+                result.value.skippedMembers.shouldBeEmpty()
+                val newArrayOpcodes = mutableListOf<Int>()
+                val reader = org.objectweb.asm.ClassReader(result.value.moduleBytes)
+                reader.accept(
+                    object : org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                        override fun visitMethod(
+                            access: Int,
+                            name: String,
+                            descriptor: String,
+                            signature: String?,
+                            exceptions: Array<out String>?,
+                        ) = object : org.objectweb.asm.MethodVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                            override fun visitIntInsn(opcode: Int, operand: Int) {
+                                if (opcode == org.objectweb.asm.Opcodes.NEWARRAY) newArrayOpcodes += operand
+                            }
+
+                            override fun visitTypeInsn(opcode: Int, type: String) {
+                                if (opcode == org.objectweb.asm.Opcodes.ANEWARRAY) newArrayOpcodes += -1
+                            }
+                        }
+                    },
+                    0,
+                )
+                newArrayOpcodes shouldHaveSize 1
+                (newArrayOpcodes.single() > 0).shouldBeTrue()
+
+                val verifyOutput = StringWriter()
+                CheckClassAdapter.verify(reader, false, PrintWriter(verifyOutput))
+                verifyOutput.toString().shouldBeBlank()
+            }
+        }
+    }
+
     // ---- a disambiguated colliding vararg pair is emitted under two distinct facade names ----
 
     /**

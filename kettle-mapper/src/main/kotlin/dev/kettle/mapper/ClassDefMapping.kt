@@ -66,7 +66,9 @@ internal fun KClassDecl.mapClassDef(
         val methods = functions
             .asSequence()
             .filter { it.visibility == KVisibility.PUBLIC }
-            .flatMap { it.toScala3(fullName, jvmOwnerIsStatic = false, ownerIsValueClass = isValueClass) }
+            .flatMap {
+                it.toScala3(fullName, jvmOwnerIsStatic = false, ownerIsValueClass = isValueClass, seqForwarded = false)
+            }
             .toList()
             .resolveOperatorAliasCollisions(fullName)
             .resolveDefaultOverloadCollisions(fullName)

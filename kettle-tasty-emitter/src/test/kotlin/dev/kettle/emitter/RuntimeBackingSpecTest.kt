@@ -2221,7 +2221,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `a vararg whose host array descriptor is not a reference array produces NO forwarder at all`() {
+    fun `a primitive-element vararg produces a Seq-shaped forwarder carrying the primitive array descriptor`() {
         val primitiveVararg = Scala3DefDef(
             name = NES("sumInts"),
             returnType = Scala3TypeRef.INT,
@@ -2234,7 +2234,10 @@ class RuntimeBackingSpecTest {
         val spec =
             RuntimeBackingSpec.of(facadeUnitForAll([primitiveVararg]))
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
-        spec.facade.forwarders.shouldBeEmpty()
+        val forwarder = spec.facade.forwarders.single()
+        forwarder.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
+        forwarder.hostDescriptor shouldBe NES("([I)I")
+        forwarder.varargElementInternalName shouldBe NES("[I")
     }
 
     @Test
