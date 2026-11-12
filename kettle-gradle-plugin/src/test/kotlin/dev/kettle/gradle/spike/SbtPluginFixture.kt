@@ -117,6 +117,7 @@ object SbtPluginFixture {
      * `"src/main/scala/kettle/consumer/transform/TransformConsumer.scala"`) -- the acceptance test uses
      * this for its TASTY-only Scala 3 construct + `@main`-style entry point.
      */
+    @IgnorableReturnValue
     fun writeConsumer(
         projectDir: Path,
         pluginRepo: Path,
@@ -206,6 +207,7 @@ object SbtPluginFixture {
      * [KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE] verbatim -- ONE definition, shared with the
      * Gradle `ArrowTransformAcceptanceTest`, never duplicated here.
      */
+    @IgnorableReturnValue
     fun writeArrowConsumer(
         projectDir: Path,
         pluginRepo: Path,
@@ -269,5 +271,6 @@ object SbtPluginFixture {
      * [dev.kettle.gradle.ArrowTransformAcceptanceTest] consumes on the Gradle side) into [repoRoot] as a
      * local Maven-format repo, mirroring [publishFixture].
      */
+    @IgnorableReturnValue
     fun publishArrowGlue(repoRoot: Path): Path = publishArrowGlueFixture(repoRoot)
 }

@@ -136,6 +136,7 @@ class KettleGradlePluginFunctionalTest {
             .withArguments(*ciMirrorArgs, "build", "--stacktrace")
             .forwardOutput()
 
+    @IgnorableReturnValue
     private fun build(projectDir: Path): BuildResult {
         KettleSampleProject.write(projectDir)
         return runner(projectDir).build()

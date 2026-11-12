@@ -41,6 +41,7 @@ object SbtScratchProject {
      * jars (a recorded resolution fallback) instead of resolving `dev.kettle:kettle-consumer` from
      * [kettleTestRepo].
      */
+    @IgnorableReturnValue
     fun writeIsolationProbe(
         projectDir: Path,
         fixtureRepo: Path,
@@ -130,6 +131,7 @@ object SbtScratchProject {
      * on BOTH Scala 2.12 (sbt 1.x) and Scala 3 (sbt 2.x); the Scala-3-only wildcard-import syntax is NOT
      * used here since it would defeat the probe.
      */
+    @IgnorableReturnValue
     fun writePluginShell(
         projectDir: Path,
         sbtVersion: String,
@@ -183,6 +185,7 @@ object SbtScratchProject {
     }
 
     /** The negative control for the cross-suffix split: a consumer build on the OTHER sbt major `addSbtPlugin`s the shell. */
+    @IgnorableReturnValue
     fun writeConsumerWithPlugin(
         projectDir: Path,
         sbtVersion: String,
@@ -224,6 +227,7 @@ object SbtScratchProject {
      * Scala toolchain; the shadow-still-prepended-before-original ordering remains the sole determinant of
      * which `foo-1.0.jar` wins -- the measurement is intact.
      */
+    @IgnorableReturnValue
     fun writeShadowRepoProbe(
         projectDir: Path,
         originalRepo: Path,

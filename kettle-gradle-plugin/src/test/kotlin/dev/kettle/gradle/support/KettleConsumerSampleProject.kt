@@ -230,6 +230,7 @@ object KettleConsumerSampleProject {
      * local fixture jar) + the `arrowGlueFixture` glue jar copied into a flatDir repo: the
      * "consumed as a dependency" shape. (proof: ArrowTransformAcceptanceTest)
      */
+    @IgnorableReturnValue
     fun writeArrow(
         projectDir: Path,
         arrowGlueFixtureJar: Path = Path.of(

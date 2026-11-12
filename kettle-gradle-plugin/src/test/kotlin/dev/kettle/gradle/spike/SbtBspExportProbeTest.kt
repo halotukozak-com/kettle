@@ -49,6 +49,7 @@ class SbtBspExportProbeTest {
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val extraEnv = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
+        @IgnorableReturnValue
         fun sbt(commands: List<String>) = ExternalLauncher.runSbt(
             projectDir,
             isolation,
