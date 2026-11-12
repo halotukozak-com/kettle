@@ -30,6 +30,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
@@ -87,7 +88,7 @@ class SuspendRuntimeBackingTest {
                     AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                     NES("answer"),
                     NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitLdcInsn("sentinel")
@@ -145,7 +146,7 @@ class SuspendRuntimeBackingTest {
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == NES("kettle/sample/SuspKt")) { hostBytes }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         // Assertion 3: the emitted facade bytecode is real, loadable, and genuinely calls through to the
@@ -153,7 +154,7 @@ class SuspendRuntimeBackingTest {
         // ASM's own bytecode verifier with no output.
         val loader = classLoader(
             "kettle/sample/SuspKt" to hostBytes,
-            spec.moduleInternalName!!.toString() to result.value.moduleBytes,
+            spec.moduleInternalName.shouldNotBeNull().toString() to result.value.moduleBytes,
         )
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
@@ -197,12 +198,12 @@ class SuspendRuntimeBackingTest {
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == NES("kettle/sample/SuspKt")) { hostBytes }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         val loader = classLoader(
             "kettle/sample/SuspKt" to hostBytes,
-            spec.moduleInternalName!!.toString() to result.value.moduleBytes,
+            spec.moduleInternalName.shouldNotBeNull().toString() to result.value.moduleBytes,
         )
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
@@ -243,7 +244,7 @@ class SuspendRuntimeBackingTest {
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == NES("kettle/sample/SuspKt")) { brokenHostBytes }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers shouldHaveSize 1
         val reason = result.value.skippedMembers.single()
         reason shouldContain "suspend forwarder"
@@ -273,7 +274,7 @@ class SuspendRuntimeBackingTest {
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("greet"),
                     NES("(Ljava/lang/String;)Ljava/lang/String;"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
@@ -286,7 +287,7 @@ class SuspendRuntimeBackingTest {
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("answer"),
                     NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
-                )!!,
+                ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitLdcInsn("sentinel")
@@ -311,12 +312,12 @@ class SuspendRuntimeBackingTest {
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == NES("kettle/sample/SuspKt")) { hostBytes }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         val loader = classLoader(
             "kettle/sample/SuspKt" to hostBytes,
-            spec.moduleInternalName!!.toString() to result.value.moduleBytes,
+            spec.moduleInternalName.shouldNotBeNull().toString() to result.value.moduleBytes,
         )
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
@@ -453,7 +454,7 @@ class SuspendRuntimeBackingTest {
                 AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                 NES(methodName.toString()),
                 NES(methodDescriptor.toString()),
-            )!!,
+            ).shouldNotBeNull(),
         ) {
             visitCode()
             returned()
@@ -572,7 +573,7 @@ class SuspendRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.moduleBytes, "resultOkSync", forwarder.descriptor.toString())
@@ -630,7 +631,7 @@ class SuspendRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.moduleBytes, "resultParam", forwarder.descriptor.toString())
@@ -663,7 +664,7 @@ class SuspendRuntimeBackingTest {
                 hostBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val insns = instructionsOf(result.value.moduleBytes, "answer", forwarder.descriptor.toString())
         insns shouldBe
@@ -718,11 +719,11 @@ class SuspendRuntimeBackingTest {
                 syncHostBytes
             }
         }
-        check(syncResult is BackingResult.Backed) { "expected Backed, got $syncResult" }
+        syncResult.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val syncLoader = classLoader(
             forwarder.hostInternalName.toString() to syncHostBytes,
-            spec.moduleInternalName!!.toString() to syncResult.value.moduleBytes,
+            spec.moduleInternalName.shouldNotBeNull().toString() to syncResult.value.moduleBytes,
         )
         val syncModuleClass = syncLoader.loadClass("kettle.sample.SuspResult\$package\$")
         val syncModule = syncModuleClass.getField("MODULE\$").get(null)
@@ -759,11 +760,11 @@ class SuspendRuntimeBackingTest {
                 suspendedHostBytes
             }
         }
-        check(suspendedResult is BackingResult.Backed) { "expected Backed, got $suspendedResult" }
+        suspendedResult.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val suspendedLoader = classLoader(
             forwarder.hostInternalName.toString() to suspendedHostBytes,
-            spec.moduleInternalName!!.toString() to suspendedResult.value.moduleBytes,
+            spec.moduleInternalName.shouldNotBeNull().toString() to suspendedResult.value.moduleBytes,
         )
         val suspendedModuleClass = suspendedLoader.loadClass("kettle.sample.SuspResult\$package\$")
         val suspendedModule = suspendedModuleClass.getField("MODULE\$").get(null)

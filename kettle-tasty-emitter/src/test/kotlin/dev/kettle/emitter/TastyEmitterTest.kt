@@ -14,6 +14,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -48,7 +49,7 @@ class TastyEmitterTest {
         // Every Kettle .tasty now carries a trailing zero-length KettlePadding
         // section after ASTs (see TastyFileWriter).
         layout.sectionNames shouldBe listOf("ASTs", "KettlePadding")
-        layout.section("KettlePadding")!!.byteLength shouldBe 0
+        layout.section("KettlePadding").shouldNotBeNull().byteLength shouldBe 0
         layout.names shouldContain "kettle.emitted"
         layout.names shouldContain "Bar"
     }

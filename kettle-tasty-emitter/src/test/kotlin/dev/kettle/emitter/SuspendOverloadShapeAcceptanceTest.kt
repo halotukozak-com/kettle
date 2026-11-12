@@ -23,6 +23,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
@@ -39,7 +40,7 @@ class SuspendOverloadShapeAcceptanceTest {
     private fun decodedFacadeRoots(): List<AstNode> {
         val bytes = Scala3TastyEmitter().emit(PAIR_FACADE_UNIT).tastyBytes
         val layout = TastyDump.parse(bytes)
-        return AstDecoder.decode(layout.section("ASTs")!!.bytes, layout.names)
+        return AstDecoder.decode(layout.section("ASTs").shouldNotBeNull().bytes, layout.names)
     }
 
     private fun defDefsNamed(roots: List<AstNode>, defName: String): List<AstNode> {
@@ -85,11 +86,11 @@ class SuspendOverloadShapeAcceptanceTest {
 
     @Test
     fun `descriptorsOf yields distinct host descriptors per pair and targetNames renames nothing`() {
-        val methods = PAIR_FACADE_UNIT.objectDef!!.methods
+        val methods = PAIR_FACADE_UNIT.objectDef.shouldNotBeNull().methods
 
         fun hostOf(name: String, suspend: Boolean): String {
             val def = methods.single { it.name == NES(name) && (it.suspendClause != null) == suspend }
-            return requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def)).host.toString()
+            return VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull().host.toString()
         }
 
         hostOf("load", false) shouldBe "(I)Ljava/lang/String;"

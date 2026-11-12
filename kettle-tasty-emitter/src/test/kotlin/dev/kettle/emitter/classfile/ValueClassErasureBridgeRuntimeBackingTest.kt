@@ -36,6 +36,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -209,7 +210,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             NES("java/lang/Object"),
         )
 
-        with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR)!!) {
+        with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
@@ -230,7 +231,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
 
         for (m in methods) {
             val access = m.access ?: (AccessFlag.PUBLIC or (if (m.isStatic) AccessFlag.STATIC else AccessFlag(0)))
-            val mv = visitMethod(access, NES(m.name), NES(m.descriptor))!!
+            val mv = visitMethod(access, NES(m.name), NES(m.descriptor)).shouldNotBeNull()
             mv.visitCode()
             mv.stubReturn(Type.getReturnType(NES(m.descriptor)))
             with(mv) {
@@ -272,7 +273,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     fun `apply patches a plain-named forwarder that INVOKEVIRTUALs the real mangled instance method`() {
         val root = buildRootBytes(ROOT, methods = [StubMethod("lengthPlusOne-WBzxQrk", "(D)D")])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("lengthPlusOne", "(D)D")), root)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
@@ -288,7 +289,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     fun `apply patches a forwarder with a trailing non-value-class parameter`() {
         val root = buildRootBytes(ROOT, methods = [StubMethod("scaled-Qq1", "(DI)D")])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("scaled", "(DI)D")), root)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         instructionsOf(result.value.rootBytes, "scaled", "(DI)D") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
@@ -306,7 +307,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             methods = [StubMethod("f-aaa", "(D)D"), StubMethod("f-bbb", "(D)D")],
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("f", "(D)D")), root)
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "f-aaa"
         result.reason shouldContain "f-bbb"
         result.reason shouldContain "found 2"
@@ -316,7 +317,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     fun `zero candidates is a located skip`() {
         val root = buildRootBytes(ROOT)
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("f", "(D)D")), root)
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "found 0"
     }
 
@@ -325,7 +326,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, methods = [StubMethod("plain", "(I)I")])
         val originalPlain = instructionsOf(root, "plain", "(I)I")
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("lengthPlusOne", "(D)D")), root)
-        check(result is BackingResult.Skipped) { "expected Skipped (plain is not in the spec at all), got $result" }
+        withClue("plain is not in the spec at all") { result.shouldBeInstanceOf<BackingResult.Skipped>() }
         instructionsOf(root, "plain", "(I)I") shouldBe originalPlain
     }
 
@@ -346,7 +347,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             specFor(forwarder("lengthPlusOne", "(D)D"), forwarder("scaled", "(DI)D")),
             root,
         )
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
         instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D") shouldBe originalLengthPlusOne
     }
@@ -364,7 +365,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     fun `PlainAccessor fallback resolves kotlinc's mangled getter when unambiguous`() {
         val root = buildRootBytes(ROOT, methods = listOf(StubMethod("getLm-OiqZhf4", "()D")))
         val result = PlainAccessorRuntimeBacking.apply(accessorSpec("lm", "D"), root)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ByteArray>>()
         instructionsOf(result.value, "lm", "()D") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
@@ -380,7 +381,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             methods = listOf(StubMethod("getLm-OiqZhf4", "()D"), StubMethod("getLm-zzz", "()D")),
         )
         val result = PlainAccessorRuntimeBacking.apply(accessorSpec("lm", "D"), root)
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
     }
 
     @Test
@@ -390,7 +391,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             methods = listOf(StubMethod("getLm", "()D"), StubMethod("getLm-zzz", "()D")),
         )
         val result = PlainAccessorRuntimeBacking.apply(accessorSpec("lm", "D"), root)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ByteArray>>()
         instructionsOf(result.value, "lm", "()D") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
@@ -487,7 +488,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         )
         val originalOther = instructionsOf(root, "other", "(I)I")
         val widened = ClassFileEditor.widenToPublic(root, "<init>(D)V")
-        val widenedCtorAccess = accessFlagsOf(widened, "<init>", "(D)V")!!
+        val widenedCtorAccess = accessFlagsOf(widened, "<init>", "(D)V").shouldNotBeNull()
         widenedCtorAccess.isPublic.shouldBeTrue()
         widenedCtorAccess.isPrivate.shouldBeFalse()
         accessFlagsOf(widened, "<init>", "(D$MARKER_DESC)V") shouldBe (AccessFlag.PUBLIC or AccessFlag.SYNTHETIC)
@@ -524,9 +525,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             ],
         )
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
-        val ctorAccess = accessFlagsOf(result.value.rootBytes, "<init>", "(D)V")!!
+        val ctorAccess = accessFlagsOf(result.value.rootBytes, "<init>", "(D)V").shouldNotBeNull()
         ctorAccess.isPublic.shouldBeTrue()
         ctorAccess.isPrivate.shouldBeFalse()
     }
@@ -545,9 +546,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             ctorSpec("(D)V", forwarder("lengthPlusOne", "(D)D")),
             root,
         )
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
-        val ctorAccess = accessFlagsOf(result.value.rootBytes, "<init>", "(D)V")!!
+        val ctorAccess = accessFlagsOf(result.value.rootBytes, "<init>", "(D)V").shouldNotBeNull()
         ctorAccess.isPublic.shouldBeTrue()
         val table = ClassMemberTable.read(result.value.rootBytes)
         table.methods shouldContainKey NES("lengthPlusOne(D)D")
@@ -557,10 +558,10 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     fun `apply located-skips a private erased ctor with no marker twin, leaving its flags unchanged`() {
         val root = buildRootBytes(ROOT, methods = [StubMethod("<init>", "(D)V", access = AccessFlag.PRIVATE)])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "<init>(D)V"
         result.reason shouldContain "DefaultConstructorMarker"
-        val ctorAccess = accessFlagsOf(root, "<init>", "(D)V")!!
+        val ctorAccess = accessFlagsOf(root, "<init>", "(D)V").shouldNotBeNull()
         ctorAccess.isPrivate.shouldBeTrue()
     }
 
@@ -568,8 +569,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     fun `apply is a silent no-op (not a skip reason) when the erased ctor is already public, but still skips overall with no forwarders`() {
         val root = buildRootBytes(ROOT, methods = [StubMethod("<init>", "(D)V", access = AccessFlag.PUBLIC)])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(ctorSpec("(D)V"), root)
-        check(result is BackingResult.Skipped) { "expected Skipped (nothing to back at all), got $result" }
-        result.reason shouldContain "has no representable value-class erasure forwarders"
+        val skipped = withClue("nothing to back at all") { result.shouldBeInstanceOf<BackingResult.Skipped>() }
+        skipped.reason shouldContain "has no representable value-class erasure forwarders"
     }
 
     @Test
@@ -596,7 +597,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         Files.write(classFile, root)
 
         val expected = ValueClassErasureBridgeRuntimeBacking.apply(spec, root)
-        check(expected is BackingResult.Backed) { "expected Backed, got $expected" }
+        expected.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val sidecar = tempDir.resolve("$ROOT.value_class_erasure_bridge.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())

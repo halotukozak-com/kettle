@@ -33,8 +33,10 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -313,7 +315,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             superName = NES("java/lang/Object"),
         )
 
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
@@ -328,7 +330,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
         for ((name, descriptor, isStatic) in methods) {
             val access = AccessFlag.PUBLIC or (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
-            val mv = visitMethod(access, NES(name), NES(descriptor))!!
+            val mv = visitMethod(access, NES(name), NES(descriptor)).shouldNotBeNull()
             mv.visitCode()
             mv.stubReturn(Type.getReturnType(NES(descriptor)))
             with(mv) {
@@ -404,7 +406,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             methods = [StubMethod("plus-AbCdEf1", "(DD)D", isStatic = true)],
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
@@ -424,7 +426,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             methods = [StubMethod("between-Zz9", "(DDD)D", isStatic = true)],
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("between", "(DD)D")), root)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         instructionsOf(result.value.rootBytes, "between", "(DD)D") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
@@ -444,7 +446,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             methods = [StubMethod("label-Qq1", "(D)Ljava/lang/String;", isStatic = true)],
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("label", "()Ljava/lang/String;")), root)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         instructionsOf(result.value.rootBytes, "label", "()Ljava/lang/String;") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
@@ -462,7 +464,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             methods = [StubMethod("scaled-impl", "(DI)D", isStatic = true)],
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("scaled", "(I)D")), root)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         instructionsOf(result.value.rootBytes, "scaled", "(I)D") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
@@ -487,7 +489,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             specFor(bridge("times", "(I)D"), bridge("times", "(D)D")),
             root,
         )
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
         instructionsOf(result.value.rootBytes, "times", "(I)D") shouldBe
             listOf(
@@ -515,7 +517,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             methods = [StubMethod("compareTo-LRDsOJo", "(D)I", isStatic = false)],
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("compareTo", "(D)I")), root)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         val insns = instructionsOf(result.value.rootBytes, "compareTo", "(D)I")
         // Shape 2's exact instance-only body -- the real Duration `compareTo-LRDsOJo(J)I` shape this
         // whole kind is measured against, spelled out literally (not via the $ROOT template) so it is
@@ -542,7 +544,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             ],
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("compareTo", "(D)I")), root)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         val insns = instructionsOf(result.value.rootBytes, "compareTo", "(D)I")
         insns shouldBe
             listOf(
@@ -566,7 +568,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             specFor(bridge("compareTo", "(D)I", underlyingFieldName = "v")),
             root,
         )
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         instructionsOf(result.value.rootBytes, "compareTo", "(D)I") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
@@ -589,7 +591,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             specFor(bridge("describe", "(Ljava/lang/String;)Ljava/lang/String;")),
             root,
         )
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         instructionsOf(result.value.rootBytes, "describe", "(Ljava/lang/String;)Ljava/lang/String;") shouldBe
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
@@ -603,7 +605,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     fun `skip -- zero candidates`() {
         val root = buildRootBytes(ROOT, fields = ["v"])
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "value-class member bridge"
         result.reason shouldContain "found 0"
     }
@@ -619,7 +621,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             ],
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "found 2"
     }
 
@@ -634,7 +636,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             ],
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("compareTo", "(D)I")), root)
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "non-static"
         result.reason shouldContain "found 2"
     }
@@ -647,7 +649,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             methods = [StubMethod("plus-A", "(DD)D", isStatic = false)],
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "found 0"
     }
 
@@ -655,7 +657,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     fun `skip -- missing field on the shape-1 path`() {
         val root = buildRootBytes(ROOT, fields = ["w"], methods = [StubMethod("plus-A", "(DD)D", isStatic = true)])
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "no instance field 'v'"
     }
 
@@ -666,7 +668,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             specFor(bridge("plus", "(D)D"), bridge("scaled", "(I)D")),
             root,
         )
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped shouldHaveSize 1
         instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe
             listOf(
@@ -692,7 +694,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             specFor(bridge("plus", "(D)D"), bridge("compareTo", "(D)I")),
             root,
         )
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
         instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe
             listOf(
@@ -728,7 +730,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             specFor(bridge("plus", "(D)D"), bridge("scaled", "(I)D")),
             root,
         )
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
         instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe originalPlus
     }

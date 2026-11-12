@@ -1,6 +1,7 @@
 package dev.kettle.emitter.support
 
 import dotty.tools.tasty.TastyReader
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import java.nio.charset.StandardCharsets
 
 class TastySection(
@@ -75,7 +76,7 @@ object TastyDump {
             val body = reader.readBytes(len)
             sections += TastySection(nameRef, names.getOrElse(nameRef) { "<$nameRef>" }, len, body)
         }
-        require(nameTableStart >= 0)
+        nameTableStart shouldBeGreaterThanOrEqualTo 0
 
         return TastyFileLayout(
             majorVersion = majorVersion,

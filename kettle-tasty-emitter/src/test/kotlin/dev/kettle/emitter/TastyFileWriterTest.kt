@@ -8,6 +8,7 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyHash
 import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.comparables.shouldBeGreaterThan
@@ -25,7 +26,7 @@ class TastyFileWriterTest {
         fun compileReference() {
             val out = Files.createTempDirectory("kettle-filewriter-ref")
             val result = ScalaOracle.compile(mapOf("Foo.scala" to "package kettle.ref\n\nclass Foo\n"), out)
-            check(result.success) { "reference compile failed:\n" + result.output }
+            withClue("reference compile failed:\n" + result.output) { result.success.shouldBeTrue() }
             referenceTasty = Files.readAllBytes(out.resolve("kettle/ref/Foo.tasty"))
         }
     }
@@ -42,11 +43,11 @@ class TastyFileWriterTest {
         layout.experimentalVersion shouldBe TastyVersionTarget.EXPERIMENTAL
         layout.toolingVersion shouldBe TastyVersionTarget.TOOLING
         layout.sectionNames shouldBe listOf("ASTs", "KettlePadding")
-        layout.section("KettlePadding")!!.byteLength shouldBe 0
+        layout.section("KettlePadding").shouldNotBeNull().byteLength shouldBe 0
         // `names` is mutated by assemble (the padding name is interned into it), so the name table
         // embedded in the file is the POST-assembly one — compare against names.toByteArray() taken now.
         layout.nameTableBytes shouldBe names.toByteArray()
-        layout.section("ASTs")!!.bytes shouldBe asts
+        layout.section("ASTs").shouldNotBeNull().bytes shouldBe asts
     }
 
     @Test
@@ -77,7 +78,7 @@ class TastyFileWriterTest {
     @Test
     fun `Kettle's UUID algorithm is scalac's own, proven against real compiler output`() {
         val layout = TastyDump.parse(referenceTasty)
-        val astsSection = layout.section("ASTs")!!.bytes
+        val astsSection = layout.section("ASTs").shouldNotBeNull().bytes
         val others = layout.sections.filter { it.name != "ASTs" }.map { it.bytes }
 
         val high = TastyHash.pjwHash64(layout.nameTableBytes) xor TastyHash.pjwHash64(astsSection)

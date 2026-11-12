@@ -1,5 +1,8 @@
 package dev.kettle.emitter.support
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import java.nio.file.Files
 import java.nio.file.Path
 import javax.tools.ToolProvider
@@ -15,8 +18,9 @@ object JavaClassStub {
         simpleName: String,
         outDir: Path,
     ): Path {
-        val compiler = ToolProvider.getSystemJavaCompiler()
-            ?: error("No system Java compiler available; run tests on a JDK, not a JRE")
+        val compiler = withClue("No system Java compiler available; run tests on a JDK, not a JRE") {
+            ToolProvider.getSystemJavaCompiler().shouldNotBeNull()
+        }
         val srcDir = Files.createTempDirectory("kettle-javastub-src")
         val pkgDir = srcDir.resolve(packageName.replace('.', '/'))
         Files.createDirectories(pkgDir)
@@ -41,7 +45,7 @@ object JavaClassStub {
             outDir.toAbsolutePath().toString(),
             srcFile.toAbsolutePath().toString(),
         )
-        check(exit == 0) { "javac failed for $packageName.$simpleName (exit $exit)" }
+        withClue("javac failed for $packageName.$simpleName") { exit shouldBe 0 }
         return outDir.resolve(packageName.replace('.', '/')).resolve("$simpleName.class")
     }
 }

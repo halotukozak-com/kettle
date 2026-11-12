@@ -106,7 +106,7 @@ class PropertyNameBridgeClassHostTest {
                 ),
             ).shouldBeInstanceOf<RuntimeBackingSpec.DirectBoxBridgeRoot>()
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, abstractHostBytes())
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
         return result.value.rootBytes
     }

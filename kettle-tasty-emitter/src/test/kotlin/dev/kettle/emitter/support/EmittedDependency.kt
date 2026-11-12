@@ -6,6 +6,7 @@ import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.pickle.Scala3TreePickler
 import dev.kettle.emitter.pickle.TastyFileWriter
 import dev.kettle.model.scala3.Scala3SourceUnit
+import io.kotest.matchers.nulls.shouldNotBeNull
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -39,7 +40,7 @@ object EmittedDependency {
         // Kotlin/Scala module classes (`Solo$`, `Tops$package$`) exist as class files in real scalac output
         // (03-01 Shapes 4/5/6) and no Kotlin compiler emits them, so Kettle authors them.
         unit.moduleClassPath?.let { modulePath ->
-            val moduleName = unit.objectDef!!.moduleClassName
+            val moduleName = unit.objectDef.shouldNotBeNull().moduleClassName
             Files.write(
                 outDir.resolve(modulePath),
                 KettleClassFileWriter.emptyClass(

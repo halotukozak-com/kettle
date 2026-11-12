@@ -4,6 +4,9 @@ import dev.kettle.testkit.FixtureDescription
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.SetupProperties
 import dev.kettle.testkit.discoverFixtureDirs
+import io.kotest.assertions.withClue
+import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.maps.shouldHaveSize
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension
@@ -38,7 +41,9 @@ class ScalaExecFixtureSpec(
 
             val entryPoint = setup.require("entryPoint")
             val lastDot = entryPoint.lastIndexOf('.')
-            check(lastDot > 0) { "$setupFile's entryPoint '$entryPoint' must be 'fully.qualified.Object.method'" }
+            withClue("$setupFile's entryPoint '$entryPoint' must be 'fully.qualified.Object.method'") {
+                lastDot shouldBeGreaterThan 0
+            }
 
             return ScalaExecFixtureSpec(
                 entryPointFqn = entryPoint.substring(0, lastDot),
@@ -69,8 +74,8 @@ object ScalaExecFixtureRunner {
         val scalaSources = Files.list(dir).use { stream ->
             stream.filter { it.extension == "scala" }.toList().associate { it.name to it.readText() }
         }
-        check(scalaSources.size == 1) {
-            "$dir must have exactly one .scala file, found ${scalaSources.keys}"
+        withClue("$dir must have exactly one .scala file, found ${scalaSources.keys}") {
+            scalaSources shouldHaveSize 1
         }
 
         val diagnostics = StringBuilder()
