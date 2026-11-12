@@ -114,7 +114,7 @@ class EnumMappingTest {
     }
 
     @Test
-    fun `enum entry with a body override still becomes one enum case and reports a diagnostic`() {
+    fun `enum entry with a body override becomes one enum case and reports no diagnostic`() {
         val decl = colorDecl(
             entries = [
                 KEnumEntry(
@@ -126,15 +126,16 @@ class EnumMappingTest {
         val result = fileWith(PKG, decl).mapped()
         val unit = result.units.single().unit
         unit.objectDef.shouldNotBeNull().enumCases shouldHaveSize 2
-        result.diagnostics.shouldExist { "anonymous-class body is dropped" in it }
+        result.diagnostics.shouldBeEmpty()
     }
 
     @Test
-    fun `enum with zero entries produces no unit and a has-no-entries diagnostic`() {
+    fun `enum with zero entries maps to one unit with no cases and no diagnostic`() {
         val decl = colorDecl(entries = [])
         val result = fileWith(PKG, decl).mapped()
-        result.units.shouldBeEmpty()
-        result.diagnostics.shouldExist { "has no entries" in it }
+        result.diagnostics.shouldBeEmpty()
+        val unit = result.units.single().unit
+        unit.objectDef.shouldNotBeNull().enumCases.shouldBeEmpty()
     }
 
     @Test
