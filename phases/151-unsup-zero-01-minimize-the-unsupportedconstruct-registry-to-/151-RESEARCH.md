@@ -298,15 +298,22 @@ Principles: (1) one lift per plan; (2) plans in the same wave must not share a f
 | A10 | Line numbers in "Raised" column | Census | Drift: re-grep before citing in a plan (skill: verify citations) |
 | A11 | The pinned Kotlin is 2.4.0 | Standard Stack | Local `kotlinc` is not the pinned one; every ABI fact needs re-confirmation in CI |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Reified scope (user decision needed).** 2026-11-10 D-4 said "leave reified in DEFER, no route chosen"; the 2026-11-12 goal text names "reified type parameters via inline-site analysis" as a (b) example. What we know: route (a) bytecode re-inlining is not provably impossible; the general "call it like Kotlin" is (c). What is unclear: whether the user now funds route (a) or only the census. Recommendation: plan the marker-census plan (wave 0) and a go/no-go checkpoint; if the census passes, a three-function prototype; otherwise record route (a) rejected with the census as the (c) proof for that route.
+   RESOLVED: route (a) is funded behind the plan 05 census and the plan 09 go/no-go checkpoint; plan 36 builds only simple marker kinds, the rest is user-deferred.
 2. **Out-of-registry refusals.** Are the metadata-frontend diagnostics (extension properties: ktor 31 / clikt 7 / okio 9 / arrow-fx 1; unresolved supertype classifiers) in scope? D-1 (2026-11-10) said yes as a separate group, but they are not registry entries. Recommendation: treat as Phase 151 lane "FRONTEND" only if the user confirms; otherwise a follow-up phase; do not let the phase's "registry is zero" criterion silently depend on them.
+   RESOLVED: out of scope; recorded in 151-FOLLOWUPS.md by plan 39.
 3. **Context-function DSL for `T.() -> R`.** Not a refusal (FEATURE_PARITY says so). It is the candidate mechanism for the kotlinx-html `html` overload residual (category 16, FIDELITY-01) and is unmeasured (needs nested-scoping correctness, interaction with Phase 106 trailing-block overloads, real compile against `kotlinx-html-jvm:0.12.0`). Recommendation: keep as an optional late (b) plan under DEFAULT_ARGUMENT lane; do not block registry closure on it.
+   RESOLVED: optional late plan 38; registry closure does not depend on it.
 4. **D-3 confirmation.** The 2026-11-10 vararg research recommends encoding A (`Array[T]` at the original position) for non-last and interface varargs, P1 for primitives. The user said "research first" and stays refused until result; research exists now but the user has not recorded acceptance of the call-shape change. Needs a `checkpoint:decision` in the vararg plan.
+   RESOLVED: plan 14 checkpoint:decision records the vararg call-shape acceptance.
 5. **Non-public value-class constructor (8e) and bare-T value-class return (8c).** Whether to treat these as accepted (c) by design needs user confirmation; both are decisions more than measurements.
+   RESOLVED: spike-gated; (c) only after the committed SPIKE-B measurement and its CI confirmation.
 6. **PermittedSubclasses disagreement (13-iv).** Treat as (c) "inconsistent input" with the existing tests as the proof, or lift by choosing one side? Recommendation: (c).
+   RESOLVED: handled in plan 22 per its measurement; a (c) needs a committed proof.
 7. **Scale/time.** About 30 lifts under one push/day is weeks of calendar time; should the phase be split into several phases (suspend+quick wins / vararg+naming / nested+sealed / value class / bounds+defaults / reified)? Recommendation: keep Phase 151 as one phase for requirement traceability but plan it as 6 lanes with a verifier per lane.
+   RESOLVED: one phase with per-lane closing plans and verifiers.
 
 ## Environment Availability
 
