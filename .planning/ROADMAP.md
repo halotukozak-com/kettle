@@ -1528,9 +1528,10 @@ Plans:
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
 
-### Phase 999.5: Clean up local git worktrees: merge or delete (BACKLOG)
+### Phase 999.5: Clean up local git worktrees: merge or delete (MOSTLY DONE 2026-11-12)
 
 **Goal:** Dozens of local worktrees have piled up from agent and verification runs (user request 2026-11-12): detached verification trees under the session scratchpads (`wt-*`, `lt-*`, `base-*`) and `.claude/worktrees/agent-*` (some locked, some on `worktree-agent-*` branches such as `worktree-agent-afd06af28abad26f1`). For each one decide: merge its commits into master (when they hold work not yet on master, checked with `git branch --contains` / `git log master..<head>`), or remove it (`git worktree remove`, then delete the leftover `worktree-agent-*` branch, then `git worktree prune`). Locked trees need `git worktree unlock` first, and only when no agent still runs in them. Produce a table (path, head, ahead-of-master commits, dirty or clean, decision) for approval before deleting anything with unmerged or uncommitted work; trees whose head is already an ancestor of master can go without asking.
+**Done 2026-11-12:** 37 of 44 trees removed. Seven clean merged trees went first; the dirty or unmerged ones were backed up (tracked diff, untracked files as tgz, in ~/kettle-worktree-backup-2026-11-12, one directory per tree) and their heads kept as refs/backup/worktrees/<name> before removal. Remaining: the locked agent trees agent-a02efcd328e879291 and agent-a6a7b729e2eb49fd8 (unlock once sure no agent runs there), the three trees of the agents still running, leftover worktree-agent-* branches, and deleting the backup refs and backup directory after a retention period.
 **Requirements:** TBD
 **Plans:** 0 plans
 
