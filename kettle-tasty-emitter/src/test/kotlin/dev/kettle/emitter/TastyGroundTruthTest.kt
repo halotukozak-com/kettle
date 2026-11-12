@@ -5,6 +5,7 @@ import dev.kettle.emitter.support.TastyDump
 import dev.kettle.emitter.testing.shouldCompile
 import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
@@ -40,7 +41,7 @@ class TastyGroundTruthTest {
         fun compileReference() {
             val out = Files.createTempDirectory("kettle-groundtruth")
             val result = ScalaOracle.compile(mapOf("Foo.scala" to REFERENCE_SOURCE), out)
-            check(result.success) { "reference compile failed:\n" + result.output }
+            withClue("reference compile failed:\n" + result.output) { result.success.shouldBeTrue() }
             referenceTasty = Files.readAllBytes(out.resolve("kettle/ref/Foo.tasty"))
         }
     }
@@ -49,7 +50,7 @@ class TastyGroundTruthTest {
     fun `scalac stamps its own tasty minor version, which is why the emitter must hardcode its target`() {
         val layout = TastyDump.parse(referenceTasty)
         layout.majorVersion shouldBe 28
-        check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
+        withClue("unexpected -PscalaTestVersion") { ScalaOracle.scalaVersion shouldBe "3.9.0" }
         withClue("tooling was " + layout.toolingVersion) { layout.minorVersion shouldBe 9 }
         layout.experimentalVersion shouldBe 0
         layout.toolingVersion shouldStartWith "Scala "
@@ -58,7 +59,7 @@ class TastyGroundTruthTest {
     @Test
     fun `section layout starts ASTs then Positions then Comments, and name index 0 is ASTs`() {
         val layout = TastyDump.parse(referenceTasty)
-        check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
+        withClue("unexpected -PscalaTestVersion") { ScalaOracle.scalaVersion shouldBe "3.9.0" }
         // Measured against real scalac 3.9.0: a trailing "Attributes" section follows ASTs/Positions/Comments.
         layout.sectionNames shouldBe listOf("ASTs", "Positions", "Comments", "Attributes")
         layout.names[0] shouldBe "ASTs"
@@ -98,7 +99,7 @@ class TastyGroundTruthTest {
             outDir = tmp.resolve("consumer"),
             extraClasspath = [dep],
         )
-        check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
+        withClue("unexpected -PscalaTestVersion") { ScalaOracle.scalaVersion shouldBe "3.9.0" }
         // scalac 3.9.0 natively resolves a lone .tasty file with no companion .class. The emitter still
         // always ships a companion class regardless: on the project's former 3.3.8 LTS floor (no longer
         // exercised by the matrix) a bare .tasty with no companion .class was invisible -- scalac's

@@ -14,6 +14,8 @@ import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
 import dev.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.util.NonEmptyString
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
 import java.nio.file.Path
 
 fun platformClassLoaderOf(vararg classes: Pair<String, ByteArray>): ClassLoader =
@@ -99,6 +101,6 @@ fun isStaticMethod(
         },
         SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
     )
-    check(found) { "method $methodName$methodDescriptor not found in patched class" }
+    withClue("method $methodName$methodDescriptor not found in patched class") { found.shouldBeTrue() }
     return static
 }

@@ -8,6 +8,11 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.SetupProperties
 import dev.kettle.testkit.discoverFixtureDirs
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.fail
+import io.kotest.assertions.withClue
+import io.kotest.matchers.maps.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -75,7 +80,7 @@ class TastyDumpFixtureSpec(
             val kind = when (setup.require("sourceKind").lowercase()) {
                 "scala" -> SourceKind.SCALA
                 "kotlin-derived" -> SourceKind.KOTLIN_DERIVED
-                else -> error("$setupFile's sourceKind must be scala|kotlin-derived")
+                else -> fail("$setupFile's sourceKind must be scala|kotlin-derived")
             }
             if (kind == SourceKind.KOTLIN_DERIVED) setup.require("library")
 
@@ -135,14 +140,16 @@ object TastyDumpFixtureRunner {
                     stream.filter { it.extension == "scala" }.toList().associateBy { it.name }
                 }
                 val order = spec.sources ?: run {
-                    check(scalaSources.size == 1) {
+                    withClue(
                         "$dir has ${scalaSources.size} .scala files (${scalaSources.keys}); add 'sources=A.scala,B.scala' " +
-                            "to setup.properties to fix their compile order"
+                            "to setup.properties to fix their compile order",
+                    ) {
+                        scalaSources shouldHaveSize 1
                     }
                     scalaSources.keys.toList()
                 }
-                check(order.toSet() == scalaSources.keys) {
-                    "$dir's setup.properties 'sources' ($order) doesn't match its actual .scala files (${scalaSources.keys})"
+                withClue("$dir's setup.properties 'sources' doesn't match its actual .scala files") {
+                    order.toSet() shouldBe scalaSources.keys
                 }
 
                 val stageOutDirs = mutableListOf<Path>()
@@ -173,22 +180,25 @@ object TastyDumpFixtureRunner {
             }
 
             SourceKind.KOTLIN_DERIVED -> {
-                val library = spec.library!!
+                val library = spec.library.shouldNotBeNull()
                 val singleJarProperty = "kettle.$library.jar"
                 val filesProperty = "kettle.$library.files"
                 val plainJar = System.getProperty(singleJarProperty)?.let(Path::of)
                     ?: run {
-                        val files = (
-                            System.getProperty(filesProperty)
-                                ?: error(
-                                    "neither $singleJarProperty nor $filesProperty is set -- run via Gradle: " +
-                                        "./gradlew :kettle-tasty-emitter:test",
-                                )
-                            ).split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
-                        val mainJar = spec.mainJar
-                            ?: error("$filesProperty resolves to a file list; setup.properties needs 'mainJar' too")
-                        files.singleOrNull { it.name == mainJar }
-                            ?: error("expected exactly one '$mainJar' among $filesProperty's resolved files: $files")
+                        val files = withClue(
+                            "neither $singleJarProperty nor $filesProperty is set -- run via Gradle: " +
+                                "./gradlew :kettle-tasty-emitter:test",
+                        ) {
+                            System.getProperty(filesProperty).shouldNotBeNull()
+                        }.split(File.pathSeparator).filter { it.isNotBlank() }.map(Path::of)
+                        val mainJar = withClue(
+                            "$filesProperty resolves to a file list; setup.properties needs 'mainJar' too",
+                        ) {
+                            spec.mainJar.shouldNotBeNull()
+                        }
+                        withClue("expected exactly one '$mainJar' among $filesProperty's resolved files: $files") {
+                            files.singleOrNull { it.name == mainJar }.shouldNotBeNull()
+                        }
                     }
                 val siblings = (System.getProperty(filesProperty) ?: "")
                     .split(File.pathSeparator)

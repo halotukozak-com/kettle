@@ -16,12 +16,15 @@ import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
+import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.Type
@@ -67,7 +70,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             superName = NES("java/lang/Object"),
         )
 
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
@@ -83,7 +86,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         }
 
         val access = AccessFlag.PUBLIC or (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
-        with(visitMethod(access, NES(methodName), NES(methodDescriptor))!!) {
+        with(visitMethod(access, NES(methodName), NES(methodDescriptor)).shouldNotBeNull()) {
             visitCode()
             when (Type.getReturnType(methodDescriptor).sort) {
                 Type.OBJECT, Type.ARRAY -> {
@@ -97,7 +100,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
                 }
 
                 else -> {
-                    error("stubHostBytes: unsupported return type in $methodDescriptor")
+                    fail("stubHostBytes: unsupported return type in $methodDescriptor")
                 }
             }
             visitMaxs(0, 0)
@@ -197,7 +200,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == bridge.hostInternalName) { hostBytes }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val insns = instructionsOf(result.value.moduleBytes, "f", bridge.descriptor.toString())
         insns shouldBe
@@ -230,7 +233,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == bridge.hostInternalName) { hostBytes }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val insns = instructionsOf(result.value.moduleBytes, "g", bridge.descriptor.toString())
         insns shouldBe
@@ -263,7 +266,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val hostBytes = stubHostBytes("kettle/sample/Container", "f", "(I)Ljava/lang/Object;", isStatic = false)
 
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, hostBytes)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.rootBytes, "f", bridge.descriptor.toString())
@@ -292,7 +295,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             NES(internalName),
             superName = NES("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V"))!!) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
@@ -310,7 +313,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             AccessFlag.PUBLIC or AccessFlag.ABSTRACT,
             NES(methodName),
             NES(methodDescriptor),
-        )!!.visitEnd()
+        ).shouldNotBeNull().visitEnd()
         visitEnd()
         toByteArray()
     }
@@ -339,7 +342,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val hostBytes = abstractHostBytes("kettle/sample/Container", "f", bridge.hostDescriptor.toString())
 
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, hostBytes)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.rootBytes, bridge.hostName.toString(), bridge.hostDescriptor.toString())
@@ -374,7 +377,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val hostBytes = stubHostBytes("kettle/sample/Container", "somethingElse", "()Z", isStatic = false)
 
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, hostBytes)
-        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "f"
     }
 
@@ -498,7 +501,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == bridge.hostInternalName) { hostBytes }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val insns = instructionsOf(result.value.moduleBytes, "flatMapR", bridge.descriptor.toString())
         insns shouldBe
@@ -647,7 +650,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         Files.write(classFile, rootBytes)
 
         val expected = DirectBoxBridgeRuntimeBacking.apply(spec, rootBytes)
-        check(expected is BackingResult.Backed) { "expected Backed, got $expected" }
+        expected.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val sidecar = tempDir.resolve(
             "kettle/sample/Container.direct_box_bridge.${RuntimeBackingSpec.SIDECAR_EXTENSION}",

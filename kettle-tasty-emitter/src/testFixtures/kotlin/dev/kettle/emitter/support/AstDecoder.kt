@@ -7,6 +7,8 @@ import dev.kettle.util.callRecursive
 import dev.kettle.util.invoke
 import dotty.tools.tasty.TastyFormat
 import dotty.tools.tasty.TastyReader
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 
 /**
  * One decoded TASTY AST node. [nameRef] is set only for tags whose first operand is a name.
@@ -187,9 +189,7 @@ object AstDecoder {
                     } else {
                         while (reader.currentAddr() < end) children += callRecursive(reader, names)
                     }
-                    require(reader.currentAddr() == end) {
-                        "$tagName declared length $length but its children ended at ${reader.currentAddr()}, expected $end"
-                    }
+                    withClue({ "$tagName declared length $length" }) { reader.currentAddr() shouldBe end }
                     AstNode(tag, tagName, length, nameRef, nameRef?.let { names.getOrNull(it) }, children)
                 }
 

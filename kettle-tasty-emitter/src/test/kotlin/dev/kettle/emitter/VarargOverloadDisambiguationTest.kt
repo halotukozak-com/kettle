@@ -17,6 +17,7 @@ import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.maps.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
@@ -41,7 +42,7 @@ class VarargOverloadDisambiguationTest {
             name = NES("plain"),
             returnType = Scala3TypeRef.STRING,
         ).withStaticOwner()
-        val nonVarargDescriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(nonVararg))
+        val nonVarargDescriptors = VarargOverloadDisambiguation.descriptorsOf(nonVararg).shouldNotBeNull()
         nonVarargDescriptors.host shouldBe nonVarargDescriptors.facade
         nonVarargDescriptors.varargElementInternalName.shouldBeNull()
 
@@ -52,7 +53,7 @@ class VarargOverloadDisambiguationTest {
                 Scala3Param(NES("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true),
             ),
         ).withStaticOwner()
-        val refDescriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(referenceElementVararg))
+        val refDescriptors = VarargOverloadDisambiguation.descriptorsOf(referenceElementVararg).shouldNotBeNull()
         refDescriptors.facade shouldBe NES("(Lscala/collection/immutable/Seq;)I")
         refDescriptors.host shouldBe NES("([Ljava/lang/String;)I")
         refDescriptors.varargElementInternalName shouldBe NES("java/lang/String")
@@ -97,7 +98,7 @@ class VarargOverloadDisambiguationTest {
                 ),
             ),
         ).withStaticOwner()
-        val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(bounded))
+        val d = VarargOverloadDisambiguation.descriptorsOf(bounded).shouldNotBeNull()
         d.host shouldBe NES("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/util/List;")
         d.facade shouldBe NES("(Ljava/lang/Comparable;Lscala/collection/immutable/Seq;)Ljava/util/List;")
         d.varargElementInternalName shouldBe NES("java/lang/Comparable")
@@ -119,7 +120,7 @@ class VarargOverloadDisambiguationTest {
                 ),
             ),
         ).withStaticOwner()
-        val unboundedDescriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(unbounded))
+        val unboundedDescriptors = VarargOverloadDisambiguation.descriptorsOf(unbounded).shouldNotBeNull()
         unboundedDescriptors.host shouldBe NES("(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/util/List;")
         unboundedDescriptors.varargElementInternalName shouldBe NES("java/lang/Object")
     }
@@ -134,7 +135,7 @@ class VarargOverloadDisambiguationTest {
             returnType = Scala3TypeRef.NOTHING,
             params = listOf(Scala3Param(NES("msg"), Scala3TypeRef.STRING)),
         ).withStaticOwner()
-        val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(boom))
+        val d = VarargOverloadDisambiguation.descriptorsOf(boom).shouldNotBeNull()
         d.facade shouldBe NES("(Ljava/lang/String;)Lscala/runtime/Nothing$;")
         d.host shouldBe NES("(Ljava/lang/String;)Ljava/lang/Void;")
         d.varargElementInternalName.shouldBeNull()
@@ -160,7 +161,7 @@ class VarargOverloadDisambiguationTest {
             ),
             params = listOf(Scala3Param(NES("r"), Scala3TypeRef.typeParam(NES("Error")))),
         ).withStaticOwner()
-        val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(raise))
+        val d = VarargOverloadDisambiguation.descriptorsOf(raise).shouldNotBeNull()
         d.host shouldBe NES("(Larrow/core/raise/Raise;Ljava/lang/Object;)Ljava/lang/Void;")
         d.facade shouldBe NES("(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;")
     }
@@ -175,7 +176,7 @@ class VarargOverloadDisambiguationTest {
                 Scala3Param(NES("thisRef"), Scala3TypeRef.NOTHING),
             ),
         ).withStaticOwner()
-        val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(pick))
+        val d = VarargOverloadDisambiguation.descriptorsOf(pick).shouldNotBeNull()
         d.facade shouldBe NES("(Ljava/lang/Object;Lscala/runtime/Nothing$;)Ljava/lang/Object;")
         d.host shouldBe NES("(Ljava/lang/Object;Ljava/lang/Void;)Ljava/lang/Object;")
     }
@@ -187,7 +188,7 @@ class VarargOverloadDisambiguationTest {
             returnType = Scala3TypeRef.INT,
             params = listOf(Scala3Param(NES("name"), Scala3TypeRef.STRING)),
         ).withStaticOwner()
-        val d = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(plain))
+        val d = VarargOverloadDisambiguation.descriptorsOf(plain).shouldNotBeNull()
         d.facade shouldBe NES("(Ljava/lang/String;)I")
         d.host shouldBe d.facade
     }
@@ -360,7 +361,7 @@ class VarargOverloadDisambiguationTest {
             params = [Scala3Param(NES("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true)],
         ).withStaticOwner()
         val unit = facadeUnit([echo])
-        VarargOverloadDisambiguation.targetNames(unit.objectDef!!.methods).shouldBeEmpty()
+        VarargOverloadDisambiguation.targetNames(unit.objectDef.shouldNotBeNull().methods).shouldBeEmpty()
 
         // Pickling is a pure function of the unit -- two independent runs must agree byte-for-byte.
         // Structurally, defDef's own `annotations` slot is `plain(ByteArray(0))` whenever the shared
@@ -387,7 +388,7 @@ class VarargOverloadDisambiguationTest {
             params = [Scala3Param(NES("ys"), Scala3TypeRef.array(integerType), isVararg = true)],
         ).withStaticOwner()
         val unit = facadeUnit([byString, byInteger])
-        val targets = VarargOverloadDisambiguation.targetNames(unit.objectDef!!.methods)
+        val targets = VarargOverloadDisambiguation.targetNames(unit.objectDef.shouldNotBeNull().methods)
         withClue("targets was: $targets") { targets shouldHaveSize 2 }
 
         val names = NameTableWriter()

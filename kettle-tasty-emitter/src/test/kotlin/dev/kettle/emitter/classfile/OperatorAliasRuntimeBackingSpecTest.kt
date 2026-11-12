@@ -32,6 +32,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
@@ -53,7 +54,9 @@ import java.nio.file.Path
  */
 class OperatorAliasRuntimeBackingSpecTest {
     private val extContextFixtureJar: Path = Path.of(
-        System.getProperty("kettle.extContextFixture.jar") ?: error("kettle.extContextFixture.jar is not set"),
+        withClue("kettle.extContextFixture.jar is not set") {
+            System.getProperty("kettle.extContextFixture.jar").shouldNotBeNull()
+        },
     )
     private val kotlinStdlibJar: Path = Path.of(
         Unit::class.java.protectionDomain.codeSource.location
@@ -61,7 +64,7 @@ class OperatorAliasRuntimeBackingSpecTest {
     )
 
     private fun entryBytes(jar: Path, name: String): ByteArray =
-        requireNotNull(ZipFile(jar.toFile()).getBytes(name)) { "$name not found in $jar" }
+        withClue("$name not found in $jar") { ZipFile(jar.toFile()).getBytes(name).shouldNotBeNull() }
 
     /** The real, kotlinc-compiled `plus(Lkettle/extctx/Point;Lkettle/extctx/Point;)Lkettle/extctx/Point;` descriptor,
      *  read directly off the fixture's own `PointKt.class` bytes -- never hand-typed. */
@@ -82,7 +85,7 @@ class OperatorAliasRuntimeBackingSpecTest {
             },
             SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
         )
-        return requireNotNull(found) { "PointKt.class declares no 'plus' method" }
+        return withClue("PointKt.class declares no 'plus' method") { found.shouldNotBeNull() }
     }
 
     private fun mapPointPackageUnit(): dev.kettle.model.scala3.Scala3SourceUnit {
@@ -182,7 +185,7 @@ class OperatorAliasRuntimeBackingSpecTest {
                 pointKtBytes
             }
         }
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.filter { it.contains("\$plus") }.shouldBeEmpty()
 
         // Bytecode-level proof (not just "it didn't throw"): ALOAD 1 (receiver); ALOAD 2 (other);
@@ -219,11 +222,11 @@ class OperatorAliasRuntimeBackingSpecTest {
                 pointKtBytes
             }
         }
-        check(result is BackingResult.Backed) {
-            "expected Backed (never aborts), got $result"
+        val backed = withClue("a mismatched descriptor never aborts the pass") {
+            result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         }
         val reason = withClue("a mismatched descriptor must be SKIPPED, never emitted as bytecode that lies") {
-            result.value.skippedMembers.singleOrNull { it.contains("\$plus") }.shouldNotBeNull()
+            backed.value.skippedMembers.singleOrNull { it.contains("\$plus") }.shouldNotBeNull()
         }
         reason shouldContain "declares under"
     }

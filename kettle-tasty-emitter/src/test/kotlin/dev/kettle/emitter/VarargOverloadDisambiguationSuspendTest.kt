@@ -6,6 +6,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.util.NES
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -35,7 +36,7 @@ class VarargOverloadDisambiguationSuspendTest {
                 ),
             ),
         )
-        val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
+        val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
         descriptors.host shouldBe NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
         descriptors.host shouldBe descriptors.facade
         descriptors.varargElementInternalName.shouldBeNull()
@@ -53,7 +54,7 @@ class VarargOverloadDisambiguationSuspendTest {
                 ),
             ),
         )
-        val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
+        val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
         descriptors.host shouldBe NES("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
         descriptors.host shouldBe descriptors.facade
     }
@@ -74,7 +75,7 @@ class VarargOverloadDisambiguationSuspendTest {
                 ),
             ),
         )
-        val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
+        val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
         descriptors.host shouldBe
             NES(
                 "(Lkettle/sample/Logger;Lkettle/sample/Box;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
@@ -91,7 +92,7 @@ class VarargOverloadDisambiguationSuspendTest {
                 params = listOf(Scala3Param(NES("x"), Scala3TypeRef.INT)),
             ),
         )
-        val descriptors = requireNotNull(VarargOverloadDisambiguation.descriptorsOf(def))
+        val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
         descriptors.host shouldBe NES("(I)I")
         descriptors.host shouldBe descriptors.facade
     }

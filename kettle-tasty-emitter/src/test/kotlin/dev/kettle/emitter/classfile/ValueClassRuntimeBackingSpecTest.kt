@@ -25,7 +25,9 @@ import dev.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -128,10 +130,10 @@ class ValueClassRuntimeBackingSpecTest {
 
         // The base companion module -- MODULE_FACADE would already have written this before this kind's
         // own sidecar runs; built fresh here with zero members to isolate what THIS augmentation adds.
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!, []) {}
+        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName.shouldNotBeNull(), []) {}
 
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ValueClassRuntimeBacking.Applied>>()
 
         val insns = instructionsOf(result.value.moduleBytes, "apply", "(D)Lkettle/sample/Meters;")
         insns shouldBe
@@ -165,9 +167,9 @@ class ValueClassRuntimeBackingSpecTest {
             ).filterIsInstance<RuntimeBackingSpec.ValueClass>()
             .single()
         spec.accessors shouldBe listOf(RuntimeBackingSpec.Accessor(NES("i"), NES("I")))
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!, []) {}
+        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName.shouldNotBeNull(), []) {}
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
-        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        result.shouldBeInstanceOf<BackingResult.Backed<ValueClassRuntimeBacking.Applied>>()
         instructionsOf(result.value.moduleBytes, "apply", "(I)Lkettle/sample/Outer;") shouldBe
             listOf(
                 "VAR_${Opcodes.ILOAD} 1",
@@ -181,7 +183,7 @@ class ValueClassRuntimeBackingSpecTest {
         val unit = mapMeters()
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         val bogus = spec.copy(accessors = [])
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName!!, []) {}
+        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName.shouldNotBeNull(), []) {}
 
         val result = ValueClassRuntimeBacking.apply(bogus, baseModuleBytes)
         result.shouldBeInstanceOf<BackingResult.Skipped>()
@@ -194,10 +196,10 @@ class ValueClassRuntimeBackingSpecTest {
     ) {
         val unit = mapMeters()
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
-        check(spec.rootInternalName != spec.moduleInternalName) {
-            "this pin assumes a distinct root and module internal name; got ${spec.rootInternalName}"
+        withClue("this pin assumes a distinct root and module internal name") {
+            spec.rootInternalName shouldNotBe spec.moduleInternalName
         }
-        val moduleInternalName = requireNotNull(spec.moduleInternalName)
+        val moduleInternalName = spec.moduleInternalName.shouldNotBeNull()
         val moduleBytes = ClassFileEditor.moduleClass(moduleInternalName, []) {}
         val moduleClassFile = tempDir.resolve("$moduleInternalName.class")
         Files.createDirectories(moduleClassFile.parent)
@@ -210,7 +212,7 @@ class ValueClassRuntimeBackingSpecTest {
         Files.write(rootClassFile, rootBytes)
 
         val expected = ValueClassRuntimeBacking.apply(spec, moduleBytes)
-        check(expected is BackingResult.Backed) { "expected Backed, got $expected" }
+        expected.shouldBeInstanceOf<BackingResult.Backed<ValueClassRuntimeBacking.Applied>>()
 
         val sidecar = tempDir.resolve("${spec.rootInternalName}.value_class.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
         Files.write(sidecar, RuntimeBackingSpec.render(spec).toByteArray())

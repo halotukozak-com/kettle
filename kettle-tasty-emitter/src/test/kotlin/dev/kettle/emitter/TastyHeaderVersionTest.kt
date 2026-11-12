@@ -8,6 +8,7 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.NES
 import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
@@ -62,12 +63,12 @@ class TastyHeaderVersionTest {
             mapOf("Bar.scala" to "package kettle.emitted\n\nclass Bar\n"),
             out,
         )
-        check(result.success) { "reference compile failed:\n" + result.output }
+        withClue("reference compile failed:\n" + result.output) { result.success.shouldBeTrue() }
         val scalacMinor = TastyDump.parse(Files.readAllBytes(out.resolve("kettle/emitted/Bar.tasty"))).minorVersion
         val kettleMinor = TastyDump.parse(emitter.emit(BAR).tastyBytes).minorVersion
 
         kettleMinor shouldBe 3
-        check(ScalaOracle.scalaVersion == "3.9.0") { "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion }
+        withClue("unexpected -PscalaTestVersion") { ScalaOracle.scalaVersion shouldBe "3.9.0" }
         scalacMinor shouldBe 9
     }
 }
