@@ -117,7 +117,7 @@ class VarargMappingTest {
     }
 
     @Test
-    fun `a non-last vararg is refused, absent from the mapped output, with a located diagnostic`() {
+    fun `a non-last vararg maps to a plain Array parameter at its original position`() {
         val fn = KFunctionDecl(
             NES("leadingVararg"),
             KTypeRef.INT,
@@ -127,11 +127,44 @@ class VarargMappingTest {
             ],
         )
         val result = mapHolder(fn)
-        result.methods().filter { it.name == NES("leadingVararg") }.shouldBeEmpty()
+        result.diagnostics.shouldBeEmpty()
+        val params = result.methods().single { it.name == NES("leadingVararg") }.params
+        params.map { it.name } shouldBe [NES("parts"), NES("tail")]
+        params.first().isVararg.shouldBeFalse()
+        params.first().type shouldBe Scala3TypeRef.array(Scala3TypeRef.STRING)
+    }
+
+    @Test
+    fun `a trailing vararg of an abstract member maps to a plain Array parameter`() {
+        val fn = KFunctionDecl(
+            NES("listen"),
+            KTypeRef.INT,
+            valueParameters = [
+                KValueParam(NES("tags"), ARRAY_OF_STRING, varargElementType = KTypeRef.STRING),
+            ],
+            isAbstract = true,
+        )
+        val result = mapHolder(fn)
+        result.diagnostics.shouldBeEmpty()
+        val param = result.methods().single { it.name == NES("listen") }.params.single()
+        param.isVararg.shouldBeFalse()
+        param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.STRING)
+    }
+
+    @Test
+    fun `a primitive-element vararg that is not last is still refused`() {
+        val fn = KFunctionDecl(
+            NES("leadingInts"),
+            KTypeRef.INT,
+            valueParameters = [
+                KValueParam(NES("xs"), INT_ARRAY, varargElementType = KTypeRef.INT),
+                KValueParam(NES("tail"), KTypeRef.INT),
+            ],
+        )
+        val result = mapHolder(fn)
+        result.methods().filter { it.name == NES("leadingInts") }.shouldBeEmpty()
         result.unsupported shouldHaveSize 1
-        val diagnostic = result.diagnostics.single()
-        diagnostic shouldContain "leadingVararg"
-        diagnostic shouldContain "not the last parameter"
+        result.diagnostics.single() shouldContain "JVM-primitive element type"
     }
 
     @Test
