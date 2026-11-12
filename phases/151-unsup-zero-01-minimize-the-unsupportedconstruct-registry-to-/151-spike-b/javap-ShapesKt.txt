@@ -1,0 +1,167 @@
+Classfile /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/s151-03/s240/spike/ShapesKt.class
+  Last modified Nov 12, 2026; size 2103 bytes
+  SHA-256 checksum d3cd31ebc5e33eafca491b31b2bd3acccd22d45e95850f521d6cd645a4962344
+  Compiled from "Shapes.kt"
+public final class spike.ShapesKt
+  minor version: 0
+  major version: 52
+  flags: (0x0031) ACC_PUBLIC, ACC_FINAL, ACC_SUPER
+  this_class: #2                          // spike/ShapesKt
+  super_class: #4                         // java/lang/Object
+  interfaces: 0, fields: 0, methods: 10, attributes: 2
+{
+  public static final double scaled-0yDHmgk(double, double);
+    descriptor: (DD)D
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=4, locals=4, args_size=2
+         0: dload_0
+         1: dload_2
+         2: dmul
+         3: invokestatic  #12                 // Method spike/Meters."constructor-impl":(D)D
+         6: dreturn
+      LineNumberTable:
+        line 9: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       7     0     m   D
+            0       7     2    by   D
+  public static double scaled-0yDHmgk$default(double, double, int, java.lang.Object);
+    descriptor: (DDILjava/lang/Object;)D
+    flags: (0x1009) ACC_PUBLIC, ACC_STATIC, ACC_SYNTHETIC
+    Code:
+      stack=4, locals=6, args_size=4
+         0: iload         4
+         2: iconst_2
+         3: iand
+         4: ifeq          11
+         7: ldc2_w        #18                 // double 2.0d
+        10: dstore_2
+        11: dload_0
+        12: dload_2
+        13: invokestatic  #21                 // Method "scaled-0yDHmgk":(DD)D
+        16: dreturn
+      StackMapTable: number_of_entries = 1
+        frame_type = 11 /* same */
+      LineNumberTable:
+        line 9: 0
+  public static final <T extends java.lang.Object> T bareT-JAkde8s(double);
+    descriptor: (D)Ljava/lang/Object;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=2, args_size=1
+         0: dload_0
+         1: invokestatic  #30                 // Method java/lang/String.valueOf:(D)Ljava/lang/String;
+         4: checkcast     #4                  // class java/lang/Object
+         7: areturn
+      LineNumberTable:
+        line 15: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       8     0     m   D
+    Signature: #24                          // <T:Ljava/lang/Object;>(D)TT;
+  public static final <T extends java.lang.Object> T bareTMeters-JAkde8s(double);
+    descriptor: (D)Ljava/lang/Object;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=2, args_size=1
+         0: dload_0
+         1: invokestatic  #35                 // Method spike/Meters."box-impl":(D)Lspike/Meters;
+         4: areturn
+      LineNumberTable:
+        line 18: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0     m   D
+    Signature: #24                          // <T:Ljava/lang/Object;>(D)TT;
+  public static final <T extends spike.Meters> T boundT-JAkde8s(T);
+    descriptor: (D)D
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=2, args_size=1
+         0: dload_0
+         1: dreturn
+      LineNumberTable:
+        line 20: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       2     0     m   D
+    Signature: #37                          // <T:Lspike/Meters;>(TT;)TT;
+  public static final java.lang.String callStr();
+    descriptor: ()Ljava/lang/String;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=0, args_size=0
+         0: dconst_1
+         1: invokestatic  #12                 // Method spike/Meters."constructor-impl":(D)D
+         4: invokestatic  #42                 // Method "bareT-JAkde8s":(D)Ljava/lang/Object;
+         7: checkcast     #26                 // class java/lang/String
+        10: areturn
+      LineNumberTable:
+        line 22: 0
+    RuntimeInvisibleAnnotations:
+      0: #40()
+        org.jetbrains.annotations.NotNull
+  public static final int callInt();
+    descriptor: ()I
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=0, args_size=0
+         0: ldc2_w        #18                 // double 2.0d
+         3: invokestatic  #12                 // Method spike/Meters."constructor-impl":(D)D
+         6: invokestatic  #47                 // Method "bareTInt-JAkde8s":(D)Ljava/lang/Object;
+         9: checkcast     #49                 // class java/lang/Number
+        12: invokevirtual #52                 // Method java/lang/Number.intValue:()I
+        15: ireturn
+      LineNumberTable:
+        line 23: 0
+  public static final <T extends java.lang.Object> T bareTInt-JAkde8s(double);
+    descriptor: (D)Ljava/lang/Object;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=2, args_size=1
+         0: dload_0
+         1: d2i
+         2: invokestatic  #57                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+         5: checkcast     #4                  // class java/lang/Object
+         8: areturn
+      LineNumberTable:
+        line 25: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       9     0     m   D
+    Signature: #24                          // <T:Ljava/lang/Object;>(D)TT;
+  public static final double callMeters();
+    descriptor: ()D
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=0, args_size=0
+         0: ldc2_w        #60                 // double 3.0d
+         3: invokestatic  #12                 // Method spike/Meters."constructor-impl":(D)D
+         6: invokestatic  #63                 // Method "bareTMeters-JAkde8s":(D)Ljava/lang/Object;
+         9: checkcast     #8                  // class spike/Meters
+        12: invokevirtual #66                 // Method spike/Meters."unbox-impl":()D
+        15: dreturn
+      LineNumberTable:
+        line 26: 0
+  public static final double callBound();
+    descriptor: ()D
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=0, args_size=0
+         0: ldc2_w        #68                 // double 4.0d
+         3: invokestatic  #12                 // Method spike/Meters."constructor-impl":(D)D
+         6: invokestatic  #71                 // Method "boundT-JAkde8s":(D)D
+         9: dreturn
+      LineNumberTable:
+        line 27: 0
+}
+RuntimeVisibleAnnotations:
+  0: #72(#73=[I#74,I#75,I#76],#77=I#74,#78=I#79,#80=[s#81],#82=[s#83,s#84,s#13,s#15,s#85,s#5,s#6,s#86,s#87,s#22,s#23,s#88,s#31,s#89,s#36,s#10,s#38,s#85,s#43,s#85,s#90,s#45,s#58,s#59,s#67])
+    kotlin.Metadata(
+      mv=[2,4,0]
+      k=2
+      xi=48
+      d1=["\u0000 \n\u0000\n\u0002\u0018\u0002\n\u0002\b\u0002\n\u0002\u0010\u0006\n\u0002\b\f\n\u0002\u0010\u000e\n\u0000\n\u0002\u0010\b\n\u0002\b\u0005\u001a\u001f\u0010\u0000\u001a\u00020\u00012\u0006\u0010\u0002\u001a\u00020\u00012\b\b\u0002\u0010\u0003\u001a\u00020\u0004¢\u0006\u0004\b\u0005\u0010\u0006\u001a\u001b\u0010\u0007\u001a\u0002H\b\"\u0004\b\u0000\u0010\b2\u0006\u0010\u0002\u001a\u00020\u0001¢\u0006\u0004\b\t\u0010\n\u001a\u001b\u0010\u000b\u001a\u0002H\b\"\u0004\b\u0000\u0010\b2\u0006\u0010\u0002\u001a\u00020\u0001¢\u0006\u0004\b\f\u0010\n\u001a\u001f\u0010\r\u001a\u0002H\b\"\b\b\u0000\u0010\b*\u00020\u00012\u0006\u0010\u0002\u001a\u0002H\b¢\u0006\u0004\b\u000e\u0010\u000f\u001a\u0006\u0010\u0010\u001a\u00020\u0011\u001a\u0006\u0010\u0012\u001a\u00020\u0013\u001a\u001b\u0010\u0014\u001a\u0002H\b\"\u0004\b\u0000\u0010\b2\u0006\u0010\u0002\u001a\u00020\u0001¢\u0006\u0004\b\u0015\u0010\n\u001a\u000b\u0010\u0016\u001a\u00020\u0001¢\u0006\u0002\u0010\u0017\u001a\u000b\u0010\u0018\u001a\u00020\u0001¢\u0006\u0002\u0010\u0017"]
+      d2=["scaled","Lspike/Meters;","m","by","","scaled-0yDHmgk","(DD)D","bareT","T","bareT-JAkde8s","(D)Ljava/lang/Object;","bareTMeters","bareTMeters-JAkde8s","boundT","boundT-JAkde8s","(D)D","callStr","","callInt","","bareTInt","bareTInt-JAkde8s","callMeters","()D","callBound"]
+    )

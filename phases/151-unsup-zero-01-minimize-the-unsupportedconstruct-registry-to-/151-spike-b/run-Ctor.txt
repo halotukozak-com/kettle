@@ -1,0 +1,7 @@
+Pub.constructor-impl: modifiers=public static -> returned 1
+Internal.constructor-impl: modifiers=public static -> returned 2
+Priv.constructor-impl: modifiers=private static -> IllegalAccessException
+Priv.access$constructor-impl: modifiers=public static final -> returned 4
+Box.constructor-impl param=java.lang.Object ret=java.lang.Object
+Box<String> -> s  Box<Int> -> 5 (java.lang.Integer)
+Box.box-impl(Object) -> spike.Box

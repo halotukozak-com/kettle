@@ -1,0 +1,5 @@
+-- Warning: /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/s151-03/Sp.scala:4:31 
+4 |    println(spike.VaKt.of(arr: _*))
+  |                               ^
+  |The syntax `x: _*` is no longer supported for vararg splices; use `x*` instead
+  |This construct can be rewritten automatically under -rewrite -source 3.4-migration.

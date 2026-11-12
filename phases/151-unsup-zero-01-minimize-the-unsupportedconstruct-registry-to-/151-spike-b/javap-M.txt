@@ -1,0 +1,386 @@
+Classfile /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/s151-03/s240/spike/M.class
+  Last modified Nov 12, 2026; size 4228 bytes
+  SHA-256 checksum ebe387624303470edafa44605b79778bebc9a37e9d4107b416d8a9c817ad6818
+  Compiled from "Shapes.kt"
+public final class spike.M
+  minor version: 0
+  major version: 52
+  flags: (0x0031) ACC_PUBLIC, ACC_FINAL, ACC_SUPER
+  this_class: #2                          // spike/M
+  super_class: #4                         // java/lang/Object
+  interfaces: 0, fields: 1, methods: 20, attributes: 3
+{
+  private final int v;
+    descriptor: I
+    flags: (0x0012) ACC_PRIVATE, ACC_FINAL
+  public final int getV();
+    descriptor: ()I
+    flags: (0x0011) ACC_PUBLIC, ACC_FINAL
+    Code:
+      stack=1, locals=1, args_size=1
+         0: aload_0
+         1: getfield      #10                 // Field v:I
+         4: ireturn
+      LineNumberTable:
+        line 35: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lspike/M;
+  public static final int ext-impl(int, int, int);
+    descriptor: (III)I
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=3, args_size=3
+         0: iload_0
+         1: iload_1
+         2: iadd
+         3: iload_2
+         4: iadd
+         5: ireturn
+      LineNumberTable:
+        line 36: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       6     0  arg0   I
+            0       6     1 $this$ext   I
+            0       6     2     x   I
+  public static final int withDef-impl(int, int);
+    descriptor: (II)I
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=2, args_size=2
+         0: iload_0
+         1: iload_1
+         2: iadd
+         3: ireturn
+      LineNumberTable:
+        line 37: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       4     0  arg0   I
+            0       4     1     a   I
+  public static int withDef-impl$default(int, int, int, java.lang.Object);
+    descriptor: (IIILjava/lang/Object;)I
+    flags: (0x1009) ACC_PUBLIC, ACC_STATIC, ACC_SYNTHETIC
+    Code:
+      stack=2, locals=4, args_size=4
+         0: iload_2
+         1: iconst_1
+         2: iand
+         3: ifeq          8
+         6: iconst_1
+         7: istore_1
+         8: iload_0
+         9: iload_1
+        10: invokestatic  #24                 // Method "withDef-impl":(II)I
+        13: ireturn
+      StackMapTable: number_of_entries = 1
+        frame_type = 8 /* same */
+      LineNumberTable:
+        line 37: 0
+  public static final int withVar-impl(int, int...);
+    descriptor: (I[I)I
+    flags: (0x0099) ACC_PUBLIC, ACC_STATIC, ACC_FINAL, ACC_VARARGS
+    Code:
+      stack=2, locals=2, args_size=2
+         0: aload_1
+         1: ldc           #29                 // String xs
+         3: invokestatic  #35                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: iload_0
+         7: aload_1
+         8: arraylength
+         9: iadd
+        10: ireturn
+      LineNumberTable:
+        line 38: 6
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      11     0  arg0   I
+            0      11     1    xs   [I
+    RuntimeInvisibleParameterAnnotations:
+      parameter 0:
+      parameter 1:
+        0: #27()
+          org.jetbrains.annotations.NotNull
+  public static final java.lang.Object susp-impl(int, int, kotlin.coroutines.Continuation<? super java.lang.Integer>);
+    descriptor: (IILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=3, args_size=3
+         0: iload_0
+         1: iload_1
+         2: iadd
+         3: invokestatic  #46                 // Method kotlin/coroutines/jvm/internal/Boxing.boxInt:(I)Ljava/lang/Integer;
+         6: areturn
+      LineNumberTable:
+        line 39: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       7     0  arg0   I
+            0       7     1     a   I
+            0       7     2 $completion   Lkotlin/coroutines/Continuation;
+    Signature: #39                          // (IILkotlin/coroutines/Continuation<-Ljava/lang/Integer;>;)Ljava/lang/Object;
+    RuntimeInvisibleAnnotations:
+      0: #40()
+        org.jetbrains.annotations.Nullable
+    RuntimeInvisibleParameterAnnotations:
+      parameter 0:
+      parameter 1:
+      parameter 2:
+        0: #27()
+          org.jetbrains.annotations.NotNull
+  public static final java.lang.Object res-bjn95JY(int, java.lang.Object);
+    descriptor: (ILjava/lang/Object;)Ljava/lang/Object;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=1, locals=2, args_size=2
+         0: aload_1
+         1: areturn
+      LineNumberTable:
+        line 40: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       2     0  arg0   I
+            0       2     1     r   Ljava/lang/Object;
+    RuntimeInvisibleAnnotations:
+      0: #27()
+        org.jetbrains.annotations.NotNull
+    RuntimeInvisibleParameterAnnotations:
+      parameter 0:
+      parameter 1:
+        0: #27()
+          org.jetbrains.annotations.NotNull
+  public static final java.lang.Object resLeft-IoAF18A(int, int);
+    descriptor: (II)Ljava/lang/Object;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=2, args_size=2
+         0: getstatic     #60                 // Field kotlin/Result.Companion:Lkotlin/Result$Companion;
+         3: pop
+         4: iload_0
+         5: iload_1
+         6: iadd
+         7: invokestatic  #65                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+        10: invokestatic  #69                 // Method kotlin/Result."constructor-impl":(Ljava/lang/Object;)Ljava/lang/Object;
+        13: areturn
+      LineNumberTable:
+        line 41: 0
+        line 41: 13
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      14     0  arg0   I
+            0      14     1     a   I
+    RuntimeInvisibleAnnotations:
+      0: #27()
+        org.jetbrains.annotations.NotNull
+  public static final int ctx-impl(int, java.lang.String, int);
+    descriptor: (ILjava/lang/String;I)I
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=3, args_size=3
+         0: aload_1
+         1: ldc           #73                 // String c
+         3: invokestatic  #35                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: iload_0
+         7: iload_2
+         8: iadd
+         9: aload_1
+        10: invokevirtual #78                 // Method java/lang/String.length:()I
+        13: iadd
+        14: ireturn
+      LineNumberTable:
+        line 43: 6
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      15     0  arg0   I
+            0      15     1     c   Ljava/lang/String;
+            0      15     2     a   I
+    RuntimeInvisibleParameterAnnotations:
+      parameter 0:
+      parameter 1:
+        0: #27()
+          org.jetbrains.annotations.NotNull
+      parameter 2:
+  public static java.lang.String toString-impl(int);
+    descriptor: (I)Ljava/lang/String;
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+    Code:
+      stack=2, locals=1, args_size=1
+         0: new           #83                 // class java/lang/StringBuilder
+         3: dup
+         4: invokespecial #87                 // Method java/lang/StringBuilder."<init>":()V
+         7: ldc           #89                 // String M(v=
+         9: invokevirtual #93                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+        12: iload_0
+        13: invokevirtual #96                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+        16: bipush        41
+        18: invokevirtual #99                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+        21: invokevirtual #103                // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+        24: areturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      25     0  arg0   I
+  public java.lang.String toString();
+    descriptor: ()Ljava/lang/String;
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=1, locals=1, args_size=1
+         0: aload_0
+         1: getfield      #10                 // Field v:I
+         4: invokestatic  #105                // Method "toString-impl":(I)Ljava/lang/String;
+         7: areturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       8     0  this   Lspike/M;
+  public static int hashCode-impl(int);
+    descriptor: (I)I
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+    Code:
+      stack=1, locals=1, args_size=1
+         0: iload_0
+         1: invokestatic  #110                // Method java/lang/Integer.hashCode:(I)I
+         4: ireturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  arg0   I
+  public int hashCode();
+    descriptor: ()I
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=1, locals=1, args_size=1
+         0: aload_0
+         1: getfield      #10                 // Field v:I
+         4: invokestatic  #112                // Method "hashCode-impl":(I)I
+         7: ireturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       8     0  this   Lspike/M;
+  public static boolean equals-impl(int, java.lang.Object);
+    descriptor: (ILjava/lang/Object;)Z
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+    Code:
+      stack=2, locals=3, args_size=2
+         0: aload_1
+         1: instanceof    #2                  // class spike/M
+         4: ifne          9
+         7: iconst_0
+         8: ireturn
+         9: aload_1
+        10: checkcast     #2                  // class spike/M
+        13: invokevirtual #117                // Method "unbox-impl":()I
+        16: istore_2
+        17: iload_0
+        18: iload_2
+        19: if_icmpeq     24
+        22: iconst_0
+        23: ireturn
+        24: iconst_1
+        25: ireturn
+      StackMapTable: number_of_entries = 2
+        frame_type = 9 /* same */
+        frame_type = 252 /* append */
+          offset_delta = 14
+          locals = [ int ]
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      26     0  arg0   I
+            0      26     1 other   Ljava/lang/Object;
+  public boolean equals(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)Z
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=2, locals=2, args_size=2
+         0: aload_0
+         1: getfield      #10                 // Field v:I
+         4: aload_1
+         5: invokestatic  #122                // Method "equals-impl":(ILjava/lang/Object;)Z
+         8: ireturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       9     0  this   Lspike/M;
+            0       9     1 other   Ljava/lang/Object;
+  private spike.M(int);
+    descriptor: (I)V
+    flags: (0x1002) ACC_PRIVATE, ACC_SYNTHETIC
+    Code:
+      stack=2, locals=2, args_size=2
+         0: aload_0
+         1: invokespecial #124                // Method java/lang/Object."<init>":()V
+         4: aload_0
+         5: iload_1
+         6: putfield      #10                 // Field v:I
+         9: return
+      LineNumberTable:
+        line 35: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      10     0  this   Lspike/M;
+            0      10     1     v   I
+  public static int constructor-impl(int);
+    descriptor: (I)I
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+    Code:
+      stack=1, locals=1, args_size=1
+         0: iload_0
+         1: ireturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       2     0     v   I
+  public static final spike.M box-impl(int);
+    descriptor: (I)Lspike/M;
+    flags: (0x1019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL, ACC_SYNTHETIC
+    Code:
+      stack=3, locals=1, args_size=1
+         0: new           #2                  // class spike/M
+         3: dup
+         4: iload_0
+         5: invokespecial #128                // Method "<init>":(I)V
+         8: areturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       9     0     v   I
+  public final int unbox-impl();
+    descriptor: ()I
+    flags: (0x1011) ACC_PUBLIC, ACC_FINAL, ACC_SYNTHETIC
+    Code:
+      stack=1, locals=1, args_size=1
+         0: aload_0
+         1: getfield      #10                 // Field v:I
+         4: ireturn
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lspike/M;
+  public static final boolean equals-impl0(int, int);
+    descriptor: (II)Z
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+    Code:
+      stack=2, locals=2, args_size=2
+         0: iload_0
+         1: iload_1
+         2: if_icmpne     9
+         5: iconst_1
+         6: goto          10
+         9: iconst_0
+        10: ireturn
+      StackMapTable: number_of_entries = 2
+        frame_type = 9 /* same */
+        frame_type = 64 /* same_locals_1_stack_item */
+          stack = [ int ]
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      11     0    p1   I
+            0      11     1    p2   I
+}
+InnerClasses:
+  public static final #57= #156 of #56;   // Companion=class kotlin/Result$Companion of class kotlin/Result
+RuntimeVisibleAnnotations:
+  0: #133()
+    kotlin.jvm.JvmInline
+  1: #134(#135=[I#136,I#137,I#138],#139=I#140,#141=I#142,#143=[s#144],#145=[s#12,s#146,s#7,s#146,s#66,s#107,s#5,s#6,s#147,s#17,s#13,s#14,s#148,s#20,s#18,s#19,s#149,s#28,s#146,s#25,s#26,s#150,s#37,s#38,s#151,s#152,s#51,s#49,s#50,s#153,s#53,s#54,s#154,s#146,s#72,s#70,s#71,s#119,s#146,s#118,s#113,s#114,s#108,s#106,s#100,s#80,s#81,s#133])
+    kotlin.Metadata(
+      mv=[2,4,0]
+      k=1
+      xi=48
+      d1=["\u00006\n\u0002\u0018\u0002\n\u0002\u0010\u0000\n\u0000\n\u0002\u0010\b\n\u0002\b\u000e\n\u0002\u0010\u0015\n\u0002\b\u0006\n\u0002\u0018\u0002\n\u0002\b\u0007\n\u0002\u0010\u000e\n\u0002\b\u0004\n\u0002\u0010\u000b\n\u0002\b\b\n\u0002\u0018\u0002\b\u0087@\u0018\u00002\u00020\u0001B\u000f\u0012\u0006\u0010\u0002\u001a\u00020\u0003¢\u0006\u0004\b\u0004\u0010\u0005J\u0019\u0010\b\u001a\u00020\u0003*\u00020\u00032\u0006\u0010\t\u001a\u00020\u0003¢\u0006\u0004\b\n\u0010\u000bJ\u0017\u0010\f\u001a\u00020\u00032\b\b\u0002\u0010\r\u001a\u00020\u0003¢\u0006\u0004\b\u000e\u0010\u000fJ\u0019\u0010\u0010\u001a\u00020\u00032\n\u0010\u0011\u001a\u00020\u0012\"\u00020\u0003¢\u0006\u0004\b\u0013\u0010\u0014J\u0018\u0010\u0015\u001a\u00020\u00032\u0006\u0010\r\u001a\u00020\u0003H\u0086@¢\u0006\u0004\b\u0016\u0010\u0017J!\u0010\u0018\u001a\b\u0012\u0004\u0012\u00020\u00030\u00192\f\u0010\u001a\u001a\b\u0012\u0004\u0012\u00020\u00030\u0019¢\u0006\u0004\b\u001b\u0010\u001cJ\u001b\u0010\u001d\u001a\b\u0012\u0004\u0012\u00020\u00030\u00192\u0006\u0010\r\u001a\u00020\u0003¢\u0006\u0004\b\u001e\u0010\u001fJ!\u0010 \u001a\u00020\u00032\u0006\u0010\r\u001a\u00020\u0003R\u00020!j\u0006\u0010\"\u001a\u00020!¢\u0006\u0004\b#\u0010$J\u001b\u0010%\u001a\u00020&2\b\u0010\'\u001a\u0004\u0018\u00010\u0001HÖ\u0083\u0004¢\u0006\u0004\b(\u0010)J\u0011\u0010*\u001a\u00020\u0003HÖ\u0081\u0004¢\u0006\u0004\b+\u0010\u0005J\u0011\u0010,\u001a\u00020!HÖ\u0081\u0004¢\u0006\u0004\b-\u0010.R\u0011\u0010\u0002\u001a\u00020\u0003¢\u0006\b\n\u0000\u001a\u0004\b\u0006\u0010\u0007\u0088\u0001\u0002Ê\u0001\u0002\b/"]
+      d2=["Lspike/M;","","v","","constructor-impl","(I)I","getV","()I","ext","x","ext-impl","(III)I","withDef","a","withDef-impl","(II)I","withVar","xs","","withVar-impl","(I[I)I","susp","susp-impl","(IILkotlin/coroutines/Continuation;)Ljava/lang/Object;","res","Lkotlin/Result;","r","res-bjn95JY","(ILjava/lang/Object;)Ljava/lang/Object;","resLeft","resLeft-IoAF18A","(II)Ljava/lang/Object;","ctx","","c","ctx-impl","(ILjava/lang/String;I)I","equals","","other","equals-impl","(ILjava/lang/Object;)Z","hashCode","hashCode-impl","toString","toString-impl","(I)Ljava/lang/String;","Lkotlin/jvm/JvmInline;"]
+    )
