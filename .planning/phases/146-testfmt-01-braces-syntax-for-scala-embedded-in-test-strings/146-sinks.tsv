@@ -1,0 +1,115 @@
+path	sink	evidence
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt	NOT-SCALA	no triple-quoted Scala string; escaped one-liners are Kotlin source or message prose, or Scala one-liners without a block opener (see DRIFT section 6)
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassRuntimeRoundTripTest.kt	COMPILED	ScalaOracle.compile@56; compileConsumer@53
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionAcceptanceTest.kt	COMPILED	compile helper
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/IrModuleExtractorTest.kt	NOT-SCALA	no triple-quoted Scala string; escaped one-liners are Kotlin source or message prose, or Scala one-liners without a block opener (see DRIFT section 6)
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NothingErasureAcceptanceTest.kt	COMPILED	ScalaOracle.compile@115; DerivedJarAssembler@3
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendClassMemberRuntimeRoundTripTest.kt	COMPILED	ScalaOracle.compile@393; compileConsumer@168
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendOverloadRuntimeRoundTripTest.kt	COMPILED	ScalaOracle.compile@159; compileConsumer@151
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassIrProbeTest.kt	NOT-SCALA	no triple-quoted Scala string; escaped one-liners are Kotlin source or message prose, or Scala one-liners without a block opener (see DRIFT section 6)
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassMemberBridgeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@255; DerivedJarAssembler@3
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveEmitChecksTest.kt	COMPILED	fixture dir files Run.scala written by Files.writeString then PluginDeriveFixture.run -> ScalaOracle.compile (PluginDeriveFixture.kt:556/567); every string is braced already, 0 openers
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/RuntimeContract.kt	COMPILED	CONSUMER_SOURCE reaches ScalaOracle through RuntimeContractGroundTruthTest and the runtime-contract tests (frozen member set derived from scalac output, independent of source layout)
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformCachingTest.kt	COMPILED@escaped	escaped Scala one-liner reaches ScalaOracle.compile / a compile helper; no block opener
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ScalaConsumerDependencyTest.kt	COMPILED	CONSUMER_SOURCE passed as mapOf(DepConsumer.scala to ...) to ScalaOracle.compile at lines 142, 163, 198
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	EXTERNAL-TOOL	build.mill built line by line with appendLine plus consumer Scala sources (transformSource, arrowMillMainSource) compiled by mill; one esc_eq at 410
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	EXTERNAL-TOOL	moduleBody written as the Mill consumer build; braces already, 0 openers (census compiled=0)
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillScratchProject.kt	EXTERNAL-TOOL	build.mill bodies written for mill probes; braces already, 0 openers (census compiled=0)
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	EXTERNAL-TOOL	helper writing sbt project files; consumed by the spike tests that call it
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginHostileNeighborTest.kt	EXTERNAL-TOOL	forkProofTask text written by Files.write into the sbt build (line 267), compiled by sbt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginSubstitutionTest.kt	EXTERNAL-TOOL	build or consumer sources handed to sbt (ExternalLauncher.assumeLauncherPresent skips when the launcher is absent)
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtScratchProject.kt	EXTERNAL-TOOL	helper writing sbt project files; consumed by the spike tests that call it
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtZincRecompileSetProbeTest.kt	EXTERNAL-TOOL	build or consumer sources handed to sbt (ExternalLauncher.assumeLauncherPresent skips when the launcher is absent)
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportMillTest.kt	EXTERNAL-TOOL	build or consumer sources handed to mill (ExternalLauncher.assumeLauncherPresent skips when the launcher is absent)
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportSbtTest.kt	EXTERNAL-TOOL	build or consumer sources handed to sbt (ExternalLauncher.assumeLauncherPresent skips when the launcher is absent)
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt	EXTERNAL-TOOL	transformConsumerSource and ARROW_CONSUMER_SOURCE written into a Gradle consumer project built by Gradle TestKit with the scala plugin (scalac run by Gradle)
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AppliedGenericShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@50
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ArrowShapeGroundTruthTest.kt	COMPILED	ScalaOracle.compile@81
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@49
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@128
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassPicklerTest.kt	COMPILED@escaped	escaped Scala one-liner reaches ScalaOracle.compile / a compile helper; no block opener
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@44
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionClassWriterTest.kt	COMPILED@escaped	escaped Scala one-liner reaches ScalaOracle.compile / a compile helper; no block opener
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionHandleShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@43
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ContextClauseShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@48
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnclosingClassTypeParamBoundShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@49
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@53
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionGroundTruthTest.kt	COMPILED	ScalaOracle.compile@181
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@58
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasGroundTruthTest.kt	COMPILED	ScalaOracle.compile@39; compileConsumer@31
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@43
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/InnerClassShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@47
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/IntersectionBoundGroundTruthTest.kt	COMPILED	ScalaOracle.compile@73
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/IntersectionBoundShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@53
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MinimalClassRoundTripTest.kt	COMPILED	ScalaOracle.compile@91
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MutableObjectRuntimeBackingTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedClassShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@58
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedSealedExhaustivenessAcceptanceTest.kt	COMPILED	ScalaOracle.compile@62
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ObjectShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@43
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RepeatedParamShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@53
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3ShapeGroundTruthTest.kt	COMPILED@escaped	escaped Scala one-liner reaches ScalaOracle.compile / a compile helper; no block opener
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SealedShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@61
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SuspendOverloadShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@136
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TargetNameAcceptanceTest.kt	COMPILED	ScalaOracle.compile@40
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyAttributionPassTest.kt	COMPILED@escaped	escaped Scala one-liner reaches ScalaOracle.compile / a compile helper; no block opener
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt	COMPILED@escaped	escaped Scala one-liner reaches ScalaOracle.compile / a compile helper; no block opener
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt	COMPILED	ScalaOracle.compile@43; compileConsumer@41
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt	COMPILED@escaped	escaped Scala one-liner reaches ScalaOracle.compile / a compile helper; no block opener
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TypeAliasShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@45
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/UnionReturnTypeShapeAcceptanceTest.kt	COMPILED	ScalaOracle.compile@52
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaFixtures.kt	COMPILED	PLACEHOLDER_SOURCE compiled in-process by ScalaOracle (KDoc line 3); testkit src/main scan; already braced, 0 openers
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ClassFileFactsTest.kt	COMPILED	ScalaOracle.compile@20; compileConsumer@19
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ConsumerJarOracleSmokeTest.kt	COMPILED	compile helper
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/NativeScalaRuntimeShapeTest.kt	COMPILED	ScalaOracle.compile@111; compileConsumer@110
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/A1FixtureProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ActualTypeAliasConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/AllLibrariesCollisionTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3; ConsumerFixture@118
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowFxCoroutinesRealLibraryConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CliktRealLibraryConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CollectionsLoggingHtmlKoinCollisionTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Community2AllEightCollisionTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionFixtureTest.kt	COMPILED	DerivedJarAssembler@5
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ConsumerJarProofTest.kt	COMPILED	ScalaOracle.compile@328; DerivedJarAssembler@42
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CoroutinesDatetimeCollisionTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CorruptedClassfileFixtureTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataEnumSealedProofTest.kt	COMPILED	DerivedJarAssembler@3; ConsumerFixture@20
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataObjectFixtureTest.kt	COMPILED	DerivedJarAssembler@3; ConsumerFixture@37
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DefaultBridgeFixtureTest.kt	COMPILED	DerivedJarAssembler@5
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarSubstitutionTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedStdlibSelfConsistencyTest.kt	COMPILED	compile helper
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExtensionOperatorAliasProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt	COMPILED	DerivedJarAssembler@5
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/InnerClassConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonCompletionConsumerProofTest.kt	COMPILED	DerivedJarAssembler@5
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonReflectiveLibrariesCollisionTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestAssertionsCoreRealLibraryConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestOkioSqldelightKotlinxIoCollisionTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinLoggingRealLibraryConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	COMPILED	DerivedJarAssembler@5
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxIoCoreRealLibraryConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KtorServerCoreRealLibraryConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MirrorFormalValidationTest.kt	COMPILED	DerivedJarAssembler@3; ConsumerFixture@45
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MockkRealLibraryConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MonomorphicActualTypeAliasConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiReleaseJarAssemblerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkioRealLibraryConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SignedJarAssemblerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3; compileConsumer@154
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt	COMPILED	ScalaOracle.compile@77; compileConsumer@77
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TooNewMetadataVersionAssemblyTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ValueClassConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt	COMPILED	DerivedJarAssembler@5
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Wave1CollisionTest.kt	COMPILED	DerivedJarAssembler@3
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt	COMPILED	compile helper
+# totals: strings per sink class: COMPILED=246, COMPILED@escaped=0, EXTERNAL-TOOL=32, NOT-SCALA=0 (278 strings)
+# GOLDEN-STAYS strings: 0. No Scala string is compared textually: every expected-output comparison in these files is against emitter/scalac output held in non-Scala constants (member sets, tasty layouts, diagnostics), not Scala source.
+# TEXT-INPUT strings: 0 by the sink trace: PluginDeriveEmitChecksTest derives variants by replace() on a braced one-line def body, which stays in sync because the body is not rewritten (0 openers in that file).
+# form counts: interp/none=4, interp/trimIndent=20, raw-plain/none=6, raw-plain/trimIndent=248, ESCAPED rows=14
+# fixture entry points that compile Scala: ScalaOracle.compile (kettle-testkit), DerivedJarAssembler + ScalaOracle (consumer proofs), ConsumerFixture/ConsumerFixtureFactoryTest, PluginDeriveFixture (compiler-plugin), TastyInspector/TastyDumpFixture (dump after compile), sbt/mill/scala-cli launchers via ExternalLauncher (gradle-plugin spike), Gradle TestKit consumer projects (KettleConsumerSampleProject).
