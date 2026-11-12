@@ -1047,7 +1047,7 @@ dependencies {
     // The REAL published http4k-core jar, resolved (never built) for the `data object` gate.
     "http4kProbe"("org.http4k:http4k-core:6.58.0.0")
     "http4kProbe"(kotlin("stdlib"))
-    "http4kFormatJacksonProbe"("org.http4k:http4k-format-jackson:6.58.0.0")
+    "http4kFormatJacksonProbe"("org.http4k:http4k-format-jackson:6.61.0.0")
     "http4kFormatJacksonProbe"(kotlin("stdlib"))
     // The REAL published kotlinx-datetime-jvm jar, resolved (never built), for
     // the multi-file-class-facade gate.
