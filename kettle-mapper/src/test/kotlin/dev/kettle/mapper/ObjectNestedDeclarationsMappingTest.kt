@@ -52,7 +52,7 @@ class ObjectNestedDeclarationsMappingTest {
         val holder = obj("Holder", enum("Kind")).mappedObject()
 
         holder.nestedClasses.single { it.simpleName == NES("Kind") }.isEnum.shouldBeTrue()
-        holder.nestedObjects.single { it.simpleName == NES("Kind") }
+        holder.nestedObjects.map { it.simpleName } shouldContainExactly [NES("Kind")]
     }
 
     @Test
