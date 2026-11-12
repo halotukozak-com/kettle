@@ -1516,3 +1516,12 @@ Reproduce each cluster on the pre-Phase-151 base in a detached worktree before c
 
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
+
+### Phase 999.4: Re-enable the sbt, Mill and scala-cli spike tests and the Kotlin/Native probe in CI (BACKLOG)
+
+**Goal:** To get CI green quickly so the older phases could be verified (user decision 2026-11-12), 16 test classes in `kettle-gradle-plugin` are `@Disabled` and the `kotlin-native` tag is excluded unless `-PkmpNativeProbe=true`. Cause: the self-hosted Linux runner has none of the launchers the tests resolve by default (`/opt/homebrew/bin/{sbt,mill,scala-cli}`), nor the Kotlin/Native toolchain. Disabled classes: KettleDoctorCrossToolTest, MillClasspathOverrideProbeTest, SbtBspExportProbeTest, SbtHostileNeighborProbeTest, SbtMajorVersionSplitProbeTest, SbtPluginArrowValidationTest, SbtPluginCacheNoOpTest, SbtPluginHostileNeighborTest, SbtPluginPurityTest, SbtPluginSubstitutionTest, SbtToolClasspathIsolationProbeTest, SbtZincRecompileSetProbeTest, ScalaCliExportMillTest, ScalaCliExportSbtTest, ShadowMavenRepoProbeTest, SpikeHarnessSmokeTest. Fix: install sbt, Mill (installed by the user on 2026-11-12) and scala-cli (`/usr/local/bin/scala-cli`) on the runner, pass `-PsbtLauncher`/`-PmillLauncher`/`-PscalaCliLauncher` in the `Test Gradle plugin` step of ci.yml, decide on a Kotlin/Native toolchain cache for `-PkmpNativeProbe=true`, then remove every `@Disabled` and restore the loud-failure behaviour.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd:review-backlog when ready)
