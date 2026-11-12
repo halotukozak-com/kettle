@@ -123,7 +123,7 @@ class SuspendOverloadShapeAcceptanceTest {
             import dev.kettle.runtime.CoroutineSuspended
             import kettle.emitted.PairFacade
 
-            object UsePairs:
+            object UsePairs {
               val cs: Continuation[String] = null.asInstanceOf[Continuation[String]]
               val ci: Continuation[Int] = null.asInstanceOf[Continuation[Int]]
               def plainLoad(): String = PairFacade.load(1)
@@ -132,6 +132,7 @@ class SuspendOverloadShapeAcceptanceTest {
               def suspEdge(): Int | CoroutineSuspended = PairFacade.edge()(using ci)
               def plainTally(): Int = PairFacade.tally(java.util.List.of[String]("a"))
               def suspTally(): Int | CoroutineSuspended = PairFacade.tally(java.util.List.of[java.lang.Integer](1))(using ci)
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("UsePairs.scala" to consumer),

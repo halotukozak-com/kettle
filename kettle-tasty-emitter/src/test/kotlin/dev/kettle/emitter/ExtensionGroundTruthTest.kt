@@ -78,16 +78,19 @@ class ExtensionGroundTruthTest {
             class A(val x: Int)
             class B(val y: Int)
 
-            object AExt:
+            object AExt {
               extension (a: A) def show: String = a.x.toString
+            }
 
-            object BExt:
+            object BExt {
               extension (b: B) def show: String = b.y.toString
+            }
 
-            object Usage:
+            object Usage {
               import AExt.*
               import BExt.*
               def run(): String = (new A(1)).show + (new B(2)).show
+            }
         """.trimIndent()
 
         //language=Scala
@@ -96,16 +99,19 @@ class ExtensionGroundTruthTest {
 
             class A(val x: Int)
 
-            object Ext1:
+            object Ext1 {
               extension (a: A) def show: String = a.x.toString
+            }
 
-            object Ext2:
+            object Ext2 {
               extension (a: A) def show: String = "!" + a.x.toString
+            }
 
-            object Usage2:
+            object Usage2 {
               import Ext1.*
               import Ext2.*
               def run(): String = (new A(1)).show
+            }
         """.trimIndent()
 
         /**

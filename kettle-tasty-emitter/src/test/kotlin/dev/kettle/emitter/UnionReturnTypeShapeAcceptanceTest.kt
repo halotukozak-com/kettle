@@ -44,10 +44,11 @@ class UnionReturnTypeShapeAcceptanceTest {
             import kotlin.coroutines.Continuation
             import dev.kettle.runtime.CoroutineSuspended
 
-            object UseArity0:
+            object UseArity0 {
               given ct: Continuation[String] = null.asInstanceOf[Continuation[String]]
 
               def go(): String | CoroutineSuspended = kettle.emitted.SuspendFacade.arity0()
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("UseArity0.scala" to consumer),
@@ -70,11 +71,12 @@ class UnionReturnTypeShapeAcceptanceTest {
             import kotlin.coroutines.Continuation
             import dev.kettle.runtime.CoroutineSuspended
 
-            object UseArityN:
+            object UseArityN {
               given ct: Continuation[String] = null.asInstanceOf[Continuation[String]]
 
               def go(): String | CoroutineSuspended =
                 kettle.emitted.SuspendFacade.arityN(1, "y")
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("UseArityN.scala" to consumer),
@@ -97,10 +99,11 @@ class UnionReturnTypeShapeAcceptanceTest {
             import kotlin.coroutines.Continuation
             import dev.kettle.runtime.CoroutineSuspended
 
-            object UsePrimitiveT:
+            object UsePrimitiveT {
               given ct: Continuation[Int] = null.asInstanceOf[Continuation[Int]]
 
               def go(): Int | CoroutineSuspended = kettle.emitted.SuspendFacade.primitiveT()
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("UsePrimitiveT.scala" to consumer),
@@ -123,14 +126,16 @@ class UnionReturnTypeShapeAcceptanceTest {
             import kotlin.coroutines.Continuation
             import dev.kettle.runtime.CoroutineSuspended
 
-            object UseMatch:
+            object UseMatch {
               given ct: Continuation[Int] = null.asInstanceOf[Continuation[Int]]
 
-              def classify(v: Int | CoroutineSuspended): String = v match
+              def classify(v: Int | CoroutineSuspended): String = v match {
                 case i: Int => "int:" + i
                 case _: CoroutineSuspended => "suspended"
+              }
 
               def go(): String = classify(kettle.emitted.SuspendFacade.primitiveT())
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("UseMatch.scala" to consumer),

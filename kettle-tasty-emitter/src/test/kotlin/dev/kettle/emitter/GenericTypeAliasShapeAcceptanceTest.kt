@@ -58,8 +58,9 @@ class GenericTypeAliasShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer2
 
-            object C2:
+            object C2 {
               def get(): kettle.emitted.AtomicRef[String] = kettle.emitted.newRef("a")
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C2.scala" to consumer),
@@ -79,8 +80,9 @@ class GenericTypeAliasShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer3
 
-            object C3:
+            object C3 {
               def get(): kettle.emitted.AtomicRef[String] = kettle.emitted.other.otherRef("x")
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C3.scala" to consumer),
@@ -100,8 +102,9 @@ class GenericTypeAliasShapeAcceptanceTest {
         val consumer = """
             package kettle.consumer4
 
-            object C4:
+            object C4 {
               def get(): kettle.emitted.Lock = kettle.emitted.newLock()
+            }
         """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C4.scala" to consumer),
