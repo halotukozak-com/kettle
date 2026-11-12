@@ -1462,3 +1462,14 @@ Plans:
 - [ ] 152-03-PLAN.md -- wave 2: `scripts/ci_matrix.py`, reduced push matrix, nightly schedule and dispatch full matrix, docs
 - [ ] 152-04-PLAN.md -- wave 3: audit-proven `paths-ignore` widening with a guard script
 - [ ] 152-05-PLAN.md -- wave 4: before/after job-minute comparison from CI data, final docs
+
+## Backlog
+
+### Phase 999.1: Migrate the kettle repository to the halotukozak-com GitHub organization (BACKLOG)
+
+**Goal:** Transfer `halotukozak/kettle` to the `halotukozak-com` organization (user decision 2026-11-12, after CI is green): repo transfer, then every hard-coded URL and integration that names the old owner (README and docs links and badges, POM `scm`/`url`, `ci.yml`, Renovate config), re-registration of the self-hosted runners at repo or org level, secrets and variables (`MAVEN_MIRROR_URL`, `CI_RUNNER`), branch protection, Actions and Renovate app permissions, and a verification CI run on the new owner.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd:review-backlog when ready)
