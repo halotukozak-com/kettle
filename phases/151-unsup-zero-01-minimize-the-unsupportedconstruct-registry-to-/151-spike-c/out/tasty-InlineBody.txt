@@ -1,0 +1,178 @@
+--------------------------------------------------------------------------------
+/private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p151-04/w/i-s/spike/ScalaInline.tasty
+--------------------------------------------------------------------------------
+Header:
+  version: 28.9.0
+  tooling: Scala 3.9.0
+     UUID: 003809ca-ec3d-78df-00c9-2e4a6e0f7d2c
+
+Names (356 bytes, starting from 35):
+     0: ASTs
+     1: spike
+     2: ScalaInline
+     3: ScalaInline[ModuleClass]
+     4: <init>
+     5: spike[Qualified . ScalaInline]
+     6: spike[Qualified . ScalaInline][ModuleClass]
+     7: <init>[Signed Signature(List(),spike.ScalaInline$) @<init>]
+     8: java
+     9: lang
+    10: java[Qualified . lang]
+    11: Object
+    12: java[Qualified . lang][Qualified . Object]
+    13: <init>[Signed Signature(List(),java.lang.Object) @<init>]
+    14: _
+    15: Unit
+    16: scala
+    17: writeReplace
+    18: AnyRef
+    19: runtime
+    20: scala[Qualified . runtime]
+    21: ModuleSerializationProxy
+    22: scala[Qualified . runtime][Qualified . ModuleSerializationProxy]
+    23: Class
+    24: java[Qualified . lang][Qualified . Class]
+    25: <init>[Signed Signature(List(java.lang.Class),scala.runtime.ModuleSerializationProxy) @<init>]
+    26: isA
+    27: T
+    28: Nothing
+    29: Any
+    30: x
+    31: Boolean
+    32: isInstanceOf
+    33: scala[Qualified . Boolean]
+    34: isInstanceOf[Signed Signature(List(1),scala.Boolean) @isInstanceOf]
+    35: SourceFile
+    36: annotation
+    37: scala[Qualified . annotation]
+    38: internal
+    39: scala[Qualified . annotation][Qualified . internal]
+    40: scala[Qualified . annotation][Qualified . internal][Qualified . SourceFile]
+    41: String
+    42: java[Qualified . lang][Qualified . String]
+    43: <init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]
+    44: scala/InlineBody.scala
+    45: Positions
+    46: Comments
+    47: Attributes
+
+Trees (153 bytes, starting from 394):
+     0: PACKAGE(150)
+     3:   TERMREFpkg 1 [spike]
+     5:   VALDEF(18) 2 [ScalaInline]
+     8:     IDENTtpt 3 [ScalaInline[ModuleClass]]
+    10:       TYPEREFsymbol 25
+    12:         TERMREFpkg 1 [spike]
+    14:     APPLY(8)
+    16:       SELECTin(6) 7 [<init>[Signed Signature(List(),spike.ScalaInline$) @<init>]]
+    19:         NEW
+    20:           SHAREDterm 8
+    22:         SHAREDtype 10
+    24:     OBJECT
+    25:   TYPEDEF(126) 3 [ScalaInline[ModuleClass]]
+    28:     TEMPLATE(102)
+    30:       APPLY(10)
+    32:         SELECTin(8) 13 [<init>[Signed Signature(List(),java.lang.Object) @<init>]]
+    35:           NEW
+    36:             TYPEREF 11 [Object]
+    38:               TERMREFpkg 10 [java[Qualified . lang]]
+    40:           SHAREDtype 36
+    42:       SELFDEF 14 [_]
+    44:         SINGLETONtpt
+    45:           TERMREFsymbol 5
+    47:             SHAREDtype 12
+    49:       DEFDEF(7) 4 [<init>]
+    52:         EMPTYCLAUSE
+    53:         TYPEREF 15 [Unit]
+    55:           TERMREFpkg 16 [scala]
+    57:         STABLE
+    58:       DEFDEF(23) 17 [writeReplace]
+    61:         EMPTYCLAUSE
+    62:         TYPEREF 18 [AnyRef]
+    64:           SHAREDtype 55
+    66:         APPLY(13)
+    68:           SELECTin(8) 25 [<init>[Signed Signature(List(java.lang.Class),scala.runtime.ModuleSerializationProxy) @<init>]]
+    71:             NEW
+    72:               TYPEREF 21 [ModuleSerializationProxy]
+    74:                 TERMREFpkg 20 [scala[Qualified . runtime]]
+    76:             SHAREDtype 72
+    78:           CLASSconst
+    79:             SHAREDtype 45
+    81:         PRIVATE
+    82:         SYNTHETIC
+    83:       DEFDEF(47) 26 [isA]
+    86:         TYPEPARAM(11) 27 [T]
+    89:           TYPEBOUNDStpt(8)
+    91:             TYPEREF 28 [Nothing]
+    93:               SHAREDtype 55
+    95:             TYPEREF 29 [Any]
+    97:               SHAREDtype 55
+    99:         PARAM(7) 30 [x]
+   102:           IDENTtpt 29 [Any]
+   104:             TYPEREF 29 [Any]
+   106:               TERMREFpkg 16 [scala]
+   108:         IDENTtpt 31 [Boolean]
+   110:           TYPEREF 31 [Boolean]
+   112:             SHAREDtype 106
+   114:         TYPED(15)
+   116:           TYPEAPPLY(11)
+   118:             SELECTin(5) 34 [isInstanceOf[Signed Signature(List(1),scala.Boolean) @isInstanceOf]]
+   121:               TERMREFdirect 99
+   123:               SHAREDtype 95
+   125:             IDENTtpt 27 [T]
+   127:               TYPEREFdirect 86
+   129:           SHAREDterm 108
+   131:         INLINE
+   132:     OBJECT
+   133:     ANNOTATION(18)
+   135:       TYPEREF 35 [SourceFile]
+   137:         TERMREFpkg 39 [scala[Qualified . annotation][Qualified . internal]]
+   139:       APPLY(12)
+   141:         SELECTin(8) 43 [<init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]]
+   144:           NEW
+   145:             SHAREDtype 135
+   148:           SHAREDtype 135
+   151:         STRINGconst 44 [scala/InlineBody.scala]
+   153:
+
+Positions (92 bytes, starting from 549):
+  lines: 5
+  line sizes:
+     13, 0, 19, 56, 0
+  positions:
+     0: 0 .. 91
+     5: 15 .. 15
+     8: 15 .. 15
+    25: 15 .. 91
+    28: 37 .. 91
+    36: 22 .. 22
+    45: 37 .. 37
+    49: 37 .. 37
+    53: 37 .. 37
+    58: 22 .. 22
+    62: 22 .. 22
+    72: 22 .. 22
+    78: 22 .. 22
+    83: 37 .. 91
+    86: 52 .. 53
+    91: 52 .. 52
+    95: 52 .. 52
+    99: 55 .. 61
+   102: 58 .. 61
+   108: 64 .. 71
+   116: 74 .. 91
+   118: 74 .. 88
+   121: 74 .. 75
+   125: 89 .. 90
+   139: 15 .. 91
+   145: 15 .. 15
+   151: 15 .. 15
+
+  source paths:
+     0: 44 [scala/InlineBody.scala]
+
+Attributes (2 bytes, starting from 645):
+  SOURCEFILEattr 44 [scala/InlineBody.scala]
+
+
+--------------------------------------------------------------------------------

@@ -1,0 +1,331 @@
+--------------------------------------------------------------------------------
+/private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p151-04/w/s2/spike/Host.tasty
+--------------------------------------------------------------------------------
+Header:
+  version: 28.9.0
+  tooling: Scala 3.9.0
+     UUID: 00060d3f-393c-f2e4-0085-15fde9a73f17
+
+Names (346 bytes, starting from 35):
+     0: ASTs
+     1: spike
+     2: Host
+     3: id
+     4: Int
+     5: scala
+     6: <init>
+     7: java
+     8: lang
+     9: java[Qualified . lang]
+    10: Object
+    11: java[Qualified . lang][Qualified . Object]
+    12: <init>[Signed Signature(List(),java.lang.Object) @<init>]
+    13: Unit
+    14: SourceFile
+    15: annotation
+    16: scala[Qualified . annotation]
+    17: internal
+    18: scala[Qualified . annotation][Qualified . internal]
+    19: scala[Qualified . annotation][Qualified . internal][Qualified . SourceFile]
+    20: String
+    21: java[Qualified . lang][Qualified . String]
+    22: <init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]
+    23: scala/InnerChain.scala
+    24: Host[ModuleClass]
+    25: spike[Qualified . Host]
+    26: spike[Qualified . Host][ModuleClass]
+    27: <init>[Signed Signature(List(),spike.Host$) @<init>]
+    28: _
+    29: writeReplace
+    30: AnyRef
+    31: runtime
+    32: scala[Qualified . runtime]
+    33: ModuleSerializationProxy
+    34: scala[Qualified . runtime][Qualified . ModuleSerializationProxy]
+    35: Class
+    36: java[Qualified . lang][Qualified . Class]
+    37: <init>[Signed Signature(List(java.lang.Class),scala.runtime.ModuleSerializationProxy) @<init>]
+    38: Plain
+    39: outer
+    40: q
+    41: Mid
+    42: Mid[ModuleClass]
+    43: spike[Qualified . Host][ModuleClass][Qualified . Mid]
+    44: spike[Qualified . Host][ModuleClass][Qualified . Mid][ModuleClass]
+    45: <init>[Signed Signature(List(),spike.Host$.Mid$) @<init>]
+    46: Leaf
+    47: z
+    48: Positions
+    49: Comments
+    50: Attributes
+
+Trees (371 bytes, starting from 384):
+     0: PACKAGE(368)
+     3:   TERMREFpkg 1 [spike]
+     5:   TYPEDEF(55) 2 [Host]
+     8:     TEMPLATE(34)
+    10:       PARAM(5) 3 [id]
+    13:         TYPEREF 4 [Int]
+    15:           TERMREFpkg 5 [scala]
+    17:       APPLY(10)
+    19:         SELECTin(8) 12 [<init>[Signed Signature(List(),java.lang.Object) @<init>]]
+    22:           NEW
+    23:             TYPEREF 10 [Object]
+    25:               TERMREFpkg 9 [java[Qualified . lang]]
+    27:           SHAREDtype 23
+    29:       DEFDEF(13) 6 [<init>]
+    32:         PARAM(5) 3 [id]
+    35:           IDENTtpt 4 [Int]
+    37:             SHAREDtype 13
+    39:         TYPEREF 13 [Unit]
+    41:           TERMREFpkg 5 [scala]
+    43:         STABLE
+    44:     ANNOTATION(16)
+    46:       TYPEREF 14 [SourceFile]
+    48:         TERMREFpkg 18 [scala[Qualified . annotation][Qualified . internal]]
+    50:       APPLY(10)
+    52:         SELECTin(6) 22 [<init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]]
+    55:           NEW
+    56:             SHAREDtype 46
+    58:           SHAREDtype 46
+    60:         STRINGconst 23 [scala/InnerChain.scala]
+    62:   VALDEF(18) 2 [Host]
+    65:     IDENTtpt 24 [Host[ModuleClass]]
+    67:       TYPEREFsymbol 82
+    69:         TERMREFpkg 1 [spike]
+    71:     APPLY(8)
+    73:       SELECTin(6) 27 [<init>[Signed Signature(List(),spike.Host$) @<init>]]
+    76:         NEW
+    77:           SHAREDterm 65
+    79:         SHAREDtype 67
+    81:     OBJECT
+    82:   TYPEDEF(286) 24 [Host[ModuleClass]]
+    86:     TEMPLATE(265)
+    89:       APPLY(8)
+    91:         SELECTin(6) 12 [<init>[Signed Signature(List(),java.lang.Object) @<init>]]
+    94:           NEW
+    95:             SHAREDtype 23
+    97:           SHAREDtype 23
+    99:       SELFDEF 28 [_]
+   101:         SINGLETONtpt
+   102:           TERMREFsymbol 62
+   104:             SHAREDtype 69
+   106:       DEFDEF(4) 6 [<init>]
+   109:         EMPTYCLAUSE
+   110:         SHAREDtype 39
+   112:       DEFDEF(23) 29 [writeReplace]
+   115:         EMPTYCLAUSE
+   116:         TYPEREF 30 [AnyRef]
+   118:           SHAREDtype 41
+   120:         APPLY(13)
+   122:           SELECTin(8) 37 [<init>[Signed Signature(List(java.lang.Class),scala.runtime.ModuleSerializationProxy) @<init>]]
+   125:             NEW
+   126:               TYPEREF 33 [ModuleSerializationProxy]
+   128:                 TERMREFpkg 32 [scala[Qualified . runtime]]
+   130:             SHAREDtype 126
+   132:           CLASSconst
+   133:             SHAREDtype 102
+   135:         PRIVATE
+   136:         SYNTHETIC
+   137:       TYPEDEF(48) 38 [Plain]
+   140:         TEMPLATE(45)
+   142:           PARAM(7) 39 [outer]
+   145:             TYPEREFsymbol 5
+   147:               SHAREDtype 69
+   149:             PRIVATE
+   150:             LOCAL
+   151:           PARAM(3) 40 [q]
+   154:             SHAREDtype 13
+   156:           APPLY(8)
+   158:             SELECTin(6) 12 [<init>[Signed Signature(List(),java.lang.Object) @<init>]]
+   161:               NEW
+   162:                 SHAREDtype 23
+   164:               SHAREDtype 23
+   166:           DEFDEF(19) 6 [<init>]
+   169:             PARAM(6) 39 [outer]
+   172:               IDENTtpt 2 [Host]
+   174:                 SHAREDtype 145
+   177:             PARAM(5) 40 [q]
+   180:               IDENTtpt 4 [Int]
+   182:                 SHAREDtype 13
+   184:             SHAREDtype 39
+   186:             STABLE
+   187:       TYPEDEF(35) 41 [Mid]
+   190:         TEMPLATE(32)
+   192:           PARAM(6) 39 [outer]
+   195:             SHAREDtype 145
+   198:             PRIVATE
+   199:             LOCAL
+   200:           APPLY(8)
+   202:             SELECTin(6) 12 [<init>[Signed Signature(List(),java.lang.Object) @<init>]]
+   205:               NEW
+   206:                 SHAREDtype 23
+   208:               SHAREDtype 23
+   210:           DEFDEF(12) 6 [<init>]
+   213:             PARAM(6) 39 [outer]
+   216:               IDENTtpt 2 [Host]
+   218:                 SHAREDtype 145
+   221:             SHAREDtype 39
+   223:             STABLE
+   224:       VALDEF(22) 41 [Mid]
+   227:         IDENTtpt 42 [Mid[ModuleClass]]
+   229:           TYPEREFsymbol 248
+   232:             THIS
+   233:               SHAREDtype 67
+   235:         APPLY(10)
+   237:           SELECTin(8) 45 [<init>[Signed Signature(List(),spike.Host$.Mid$) @<init>]]
+   240:             NEW
+   241:               SHAREDterm 227
+   244:             SHAREDtype 229
+   247:         OBJECT
+   248:       TYPEDEF(104) 42 [Mid[ModuleClass]]
+   251:         TEMPLATE(100)
+   253:           APPLY(8)
+   255:             SELECTin(6) 12 [<init>[Signed Signature(List(),java.lang.Object) @<init>]]
+   258:               NEW
+   259:                 SHAREDtype 23
+   261:               SHAREDtype 23
+   263:           SELFDEF 28 [_]
+   265:             SINGLETONtpt
+   266:               TERMREFsymbol 224
+   269:                 SHAREDtype 232
+   272:           DEFDEF(5) 6 [<init>]
+   275:             EMPTYCLAUSE
+   276:             SHAREDtype 39
+   278:             STABLE
+   279:           DEFDEF(20) 29 [writeReplace]
+   282:             EMPTYCLAUSE
+   283:             SHAREDtype 116
+   285:             APPLY(12)
+   287:               SELECTin(6) 37 [<init>[Signed Signature(List(java.lang.Class),scala.runtime.ModuleSerializationProxy) @<init>]]
+   290:                 NEW
+   291:                   SHAREDtype 126
+   293:                 SHAREDtype 126
+   295:               CLASSconst
+   296:                 SHAREDtype 266
+   299:             PRIVATE
+   300:             SYNTHETIC
+   301:           TYPEDEF(50) 46 [Leaf]
+   304:             TEMPLATE(47)
+   306:               PARAM(9) 39 [outer]
+   309:                 TYPEREFsymbol 187
+   312:                   SHAREDtype 232
+   315:                 PRIVATE
+   316:                 LOCAL
+   317:               PARAM(3) 47 [z]
+   320:                 SHAREDtype 13
+   322:               APPLY(8)
+   324:                 SELECTin(6) 12 [<init>[Signed Signature(List(),java.lang.Object) @<init>]]
+   327:                   NEW
+   328:                     SHAREDtype 23
+   330:                   SHAREDtype 23
+   332:               DEFDEF(19) 6 [<init>]
+   335:                 PARAM(6) 39 [outer]
+   338:                   IDENTtpt 41 [Mid]
+   340:                     SHAREDtype 309
+   343:                 PARAM(5) 47 [z]
+   346:                   IDENTtpt 4 [Int]
+   348:                     SHAREDtype 13
+   350:                 SHAREDtype 39
+   352:                 STABLE
+   353:         OBJECT
+   354:     OBJECT
+   355:     ANNOTATION(14)
+   357:       SHAREDtype 46
+   359:       APPLY(10)
+   361:         SELECTin(6) 22 [<init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]]
+   364:           NEW
+   365:             SHAREDtype 46
+   367:           SHAREDtype 46
+   369:         STRINGconst 23 [scala/InnerChain.scala]
+   371:
+
+Positions (248 bytes, starting from 758):
+  lines: 10
+  line sizes:
+     13, 0, 23, 0, 12, 38, 24, 13, 38, 0
+  positions:
+     0: 0 .. 169
+     5: 15 .. 38
+     8: 25 .. 38
+    10: 26 .. 37
+    13: 34 .. 37
+    23: 21 .. 21
+    29: 25 .. 38
+    32: 26 .. 37
+    35: 34 .. 37
+    39: 37 .. 37
+    50: 15 .. 38
+    56: 15 .. 15
+    60: 15 .. 15
+    62: 40 .. 40
+    65: 40 .. 40
+    82: 40 .. 169
+    86: 55 .. 169
+    95: 47 .. 47
+   102: 55 .. 55
+   106: 55 .. 55
+   110: 55 .. 55
+   112: 47 .. 47
+   116: 47 .. 47
+   126: 47 .. 47
+   132: 47 .. 47
+   137: 55 .. 91
+   140: 66 .. 91
+   142: 67 .. 78
+   145: 74 .. 78
+   151: 80 .. 90
+   154: 87 .. 90
+   162: 61 .. 61
+   166: 66 .. 91
+   169: 67 .. 78
+   172: 74 .. 78
+   177: 80 .. 90
+   180: 87 .. 90
+   184: 90 .. 90
+   187: 94 .. 116
+   190: 103 .. 116
+   192: 104 .. 115
+   195: 111 .. 115
+   206: 100 .. 100
+   210: 103 .. 116
+   213: 104 .. 115
+   216: 111 .. 115
+   221: 115 .. 115
+   224: 119 .. 119
+   227: 119 .. 119
+   248: 119 .. 169
+   251: 135 .. 169
+   259: 126 .. 126
+   266: 135 .. 135
+   272: 135 .. 135
+   276: 135 .. 135
+   279: 126 .. 126
+   283: 126 .. 126
+   291: 126 .. 126
+   295: 126 .. 126
+   301: 135 .. 169
+   304: 145 .. 169
+   306: 146 .. 156
+   309: 153 .. 156
+   317: 158 .. 168
+   320: 165 .. 168
+   328: 141 .. 141
+   332: 145 .. 169
+   335: 146 .. 156
+   338: 153 .. 156
+   343: 158 .. 168
+   346: 165 .. 168
+   350: 168 .. 168
+   359: 40 .. 169
+   365: 40 .. 40
+   369: 40 .. 40
+
+  source paths:
+     0: 23 [scala/InnerChain.scala]
+
+Attributes (2 bytes, starting from 1010):
+  SOURCEFILEattr 23 [scala/InnerChain.scala]
+
+
+--------------------------------------------------------------------------------

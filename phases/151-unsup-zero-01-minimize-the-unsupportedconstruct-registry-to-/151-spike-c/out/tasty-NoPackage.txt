@@ -1,0 +1,119 @@
+--------------------------------------------------------------------------------
+/private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p151-04/w/np-s/Plain.tasty
+--------------------------------------------------------------------------------
+Header:
+  version: 28.9.0
+  tooling: Scala 3.9.0
+     UUID: 00d681df-cd62-cbe8-0067-6ca34c6d051b
+
+Names (224 bytes, starting from 35):
+     0: ASTs
+     1: <empty>
+     2: Plain
+     3: n
+     4: Int
+     5: scala
+     6: <init>
+     7: java
+     8: lang
+     9: java[Qualified . lang]
+    10: Object
+    11: java[Qualified . lang][Qualified . Object]
+    12: <init>[Signed Signature(List(),java.lang.Object) @<init>]
+    13: Unit
+    14: twice
+    15: *
+    16: scala[Qualified . Int]
+    17: *[Signed Signature(List(scala.Int),scala.Int) @*]
+    18: SourceFile
+    19: annotation
+    20: scala[Qualified . annotation]
+    21: internal
+    22: scala[Qualified . annotation][Qualified . internal]
+    23: scala[Qualified . annotation][Qualified . internal][Qualified . SourceFile]
+    24: String
+    25: java[Qualified . lang][Qualified . String]
+    26: <init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]
+    27: scala/NoPkgShape.scala
+    28: Positions
+    29: Comments
+    30: Attributes
+
+Trees (88 bytes, starting from 261):
+     0: PACKAGE(86)
+     2:   TERMREFpkg 1 [<empty>]
+     4:   TYPEDEF(82) 2 [Plain]
+     7:     TEMPLATE(61)
+     9:       PARAM(5) 3 [n]
+    12:         TYPEREF 4 [Int]
+    14:           TERMREFpkg 5 [scala]
+    16:       APPLY(10)
+    18:         SELECTin(8) 12 [<init>[Signed Signature(List(),java.lang.Object) @<init>]]
+    21:           NEW
+    22:             TYPEREF 10 [Object]
+    24:               TERMREFpkg 9 [java[Qualified . lang]]
+    26:           SHAREDtype 22
+    28:       DEFDEF(13) 6 [<init>]
+    31:         PARAM(5) 3 [n]
+    34:           IDENTtpt 4 [Int]
+    36:             SHAREDtype 12
+    38:         TYPEREF 13 [Unit]
+    40:           TERMREFpkg 5 [scala]
+    42:         STABLE
+    43:       DEFDEF(25) 14 [twice]
+    46:         EMPTYCLAUSE
+    47:         IDENTtpt 4 [Int]
+    49:           SHAREDtype 12
+    51:         APPLY(17)
+    53:           SELECTin(13) 17 [*[Signed Signature(List(scala.Int),scala.Int) @*]]
+    56:             TERMREFsymbol 9
+    58:               THIS
+    59:                 TYPEREFsymbol 4
+    61:                   THIS
+    62:                     TYPEREFpkg 1 [<empty>]
+    64:             TYPEREF 4 [Int]
+    66:               SHAREDtype 40
+    68:           INTconst 2
+    70:     ANNOTATION(16)
+    72:       TYPEREF 18 [SourceFile]
+    74:         TERMREFpkg 22 [scala[Qualified . annotation][Qualified . internal]]
+    76:       APPLY(10)
+    78:         SELECTin(6) 26 [<init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]]
+    81:           NEW
+    82:             SHAREDtype 72
+    84:           SHAREDtype 72
+    86:         STRINGconst 27 [scala/NoPkgShape.scala]
+    88:
+
+Positions (74 bytes, starting from 351):
+  lines: 8
+  line sizes:
+     24, 26, 0, 11, 19, 0, 46, 0
+  positions:
+     0: 0 .. 132
+     4: 0 .. 51
+     7: 11 .. 51
+     9: 12 .. 22
+    12: 19 .. 22
+    22: 6 .. 6
+    28: 11 .. 23
+    31: 12 .. 22
+    34: 19 .. 22
+    38: 22 .. 22
+    43: 27 .. 51
+    47: 40 .. 43
+    53: 46 .. 49
+    56: 46 .. 47
+    68: 50 .. 51
+    76: 0 .. 51
+    82: 0 .. 0
+    86: 0 .. 0
+
+  source paths:
+     0: 27 [scala/NoPkgShape.scala]
+
+Attributes (2 bytes, starting from 429):
+  SOURCEFILEattr 27 [scala/NoPkgShape.scala]
+
+
+--------------------------------------------------------------------------------

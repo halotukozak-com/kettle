@@ -1,0 +1,26 @@
+=== NoPkgNamedConsumer
+-- [E006] Not Found Error: scala/NoPkgNamedConsumer.scala:4:17 -----------------
+4 |  def a(): Int = Plain(3).twice()
+  |                 ^^^^^
+  |                 Not found: Plain - did you mean main? or perhaps main?
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E006] Not Found Error: scala/NoPkgNamedConsumer.scala:5:20 -----------------
+5 |  def b(): String = NoPackageKt.greet("x")
+  |                    ^^^^^^^^^^^
+  |                    Not found: NoPackageKt
+  |
+  | longer explanation available when compiling with `-explain`
+2 errors found
+=== NoPkgNamedRootConsumer
+-- [E008] Not Found Error: scala/NoPkgNamedRootConsumer.scala:4:24 -------------
+4 |  def a(): Int = _root_.Plain(3).twice()
+  |                 ^^^^^^^^^^^^
+  |                 value Plain is not a member of <root>
+1 error found
+=== NoPkgEmptyConsumer
+-- [E008] Not Found Error: scala/NoPkgEmptyConsumer.scala:4:21 -----------------
+4 |  def c(): Int = Reg.id()
+  |                 ^^^^^^
+  |                 value id is not a member of object Reg
+1 error found

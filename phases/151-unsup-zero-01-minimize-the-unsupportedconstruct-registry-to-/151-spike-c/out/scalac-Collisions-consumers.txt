@@ -1,0 +1,29 @@
+=== S4c consumer of two same-signature apply with distinct @targetName
+-- [E051] Reference Error: scala/coll/S4c.scala:4:41 ---------------------------
+4 |  def viaApply(t: coll4.Table): String = t(1)
+  |                                         ^
+  |Ambiguous overload. The overloaded alternatives of method apply in class Table with types
+  | (i: Int): String
+  | (i: Int): String
+  |both match arguments ((1 : Int))
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E051] Reference Error: scala/coll/S4c.scala:5:41 ---------------------------
+5 |  def viaGet(t: coll4.Table): String = t.apply(1)
+  |                                       ^^^^^^^
+  |Ambiguous overload. The overloaded alternatives of method apply in class Table with types
+  | (i: Int): String
+=== S6c consumer of val foo + def foo() with distinct @targetName
+=== S6d consumer of def foo() only
+done
+--- S6b javap
+    descriptor: Lcoll6/C6Kt$;
+  private static final int getFoo;
+    descriptor: I
+    descriptor: ()V
+    descriptor: ()V
+    descriptor: ()Ljava/lang/Object;
+  public int getFoo();
+    descriptor: ()I
+  public int foo();
+    descriptor: ()I

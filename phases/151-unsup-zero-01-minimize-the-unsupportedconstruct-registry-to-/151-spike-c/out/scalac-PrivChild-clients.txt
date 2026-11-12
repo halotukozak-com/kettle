@@ -1,0 +1,19 @@
+=== Partial
+-- [E029] Pattern Match Exhaustivity Warning: scala/PrivChildClientPartial.scala:6:24 
+6 |  def f(s: S): String = s match
+  |                        ^
+  |          match may not be exhaustive.
+  |
+  |          It would fail on pattern case: _: spike.S.Priv, _: spike.PrivTop
+  |
+  | longer explanation available when compiling with `-explain`
+1 warning found
+=== Wild
+=== NameIt
+-- [E173] Reference Error: scala/PrivChildClientNameIt.scala:7:14 --------------
+7 |    case _: S.Priv => "priv"
+  |            ^^^^^^
+  |class Priv cannot be accessed as a member of spike.S.type from object NameIt.
+  |  private class Priv can only be accessed from object S in package spike.
+1 error found
+=== NameTop

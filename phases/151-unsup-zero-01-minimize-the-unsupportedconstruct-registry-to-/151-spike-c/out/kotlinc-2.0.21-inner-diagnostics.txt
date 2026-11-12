@@ -1,0 +1,5 @@
+kt/Inner.kt:4:5: error: modifier 'inner' is incompatible with 'data'.
+kt/Inner.kt:4:11: error: modifier 'data' is incompatible with 'inner'.
+kt/InnerInObject.kt:4:5: error: modifier 'inner' is not applicable inside 'standalone object'.
+kt/InnerInIface.kt:4:5: error: modifier 'inner' is not applicable inside 'interface'.
+kt/InnerInCompanion.kt:5:9: error: modifier 'inner' is not applicable inside 'companion object'.

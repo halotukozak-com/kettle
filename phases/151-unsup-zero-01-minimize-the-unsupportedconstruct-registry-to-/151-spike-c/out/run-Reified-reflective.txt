@@ -1,0 +1,6 @@
+declared: public static final boolean spike.ReifiedKt.isA(java.lang.Object) public=true
+declared: public static final java.lang.Class spike.ReifiedKt.clsOf() public=true
+declared: public static final java.lang.Object spike.ReifiedKt.plainInline(java.lang.Object) public=true
+isA -> InvocationTargetException cause: java.lang.UnsupportedOperationException: This function has a reified type parameter and thus can only be inlined at compilation time, not called directly.
+clsOf -> InvocationTargetException cause: java.lang.UnsupportedOperationException: This function has a reified type parameter and thus can only be inlined at compilation time, not called directly.
+plainInline (reified T unused at runtime) -> x

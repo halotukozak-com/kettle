@@ -1,0 +1,15 @@
+  flags: (0x0031) ACC_PUBLIC, ACC_FINAL, ACC_SUPER
+  public static final <T extends java.lang.Object> boolean isA(java.lang.Object);
+    flags: (0x1019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL, ACC_SYNTHETIC
+  public static final <T extends java.lang.Object> java.lang.Class<T> clsOf();
+    flags: (0x1019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL, ACC_SYNTHETIC
+  public static final <T extends java.lang.Object> T plainInline(T);
+    flags: (0x1019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL, ACC_SYNTHETIC
+  public static final <T> boolean isA(java.lang.Object);
+       6: invokestatic  #15                 // Method kotlin/jvm/internal/Intrinsics.reifiedOperationMarker:(ILjava/lang/String;)V
+      12: ireturn
+  public static final <T> java.lang.Class<T> clsOf();
+       5: invokestatic  #15                 // Method kotlin/jvm/internal/Intrinsics.reifiedOperationMarker:(ILjava/lang/String;)V
+      13: areturn
+  public static final <T> T plainInline(T);
+       3: areturn

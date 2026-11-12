@@ -1,0 +1,23 @@
+PermittedSubclasses:
+  spike/IntTop
+  spike/Mid
+  spike/PrivTop
+  spike/S$Obj
+  spike/S$Priv
+  spike/S$Pub
+  spike/Top
+Classfile /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p151-04/w/k-Sealed/spike/SC.class
+--
+PermittedSubclasses:
+  spike/SC$A
+  spike/SC$B
+Classfile /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p151-04/w/k-Sealed/spike/Mid.class
+  Last modified Nov 12, 2026; size 442 bytes
+  SHA-256 checksum c63ac7c5eff801101028853aba52aee3ec897e6da092b4a7424e5b0e75751442
+  Compiled from "Sealed.kt"
+public interface spike.Mid extends spike.S
+  minor version: 0
+--
+PermittedSubclasses:
+  spike/MidImpl
+  spike/MidPriv

@@ -1,0 +1,10 @@
+package spike;
+
+public final class Fns$ {
+    public static final Fns$ MODULE$ = new Fns$();
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public Comparable pick(Comparable x, Comparable y) {
+        return BoundsKt.pick((Comparable & java.io.Serializable) x, (Comparable & java.io.Serializable) y);
+    }
+}

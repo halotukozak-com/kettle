@@ -1,0 +1,6 @@
+./spike/Outer.class
+./spike/Outer$.class
+./spike/Outer$Mode.class
+./spike/Outer$Mode$.class
+./spike/Outer$Mode$$anon$1.class
+./spike/Outer$Registry$.class

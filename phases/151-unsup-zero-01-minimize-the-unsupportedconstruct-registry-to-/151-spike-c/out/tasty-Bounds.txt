@@ -1,0 +1,188 @@
+--------------------------------------------------------------------------------
+/private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p151-04/w/b-s/spike/Paired.tasty
+--------------------------------------------------------------------------------
+Header:
+  version: 28.9.0
+  tooling: Scala 3.9.0
+     UUID: 00eaf0db-d006-2fd1-000e-9ceaa2b10e22
+
+Names (266 bytes, starting from 35):
+     0: ASTs
+     1: spike
+     2: Paired
+     3: A
+     4: Nothing
+     5: scala
+     6: Any
+     7: B
+     8: Comparable
+     9: java
+    10: lang
+    11: java[Qualified . lang]
+    12: a
+    13: b
+    14: <init>
+    15: Object
+    16: java[Qualified . lang][Qualified . Object]
+    17: <init>[Signed Signature(List(),java.lang.Object) @<init>]
+    18: Unit
+    19: both
+    20: String
+    21: Predef
+    22: +
+    23: java[Qualified . lang][Qualified . String]
+    24: +[Signed Signature(List(java.lang.Object),java.lang.String) @+]
+    25: toString
+    26: toString[Signed Signature(List(),java.lang.String) @toString]
+    27: SourceFile
+    28: annotation
+    29: scala[Qualified . annotation]
+    30: internal
+    31: scala[Qualified . annotation][Qualified . internal]
+    32: scala[Qualified . annotation][Qualified . internal][Qualified . SourceFile]
+    33: <init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]
+    34: scala/Bounds.scala
+    35: Positions
+    36: Comments
+    37: Attributes
+
+Trees (184 bytes, starting from 304):
+     0: PACKAGE(181)
+     3:   TERMREFpkg 1 [spike]
+     5:   TYPEDEF(176) 2 [Paired]
+     9:     TEMPLATE(152)
+    12:       TYPEPARAM(13) 3 [A]
+    15:         TYPEBOUNDS(8)
+    17:           TYPEREF 4 [Nothing]
+    19:             TERMREFpkg 5 [scala]
+    21:           TYPEREF 6 [Any]
+    23:             SHAREDtype 19
+    25:         PRIVATE
+    26:         LOCAL
+    27:       TYPEPARAM(20) 7 [B]
+    30:         TYPEBOUNDS(15)
+    32:           SHAREDtype 17
+    34:           APPLIEDtype(11)
+    36:             TYPEREF 8 [Comparable]
+    38:               TERMREFpkg 11 [java[Qualified . lang]]
+    40:             TYPEREFsymbol 12
+    42:               THIS
+    43:                 TYPEREFsymbol 5
+    45:                   TERMREFpkg 1 [spike]
+    47:         PRIVATE
+    48:         LOCAL
+    49:       PARAM(3) 12 [a]
+    52:         SHAREDtype 40
+    54:       PARAM(5) 13 [b]
+    57:         TYPEREFsymbol 27
+    59:           SHAREDtype 42
+    61:       APPLY(10)
+    63:         SELECTin(8) 17 [<init>[Signed Signature(List(),java.lang.Object) @<init>]]
+    66:           NEW
+    67:             TYPEREF 15 [Object]
+    69:               TERMREFpkg 11 [java[Qualified . lang]]
+    71:           SHAREDtype 67
+    73:       DEFDEF(46) 14 [<init>]
+    76:         TYPEPARAM(7) 3 [A]
+    79:           TYPEBOUNDStpt(4)
+    81:             SHAREDtype 17
+    83:             SHAREDtype 21
+    85:         TYPEPARAM(15) 7 [B]
+    88:           TYPEBOUNDStpt(12)
+    90:             SHAREDtype 17
+    92:             APPLIEDtpt(8)
+    94:               IDENTtpt 8 [Comparable]
+    96:                 SHAREDtype 36
+    98:               IDENTtpt 3 [A]
+   100:                 TYPEREFdirect 76
+   102:         PARAM(5) 12 [a]
+   105:           IDENTtpt 3 [A]
+   107:             SHAREDtype 100
+   109:         PARAM(5) 13 [b]
+   112:           IDENTtpt 7 [B]
+   114:             TYPEREFdirect 85
+   116:         TYPEREF 18 [Unit]
+   118:           SHAREDtype 19
+   120:         STABLE
+   121:       DEFDEF(41) 19 [both]
+   124:         EMPTYCLAUSE
+   125:         IDENTtpt 20 [String]
+   127:           TYPEREF 20 [String]
+   129:             TERMREF 21 [Predef]
+   131:               SHAREDtype 19
+   133:         APPLY(29)
+   135:           SELECTin(16) 24 [+[Signed Signature(List(java.lang.Object),java.lang.String) @+]]
+   138:             APPLY(9)
+   140:               SELECTin(7) 26 [toString[Signed Signature(List(),java.lang.String) @toString]]
+   143:                 TERMREFsymbol 49
+   145:                   SHAREDtype 42
+   147:                 SHAREDtype 21
+   149:             TYPEREF 20 [String]
+   151:               SHAREDtype 69
+   153:           APPLY(9)
+   155:             SELECTin(7) 26 [toString[Signed Signature(List(),java.lang.String) @toString]]
+   158:               TERMREFsymbol 54
+   160:                 SHAREDtype 42
+   162:               SHAREDtype 21
+   164:     ANNOTATION(18)
+   166:       TYPEREF 27 [SourceFile]
+   168:         TERMREFpkg 31 [scala[Qualified . annotation][Qualified . internal]]
+   170:       APPLY(12)
+   172:         SELECTin(8) 33 [<init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]]
+   175:           NEW
+   176:             SHAREDtype 166
+   179:           SHAREDtype 166
+   182:         STRINGconst 34 [scala/Bounds.scala]
+   184:
+
+Positions (146 bytes, starting from 491):
+  lines: 13
+  line sizes:
+     13, 0, 56, 46, 0, 66, 18, 37, 0, 11, 107, 110, 0
+  positions:
+     0: 0 .. 475
+     5: 15 .. 118
+     9: 27 .. 118
+    12: 28 .. 29
+    15: 28 .. 28
+    27: 31 .. 49
+    30: 33 .. 49
+    49: 51 .. 59
+    52: 58 .. 59
+    54: 61 .. 69
+    57: 68 .. 69
+    67: 21 .. 21
+    73: 27 .. 70
+    76: 28 .. 29
+    81: 28 .. 28
+    83: 28 .. 28
+    85: 31 .. 49
+    88: 33 .. 49
+    90: 36 .. 36
+    92: 36 .. 49
+    94: 36 .. 46
+    98: 47 .. 48
+   102: 51 .. 59
+   105: 58 .. 59
+   109: 61 .. 69
+   112: 68 .. 69
+   116: 69 .. 69
+   121: 74 .. 118
+   125: 86 .. 92
+   135: 95 .. 107
+   140: 95 .. 105
+   143: 95 .. 96
+   155: 108 .. 118
+   158: 108 .. 109
+   170: 15 .. 118
+   176: 15 .. 15
+   182: 15 .. 15
+
+  source paths:
+     0: 34 [scala/Bounds.scala]
+
+Attributes (2 bytes, starting from 641):
+  SOURCEFILEattr 34 [scala/Bounds.scala]
+
+
+--------------------------------------------------------------------------------

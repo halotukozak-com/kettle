@@ -1,0 +1,122 @@
+##### kotlinc 2.4.0 C1
+public final class coll1.C1Kt {
+  public static final int addTo(int, int);
+    descriptor: (II)I
+
+  public static final java.lang.String joinWith(java.lang.String, java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+  public static final java.lang.String withCtx(java.lang.String, int);
+    descriptor: (Ljava/lang/String;I)Ljava/lang/String;
+}
+##### kotlinc 2.4.0 C2
+public final class coll2.C2aKt {
+  public static final java.lang.String pick(java.util.List<java.lang.String>);
+    descriptor: (Ljava/util/List;)Ljava/lang/String;
+}
+public final class coll2.C2bKt {
+  public static final java.lang.String pick(java.util.List<java.lang.Integer>);
+    descriptor: (Ljava/util/List;)Ljava/lang/String;
+}
+##### kotlinc 2.4.0 C3
+public final class coll3.C3Kt {
+  public static final coll3.Foo Foo(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lcoll3/Foo;
+
+  public static final coll3.Foo Foo(int);
+    descriptor: (I)Lcoll3/Foo;
+}
+public final class coll3.Foo {
+  public static final coll3.Foo$Companion Companion;
+    descriptor: Lcoll3/Foo$Companion;
+  private final int n;
+    descriptor: I
+  public coll3.Foo(int);
+    descriptor: (I)V
+
+  public final int getN();
+    descriptor: ()I
+
+  static {};
+    descriptor: ()V
+}
+public final class coll3.Foo$Companion {
+  private coll3.Foo$Companion();
+    descriptor: ()V
+
+  public final coll3.Foo make();
+    descriptor: ()Lcoll3/Foo;
+
+  public coll3.Foo$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+    descriptor: (Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+##### kotlinc 2.4.0 C4
+public final class coll4.Table {
+  public coll4.Table();
+    descriptor: ()V
+
+  public final java.lang.String get(int);
+    descriptor: (I)Ljava/lang/String;
+
+  public final java.lang.String invoke(int);
+    descriptor: (I)Ljava/lang/String;
+}
+##### kotlinc 2.4.0 C5
+public final class coll5.P {
+  public static final coll5.P$Companion Companion;
+    descriptor: Lcoll5/P$Companion;
+  private final int x;
+    descriptor: I
+  public coll5.P(int);
+    descriptor: (I)V
+
+  public final int getX();
+    descriptor: ()I
+
+  public final int component1();
+    descriptor: ()I
+
+  public final coll5.P copy(int);
+    descriptor: (I)Lcoll5/P;
+
+  public static coll5.P copy$default(coll5.P, int, int, java.lang.Object);
+    descriptor: (Lcoll5/P;IILjava/lang/Object;)Lcoll5/P;
+
+  public java.lang.String toString();
+    descriptor: ()Ljava/lang/String;
+
+  public int hashCode();
+    descriptor: ()I
+
+  public boolean equals(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)Z
+
+  static {};
+    descriptor: ()V
+}
+public final class coll5.P$Companion {
+  private coll5.P$Companion();
+    descriptor: ()V
+
+  public final coll5.P copy(coll5.P);
+    descriptor: (Lcoll5/P;)Lcoll5/P;
+
+  public final coll5.P apply(int);
+    descriptor: (I)Lcoll5/P;
+
+  public coll5.P$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+    descriptor: (Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+##### kotlinc 2.4.0 C6
+public final class coll6.C6Kt {
+  private static final int foo;
+    descriptor: I
+  public static final int getFoo();
+    descriptor: ()I
+
+  public static final int foo();
+    descriptor: ()I
+
+  static {};
+    descriptor: ()V
+}

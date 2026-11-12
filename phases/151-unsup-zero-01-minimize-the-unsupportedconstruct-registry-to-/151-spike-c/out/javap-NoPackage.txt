@@ -1,0 +1,22 @@
+### kotlinc 2.4.0 classes (default package)
+./NoPackageKt.class
+./Plain.class
+./Reg.class
+Compiled from "NoPackage.kt"
+public final class NoPackageKt {
+  public static final java.lang.String greet(java.lang.String);
+}
+Compiled from "NoPackage.kt"
+public final class Plain {
+  private final int n;
+  public Plain(int);
+  public final int getN();
+  public final int twice();
+}
+Compiled from "NoPackage.kt"
+public final class Reg {
+  public static final Reg INSTANCE;
+  private Reg();
+  public final int id();
+  static {};
+}

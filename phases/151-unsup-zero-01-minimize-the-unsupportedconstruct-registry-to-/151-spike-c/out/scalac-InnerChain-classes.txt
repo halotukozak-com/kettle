@@ -1,0 +1,6 @@
+./spike/Host.class
+./spike/Host$.class
+./spike/Host$Mid.class
+./spike/Host$Mid$.class
+./spike/Host$Mid$Leaf.class
+./spike/Host$Plain.class
