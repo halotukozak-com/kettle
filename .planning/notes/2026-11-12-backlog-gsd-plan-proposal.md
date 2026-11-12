@@ -228,3 +228,11 @@ Koszt CI: v2.12 ~1-2 pushe, v2.13 ~2, v2.14 ~2-3, v2.15 ~1-2, v2.16 0, v2.99 ~2 
 8. Housekeeping: zgoda na rename + force-push + purge (i potwierdzenie `com.halotukozak.kettle`); polityka dla galezi `wip/...`, `probe/data-class-strip`, `result-fix`.
 9. Branch protection: zmiana wymaganych checkow w GitHub po splicie 147-01 (tylko user).
 10. Wyniki lintu IDE: wrappery ASM (nieuzywane funkcje) usuwac czy zostawic jako powierzchnie; MCP `idea` wymaga ponownego polaczenia.
+
+## Odpowiedzi usera z dashboardu (2026-11-12) i ustalenia
+
+- CI-PAR-01 / `test-gradle-plugin`: zostaje; user: "zrób research i zdecyduj" -> decyzja: zostawić (job na ścieżce krytycznej 817 s, już w ci.yml); dopisać do dokumentacji 147 przy następnym dotknięciu fazy.
+- 151-38 -> v2.13; reified makro KType -> tak; 145 -> macierz floor 3.3 + 3.9 + next (wg ROADMAP, nie BACKLOG); COMMUNITY2-05/07/08 -> re-pomiar po 151; v2.17 -> opcjonalny.
+- Housekeeping: user chce nazewnictwa jak w `made` i `alpaca`. Zmierzone: group/organization `com.halotukozak`, pakiet top-level = nazwa projektu bez prefiksu (`made`, `alpaca`). Czyli kettle: group `com.halotukozak`, pakiet `kettle` (nie `dev.kettle`, nie `com.halotukozak.kettle`). Do potwierdzenia przed wykonaniem (poprzednia notatka mówiła o `com.halotukozak.kettle`).
+- Branch protection: `gh api` zwraca "Branch not protected" i brak rulesets -> nic do zmiany.
+- Wrappery ASM: zostawić, dodać `@Suppress("unused")` (faza v2.15).

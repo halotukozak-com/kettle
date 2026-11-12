@@ -616,6 +616,8 @@ milestone's scoping.
   helpers, and prove behavior unchanged.
 - [ ] **Phase 150: TESTUTIL-03 — Remaining JUnit Assertions to Kotest Matchers (NEW, added 2026-11-10)** - Every
   remaining `org.junit.jupiter.api` assertion moves to a Kotest matcher, infix where the matcher is `infix`.
+- [ ] **Phase 151: UNSUP-ZERO-01 — Minimize the UnsupportedConstruct Registry to Zero (NEW, added 2026-11-12)** - Census,
+  classify (a)/(b)/(c) and lift every liftable `UnsupportedConstruct` test-first with real-library evidence.
 
 **Grouping rationale:** Thread A (Phases 131-134) mirrors v2.6's own Foundation → sweep-waves → Closing
 shape verbatim — Phase 131 locks the candidate list and reuses the harness before any wave starts, the 8
