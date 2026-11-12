@@ -189,7 +189,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   view` job minutes against run 43198161861 (73 job minutes).
 - [ ] **WARN-ZERO-01** (added 2026-11-12, user report): Compiling the repository prints zero compiler warnings,
   fixed at the root (no `-nowarn`, no blanket `@Suppress`), and no code references `org.junit.jupiter.api.Assumptions`
-  (Kotest-based replacement; skip semantics decided in planning because `kotest-assertions-core` has no skip API).
+  (tests are not skipped: loud Kotest failures, or not run at all when disabled by property).
   A guard keeps the warning count at zero in CI.
 - [ ] **CI-PAR-01** (added 2026-11-10, user-initiated): The single GitHub Actions job is split into parallel jobs:
   `lint` (version/doc assertions; no ktlint Gradle task exists, see 147-RESEARCH.md), `build` (assemble + compile
