@@ -392,14 +392,10 @@ jobs:
       - name: Remember the JDK 21 home
         run: echo "JDK21_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
 
-      - name: Set up scala-cli
-        uses: VirtusLab/scala-cli-setup@v1.19.0
-        with:
-          jvm: '' # keep the JDK 21 from setup-java: the default temurin:17 would be fetched through coursier
-          # scala-cli-setup adds scala-cli to this list itself but installs only when the input is non-empty, so ''
-          # installs nothing at all, and naming scala-cli here too makes `cs install` take its lock twice and hang.
-          # Keep the action's default app (sbtn): it is only the trigger for the install, nothing here uses it.
-          apps: 'sbtn'
+      # scala-cli is preinstalled on the self-hosted runner (/usr/local/bin/scala-cli, v1.19.0). scala-cli-setup is
+      # not used: its `cs install` hangs there. It reads JAVA_HOME, which setup-java above already points at JDK 21.
+      - name: Check scala-cli
+        run: scala-cli version --cli-version
 
       - name: Publish plugin modules to the test repo
         run: |
