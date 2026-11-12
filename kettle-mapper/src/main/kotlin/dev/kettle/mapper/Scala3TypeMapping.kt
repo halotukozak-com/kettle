@@ -241,13 +241,6 @@ object Scala3TypeMapping {
                         "box/unbox ABI is not yet representable",
                 )
 
-            ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 ->
-                UnrepresentableInfo(
-                    UnsupportedConstruct.APPLIED_GENERIC_TYPE,
-                    "kotlin.Array must carry exactly one type argument to map to scala.Array; got " +
-                        "${ref.typeArguments.size}",
-                )
-
             '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) ->
                 UnrepresentableInfo(
                     UnsupportedConstruct.NESTED_TYPE_REFERENCE,
@@ -365,6 +358,8 @@ object Scala3TypeMapping {
             // A type-parameter ref reaching here has already been proven argument-free by unrepresentableReason.
             ref.isTypeParameterRef -> Scala3TypeRef.typeParam(ref.simpleName)
 
+            ref.isStarProjection -> Scala3TypeRef.ANY_REF_WILDCARD
+
             // Checked BEFORE the generic dotted-simpleName/ownerQualified branch below: a handful of
             // BUILTINS keys (kotlin.collections.Map.Entry, ...) are themselves nested classifiers, and must
             // resolve to their real java.util-owner-chain target rather than fall through to a fabricated
@@ -391,10 +386,13 @@ object Scala3TypeMapping {
 
             primitiveArrayElement != null -> Scala3TypeRef.array(primitiveArrayElement)
 
-            // Generic kotlin.Array<T> -> scala.Array[T], element mapped recursively. `single()` is safe:
-            // unrepresentableReason already refuses every non-arity-1 shape before toScala3 can be reached
-            // (see the `require` at the top of this function).
-            ref.dottedName == GENERIC_ARRAY -> Scala3TypeRef.array(mappedArguments.single())
+            // Generic kotlin.Array<T> -> scala.Array[T], element mapped recursively.
+            ref.dottedName == GENERIC_ARRAY -> {
+                check(mappedArguments.size == 1) {
+                    "kotlin.Array must carry exactly one type argument; got ${mappedArguments.size}"
+                }
+                Scala3TypeRef.array(mappedArguments.single())
+            }
 
             else -> Scala3TypeRef(
                 packageName = ref.packageName,

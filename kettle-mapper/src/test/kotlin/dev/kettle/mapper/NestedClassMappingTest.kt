@@ -264,9 +264,15 @@ class NestedClassMappingTest {
 
     @Test
     fun `a sealed class with an unmappable nested subclass is still emitted OPEN with a diagnostic`() {
-        // A type parameter whose upper bound is a bare kotlin.Array (no type argument) is genuinely
+        // A type parameter whose upper bound is a value class declaring its own type parameter is genuinely
         // unrepresentable.
-        val unmappableBound = KTypeRef(NES("kotlin"), NES("Array"))
+        val unmappableBound = KTypeRef(
+            NES("kettle.sample"),
+            NES("Box"),
+            isValueClass = true,
+            typeArguments = [KTypeRef.INT],
+            valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
+        )
         val badLeft = KClassDecl(
             packageName = PKG,
             simpleName = NES("Left"),

@@ -219,7 +219,7 @@ interface MetadataTypeMapper {
 
 private class TypeMappingContext(val location: KSourceLocation, val scope: TypeParameterScope)
 
-private class ResolvedTarget(val packageName: NonEmptyString?, val kmClass: KmClass?)
+private class ResolvedTarget(val packageName: NonEmptyString?, val simpleName: NonEmptyString, val kmClass: KmClass?)
 
 /**
  * Maps the leaf level of the metadata tree — types, type parameters, value parameters and visibility — onto
@@ -304,18 +304,20 @@ class MetadataTypeMapperImpl(
         DeepRecursiveFunction3<KmType, ResolvedTarget, TypeMappingContext, List<KTypeRef>> =
         DeepRecursiveFunction { (type, resolvedTarget, bundle) ->
             val packageName = resolvedTarget.packageName
+            val simpleName = resolvedTarget.simpleName
             val target = resolvedTarget.kmClass
             val substitutes = type.arguments.mapIndexed { index, projection ->
                 ifOrNull(projection.type == null) {
-                    target?.typeParameters?.getOrNull(index)?.let { parameter ->
-                        packageName?.let { pkg ->
-                            KTypeRef.starProjectionSubstitute(
-                                pkg,
-                                parameter.variance.toKotlin(),
-                                boundedOnlyByAny = parameter.upperBounds.all { it.isKotlinAny() },
-                            )
+                    packageName?.let { pkg -> KTypeRef.arrayStarProjection(pkg, simpleName) }
+                        ?: target?.typeParameters?.getOrNull(index)?.let { parameter ->
+                            packageName?.let { pkg ->
+                                KTypeRef.starProjectionSubstitute(
+                                    pkg,
+                                    parameter.variance.toKotlin(),
+                                    boundedOnlyByAny = parameter.upperBounds.all { it.isKotlinAny() },
+                                )
+                            }
                         }
-                    }
                 }
             }
             val everyStarSubstituted = type.arguments.indices.all {
@@ -347,7 +349,7 @@ class MetadataTypeMapperImpl(
                     val resolved = ifOrNull(!name.isKnownUnbackedBuiltin()) { index.resolve(name.toAsmInternalName()) }
                     val kmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
                     val typeArguments =
-                        callRecursive(typeArgumentsOfFunction, type, ResolvedTarget(packageName, kmClass), bundle)
+                        callRecursive(typeArgumentsOfFunction, type, ResolvedTarget(packageName, simpleName, kmClass), bundle)
                     if (resolved == null && !name.isKnownUnbackedBuiltin()) {
                         // Never a crash: an unresolved classifier still yields a legal KTypeRef built from the name
                         // alone (packageName/simpleName are always available from the ClassName itself).

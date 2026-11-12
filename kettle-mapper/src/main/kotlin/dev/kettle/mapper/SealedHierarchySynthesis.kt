@@ -147,6 +147,6 @@ internal object SealedHierarchySynthesis {
     private val KTypeRef.jvmInternalName
         get() = when (val refShape = shape) {
             is KTypeRef.Named -> refShape.packageName.toString().replace('.', '/') + "/"
-            KTypeRef.TypeParam -> ""
+            KTypeRef.TypeParam, KTypeRef.Wildcard -> ""
         } + simpleName.toString().replace('.', '$')
 }

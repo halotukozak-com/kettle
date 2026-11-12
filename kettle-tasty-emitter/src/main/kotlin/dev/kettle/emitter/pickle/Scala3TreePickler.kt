@@ -1325,6 +1325,13 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                     writeNat(names.qualified(ref.packageName))
                 }
 
+                // A wildcard type argument is a bounds node in place of a type: `TYPEBOUNDStpt(Nothing, <upper>)` in
+                // tree position and `TYPEBOUNDS` where the semantic reader resolves the argument.
+                is Scala3TypeRef.UpperBoundedWildcard -> lengthFramed(
+                    if (semantic) TastyFormat.TYPEBOUNDS() else TastyFormat.TYPEBOUNDStpt(),
+                    callRecursive(Scala3TypeRef.NOTHING, owner, semantic) + callRecursive(ref.upperBound, owner, semantic),
+                )
+
                 is Scala3TypeRef.TypeParam -> {
                     val enclosing = requireNotNull(owner) {
                         "type-parameter reference '${ref.simpleName}' has no enclosing class to qualify it"
@@ -1429,6 +1436,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
                 is Scala3TypeRef.TypeParam ->
                     error("a type-parameter ref '${ref.simpleName}' has no package or owner qualifier")
+
+                is Scala3TypeRef.UpperBoundedWildcard -> error("a wildcard type argument has no package or owner qualifier")
             }
         }
 

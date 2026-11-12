@@ -61,6 +61,7 @@ object JvmErasure {
                 is Scala3TypeRef.Alias -> callRecursive(ref.aliasExpansion)
                 is Scala3TypeRef.Nested -> NES(callRecursive(ref.owner).toString() + "$" + ref.simpleName)
                 is Scala3TypeRef.TypeParam -> ref.simpleName
+                is Scala3TypeRef.UpperBoundedWildcard -> callRecursive(ref.upperBound)
                 is Scala3TypeRef.TopLevel -> NES(ref.packageName.toString().replace('.', '/') + "/" + ref.simpleName)
             }
         }
@@ -96,6 +97,8 @@ object JvmErasure {
                 typeParamBounds[ref.simpleName]?.let { callRecursive(it, emptyMap(), hostAliases) } ?: OBJECT_DESCRIPTOR
 
             is Scala3TypeRef.Nested -> NES("L${internalNameOfFunction.callRecursive(ref)};")
+
+            is Scala3TypeRef.UpperBoundedWildcard -> callRecursive(ref.upperBound, typeParamBounds, hostAliases)
 
             is Scala3TypeRef.TopLevel ->
                 hostAliases[ref.dottedName] ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]

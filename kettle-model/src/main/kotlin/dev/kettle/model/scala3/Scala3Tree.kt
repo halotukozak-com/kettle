@@ -4,6 +4,7 @@ import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyList
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.dot
+import dev.kettle.util.plus
 
 /**
  * The Scala 3 shape Kettle intends to emit, in target terms rather than Kotlin terms.
@@ -27,6 +28,7 @@ private val dottedNameFunction: DeepRecursiveFunction<Scala3TypeRef, NonEmptyStr
         is Scala3TypeRef.TopLevel -> ref.packageName dot ref.simpleName
         is Scala3TypeRef.Alias -> ref.packageName dot ref.simpleName
         is Scala3TypeRef.TypeParam -> ref.simpleName
+        is Scala3TypeRef.UpperBoundedWildcard -> NES("? <: ") + callRecursive(ref.upperBound)
     }
 }
 
@@ -40,7 +42,7 @@ enum class Scala3Variance { INVARIANT, COVARIANT, CONTRAVARIANT }
 
 /**
  * A reference to a type by name — the `TYPEREF <simple> -> TERMREFpkg <package>` pair, modeled as one of
- * four variants, each carrying only the fields its own shape needs.
+ * five variants, each carrying only the fields its own shape needs.
  *
  * - [TopLevel] is a package-rooted reference to an ordinary type.
  * - [TypeParam] marks a reference to an enclosing declaration's type parameter, which pickles as an
@@ -48,6 +50,7 @@ enum class Scala3Variance { INVARIANT, COVARIANT, CONTRAVARIANT }
  * - [Nested] marks an owner-qualified nested reference such as `scala.deriving.Mirror.Product` — a member
  *   type of another type rather than a top-level, package-rooted type.
  * - [Alias] marks a use-site reference to a top-level type alias; see its own KDoc.
+ * - [UpperBoundedWildcard] is a wildcard type argument (`? <: AnyRef`), only valid as a type argument.
  *
  * The companion's `operator fun invoke` is a validating factory over the old flat shape: most call sites
  * across the codebase still construct through it rather than naming a variant directly.
@@ -115,6 +118,18 @@ sealed class Scala3TypeRef {
         override val owner: Scala3TypeRef? get() = null
     }
 
+    /** A wildcard type argument `? <: upperBound`. It pickles as a `TYPEBOUNDStpt` in argument position, and erases
+     *  to its upper bound. */
+    data class UpperBoundedWildcard(val upperBound: Scala3TypeRef) : Scala3TypeRef() {
+        override val simpleName: NonEmptyString get() = NES("?")
+        override val typeArguments: List<Scala3TypeRef> get() = []
+        override val packageName: NonEmptyString? get() = null
+        override val isTypeParamRef: Boolean get() = false
+        override val owner: Scala3TypeRef? get() = null
+        override val aliasExpansion: Scala3TypeRef? get() = null
+        override val aliasModule: String? get() = null
+    }
+
     val dottedName: NonEmptyString get() = dottedNameFunction(this)
 
     /** True when this ref is owner-qualified — a member type of another type, not a top-level type. */
@@ -133,6 +148,7 @@ sealed class Scala3TypeRef {
         is TypeParam -> copy(typeArguments = typeArguments)
         is Nested -> copy(typeArguments = typeArguments)
         is Alias -> copy(typeArguments = typeArguments)
+        is UpperBoundedWildcard -> this
     }
 
     final override fun toString(): String = toStringFunction(this)
@@ -183,6 +199,10 @@ sealed class Scala3TypeRef {
         }
 
         val NOTHING: Scala3TypeRef = TopLevel(scalaPkg, NES("Nothing"))
+        val ANY_REF: Scala3TypeRef = TopLevel(scalaPkg, NES("AnyRef"))
+
+        /** `scala.Array`'s element for a Kotlin `Array<*>`: it erases to `Object[]`, which bare `Array[?]` does not. */
+        val ANY_REF_WILDCARD: Scala3TypeRef = UpperBoundedWildcard(ANY_REF)
         val ANY: Scala3TypeRef = TopLevel(scalaPkg, NES("Any"))
         val UNIT: Scala3TypeRef = TopLevel(scalaPkg, NES("Unit"))
         val OBJECT: Scala3TypeRef = TopLevel(javaLangPkg, NES("Object"))

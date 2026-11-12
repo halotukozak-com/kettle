@@ -215,7 +215,13 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `toScala3 throws for an unrepresentable reference`() {
-        val ref = KTypeRef(NES("kotlin"), NES("Array"))
+        val ref = KTypeRef(
+            NES("kettle.sample"),
+            NES("Box"),
+            isValueClass = true,
+            typeArguments = [KTypeRef.INT],
+            valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
+        )
         shouldThrow<IllegalArgumentException> { ref.toScala3() }
         Scala3TypeMapping.unrepresentableReason(ref).shouldNotBeNull()
     }
@@ -707,7 +713,7 @@ class Scala3TypeMappingTest {
 
     // Generic `kotlin.Array<T>` is a genuinely distinct shape from the eight primitive specializations: its
     // element is a full recursive KTypeRef mapped through toScala3 rather than looked up in a fixed table.
-    // It maps to scala.Array[<mapped element>] at arity 1 and stays refused at any other arity.
+    // It maps to scala.Array[<mapped element>]; a star projection maps to an upper-bounded wildcard element.
 
     @Test
     fun `generic kotlin Array maps to scala Array with its element mapped recursively`() {
@@ -728,22 +734,32 @@ class Scala3TypeMappingTest {
     }
 
     @Test
-    fun `a kotlin Array without exactly one type argument is refused`() {
-        val zeroArgs = KTypeRef(NES("kotlin"), NES("Array"))
-        val zeroReason = Scala3TypeMapping.unrepresentableReason(zeroArgs)
-        zeroReason.shouldNotBeNull()
-        zeroReason shouldContain "kotlin.Array"
-        Scala3TypeMapping.unrepresentableConstruct(zeroArgs).shouldNotBeNull()
+    fun `a star projected kotlin Array maps to scala Array of an AnyRef upper-bounded wildcard`() {
+        val ref = KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [KTypeRef.STAR_PROJECTION])
+        Scala3TypeMapping.unrepresentableReason(ref).shouldBeNull()
+        ref.toScala3() shouldBe Scala3TypeRef.array(Scala3TypeRef.ANY_REF_WILDCARD)
+    }
 
-        val twoArgs = KTypeRef(
-            NES("kotlin"),
-            NES("Array"),
-            typeArguments = [KTypeRef.STRING, KTypeRef.INT],
+    @Test
+    fun `a star projected kotlin Array erases to an Object array`() {
+        val ref = KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [KTypeRef.STAR_PROJECTION])
+        ref.toScala3().descriptor() shouldBe NES("[Ljava/lang/Object;")
+    }
+
+    @Test
+    fun `a star projected kotlin Array nested in another generic keeps its wildcard`() {
+        val ref = KTypeRef(
+            NES("kotlin.collections"),
+            NES("List"),
+            typeArguments = [KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [KTypeRef.STAR_PROJECTION])],
         )
-        val twoReason = Scala3TypeMapping.unrepresentableReason(twoArgs)
-        twoReason.shouldNotBeNull()
-        twoReason shouldContain "kotlin.Array"
-        Scala3TypeMapping.unrepresentableConstruct(twoArgs).shouldNotBeNull()
+        Scala3TypeMapping.unrepresentableReason(ref).shouldBeNull()
+        ref.toScala3().typeArguments shouldBe listOf(Scala3TypeRef.array(Scala3TypeRef.ANY_REF_WILDCARD))
+    }
+
+    @Test
+    fun `a kotlin Array carrying no type argument is an internal invariant failure`() {
+        shouldThrow<IllegalStateException> { KTypeRef(NES("kotlin"), NES("Array")).toScala3() }
     }
 
     @Test

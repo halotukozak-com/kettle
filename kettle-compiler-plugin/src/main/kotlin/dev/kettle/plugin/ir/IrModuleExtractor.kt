@@ -630,13 +630,14 @@ class IrModuleExtractor {
                 val ownParameters = classSymbol.owner.typeParameters
                 val substitutes = arguments.mapIndexed { index, argument ->
                     ifOrNull(argument.typeOrNull == null) {
-                        ownParameters.getOrNull(index)?.let { parameter ->
-                            KTypeRef.starProjectionSubstitute(
-                                NES(packageName),
-                                parameter.variance.toKotlin(),
-                                boundedOnlyByAny = parameter.superTypes.all { it.isKotlinAnyClassifier() },
-                            )
-                        }
+                        KTypeRef.arrayStarProjection(NES(packageName), NES(classId.relativeClassName.asString()))
+                            ?: ownParameters.getOrNull(index)?.let { parameter ->
+                                KTypeRef.starProjectionSubstitute(
+                                    NES(packageName),
+                                    parameter.variance.toKotlin(),
+                                    boundedOnlyByAny = parameter.superTypes.all { it.isKotlinAnyClassifier() },
+                                )
+                            }
                     }
                 }
                 val everyStarSubstituted = arguments.indices.all { arguments[it].typeOrNull != null || substitutes[it] != null }

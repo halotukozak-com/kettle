@@ -104,9 +104,14 @@ data class KTypeRef(
 
     data object TypeParam : Shape
 
+    /** The star projection `*` standing in for a `kotlin.Array`'s element type; see [STAR_PROJECTION]. */
+    data object Wildcard : Shape
+
     val packageName: NonEmptyString? get() = (shape as? Named)?.packageName
 
     val isTypeParameterRef: Boolean get() = shape is TypeParam
+
+    val isStarProjection: Boolean get() = shape is Wildcard
 
     /** `kotlin.String`, or just `T` for a type-parameter reference. */
     val dottedName: NonEmptyString get() = packageName dot simpleName
@@ -162,6 +167,16 @@ data class KTypeRef(
         val CHAR_SEQUENCE: KTypeRef = KTypeRef(Named(kotlinPkg), NES("CharSequence"))
         val UNIT: KTypeRef = KTypeRef(Named(kotlinPkg), NES("Unit"))
         val ANY: KTypeRef = KTypeRef(Named(kotlinPkg), NES("Any"))
+
+        /**
+         * The element type of a star-projected `kotlin.Array<*>`: a wildcard rather than a type, so the array keeps
+         * its single type argument. Only [arrayStarProjection] produces it.
+         */
+        val STAR_PROJECTION: KTypeRef = KTypeRef(Wildcard, NES("*"))
+
+        /** [STAR_PROJECTION] when the star-projected target is `kotlin.Array`, else null. */
+        fun arrayStarProjection(targetPackageName: NonEmptyString, targetSimpleName: NonEmptyString): KTypeRef? =
+            if (targetPackageName == kotlinPkg && targetSimpleName == NES("Array")) STAR_PROJECTION else null
 
         /** Reference to the type parameter named [name] of an enclosing declaration. */
         fun typeParameter(name: NonEmptyString): KTypeRef = KTypeRef(TypeParam, name)
