@@ -2,11 +2,11 @@ package dev.kettle.mapper
 
 import dev.kettle.mapper.support.fileWith
 import dev.kettle.mapper.testing.shouldDeclareMethodNamed
-import dev.kettle.mapper.testing.shouldHaveNoMethodNamed
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KEnumClass
 import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KFunctionDecl
+import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -20,18 +20,16 @@ import org.junit.jupiter.api.Test
 private val PKG = NES("kettle.fx")
 
 /**
- * Unit-level contract for the dangling-reference root cause: a type reference to a structurally-refused
- * nested `enum class`/`object` must refuse the REFERENCING declaration too, not silently emit a dangling
- * TASTY reference to a type that was never written anywhere. This is a contract on the mapper's own
- * intermediate representation only; `ExposedCoreRealLibraryConsumerProofTest` proves the same shape against
- * a real library.
+ * Unit-level contract for references to a nested `enum class`/`object`: a declaration naming one maps like
+ * any other, because the nested type is hosted in the outer's companion and the reference resolves to it.
+ * This is a contract on the mapper's own intermediate representation only.
  *
  * This file is a parallel, independent fixture to [NestedClassMappingTest] -- it keeps its own
  * package constant rather than importing it, so the two stay independently readable.
  */
 class NestedTypeReferenceRefusalAcceptanceTest {
     @Test
-    fun `a sibling function referencing a refused nested enum is refused whole, while an unrelated sibling function stays mapped`() {
+    fun `a sibling function referencing a nested enum maps alongside an unrelated sibling function`() {
         val e = KClassDecl(
             packageName = PKG,
             simpleName = NES("E"),
@@ -61,14 +59,9 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             .single()
             .unit.classDef.shouldNotBeNull()
 
-        classDef.methods shouldHaveNoMethodNamed NES("f")
+        classDef.methods shouldDeclareMethodNamed NES("f")
         classDef.methods shouldDeclareMethodNamed NES("g")
-        result.unsupported.shouldExist { it.declarationName == NES("$PKG.Outer.f") }
-        // E's own refusal is unaffected and stays present -- a stable control.
-        result.unsupported.shouldExist {
-            it.declarationName == NES("$PKG.Outer.E") &&
-                it.construct == UnsupportedConstruct.NESTED_CLASS
-        }
+        result.unsupported.shouldBeEmpty()
     }
 
     @Test
@@ -103,14 +96,8 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             .shouldExist { it.name == NES("h") }
     }
 
-    /**
-     * Generality probe (open question: does the eventual fix's registry need module-wide lifetime, or only
-     * same-class lifetime?). It is unmeasured whether the DECLARATION-order dependency exercised here (the
-     * enum-owner class `A` declared before the referencing class `B`) also holds in reverse; that reverse
-     * case is explicitly out of scope for this phase's own measured shape (same-class only).
-     */
     @Test
-    fun `a refused nested enum referenced from a different class in the same module also refuses the referencing function`() {
+    fun `a nested enum referenced from a different class in the same module maps the referencing function`() {
         val e2 = KClassDecl(
             packageName = PKG,
             simpleName = NES("E2"),
@@ -141,7 +128,37 @@ class NestedTypeReferenceRefusalAcceptanceTest {
             .single { it.unit.rootName == NES("B") }
             .unit.classDef.shouldNotBeNull()
 
-        bClassDef.methods shouldHaveNoMethodNamed NES("uses")
-        result.unsupported.shouldExist { it.declarationName == NES("$PKG.B.uses") }
+        bClassDef.methods shouldDeclareMethodNamed NES("uses")
+        result.unsupported.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a nested object whose own mapping is refused still refuses a function referencing it`() {
+        val registry = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Registry"),
+            shape = KObject(),
+            superInterfaces = [KTypeRef(PKG, NES("Outer3.9Bad"))],
+        )
+        val use = KFunctionDecl(
+            NES("use"),
+            KTypeRef.INT,
+            valueParameters = [KValueParam(NES("r"), KTypeRef(PKG, NES("Outer3.Registry")))],
+        )
+        val outer3 = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Outer3"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+            nested = [registry],
+            functions = [use],
+        )
+
+        val result = fileWith(PKG, outer3).mapped()
+
+        result.unsupported.shouldExist {
+            it.declarationName == NES("$PKG.Outer3.use") &&
+                it.construct == UnsupportedConstruct.NESTED_TYPE_REFERENCE
+        }
     }
 }
