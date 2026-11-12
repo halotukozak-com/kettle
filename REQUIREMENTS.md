@@ -182,6 +182,11 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   known pre-existing `:kettle-testkit:test` failures have such fixtures. Acceptance: those tests pass, no
   collapsed lines remain, per-module test counts unchanged otherwise. Excludes sites Phases 138-140 move out of
   inline strings.
+- [ ] **CI-COST-01** (added 2026-11-12, user-initiated): Push and pull-request CI runs one Kotlin leg and one Scala
+  leg (the default pins); the full matrix (test-kt 19-24, extra Scala legs, test-gradle-plugin) runs from a nightly
+  schedule and workflow_dispatch; the runner is selectable by a repository variable (default ubuntu-latest, optional
+  self-hosted Mac); `paths-ignore` is widened only for audit-proven unread paths; savings are measured from `gh run
+  view` job minutes against run 43198161861 (73 job minutes).
 - [ ] **CI-PAR-01** (added 2026-11-10, user-initiated): The single GitHub Actions job is split into parallel jobs:
   `lint` (version/doc assertions; no ktlint Gradle task exists, see 147-RESEARCH.md), `build` (assemble + compile
   of every test source set), `test-default` (`test` of all modules, no testKt*), `test-kt` (matrix over
@@ -366,6 +371,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DEEPREC-01 | 149 | Complete |
 | TESTUTIL-03 | 150 | Pending |
 | UNSUP-ZERO-01 | 151 | Pending |
+| CI-COST-01 | 152 | Pending |
 
 **Coverage:**
 - v1 requirements: 26 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b + DEDUP-11 +

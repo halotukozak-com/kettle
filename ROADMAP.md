@@ -1420,3 +1420,36 @@ Plans:
 - [ ] 151-54-PLAN.md — lift enums and static classes nested in an object, data object or companion (measurement first) (wave 21, after 19, 41, 53)
 - [ ] 151-55-PLAN.md — lift suspend + value class + default-valued parameter (wave 22, after 26, 11, 51)
 - [ ] 151-56-PLAN.md — measure and lift (or prove) the residual companion-apply relocation, getter-less property and value-class companion collision cells (wave 14, after 25, 26, 30, 47)
+
+### Phase 152: CI-COST-01 — Cut CI Billable Minutes: Reduced Push Matrix, Nightly Full Matrix, Optional Self-Hosted Runner, Wider paths-ignore
+
+**Goal**: A push or pull request costs roughly 29 job minutes instead of 73 (baseline run 43198161861, one Scala leg),
+the full matrix still runs every night and on demand, and docs-only commits cost nothing.
+**Added 2026-11-12**; decisions approved by the user: (1) push/PR runs one Kotlin leg (the default pin) and one Scala
+leg (the default pin); `test-kt` legs 19 to 24, extra Scala legs and `test-gradle-plugin` (12.6 job minutes) run from a
+nightly `schedule` cron and `workflow_dispatch`, regressions on older lines surface next day, the `build` gate and
+`collect-reports` keep working; (2) optional self-hosted Mac runner selectable by a repository variable (default
+ubuntu-latest), documented in docs/CI.md, results not from clean Linux; (3) wider `paths-ignore` only after a
+per-directory audit (`examples/feature-showcase` is read by the showcase job and stays unignored); (4) path-filtering
+of `test-rest` or `test-gradle-plugin` was rejected by the user and is not planned.
+**Depends on**: Phase 147 (required: both edit `.github/workflows/ci.yml`). Phases 145 (widens the Scala matrix to
+three push legs, which this phase reduces to one on push, superseding 145 criterion 1 on the push path while its
+manual nightlies stay) and 148 also edit ci.yml: run 152 after them, or re-read ci.yml and adapt (plan 02 reads
+whatever matrix generation exists).
+**Requirements**: CI-COST-01
+**Success Criteria** (what must be TRUE):
+  1. A push/PR run starts one Scala leg and the default Kotlin line only; `schedule` and `workflow_dispatch` start the
+     full matrix (`scripts/ci_matrix.py`, unit-tested); `build` still gates and `collect-reports` still publishes
+     `test-reports-scala-<ver>` in both modes.
+  2. `runs-on` of every job comes from repository variable `KETTLE_CI_RUNNER`, default ubuntu-latest; docs/CI.md documents
+     the self-hosted setup, switch-off and the not-clean-Linux caveat.
+  3. `paths-ignore` contains only audit-proven unread paths and a unit-tested guard script keeps it so.
+  4. Job minutes before and after come from `gh run view` data (`scripts/ci_job_minutes.py compare`) and are recorded
+     in 152-RESULT.md, or the phase records CI-PENDING; workflow YAML passes `actionlint`.
+**Plans**: 5 plans (5 waves, serial: every plan edits ci.yml or docs/CI.md)
+Plans:
+- [ ] 152-01-PLAN.md -- wave 1: job-minute tool with tests, baseline table of run 43198161861, per-directory paths-ignore audit
+- [ ] 152-02-PLAN.md -- wave 2: `scripts/ci_matrix.py`, reduced push matrix, nightly schedule and dispatch full matrix, docs
+- [ ] 152-03-PLAN.md -- wave 3: `KETTLE_CI_RUNNER` runs-on variable, runner warning, JDK capture, self-hosted runner docs
+- [ ] 152-04-PLAN.md -- wave 4: audit-proven `paths-ignore` widening with a guard script
+- [ ] 152-05-PLAN.md -- wave 5: before/after job-minute comparison from CI data, final docs
