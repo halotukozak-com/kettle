@@ -5,11 +5,6 @@ plugins {
 kotlin {
     jvmToolchain(21)
     compilerOptions {
-        // PerUnitEmissionRobustnessTest drives kctfork's KotlinCompilation directly (bare
-        // kotlinc, no Kettle plugin registrar); several of its properties (e.g. compilerPluginRegistrars)
-        // are marked @ExperimentalCompilerApi by the Kotlin compiler itself, exactly the same opt-in
-        // kettle-compiler-plugin/build.gradle.kts already carries for the same reason.
-        freeCompilerArgs.add("-opt-in=org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
         // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use bracket-literal
         // [...] syntax for List/MutableList construction.
         freeCompilerArgs.add("-Xcollection-literals")
@@ -17,6 +12,14 @@ kotlin {
         // Experimental since Kotlin 2.3.0 -- warns on ignored results from must-use functions.
         // "full" marks every function in this module as must-use too, not only stdlib's own.
         freeCompilerArgs.add("-Xreturn-value-checker=full")
+    }
+    // PerUnitEmissionRobustnessTest drives kctfork's KotlinCompilation directly (bare
+    // kotlinc, no Kettle plugin registrar); several of its properties (e.g. compilerPluginRegistrars)
+    // are marked @ExperimentalCompilerApi by the Kotlin compiler itself. Only the test classpath carries the marker.
+    target.compilations.named("test") {
+        compileTaskProvider.configure {
+            compilerOptions.optIn.add("org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
+        }
     }
 }
 

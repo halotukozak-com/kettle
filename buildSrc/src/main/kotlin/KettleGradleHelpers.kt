@@ -50,7 +50,7 @@ fun Project.kettleConsumerTool(): Configuration {
             )
         }
     }
-    dependencies.add("kettleConsumerTool", project(":kettle-consumer"))
+    dependencies.add("kettleConsumerTool", dependencies.project(":kettle-consumer"))
     return configuration
 }
 

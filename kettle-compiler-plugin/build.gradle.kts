@@ -10,10 +10,6 @@ plugins {
 kotlin {
     jvmToolchain(21)
     compilerOptions {
-        // CompilerPluginRegistrar/CommandLineProcessor/IrGenerationExtension are all marked
-        // @ExperimentalCompilerApi by the Kotlin compiler itself; this module's whole purpose is to
-        // implement them, so the opt-in is project-wide rather than repeated per file.
-        freeCompilerArgs.add("-opt-in=org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
         // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use bracket-literal
         // [...] syntax for List/MutableList construction.
         freeCompilerArgs.add("-Xcollection-literals")
@@ -21,6 +17,16 @@ kotlin {
         // Experimental since Kotlin 2.3.0 -- warns on ignored results from must-use functions.
         // "full" marks every function in this module as must-use too, not only stdlib's own.
         freeCompilerArgs.add("-Xreturn-value-checker=full")
+    }
+    // CompilerPluginRegistrar/CommandLineProcessor/IrGenerationExtension are all marked
+    // @ExperimentalCompilerApi by the Kotlin compiler itself; this module's whole purpose is to
+    // implement them, so the opt-in covers every compilation except testFixtures, whose classpath lacks the marker.
+    target.compilations.configureEach {
+        if (name != "testFixtures") {
+            compileTaskProvider.configure {
+                compilerOptions.optIn.add("org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
+            }
+        }
     }
     sourceSets.named("main") {
         kotlin.srcDir("src/compatKt24/kotlin")
