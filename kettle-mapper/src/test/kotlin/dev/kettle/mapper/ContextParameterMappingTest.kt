@@ -103,22 +103,103 @@ class ContextParameterMappingTest {
     }
 
     @Test
-    fun `a context parameter whose name is not a plain identifier is refused as NON_IDENTIFIER_NAME`() {
-        val broken = KFunctionDecl(
+    fun `a context parameter whose name is not a plain identifier maps under its own name`() {
+        val fn = KFunctionDecl(
             NES("greet"),
             KTypeRef.STRING,
-            contextParameters = [KValueParam(NES("9logger"), LOGGER_REF)],
+            contextParameters = [KValueParam(NES("my logger"), LOGGER_REF)],
         )
         val fine = KFunctionDecl(NES("plain"), KTypeRef.INT)
-        val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [broken, fine])
+        val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn, fine])
         val result = KModule([file]).mapped()
 
-        val unsupported = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.NON_IDENTIFIER_NAME
+        result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
             .unit.objectDef.shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("plain")
+        methods.map { it.name.toString() } shouldBe listOf("greet", "plain")
+        methods.first().contextParams.map { it.name.toString() } shouldBe listOf("my logger")
+    }
+
+    @Test
+    fun `a top-level function whose name is not a plain identifier maps under its own name`() {
+        val spaced = KFunctionDecl(NES("parses empty input"), KTypeRef.INT)
+        val unicode = KFunctionDecl(NES("größe"), KTypeRef.INT)
+        val file = KFileDecl(PKG, NES("Names.kt"), topLevelFunctions = [spaced, unicode])
+        val result = KModule([file]).mapped()
+
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .methods
+            .map { it.name.toString() } shouldBe listOf("parses empty input", "größe")
+    }
+
+    @Test
+    fun `a class-member function whose name is not a plain identifier maps under its own name`() {
+        val fn = KFunctionDecl(NES("add one"), KTypeRef.INT)
+        val holder = KClassDecl(packageName = PKG, simpleName = NES("Holder"), shape = KPlainClass(), functions = [fn])
+        val file = KFileDecl(PKG, NES("Holder.kt"), classes = [holder])
+        val result = KModule([file]).mapped()
+
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.classDef.shouldNotBeNull()
+            .methods
+            .map { it.name.toString() } shouldBe listOf("add one")
+    }
+
+    @Test
+    fun `two members whose names encode to the same JVM name are refused as MEMBER_NAME_COLLISION and the other member stays`() {
+        val spaced = KFunctionDecl(NES("a b"), KTypeRef.INT)
+        val escaped = KFunctionDecl(NES("a\$u0020b"), KTypeRef.INT)
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            functions = [spaced, escaped],
+        )
+        val file = KFileDecl(PKG, NES("Holder.kt"), classes = [holder])
+        val result = KModule([file]).mapped()
+
+        val unsupported = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.MEMBER_NAME_COLLISION
+        unsupported.render() shouldContain "a b"
+        result.units
+            .single()
+            .unit.classDef.shouldNotBeNull()
+            .methods
+            .map { it.name.toString() } shouldBe listOf("a\$u0020b")
+    }
+
+    @Test
+    fun `a non-identifier name combined with a vararg or a direct Result position stays refused`() {
+        val vararg = KFunctionDecl(
+            NES("join all"),
+            KTypeRef.STRING,
+            valueParameters = [
+                KValueParam(
+                    NES("parts"),
+                    KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [KTypeRef.STRING]),
+                    varargElementType = KTypeRef.STRING,
+                ),
+            ],
+        )
+        val resultRef = KTypeRef(NES("kotlin"), NES("Result"), typeArguments = [KTypeRef.INT], isValueClass = true)
+        val direct = KFunctionDecl(NES("try it"), resultRef)
+        val fine = KFunctionDecl(NES("plain"), KTypeRef.INT)
+        val file = KFileDecl(PKG, NES("Names.kt"), topLevelFunctions = [vararg, direct, fine])
+        val result = KModule([file]).mapped()
+
+        result.unsupported.map { it.construct } shouldBe
+            listOf(UnsupportedConstruct.NON_IDENTIFIER_NAME, UnsupportedConstruct.NON_IDENTIFIER_NAME)
+        result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .methods
+            .map { it.name.toString() } shouldBe listOf("plain")
     }
 
     /**

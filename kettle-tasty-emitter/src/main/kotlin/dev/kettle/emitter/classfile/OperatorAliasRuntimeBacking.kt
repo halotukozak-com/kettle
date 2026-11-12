@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.asm.ClassReader
 import dev.kettle.emitter.asm.MethodVisitor
 import dev.kettle.emitter.asm.Opcode
 import dev.kettle.emitter.asm.Type
@@ -62,6 +63,15 @@ internal object OperatorAliasRuntimeBacking {
         }
     }
 
+    /** A skip reason when the real root class already declares a method under [alias]'s own name and descriptor, else null. */
+    private fun alreadyDeclared(alias: RuntimeBackingSpec.OperatorAlias, rootClassBytes: ByteArray): String? = reason {
+        val key = NES("${alias.name}${alias.descriptor}")
+        assume(ClassMemberTable.read(rootClassBytes).methods[key] == null) {
+            "kettle: ${alias.hostInternalName} already declares $key; the forwarder for Kotlin " +
+                "'${alias.realMethodName}' is skipped"
+        }
+    }
+
     /**
      * Emits [alias]'s whole method body into [mv]: obtain the real receiver (per
      * [RuntimeBackingSpec.OperatorAlias.receiverSource]), load EVERY parameter from local slots (slot 0 is
@@ -71,7 +81,7 @@ internal object OperatorAliasRuntimeBacking {
      * method's — no dummy values, no mask, no marker, unlike [DefaultForwarderRuntimeBacking.emitBody]), and
      * return its result directly (same return type, no conversion).
      */
-    fun emitBody(mv: MethodVisitor, alias: RuntimeBackingSpec.OperatorAlias) = with(mv) {
+    fun emitBody(mv: MethodVisitor, alias: RuntimeBackingSpec.OperatorAlias, hostIsInterface: Boolean = false) = with(mv) {
         when (alias.receiverSource) {
             DefaultReceiverSource.NONE -> {}
 
@@ -113,12 +123,13 @@ internal object OperatorAliasRuntimeBacking {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             slot += argType.size
         }
+        val targetIsInterfaceMethod = hostIsInterface && alias.receiverSource == DefaultReceiverSource.ALOAD_THIS
         visitMethodInsn(
-            Opcode.INVOKEVIRTUAL,
+            if (targetIsInterfaceMethod) Opcode.INVOKEINTERFACE else Opcode.INVOKEVIRTUAL,
             alias.hostInternalName,
             alias.realMethodName,
             alias.descriptor,
-            false,
+            targetIsInterfaceMethod,
         )
         visitInsn(Type.getReturnType(alias.descriptor).getOpcode(Opcode.IRETURN))
     }
@@ -137,7 +148,7 @@ internal object OperatorAliasRuntimeBacking {
         rootClassBytes: ByteArray,
     ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
-        val ok = spec.operatorAliases.filterVerified(skipped) { verify(it, rootClassBytes) }
+        val ok = spec.operatorAliases.filterVerified(skipped) { verify(it, rootClassBytes) ?: alreadyDeclared(it, rootClassBytes) }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
                 skipped.firstOrNull()
@@ -145,10 +156,11 @@ internal object OperatorAliasRuntimeBacking {
             )
         }
 
+        val hostIsInterface = ClassReader(rootClassBytes).access.isInterface
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
             for (alias in ok) {
                 method(alias.name, alias.descriptor) {
-                    emitBody(this, alias)
+                    emitBody(this, alias, hostIsInterface)
                 }
             }
         }

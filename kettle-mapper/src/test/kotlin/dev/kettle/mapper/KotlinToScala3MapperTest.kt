@@ -514,7 +514,7 @@ class KotlinToScala3MapperTest {
     }
 
     @Test
-    fun `function whose name is not a plain identifier is skipped with a diagnostic`() {
+    fun `function whose name is not a plain identifier maps under its own name`() {
         val fn = KFunctionDecl(NES("not a valid name"), KTypeRef.INT)
         val decl = KClassDecl(
             packageName = PKG,
@@ -524,7 +524,12 @@ class KotlinToScala3MapperTest {
             functions = [fn],
         )
         val result = fileWith(PKG, decl).mapped()
-        result.diagnostics.shouldHaveDiagnosticContaining("not a plain identifier")
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.classDef.shouldNotBeNull()
+            .methods
+            .map { it.name.toString() } shouldBe listOf("not a valid name")
     }
 
     // An applied superClass/superInterface (Base<Int>) and an ordinary dotted nested-class reference are

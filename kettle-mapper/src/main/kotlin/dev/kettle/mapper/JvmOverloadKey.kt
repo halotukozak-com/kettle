@@ -3,6 +3,7 @@ package dev.kettle.mapper
 import dev.kettle.model.scala3.JvmErasure
 import dev.kettle.model.scala3.JvmErasure.descriptor
 import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.scalaJvmName
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.plus
 
@@ -18,5 +19,19 @@ import dev.kettle.util.plus
  * `using` Continuation is a real JVM parameter and is included here too.
  */
 internal val Scala3DefDef.jvmOverloadKey: NonEmptyString
-    get() = name + (listOfNotNull(receiverParam) + contextParams + params + listOfNotNull(suspendClause?.param))
+    get() = name + erasedParameters
+
+private val Scala3DefDef.erasedParameters: String
+    get() = (listOfNotNull(receiverParam) + contextParams + params + listOfNotNull(suspendClause?.param))
         .joinToString("", "(", ")") { it.type.descriptor() }
+
+/** [jvmOverloadKey] under the real compiled JVM name, which differs from [Scala3DefDef.name] when the declaration carries a JVM-name override. */
+internal val Scala3DefDef.realJvmOverloadKey: NonEmptyString
+    get() = (jvmMethodName ?: name) + erasedParameters
+
+/**
+ * [jvmOverloadKey] under the name scalac compiles a call to this member with, or null when that name is
+ * the member's own name, that is when [Scala3DefDef.name] is a plain identifier.
+ */
+internal val Scala3DefDef.encodedJvmOverloadKey: NonEmptyString?
+    get() = scalaJvmName(name).takeIf { it != name }?.let { it + erasedParameters }

@@ -317,7 +317,7 @@ sealed interface RuntimeBackingSpec {
          * actually resolves `a + b` against (e.g. literally `+`) is a SEPARATE, unencoded
          * [dev.kettle.model.scala3.Scala3DefDef.name] the mapper already pickled — this field is what real
          * scalac's own JVM backend expects to `INVOKEVIRTUAL`, measured ground-truth against a real scalac
-         * 3.x consumer (see the encoding table's own KDoc on [scalaJvmOperatorName]).
+         * 3.x consumer (see the encoding table's own KDoc on [scalaJvmName]).
          */
         val name: NonEmptyString,
         /** This new method's OWN descriptor — IDENTICAL to [realMethodName]'s real descriptor on [hostInternalName] (no receiver, no mask/dummy suffix: every parameter is always supplied). */
