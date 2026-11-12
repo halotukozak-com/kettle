@@ -45,6 +45,8 @@ value class NonEmptyString @PublishedApi internal constructor(@PublishedApi inte
 
 inline fun String.toNonEmpty(): NonEmptyString = mkSafe(this)
 
+inline fun String.toNonEmptyOrNull(): NonEmptyString? = if (isNotBlank()) mkUnsafe(this) else null
+
 @PublishedApi
 internal inline fun mkUnsafe(value: String): NonEmptyString = NonEmptyString(value)
 
