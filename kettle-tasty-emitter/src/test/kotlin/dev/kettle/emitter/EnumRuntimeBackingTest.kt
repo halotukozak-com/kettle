@@ -48,7 +48,10 @@ class EnumRuntimeBackingTest {
      * pattern in `<clinit>`, plus the compiler-generated `values()[LColor;`/`valueOf(String)LColor;`
      * statics and the inherited (final, from `java.lang.Enum`) `ordinal()I`.
      */
-    private fun stubColorBytes(entryNames: List<String> = ["RED", "GREEN", "BLUE"]): ByteArray =
+    private fun stubColorBytes(
+        entryNames: List<String> = ["RED", "GREEN", "BLUE"],
+        withProperties: Boolean = false,
+    ): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             val internalName = "kettle/sample/Color"
             val descriptor = "L$internalName;"
@@ -73,6 +76,19 @@ class EnumRuntimeBackingTest {
                 NES($$"$VALUES"),
                 NES(arrayDescriptor),
             )
+            if (withProperties) {
+                visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("weight"), NES("I"))
+                with(
+                    visitMethod(AccessFlag.PUBLIC or AccessFlag.FINAL, NES("getLabel"), NES("()Ljava/lang/String;"))
+                        .shouldNotBeNull(),
+                ) {
+                    visitCode()
+                    visitLdcInsn("kotlin-label")
+                    visitInsn(Opcode.ARETURN)
+                    visitMaxs(0, 0)
+                    visitEnd()
+                }
+            }
 
             // private <init>(String, int) — the mandatory java.lang.Enum constructor shape.
             with(
@@ -378,5 +394,44 @@ class EnumRuntimeBackingTest {
         result.shouldBeInstanceOf<BackingResult.Skipped>()
         result.reason shouldContain "has no enum constant 'BLUE'"
         result.reason.shouldNotBeBlank()
+    }
+
+    private val propertySpec = RuntimeBackingSpec.EnumClass(
+        rootInternalName = NES("kettle/sample/Color"),
+        moduleInternalName = NES("kettle/sample/Color$"),
+        simpleName = NES("Color"),
+        entryNames = [NES("RED"), NES("GREEN"), NES("BLUE")],
+        accessors = [
+            RuntimeBackingSpec.Accessor(NES("weight"), NES("I")),
+            RuntimeBackingSpec.Accessor(NES("label"), NES("Ljava/lang/String;")),
+        ],
+    )
+
+    @Test
+    fun `apply backs the public property accessors with forwarders to the Kotlin field and getter`() {
+        val result = EnumRuntimeBacking.apply(propertySpec, stubColorBytes(withProperties = true))
+        result.shouldBeInstanceOf<BackingResult.Backed<EnumRuntimeBacking.Applied>>()
+        ClassFileFacts.read(result.value.rootBytes).let {
+            it shouldHaveMethod ("weight" to "()I")
+            it shouldHaveMethod ("label" to "()Ljava/lang/String;")
+        }
+
+        val loader = scalaRuntimeClassLoaderOf(
+            "kettle/sample/Color" to result.value.rootBytes,
+            "kettle/sample/Color$" to result.value.moduleBytes,
+        )
+        val colorClass = loader.loadClass("kettle.sample.Color")
+        val red = colorClass.getField("RED").get(null)
+        colorClass.getDeclaredField("weight").apply { isAccessible = true }.setInt(red, 5)
+
+        colorClass.getMethod("weight").invoke(red) shouldBe 5
+        colorClass.getMethod("label").invoke(red) shouldBe "kotlin-label"
+    }
+
+    @Test
+    fun `an enum spec without accessors adds no property methods`() {
+        val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes(withProperties = true))
+        result.shouldBeInstanceOf<BackingResult.Backed<EnumRuntimeBacking.Applied>>()
+        ClassFileFacts.read(result.value.rootBytes).methodSignatures.none { it.startsWith("weight(") } shouldBe true
     }
 }

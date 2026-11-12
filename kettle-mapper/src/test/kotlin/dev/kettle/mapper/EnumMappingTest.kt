@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3EnumCase
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
@@ -111,6 +112,25 @@ class EnumMappingTest {
         classDef.ctorParams.map { it.name.toString() } shouldBe listOf("rgb")
         classDef.values.shouldExist { it.name == NES("rgb") }
         classDef.caseAccessors.shouldBeEmpty()
+    }
+
+    @Test
+    fun `enum values carry only the public properties and keep the mutable flag`() {
+        val unit = mapOne(
+            PKG,
+            colorDecl(
+                primaryConstructorParams = [KValueParam(NES("rgb"), KTypeRef.INT), KValueParam(NES("tag"), KTypeRef.INT)],
+                properties = [
+                    KPropertyDecl(NES("rgb"), KTypeRef.INT),
+                    KPropertyDecl(NES("tag"), KTypeRef.INT, isMutable = true),
+                    KPropertyDecl(NES("hidden"), KTypeRef.INT, visibility = KVisibility.PRIVATE),
+                    KPropertyDecl(NES("inner"), KTypeRef.INT, visibility = KVisibility.INTERNAL),
+                ],
+            ),
+        )
+        val values = unit.classDef.shouldNotBeNull().values
+        values.map { it.name.toString() } shouldBe listOf("rgb", "tag")
+        values.single { it.name == NES("tag") }.isMutable.shouldBeTrue()
     }
 
     @Test

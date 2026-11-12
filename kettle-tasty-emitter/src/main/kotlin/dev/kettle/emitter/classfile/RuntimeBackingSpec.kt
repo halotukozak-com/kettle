@@ -81,14 +81,15 @@ sealed interface RuntimeBackingSpec {
     ) : RuntimeBackingSpec
 
     /**
-     * A Scala 3 enum's runtime backing. Carries nothing but [entryNames] -- no forwarders/accessors at all
-     * (see [allFor]'s own enum branch: companions are fully synthesized, never forwarded).
+     * A Scala 3 enum's runtime backing: [entryNames] plus the enum's own public property [accessors]
+     * (companions are fully synthesized, never forwarded; see [allFor]'s own enum branch).
      */
     data class EnumClass(
         override val rootInternalName: NonEmptyString,
         override val moduleInternalName: NonEmptyString?,
         override val simpleName: NonEmptyString,
         val entryNames: List<NonEmptyString> = [],
+        val accessors: List<Accessor> = [],
     ) : RuntimeBackingSpec
 
     /**
