@@ -168,6 +168,9 @@ unchanged (removed rows contributed zero to the sum either way).
    `Raise`/context-receiver surface (Phase 10, since closed)".
 
 **Re-measured 2026-11-12 after Phase 151 lifts (deliberate fall: 132 -> 116, emittedTastyCount 33 -> 34, NOT a regression)**: `type alias` (6) and
-`applied generic type` (0) left the enum, the f-bounded method type parameter refusals (9) no longer occur, `@JvmInline value class` fell 106 -> 105 and
-`sealed hierarchy with an unemittable child` 2 -> 1, while `member name collision with a synthesized member` rose 0 -> 1. The per-construct rows now
-list exactly the 15 current `UnsupportedConstruct` labels and sum to `unsupportedCount` (9 + 105 + 1 + 1 = 116).
+`applied generic type` (0) left the enum, the f-bounded method type parameter refusals (9) no longer occur, and
+`sealed hierarchy with an unemittable child` fell 2 -> 1 (`RaiseCancellationException` is lifted). `@JvmInline value class` reads 105 because the
+generic aliases `Nel`, `EitherNel` and `IorNel` are now refused for their `NonEmptyList` target; the 102 value-class declaration and member refusals are
+unchanged, so no Arrow value class was un-refused. `member name collision with a synthesized member` is the single `arrow.core.raise.merge` duplicate
+across `Raise.kt` files, present before the lifts too. The per-construct rows list exactly the 15 current `UnsupportedConstruct` labels and sum to
+`unsupportedCount` (9 + 105 + 1 + 1 = 116).
