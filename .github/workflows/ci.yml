@@ -319,6 +319,10 @@ jobs:
     needs: [ matrix, build ]
     runs-on: self-hosted
     timeout-minutes: 45
+    env:
+      # The Mill/sbt spike tests resolve with coursier, whose default repositories are ~/.ivy2/local + Maven Central
+      # (HTTP 429 on the shared runner IP). This replaces that list; ivy2Local stays first, then the mirror.
+      COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
     strategy:
       fail-fast: false
       matrix:
