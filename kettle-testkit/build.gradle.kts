@@ -1084,7 +1084,7 @@ dependencies {
     "ktorServerCoreProbe"(kotlin("stdlib"))
     "ktorServerTestHostProbe"("io.ktor:ktor-server-test-host-jvm:3.6.1")
     "ktorServerTestHostProbe"(kotlin("stdlib"))
-    "kotestAssertionsCoreProbe"("io.kotest:kotest-assertions-core-jvm:6.2.6")
+    "kotestAssertionsCoreProbe"("io.kotest:kotest-assertions-core-jvm:6.2.7")
     "kotestAssertionsCoreProbe"(kotlin("stdlib"))
     "mockkProbe"("io.mockk:mockk-jvm:1.14.11")
     "mockkProbe"(kotlin("stdlib"))
