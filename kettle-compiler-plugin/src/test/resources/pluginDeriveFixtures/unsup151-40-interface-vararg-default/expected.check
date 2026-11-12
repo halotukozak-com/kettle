@@ -1,0 +1,4 @@
+sink:a+b
+sink:
+drained
+put/String[]

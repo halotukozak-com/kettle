@@ -140,7 +140,7 @@ internal object ModuleFacadeRuntimeBacking {
      * ([elementInternalName] is its `[B`-style descriptor) is built with `NEWARRAY`; `copyToArray` stores the
      * boxed elements into it through `ScalaRunTime.array_update`, which unboxes.
      */
-    private fun MethodVisitor.loadArgsBridgingTrailingSeq(
+    internal fun MethodVisitor.loadArgsBridgingTrailingSeq(
         facadeParams: List<Type>,
         elementInternalName: NonEmptyString,
         firstSlot: Int,
