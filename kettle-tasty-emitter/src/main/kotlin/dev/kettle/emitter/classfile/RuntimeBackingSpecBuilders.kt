@@ -734,8 +734,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         // ContextParameterAcceptanceTest rules out).
         // kotlinc erases a BOUNDED method type parameter to its FIRST bound, not to Object -- without
         // this map the forwarder's descriptor cannot match the real host method and gets skipped
-        // (measured). Multi-bound self-referencing erasedGlb divergence stays refused separately by
-        // KotlinToScala3Mapper's FBOUNDED_METHOD_TYPE_PARAMETER guard.
+        // (measured). A multi-bound parameter's facade descriptor uses the Scala erasure instead.
         val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
         Forwarder(
             name = scalaJvmName(NES(varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name.toString())),
@@ -1047,6 +1046,7 @@ private fun buildDefaultForwarder(
     // kotlinc erases a bounded type parameter to its bound, so the real `$default` host's
     // slots carry the bound, not Object -- an unbounded one still erases to Object.
     val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
+    val facadeBounds = def.typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
     // A suspend function's compiled ABI appends the Continuation after the real parameters and
     // returns Object, both in the new method itself and in the `$default` it forwards to.
     val continuationType = def.suspendClause?.param?.type
@@ -1055,7 +1055,7 @@ private fun buildDefaultForwarder(
         val descriptor = JvmDescriptors.methodDescriptor(
             listOfNotNull(def.receiverParam?.type) + def.params.map { it.type } + listOfNotNull(continuationType),
             returnType,
-            typeParamBounds,
+            facadeBounds,
         )
         val receiverDescriptor = when (receiverSource) {
             DefaultReceiverSource.NONE -> {
