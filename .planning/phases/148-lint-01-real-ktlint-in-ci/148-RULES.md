@@ -60,7 +60,7 @@ nothing), `*.java`, YAML.
 
 ## 2. Resource fixtures are excluded (Claude's discretion, flagged for user review)
 
-Planning-time measurement: 3759 of 4606 violations (388 of 520 files) are in `kettle-compiler-plugin/src/test/resources/
+Planning-time measurement: 3759 of 4606 violations (388 of 520 files; plan 148-01 re-measured 3867 of 5505 violations in 426 of 612 files, so these exclusions are a hard requirement of the ktlint task and `.editorconfig`) are in `kettle-compiler-plugin/src/test/resources/
 pluginDeriveFixtures/**` (475 `.kt` files). They are compiler INPUT, not Kettle source; tests compare their output and
 diagnostics positions against `expected.*` files beside them, and reformatting them is not behaviour-neutral by
 construction. The exclusion uses the mechanism `.editorconfig` already uses for the vendored arrow trees (a
@@ -130,11 +130,11 @@ Task contract (Gradle-hygiene requirements recorded for this phase):
 
 ## 6. Behaviour-unchanged proof for a formatting commit
 
-Ktlint changes whitespace and line breaks, so the only class-file difference is the `LineNumberTable`. For the module set the plan
+Ktlint changes whitespace and line breaks. Plan 148-01 measured that the class files are NOT identical under literal `javap -c`: of 3385 classes 30 differ only by `nop`, instruction offsets and local-variable slots, and 4 (ClassMemberVarargMappingTest, SuspendMappingTest, FixtureDirectoriesKt, SqldelightRuntimeRealLibraryConsumerProofTest) hold one spilled temporary local around an inline call (candidate rules multiline-if-else, if-else-wrapping, chain-method-continuation). So the proof is the NORMALISING `javap-parity.py` built by plan 148-02 (nop, offsets, branch targets as ordinals and local slots in first-use order normalised; opcodes, constants, invoked members, field references and member order untouched): it must print `differences=0`; every remaining STRUCTURAL-DIFF class is bisected by candidate rule and hand-fixed, or accepted in an ACCEPTED-STRUCTURAL table of the plan's parity file only when it is the one-spilled-temporary-local shape and the class-scoped test parity exits 0. Any other structural difference reverts the hunk. For the module set the plan
 formats: build the module at the pre-format commit in `wt-148-NN-before` and at the formatted tree in `wt-148-NN-after`
 (`./gradlew :<module>:testClasses --console=plain` for each module; `kettle-testkit` and `kettle-compiler-plugin` also need
 nothing more than `testClasses`), then run `javap-parity.py <before-module-dir> <after-module-dir> ...` for every formatted
-module; it must exit 0 (identical class sets, identical `javap -c -p -constants` text, string constants included). Then the
+module; it must print `differences=0` (identical class sets, identical normalised `javap -c -p -constants` text, string constants included) or list only accepted structural classes. Then the
 class-scoped test parity of the changed TEST classes: `scope-tests.py` output as `FILTERS`, `./gradlew :<module>:cleanTest
 :<module>:test $FILTERS --continue --no-daemon --rerun-tasks` in both trees, `test-counts.py snapshot` and `compare` exit 0.
 Compile hygiene: `:<module>:compileKotlin :<module>:compileTestKotlin` print 0 `e:` lines and the same multiset of `w:` lines
