@@ -367,29 +367,13 @@ private fun KFunctionDecl.refuseCompoundingShapes(fullName: NonEmptyString, valu
         )
     }
 
-    // The interaction between the trailing Continuation parameter and kotlinc's own
-    // `<name>$default` mask-based overload synthesis has not been measured against a real
-    // fixture -- refusing the whole function rather than emitting an unverified
-    // shape, mirroring the value-class+default refusal immediately above.
-    if (isSuspend && valueParameters.any { it.hasDefault }) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING,
-            "function",
-            fullName,
-            "is a suspend function AND has a default-valued parameter; the interaction between the " +
-                $$"trailing Continuation parameter and kotlinc's own $default overload synthesis has not " +
-                "been measured against a real fixture -- refusing rather than emitting " +
-                "an unverified shape",
-        )
-    }
-
     // A real end-to-end measurement found that SuspendRuntimeBacking.verify performs an
     // EXACT host-name/descriptor lookup only for a suspend forwarder, never consulting
     // hostNameResolution/KOTLIN_VALUE_CLASS_MANGLED the way an ordinary forwarder does -- so a
     // value-class-erased suspend function's real, kotlinc-mangled host method name is never found
     // and its forwarder is silently SKIPPED, even though the function's own TASTY signature would
     // otherwise still be emitted (a real, measured NoSuchMethodError-shaped trap). Refused here,
-    // before emission, mirroring the suspend+default-argument refusal immediately above.
+    // before emission.
     if (isSuspend && valueClassInSignature) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING,

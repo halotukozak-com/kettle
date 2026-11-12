@@ -1,7 +1,7 @@
 package kettle.consumer.suspend
 
-import kettle.sample.greetDefault
+import kettle.sample.addMeter
 
-object MissingGreetDefault {
+object MissingAddMeter {
   def run: String = "unreachable"
 }

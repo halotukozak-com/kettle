@@ -293,6 +293,8 @@ sealed interface RuntimeBackingSpec {
          *  the Scala member was re-homed under another name (a relocated companion `apply`) or the Kotlin
          *  function carries `@JvmName`. */
         val hostName: NonEmptyString = name,
+        /** The original function is `suspend`: [descriptor] and [defaultMethodDescriptor] both carry the `Continuation` after the real parameters (and, for the latter, ahead of the mask), and the return is `Object`. */
+        val isSuspend: Boolean = false,
     )
 
     /**

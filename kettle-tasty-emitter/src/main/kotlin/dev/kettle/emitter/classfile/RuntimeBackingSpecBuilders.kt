@@ -384,7 +384,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
     // real-descriptor verification a concrete one does.
     val suspendMemberSpec = classDef
         ?.methods
-        ?.filter { it.suspendClause != null }
+        ?.filter { it.suspendClause != null && it.synthesis == null }
         ?.mapNotNull { def -> classMemberSuspendForwarder(def, host = rootInternalName) }
         ?.takeIf { it.isNotEmpty() }
         ?.let { entries ->
@@ -719,6 +719,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
     // mismatch distinctly.
     val suspendForwarders = objectDef.methods.mapNullable { def ->
         assumeNotNull(def.suspendClause)
+        assume(def.synthesis == null)
         val host = def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
         assumeNotNull(host)
         val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
@@ -1002,10 +1003,14 @@ private fun buildDefaultForwarder(
     // kotlinc erases a bounded type parameter to its bound, so the real `$default` host's
     // slots carry the bound, not Object -- an unbounded one still erases to Object.
     val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
+    // A suspend function's compiled ABI appends the Continuation after the real parameters and
+    // returns Object, both in the new method itself and in the `$default` it forwards to.
+    val continuationType = def.suspendClause?.param?.type
+    val returnType = if (continuationType != null) Scala3TypeRef.OBJECT else def.returnType
     catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(
-            listOfNotNull(def.receiverParam?.type) + def.params.map { it.type },
-            def.returnType,
+            listOfNotNull(def.receiverParam?.type) + def.params.map { it.type } + listOfNotNull(continuationType),
+            returnType,
             typeParamBounds,
         )
         val receiverDescriptor = when (receiverSource) {
@@ -1042,9 +1047,10 @@ private fun buildDefaultForwarder(
             }
             JvmDescriptors.descriptorOf(type, typeParamBounds)
         }
-        val defaultMethodDescriptor = "($receiverDescriptor$fullParamDescriptors" +
+        val continuationDescriptor = continuationType?.let { JvmDescriptors.descriptorOf(it, typeParamBounds) } ?: ""
+        val defaultMethodDescriptor = "($receiverDescriptor$fullParamDescriptors$continuationDescriptor" +
             "ILjava/lang/Object;)" +
-            JvmDescriptors.descriptorOf(def.returnType, typeParamBounds)
+            JvmDescriptors.descriptorOf(returnType, typeParamBounds)
         DefaultForwarder(
             name = def.name,
             descriptor = descriptor,
@@ -1060,6 +1066,7 @@ private fun buildDefaultForwarder(
             // A value-class-mangled `$default` target is left on the Kotlin name, same as today --
             // that shape is unmeasured against this divergence and stays out of scope here.
             hostName = if (def.valueClassMangledHost) def.name else def.jvmMethodName ?: def.name,
+            isSuspend = continuationType != null,
         )
     }
 }

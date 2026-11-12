@@ -25,6 +25,7 @@ import dev.kettle.model.scala3.Scala3Trait
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
+import dev.kettle.model.scala3.SuspendClause
 import dev.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
@@ -1150,6 +1151,69 @@ class RuntimeBackingSpecTest {
         forwarder.receiverSource shouldBe DefaultReceiverSource.NONE
         forwarder.mask shouldBe 2
         forwarder.droppedParamDescriptors shouldBe listOf(NES("Ljava/lang/String;"))
+    }
+
+    private fun suspendDefaultFacadeSpec(): RuntimeBackingSpec.ModuleFacade {
+        val primary = Scala3DefDef(
+            name = NES("greet"),
+            returnType = Scala3TypeRef.STRING,
+            params = listOf(
+                Scala3Param(NES("name"), Scala3TypeRef.STRING),
+                Scala3Param(NES("greeting"), Scala3TypeRef.STRING),
+            ),
+            jvmOwnerInternalName = NES("kettle/sample/TopsKt"),
+            jvmOwnerIsStatic = true,
+            suspendClause = SuspendClause(
+                Scala3Param(NES($$"$completion"), Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
+            ),
+        )
+        val overload = primary.copy(
+            params = listOf(Scala3Param(NES("name"), Scala3TypeRef.STRING)),
+            synthesis = Scala3DefaultForward(
+                droppedParams = [Scala3Param(NES("greeting"), Scala3TypeRef.STRING)],
+                mask = 2,
+            ),
+        )
+        val objectDef = Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = NES($$"Tops$package"),
+            isSynthetic = true,
+            methods = listOf(primary, overload),
+            jvmFacadeInternalName = NES("kettle/sample/TopsKt"),
+        )
+        val unit = Scala3SourceUnit(pkg, NES($$"Tops$package"), objectDef = objectDef)
+        return RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
+    }
+
+    @Test
+    fun `a suspend function's trailing-default overload forwards to a default method that takes the Continuation before the mask`() {
+        val spec = suspendDefaultFacadeSpec()
+
+        val forwarder = spec.facade.defaultForwarders.single()
+        forwarder.isSuspend.shouldBeTrue()
+        forwarder.descriptor shouldBe NES("(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.defaultMethodDescriptor shouldBe NES(
+            "(Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;",
+        )
+        forwarder.mask shouldBe 2
+        forwarder.droppedParamDescriptors shouldBe listOf(NES("Ljava/lang/String;"))
+    }
+
+    @Test
+    fun `a synthesized suspend default overload is not also backed as an ordinary suspend forwarder`() {
+        val spec = suspendDefaultFacadeSpec()
+
+        spec.facade.suspendForwarders.single().descriptor shouldBe
+            NES("(Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+    }
+
+    @Test
+    fun `a suspend default forwarder survives render and parse`() {
+        val spec = suspendDefaultFacadeSpec()
+
+        val rendered = RuntimeBackingSpec.render(spec)
+        rendered.lines().single { it.startsWith("defaultforward ") } shouldEndWith " suspend"
+        RuntimeBackingSpec.parse(rendered) shouldBe spec
     }
 
     private val tagConsumer = Scala3TypeRef(pkg, NES("TagConsumer"))

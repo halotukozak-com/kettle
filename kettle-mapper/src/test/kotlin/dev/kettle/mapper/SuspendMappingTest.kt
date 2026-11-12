@@ -17,6 +17,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.testing.shouldHaveConstruct
 import dev.kettle.util.NES
 import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -173,25 +174,112 @@ class SuspendMappingTest {
     }
 
     @Test
-    fun `a suspend function with a default-valued parameter is refused, and the module still maps every other declaration`() {
-        val broken = KFunctionDecl(
+    fun `a suspend function with a trailing default-valued parameter gets a reduced-arity overload that keeps the Continuation`() {
+        val greet = KFunctionDecl(
             NES("greet"),
             KTypeRef.STRING,
-            valueParameters = [KValueParam(NES("name"), KTypeRef.STRING, hasDefault = true)],
+            valueParameters = [
+                KValueParam(NES("name"), KTypeRef.STRING),
+                KValueParam(NES("greeting"), KTypeRef.STRING, hasDefault = true),
+            ],
             isSuspend = true,
         )
         val fine = KFunctionDecl(NES("plain"), KTypeRef.INT)
-        val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [broken, fine])
+        val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [greet, fine])
         val result = mapModule(KModule([file]))
 
-        val unsupported = result.unsupported.single() shouldHaveConstruct
-            UnsupportedConstruct.SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING
-        unsupported.render() shouldContain "greet"
+        result.diagnostics.shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val methods = result.units
             .single()
             .unit.objectDef.shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("plain")
+        val greets = methods.filter { it.name == NES("greet") }
+        greets shouldHaveSize 2
+        greets.forAll { it.suspendClause.shouldNotBeNull() }
+        val (full, reduced) = greets.partition { it.synthesis == null }
+        full.single().params.map { it.name.toString() } shouldBe listOf("name", "greeting")
+        reduced.single().params.map { it.name.toString() } shouldBe listOf("name")
+        val forward = reduced.single().synthesis as Scala3DefaultForward
+        forward.mask shouldBe 0b10
+        forward.droppedParams.map { it.name.toString() } shouldBe listOf("greeting")
+        methods.map { it.name.toString() }.contains("plain").shouldBeTrue()
+    }
+
+    @Test
+    fun `a suspend function with a non-trailing default-valued parameter gets one overload per dropped subset`() {
+        val mid = KFunctionDecl(
+            NES("mid"),
+            KTypeRef.STRING,
+            valueParameters = [
+                KValueParam(NES("a"), KTypeRef.INT, hasDefault = true),
+                KValueParam(NES("b"), KTypeRef.STRING),
+                KValueParam(NES("c"), KTypeRef.INT, hasDefault = true),
+            ],
+            isSuspend = true,
+        )
+        val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [mid])
+        val result = mapModule(KModule([file]))
+
+        result.diagnostics.shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .methods
+        methods.forAll { it.suspendClause.shouldNotBeNull() }
+        methods
+            .mapNotNull { (it.synthesis as? Scala3DefaultForward)?.mask }
+            .toSet() shouldBe setOf(0b100, 0b001, 0b101)
+    }
+
+    @Test
+    fun `a suspend class member with a default-valued parameter gets a reduced-arity overload`() {
+        val send = KFunctionDecl(
+            NES("send"),
+            KTypeRef.STRING,
+            valueParameters = [
+                KValueParam(NES("to"), KTypeRef.STRING),
+                KValueParam(NES("subject"), KTypeRef.STRING, hasDefault = true),
+            ],
+            isSuspend = true,
+        )
+        val mailer = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Mailer"),
+            shape = KPlainClass(),
+            functions = [send],
+        )
+        val file = KFileDecl(PKG, NES("Suspend.kt"), classes = [mailer])
+        val result = mapModule(KModule([file]))
+
+        result.diagnostics.shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
+        val methods = result.units
+            .single { it.unit.classDef?.simpleName == NES("Mailer") }
+            .unit.classDef.shouldNotBeNull()
+            .methods
+        methods shouldHaveSize 2
+        methods.forAll { it.suspendClause.shouldNotBeNull() }
+        methods.count { it.synthesis is Scala3DefaultForward } shouldBe 1
+    }
+
+    @Test
+    fun `a suspend function taking a value class and a default-valued parameter is still refused`() {
+        val broken = KFunctionDecl(
+            NES("scale"),
+            KTypeRef.STRING,
+            valueParameters = [
+                KValueParam(NES("m"), METERS_REF),
+                KValueParam(NES("by"), KTypeRef.INT, hasDefault = true),
+            ],
+            isSuspend = true,
+        )
+        val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [broken])
+        val result = mapModule(KModule([file]))
+
+        result.unsupported.single().render() shouldContain "scale"
+        result.units.flatMap { it.unit.objectDef?.methods.orEmpty() }.shouldBeEmpty()
     }
 
     @Test
