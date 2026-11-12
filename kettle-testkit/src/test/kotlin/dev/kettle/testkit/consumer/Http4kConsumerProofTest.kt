@@ -26,7 +26,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
@@ -768,13 +767,12 @@ class Http4kConsumerProofTest {
 
     /**
      * http4k declares `EnumParam<T : Enum<T>>`; its class-level self-referencing bound must derive and
-     * unpickle. Sibling-referencing class bounds (`RoutingHandler.Self`, `TemplatedRoute.F`) stay refused.
+     * unpickle, as must the sibling-referencing class bounds (`RoutingHandler.Self`, `TemplatedRoute.F`).
      * `EnumParam` nests under `ParamMeta`'s companion, so it has no separate `.tasty` and is referenced as
      * `ParamMeta.EnumParam`. `java.util.concurrent.TimeUnit` (a real Java enum) now satisfies `T` --
      * `kotlin.Enum` maps to the real `java.lang.Enum` (see `Scala3TypeMapping.BUILTINS`).
      */
     @Test
-    @Disabled("stale after Phase 151 or real regression, tracked as backlog 999.3")
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `real http4k's class-level f-bounded EnumParam derives and a Scala 3 consumer compiles against it`(
         @TempDir tmp: Path,
@@ -843,12 +841,8 @@ class Http4kConsumerProofTest {
             },
         )
 
-        classRefusals.filter { it == NES("org.http4k.lens.EnumParam.T") }.shouldBeEmpty()
-        withClue("RoutingHandler.Self references a sibling type parameter and must stay refused") {
-            classRefusals shouldContain NES("org.http4k.routing.RoutingHandler.Self")
-        }
-        withClue("TemplatedRoute.F references a sibling type parameter and must stay refused") {
-            classRefusals shouldContain NES("org.http4k.routing.TemplatedRoute.F")
+        withClue("class-level f-bounds, sibling-referencing ones included, derive without refusal") {
+            classRefusals.shouldBeEmpty()
         }
         withClue(
             "expected org/http4k/lens/ParamMeta.tasty (EnumParam's owning unit) to be derived; entries: ${entries.keys}",
