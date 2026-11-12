@@ -327,7 +327,7 @@ object EventApi:
    *  call can produce, and one that does NOT route through the still-broken generic
    *  `RoutingHandler.invoke()` return type. Expected: "vararg routes proof: 4".
    */
-  def varargRoutesProof: String = s"vararg routes proof: ${router.getRoutes().size()}"
+  def varargRoutesProof: String = s"vararg routes proof: ${router.routes.size()}"
 
   /**
    * Reads the real, field-backed named constants' own `code`/`description` -- values only a genuinely-
