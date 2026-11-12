@@ -12,15 +12,16 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("dev.kettle.mapper.classfbound")
 
 /**
- * Pins the class-level applied-bound guard's boundary: a single bound that references only its own
- * type parameter (or none) is emitted; several bounds, or a bound naming another type parameter, stay
- * refused.
+ * Pins the class-level applied-bound boundary: a self-referencing bound, a bound naming a sibling type
+ * parameter and a class-led intersection are mapped; several interface-only bounds, one of them applied,
+ * stay refused.
  */
 class ClassLevelFBoundNarrowingTest {
     private fun classRefusals(result: MappedModule) = result.unsupported.filter {
@@ -137,7 +138,7 @@ class ClassLevelFBoundNarrowingTest {
     }
 
     @Test
-    fun `Ranked with several bounds including an applied one is refused`() {
+    fun `Ranked with several interface bounds including an applied one is refused (erasure differs from Scala's)`() {
         // class Ranked<T> where T : Comparable<T>, T : java.io.Serializable
         val comparableOfT = KTypeRef(
             NES("kotlin"),
@@ -160,7 +161,32 @@ class ClassLevelFBoundNarrowingTest {
     }
 
     @Test
-    fun `Paired with a bound naming a sibling type parameter is refused`() {
+    fun `Ranked with a class bound listed first and an applied interface bound maps to an intersection bound`() {
+        // open class Base; class Ranked<T> where T : Base, T : Comparable<T>
+        val base = KTypeRef(PKG, NES("Base"))
+        val comparableOfT = KTypeRef(
+            NES("kotlin"),
+            NES("Comparable"),
+            typeArguments = [KTypeRef.typeParameter(NES("T"))],
+            isInterface = true,
+        )
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Ranked"),
+            shape = KPlainClass(),
+            typeParameters = [KTypeParam(NES("T"), upperBounds = [comparableOfT, base])],
+        )
+
+        val result = fileWith(PKG, decl).mapped()
+
+        classRefusals(result).shouldBeEmpty()
+        val typeParam = result.units.single().unit.classDef.shouldNotBeNull().typeParams.single { it.name == NES("T") }
+        typeParam.upperBound.simpleName shouldBe NES("Base")
+        typeParam.additionalUpperBounds.single().isApplied.shouldBeTrue()
+    }
+
+    @Test
+    fun `Paired with a bound naming a sibling type parameter is not refused`() {
         // class Paired<A, B : Comparable<A>>
         val comparableOfA = KTypeRef(
             NES("kotlin"),
@@ -180,12 +206,13 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND
-        refusal.declarationName shouldEndWith ".B"
+        classRefusals(result).shouldBeEmpty()
+        val typeParam = result.units.single().unit.classDef.shouldNotBeNull().typeParams.single { it.name == NES("B") }
+        typeParam.upperBound.isApplied.shouldBeTrue()
     }
 
     @Test
-    fun `Handler with a Self bound naming sibling type parameters is refused (the http4k RoutingHandler shape)`() {
+    fun `Handler with a Self bound naming sibling type parameters is not refused (the http4k RoutingHandler shape)`() {
         // class Handler<R, F, Self : Matcher<R, F>>
         val matcherOfRF = KTypeRef(
             PKG,
@@ -208,7 +235,8 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND
-        refusal.declarationName shouldEndWith ".Self"
+        classRefusals(result).shouldBeEmpty()
+        val typeParam = result.units.single().unit.classDef.shouldNotBeNull().typeParams.single { it.name == NES("Self") }
+        typeParam.upperBound.isApplied.shouldBeTrue()
     }
 }

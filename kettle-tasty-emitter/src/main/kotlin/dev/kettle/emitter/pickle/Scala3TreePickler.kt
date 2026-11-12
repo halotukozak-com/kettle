@@ -1047,16 +1047,19 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         andTypePicked(listOf(param.upperBound) + param.additionalUpperBounds, owner, methodTypeParamLabels)
     }
 
-    /** [andType]'s `Picked` counterpart — routes each operand through [selfAwareTypeRef]. */
+    /**
+     * [andType]'s `Picked` counterpart — routes each operand through [selfAwareTypeRef] as a semantic type:
+     * an `ANDtype` node holds types, so an applied operand is written as `APPLIEDtype`, not `APPLIEDtpt`.
+     */
     private fun andTypePicked(
         refs: List<Scala3TypeRef>,
         owner: Scala3ClassDef?,
         methodTypeParamLabels: Map<NonEmptyString, String>,
-    ): Picked = refs.drop(1).fold(selfAwareTypeRef(refs.first(), owner, methodTypeParamLabels)) { acc, r ->
-        lengthFramedPicked(
-            TastyFormat.ANDtype(),
-            concatPicked([acc, selfAwareTypeRef(r, owner, methodTypeParamLabels)]),
-        )
+    ): Picked {
+        val operands = refs.map { selfAwareTypeRef(it, owner, methodTypeParamLabels, semantic = true) }
+        return operands.reduce { acc, operand ->
+            lengthFramedPicked(TastyFormat.ANDtype(), concatPicked([acc, operand]))
+        }
     }
 
     /**
@@ -1104,7 +1107,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         selfLabel: String,
     ): Picked {
         val nameRef = names.utf8(param.name.toString())
-        val node = if (!boundReferencesSelf(param, owner)) {
+        val node = if (!boundNeedsAddressReferences(param, owner)) {
             plain(
                 lengthFramed(
                     TastyFormat.TYPEPARAM(),
@@ -1119,15 +1122,13 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                 ),
             )
         } else {
-            require(param.additionalUpperBounds.isEmpty()) {
-                "a self-referencing class-level bound with several upper bounds has no measured TASTY form"
-            }
+            val typeParamLabels = owner.typeParams.associate { it.name to "$classLabel:${it.name}" }
             val bounds = lengthFramedPicked(
                 TastyFormat.TYPEBOUNDS(),
                 concatPicked(
                     [
                         plain(typeRef(param.lowerBound, owner, semantic = true)),
-                        selfBoundType(param.upperBound, param.name.toString(), owner, classLabel, selfLabel),
+                        selfBoundIntersection(param, owner, classLabel, typeParamLabels),
                     ],
                 ),
             )
@@ -1153,10 +1154,22 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     }
 
     /**
-     * True when [param]'s own bound (or an additional bound) self-references [param] itself, or names
-     * [owner] directly (the CRTP head-position shape, `Builder<T : Builder<T>>`) — the two class-level
-     * shapes real dotc requires an address-based `TYPEREFsymbol` for.
+     * True when [param]'s own bound (or an additional bound) self-references [param] itself, names
+     * [owner] directly (the CRTP head-position shape, `Builder<T : Builder<T>>`), or applies a type to a
+     * SIBLING class type parameter (`Paired<A, B : Comparable<A>>`) — the class-level shapes real dotc
+     * requires an address-based `TYPEREFsymbol` for.
      */
+    private fun boundNeedsAddressReferences(param: Scala3TypeParam, owner: Scala3ClassDef): Boolean =
+        boundReferencesSelf(param, owner) || boundAppliesSiblingTypeParam(param, owner)
+
+    private fun boundAppliesSiblingTypeParam(param: Scala3TypeParam, owner: Scala3ClassDef): Boolean {
+        val siblings = owner.typeParams.mapTo(mutableSetOf()) { it.name }
+        val refs = DeepRecursiveFunction<Scala3TypeRef, Boolean> { ref ->
+            (ref.isTypeParamRef && ref.simpleName in siblings) || ref.typeArguments.any { callRecursive(it) }
+        }
+        return (listOf(param.upperBound) + param.additionalUpperBounds).any { it.isApplied && refs(it) }
+    }
+
     private fun boundReferencesSelf(param: Scala3TypeParam, owner: Scala3ClassDef): Boolean {
         val refs = DeepRecursiveFunction<Scala3TypeRef, Boolean> { ref ->
             (ref.isTypeParamRef && ref.simpleName == param.name) || namesOwnerClass(
@@ -1179,19 +1192,32 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      */
     private fun selfBoundType(
         ref: Scala3TypeRef,
-        selfName: String,
         owner: Scala3ClassDef,
         classLabel: String,
-        selfLabel: String,
-    ): Picked = selfBoundTypeFunction(ref, owner, SelfBoundLabels(selfName, classLabel, selfLabel))
+        typeParamLabels: Map<NonEmptyString, String>,
+    ): Picked = selfBoundTypeFunction(ref, owner, SelfBoundLabels(classLabel, typeParamLabels))
 
-    private data class SelfBoundLabels(val selfName: String, val classLabel: String, val selfLabel: String)
+    /** The class-level hi bound of [param]: one bound, or a left-nested `ANDtype` over each of them. */
+    private fun selfBoundIntersection(
+        param: Scala3TypeParam,
+        owner: Scala3ClassDef,
+        classLabel: String,
+        typeParamLabels: Map<NonEmptyString, String>,
+    ): Picked = (listOf(param.upperBound) + param.additionalUpperBounds)
+        .map { selfBoundType(it, owner, classLabel, typeParamLabels) }
+        .reduce { acc, operand ->
+            lengthFramedPicked(TastyFormat.ANDtype(), concatPicked([acc, operand]))
+        }
+
+    private data class SelfBoundLabels(val classLabel: String, val typeParamLabels: Map<NonEmptyString, String>)
 
     private val selfBoundTypeFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef, SelfBoundLabels, Picked> =
         DeepRecursiveFunction { (ref, owner, labels) ->
-            val (selfName, classLabel, selfLabel) = labels
-            if (ref.isTypeParamRef && ref.simpleName.toString() == selfName) {
-                return@DeepRecursiveFunction classTypeParamSymbolRef(owner, classLabel, selfLabel)
+            val classLabel = labels.classLabel
+            if (ref.isTypeParamRef) {
+                labels.typeParamLabels[ref.simpleName]?.let { typeParamLabel ->
+                    return@DeepRecursiveFunction classTypeParamSymbolRef(owner, classLabel, typeParamLabel)
+                }
             }
             if (ref.isApplied) {
                 requireSupportedReference(ref)
