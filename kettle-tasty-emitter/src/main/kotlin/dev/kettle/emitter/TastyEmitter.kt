@@ -49,6 +49,7 @@ class TastyEmitter(private val stdlib: StdlibSymbols) {
      *
      * @return the path of the written `.tasty`
      */
+    @IgnorableReturnValue
     fun writeTo(
         classDef: MinimalClassDef,
         outDir: Path,

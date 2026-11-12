@@ -51,6 +51,7 @@ class NameTableWriter {
      * Interns a dotted name, recursively. `"a.b.c"` becomes QUALIFIED(QUALIFIED(a, b), c).
      * A name with no dot degrades to [utf8].
      */
+    @IgnorableReturnValue
     fun qualified(dottedName: NonEmptyString?): Int = qualifiedFunction(dottedName)
 
     /**
@@ -59,6 +60,7 @@ class NameTableWriter {
      * constructed class's own fully-qualified name (verified: `<init>` of `java.lang.Object`
      * has result signature `java.lang.Object`).
      */
+    @IgnorableReturnValue
     fun signed(
         original: String,
         resultTypeDottedName: NonEmptyString,
@@ -95,6 +97,7 @@ class NameTableWriter {
      * the same logical name produces two entries. That is acceptable — the general pickler
      * uses [signedRef] exclusively; [signed] stays only for the frozen `ClassPickler`.
      */
+    @IgnorableReturnValue
     fun signedRef(
         originalRef: Int,
         resultRef: Int,

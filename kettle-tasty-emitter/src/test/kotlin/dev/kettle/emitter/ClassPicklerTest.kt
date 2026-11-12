@@ -82,12 +82,14 @@ class ClassPicklerTest {
     private fun coreTagSequence(asts: ByteArray): List<Int> {
         var i = 0
 
+        @IgnorableReturnValue
         fun readByte(): Int {
             val b = asts[i].toInt() and 0xFF
             i++
             return b
         }
 
+        @IgnorableReturnValue
         fun readNat(): Int {
             var x = 0
             while (true) {

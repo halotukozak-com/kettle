@@ -13,6 +13,7 @@ object JavaClassStub {
      * into [outDir] with the JDK compiler, producing a plain .class file with no TASTY attribute.
      * This is the companion class file a .tasty needs in order to be visible to scalac at all.
      */
+    @IgnorableReturnValue
     fun compile(
         packageName: String,
         simpleName: String,
