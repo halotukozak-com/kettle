@@ -121,7 +121,7 @@ private fun KFunctionDecl.mapErased(
 
         val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass)
 
-        val signature = erasePrimarySignature(fullName, seqForwarded)
+        val signature = erasePrimarySignature(fullName, seqForwarded, jvmOwnerIsStatic)
 
         val bridges = computeDirectResultBridges()
 
@@ -255,12 +255,17 @@ context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 private fun KFunctionDecl.erasePrimarySignature(
     fullName: NonEmptyString,
     seqForwarded: Boolean,
+    jvmOwnerIsStatic: Boolean,
 ): ErasedPrimarySignature {
     // A table-stakes `@JvmInline value class` at a DIRECT non-nullable return
     // position erases to its underlying primitive/String; every other value-class shape (generic,
     // nullable, non-primitive underlying, nested) falls through to the unchanged unrepresentableReason
     // refusal.
-    val erasedReturn = Scala3TypeMapping.tableStakesValueClassUnderlying(returnType)
+    val returnUnderlying = Scala3TypeMapping.tableStakesValueClassUnderlying(returnType)
+
+    // A suspend function delivers its result boxed through the Continuation, so a value-class return keeps
+    // its boxed class instead of the erased underlying type.
+    val erasedReturn = returnUnderlying.takeUnless { isSuspend }
 
     if (erasedReturn == null) {
         mapper.refuseAndAbortIfUnrepresentable(returnType, "function", fullName)
@@ -298,12 +303,14 @@ private fun KFunctionDecl.erasePrimarySignature(
         Scala3Param(receiver.name, erasedReceiver ?: receiver.type.toScala3())
     }
 
-    var valueClassInSignature = erasedReturn != null || erasedReceiver != null
+    var valueClassInSignature = returnUnderlying != null || erasedReceiver != null
     // MEASURED: the real compiled host name is mangled only by a PARAMETER-position erasure --
     // a return-only erasure (`fun mint(raw: Long): UserId`) compiles to a plain, unmangled name.
     // Tracked separately from `valueClassInSignature` (which stays return-inclusive, driving the
     // unrelated suspend/default-argument refusals below) to pick the correct host-name lookup.
-    var realHostNameMangled = erasedReceiver != null
+    // A suspend member returning a value class is mangled even though its parameters are not: only a
+    // top-level (static facade) suspend function keeps the plain name.
+    var realHostNameMangled = erasedReceiver != null || (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
     val params = valueParameters.mapIndexed { index, vp ->
         // Same direct-position erase as the return type above.
         val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(vp.type)
@@ -407,21 +414,21 @@ private fun KFunctionDecl.refuseCompoundingShapes(fullName: NonEmptyString, valu
         )
     }
 
-    // A suspend function's result travels through `Continuation<T>` as a boxed object, so a value-class
-    // return keeps kotlinc's boxed `Meters` while the mapper would type it as the erased underlying
-    // primitive: the consumer's result cast fails at run time. Value-class parameters and receivers
-    // erase identically for suspend and ordinary functions and resolve to the mangled host name.
-    if (isSuspend && Scala3TypeMapping.tableStakesValueClassUnderlying(returnType) != null) {
+    // A suspend function returning a value class over a primitive always delivers the box. Over a reference
+    // type the immediate result is the bare underlying value and only a resumed result is boxed, so no single
+    // Scala result type is correct on both paths.
+    if (isSuspend && Scala3TypeMapping.tableStakesValueClassUnderlying(returnType) != null &&
+        !Scala3TypeMapping.valueClassHasPrimitiveRoot(returnType)
+    ) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING,
             "function",
             fullName,
-            "is a suspend function AND returns a @JvmInline value class; the result is delivered boxed " +
-                "through the Continuation, so the erased underlying type the signature would declare " +
-                "does not match the real result",
+            "is a suspend function AND returns a @JvmInline value class over a reference type; the " +
+                "result is the bare underlying value when it completes without suspending and the box " +
+                "after a suspension",
         )
     }
-
 }
 
 /** Builds the full-arity DefDef every synthesized overload and alias is copied from. */

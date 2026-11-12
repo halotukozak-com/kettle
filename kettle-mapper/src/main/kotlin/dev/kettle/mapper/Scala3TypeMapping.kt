@@ -310,6 +310,16 @@ object Scala3TypeMapping {
     }
 
     /**
+     * True when the root underlying type of the value class [ref] is a JVM primitive. A suspend function
+     * returning such a value class always delivers the box; over a reference type the immediate result is
+     * the bare underlying value while a resumed result is the box.
+     */
+    fun valueClassHasPrimitiveRoot(ref: KTypeRef): Boolean {
+        val root = generateSequence(ref) { it.valueClassUnderlying }.last()
+        return root.dottedName in NULLABLE_PRIMITIVE_BOXES
+    }
+
+    /**
      * Translates [this@toScala3]. Nullability is dropped; see the class KDoc. Type arguments are mapped
      * RECURSIVELY — including through the [BUILTINS] table, whose entries carry no type arguments
      * themselves and must have the mapped arguments re-attached (`it.withTypeArguments(mappedArguments)`),
