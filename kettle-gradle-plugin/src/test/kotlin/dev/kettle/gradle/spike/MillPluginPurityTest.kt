@@ -10,7 +10,6 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldBeEmpty
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -44,8 +43,7 @@ class MillPluginPurityTest {
     ) {
         val launcher = runCatching { MillPluginFixture.millLauncher() }
             .getOrElse { e ->
-                Assumptions.assumeTrue(false, "mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
-                fail("unreachable")
+                fail("mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
             }
 
         val publish = MillPluginFixture.publishOnce()
@@ -203,8 +201,7 @@ class MillPluginPurityTest {
     ) {
         val launcher = runCatching { MillPluginFixture.millLauncher() }
             .getOrElse { e ->
-                Assumptions.assumeTrue(false, "mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
-                fail("unreachable")
+                fail("mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
             }
 
         val publish = MillPluginFixture.publishOnce()

@@ -40,7 +40,7 @@ class KettleDoctorCrossToolTest {
     ) {
         // The sbt launcher is the ONLY genuinely-optional dependency here -- Mill self-bootstraps its
         // own pinned launcher via MillPluginFixture.millLauncher(), never falling back to a skip.
-        val sbtLauncher = ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        val sbtLauncher = ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
         val millLauncher = MillPluginFixture.millLauncher()
 
         val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()

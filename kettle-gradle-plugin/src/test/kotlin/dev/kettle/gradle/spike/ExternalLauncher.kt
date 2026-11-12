@@ -1,10 +1,10 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.gradle.spike.ExternalLauncher.launch
+import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
-import org.junit.jupiter.api.Assumptions
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -76,18 +76,13 @@ object ExternalLauncher {
     }
 
     /**
-     * The ONLY sanctioned skip: the launcher binary is genuinely not installed. A launcher that exists but
-     * whose invocation fails (offline bootstrap, resolution error) MUST reach the test as a failing
-     * [LaunchResult] and be recorded -- a recorded finding, never a silent skip.
+     * Fails the test when the launcher binary is not installed. A launcher that exists but whose invocation
+     * fails (offline bootstrap, resolution error) reaches the test as a failing [LaunchResult] and is recorded.
      */
     @IgnorableReturnValue
-    fun assumeLauncherPresent(property: String): Path {
+    fun requireLauncherPresent(property: String): Path {
         val launcher = launcherOrNull(property)
-        Assumptions.assumeTrue(
-            launcher != null,
-            "$property does not point at an executable file -- launcher genuinely absent",
-        )
-        return launcher.shouldNotBeNull()
+        return launcher ?: fail("$property does not point at an executable file -- launcher genuinely absent")
     }
 
     /** Per-run isolation dirs: gb/ boot/ ivy/ csr/ millhome/ xdg/ scalacli/ -- created under [temp]. */
@@ -105,7 +100,7 @@ object ExternalLauncher {
         timeoutMinutes: Long = DEFAULT_TIMEOUT_MINUTES,
         extraEnv: Map<String, String> = emptyMap(),
     ): LaunchResult {
-        val launcher = assumeLauncherPresent(SBT_LAUNCHER_PROPERTY)
+        val launcher = requireLauncherPresent(SBT_LAUNCHER_PROPERTY)
         val command = listOf(
             launcher.toString(),
             "-Dsbt.color=false",
@@ -137,7 +132,7 @@ object ExternalLauncher {
         args: List<String>,
         extraFlags: List<String> = [],
         timeoutMinutes: Long = DEFAULT_TIMEOUT_MINUTES,
-        // When non-null, used INSTEAD of assumeLauncherPresent(MILL_LAUNCHER_PROPERTY) -- lets
+        // When non-null, used INSTEAD of requireLauncherPresent(MILL_LAUNCHER_PROPERTY) -- lets
         // MillPluginFixture point at a real self-bootstrapped Mill 1.0.6 launcher rather than the installed
         // Homebrew 0.12.5 (which does not self-bootstrap other pinned versions).
         launcher: Path? = null,
@@ -145,7 +140,7 @@ object ExternalLauncher {
         // so a from-scratch consumer's own build.mill stays free of any Kettle-specific line.
         extraEnv: Map<String, String> = emptyMap(),
     ): LaunchResult {
-        val resolved = launcher ?: assumeLauncherPresent(MILL_LAUNCHER_PROPERTY)
+        val resolved = launcher ?: requireLauncherPresent(MILL_LAUNCHER_PROPERTY)
         val command = listOf(resolved.toString()) + extraFlags + args
         val builder = millProcessBuilder(projectDir, isolation, command, extraEnv)
         return launch(command, builder, timeoutMinutes)
@@ -187,7 +182,7 @@ object ExternalLauncher {
         timeoutMinutes: Long = DEFAULT_TIMEOUT_MINUTES,
         extraEnv: Map<String, String> = emptyMap(),
     ): LaunchResult {
-        val launcher = assumeLauncherPresent(SCALA_CLI_LAUNCHER_PROPERTY)
+        val launcher = requireLauncherPresent(SCALA_CLI_LAUNCHER_PROPERTY)
         val command = listOf(launcher.toString()) + args
         val builder = ProcessBuilder(command)
             .directory(projectDir.toFile())

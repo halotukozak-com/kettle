@@ -5,7 +5,6 @@ import dev.kettle.testkit.discoverFixtureDirs
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.Timeout
@@ -33,19 +32,19 @@ class PluginDeriveFixtureFactoryTest {
         }
         val fixtures = discoverFixtureDirs(root)
         withClue("no fixture folders found under $root") { fixtures.shouldNotBeEmpty() }
-        return fixtures.map { dir ->
-            val spec = PluginDeriveFixtureSpec.parse(dir.resolve("setup.properties"))
-            val description = spec.description
-            val displayName = FixtureDescription.displayName(dir.name, description)
-            DynamicTest.dynamicTest(displayName) {
-                val line = System.getProperty("kettle.kotlinLine")
-                Assumptions.assumeFalse(line != null && line in spec.skipKotlinLines, "skipped on Kotlin line $line")
-                val tmp = Files.createTempDirectory("kettle-plugin-derive-fixture-${dir.name}")
-                val result = PluginDeriveFixtureRunner.run(dir, tmp)
-                // Print BEFORE asserting -- a red run must never destroy its own evidence.
-                println(result.diagnostics)
-                result.shouldHavePassed()
+        val kotlinLine = System.getProperty("kettle.kotlinLine")
+        return fixtures
+            .map { dir -> dir to PluginDeriveFixtureSpec.parse(dir.resolve("setup.properties")) }
+            .filterNot { (_, spec) -> kotlinLine != null && kotlinLine in spec.skipKotlinLines }
+            .map { (dir, spec) ->
+                val displayName = FixtureDescription.displayName(dir.name, spec.description)
+                DynamicTest.dynamicTest(displayName) {
+                    val tmp = Files.createTempDirectory("kettle-plugin-derive-fixture-${dir.name}")
+                    val result = PluginDeriveFixtureRunner.run(dir, tmp)
+                    // Print BEFORE asserting -- a red run must never destroy its own evidence.
+                    println(result.diagnostics)
+                    result.shouldHavePassed()
+                }
             }
-        }
     }
 }

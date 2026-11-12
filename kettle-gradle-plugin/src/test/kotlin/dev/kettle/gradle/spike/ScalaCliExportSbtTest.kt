@@ -35,8 +35,8 @@ class ScalaCliExportSbtTest {
     fun `scala-cli export --sbt, retrofitted with kettle-sbt-plugin, compiles a TASTY-only construct and runs on a real forked JVM`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SCALA_CLI_LAUNCHER_PROPERTY)
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SCALA_CLI_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val pluginRepo = SbtPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }

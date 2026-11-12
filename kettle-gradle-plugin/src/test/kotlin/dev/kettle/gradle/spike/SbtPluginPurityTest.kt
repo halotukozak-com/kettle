@@ -41,7 +41,7 @@ class SbtPluginPurityTest {
     fun `the published kettle-sbt-plugin carries kettle-consumer-support but never kettle-consumer or its tool transitives`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val repo = SbtPluginFixture.publishOnce()
 
@@ -174,7 +174,7 @@ class SbtPluginPurityTest {
     fun `a bare addSbtPlugin consumer resolves the hidden kettle-tool config with no Kettle setting in its own build sbt`(
         @TempDir temp: Path,
     ) {
-        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val repo = SbtPluginFixture.publishOnce()
 

@@ -24,8 +24,8 @@ import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.UnexpectedBuildFailure
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import java.nio.file.Files
@@ -42,7 +42,8 @@ private const val JVM_ATTRIBUTION_TASK = ":kettleAttachTastyjvmMain"
  *
  * `js()` is always measured (deterministic, Maven-resolved klibs); `linuxX64()` is measured only when a
  * Kotlin/Native toolchain for this host and Kotlin version is already present, or when explicitly opted into
- * via `-PkmpNativeProbe=true` (which lets the Kotlin Gradle Plugin download it).
+ * via `-PkmpNativeProbe=true` (which lets the Kotlin Gradle Plugin download it). `-PkmpNativeProbe=false` excludes
+ * the `kotlin-native` tagged tests; otherwise an absent toolchain fails them.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class KettleKmpGroundTruthDualTargetTest {
@@ -116,22 +117,11 @@ class KettleKmpGroundTruthDualTargetTest {
         return base.resolve("kotlin-native-prebuilt-${hostTriple()}-$kotlinVersion")
     }
 
-    private fun assumeNativeToolchain() {
-        when (nativeProbeMode) {
-            "false" -> {
-                Assumptions.assumeTrue(false) { "SKIPPED-KOTLIN-NATIVE-PROBE-DISABLED" }
-            }
-
-            "true" -> {
-                Unit
-            }
-
-            else -> {
-                val dir = nativeToolchainDir()
-                Assumptions.assumeTrue(Files.isDirectory(dir)) {
-                    "SKIPPED-NO-KOTLIN-NATIVE-TOOLCHAIN: $dir absent; run with -PkmpNativeProbe=true to let KGP download it"
-                }
-            }
+    private fun requireNativeToolchain() {
+        if (nativeProbeMode == "true") return
+        val dir = nativeToolchainDir()
+        withClue("NO-KOTLIN-NATIVE-TOOLCHAIN: $dir absent; run with -PkmpNativeProbe=true to let KGP download it") {
+            Files.isDirectory(dir).shouldBeTrue()
         }
     }
 
@@ -177,7 +167,7 @@ class KettleKmpGroundTruthDualTargetTest {
     @IgnorableReturnValue
     private fun ensureLinuxX64Built(): BuildResult {
         linuxX64Result?.let { return it }
-        assumeNativeToolchain()
+        requireNativeToolchain()
         val dir = Files.createTempDirectory("kettle-kmp-dual-linuxx64")
         linuxX64Dir = dir
         KettleKmpSampleProject.write(dir, NonJvmTarget.LINUX_X64)
@@ -262,6 +252,7 @@ class KettleKmpGroundTruthDualTargetTest {
 
     // == linuxX64() -- toolchain-gated ========================================================================
     @Test
+    @Tag("kotlin-native")
     fun `kettle attaches only to the jvm compilation of a jvm plus linuxX64 module`() {
         val result = ensureLinuxX64Built()
         result shouldHaveSucceeded ":compileKotlinJvm"
@@ -285,6 +276,7 @@ class KettleKmpGroundTruthDualTargetTest {
     }
 
     @Test
+    @Tag("kotlin-native")
     fun `the linuxX64 compilation still compiles and carries no kettle output`() {
         val result = ensureLinuxX64Built()
         val nonJvmTask = nonJvmCompileTask(result, "LinuxX64")
@@ -296,6 +288,7 @@ class KettleKmpGroundTruthDualTargetTest {
     }
 
     @Test
+    @Tag("kotlin-native")
     fun `adding a linuxX64 target does not change the tasty kettle derives for the jvm compilation`() {
         ensureLinuxX64Built()
         val dir = linuxX64Dir.shouldNotBeNull()
@@ -303,6 +296,7 @@ class KettleKmpGroundTruthDualTargetTest {
     }
 
     @Test
+    @Tag("kotlin-native")
     fun `record linuxX64 measurements`() {
         recordMeasurements(
             "LINUXX64",
