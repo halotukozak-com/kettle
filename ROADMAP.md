@@ -1271,6 +1271,10 @@ there is not reformatted twice.
 **Success Criteria** (what must be TRUE):
   1. Research measures the violation count per module with the repo's `.editorconfig` before any source change,
      and picks the ktlint integration (Gradle plugin or CLI) compatible with the Kotlin lines Kettle builds on.
+     Measured by 148-01: ktlint 1.8.0 parses only about 75 percent of the non-resource sources (189 of 741 files do
+     not parse: companion blocks, collection and name-based destructuring), so coverage is PARTIAL by design and the
+     exclusion list is GENERATED (`ktlintUnparseableList`), not hand-kept; `pluginDeriveFixtures` resources (3867 of
+     5505 violations) are excluded from ktlint; the formatting proof is a normalising javap parity, not literal identity.
   2. A `ktlintCheck` task exists and the `lint` job runs it; it is green on master, either because the tree is
      clean or because the existing violations are fixed/baselined with a recorded reason (no mass reformat
      mixed into feature commits).
