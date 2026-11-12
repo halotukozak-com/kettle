@@ -345,11 +345,9 @@ private fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
 /** Refuses combinations of individually supported features whose compiled shape is unmeasured or unbridgeable. */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 private fun KFunctionDecl.refuseCompoundingShapes(fullName: NonEmptyString, valueClassInSignature: Boolean) {
-    // A value-class-mangled function with a Kotlin default parameter is a documented narrow
-    // gap -- the reduced-arity default overload would need its own mangled-name resolution AND kotlinc's
-    // `<name>$default` is itself mangled; deferred. Refuse the whole function with a located diagnostic
-    // rather than emit a forwarder that cannot resolve.
-    if (valueClassInSignature && valueParameters.any { it.hasDefault }) {
+    // A suspend value-class function with a default parameter stays refused: its mangled `$default` host
+    // carries a trailing Continuation and is not yet backed.
+    if (isSuspend && valueClassInSignature && valueParameters.any { it.hasDefault }) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.VALUE_CLASS,
             "function",

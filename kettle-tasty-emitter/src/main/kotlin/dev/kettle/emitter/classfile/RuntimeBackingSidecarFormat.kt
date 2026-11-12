@@ -73,6 +73,7 @@ internal enum class SidecarSuffixTag(val token: NonEmptyString, val arity: Int) 
     COMPANION(NES("companion"), arity = 2),
     HOST(NES("host"), arity = 1),
     SUSPEND(NES("suspend"), arity = 0),
+    MANGLED(NES("mangled"), arity = 0),
     ;
 
     companion {

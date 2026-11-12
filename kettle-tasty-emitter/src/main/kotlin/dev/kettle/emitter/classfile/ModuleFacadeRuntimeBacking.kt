@@ -819,11 +819,10 @@ internal object ModuleFacadeRuntimeBacking {
             // DefaultForwarderRuntimeBacking, just landing on THIS (facade/module/companion) class
             // instead of a real root class. Verified against the real host's own compiled bytes before
             // being emitted -- never bytecode that lies.
-            for (forwarder in spec.facade.defaultForwarders) {
-                val reason = DefaultForwarderRuntimeBacking.verify(
-                    forwarder,
-                    hostClassBytes(forwarder.hostInternalName),
-                )
+            for (declared in spec.facade.defaultForwarders) {
+                val hostBytes = hostClassBytes(declared.hostInternalName)
+                val forwarder = DefaultForwarderRuntimeBacking.resolve(declared, hostBytes)
+                val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostBytes)
                 if (reason != null) {
                     skippedMembers += reason
                 } else {

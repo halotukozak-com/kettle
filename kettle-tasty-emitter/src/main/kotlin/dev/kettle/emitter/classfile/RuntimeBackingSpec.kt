@@ -296,6 +296,8 @@ sealed interface RuntimeBackingSpec {
         val hostName: NonEmptyString = name,
         /** The original function is `suspend`: [descriptor] and [defaultMethodDescriptor] both carry the `Continuation` after the real parameters (and, for the latter, ahead of the mask), and the return is `Object`. */
         val isSuspend: Boolean = false,
+        /** [HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED] when the real `$default` carries kotlinc's `-<hash>` value-class mangle between [hostName] and `$default`; [DefaultForwarderRuntimeBacking.resolve] finds it in the host class file. */
+        val hostNameResolution: HostNameResolution = HostNameResolution.EXACT,
     )
 
     /**

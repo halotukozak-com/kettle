@@ -329,11 +329,10 @@ internal object CaseClassRuntimeBacking {
             // One new reduced-arity INSTANCE method per trailing-default-suffix overload among the
             // companion's own methods -- identical shape to ModuleFacadeRuntimeBacking's own use of
             // DefaultForwarderRuntimeBacking, just landing on THIS (case-class companion) module class.
-            for (forwarder in spec.facade?.defaultForwarders.orEmpty()) {
-                val reason = DefaultForwarderRuntimeBacking.verify(
-                    forwarder,
-                    hostClassBytes(forwarder.hostInternalName),
-                )
+            for (declared in spec.facade?.defaultForwarders.orEmpty()) {
+                val hostBytes = hostClassBytes(declared.hostInternalName)
+                val forwarder = DefaultForwarderRuntimeBacking.resolve(declared, hostBytes)
+                val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostBytes)
                 if (reason != null) {
                     skippedForwarders += reason
                 } else {

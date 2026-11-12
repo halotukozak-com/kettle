@@ -122,7 +122,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
     } else {
         facade?.defaultForwarders.orEmpty()
     }
-    for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName, isSuspend) in defaultForwarders) {
+    for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName, isSuspend, hostNameResolution) in defaultForwarders) {
         val receiverText = receiverToken(receiverSource)
         val companionSuffix = if (companionOuterInternalName != null &&
             companionFieldName != null
@@ -139,9 +139,14 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
             ""
         }
         val suspendSuffix = if (isSuspend) " ${SidecarSuffixTag.SUSPEND.token}" else ""
+        val mangledSuffix = if (hostNameResolution == HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED) {
+            " ${SidecarSuffixTag.MANGLED.token}"
+        } else {
+            ""
+        }
         this += "defaultforward ${name.escapeSidecarName()} $descriptor $hostInternalName " +
             "$defaultMethodDescriptor $mask $receiverText " +
-            droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix + suspendSuffix
+            droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix + suspendSuffix + mangledSuffix
     }
     // One line per synthesized partial-`copy` overload, carrying the
     // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an
@@ -345,6 +350,11 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     companionFieldName = companionField,
                     hostName = suffixes[SidecarSuffixTag.HOST]?.single()?.unescapeSidecarName() ?: name,
                     isSuspend = SidecarSuffixTag.SUSPEND in suffixes,
+                    hostNameResolution = if (SidecarSuffixTag.MANGLED in suffixes) {
+                        HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
+                    } else {
+                        HostNameResolution.EXACT
+                    },
                 )
             }
 
