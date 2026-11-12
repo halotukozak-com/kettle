@@ -16,7 +16,7 @@ import dev.kettle.util.plus
 import dev.kettle.util.replace
 import dev.kettle.util.substring
 import dev.kettle.util.substringAfterLast
-import dev.kettle.util.toNonEmpty
+import dev.kettle.util.toNonEmptyOrNull
 import java.nio.file.Path
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmTypeAlias
@@ -114,7 +114,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // `.`-prefixed package name).
                     if (metadata.kmClass.name.isLocalClassName()) return processEntries(rest)
                     val decl = classExtractor.extractClass(classFile, metadata.kmClass) ?: return processEntries(rest)
-                    val fileName = classFile.node.sourceFile?.takeIf { it.isNotBlank() }?.toNonEmpty() ?: run {
+                    val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
                         diagnostics.skip(
                             internalName.toString(),
                             "no SourceFile attribute -- cannot group into a KFileDecl",
@@ -125,7 +125,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 }
 
                 is KotlinClassMetadata.FileFacade -> {
-                    val fileName = classFile.node.sourceFile?.takeIf { it.isNotBlank() }?.toNonEmpty() ?: run {
+                    val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
                         diagnostics.skip(
                             internalName.toString(),
                             "no SourceFile attribute -- cannot group into a KFileDecl",
@@ -148,7 +148,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 }
 
                 is KotlinClassMetadata.MultiFileClassPart -> {
-                    val fileName = classFile.node.sourceFile?.takeIf { it.isNotBlank() }?.toNonEmpty() ?: run {
+                    val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
                         diagnostics.skip(
                             internalName.toString(),
                             "no SourceFile attribute -- cannot group into a KFileDecl",
@@ -156,7 +156,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                         return processEntries(rest)
                     }
                     context(KSourceLocation(fileName, 0), TypeParameterScope.EMPTY) {
-                        val facadeInternalName = metadata.facadeClassName.takeIf { it.isNotBlank() }?.toNonEmpty()
+                        val facadeInternalName = metadata.facadeClassName.toNonEmptyOrNull()
                         // Real Kotlin merges every `@file:JvmMultifileClass` part sharing one `@file:JvmName`
                         // facade into ONE logical file at compile time; the parts' own `SourceFile`s
                         // deliberately DIFFER (one per multiplatform source set, e.g. `LocalDateTime.kt` vs
@@ -304,14 +304,14 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 val classFile = MetadataReader.read(bytes)
                 when (val metadata = classFile.metadata) {
                     is KotlinClassMetadata.FileFacade -> {
-                        val fileName = classFile.node.sourceFile?.takeIf { it.isNotBlank() }?.toNonEmpty() ?: return@forEach
+                        val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: return@forEach
                         registerAliasesOf(internalName, fileName, fileName, metadata.kmPackage.typeAliases)
                     }
 
                     is KotlinClassMetadata.MultiFileClassPart -> {
-                        val fileName = classFile.node.sourceFile?.takeIf { it.isNotBlank() }?.toNonEmpty() ?: return@forEach
+                        val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: return@forEach
                         val groupKey = multiFileClassPartGroupKey(
-                            metadata.facadeClassName.takeIf { it.isNotBlank() }?.toNonEmpty(),
+                            metadata.facadeClassName.toNonEmptyOrNull(),
                             fileName,
                         )
                         registerAliasesOf(internalName, fileName, groupKey, metadata.kmPackage.typeAliases)
