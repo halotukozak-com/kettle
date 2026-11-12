@@ -709,16 +709,16 @@ internal object ModuleFacadeRuntimeBacking {
             // emitReturn body shape the spec.facade.forwarders loop above already uses (measured directly: a
             // suspend forwarder's real ABI, one extra trailing reference parameter and an Object return, is
             // already handled correctly by this SAME mechanism with zero new emission code). Verified by
-            // SuspendRuntimeBacking.verify FIRST, whose own skip reason is "suspend forwarder"-prefixed, so a
+            // SuspendRuntimeBacking.resolve FIRST, whose own skip reason is "suspend forwarder"-prefixed, so a
             // suspend-specific real-descriptor mismatch is diagnosable as such in a build log.
             for (forwarder in spec.facade.suspendForwarders) {
-                val reason = SuspendRuntimeBacking.verify(forwarder, hostClassBytes(forwarder.hostInternalName))
-                when {
-                    reason != null -> {
-                        skippedMembers += reason
+                when (val resolved = SuspendRuntimeBacking.resolve(forwarder, hostClassBytes(forwarder.hostInternalName))) {
+                    is BackingResult.Skipped -> {
+                        skippedMembers += resolved.reason
                     }
 
-                    else -> {
+                    is BackingResult.Backed -> {
+                        val effectiveHostName = resolved.value
                         val forwarderType = Type.getType(forwarder.descriptor)
                         val hostType = Type.getType(forwarder.hostDescriptor)
                         method(forwarder.name, forwarder.descriptor) {
@@ -733,7 +733,7 @@ internal object ModuleFacadeRuntimeBacking {
                                     visitMethodInsn(
                                         Opcode.INVOKESTATIC,
                                         forwarder.hostInternalName,
-                                        forwarder.hostName,
+                                        effectiveHostName,
                                         forwarder.hostDescriptor,
                                         false,
                                     )
@@ -764,7 +764,7 @@ internal object ModuleFacadeRuntimeBacking {
                                     visitMethodInsn(
                                         Opcode.INVOKEVIRTUAL,
                                         forwarder.hostInternalName,
-                                        forwarder.hostName,
+                                        effectiveHostName,
                                         forwarder.hostDescriptor,
                                         false,
                                     )
