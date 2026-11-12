@@ -113,6 +113,30 @@ class Scala3TreeTest {
     }
 
     @Test
+    fun `a private class must be owned by a companion`() {
+        shouldThrow<IllegalArgumentException> {
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = NES("Hidden"),
+                classParent = Scala3TypeRef.OBJECT,
+                isPrivate = true,
+            )
+        }
+    }
+
+    @Test
+    fun `a private class owned by a companion is valid`() {
+        val hidden = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = NES("Hidden"),
+            classParent = Scala3TypeRef.OBJECT,
+            owner = Scala3TypeRef(pkg, NES("Shape")),
+            isPrivate = true,
+        )
+        hidden.isPrivate shouldBe true
+    }
+
+    @Test
     fun `a valid trait has no classParent`() {
         val trait = Scala3ClassDef(packageName = pkg, simpleName = NES("Tr"), kind = Scala3Trait, classParent = null)
         trait.classParent.shouldBeNull()

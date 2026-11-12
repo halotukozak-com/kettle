@@ -1182,6 +1182,29 @@ class Scala3TreePicklerTest {
     }
 
     @Test
+    fun `a private nested class pickles the PRIVATE LOCAL flags scalac writes for a private companion member`() {
+        val shape = Scala3TypeRef(PKG, NES("Shape"))
+        val hidden = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = NES("Hidden"),
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = [shape],
+            owner = shape,
+            isPrivate = true,
+        )
+        val shapeObject = Scala3ObjectDef(packageName = PKG, simpleName = NES("Shape"), nestedClasses = [hidden])
+        val [asts, names] = pickled(Scala3SourceUnit(PKG, NES("Shape"), objectDef = shapeObject))
+        val root = AstDecoder.decode(asts, names).single()
+        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "Shape$" }
+        val hiddenTypedef = moduleClass
+            .child(TastyFormat.TEMPLATE())
+            .shouldNotBeNull()
+            .children
+            .first { it.tag == TastyFormat.TYPEDEF() && it.name == "Hidden" }
+        hiddenTypedef shouldHaveFlagTags listOf(TastyFormat.PRIVATE(), TastyFormat.LOCAL())
+    }
+
+    @Test
     fun `an owner-qualified nested-class reference pickles the same shape Mirror Product already proved`() {
         // Side by side with `an owner-qualified type reference pickles TYPEREF-THIS-TYPEREF-TERMREFpkg
         // naming Mirror Product` above: exactly the same TYPEREF/THIS/TYPEREF(OBJECTCLASS)/TERMREFpkg

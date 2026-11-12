@@ -205,6 +205,49 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
     return HostedClass(classDef, companion)
 }
 
+private class HiddenChildren(
+    val classes: List<Scala3ClassDef>,
+    val hostedByKotlinName: Map<NonEmptyString, KSealedSubclass>,
+)
+
+/** The declaration of non-public sealed child [sub], or null when [sub] is public or not found in this module. */
+context(mapper: KotlinToScala3Mapper)
+private fun KClassDecl.hiddenChildDecl(sub: KSealedSubclass): KClassDecl? {
+    val candidate = if (sub.isTopLevel) {
+        mapper.topLevelDeclsByFullName[sub.type.dottedName]
+            ?.takeIf { it.visibility != KVisibility.PUBLIC }
+    } else {
+        nested
+            .firstOrNull { "$simpleName.${it.simpleName}" == sub.type.simpleName.toString() }
+            ?.takeUnless { it.isJvmPubliclyVisible() }
+    }
+    return candidate?.takeIf { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
+}
+
+/**
+ * Hosts each non-public child of this sealed type as a private class in the companion, so the type keeps
+ * `sealed` and a client's match over only the visible children draws the compiler's own exhaustivity warning.
+ * A child whose bare name would collide with another nested declaration is left out, which refuses the seal.
+ */
+context(mapper: KotlinToScala3Mapper)
+private fun KClassDecl.hostHiddenChildren(pkg: NonEmptyString?, ownerRef: Scala3TypeRef): HiddenChildren {
+    val classes = mutableListOf<Scala3ClassDef>()
+    val hosted = mutableMapOf<NonEmptyString, KSealedSubclass>()
+    val takenNames = nested.map { it.simpleName }.toMutableSet()
+    for (sub in sealedSubclasses) {
+        val decl = hiddenChildDecl(sub) ?: continue
+        if (sub.isTopLevel && decl.simpleName in takenNames) continue
+        val hiddenClass = decl.mapHiddenSealedChild(pkg, ownerRef) ?: continue
+        classes += hiddenClass
+        if (sub.isTopLevel) {
+            takenNames += decl.simpleName
+            hosted[sub.type.dottedName] =
+                sub.copy(type = sub.type.copy(simpleName = simpleName dot decl.simpleName), isTopLevel = false)
+        }
+    }
+    return HiddenChildren(classes, hosted)
+}
+
 /**
  * Maps the class with its nested declarations hosted in its companion; nested children map first so the
  * class's sealed check sees which ones mapped.
@@ -245,7 +288,8 @@ private fun KClassDecl.buildCompanionObjectDef(
             enumDecl.mapEnumDecls(pkg, owner = ownerRef)
                 .also { if (it == null) mapper.refusedNestedTypeNames += fullName dot enumDecl.simpleName }
         }
-    val nestedClasses = nestedPlainClasses + nestedEnums.map { it.classDef }
+    val hiddenChildren = if (isSealed) hostHiddenChildren(pkg, ownerRef) else HiddenChildren([], emptyMap())
+    val nestedClasses = nestedPlainClasses + nestedEnums.map { it.classDef } + hiddenChildren.classes
     val nestedSimpleNames = nestedClasses.map { it.simpleName.toString() }.toSet()
     val nestedObjectNames = nestedObjects.map { it.simpleName.toString() }.toSet()
     val childIsEmittable: (KSealedSubclass) -> Boolean = { sub ->
@@ -255,7 +299,7 @@ private fun KClassDecl.buildCompanionObjectDef(
             (sub.type.simpleName.startsWith(prefix) && (bareName in nestedSimpleNames || bareName in nestedObjectNames))
     }
 
-    val classDef = mapClassDef(pkg, childIsEmittable).nn()
+    val classDef = mapClassDef(pkg, childIsEmittable, hostedHiddenChildren = hiddenChildren.hostedByKotlinName).nn()
     val companion = companion
     var objectDef = when {
         isData -> mapDataClassCompanion(pkg, this, classDef, companion).nn()
