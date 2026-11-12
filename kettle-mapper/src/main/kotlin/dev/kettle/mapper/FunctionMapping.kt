@@ -65,6 +65,56 @@ internal fun KFunctionDecl.toScala3(
     jvmOwnerIsStatic: Boolean = true,
     ownerIsValueClass: Boolean = false,
     seqForwarded: Boolean = true,
+): List<Scala3DefDef> =
+    withValueClassBoundedTypeParamsErased().mapErased(ownerFullName, jvmOwnerIsStatic, ownerIsValueClass, seqForwarded)
+
+/**
+ * A type parameter whose single bound is a table-stakes (final) value class can only ever stand for that
+ * value class, and kotlinc compiles every direct occurrence of it exactly like the value class itself
+ * (erased to the underlying type, host name mangled). Such a parameter is replaced by its bound and dropped
+ * so the ordinary value-class erasure applies. A parameter that also occurs nullable, nested in a type
+ * argument or in a context parameter is left alone.
+ */
+private fun KFunctionDecl.withValueClassBoundedTypeParamsErased(): KFunctionDecl {
+    val substitutions = typeParameters.mapNotNull { param ->
+        val bound = param.upperBounds.singleOrNull()
+        val substitutable = bound != null && !bound.isNullable && Scala3TypeMapping.tableStakesValueClassUnderlying(bound) != null &&
+            occursOnlyAsDirectNonNullable(param.name)
+        if (substitutable) param.name to bound else null
+    }
+    if (substitutions.isEmpty()) {
+        return this
+    }
+    val bounds = substitutions.toMap()
+    fun KTypeRef.substituted(): KTypeRef = bounds[simpleName]?.takeIf { isTypeParameterRef } ?: this
+    return copy(
+        returnType = returnType.substituted(),
+        typeParameters = typeParameters.filter { it.name !in bounds },
+        valueParameters = valueParameters.map { it.copy(type = it.type.substituted()) },
+        extensionReceiver = extensionReceiver?.let { it.copy(type = it.type.substituted()) },
+    )
+}
+
+private fun KFunctionDecl.occursOnlyAsDirectNonNullable(paramName: NonEmptyString): Boolean {
+    val outer = valueParameters.map { it.type } + listOfNotNull(returnType, extensionReceiver?.type)
+    val nested = outer.plus(contextParameters.map { it.type }).any { type ->
+        type.typeArguments.any { it.mentionsTypeParam(paramName) }
+    }
+    val contextDirect = contextParameters.any { it.type.isTypeParameterRef && it.type.simpleName == paramName }
+    val nullableDirect = outer.any { it.isTypeParameterRef && it.simpleName == paramName && it.isNullable }
+    val boundMentions = typeParameters.any { other -> other.name != paramName && other.upperBounds.any { it.mentionsTypeParam(paramName) } }
+    return !nested && !contextDirect && !nullableDirect && !boundMentions
+}
+
+private fun KTypeRef.mentionsTypeParam(paramName: NonEmptyString): Boolean =
+    (isTypeParameterRef && simpleName == paramName) || typeArguments.any { it.mentionsTypeParam(paramName) }
+
+context(mapper: KotlinToScala3Mapper)
+private fun KFunctionDecl.mapErased(
+    ownerFullName: NonEmptyString,
+    jvmOwnerIsStatic: Boolean,
+    ownerIsValueClass: Boolean,
+    seqForwarded: Boolean,
 ): List<Scala3DefDef> = nullable {
     context(location) {
         val fullName = ownerFullName dot name
@@ -372,17 +422,6 @@ private fun KFunctionDecl.refuseCompoundingShapes(fullName: NonEmptyString, valu
         )
     }
 
-    // A kotlin.Any return needs nothing special: the real host boxes the value itself and returns
-    // an Object. A bare type-parameter return stays refused -- its boxing depends on the call site.
-    if (valueClassInSignature && returnType.isTypeParameterRef) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.VALUE_CLASS,
-            "function",
-            fullName,
-            "takes or returns a @JvmInline value class AND returns a type parameter; whether the " +
-                "returned value class is boxed depends on the call site's type argument",
-        )
-    }
 }
 
 /** Builds the full-arity DefDef every synthesized overload and alias is copied from. */

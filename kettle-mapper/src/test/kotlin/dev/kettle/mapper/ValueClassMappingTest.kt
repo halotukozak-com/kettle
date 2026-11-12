@@ -334,7 +334,7 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `a value-class function with a default parameter and a bare type-parameter return stays refused`() {
+    fun `a value-class function with a default parameter and a bare type-parameter return maps`() {
         val tRef = KTypeRef(packageName = null, simpleName = NES("T"), isTypeParameterRef = true)
         val result = mapTopLevel(
             KFunctionDecl(
@@ -347,7 +347,12 @@ class ValueClassMappingTest {
                 ],
             ),
         )
-        result.diagnostics.shouldHaveDiagnosticContaining("asT", "FUTURE-05")
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .methods
+            .filter { it.name == NES("asT") } shouldHaveSize 2
     }
 
     @Test
@@ -367,7 +372,7 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `a value-class param with a bare type-parameter return stays refused`() {
+    fun `a value-class param with a bare type-parameter return maps with a generic result and a mangled host`() {
         val tRef = KTypeRef(packageName = null, simpleName = NES("T"), isTypeParameterRef = true)
         val result = mapTopLevel(
             KFunctionDecl(
@@ -377,7 +382,56 @@ class ValueClassMappingTest {
                 valueParameters = [KValueParam(NES("m"), metersRef)],
             ),
         )
-        result.diagnostics.shouldHaveDiagnosticContaining("asT", "FUTURE-05")
+        result.diagnostics.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .methods
+            .single { it.name == NES("asT") }
+        method.params.map { it.type } shouldBe listOf(KTypeRef.DOUBLE.toScala3())
+        method.returnType shouldBe tRef.toScala3()
+        method.valueClassMangledHost.shouldBeTrue()
+    }
+
+    @Test
+    fun `a value-class-bounded type parameter maps with the parameter and return erased to the underlying type`() {
+        val tRef = KTypeRef(packageName = null, simpleName = NES("T"), isTypeParameterRef = true)
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("boundT"),
+                tRef,
+                typeParameters = [KTypeParam(NES("T"), upperBounds = [metersRef])],
+                valueParameters = [KValueParam(NES("m"), tRef)],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .methods
+            .single { it.name == NES("boundT") }
+        method.params.map { it.type } shouldBe listOf(KTypeRef.DOUBLE.toScala3())
+        method.returnType shouldBe KTypeRef.DOUBLE.toScala3()
+    }
+
+    @Test
+    fun `a type-parameter return without a value class in the signature keeps its plain host name`() {
+        val tRef = KTypeRef(packageName = null, simpleName = NES("T"), isTypeParameterRef = true)
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("plainT"),
+                tRef,
+                typeParameters = [KTypeParam(NES("T"))],
+                valueParameters = [KValueParam(NES("x"), KTypeRef.INT)],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .methods
+            .single { it.name == NES("plainT") }
+            .valueClassMangledHost.shouldBeFalse()
     }
 
     // Property and primary-constructor-parameter positions: a table-stakes value class erases to its
