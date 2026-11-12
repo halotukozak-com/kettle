@@ -1068,7 +1068,7 @@ dependencies {
     "jacksonModuleKotlinProbe"(kotlin("stdlib"))
     "moshiKotlinProbe"("com.squareup.moshi:moshi-kotlin:1.15.2")
     "moshiKotlinProbe"(kotlin("stdlib"))
-    "exposedCoreProbe"("org.jetbrains.exposed:exposed-core:1.6.0")
+    "exposedCoreProbe"("org.jetbrains.exposed:exposed-core:1.6.1")
     "exposedCoreProbe"(kotlin("stdlib"))
     "kotlinxCollectionsImmutableProbe"("org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm:0.5.2")
     "kotlinxCollectionsImmutableProbe"(kotlin("stdlib"))
