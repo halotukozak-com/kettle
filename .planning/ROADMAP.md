@@ -1473,6 +1473,16 @@ Plans:
 Plans:
 - [ ] TBD (run /gsd-plan-phase 153 to break down)
 
+### Phase 154: PR-TRIAGE-01 — Analyse and merge the open pull requests
+
+**Goal:** Clear the open pull-request queue (user decision 2026-11-12). On 2026-11-12 there were 22 open PRs, all Renovate dependency bumps (#2-#24: gradle 9.9.1, gradle/actions v6, actions/checkout v7, actions/setup-java v6, kotest 6.2.7, ktor 3.6.1, http4k 6.61, kctfork 0.14.0, kotlinx-serialization 1.13.0, kotlinx-datetime 0.8.0, exposed 1.6.1, mockk 1.14.12, okhttp 5.5.1, kotlin-logging 8.0.7, plus `scala` v2.12.21 / v2.13.18 / v3 and `sbt/sbt` v1.13.1 / v2 bumps whose names suggest tool versions the CI matrix pins on purpose). For each PR: read the diff and the changelog, decide merge / defer / close, and record the decision with its reason in a table (`154-TRIAGE.md`). Merge the safe ones one at a time, each only after its own CI run is green on a branch rebased on current master (a bump that changes behaviour, such as Kotest, Kotlin-adjacent libraries, http4k or ktor whose derivation fixtures depend on exact signatures, gets a local targeted run first). Bumps that collide with a deliberate pin (the Scala 3.9.0 matrix leg, the Kotlin compiler lines 19-24, the sbt/Mill versions the spike tests probe) are not merged; instead Renovate gets an explicit `ignoreDeps` / `allowedVersions` rule in `renovate.json` so they stop reappearing, and the PR is closed with the reason noted in the triage table, not left open. GitHub comments are never posted on the user's behalf (draft the text for approval). The dashboard tab "Otwarte PR-y" tracks the queue; the phase is done when it shows zero open PRs or only deliberately deferred ones with a recorded reason.
+**Requirements**: PR-TRIAGE-01
+**Depends on:** Phase 153
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 154 to break down)
+
 ## Backlog
 
 ### Phase 999.1: Migrate the kettle repository to the halotukozak-com GitHub organization (BACKLOG)

@@ -191,6 +191,10 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   fixed at the root (no `-nowarn`, no blanket `@Suppress`), and no code references `org.junit.jupiter.api.Assumptions`
   (tests are not skipped: loud Kotest failures, or not run at all when disabled by property).
   A guard keeps the warning count at zero in CI.
+- [ ] **PR-TRIAGE-01** (added 2026-11-12, user decision): Every open pull request is analysed and either merged
+  (green CI on current master, one at a time), closed with a recorded reason, or deferred with a recorded reason;
+  bumps that collide with deliberate pins (Scala 3.9.0 leg, Kotlin lines, sbt/Mill probe versions) are excluded
+  through Renovate configuration so they do not reappear. No GitHub comments are posted without the user's approval.
 - [ ] **CI-PAR-01** (added 2026-11-10, user-initiated): The single GitHub Actions job is split into parallel jobs:
   `lint` (version/doc assertions; no ktlint Gradle task exists, see 147-RESEARCH.md), `build` (assemble + compile
   of every test source set), `test-default` (`test` of all modules, no testKt*), `test-kt` (matrix over
@@ -377,6 +381,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | UNSUP-ZERO-01 | 151 | Pending |
 | CI-COST-01 | 152 | Pending |
 | WARN-ZERO-01 | 153 | Pending |
+| PR-TRIAGE-01 | 154 | Pending |
 
 **Coverage:**
 - v1 requirements: 26 total (17 original + TESTUTIL-01 + FIXTURE-02 split into 02a/02b + DEDUP-11 +
