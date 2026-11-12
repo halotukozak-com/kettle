@@ -338,7 +338,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         }?.mapNotNull { d ->
             catchToNull {
                 ValueClassErasureForwarder(
-                    d.name,
+                    scalaJvmName(d.name),
                     if (d.suspendClause != null) {
                         requireNotNull(VarargOverloadDisambiguation.descriptorsOf(d)).host
                     } else {
@@ -747,7 +747,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             // An @JvmName-renamed declaration's real compiled method name diverges
             // from its Kotlin source name (http4k's `@JvmName("create") operator fun invoke`) --
             // target the real name, falling back to `def.name` for every non-diverging member.
-            hostName = def.jvmMethodName ?: def.name,
+            hostName = if (def.valueClassMangledHost) def.name else def.jvmMethodName ?: def.name,
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldNameFor(host),
             // A value-class-erased `fun` forwards to kotlinc's name-mangled method.
@@ -789,7 +789,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             varargElementInternalName = descriptors.varargElementInternalName,
             hostInternalName = host,
             hostIsStatic = def.jvmOwnerIsStatic,
-            hostName = def.jvmMethodName ?: def.name,
+            hostName = if (def.valueClassMangledHost) def.name else def.jvmMethodName ?: def.name,
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldNameFor(host),
             hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
@@ -1204,7 +1204,7 @@ private fun buildValueClassMemberBridge(
             listOfNotNull(receiverIndex.takeIf { def.directBridgeReceiver })
         VarargOverloadDisambiguation.descriptorsOf(def)?.let { descriptors ->
             ValueClassMemberBridge(
-                name = def.name,
+                name = scalaJvmName(def.name),
                 descriptor = descriptors.facade,
                 hostInternalName = host,
                 hostName = def.name,
@@ -1281,7 +1281,7 @@ private fun buildDirectBoxBridge(
         }
         val hostDescriptor = "(${hostParamDescriptors.joinToString("")})$hostReturnDescriptor"
         DirectBoxBridge(
-            name = def.name,
+            name = scalaJvmName(def.name),
             descriptor = descriptor,
             hostInternalName = host,
             hostName = def.jvmMethodName ?: def.name,

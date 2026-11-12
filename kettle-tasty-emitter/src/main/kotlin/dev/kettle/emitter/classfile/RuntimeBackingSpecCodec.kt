@@ -199,8 +199,8 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         } else {
             paramBridgedIndices.sorted().joinToString(",")
         }
-        this += "directboxbridge $name $descriptor $hostInternalName " +
-            "$hostName $hostDescriptor ${if (returnBridged) 1 else 0} " +
+        this += "directboxbridge ${name.escapeSidecarName()} $descriptor $hostInternalName " +
+            "${hostName.escapeSidecarName()} $hostDescriptor ${if (returnBridged) 1 else 0} " +
             "$paramIndicesText $receiverText" + companionSuffix
     }
     // One line per reduced-arity constructor overload. Descriptors never
@@ -222,13 +222,15 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         } else {
             ""
         }
-        this += "valueclassmemberbridge $name $descriptor $hostInternalName $hostName $underlyingFieldName$bridgeSuffix"
+        this += "valueclassmemberbridge ${name.escapeSidecarName()} $descriptor $hostInternalName " +
+            "${hostName.escapeSidecarName()} $underlyingFieldName$bridgeSuffix"
     }
     // One line per value-class erasure forwarder (an ORDINARY class's own member, never a value
     // class's own -- see valueclassmemberbridge above). Descriptors never contain a space.
     val valueClassErasureForwarders = if (spec is ValueClassErasureBridge) spec.valueClassErasureForwarders else []
     for ((name, descriptor, hostInternalName, hostName) in valueClassErasureForwarders) {
-        this += "valueclasserasureforwarder $name $descriptor $hostInternalName $hostName"
+        this += "valueclasserasureforwarder ${name.escapeSidecarName()} $descriptor $hostInternalName " +
+            hostName.escapeSidecarName()
     }
     // The erased-constructor access-widening descriptor, when this class's own primary constructor
     // erased a value-class parameter. Never contains a space.
@@ -430,10 +432,10 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     parts[6].split(",").map { it.toInt() }.toSet()
                 }
                 directBoxBridges += DirectBoxBridge(
-                    name = parts[0],
+                    name = parts[0].unescapeSidecarName(),
                     descriptor = parts[1],
                     hostInternalName = parts[2],
-                    hostName = parts[3],
+                    hostName = parts[3].unescapeSidecarName(),
                     hostDescriptor = parts[4],
                     returnBridged = parts[5] == NES("1"),
                     paramBridgedIndices = paramBridgedIndices,
@@ -447,10 +449,10 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 val parts = line.removePrefix("valueclassmemberbridge ").split(" ")
                 require(parts.size == 5 || parts.size == 7) { "malformed valueclassmemberbridge line '$line'" }
                 valueClassMemberBridges += ValueClassMemberBridge(
-                    name = NES(parts[0]),
+                    name = NES(parts[0]).unescapeSidecarName(),
                     descriptor = NES(parts[1]),
                     hostInternalName = NES(parts[2]),
-                    hostName = NES(parts[3]),
+                    hostName = NES(parts[3]).unescapeSidecarName(),
                     underlyingFieldName = NES(parts[4]),
                     returnBridged = parts.getOrNull(5) == "1",
                     paramBridgedIndices = parts.getOrNull(6)
@@ -466,10 +468,10 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 val parts = line.removePrefix("valueclasserasureforwarder ").split(" ")
                 require(parts.size == 4) { "malformed valueclasserasureforwarder line '$line'" }
                 valueClassErasureForwarders += ValueClassErasureForwarder(
-                    name = NES(parts[0]),
+                    name = NES(parts[0]).unescapeSidecarName(),
                     descriptor = NES(parts[1]),
                     hostInternalName = NES(parts[2]),
-                    hostName = NES(parts[3]),
+                    hostName = NES(parts[3]).unescapeSidecarName(),
                 )
             }
 
