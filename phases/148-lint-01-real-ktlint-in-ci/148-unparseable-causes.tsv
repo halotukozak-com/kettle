@@ -1,0 +1,189 @@
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleCommandLineProcessor.kt	COMPANION-BLOCK	40	companion {
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt	COMPANION-BLOCK	88	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/AbstractMemberDefaultArgumentAcceptanceTest.kt	COMPANION-BLOCK	30	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/AbstractMemberDefaultGroundTruthTest.kt	COMPANION-BLOCK	121	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ActualDeclarationKindAcceptanceTest.kt	COMPANION-BLOCK	18	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ActualTypeAliasAcceptanceTest.kt	COMPANION-BLOCK	22	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowModuleCompileSmokeTest.kt	COMPANION-BLOCK	166	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ConstructorDefaultAcceptanceTest.kt	COLLECTION-DESTRUCTURE	47	["kettle.sample.Sized" to 2, "kettle.sample.Middle" to 3].forEach { [fqn, primaryArity] ->
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ConstructorDefaultGroundTruthTest.kt	COMPANION-BLOCK	64	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ContextParameterIrProbeTest.kt	COMPANION-BLOCK	48	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/CopyPartialApplicationAcceptanceTest.kt	COMPANION-BLOCK	21	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassRuntimeRoundTripTest.kt	COMPANION-BLOCK	26	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentCollisionAcceptanceTest.kt	COMPANION-BLOCK	26	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentGroundTruthTest.kt	COMPANION-BLOCK	31	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DifferentialEquivalenceTest.kt	COLLECTION-DESTRUCTURE	180	val [multifile, rest] = module.files.partition { it.jvmFacadeInternalName != null }
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DottedSourceFileFacadeAcceptanceTest.kt	COMPANION-BLOCK	21	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/EnumRuntimeRoundTripTest.kt	COMPANION-BLOCK	21	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExpectActualDefaultExtractionTest.kt	COMPANION-BLOCK	33	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionAmbiguityAcceptanceTest.kt	COLLECTION-DESTRUCTURE	132	val [floorMajor, floorMinor] = MEASURED_SIP54_MINIMUM_SCALA_MINOR
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionReceiverIrProbeTest.kt	COMPANION-BLOCK	27	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FBoundAcceptanceTest.kt	COMPANION-BLOCK	19	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FacadeJvmGroundTruthTest.kt	COMPANION-BLOCK	112	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/GenericOverrideBoxingGroundTruthTest.kt	COMPANION-BLOCK	76	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassExtractionTest.kt	COMPANION-BLOCK	40	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassIrProbeTest.kt	COMPANION-BLOCK	119	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationMetadataPathAcceptanceTest.kt	COMPANION-BLOCK	21	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationProbeTest.kt	COMPANION-BLOCK	115	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/IntersectionBoundDispatchAcceptanceTest.kt	COMPANION-BLOCK	25	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/JvmStaticObjectMemberAcceptanceTest.kt	COMPANION-BLOCK	26	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KReflectTypeAcceptanceTest.kt	COMPANION-BLOCK	21	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KettleTastyPipelineTest.kt	COLLECTION-DESTRUCTURE	123	val [result, files] = compileAndList(tmp, "Widget.kt" to widgetSource)
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MethodBodyAcceptanceTest.kt	COMPANION-BLOCK	20	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MirrorAcceptanceTest.kt	COMPANION-BLOCK	20	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NestedPlainClassPropertyAcceptanceTest.kt	COMPANION-BLOCK	25	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NothingErasureAcceptanceTest.kt	COMPANION-BLOCK	29	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ReifiedTypeParameterAcceptanceTest.kt	COMPANION-BLOCK	29	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ResultValueClassRuntimeRoundTripTest.kt	COMPANION-BLOCK	25	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/RuntimeContractGroundTruthTest.kt	COMPANION-BLOCK	26	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendClassMemberRuntimeRoundTripTest.kt	COMPANION-BLOCK	45	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendDetectionDifferentialTest.kt	COMPANION-BLOCK	150	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendExtensionRuntimeRoundTripTest.kt	COMPANION-BLOCK	28	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendOverloadRuntimeRoundTripTest.kt	COMPANION-BLOCK	56	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/UnsupportedFeatureSkipAcceptanceTest.kt	COMPANION-BLOCK	27	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassIrProbeTest.kt	COMPANION-BLOCK	169	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassMangledMemberAcceptanceTest.kt	COMPANION-BLOCK	26	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassMemberBridgeAcceptanceTest.kt	COMPANION-BLOCK	36	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassMemberPositionAcceptanceTest.kt	COMPANION-BLOCK	23	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/VarargIrProbeTest.kt	COMPANION-BLOCK	29	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt	COMPANION-BLOCK	40	companion {
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KModuleNormalizer.kt	COLLECTION-DESTRUCTURE	117	return e.files.zip(a.files).flatMap { [ef, af] -> describeFile(ef, af) }
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KettleCompilation.kt	COLLECTION-DESTRUCTURE	44	sources.map { [name, text] -> SourceFile.kotlin(name, text) },
+kettle-consumer-support/src/main/kotlin/dev/kettle/consumer/support/DerivedJarCache.kt	COMPANION-BLOCK	60	companion {
+kettle-consumer-support/src/test/kotlin/dev/kettle/consumer/support/KotlinJarClassifierTest.kt	COLLECTION-DESTRUCTURE	190	for ([entryName, bytes] in entries) {
+kettle-consumer/src/main/kotlin/dev/kettle/consumer/SignedJarHygiene.kt	COLLECTION-DESTRUCTURE	60	for ([entryName, attrs] in original.entries) {
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleConsumerGradlePlugin.kt	COMPANION-BLOCK	109	companion {
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleGradlePlugin.kt	COMPANION-BLOCK	122	companion {
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/consumer/KettleDerivedJarTransform.kt	COMPANION-BLOCK	113	companion {
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ArrowTransformAcceptanceTest.kt	COMPANION-BLOCK	46	companion {
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformAcceptanceTest.kt	COMPANION-BLOCK	39	companion {
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleKmpGroundTruthDualTargetTest.kt	COLLECTION-DESTRUCTURE	348	for ([fqn, isModule] in KmpGroundTruthSupport.STRUCTURAL_COMPARISONS) {
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleKmpGroundTruthTest.kt	COMPANION-BLOCK	241	companion {
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ScalaConsumerDependencyTest.kt	COMPANION-BLOCK	45	companion {
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/StdlibPassThroughTest.kt	COMPANION-BLOCK	46	companion {
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ConsumerToolClasspathResolverTest.kt	COMPANION-BLOCK	58	companion {
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ExternalLauncher.kt	COLLECTION-DESTRUCTURE	128	for ([k, v] in extraEnv) {
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillBspExportProbeTest.kt	COLLECTION-DESTRUCTURE	99	val [primaryAttemptLabel, primarySession] = runMillBspSession(
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	COLLECTION-DESTRUCTURE	271	for ([relativePath, content] in extraSourceFiles) {
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	COLLECTION-DESTRUCTURE	73	val consumerLines = pomText.lines().withIndex().filter { [_, l] -> kettleConsumerNotSupport.containsMatchIn(l) }
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtBspExportProbeTest.kt	COLLECTION-DESTRUCTURE	81	val [visibility, section] = runSbtNativeBspSession(projectDir, isolation, extraEnv, ::sbt)
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginArrowValidationTest.kt	COLLECTION-DESTRUCTURE	249	return ARROW_SIBLING_MARKERS.mapValues { [artifactName, markerClass] ->
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginHostileNeighborTest.kt	COLLECTION-DESTRUCTURE	340	val forbiddenHits = scalaFileTexts.flatMap { [path, text] ->
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginPurityTest.kt	NAME-DESTRUCTURE	74	.filter { (val value) -> kettleConsumerNotSupport.containsMatchIn(value) }
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/FunctionMapping.kt	COLLECTION-DESTRUCTURE	332	.filter { [_, vp] -> vp.type.isDirectResult() }
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt	COMPANION-BLOCK	72	companion {
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/ModuleMapping.kt	COLLECTION-DESTRUCTURE	64	val facadeRefs = perFile.flatMapIndexed { fileIndex, [file, units] ->
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/NestedClassRouting.kt	COLLECTION-DESTRUCTURE	173	for ([bad, reason] in refusedInner) {
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt	NAME-DESTRUCTURE	297	for ((val typeArguments) in chain) {
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CompanionFactoryRelocationTest.kt	NAME-DESTRUCTURE	98	applies.forAll { (val jvmOwnerInternalName, val jvmOwnerIsStatic, val jvmMethodName) ->
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/CrossFileToplevelMergeTest.kt	COLLECTION-DESTRUCTURE	378	for ([propertyBase, functionBase] in ["Generic" to "Specific", "Beta" to "Alpha"]) {
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DefaultArgumentMappingTest.kt	NAME-DESTRUCTURE	264	overloads.forAll { (val params, val directBridgeParamIndices) ->
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmErasureBoundsTest.kt	COMPANION-BLOCK	150	companion {
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/Scala3TypeMappingTest.kt	COLLECTION-DESTRUCTURE	86	val [pkg, simple] = if (kotlinName.startsWith("kotlin.collections.")) {
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt	COMPANION-BLOCK	1328	companion {
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/ClasspathIndex.kt	COMPANION-BLOCK	117	companion {
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/InheritedPropertyNames.kt	COMPANION-BLOCK	42	companion {
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataClassExtractor.kt	COLLECTION-DESTRUCTURE	128	val [packageName, qualifiedSimpleName] = splitClassName(kmClass.name)
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataMemberExtractor.kt	COMPANION-BLOCK	46	companion {
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt	COLLECTION-DESTRUCTURE	303	.forEach { [internalName, bytes] ->
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataTypeMapperImpl.kt	COMPANION-BLOCK	187	companion {
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/KmpLibraryMetadataSkewTest.kt	COLLECTION-DESTRUCTURE	178	val [entryName, bytes] = withClue(
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataClassExtractionTest.kt	COLLECTION-DESTRUCTURE	54	val [classFile, kmClass] = classFileOf("kettle/core/Point")
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt	COMPANION-BLOCK	121	companion {
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt	COMPANION-BLOCK	19	companion {
+kettle-model/src/main/kotlin/dev/kettle/model/scala3/JvmErasure.kt	COLLECTION-DESTRUCTURE	47	).associate { [key, value] -> NES(key) to NES(value) }
+kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt	COMPANION-BLOCK	156	companion {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/VarargOverloadDisambiguation.kt	COLLECTION-DESTRUCTURE	112	.groupBy { [def, d] -> def.name to d.facade }
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/asm/ClassWriter.kt	COMPANION-BLOCK	81	companion {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CaseClassRuntimeBacking.kt	COLLECTION-DESTRUCTURE	136	for ([index, accessor] in accessors.withIndex()) {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ClassMemberTable.kt	COLLECTION-DESTRUCTURE	37	.filter { [key, isStatic] -> isStatic == static && key.startsWith("$hostName-") && key.endsWith(descriptor) }
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/DefaultForwarderRuntimeBacking.kt	COLLECTION-DESTRUCTURE	199	for ([forwarder, hostIsInterface] in ok) {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/DirectBoxBridgeRuntimeBacking.kt	COLLECTION-DESTRUCTURE	222	for ([index, argType] in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt	COLLECTION-DESTRUCTURE	54	).associate { [key, value] -> NES(key) to NES(value) }
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ModuleFacadeRuntimeBacking.kt	COLLECTION-DESTRUCTURE	102	for ([index, type] in facadeParams.withIndex()) {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSidecarFormat.kt	COMPANION-BLOCK	78	companion {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt	COMPANION-BLOCK	537	companion {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpecBuilders.kt	COLLECTION-DESTRUCTURE	996	val diagnostics = collidingGroups.map { [key, group] ->
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpecCodec.kt	COLLECTION-DESTRUCTURE	333	val [companionOuter, companionField] = suffixes[SidecarSuffixTag.COMPANION]
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ValueClassErasureBridgeRuntimeBacking.kt	COLLECTION-DESTRUCTURE	166	for ([forwarder, target] in ready) {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ValueClassMemberBridgeRuntimeBacking.kt	COLLECTION-DESTRUCTURE	161	for ([bridge, target] in ready) {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/model/QualifiedRef.kt	COMPANION-BLOCK	31	companion {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/ClassPickler.kt	COMPANION-BLOCK	106	companion {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/NameTableWriter.kt	COMPANION-BLOCK	152	companion {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt	COMPANION-BLOCK	1711	companion {
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/stdlib/StdlibSymbols.kt	COMPANION-BLOCK	65	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt	COMPANION-BLOCK	68	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AppliedGenericShapeAcceptanceTest.kt	COMPANION-BLOCK	135	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ArrowShapeGroundTruthTest.kt	COMPANION-BLOCK	23	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassRuntimeBackingTest.kt	NAME-DESTRUCTURE	347	(val pointClass) = backedFixture()
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassShapeAcceptanceTest.kt	COMPANION-BLOCK	194	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassFileEditorTest.kt	COLLECTION-DESTRUCTURE	115	for ([internalName, bytes] in classes) {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt	COMPANION-BLOCK	191	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassPicklerTest.kt	COMPANION-BLOCK	25	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassShapeAcceptanceTest.kt	COMPANION-BLOCK	181	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt	COMPANION-BLOCK	86	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionHandleShapeAcceptanceTest.kt	COMPANION-BLOCK	162	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ContextClauseShapeAcceptanceTest.kt	COMPANION-BLOCK	160	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CtorDefaultForwarderRuntimeBackingTest.kt	COMPANION-BLOCK	73	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/DefaultForwarderRuntimeBackingTest.kt	COMPANION-BLOCK	91	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnclosingClassTypeParamBoundShapeAcceptanceTest.kt	COMPANION-BLOCK	92	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumGroundTruthTest.kt	COMPANION-BLOCK	47	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumShapeAcceptanceTest.kt	COMPANION-BLOCK	199	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionGroundTruthTest.kt	COMPANION-BLOCK	67	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionShapeAcceptanceTest.kt	COMPANION-BLOCK	202	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasGroundTruthTest.kt	COMPANION-BLOCK	67	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasShapeAcceptanceTest.kt	COMPANION-BLOCK	142	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/InnerClassShapeAcceptanceTest.kt	COMPANION-BLOCK	107	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/IntersectionBoundGroundTruthTest.kt	COMPANION-BLOCK	28	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/IntersectionBoundShapeAcceptanceTest.kt	COMPANION-BLOCK	141	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/JvmDescriptorsTest.kt	COMPANION-BLOCK	459	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MinimalClassRoundTripTest.kt	COMPANION-BLOCK	21	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedClassShapeAcceptanceTest.kt	COMPANION-BLOCK	156	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedSealedExhaustivenessAcceptanceTest.kt	COMPANION-BLOCK	313	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ObjectShapeAcceptanceTest.kt	COMPANION-BLOCK	146	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RepeatedParamShapeAcceptanceTest.kt	COMPANION-BLOCK	142	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TastyEmitterTest.kt	COMPANION-BLOCK	128	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt	COLLECTION-DESTRUCTURE	94	val [asts, names] = pickle(BOX_UNIT)
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SealedGroundTruthTest.kt	COMPANION-BLOCK	18	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SealedShapeAcceptanceTest.kt	COMPANION-BLOCK	267	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SuspendOverloadShapeAcceptanceTest.kt	COMPANION-BLOCK	154	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TargetNameAcceptanceTest.kt	COMPANION-BLOCK	74	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyAttributionPassTest.kt	COMPANION-BLOCK	174	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyEmitterTest.kt	COMPANION-BLOCK	26	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt	COMPANION-BLOCK	22	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt	COMPANION-BLOCK	19	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt	COMPANION-BLOCK	22	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TypeAliasShapeAcceptanceTest.kt	COMPANION-BLOCK	109	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/UnionReturnTypeShapeAcceptanceTest.kt	COMPANION-BLOCK	157	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ValueClassGroundTruthTest.kt	COMPANION-BLOCK	39	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBackingSpecTest.kt	COMPANION-BLOCK	119	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassErasureBridgeRuntimeBackingTest.kt	COMPANION-BLOCK	613	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassMemberBridgeRuntimeBackingTest.kt	COMPANION-BLOCK	770	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassRuntimeBackingSpecTest.kt	COMPANION-BLOCK	228	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/fixture/ScalaExecFixture.kt	COMPANION-BLOCK	34	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/fixture/TastyDumpFixture.kt	COMPANION-BLOCK	70	companion {
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/stdlib/StdlibSymbolsTest.kt	COMPANION-BLOCK	18	companion {
+kettle-tasty-emitter/src/testFixtures/kotlin/dev/kettle/emitter/support/AstDecoder.kt	NAME-DESTRUCTURE	134	for ((val tag, val children) in nodes) {
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaOracle.kt	COLLECTION-DESTRUCTURE	76	val sourceFiles = sources.map { [name, text] ->
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaVersions.kt	COLLECTION-DESTRUCTURE	35	val [actualMajor, actualMinor] = parse(version)
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/TastyInspector.kt	COMPANION-BLOCK	38	companion {
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/NativeScalaRuntimeShapeTest.kt	COMPANION-BLOCK	25	companion {
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/RealCompilerRoundTripTest.kt	COMPANION-BLOCK	15	companion {
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SkewFixtureHygieneTest.kt	COLLECTION-DESTRUCTURE	96	for ([label, jar] in allJars) {
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/TastyQueryReadBackTest.kt	COMPANION-BLOCK	17	companion {
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CollisionClasspathHelpers.kt	COLLECTION-DESTRUCTURE	19	.map { [_, group] -> group.maxByOrNull { it.fileName.toString() }.shouldNotBeNull() }
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionFixtureTest.kt	COLLECTION-DESTRUCTURE	192	for ([method, outcome] in executionOutcomes) {
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DefaultBridgeFixtureTest.kt	COLLECTION-DESTRUCTURE	234	for ([method, outcome] in executionOutcomes) {
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedTastyLoadSweep.kt	COLLECTION-DESTRUCTURE	89	for ([entry, bytes] in entries) {
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/JsonCompletionConsumerProofTest.kt	COLLECTION-DESTRUCTURE	59	http4kJars.mapValues { [name, jar] ->
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	NAME-DESTRUCTURE	252	for ((val internalName, val decoded) in facades) {
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileClassGroundTruthTest.kt	NAME-DESTRUCTURE	136	for ((val internalName, val decoded) in facades) {
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt	COLLECTION-DESTRUCTURE	99	val facts = entries.map { [name, bytes] ->
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkHttpConsumerProofTest.kt	COLLECTION-DESTRUCTURE	131	.mapNotNull { [name, bytes] ->
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt	COLLECTION-DESTRUCTURE	91	val [facadeInternalName, facadeBytes] = facadeClassBytes(d.jar)
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/fixture/ConsumerFixture.kt	COMPANION-BLOCK	81	companion {
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt	COMPANION-BLOCK	332	companion {
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseOracle.kt	COMPANION-BLOCK	163	companion {
+kettle-util/src/main/kotlin/dev/kettle/util/NonEmptyList.kt	COMPANION-BLOCK	9	companion {
+kettle-util/src/main/kotlin/dev/kettle/util/NonEmptyString.kt	COMPANION-BLOCK	18	companion {
+kettle-util/src/test/kotlin/dev/kettle/util/DeepRecursiveTest.kt	COLLECTION-DESTRUCTURE	8	private val isEven2: DeepRecursiveFunction2<Int, String, Boolean> = DeepRecursiveFunction { [n, tag] ->
