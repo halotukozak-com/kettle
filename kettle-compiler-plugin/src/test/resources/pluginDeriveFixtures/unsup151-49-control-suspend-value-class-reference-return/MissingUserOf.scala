@@ -1,7 +1,7 @@
 package kettle.consumer.suspend
 
-import kettle.sample.fresh
+import kettle.sample.userOf
 
-object MissingFresh {
+object MissingUserOf {
   def run: String = "unreachable"
 }

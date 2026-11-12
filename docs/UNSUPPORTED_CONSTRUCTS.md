@@ -189,7 +189,7 @@ surface and for shapes that are *unmeasured* but not refused.
 |------------------------------------------------------------------|-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|-----------|---------------------------------------------------------------------------|
 | `@JvmInline value class` (`VALUE_CLASS`)                         | `value class Box<T>(val v: T)`; `fun scaled(m: Meters, by: Double = 2.0): Meters`         | Partly refused: five specific shapes (see note); non-generic value classes ship broadly | The box/unbox ABI for those shapes is unmeasured or depends on the call site                      | Maybe     | A measured ABI and bridge per shape                                       |
 | Value class member (`VALUE_CLASS_MEMBER_BRIDGE`)                 | `value class Meters(val v: Double) { fun scaled(by: Double = 2.0): Meters }`              | Refused, per member; the class itself ships                                    | The instance bridge patched onto the class only covers plain member shapes                        | Maybe     | Extend the bridge per shape (receiver, context, suspend, default, vararg, `Result`) |
-| Suspend with value class (`SUSPEND_VALUE_CLASS_COMPOUNDING`)     | `suspend fun load(id: UserId): String`                                                    | Refused                                                                        | The suspend forwarder looks up the host by exact name and never resolves kotlinc's mangled name   | Yes       | Teach the suspend forwarder the mangled-name lookup and measure (inferred) |
+| Suspend returning a reference-underlying value class (`SUSPEND_VALUE_CLASS_COMPOUNDING`) | `suspend fun load(id: Int): UserId` where `UserId` wraps a `String` | Refused | kotlinc returns the bare `String` when the call does not suspend and the `UserId` box after a suspension | Yes | A result-boxing forwarder for the immediate path (measured, not built) |
 
 ### `@JvmInline value class`
 
@@ -221,15 +221,15 @@ arithmetic and `compareTo` do bridge and execute (`ValueClassMemberBridgeAccepta
 "shape-1" and "shape-2 residual value-class member shapes stay refused" tests in `ValueClassMappingTest`.
 Diagnostic: `[@JvmInline value class member with no instance-dispatchable form; tracked as VALCLASS-07]`.
 
-### Suspend with value class
+### Suspend returning a reference-underlying value class
 
-A suspend function whose signature (including its receiver) involves a value class compiles to a host method
-named `<name>-<hash>`. `SuspendRuntimeBacking.verify` looks the host up by exact name only, so the forwarder
-would be silently skipped and the Scala member would have no working body behind it. This was measured before
-the refusal was added. The ordinary (non-suspend) forwarder path already resolves mangled names, so the fix
-is to reuse that resolution (inferred). Pinned by `SuspendMappingTest` and
-`SuspendExtensionRuntimeRoundTripTest`. If the function also has a defaulted parameter, the value-class and
-default check wins and the diagnostic is reported under `VALUE_CLASS`. Diagnostic:
+A suspend function whose signature involves a value class over a primitive derives and runs: parameters and
+receivers resolve kotlinc's mangled host name, and a returned value class is typed as the box the continuation
+delivers. A value class over a reference type (`@JvmInline value class UserId(val raw: String)`) returned from
+a suspend function is still refused: kotlinc returns the bare `String` when the call completes without
+suspending and the `UserId` box after a suspension, so a Scala awaiter would see two different classes. If
+the function also has a defaulted parameter, the value-class and default check wins and the diagnostic is
+reported under `VALUE_CLASS`. Diagnostic:
 `[suspend function with a @JvmInline value class parameter or return; tracked as SUSPEND-02]`. The label
 `SUSPEND-02` names the suspend-ABI work that did ship.
 

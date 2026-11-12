@@ -327,16 +327,6 @@ class SuspendMappingTest {
     }
 
     @Test
-    fun `a suspend function returning a value class is still refused -- the result is boxed, not erased`() {
-        val fn = KFunctionDecl(NES("fresh"), METERS_REF, isSuspend = true)
-        val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
-        val result = mapModule(KModule([file]))
-
-        result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING
-        result.units.flatMap { it.unit.objectDef?.methods.orEmpty() }.shouldBeEmpty()
-    }
-
-    @Test
     fun `a non-suspend function with a default-valued parameter is unaffected -- default-forward synthesis still fires`() {
         val fn = KFunctionDecl(
             NES("greet"),
@@ -436,29 +426,6 @@ class SuspendMappingTest {
             .methods
         methods.map { it.name.toString() } shouldBe listOf("lengthSuspend", "ok")
         methods.single { it.name == NES("lengthSuspend") }.valueClassMangledHost.shouldBeTrue()
-    }
-
-    @Test
-    fun `a suspend interface member returning a value class is refused the same way`() {
-        val lengthSuspend = KFunctionDecl(NES("lengthSuspend"), METERS_REF, isSuspend = true)
-        val ok = KFunctionDecl(NES("ok"), KTypeRef.INT, isSuspend = true)
-        val track = KClassDecl(
-            packageName = PKG,
-            simpleName = NES("Track"),
-            shape = KInterface(),
-            functions = [lengthSuspend, ok],
-        )
-        val file = KFileDecl(PKG, NES("Suspend.kt"), classes = [track])
-        val result = mapModule(KModule([file]))
-
-        val unsupported = result.unsupported.single() shouldHaveConstruct
-            UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING
-        unsupported.render() shouldContain "lengthSuspend"
-        val methods = result.units
-            .single { it.unit.classDef?.simpleName == NES("Track") }
-            .unit.classDef.shouldNotBeNull()
-            .methods
-        methods.map { it.name.toString() } shouldBe listOf("ok")
     }
 
     @Test

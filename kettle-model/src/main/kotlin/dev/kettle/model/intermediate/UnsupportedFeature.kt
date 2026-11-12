@@ -47,13 +47,10 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     INNER_CLASS("inner class", "INNER-01"),
 
     /**
-     * A `suspend fun` whose own erased shape is ALSO a value-class-mangled host (a `@JvmInline value class`
-     * parameter or return in a direct, non-nullable position). The suspend forwarder lookup is an EXACT
-     * host-name/descriptor match only -- unlike the ordinary-forwarder path it never consults
-     * `Forwarder.hostNameResolution`/`KOTLIN_VALUE_CLASS_MANGLED` -- so kotlinc's real `<name>-<hash>`
-     * mangled method is never found and the forwarder would be silently SKIPPED while the function's TASTY
-     * signature is still emitted, leaving a callable-looking Scala member with nothing behind it. Refused
-     * before emission instead.
+     * A `suspend fun` returning a `@JvmInline value class` over a REFERENCE type. kotlinc delivers the bare
+     * underlying value when the function completes without suspending and the box after a suspension, so no
+     * single Scala result type is correct on both paths. A value class over a primitive always delivers the
+     * box and is supported. Refused before emission instead.
      */
     SUSPEND_VALUE_CLASS_COMPOUNDING(
         "suspend function with a @JvmInline value class parameter or return",
