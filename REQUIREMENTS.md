@@ -149,7 +149,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   `isBlank` ~36, regex ~22. Acceptance: a closing repo-wide re-grep for `assertTrue(`/`assertFalse(` returns
   zero unexplained matches, and every touched module's test pass/fail/skip counts are unchanged.
 
-- [ ] **TESTUTIL-03** (added 2026-11-09, user-initiated): One uniform way to unwrap nulls and state
+- [x] **TESTUTIL-03** (added 2026-11-09, user-initiated): One uniform way to unwrap nulls and state
   preconditions in test code, instead of the current mix of `requireNotNull`/`checkNotNull`/`require`/`check`/
   `error`/`?: error(...)`/`!!`. **Measurement (2026-11-09, 468 test/testFixtures/testkit-main files):**
   `!!` 649 calls/132 files, `requireNotNull(` 198/72, `checkNotNull(` 4/1, `check(` 228/84, `require(` 27/19,
@@ -174,14 +174,16 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   guard/skip decision; Scala-line exclusions live in a ledger like the Kotlin-line ones, measured failures only,
   no silent skips. README, COMPATIBILITY and FEATURE_PARITY state the tested legs correctly and claim nothing on
   the basis of 3-next or a nightly.
-- [ ] **TESTFMT-01** (added 2026-11-09, user-initiated, LAST phase by user decision): Scala source embedded in
-  Kotlin test strings uses braces `{}` syntax, because IntelliJ re-formats indentation-syntax Scala in raw
-  strings (collapsing e.g. `def run: String =` and its body onto one line) and tests then fail with
-  `[E018]`. **Measurement (2026-11-09):** >=176 collapsed lines in ~67 files (compiler-plugin 51, testkit 7,
-  gradle-plugin 6, tasty-emitter 3; lower bound), ~498 indentation-block openers in ~111 files. 9 of the 10
-  known pre-existing `:kettle-testkit:test` failures have such fixtures. Acceptance: those tests pass, no
-  collapsed lines remain, per-module test counts unchanged otherwise. Excludes sites Phases 138-140 move out of
-  inline strings.
+- [x] **TESTFMT-01** (added 2026-11-09, user-initiated, LAST phase by user decision; verified 2026-11-12, run 43284635595):
+  Scala source embedded in Kotlin test strings uses braces `{}` syntax, because IntelliJ re-formats indentation-syntax
+  Scala in raw strings (collapsing e.g. `def run: String =` and its body onto one line) and tests then fail with
+  `[E018]`. **Measured result:** 0 collapsed lines remain; 281 indentation-significant openers in 48 files converted to
+  braces with script-assisted rewrites, `check-braces.py` reports 0 residual outside 2 NOT-SCALA ledger rows; 0 `[E018]`
+  hits in every test job of CI run 43284635595; per-testcase outcomes identical before and after the rewrite. The
+  original premise (9 of 10 known `:kettle-testkit:test` failures were `[E018]`) was false: the 13 failures were
+  Phase 151 behaviour changes. **Caveat:** the Scala strings in `SqldelightRuntimeRealLibraryConsumerProofTest` and in the
+  sbt/Mill/scala-cli spike classes are inside tests that are `@Disabled` (backlog 999.3 and 999.4), so they stay unproven
+  by CI until those are re-enabled; IntelliJ reformat survival was argued by script, never run in an IDE.
 - [ ] **CI-COST-01** (added 2026-11-12, user-initiated): Push and pull-request CI runs one Kotlin leg and one Scala
   leg (the default pins); the full matrix (test-kt 19-24, extra Scala legs, test-gradle-plugin) runs from a nightly
   schedule and workflow_dispatch; the runner is selectable by a repository variable (default ubuntu-latest, optional
@@ -214,7 +216,7 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
 - [x] **DEEPREC-01** (added 2026-11-10, user decision): Every self-recursive function in Kettle runs as a
   `DeepRecursiveFunction` built on `kettle-util` `DeepRecursive.kt`, with unchanged call syntax and a depth test per
   recursion axis; behavior identical per testcase.
-- [ ] **TESTUTIL-03** (added 2026-11-10, user decision): Every remaining `org.junit.jupiter.api` assertion
+- [x] **TESTUTIL-03** (added 2026-11-10, user decision): Every remaining `org.junit.jupiter.api` assertion
   (`assertEquals`, `assertNotEquals`, `assertNull`, `assertNotNull`, `assertSame`, `assertArrayEquals`, `assertThrows`,
   `assertInstanceOf`, `assertDoesNotThrow`, `fail`) becomes a Kotest matcher, written infix wherever the matcher is
   `infix`; annotations and runner utilities stay; per-module pass/fail/skip counts unchanged. Widens TESTUTIL-02.
@@ -371,13 +373,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMMENT-02 | 141 | Complete |
 | DEDUP-11 | 142 | Complete |
 | TESTUTIL-02 | 143 | Complete |
-| TESTUTIL-03 | 144 | Pending |
+| TESTUTIL-03 | 144 | Complete |
 | SCALA-NIGHTLY-01 | 145 | Pending |
-| TESTFMT-01 | 146 | Pending |
+| TESTFMT-01 | 146 | Complete |
 | CI-PAR-01 | 147 | Pending |
 | LINT-01 | 148 | Pending |
 | DEEPREC-01 | 149 | Complete |
-| TESTUTIL-03 | 150 | Pending |
+| TESTUTIL-03 | 150 | Complete |
 | UNSUP-ZERO-01 | 151 | Pending |
 | CI-COST-01 | 152 | Pending |
 | WARN-ZERO-01 | 153 | Pending |
