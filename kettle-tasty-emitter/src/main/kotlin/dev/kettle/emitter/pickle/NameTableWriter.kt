@@ -17,7 +17,7 @@ class NameTableWriter {
 
     private val qualifiedFunction = DeepRecursiveFunction<NonEmptyString?, Int> { dottedName ->
         when {
-            dottedName == null -> utf8("")
+            dottedName == null -> utf8(EMPTY_PACKAGE_NAME)
             '.' !in dottedName -> utf8(dottedName.toString())
             else -> {
                 val qualifierRef = callRecursive(NES(dottedName.toString().substringBeforeLast('.')))
@@ -175,6 +175,9 @@ class NameTableWriter {
         internal const val UTF8: Int = 1
         internal const val QUALIFIED: Int = 2
         internal const val SIGNED: Int = 63
+
+        /** How scalac spells the empty package in a name table. */
+        private const val EMPTY_PACKAGE_NAME = "<empty>"
 
         /** TASTY NameTags.OBJECTCLASS — the module-class name derived from a base name. */
         internal const val OBJECTCLASS: Int = 23

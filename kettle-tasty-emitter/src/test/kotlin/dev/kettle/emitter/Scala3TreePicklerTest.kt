@@ -87,6 +87,22 @@ class Scala3TreePicklerTest {
         return root.children.first { it.tag == TastyFormat.TYPEDEF() }
     }
 
+    @Test
+    fun `a package-less class pickles its package as the simple name empty`() {
+        val unit = Scala3SourceUnit(
+            null,
+            NES("Plain"),
+            classDef = Scala3ClassDef(null, NES("Plain"), classParent = Scala3TypeRef.OBJECT),
+        )
+        val [asts, names] = pickle(unit)
+
+        val root = AstDecoder.decode(asts).single()
+        root.children.first().tag shouldBe TastyFormat.TERMREFpkg()
+        val sizeBefore = names.size
+        names.utf8("<empty>")
+        names.size shouldBe sizeBefore
+    }
+
     // ---- golden bytes -------------------------------------------------------------------------
 
     @Test
