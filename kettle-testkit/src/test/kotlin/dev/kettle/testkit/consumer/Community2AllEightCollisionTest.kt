@@ -137,26 +137,32 @@ class Community2AllEightCollisionTest {
             import com.github.ajalt.clikt.parameters.options.OptionWithValuesKt
             import arrow.fx.coroutines.{CountDownLatch, ExitCase}
 
-            enum Suit extends java.lang.Enum[Suit]:
+            enum Suit extends java.lang.Enum[Suit] {
               case Hearts, Spades
+            }
 
-            object KtorCombinedProbe:
-              def direct: String =
+            object KtorCombinedProbe {
+              def direct: String = {
                 val environment = new ApplicationEnvironmentBuilder().build()
                 val root: Route = new RoutingNode(null, new RootRouteSelector(""), false, environment)
                 val admin = root.route("/admin", (r: Route) => ())
                 admin.selector.toString()
+              }
 
               def glue: String = kettle.ktorglue.KtorGlueKt.runRoutingSmokeTest()
+            }
 
-            object MockkCombinedProbe:
-              private def verifyFails(mock: Supplier[String], exactly: Int): Boolean =
-                try
+            object MockkCombinedProbe {
+              private def verifyFails(mock: Supplier[String], exactly: Int): Boolean = {
+                try {
                   MockKDsl.INSTANCE.internalVerify(
                     Ordering.UNORDERED, false, 1, Integer.MAX_VALUE, exactly, 0L,
                     (_: MockKVerificationScope) => { mock.get(); kotlin.Unit.INSTANCE })
                   false
-                catch case _: AssertionError => true
+                } catch {
+                  case _: AssertionError => true
+                }
+              }
 
               def run: String = MockK.useImpl[String](() => {
                 val kClass = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[Supplier[String]])
@@ -168,29 +174,36 @@ class Community2AllEightCollisionTest {
                 val value = mock.get()
                 value + "|verifyFailed=" + verifyFails(mock, -1) + "|wrongCountFailed=" + verifyFails(mock, 3)
               })
+            }
 
-            object Props:
-              def of(name: String): kotlin.reflect.KProperty[?] =
+            object Props {
+              def of(name: String): kotlin.reflect.KProperty[?] = {
                 kotlin.jvm.internal.Reflection.property1(
                   new kotlin.jvm.internal.PropertyReference1Impl(classOf[CliktSmokeCommand], name, "get" + name, 0))
+              }
+            }
 
-            class CliktSmokeCommand extends CliktCommand("smoke"):
+            class CliktSmokeCommand extends CliktCommand("smoke") {
               val nameArg =
                 ArgumentKt.argument(this, "name", "a name", java.util.Map.of(), null).provideDelegate(this, Props.of("nameArg"))
-              val greetingOpt =
+              val greetingOpt = {
                 OptionWithValuesKt.option(this, Array("--greeting"), "a greeting prefix", null, false, null,
                   java.util.Map.of(), null, null, false).provideDelegate(this, Props.of("greetingOpt"))
+              }
 
               override def run(): Unit = ()
+            }
 
-            object CliktCombinedProbe:
-              def run: String =
+            object CliktCombinedProbe {
+              def run: String = {
                 val cmd = new CliktSmokeCommand()
                 CoreCliktCommandKt.parse(cmd, Array("kettle", "--greeting", "hi"))
                 cmd.nameArg.getValue(cmd, Props.of("nameArg")) + "|" + cmd.greetingOpt.getValue(cmd, Props.of("greetingOpt")) + "|" + cmd.getCommandName()
+              }
+            }
 
-            object ArrowFxCombinedProbe:
-              def run: String =
+            object ArrowFxCombinedProbe {
+              def run: String = {
                 val completed: ExitCase = ExitCase.Completed
                 val cancelled: ExitCase = new ExitCase.Cancelled(new java.util.concurrent.CancellationException("c"))
                 val failed: ExitCase = new ExitCase.Failure(new RuntimeException("boom"))
@@ -200,50 +213,63 @@ class Community2AllEightCollisionTest {
                 val before = latch.count()
                 latch.countDown()
                 val afterOne = latch.count()
-                val fut = Future.fromSuspend[Unit]:
+                val fut = Future.fromSuspend[Unit] {
                   latch.countDown()
                   latch.await()
+                }
                 scala.concurrent.Await.result(fut, scala.concurrent.duration.DurationInt(5).seconds)
                 kinds.mkString(",") + "|" + cancelled.toString + "|" + before + "," + afterOne + "," + latch.count()
+              }
+            }
 
-            object KotestCombinedProbe:
-              def run: String =
+            object KotestCombinedProbe {
+              def run: String = {
                 import io.kotest.matchers.*
                 import io.kotest.matchers.string.*
                 val base = "alpha"
                 val r1 = base.shouldBe("alpha")
                 val r2 = base.shouldContain("lph")
                 r1 + "," + r2
+              }
+            }
 
-            object OkioCombinedProbe:
-              def run: String =
+            object OkioCombinedProbe {
+              def run: String = {
                 val b = new okio.Buffer()
                 b.writeUtf8("hello")
                 val size = b.size
                 val text = b.readUtf8()
                 size.toString + "," + text
+              }
+            }
 
-            object SqldelightCombinedProbe:
-              def run: String =
+            object SqldelightCombinedProbe {
+              def run: String = {
                 val adapter = new app.cash.sqldelight.EnumColumnAdapter[Suit](Array(Suit.Hearts, Suit.Spades))
                 val encoded = adapter.encode(Suit.Hearts)
                 val decoded = adapter.decode("Spades")
                 encoded + "," + decoded.name()
+              }
+            }
 
-            object KotlinxIoCombinedProbe:
-              def run: String =
+            object KotlinxIoCombinedProbe {
+              def run: String = {
                 val buf = kotlinx.io.Buffer()
                 buf.writeByte(65)
                 val b = buf.readByte()
                 val empty = buf.exhausted()
                 b.toInt.toString + "," + empty.toString
+              }
+            }
 
-            object Combined:
-              def run: String =
+            object Combined {
+              def run: String = {
                 KtorCombinedProbe.direct + "|" + KtorCombinedProbe.glue + "||" + MockkCombinedProbe.run + "||" +
                   CliktCombinedProbe.run + "||" + ArrowFxCombinedProbe.run + "||" +
                   KotestCombinedProbe.run + "|" + OkioCombinedProbe.run + "|" +
                   SqldelightCombinedProbe.run + "|" + KotlinxIoCombinedProbe.run
+              }
+            }
         """.trimIndent()
 
         val outDir = tmp.resolve("out")

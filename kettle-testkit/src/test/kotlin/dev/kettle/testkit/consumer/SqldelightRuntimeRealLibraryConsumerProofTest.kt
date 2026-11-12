@@ -183,15 +183,18 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             package kettle.consumer.sqldelight
             import app.cash.sqldelight.EnumColumnAdapter
 
-            enum Suit extends java.lang.Enum[Suit]:
+            enum Suit extends java.lang.Enum[Suit] {
               case Hearts, Spades
+            }
 
-            object EnumColumnAdapterConsumer:
-              def run(): String =
+            object EnumColumnAdapterConsumer {
+              def run(): String = {
                 val adapter = new EnumColumnAdapter[Suit](Array(Suit.Hearts, Suit.Spades))
                 val encoded = adapter.encode(Suit.Hearts)
                 val decoded = adapter.decode("Spades")
                 encoded + "|" + decoded.name()
+              }
+            }
         """.trimIndent()
         val result = compile(d, tmp, "EnumColumnAdapterConsumer.scala", src)
         result.shouldCompile()
@@ -212,11 +215,13 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             package kettle.consumer.sqldelight
             import app.cash.sqldelight.db.QueryResult
 
-            object QueryResultValueConsumer:
-              def run(): String =
+            object QueryResultValueConsumer {
+              def run(): String = {
                 val v1 = QueryResult.Value[Int](42)
                 val v2 = QueryResult.Value[String]("ok")
                 v1.getValue().toString + "|" + v2.getValue()
+              }
+            }
         """.trimIndent()
         val result = compile(d, tmp, "QueryResultValueConsumer.scala", src)
         // A generic @JvmInline value class has no representable box/unbox ABI, so the mapper refuses it and
@@ -240,23 +245,26 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         import app.cash.sqldelight.db.{QueryResult, SqlCursor, SqlDriver, SqlPreparedStatement}
         import kotlin.jvm.functions.Function1
 
-        final class Canned[T](v: T) extends QueryResult[T]:
+        final class Canned[T](v: T) extends QueryResult[T] {
           override val value: T = v
           override def await()(using c: kotlin.coroutines.Continuation[T]): T | dev.kettle.runtime.CoroutineSuspended = v
+        }
 
-        final class CannedCursor extends SqlCursor:
+        final class CannedCursor extends SqlCursor {
           private var rows = 1
-          override def next(): QueryResult[Boolean] =
+          override def next(): QueryResult[Boolean] = {
             val hasRow = rows > 0
             rows -= 1
             new Canned[Boolean](hasRow)
+          }
           override def getString(index: Int): String = "hello"
           override def getLong(index: Int): java.lang.Long = java.lang.Long.valueOf(7L)
           override def getBytes(index: Int): Array[Byte] = Array.emptyByteArray
           override def getDouble(index: Int): java.lang.Double = java.lang.Double.valueOf(1.5)
           override def getBoolean(index: Int): java.lang.Boolean = java.lang.Boolean.TRUE
+        }
 
-        final class StubDriver(cursor: SqlCursor) extends SqlDriver:
+        final class StubDriver(cursor: SqlCursor) extends SqlDriver {
           val notified = scala.collection.mutable.ListBuffer.empty[String]
           var closed = false
           override def executeQuery[R](
@@ -278,12 +286,14 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
           override def close(): Unit = closed = true
           def addListener(queryKeys: Array[String], listener: Query.Listener): Unit = ()
           def removeListener(queryKeys: Array[String], listener: Query.Listener): Unit = ()
+        }
 
-        final class HelloQuery(driver: SqlDriver) extends Query[String]((c: SqlCursor) => c.getString(0)):
+        final class HelloQuery(driver: SqlDriver) extends Query[String]((c: SqlCursor) => c.getString(0)) {
           override def execute[R](mapper: Function1[SqlCursor, QueryResult[R]]): QueryResult[R] =
             driver.executeQuery(null, "SELECT 1", mapper, 0, (_: SqlPreparedStatement) => ())
           override def addListener(listener: Query.Listener): Unit = ()
           override def removeListener(listener: Query.Listener): Unit = ()
+        }
     """.trimIndent()
 
     @Test
@@ -296,13 +306,15 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             package kettle.consumer.sqldelight
             import app.cash.sqldelight.db.SqlDriver
 
-            object DriverStubProbe:
-              def run(): String =
+            object DriverStubProbe {
+              def run(): String = {
                 val stub = new StubDriver(new CannedCursor)
                 val driver: SqlDriver = stub
                 val transaction = String.valueOf(driver.currentTransaction())
                 driver.close()
                 transaction + "|" + stub.closed
+              }
+            }
         """.trimIndent()
         val result = compile(
             d,
@@ -328,19 +340,23 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             package kettle.consumer.sqldelight
             import app.cash.sqldelight.db.SqlDriver
 
-            object NotifyOverrideShape:
-              def run(): String =
+            object NotifyOverrideShape {
+              def run(): String = {
                 classOf[StubDriver].getDeclaredMethods.toList
                   .filter(_.getName == "notifyListeners")
                   .map(_.getParameterTypes.map(_.getName).mkString(","))
                   .mkString(";")
+              }
+            }
 
-            object NotifyCallProbe:
-              def run(): String =
+            object NotifyCallProbe {
+              def run(): String = {
                 val stub = new StubDriver(new CannedCursor)
                 val driver: SqlDriver = stub
                 driver.notifyListeners("a", "b")
                 stub.notified.mkString(",")
+              }
+            }
         """.trimIndent()
         val result = compile(
             d,
@@ -372,8 +388,9 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         val probe = """
             package kettle.consumer.sqldelight
 
-            object QueryStubProbe:
+            object QueryStubProbe {
               def run(): String = new HelloQuery(new StubDriver(new CannedCursor)).executeAsOne()
+            }
         """.trimIndent()
         val result = compile(
             d,
@@ -403,8 +420,9 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             package kettle.consumer.sqldelight
             import app.cash.sqldelight.db.SqlDriver
 
-            object ListenerProbe:
+            object ListenerProbe {
               def register(driver: SqlDriver): Unit = driver.addListener(Array("k"), null)
+            }
         """.trimIndent()
         val result = compile(d, tmp, "ListenerProbe.scala", probe)
         // The mapper refuses a Kotlin vararg that is not the last parameter, so the derived trait omits it.

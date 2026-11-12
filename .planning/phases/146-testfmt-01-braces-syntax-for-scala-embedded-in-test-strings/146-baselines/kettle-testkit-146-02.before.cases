@@ -1,0 +1,18 @@
+dev.kettle.testkit.consumer.AllLibrariesCollisionTest#all nine derivable sweep libraries are checked together for namespace collision and a combined consumer compiles(Path) PASS
+dev.kettle.testkit.consumer.CollectionsLoggingHtmlKoinCollisionTest#the four derived jars are checked together for namespace collision and a combined consumer compiles(Path) PASS
+dev.kettle.testkit.consumer.Community2AllEightCollisionTest#the eight derived jars are checked together for namespace collision and a combined consumer compiles(Path) PASS
+dev.kettle.testkit.consumer.KotestOkioSqldelightKotlinxIoCollisionTest#the four derived jars are checked together for namespace collision and a combined consumer compiles(Path) PASS
+dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest#Buffer writeByte and readByte round-trips a single real byte value(Path) PASS
+dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest#ByteString Companion encodeUtf8 round-trips through utf8 with the real text(Path) PASS
+dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest#ByteString Companion of with primitive vararg bytes does not resolve from Scala, a pinned known gap(Path) PASS
+dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest#a plain-constructed Buffer writes and reads back UTF-8 text, with size reflecting the real write(Path) PASS
+dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest#the generic use extension runs its block against a real Closeable Buffer and returns the block's own value(Path) PASS
+dev.kettle.testkit.consumer.OkioRealLibraryConsumerProofTest#the real jar derives and none of the buffer or byte-string smoke call sites is skipped or refused(Path) PASS
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#EnumColumnAdapter of T round-trips encode and decode against a real enum constant array(Path) PASS
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#QueryResult Value of T is not constructible from Scala -- the generic value class is refused(Path) PASS
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#SqlDriver addListener is not callable through the derived interface -- non-last vararg refused(Path) FAIL
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#a Scala Query of String subclass runs executeAsOne through the stubs but cannot construct its QueryResult(Path) FAIL
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#a Scala SqlDriver stub's currentTransaction and inherited close dispatch through the derived interface(Path) FAIL
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#the real jar derives and none of the smoke call sites is skipped or refused(Path) FAIL
+dev.kettle.testkit.consumer.SqldelightRuntimeRealLibraryConsumerProofTest#the real vararg notifyListeners compiles but neither its override nor its call reaches the Java varargs method(Path) FAIL
+dev.kettle.testkit.consumer.Wave1CollisionTest#the four derived jars are checked together for namespace collision and a combined consumer compiles(Path) PASS

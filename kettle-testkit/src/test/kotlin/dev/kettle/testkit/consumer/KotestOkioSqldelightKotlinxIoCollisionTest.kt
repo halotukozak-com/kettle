@@ -109,45 +109,56 @@ class KotestOkioSqldelightKotlinxIoCollisionTest {
         val combinedSrc = """
             package kettle.consumer.wave2io
 
-            enum Suit extends java.lang.Enum[Suit]:
+            enum Suit extends java.lang.Enum[Suit] {
               case Hearts, Spades
+            }
 
-            object KotestCombinedProbe:
-              def run: String =
+            object KotestCombinedProbe {
+              def run: String = {
                 import io.kotest.matchers.*
                 import io.kotest.matchers.string.*
                 val base = "alpha"
                 val r1 = base.shouldBe("alpha")
                 val r2 = base.shouldContain("lph")
                 r1 + "," + r2
+              }
+            }
 
-            object OkioCombinedProbe:
-              def run: String =
+            object OkioCombinedProbe {
+              def run: String = {
                 val b = new okio.Buffer()
                 b.writeUtf8("hello")
                 val size = b.size
                 val text = b.readUtf8()
                 size.toString + "," + text
+              }
+            }
 
-            object SqldelightCombinedProbe:
-              def run: String =
+            object SqldelightCombinedProbe {
+              def run: String = {
                 val adapter = new app.cash.sqldelight.EnumColumnAdapter[Suit](Array(Suit.Hearts, Suit.Spades))
                 val encoded = adapter.encode(Suit.Hearts)
                 val decoded = adapter.decode("Spades")
                 encoded + "," + decoded.name()
+              }
+            }
 
-            object KotlinxIoCombinedProbe:
-              def run: String =
+            object KotlinxIoCombinedProbe {
+              def run: String = {
                 val buf = kotlinx.io.Buffer()
                 buf.writeByte(65)
                 val b = buf.readByte()
                 val empty = buf.exhausted()
                 b.toInt.toString + "," + empty.toString
+              }
+            }
 
-            object Combined:
-              def run: String =
+            object Combined {
+              def run: String = {
                 KotestCombinedProbe.run + "|" + OkioCombinedProbe.run + "|" +
                   SqldelightCombinedProbe.run + "|" + KotlinxIoCombinedProbe.run
+              }
+            }
         """.trimIndent()
 
         val outDir = tmp.resolve("out")
