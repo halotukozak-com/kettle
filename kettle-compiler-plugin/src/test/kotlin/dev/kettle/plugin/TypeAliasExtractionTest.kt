@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test
  *
  * MEASURED, not assumed: kotlinc's own frontend rejects `typealias A = B; typealias B = A` before IR is
  * ever built (`RECURSIVE_TYPEALIAS_EXPANSION`). No Kettle-side cycle-refusal path is therefore reachable,
- * and `UnsupportedConstruct.TYPE_ALIAS` is deliberately NOT used for cycles — there is no dead code for it.
+ * and no refusal exists for cycles.
  */
 class TypeAliasExtractionTest {
     private fun extract(fileName: String, source: String): KFileDecl {

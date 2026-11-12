@@ -44,17 +44,17 @@ class UnsupportedFeatureMatchersTest {
     @Test
     fun `shouldHaveSingleRefusal fails with found 0 and the full list when none match`() {
         val error = shouldThrow<AssertionError> {
-            listOf(nested) shouldHaveSingleRefusal UnsupportedConstruct.TYPE_ALIAS
+            listOf(nested) shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
         }
 
-        error.message.orEmpty() shouldContain "expected exactly one refusal with construct TYPE_ALIAS but found 0"
+        error.message.orEmpty() shouldContain "expected exactly one refusal with construct REIFIED_TYPE_PARAMETER but found 0"
         error.message.orEmpty() shouldContain "refusals were: [${nested.render()}]"
     }
 
     @Test
     fun `shouldHaveRefusals passes when the count of that construct matches`() {
         all.shouldHaveRefusals(UnsupportedConstruct.MEMBER_NAME_COLLISION, 2)
-        all.shouldHaveRefusals(UnsupportedConstruct.TYPE_ALIAS, 0)
+        all.shouldHaveRefusals(UnsupportedConstruct.REIFIED_TYPE_PARAMETER, 0)
     }
 
     @Test

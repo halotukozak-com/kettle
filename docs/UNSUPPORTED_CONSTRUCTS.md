@@ -40,12 +40,12 @@ mostly supported feature). The tables say which.
 
 ## Summary
 
-The enum has 18 categories.
+The enum has 15 categories.
 
 | Status today   | Count | Categories                                                                                                                                                                                  |
 |----------------|-------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Refused        | 6     | `REIFIED_TYPE_PARAMETER`, `SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING`, `SUSPEND_VALUE_CLASS_COMPOUNDING`, `VALUE_CLASS_MEMBER_BRIDGE`, `UNNAMED_PACKAGE`, `NON_IDENTIFIER_NAME`                |
-| Partly refused | 12    | `APPLIED_GENERIC_TYPE`, `NESTED_CLASS`, `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `TYPE_ALIAS`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER`, `OTHER` |
+| Refused        | 5     | `REIFIED_TYPE_PARAMETER`, `SUSPEND_VALUE_CLASS_COMPOUNDING`, `VALUE_CLASS_MEMBER_BRIDGE`, `UNNAMED_PACKAGE`, `NON_IDENTIFIER_NAME`                |
+| Partly refused | 10    | `NESTED_CLASS`, `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER`, `OTHER` |
 
 Categories Kettle never reports are not kept in the registry: a construct that cannot occur in Kotlin
 source, or that now ships, has no entry here.
@@ -54,9 +54,7 @@ source, or that now ships, has no entry here.
 
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                         | Status today                                       | Why                                                                                          | Could we? | Condition                                                                  |
 |------------------------------------------------------------------|------------------------------------------------|----------------------------------------------------|----------------------------------------------------------------------------------------------|-----------|----------------------------------------------------------------------------|
-| Applied generic type (`APPLIED_GENERIC_TYPE`)                    | `fun size(a: Array<*>): Int`                   | Partly refused: only a `kotlin.Array` without one type argument; `Box<String>` ships | A star-projected array arrives with no element type, and `scala.Array` needs one             | Maybe     | A sound Scala spelling for `Array<*>` plus its measured TASTY shape        |
 | Reified type parameter (`REIFIED_TYPE_PARAMETER`)                | `inline fun <reified T> isA(x: Any?) = x is T` | Refused                                            | Reification is kotlinc inlining the source at each call site; the compiled fallback has no type info | No        | Not for the general case; a hand-written Scala replacement per function (inferred) |
-| Type alias (`TYPE_ALIAS`)                                        | `typealias Handler<T> = (T) -> Unit`           | Partly refused: generic aliases (except to a platform class) and aliases to an unrepresentable type; plain aliases ship | The mapper gate predates the generic-alias writer and was never widened                      | Yes       | Lift the gate for Kotlin-compiled targets and prove it with a consumer compile (inferred) |
 
 ### Applied generic type
 
@@ -192,7 +190,6 @@ surface and for shapes that are *unmeasured* but not refused.
 | `@JvmInline value class` (`VALUE_CLASS`)                         | `value class Box<T>(val v: T)`; `fun scaled(m: Meters, by: Double = 2.0): Meters`         | Partly refused: five specific shapes (see note); non-generic value classes ship broadly | The box/unbox ABI for those shapes is unmeasured or depends on the call site                      | Maybe     | A measured ABI and bridge per shape                                       |
 | Value class member (`VALUE_CLASS_MEMBER_BRIDGE`)                 | `value class Meters(val v: Double) { fun scaled(by: Double = 2.0): Meters }`              | Refused, per member; the class itself ships                                    | The instance bridge patched onto the class only covers plain member shapes                        | Maybe     | Extend the bridge per shape (receiver, context, suspend, default, vararg, `Result`) |
 | Suspend with value class (`SUSPEND_VALUE_CLASS_COMPOUNDING`)     | `suspend fun load(id: UserId): String`                                                    | Refused                                                                        | The suspend forwarder looks up the host by exact name and never resolves kotlinc's mangled name   | Yes       | Teach the suspend forwarder the mangled-name lookup and measure (inferred) |
-| Suspend with default argument (`SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING`) | `suspend fun fetch(url: String, retries: Int = 3): String`                          | Refused                                                                        | Continuation parameter plus kotlinc's `$default` synthesis has never been measured together       | Yes       | A suspend-aware default forwarder, measured against kotlinc's output (inferred) |
 
 ### `@JvmInline value class`
 
