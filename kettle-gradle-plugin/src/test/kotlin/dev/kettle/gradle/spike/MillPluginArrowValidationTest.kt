@@ -4,10 +4,12 @@ import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.gradle.testing.shouldNotLeakToolEntry
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -47,14 +49,14 @@ class MillPluginArrowValidationTest {
         val launcher = runCatching { MillPluginFixture.millLauncher() }
             .getOrElse { e ->
                 Assumptions.assumeTrue(false, "mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
-                error("unreachable")
+                fail("unreachable")
             }
 
         val publish = MillPluginFixture.publishOnce()
         val glueRepo = temp.resolve("glue-repo").also { MillPluginFixture.publishArrowGlue(it) }
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
 
         val projectDir = Files.createDirectories(temp.resolve("project"))
         var arrowCoordinateUsed = KettleConsumerSampleProject.ARROW_CORE_JVM_COORDINATE
@@ -103,7 +105,7 @@ class MillPluginArrowValidationTest {
         val runCp = MillPluginFixture.resolveClasspathPaths(runCpResult.output)
 
         val kotlinStdlibProbeJar = Path.of(
-            requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
+            System.getProperty("kettle.kotlinStdlibProbe.jar").shouldNotBeNull()
                 .substringBefore(File.pathSeparatorChar),
         )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
@@ -284,8 +286,9 @@ private fun assertMillArrowClasspath(
     }
     val derivedArrowCore = arrowCoreCandidates.single()
 
-    val eitherClassBytes = ZipFile(derivedArrowCore).getBytes("arrow/core/Either.class")
-        ?: error("no arrow/core/Either.class in $derivedArrowCore")
+    val eitherClassBytes = withClue({ "no arrow/core/Either.class in $derivedArrowCore" }) {
+        ZipFile(derivedArrowCore).getBytes("arrow/core/Either.class").shouldNotBeNull()
+    }
     val tastyCarrying = "TASTY" in eitherClassBytes.toString(StandardCharsets.ISO_8859_1)
     eitherClassBytes.shouldCarryTastyAttribute()
 

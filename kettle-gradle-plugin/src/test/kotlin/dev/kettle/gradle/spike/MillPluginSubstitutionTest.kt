@@ -8,6 +8,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -41,9 +42,9 @@ class MillPluginSubstitutionTest {
         val publish = MillPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
 
         val projectDir = Files.createDirectories(temp.resolve("project"))
         MillPluginFixture.writeDataEnumConsumer(

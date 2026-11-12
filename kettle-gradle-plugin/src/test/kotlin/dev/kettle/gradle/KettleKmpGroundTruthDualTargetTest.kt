@@ -45,14 +45,18 @@ private const val JVM_ATTRIBUTION_TASK = ":kettleAttachTastyjvmMain"
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class KettleKmpGroundTruthDualTargetTest {
-    private val kotlinVersion: String = requireNotNull(System.getProperty("kettle.kotlinVersion")) {
-        "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+    private val kotlinVersion: String = withClue(
+        "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+    ) {
+        System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
     }
     private val nativeProbeMode: String = System.getProperty("kettle.kmpNativeProbe") ?: "auto"
 
     private val kotlinStdlibJar: Path by lazy {
-        val raw = requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar")) {
-            "kettle.kotlinStdlibProbe.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        val raw = withClue(
+            "kettle.kotlinStdlibProbe.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.kotlinStdlibProbe.jar").shouldNotBeNull()
         }
         Path.of(raw.split(java.io.File.pathSeparator).first { it.isNotBlank() })
     }
@@ -163,7 +167,7 @@ class KettleKmpGroundTruthDualTargetTest {
     private fun ensureJsTasksAll(): String {
         jsTasksAllOutput?.let { return it }
         ensureJsBuilt()
-        val dir = requireNotNull(jsDir)
+        val dir = jsDir.shouldNotBeNull()
         val output = runner(dir, "tasks", "--all", LOG_ARG).build().output
         jsTasksAllOutput = output
         return output
@@ -187,15 +191,16 @@ class KettleKmpGroundTruthDualTargetTest {
     private fun ensureLinuxX64TasksAll(): String {
         linuxX64TasksAllOutput?.let { return it }
         ensureLinuxX64Built()
-        val dir = requireNotNull(linuxX64Dir)
+        val dir = linuxX64Dir.shouldNotBeNull()
         val output = runner(dir, "tasks", "--all", LOG_ARG).build().output
         linuxX64TasksAllOutput = output
         return output
     }
 
     private fun nonJvmCompileTask(result: BuildResult, suffix: String): String =
-        compileKotlinTaskPaths(result).firstOrNull { it.endsWith(suffix) }
-            ?: error("no compile task ending with $suffix found among: ${compileKotlinTaskPaths(result)}")
+        withClue({ "no compile task ending with $suffix found among: ${compileKotlinTaskPaths(result)}" }) {
+            compileKotlinTaskPaths(result).firstOrNull { it.endsWith(suffix) }.shouldNotBeNull()
+        }
 
     // == js() -- always run ==================================================================================
     @Test
@@ -230,7 +235,7 @@ class KettleKmpGroundTruthDualTargetTest {
         val nonJvmTask = nonJvmCompileTask(result, "Js")
         result shouldHaveSucceeded nonJvmTask
 
-        val dir = requireNotNull(jsDir)
+        val dir = jsDir.shouldNotBeNull()
         val outsideCount = tastyOutsideJvmDir(dir)
         outsideCount shouldBe 0
     }
@@ -238,7 +243,7 @@ class KettleKmpGroundTruthDualTargetTest {
     @Test
     fun `adding a js target does not change the tasty kettle derives for the jvm compilation`() {
         ensureJsBuilt()
-        val dir = requireNotNull(jsDir)
+        val dir = jsDir.shouldNotBeNull()
         assertJvmOutputMatchesSingleTarget(dir)
     }
 
@@ -246,9 +251,9 @@ class KettleKmpGroundTruthDualTargetTest {
     fun `record js measurements`() {
         recordMeasurements(
             "JS",
-            ensureJsBuilt().let { requireNotNull(jsDir) },
+            ensureJsBuilt().let { jsDir.shouldNotBeNull() },
             ensureJsBuilt(),
-            requireNotNull(jsInvocation),
+            jsInvocation.shouldNotBeNull(),
             ensureJsTasksAll(),
             "Js",
         )
@@ -284,7 +289,7 @@ class KettleKmpGroundTruthDualTargetTest {
         val nonJvmTask = nonJvmCompileTask(result, "LinuxX64")
         result shouldHaveSucceeded nonJvmTask
 
-        val dir = requireNotNull(linuxX64Dir)
+        val dir = linuxX64Dir.shouldNotBeNull()
         val outsideCount = tastyOutsideJvmDir(dir)
         outsideCount shouldBe 0
     }
@@ -292,7 +297,7 @@ class KettleKmpGroundTruthDualTargetTest {
     @Test
     fun `adding a linuxX64 target does not change the tasty kettle derives for the jvm compilation`() {
         ensureLinuxX64Built()
-        val dir = requireNotNull(linuxX64Dir)
+        val dir = linuxX64Dir.shouldNotBeNull()
         assertJvmOutputMatchesSingleTarget(dir)
     }
 
@@ -300,9 +305,9 @@ class KettleKmpGroundTruthDualTargetTest {
     fun `record linuxX64 measurements`() {
         recordMeasurements(
             "LINUXX64",
-            ensureLinuxX64Built().let { requireNotNull(linuxX64Dir) },
+            ensureLinuxX64Built().let { linuxX64Dir.shouldNotBeNull() },
             ensureLinuxX64Built(),
-            requireNotNull(linuxX64Invocation),
+            linuxX64Invocation.shouldNotBeNull(),
             ensureLinuxX64TasksAll(),
             "LinuxX64",
         )

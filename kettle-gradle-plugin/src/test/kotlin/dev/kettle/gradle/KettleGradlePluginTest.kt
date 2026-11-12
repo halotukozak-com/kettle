@@ -10,8 +10,10 @@ import org.junit.jupiter.api.Test
 import java.util.Properties
 
 class KettleGradlePluginTest {
-    private val expectedVersion: String = requireNotNull(System.getProperty("kettle.version")) {
-        "kettle.version system property is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+    private val expectedVersion: String = withClue(
+        "kettle.version system property is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+    ) {
+        System.getProperty("kettle.version").shouldNotBeNull()
     }
 
     @Test

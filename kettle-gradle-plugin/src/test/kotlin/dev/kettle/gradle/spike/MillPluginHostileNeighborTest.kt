@@ -4,6 +4,7 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
@@ -49,9 +50,9 @@ class MillPluginHostileNeighborTest {
         val publish = MillPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
 
         val projectDir = Files.createDirectories(temp.resolve("project"))
         MillPluginFixture.writeHostileNeighborConsumer(
@@ -209,8 +210,8 @@ class MillPluginHostileNeighborTest {
         val publish = MillPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
 
         val projectDir = Files.createDirectories(temp.resolve("project"))
         MillPluginFixture.writeHostileNeighborConsumer(
@@ -256,14 +257,18 @@ class MillPluginHostileNeighborTest {
         val forkProofResult = run(["show", "probe.kettleForkProof"], timeoutMinutes = 15)
             .requireSuccess("mill show probe.kettleForkProof (Test B, same daemon that just derived)")
 
-        val forkProofLine = forkProofResult.output
-            .lines()
-            .map { it.trim() }
-            .firstOrNull { "KETTLE-MILL-FORK-PROOF:" in it }
-            ?: error(
+        val forkProofLine = withClue(
+            {
                 "no 'KETTLE-MILL-FORK-PROOF:' line found in probe.kettleForkProof output -- the probe " +
-                    "task itself may not have run:\n${forkProofResult.output}",
-            )
+                    "task itself may not have run:\n${forkProofResult.output}"
+            },
+        ) {
+            forkProofResult.output
+                .lines()
+                .map { it.trim() }
+                .firstOrNull { "KETTLE-MILL-FORK-PROOF:" in it }
+                .shouldNotBeNull()
+        }
 
         var verdictYes = true
         val failures = StringBuilder()
@@ -366,8 +371,8 @@ class MillPluginHostileNeighborTest {
 /** `<kettle.millEvidence.dir>/<fileName>` -- read directly (never written to) so Test B can APPEND. */
 private fun millEvidenceFile(fileName: String): Path {
     val dir = Path.of(
-        requireNotNull(System.getProperty(ExternalLauncher.MILL_EVIDENCE_DIR_PROPERTY)) {
-            "${ExternalLauncher.MILL_EVIDENCE_DIR_PROPERTY} is not set"
+        withClue({ "${ExternalLauncher.MILL_EVIDENCE_DIR_PROPERTY} is not set" }) {
+            System.getProperty(ExternalLauncher.MILL_EVIDENCE_DIR_PROPERTY).shouldNotBeNull()
         },
     )
     return dir.resolve(fileName)

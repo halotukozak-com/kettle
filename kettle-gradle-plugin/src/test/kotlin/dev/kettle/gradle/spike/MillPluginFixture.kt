@@ -2,6 +2,12 @@ package dev.kettle.gradle.spike
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.gradle.support.writeFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.ints.shouldBeInRange
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import java.io.File
 import java.net.URI
 import java.net.http.HttpClient
@@ -30,8 +36,10 @@ object MillPluginFixture {
     const val MILL_VERSION = "1.0.6"
 
     fun pluginDir(): Path = Path.of(
-        requireNotNull(System.getProperty(MILL_PLUGIN_DIR_PROPERTY)) {
-            "$MILL_PLUGIN_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        withClue(
+            { "$MILL_PLUGIN_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts" },
+        ) {
+            System.getProperty(MILL_PLUGIN_DIR_PROPERTY).shouldNotBeNull()
         },
     )
 
@@ -69,8 +77,9 @@ object MillPluginFixture {
                 e,
             )
         }
-        check(response.statusCode() == 200 && response.body().isNotEmpty()) {
-            "failed to download mill-dist $MILL_VERSION launcher from $url: HTTP ${response.statusCode()}"
+        withClue({ "failed to download mill-dist $MILL_VERSION launcher from $url: HTTP ${response.statusCode()}" }) {
+            response.statusCode() shouldBe 200
+            response.body().shouldNotBeEmpty()
         }
         Files.createDirectories(dest.parent)
         Files.write(dest, response.body())
@@ -188,8 +197,10 @@ object MillPluginFixture {
         val pomResult = run(pomArgs)
         recordRung("artifact-copy (show pom)", pomResult)
 
-        check(nameResult.succeeded && jarResult.succeeded && pomResult.succeeded) {
-            "every publish rung failed for the real kettle-mill-plugin module -- see full log below:\n$log"
+        withClue({ "every publish rung failed for the real kettle-mill-plugin module -- see full log below:\n$log" }) {
+            nameResult.succeeded.shouldBeTrue()
+            jarResult.succeeded.shouldBeTrue()
+            pomResult.succeeded.shouldBeTrue()
         }
         val artifactName = parseShowSingleString(nameResult.output)
         val jarPath = Path.of(parseShowSingleString(jarResult.output))
@@ -222,8 +233,9 @@ object MillPluginFixture {
 
     /** `mill show <singleValueTask>` prints one JSON-quoted string (no bracket block) -- unwrap it. */
     private fun parseShowSingleString(output: String): String {
-        val match = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").find(output)
-            ?: error("no quoted string found in mill show output:\n$output")
+        val match = withClue({ "no quoted string found in mill show output:\n$output" }) {
+            Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").find(output).shouldNotBeNull()
+        }
         return match.groupValues[1]
     }
 
@@ -451,8 +463,8 @@ object MillPluginFixture {
         scalaVersion: String,
         arrowCoreCoordinate: String = KettleConsumerSampleProject.ARROW_CORE_JVM_COORDINATE,
     ): Path {
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion")) {
-            "system property kettle.kotlinVersion is not set"
+        val kotlinVersion = withClue("system property kettle.kotlinVersion is not set") {
+            System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
         }
         val arrowMillMainSource = """
             package kettle.consumer.arrow
@@ -522,7 +534,9 @@ object MillPluginFixture {
     fun showJsonEntries(output: String): List<String> {
         val start = output.indexOf('[')
         val end = output.lastIndexOf(']')
-        check(start in 0..<end) { "no JSON array bracket block in mill show output:\n$output" }
+        withClue({ "no JSON array bracket block in mill show output:\n$output" }) {
+            start shouldBeInRange 0..<end
+        }
         val block = output.substring(start, end + 1)
         return Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(block).map { it.groupValues[1] }.toList()
     }
