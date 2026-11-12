@@ -125,7 +125,7 @@ private fun KFunctionDecl.mapErased(
 
         val bridges = computeDirectResultBridges()
 
-        refuseCompoundingShapes(fullName, signature.valueClassInSignature)
+        refuseCompoundingShapes(fullName)
 
         val primary = buildPrimaryDefDef(
             fullName,
@@ -374,19 +374,7 @@ private fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
 
 /** Refuses combinations of individually supported features whose compiled shape is unmeasured or unbridgeable. */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
-private fun KFunctionDecl.refuseCompoundingShapes(fullName: NonEmptyString, valueClassInSignature: Boolean) {
-    // A suspend value-class function with a default parameter stays refused: its mangled `$default` host
-    // carries a trailing Continuation and is not yet backed.
-    if (isSuspend && valueClassInSignature && valueParameters.any { it.hasDefault }) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.VALUE_CLASS,
-            "function",
-            fullName,
-            "takes or returns a @JvmInline value class AND has a default-valued parameter; the " +
-                "name-mangled reduced-arity overload is not yet representable",
-        )
-    }
-
+private fun KFunctionDecl.refuseCompoundingShapes(fullName: NonEmptyString) {
     // A suspend function returning a value class over a primitive always delivers the box. Over a reference
     // type the immediate result is the bare underlying value and only a resumed result is boxed, so no single
     // Scala result type is correct on both paths.

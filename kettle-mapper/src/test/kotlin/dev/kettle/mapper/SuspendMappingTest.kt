@@ -26,7 +26,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -265,8 +264,8 @@ class SuspendMappingTest {
     }
 
     @Test
-    fun `a suspend function taking a value class and a default-valued parameter is still refused`() {
-        val broken = KFunctionDecl(
+    fun `a suspend function taking a value class and a default-valued parameter maps with a mangled default forwarder`() {
+        val scale = KFunctionDecl(
             NES("scale"),
             KTypeRef.STRING,
             valueParameters = [
@@ -275,11 +274,18 @@ class SuspendMappingTest {
             ],
             isSuspend = true,
         )
-        val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [broken])
+        val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [scale])
         val result = mapModule(KModule([file]))
 
-        result.unsupported.single().render() shouldContain "scale"
-        result.units.flatMap { it.unit.objectDef?.methods.orEmpty() }.shouldBeEmpty()
+        result.diagnostics.shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
+        val methods = result.units.single().unit.objectDef.shouldNotBeNull().methods
+        methods shouldHaveSize 2
+        methods.forAll {
+            it.suspendClause.shouldNotBeNull()
+            it.valueClassMangledHost.shouldBeTrue()
+        }
+        (methods.single { it.synthesis is Scala3DefaultForward }.synthesis as Scala3DefaultForward).mask shouldBe 2
     }
 
     @Test

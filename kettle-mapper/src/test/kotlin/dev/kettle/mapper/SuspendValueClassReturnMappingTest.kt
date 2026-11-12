@@ -12,10 +12,11 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.testing.shouldHaveConstruct
 import dev.kettle.util.NES
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -113,7 +114,7 @@ class SuspendValueClassReturnMappingTest {
     }
 
     @Test
-    fun `a suspend function with a value class and a default-valued parameter stays refused`() {
+    fun `a suspend function returning a value class with a default-valued parameter is boxed and gets a reduced-arity overload`() {
         val fn = KFunctionDecl(
             NES("scaled"),
             METERS_REF,
@@ -122,7 +123,10 @@ class SuspendValueClassReturnMappingTest {
         )
         val result = mapModule(KModule([KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])]))
 
-        result.unsupported.single().render() shouldContain "scaled"
+        result.unsupported.shouldBeEmpty()
+        val methods = result.units.single().unit.objectDef.shouldNotBeNull().methods
+        methods shouldHaveSize 2
+        methods.forAll { it.returnType shouldBe BOXED_METERS }
     }
 
     @Test
