@@ -3,6 +3,7 @@ package dev.kettle.gradle.spike
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
+import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -20,6 +21,7 @@ import java.util.concurrent.TimeUnit
  * deleted -- the negative control) re-derives again under the SAME `(hash, kettleVersion, scalaVersion)`
  * cache-key filename, proving run 2's no-op was real caching and not a silently skipped task.
  */
+@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
 class SbtPluginCacheNoOpTest {
     @Test
     @Timeout(value = 40, unit = TimeUnit.MINUTES)
