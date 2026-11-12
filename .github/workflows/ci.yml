@@ -363,7 +363,9 @@ jobs:
     runs-on: self-hosted
     timeout-minutes: 25
     env:
-      COURSIER_REPOSITORIES: ${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
+      # ivy2Local first: this variable replaces coursier's default repositories, and the job resolves the jar it
+      # just published to ~/.ivy2/local; the mirror alone would make scala-cli look only there and on the mirror.
+      COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
     strategy:
       fail-fast: false
       matrix:
