@@ -1,7 +1,9 @@
 package dev.kettle.gradle.spike
 
+import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
@@ -32,8 +34,10 @@ class SpikeHarnessSmokeTest {
         ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
         val fixtureJar = Path.of(
-            requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {
-                "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            withClue(
+                "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+            ) {
+                System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull()
             }.substringBefore(File.pathSeparatorChar),
         )
         LocalMavenRepoFixture.publishJar(
@@ -44,10 +48,10 @@ class SpikeHarnessSmokeTest {
             jar = fixtureJar,
         )
 
-        val kettleTestRepo = Path.of(requireNotNull(System.getProperty("kettle.testRepo")))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
+        val kettleTestRepo = Path.of(System.getProperty("kettle.testRepo").shouldNotBeNull())
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
 
         SbtScratchProject.writeIsolationProbe(
             projectDir = projectDir,

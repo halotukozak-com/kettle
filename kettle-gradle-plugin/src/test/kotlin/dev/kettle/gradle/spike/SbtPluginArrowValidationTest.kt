@@ -8,6 +8,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -43,8 +44,8 @@ class SbtPluginArrowValidationTest {
         val pluginRepo = SbtPluginFixture.publishOnce()
         val glueRepo = temp.resolve("glue-repo").also { SbtPluginFixture.publishArrowGlue(it) }
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
 
         val projectDir = Files.createDirectories(temp.resolve("project"))
         SbtPluginFixture.writeArrowConsumer(projectDir, pluginRepo, glueRepo, scalaVersion)
@@ -116,7 +117,7 @@ class SbtPluginArrowValidationTest {
         val runtimeCp = extractClasspathLine(exportRuntimeResult.output)
 
         val kotlinStdlibProbeJar = Path.of(
-            requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
+            System.getProperty("kettle.kotlinStdlibProbe.jar").shouldNotBeNull()
                 .substringBefore(File.pathSeparatorChar),
         )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
@@ -289,8 +290,9 @@ private fun assertArrowClasspath(
     }
     val derivedArrowCore = arrowCoreCandidates.single()
 
-    val eitherClassBytes = ZipFile(derivedArrowCore).getBytes("arrow/core/Either.class")
-        ?: error("no arrow/core/Either.class in $derivedArrowCore")
+    val eitherClassBytes = withClue("no arrow/core/Either.class in $derivedArrowCore") {
+        ZipFile(derivedArrowCore).getBytes("arrow/core/Either.class").shouldNotBeNull()
+    }
     val tastyCarrying = "TASTY" in eitherClassBytes.toString(StandardCharsets.ISO_8859_1)
     eitherClassBytes.shouldCarryTastyAttribute()
 

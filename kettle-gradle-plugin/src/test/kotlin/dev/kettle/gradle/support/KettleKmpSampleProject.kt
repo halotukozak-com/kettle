@@ -1,5 +1,7 @@
 package dev.kettle.gradle.support
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -35,14 +37,20 @@ object KettleKmpSampleProject {
     fun write(
         projectDir: Path,
         nonJvmTarget: NonJvmTarget? = null,
-        testRepo: String = requireNotNull(System.getProperty("kettle.testRepo")) {
-            "kettle.testRepo is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        testRepo: String = withClue(
+            "kettle.testRepo is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.testRepo").shouldNotBeNull()
         },
-        kotlinVersion: String = requireNotNull(System.getProperty("kettle.kotlinVersion")) {
-            "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        kotlinVersion: String = withClue(
+            "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
         },
-        kettleVersion: String = requireNotNull(System.getProperty("kettle.version")) {
-            "kettle.version is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        kettleVersion: String = withClue(
+            "kettle.version is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.version").shouldNotBeNull()
         },
     ): Path {
         writeSettings(projectDir, testRepo, "kettle-kmp-sample")
@@ -87,14 +95,20 @@ object KettleKmpSampleProject {
 
     fun writePlainJvmControl(
         projectDir: Path,
-        testRepo: String = requireNotNull(System.getProperty("kettle.testRepo")) {
-            "kettle.testRepo is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        testRepo: String = withClue(
+            "kettle.testRepo is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.testRepo").shouldNotBeNull()
         },
-        kotlinVersion: String = requireNotNull(System.getProperty("kettle.kotlinVersion")) {
-            "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        kotlinVersion: String = withClue(
+            "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
         },
-        kettleVersion: String = requireNotNull(System.getProperty("kettle.version")) {
-            "kettle.version is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        kettleVersion: String = withClue(
+            "kettle.version is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.version").shouldNotBeNull()
         },
     ): Path {
         writeSettings(projectDir, testRepo, "kettle-kmp-control")

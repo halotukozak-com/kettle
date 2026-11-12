@@ -1,6 +1,8 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -8,7 +10,9 @@ import java.nio.file.Path
 /** `build/` -- the parent of `kettle.testRepo` (`build/kettle-test-repo`). */
 internal fun kettleBuildDir(): Path = Path
     .of(
-        requireNotNull(System.getProperty("kettle.testRepo")) { "kettle.testRepo is not set" },
+        withClue("kettle.testRepo is not set") {
+            System.getProperty("kettle.testRepo").shouldNotBeNull()
+        },
     ).parent
 
 /**
@@ -18,8 +22,8 @@ internal fun kettleBuildDir(): Path = Path
  */
 internal fun publishArrowGlueFixture(repoRoot: Path): Path {
     val glueJar = Path.of(
-        requireNotNull(System.getProperty("kettle.arrowGlueFixture.jar")) {
-            "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        withClue("kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts") {
+            System.getProperty("kettle.arrowGlueFixture.jar").shouldNotBeNull()
         }.substringBefore(File.pathSeparatorChar),
     )
     return LocalMavenRepoFixture.publishJar(

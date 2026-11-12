@@ -8,6 +8,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -37,9 +38,9 @@ class SbtPluginSubstitutionTest {
         val pluginRepo = SbtPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
 
         val projectDir = Files.createDirectories(temp.resolve("project"))
 
@@ -127,7 +128,7 @@ class SbtPluginSubstitutionTest {
         val runtimeCp = extractClasspathLine(runtimeCpResult.output)
 
         val kotlinStdlibProbeJar = Path.of(
-            requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
+            System.getProperty("kettle.kotlinStdlibProbe.jar").shouldNotBeNull()
                 .substringBefore(File.pathSeparatorChar),
         )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)

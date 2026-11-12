@@ -3,6 +3,7 @@ package dev.kettle.gradle.spike
 import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
@@ -41,9 +42,9 @@ class SbtPluginHostileNeighborTest {
         val pluginRepo = SbtPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
 
         val projectDir = Files.createDirectories(temp.resolve("project"))
         SbtPluginFixture.writeDataEnumConsumer(
@@ -237,8 +238,8 @@ class SbtPluginHostileNeighborTest {
         val pluginRepo = SbtPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
 
         val projectDir = Files.createDirectories(temp.resolve("project"))
         SbtPluginFixture.writeDataEnumConsumer(
@@ -285,14 +286,16 @@ class SbtPluginHostileNeighborTest {
                 extraEnv = env,
             ).requireSuccess("sbt kettleForkProof")
 
-        val forkProofLine = forkProofResult.output
-            .lines()
-            .map { it.trim() }
-            .firstOrNull { it.startsWith("KETTLE-FORK-PROOF:") }
-            ?: error(
-                "no 'KETTLE-FORK-PROOF:' line found in kettleForkProof output -- the probe task itself may " +
-                    "not have run:\n${forkProofResult.output}",
-            )
+        val forkProofLine = withClue(
+            "no 'KETTLE-FORK-PROOF:' line found in kettleForkProof output -- the probe task itself may " +
+                "not have run:\n${forkProofResult.output}",
+        ) {
+            forkProofResult.output
+                .lines()
+                .map { it.trim() }
+                .firstOrNull { it.startsWith("KETTLE-FORK-PROOF:") }
+                .shouldNotBeNull()
+        }
 
         var verdictYes = true
         val failures = StringBuilder()
@@ -393,8 +396,8 @@ class SbtPluginHostileNeighborTest {
 /** `<kettle.deliveryEvidence.dir>/<fileName>` -- read directly (never written to) so Test B can APPEND. */
 private fun deliveryEvidenceFile(fileName: String): Path {
     val dir = Path.of(
-        requireNotNull(System.getProperty(ExternalLauncher.DELIVERY_EVIDENCE_DIR_PROPERTY)) {
-            "${ExternalLauncher.DELIVERY_EVIDENCE_DIR_PROPERTY} is not set"
+        withClue("${ExternalLauncher.DELIVERY_EVIDENCE_DIR_PROPERTY} is not set") {
+            System.getProperty(ExternalLauncher.DELIVERY_EVIDENCE_DIR_PROPERTY).shouldNotBeNull()
         },
     )
     return dir.resolve(fileName)

@@ -2,7 +2,9 @@ package dev.kettle.gradle.spike
 
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeIn
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
@@ -45,7 +47,7 @@ class ShadowMavenRepoProbeTest {
         LocalMavenRepoFixture.publishJar(repoRoot = originalRepo, artifact = "foo", version = "1.0", jar = originalJar)
         LocalMavenRepoFixture.publishJar(repoRoot = shadowRepo, artifact = "foo", version = "1.0", jar = shadowJar)
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
         val coursierCache = isolation.resolve("csr")
 
@@ -143,7 +145,7 @@ class ShadowMavenRepoProbeTest {
             checksumSourceJar = originalJar,
         )
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
         // Fresh isolation root + fresh csrCacheDirectory -- a cold cache: a warm cache can mask
         // a mismatch that a cold cache would surface, or vice versa; this test is explicitly the cold-cache leg.
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
@@ -228,7 +230,7 @@ class ShadowMavenRepoProbeTest {
         LocalMavenRepoFixture.publishJar(repoRoot = originalRepo, artifact = "foo", version = "1.0", jar = originalJar)
         LocalMavenRepoFixture.publishJar(repoRoot = shadowRepo, artifact = "foo", version = "1.0", jar = shadowJar)
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
         // ONE isolation root, ONE coursier cache directory, used across BOTH runs below -- otherwise
         // "warm" is a claim, not a measurement.
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
@@ -311,8 +313,8 @@ private fun resolvedFooJar(output: String): Path {
         .map { it.trim() }
         .filter { it.endsWith("foo-1.0.jar") }
         .distinct()
-    check(fooJarPaths.size == 1) {
-        "expected exactly one distinct foo-1.0.jar path on the classpath, found ${fooJarPaths.size}: $fooJarPaths\n--- full output ---\n$output"
+    withClue("expected exactly one distinct foo-1.0.jar path on the classpath\n--- full output ---\n$output") {
+        fooJarPaths shouldHaveSize 1
     }
     return Path.of(fooJarPaths.single())
 }

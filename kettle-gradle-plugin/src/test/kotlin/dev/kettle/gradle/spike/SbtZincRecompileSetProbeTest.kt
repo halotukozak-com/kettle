@@ -4,6 +4,9 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.paths.shouldExist
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -38,13 +41,17 @@ class SbtZincRecompileSetProbeTest {
         val pluginRepo = SbtPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo"))
         val v1Jar = Path.of(
-            requireNotNull(System.getProperty("kettle.zincBumpFixtureV1.jar")) {
-                "kettle.zincBumpFixtureV1.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            withClue(
+                "kettle.zincBumpFixtureV1.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+            ) {
+                System.getProperty("kettle.zincBumpFixtureV1.jar").shouldNotBeNull()
             }.substringBefore(File.pathSeparatorChar),
         )
         val v2Jar = Path.of(
-            requireNotNull(System.getProperty("kettle.zincBumpFixtureV2.jar")) {
-                "kettle.zincBumpFixtureV2.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            withClue(
+                "kettle.zincBumpFixtureV2.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+            ) {
+                System.getProperty("kettle.zincBumpFixtureV2.jar").shouldNotBeNull()
             }.substringBefore(File.pathSeparatorChar),
         )
         LocalMavenRepoFixture.publishJar(
@@ -60,9 +67,9 @@ class SbtZincRecompileSetProbeTest {
             jar = v2Jar,
         )
 
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
 
         val kettleProjectDir = Files.createDirectories(temp.resolve("kettle-leg"))
         SbtPluginFixture.writeConsumer(
@@ -271,15 +278,19 @@ private fun findClassesDir(projectDir: Path): Path {
     val scalaDirs = Files.list(targetDir).use { stream ->
         stream.asSequence().filter { Files.isDirectory(it) && it.name.startsWith("scala-") }.toList()
     }
-    check(scalaDirs.size == 1) { "expected exactly one target/scala-* dir under $targetDir, found: $scalaDirs" }
+    withClue("expected exactly one target/scala-* dir under $targetDir") {
+        scalaDirs shouldHaveSize 1
+    }
     return scalaDirs.single().resolve("classes")
 }
 
 private fun snapshotZincFiles(classesDir: Path, names: List<String>): List<ZincFileSnapshot> = names.map { name ->
     val tasty = classesDir.resolve("kettle/consumer/zinc/$name.tasty")
     val clazz = classesDir.resolve("kettle/consumer/zinc/$name\$.class")
-    check(Files.exists(tasty)) { "missing $tasty -- the measurement itself is broken" }
-    check(Files.exists(clazz)) { "missing $clazz -- the measurement itself is broken" }
+    withClue("the measurement itself is broken") {
+        tasty.shouldExist()
+        clazz.shouldExist()
+    }
     ZincFileSnapshot(
         name,
         Files.getLastModifiedTime(tasty).to(TimeUnit.NANOSECONDS),
@@ -399,15 +410,14 @@ private fun findDerivedJar(cp: List<String>): File {
                     "kettle/zincbump/Greeting.class" in names && names.any { it.endsWith(".tasty") }
                 }
         }
-    check(candidates.size == 1) {
-        "expected exactly one derived (TASTY-carrying) jar, found ${candidates.size}: " +
-            "${candidates.map { it.name }} -- full classpath: $cp"
+    withClue("expected exactly one derived (TASTY-carrying) jar -- full classpath: $cp") {
+        candidates shouldHaveSize 1
     }
     return candidates.single()
 }
 
 private fun sha256OfEntry(jar: File, entryName: String): String = ZipFile(jar).use { zip ->
-    val bytes = zip.getBytes(entryName) ?: error("no entry $entryName in $jar")
+    val bytes = withClue("no entry $entryName in $jar") { zip.getBytes(entryName).shouldNotBeNull() }
     MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 }
 
