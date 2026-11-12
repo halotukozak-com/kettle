@@ -1125,12 +1125,14 @@ private fun buildOperatorAlias(
  * The descriptor shared by [def] and its real host method when [def] is an unsynthesized, directly
  * forwardable member whose name is not a plain identifier -- scalac compiles a call to it under the
  * encoded name [scalaJvmName], which the real class does not declare, so a forwarder under that name is
- * added. Null for every other def, and for a shape whose facade and host descriptors differ or whose host
- * name is mangled.
+ * added. Null for every other def, for a shape whose facade and host descriptors differ or whose host
+ * name is mangled, and for a name kotlinc itself mangled with the value-class `-impl` suffix: that name
+ * belongs to a static helper with a different descriptor, not to a user-declared member.
  */
 private fun encodedNameForwardDescriptor(def: Scala3DefDef): NonEmptyString? = nullable {
     assume(def.synthesis == null && def.name != CONSTRUCTOR_NAME && scalaJvmName(def.name) != def.name)
     assume(!def.valueClassMangledHost && !def.valueClassMemberBridge)
+    assume(def.jvmMethodName?.endsWith("-impl") != true)
     assume(!def.directBridgeReturn && def.directBridgeParamIndices.isEmpty() && !def.directBridgeReceiver)
     val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
     assume(descriptors.facade == descriptors.host)
