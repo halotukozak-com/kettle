@@ -1356,7 +1356,45 @@ runner stays.
 **Added 2026-11-12** (user decision).
 **Requirements**: UNSUP-ZERO-01
 **Depends on**: Phase 150 (test conventions); independent of 144-149 otherwise
-**Plans**: 0 plans
+**Plans**: 39 plans (19 waves, at most 3 per wave; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 151 to break down)
+- [ ] 151-01-PLAN.md — census and frozen per-library baselines (evidence only)
+- [ ] 151-02-PLAN.md — spike A: suspend/alias/Array[?]/@targetName/enum probes
+- [ ] 151-03-PLAN.md — spike B: value-class (incl. (c) deciders) and vararg probes
+- [ ] 151-04-PLAN.md — spike C: nested/inner/sealed/bounds/naming/(c) proofs
+- [ ] 151-05-PLAN.md — reified marker census
+- [ ] 151-06-PLAN.md — lift TYPE_ALIAS (generic aliases)
+- [ ] 151-07-PLAN.md — lift suspend + default arguments
+- [ ] 151-08-PLAN.md — lift Array<*> (wildcard)
+- [ ] 151-09-PLAN.md — reified route (a) go/no-go checkpoint
+- [ ] 151-10-PLAN.md — closing: retire TYPE_ALIAS, APPLIED_GENERIC_TYPE
+- [ ] 151-11-PLAN.md — lift suspend + value class
+- [ ] 151-12-PLAN.md — lift secondary-constructor defaults
+- [ ] 151-13-PLAN.md — closing: suspend lane
+- [ ] 151-14-PLAN.md — non-last vararg call-shape decision checkpoint
+- [ ] 151-15-PLAN.md — lift NON_IDENTIFIER_NAME via @targetName
+- [ ] 151-16-PLAN.md — lift non-last and interface vararg
+- [ ] 151-17-PLAN.md — lift empty enum and enum-entry-body diagnostic
+- [ ] 151-18-PLAN.md — lift primitive-element vararg
+- [ ] 151-19-PLAN.md — lift nested object and nested enum hosting
+- [ ] 151-20-PLAN.md — closing: OTHER, NON_IDENTIFIER_NAME
+- [ ] 151-21-PLAN.md — lift inner class shapes
+- [ ] 151-22-PLAN.md — lift sealed non-public child
+- [ ] 151-23-PLAN.md — closing: nested, inner, sealed
+- [ ] 151-24-PLAN.md — lift name collisions (FunctionMapping causes)
+- [ ] 151-25-PLAN.md — lift name collisions (module, companion, overload causes)
+- [ ] 151-26-PLAN.md — lift value-class function with defaults
+- [ ] 151-27-PLAN.md — closing: collisions, UNNAMED_PACKAGE proof
+- [ ] 151-28-PLAN.md — lift value-class vararg
+- [ ] 151-29-PLAN.md — lift value-class member bridges
+- [ ] 151-30-PLAN.md — generic value class (measured lift or proof)
+- [ ] 151-31-PLAN.md — closing: value-class lane
+- [ ] 151-32-PLAN.md — lift class-level multi-bound and sibling bounds
+- [ ] 151-33-PLAN.md — lift method-level multi-bound bridge
+- [ ] 151-34-PLAN.md — lift default-argument erasure collision
+- [ ] 151-35-PLAN.md — closing: bounds and default-argument lanes
+- [ ] 151-36-PLAN.md — reified route (a) prototype (gated on plan 09)
+- [ ] 151-37-PLAN.md — closing: reified lane
+- [ ] 151-38-PLAN.md — OPTIONAL context-function DSL for T.() -> R
+- [ ] 151-39-PLAN.md — closing: registry audit, follow-ups, requirement bookkeeping
