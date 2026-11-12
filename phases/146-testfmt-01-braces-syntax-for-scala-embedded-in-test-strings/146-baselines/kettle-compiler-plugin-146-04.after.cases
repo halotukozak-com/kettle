@@ -1,0 +1,31 @@
+dev.kettle.plugin.DataClassRuntimeBackingTest#RuntimeContract missingFrom reports no Point or Point-companion entry(Path) PASS
+dev.kettle.plugin.DataClassRuntimeBackingTest#runtime backing runs with no skips and leaves no kettle-backing sidecar in the output(Path) PASS
+dev.kettle.plugin.DataClassRuntimeBackingTest#the emitted class files declare the full case-class protocol(Path) PASS
+dev.kettle.plugin.DataClassRuntimeBackingTest#the emitted classes execute correctly on a real JVM(Path) PASS
+dev.kettle.plugin.DataClassRuntimeRoundTripTest#RuntimeContract missingFrom is empty for the Point-owned contract after this round trip(Path) PASS
+dev.kettle.plugin.DataClassRuntimeRoundTripTest#the round trip is deterministic across fresh temp dirs(Path, Path) PASS
+dev.kettle.plugin.EnumRuntimeBackingTest#RuntimeContract missingFrom is empty for Point and Color emitted together(Path) PASS
+dev.kettle.plugin.EnumRuntimeBackingTest#RuntimeContract missingFrom reports no Color or Color-companion entry(Path) PASS
+dev.kettle.plugin.EnumRuntimeBackingTest#runtime backing runs with no skips and leaves no kettle-backing sidecar in the output(Path) PASS
+dev.kettle.plugin.EnumRuntimeBackingTest#the emitted class files declare the full enum protocol(Path) PASS
+dev.kettle.plugin.EnumRuntimeBackingTest#the emitted classes execute correctly on a real JVM(Path) PASS
+dev.kettle.plugin.EnumRuntimeRoundTripTest#RuntimeContract missingFrom is empty for the Color-owned contract after this round trip(Path) PASS
+dev.kettle.plugin.NothingErasureAcceptanceTest#Nothing-returning top-level, extension and object members execute from Scala on the metadata path(Path) PASS
+dev.kettle.plugin.NothingErasureAcceptanceTest#a Nothing-question-mark parameter forwards to kotlinc's Void host on a real JVM(Path) PASS
+dev.kettle.plugin.RuntimeContractGroundTruthTest#case-class and enum runtime backing together close the whole contract(Path) PASS
+dev.kettle.plugin.RuntimeContractGroundTruthTest#kotlinc already provides equals hashCode and toString(Path) PASS
+dev.kettle.plugin.RuntimeContractGroundTruthTest#neither companion class file is an empty carrier any more(Path) PASS
+dev.kettle.plugin.RuntimeContractGroundTruthTest#real scalac compiling against Kettle TASTY emits exactly the frozen contract(Path) PASS
+dev.kettle.plugin.SuspendClassMemberRuntimeRoundTripTest#ground truth -- kotlinc's real member descriptors and the Scala call sites derived from Kettle's TASTY agree, all four member shapes(Path) PASS
+dev.kettle.plugin.SuspendClassMemberRuntimeRoundTripTest#runtime backing verified every class and interface suspend member in the fixture(Path) PASS
+dev.kettle.plugin.SuspendClassMemberRuntimeRoundTripTest#value-class class member -- a suspend member taking a value class resolves its mangled host method(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#SC1 -- the real derived facade carries two distinct signed declarations per pair name(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#SC2 -- consumer call sites target two distinct real host methods(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#both front-ends report the same suspend pair for every name(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#edge case -- a non-suspend twin taking an ordinary Continuation next to a zero-arg suspend fun(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#ground truth -- kotlinc host descriptors for every pair(Path) PASS
+dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest#kotlinc rejects a suspend and non-suspend pair with identical own params(Path) PASS
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest#real Duration arithmetic executes correctly from Scala through the patched bridges(Path) PASS
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest#real Duration compareTo with a raw Long argument fails against the original class and succeeds through the patched bridge(Path) PASS
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest#the derived Duration slice bridges every arithmetic member and compareTo and none of them is refused or skipped(Path) PASS
+dev.kettle.plugin.ValueClassMemberBridgeAcceptanceTest#the patched root class carries instance bridges and the module class carries apply(Path) PASS

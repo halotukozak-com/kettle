@@ -1,0 +1,54 @@
+dev.kettle.gradle.ArrowTransformAcceptanceTest#a real scala 3 gradle consumer of io_arrow-kt_arrow-core compiles, executes, and gets consumer-generated TASTY(Path) FAIL
+dev.kettle.gradle.ConsumerTransformAcceptanceTest#a real scala 3 gradle consumer compiles and executes against the transform-derived runtimeClasspath jar(Path) FAIL
+dev.kettle.gradle.ConsumerTransformCachingTest#a Scala-version parameter change re-runs the transform(Path, Path, Path) FAIL
+dev.kettle.gradle.ConsumerTransformCachingTest#a dependency jar content-hash change re-runs the transform for that jar(Path, Path, Path, Path) FAIL
+dev.kettle.gradle.ConsumerTransformCachingTest#a second consecutive build does not re-run the transform(Path, Path) FAIL
+dev.kettle.gradle.ConsumerTransformCachingTest#touching an unrelated source file does not re-run the transform(Path, Path) FAIL
+dev.kettle.gradle.ConsumerTransformSanityProbeTest#the scala plugin and the real dev-kettle-derived transform compile together in one project(Path) FAIL
+dev.kettle.gradle.ConsumerTransformSubstitutionControlTest#reverting the plugin's runtimeClasspath attribute request reverts resolution to the original jar(Path) FAIL
+dev.kettle.gradle.ConsumerTransformVerificationTest#a consumer build with dependency verification enabled is unaffected by the transform-derived jar(Path) FAIL
+dev.kettle.gradle.KettleDoctorGradleTest#kettleDoctor prints a report for compile and runtime without deriving anything(Path) FAIL
+dev.kettle.gradle.KettleDoctorGradleTest#kettleDoctor prints the same rows under the configuration cache(Path) FAIL
+dev.kettle.gradle.ScalaConsumerDependencyTest#a real scalac typechecks a scala 3 consumer with the jar on its classpath(Path) FAIL
+dev.kettle.gradle.ScalaConsumerDependencyTest#the built jar contains tasty beside class and no sidecar() FAIL
+dev.kettle.gradle.ScalaConsumerDependencyTest#the consumer executes against the jar and returns the right value(Path) FAIL
+dev.kettle.gradle.ScalaConsumerDependencyTest#the same consumer FAILS to compile against the same jar with its tasty entries removed(Path) FAIL
+dev.kettle.gradle.ScalaConsumerDependencyTest#the stripped jar still contains the class files(Path) FAIL
+dev.kettle.gradle.StdlibPassThroughTest#isKotlinRuntimeJar is false for real-shaped non-Kotlin-runtime jar names(Path) PASS
+dev.kettle.gradle.StdlibPassThroughTest#isKotlinRuntimeJar is true for kotlin-stdlib family filenames on signal alone(Path) PASS
+dev.kettle.gradle.StdlibPassThroughTest#isKotlinRuntimeJar is true for the real kotlin-stdlib jar, and each signal independently confirms it() PASS
+dev.kettle.gradle.StdlibPassThroughTest#isKotlinRuntimeJar is true on the Kotlin-Runtime-Component manifest signal alone, arbitrary filename(Path) PASS
+dev.kettle.gradle.StdlibPassThroughTest#isKotlinRuntimeJar is true on the kotlin_module entry signal alone, arbitrary filename(Path) PASS
+dev.kettle.gradle.StdlibPassThroughTest#transform on a real kotlin-stdlib jar in a real nested build passes it through byte-identical and compileScala still succeeds(Path) FAIL
+dev.kettle.gradle.spike.KettleDoctorCrossToolTest#gradle, sbt and mill print an identical-shaped kettle doctor report for the same real dependencies(Path) FAIL
+dev.kettle.gradle.spike.MillBspExportProbeTest#a real Mill BSP session is classified for Kettle substitution visibility, cross-checked against compileClasspath(Path) FAIL
+dev.kettle.gradle.spike.MillPluginArrowValidationTest#real published Arrow consumed through only the KettleModule mixin compiles and executes on a real JVM(Path) SKIP
+dev.kettle.gradle.spike.MillPluginCacheNoOpTest#a second consecutive real Mill build reuses the cached derived jar and never re-derives(Path) FAIL
+dev.kettle.gradle.spike.MillPluginHostileNeighborTest#a real conflicting ASM on a sibling module leaves the KettleModule probe tool-clean across two invocations sharing one persistent daemon(Path) FAIL
+dev.kettle.gradle.spike.MillPluginHostileNeighborTest#derivation runs out of process even inside a persistent daemon that already evaluated a hostile neighbor(Path) FAIL
+dev.kettle.gradle.spike.MillPluginPurityTest#a bare KettleModule consumer resolves the isolated kettle tool classpath with no other Kettle setting in its build mill(Path) SKIP
+dev.kettle.gradle.spike.MillPluginPurityTest#the published kettle-mill-plugin carries kettle-consumer-support but never kettle-consumer or its tool transitives(Path) SKIP
+dev.kettle.gradle.spike.MillPluginSubstitutionTest#a bare KettleModule consumer gets the derived jar on BOTH compileClasspath and runClasspath and executes it on a real JVM(Path) FAIL
+dev.kettle.gradle.spike.SbtBspExportProbeTest#sbt native BSP export and sbt-bloop's bloopInstall export are each classified for Kettle substitution visibility(Path) FAIL
+dev.kettle.gradle.spike.SbtHostileNeighborProbeTest#a conflicting global-plugin ASM changes neither the host classpath nor the forked derivation(Path) FAIL
+dev.kettle.gradle.spike.SbtMajorVersionSplitProbeTest#an sbt 1_x-published plugin artifact does not resolve on an sbt 2_x consumer build(Path) FAIL
+dev.kettle.gradle.spike.SbtMajorVersionSplitProbeTest#the same AutoPlugin source targets Scala 2_12 under sbt 1_x and Scala 3 under sbt 2_x(Path) FAIL
+dev.kettle.gradle.spike.SbtPluginArrowValidationTest#real published Arrow consumed through only the new sbt plugin compiles and executes on a real JVM(Path) FAIL
+dev.kettle.gradle.spike.SbtPluginCacheNoOpTest#a second consecutive real sbt invocation reuses the cached derived jar and never re-derives(Path) FAIL
+dev.kettle.gradle.spike.SbtPluginHostileNeighborTest#a conflicting global-plugin ASM leaves both scoped classpaths tool-clean and substitution intact(Path) FAIL
+dev.kettle.gradle.spike.SbtPluginHostileNeighborTest#derivation runs out of process -- ConsumerMain and kotlin-metadata are not loadable from sbt's own classloader(Path) FAIL
+dev.kettle.gradle.spike.SbtPluginPurityTest#a bare addSbtPlugin consumer resolves the hidden kettle-tool config with no Kettle setting in its own build sbt(Path) FAIL
+dev.kettle.gradle.spike.SbtPluginPurityTest#the published kettle-sbt-plugin carries kettle-consumer-support but never kettle-consumer or its tool transitives(Path) FAIL
+dev.kettle.gradle.spike.SbtPluginSubstitutionTest#a bare addSbtPlugin consumer gets the derived jar on BOTH Compile and Runtime, compiles TASTY-only Scala 3, and runs on a real JVM(Path) FAIL
+dev.kettle.gradle.spike.SbtToolClasspathIsolationProbeTest#a forked ConsumerMain driven from an sbt task writes a tasty-carrying derived jar(Path) FAIL
+dev.kettle.gradle.spike.SbtToolClasspathIsolationProbeTest#kettle-consumer resolves into a hidden Ivy config without leaking onto Compile or Runtime(Path) FAIL
+dev.kettle.gradle.spike.SbtZincRecompileSetProbeTest#Zinc's own recompile set after a one-class dependency bump is measured on a Kettle leg and a no-Kettle control leg(Path) FAIL
+dev.kettle.gradle.spike.ScalaCliExportMillTest#scala-cli export --mill, retrofitted with kettle-mill-plugin, compiles a TASTY-only construct and runs on a real JVM(Path) FAIL
+dev.kettle.gradle.spike.ScalaCliExportSbtTest#scala-cli export --sbt, retrofitted with kettle-sbt-plugin, compiles a TASTY-only construct and runs on a real forked JVM(Path) FAIL
+dev.kettle.gradle.spike.ShadowMavenRepoProbeTest#a shadow jar carrying the original's published sha1 produces a recorded coursier outcome(Path) FAIL
+dev.kettle.gradle.spike.ShadowMavenRepoProbeTest#a warm coursier cache records whether a newly-added shadow repo ever wins(Path) FAIL
+dev.kettle.gradle.spike.ShadowMavenRepoProbeTest#with a byte-divergent shadow repo prepended, a clean-cache resolve picks one jar and its hash is recorded(Path) PASS
+dev.kettle.gradle.spike.SpikeHarnessSmokeTest#a mismatched-checksum publication really carries the other jar's sha1(Path, Path) PASS
+dev.kettle.gradle.spike.SpikeHarnessSmokeTest#a real sbt build resolves a fixture jar from a local file repo(Path, Path, Path) FAIL
+dev.kettle.gradle.spike.SpikeHarnessSmokeTest#an absent launcher skips but a failing launcher fails loudly(Path, Path) PASS
+dev.kettle.gradle.spike.SpikeHarnessSmokeTest#the real mill launcher runs and reports its version(Path, Path) PASS
