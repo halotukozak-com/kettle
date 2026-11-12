@@ -861,4 +861,28 @@ class IrModuleExtractorTest {
         fn.extensionReceiver?.type?.dottedName shouldBe NES("kettle.sample.Box")
         fn.extensionReceiver.shouldNotBeNull().name.toString() shouldMatch legalIdentifier
     }
+
+    @Test
+    fun `a class in the default package is referenced as an empty-package type from a parameter, return type and parent`() {
+        val file = extract(
+            "Plain.kt",
+            //language=kotlin
+            """
+            open class Base
+            class Plain(val base: Base) : Base() {
+                fun echo(other: Plain): Plain = other
+            }
+            """.trimIndent(),
+        )
+        val base = KTypeRef(packageName = null, simpleName = NES("Base"), inEmptyPackage = true)
+        val plain = KTypeRef(packageName = null, simpleName = NES("Plain"), inEmptyPackage = true)
+        val decl = file.classes.single { it.simpleName == NES("Plain") }
+        val echo = decl.functions.single { it.name == NES("echo") }
+
+        file.packageName.shouldBeNull()
+        decl.superClass shouldBe base
+        decl.primaryConstructorParams.single().type shouldBe base
+        echo.valueParameters.single().type shouldBe plain
+        echo.returnType shouldBe plain
+    }
 }

@@ -59,6 +59,8 @@ object JvmErasure {
         DeepRecursiveFunction { ref ->
             when (ref) {
                 is Scala3TypeRef.Alias -> callRecursive(ref.aliasExpansion)
+                is Scala3TypeRef.EmptyPackageAlias -> callRecursive(ref.aliasExpansion)
+                is Scala3TypeRef.EmptyPackageTopLevel -> ref.simpleName
                 is Scala3TypeRef.Nested -> NES(callRecursive(ref.owner).toString() + "$" + ref.simpleName)
                 is Scala3TypeRef.TypeParam -> ref.simpleName
                 is Scala3TypeRef.UpperBoundedWildcard -> callRecursive(ref.upperBound)
@@ -92,6 +94,15 @@ object JvmErasure {
         > = DeepRecursiveFunction3 { [ref, typeParamBounds, hostAliases] ->
         when (ref) {
             is Scala3TypeRef.Alias -> callRecursive(ref.aliasExpansion, typeParamBounds, hostAliases)
+
+            is Scala3TypeRef.EmptyPackageAlias -> callRecursive(ref.aliasExpansion, typeParamBounds, hostAliases)
+
+            is Scala3TypeRef.EmptyPackageTopLevel ->
+                if (ref.isApplied) {
+                    callRecursive(ref.withTypeArguments([]), emptyMap(), hostAliases)
+                } else {
+                    NES("L${ref.simpleName};")
+                }
 
             is Scala3TypeRef.TypeParam ->
                 typeParamBounds[ref.simpleName]?.let { callRecursive(it, emptyMap(), hostAliases) } ?: OBJECT_DESCRIPTOR

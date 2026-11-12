@@ -621,16 +621,17 @@ class IrModuleExtractor {
                     ?: error("$this: type has neither a type-parameter nor a class classifier")
                 val classId = classSymbol.owner.classIdOrFail
                 val packageName = classId.packageFqName.asString()
+                val ownPackage = packageName.toPackageNameOrNull()
                 // A star projection (`typeOrNull == null`) is replaced by its sound substitute, the same rule the
                 // metadata front end applies, so both producer paths agree on the same reference's arity.
                 val arguments = (this as? IrSimpleType)?.arguments.orEmpty()
                 val ownParameters = classSymbol.owner.typeParameters
                 val substitutes = arguments.mapIndexed { index, argument ->
-                    ifOrNull(argument.typeOrNull == null) {
-                        KTypeRef.arrayStarProjection(NES(packageName), NES(classId.relativeClassName.asString()))
+                    ifOrNull(argument.typeOrNull == null && ownPackage != null) {
+                        KTypeRef.arrayStarProjection(ownPackage, NES(classId.relativeClassName.asString()))
                             ?: ownParameters.getOrNull(index)?.let { parameter ->
                                 KTypeRef.starProjectionSubstitute(
-                                    NES(packageName),
+                                    ownPackage,
                                     parameter.variance.toKotlin(),
                                     boundedOnlyByAny = parameter.superTypes.all { it.isKotlinAnyClassifier() },
                                 )
@@ -646,10 +647,11 @@ class IrModuleExtractor {
                     arguments.mapNotNull { argument -> argument.typeOrNull?.let { callRecursive(it) } }
                 }
                 return@DeepRecursiveFunction KTypeRef(
-                    packageName = packageName.toPackageNameOrNull(),
+                    packageName = ownPackage,
                     simpleName = NES(classId.relativeClassName.asString()),
                     typeArguments = typeArguments,
                     isTypeParameterRef = false,
+                    inEmptyPackage = ownPackage == null,
                     isNullable = isNullable(),
                     isInterface = classSymbol.owner.kind == ClassKind.INTERFACE,
                     isValueClass = classSymbol.owner.isValue,
@@ -711,10 +713,13 @@ class IrModuleExtractor {
         val subclass = owner
         val classId = subclass.classIdOrFail
         return KSealedSubclass(
-            type = KTypeRef(
-                packageName = classId.packageFqName.asString().toPackageNameOrNull(),
-                simpleName = NES(classId.relativeClassName.asString()),
-            ),
+            type = classId.packageFqName.asString().let { pkg ->
+                KTypeRef(
+                    packageName = pkg.toPackageNameOrNull(),
+                    simpleName = NES(classId.relativeClassName.asString()),
+                    inEmptyPackage = pkg.isEmpty(),
+                )
+            },
             isObject = subclass.kind == ClassKind.OBJECT,
             isTopLevel = subclass.parent is IrFile,
         )

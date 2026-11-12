@@ -97,10 +97,14 @@ data class KTypeRef(
         }
     }
 
-    /** Exactly one of: a package-rooted named type, or a package-less type-parameter reference. */
+    /** Exactly one of: a package-rooted named type, a named type in the empty package, a type-parameter
+     *  reference, or the array star projection. */
     sealed interface Shape
 
     data class Named(val packageName: NonEmptyString) : Shape
+
+    /** A named type declared in the empty (default) package. */
+    data object EmptyPackage : Shape
 
     data object TypeParam : Shape
 
@@ -110,6 +114,8 @@ data class KTypeRef(
     val packageName: NonEmptyString? get() = (shape as? Named)?.packageName
 
     val isTypeParameterRef: Boolean get() = shape is TypeParam
+
+    val isInEmptyPackage: Boolean get() = shape is EmptyPackage
 
     val isStarProjection: Boolean get() = shape is Wildcard
 
@@ -135,12 +141,20 @@ data class KTypeRef(
             valueClassHasExtraSupertype: Boolean = false,
             overridesPrimitiveGenericSupertypeMember: Boolean = false,
             abbreviation: KTypeAbbreviation? = null,
+            inEmptyPackage: Boolean = false,
         ): KTypeRef {
-            require(isTypeParameterRef == (packageName == null)) {
+            require(!(inEmptyPackage && isTypeParameterRef)) {
+                "a type-parameter ref cannot be in the empty package; got $simpleName"
+            }
+            require((packageName == null) == (isTypeParameterRef || inEmptyPackage)) {
                 "a type-parameter ref must have an empty package and a named type must have one; got " +
                     "packageName='$packageName', isTypeParameterRef=$isTypeParameterRef"
             }
-            val shape = if (packageName == null) TypeParam else Named(packageName)
+            val shape = when {
+                inEmptyPackage -> EmptyPackage
+                packageName == null -> TypeParam
+                else -> Named(packageName)
+            }
             return KTypeRef(
                 shape,
                 simpleName,

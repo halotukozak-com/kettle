@@ -377,6 +377,7 @@ class MetadataTypeMapperImpl(
                         simpleName = simpleName,
                         typeArguments = typeArguments,
                         isTypeParameterRef = false,
+                        inEmptyPackage = packageName == null,
                         isNullable = type.isNullable,
                         isInterface = isInterface,
                         isValueClass = isValueClass,

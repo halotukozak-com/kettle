@@ -205,10 +205,14 @@ object Scala3TypeMapping {
     ): Scala3TypeRef {
         val segments = dottedSimpleName.split('.')
         return if (segments.size == 1) {
-            Scala3TypeRef(packageName, dottedSimpleName, typeArguments = typeArguments)
+            Scala3TypeRef.inPackage(packageName, dottedSimpleName, typeArguments)
         } else {
             val owner = (0 until segments.size - 1).fold(null) { owner: Scala3TypeRef?, i ->
-                Scala3TypeRef(ifOrNull(i == 0) { packageName }, NES(segments[i]), owner = owner)
+                if (owner == null) {
+                    Scala3TypeRef.inPackage(packageName, NES(segments[i]))
+                } else {
+                    Scala3TypeRef(null, NES(segments[i]), owner = owner)
+                }
             }
             Scala3TypeRef(null, NES(segments.last()), typeArguments = typeArguments, owner = owner)
         }
@@ -416,11 +420,7 @@ object Scala3TypeMapping {
                 Scala3TypeRef.array(mappedArguments.single())
             }
 
-            else -> Scala3TypeRef(
-                packageName = ref.packageName,
-                simpleName = ref.simpleName,
-                typeArguments = mappedArguments,
-            )
+            else -> Scala3TypeRef.inPackage(ref.packageName, ref.simpleName, mappedArguments)
         }
     }
 }
