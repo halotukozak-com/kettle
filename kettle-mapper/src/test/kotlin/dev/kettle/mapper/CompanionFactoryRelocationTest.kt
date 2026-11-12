@@ -43,7 +43,7 @@ private val PLAIN_REF = KTypeRef(PKG, NES("Plain"))
  * companion as `apply`: Scala cannot have a package-level term and a companion object sharing one name, so
  * Kettle must move the function rather than emit a shape no Scala source can even express. Enum companions
  * are excluded because their runtime backing has no forwarders; a companion-less class is left alone; and a
- * shape that cannot become an ordinary `apply` (an extension receiver, context parameters, suspend, an
+ * shape that cannot become an ordinary `apply` (an extension receiver, suspend, an
  * operator alias, or a value-class-mangled default) stays at package level and is reported with a located
  * diagnostic instead.
  */
@@ -102,6 +102,34 @@ class CompanionFactoryRelocationTest {
         }
 
         objectDef.values.shouldExist { it.name == NES("Default") }
+    }
+
+    @Test
+    fun `a context-parameter factory named like a class becomes a companion apply keeping its context parameters`() {
+        val cfgFile = KFileDecl(PKG, NES("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
+        val factory = KFunctionDecl(
+            NES("Cfg"),
+            CFG_REF,
+            valueParameters = [KValueParam(NES("width"), KTypeRef.INT)],
+            contextParameters = [KValueParam(NES("prefix"), KTypeRef.STRING)],
+        )
+        val factoryFile = KFileDecl(
+            PKG,
+            NES("CfgFactory.kt"),
+            topLevelFunctions = [factory],
+            jvmFacadeInternalName = NES("kettle/sample/CfgFactoryKt"),
+        )
+
+        val result = KModule([cfgFile, factoryFile]).mapped()
+
+        result.unsupported.shouldBeEmpty()
+        val apply = result.units
+            .single { it.unit.fullName == NES("$PKG.Cfg") }
+            .unit.objectDef.shouldNotBeNull()
+            .methods.single { it.name == NES("apply") }
+        apply.contextParams.map { it.name.toString() } shouldBe ["prefix"]
+        apply.jvmMethodName shouldBe NES("Cfg")
+        apply.jvmOwnerInternalName shouldBe NES("kettle/sample/CfgFactoryKt")
     }
 
     @Test
@@ -402,7 +430,7 @@ class CompanionFactoryRelocationTest {
 
         val feature = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
         feature.declarationKind shouldBe NES("function")
-        feature.declarationName shouldBe NES($$"$$PKG.B$package.Cfg")
+        feature.declarationName shouldBe NES($$"$$PKG.A$package.Cfg")
     }
 
     @Test

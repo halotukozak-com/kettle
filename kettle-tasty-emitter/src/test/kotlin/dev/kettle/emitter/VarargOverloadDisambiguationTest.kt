@@ -72,6 +72,35 @@ class VarargOverloadDisambiguationTest {
     }
 
     @Test
+    fun `two same-erasure overloads merged from different Kotlin facades get distinct real JVM names`() {
+        fun pick(owner: String) = Scala3DefDef(
+            name = NES("pick"),
+            returnType = Scala3TypeRef.STRING,
+            params = listOf(Scala3Param(NES("b"), Scala3TypeRef(pkg, NES("Box")))),
+            jvmOwnerInternalName = NES("kettle/sample/$owner"),
+        )
+        val alpha = pick("AlphaKt")
+        val beta = pick("BetaKt")
+
+        val names = VarargOverloadDisambiguation.targetNames(listOf(beta, alpha))
+
+        names shouldHaveSize 1
+        names[VarargOverloadDisambiguation.keyOf(beta)] shouldBe $$"pick$BetaKt"
+        names[VarargOverloadDisambiguation.keyOf(alpha)].shouldBeNull()
+    }
+
+    @Test
+    fun `same-erasure overloads without a known owner are left unnamed`() {
+        fun pick() = Scala3DefDef(
+            name = NES("pick"),
+            returnType = Scala3TypeRef.STRING,
+            params = listOf(Scala3Param(NES("b"), Scala3TypeRef(pkg, NES("Box")))),
+        )
+
+        VarargOverloadDisambiguation.targetNames(listOf(pick(), pick())).shouldBeEmpty()
+    }
+
+    @Test
     fun `two same-named primitive vararg overloads get distinct valid JVM names`() {
         fun sum(array: Scala3TypeRef) = Scala3DefDef(
             name = NES("sum"),

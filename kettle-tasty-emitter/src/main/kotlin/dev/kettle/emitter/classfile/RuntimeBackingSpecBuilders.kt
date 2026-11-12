@@ -30,6 +30,7 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
+import dev.kettle.model.scala3.kotlinGetterName
 import dev.kettle.model.scala3.scalaJvmName
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
@@ -789,7 +790,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         val descriptor = catchToNull { JvmDescriptors.methodDescriptor([], value.type) }.nn()
 
         Forwarder(
-            name = value.name,
+            name = value.targetName ?: value.name,
             descriptor = descriptor,
             hostInternalName = host,
             hostIsStatic = value.jvmOwnerIsStatic,
@@ -1314,18 +1315,6 @@ private fun buildCtorDefaultForwarder(def: Scala3DefDef): CtorDefaultForwarder? 
         )
     }
 }
-
-/** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName]. A
- *  name already shaped like `isValid` (its 3rd char not lowercase) keeps its own name verbatim --
- *  kotlinc never double-prefixes it to `getIsValid`. */
-internal fun kotlinGetterName(propertyName: NonEmptyString): NonEmptyString = if (startsWithIsPrefix(propertyName)) {
-    propertyName
-} else {
-    NES("get") + propertyName.replaceFirstChar { it.uppercaseChar() }
-}
-
-internal fun startsWithIsPrefix(name: NonEmptyString): Boolean =
-    name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
 
 /** Kotlin's own JavaBean-style setter-method convention for a property named [propertyName]. */
 private fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString =

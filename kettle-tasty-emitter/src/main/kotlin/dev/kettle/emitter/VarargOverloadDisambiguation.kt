@@ -87,8 +87,12 @@ internal object VarargOverloadDisambiguation {
     }
 
     /** A key stable across two structurally identical [def]s, and distinct for two overloads that differ
-     *  only in their vararg element type -- name plus the real host descriptor already captures that. */
-    fun keyOf(def: Scala3DefDef): String = def.name.toString() + "|" + (descriptorsOf(def)?.host?.toString() ?: "")
+     *  only in their vararg element type or in the Kotlin facade that declares them -- name, real host
+     *  descriptor and JVM owner capture that. */
+    fun keyOf(def: Scala3DefDef): String {
+        val host = descriptorsOf(def)?.host ?: ""
+        return "${def.name}|$host|${def.jvmOwnerInternalName ?: ""}"
+    }
 
     /**
      * The collision decision: [methods] whose real facade descriptors collide (same name, same Seq-shaped
@@ -108,22 +112,54 @@ internal object VarargOverloadDisambiguation {
         }
         val existingNames = methods.map { it.name.toString() }.toSet()
         val result = mutableMapOf<String, String>()
-        withDescriptors
+        val sameFacadeSignature = withDescriptors
             .groupBy { [def, d] -> def.name to d.facade }
             .values
-            .filter { group -> group.size > 1 && group.any { it.second.varargElementInternalName != null } }
-            .forEach { group ->
-                val varargs = group.mapNotNull { [def, d] -> d.varargElementInternalName?.let { def to it } }
-                val proposed = varargs.associate { [def, elementName] ->
-                    keyOf(def) to $$"$${def.name}$vararg$$${simpleElementName(elementName)}"
-                }
-                val values = proposed.values.toList()
-                val safe = values.size == values.toSet().size &&
-                    values.none { it in existingNames } &&
-                    proposed.size == varargs.size
-                if (safe) result += proposed
+            .filter { it.size > 1 }
+        for (group in sameFacadeSignature) {
+            result += if (group.any { it.second.varargElementInternalName != null }) {
+                varargNames(group, existingNames)
+            } else {
+                ownerNames(group, existingNames)
             }
+        }
         return result
+    }
+
+    private fun varargNames(
+        group: List<Pair<Scala3DefDef, ForwarderDescriptors>>,
+        existingNames: Set<String>,
+    ): Map<String, String> {
+        val varargs = group.mapNotNull { [def, d] -> d.varargElementInternalName?.let { def to it } }
+        val proposed = varargs.associate { [def, elementName] ->
+            keyOf(def) to $$"$${def.name}$vararg$$${simpleElementName(elementName)}"
+        }
+        val values = proposed.values.toList()
+        val safe = values.size == values.toSet().size &&
+            values.none { it in existingNames } &&
+            proposed.size == varargs.size
+        return if (safe) proposed else emptyMap()
+    }
+
+    /**
+     * Gives every def of [group] but the one with the smallest owner the name `<name>$<owner simple name>`,
+     * so a same-named overload merged in from another Kotlin facade keeps a distinct real JVM name while
+     * its forwarder still targets that facade's own method. Declines when an owner is unknown or repeats,
+     * or when a proposed name is already taken.
+     */
+    private fun ownerNames(
+        group: List<Pair<Scala3DefDef, ForwarderDescriptors>>,
+        existingNames: Set<String>,
+    ): Map<String, String> {
+        val owners = group.map { [def, _] -> def.jvmOwnerInternalName }
+        val known = owners.filterNotNull()
+        if (known.size != owners.size || known.toSet().size != known.size) return emptyMap()
+        val renamed = group.sortedBy { [def, _] -> def.jvmOwnerInternalName.toString() }.drop(1)
+        val proposed = renamed.associate { [def, _] ->
+            keyOf(def) to $$"$${def.name}$$${def.jvmOwnerInternalName.toString().substringAfterLast('/')}"
+        }
+        val safe = proposed.values.toSet().size == proposed.size && proposed.values.none { it in existingNames }
+        return if (safe) proposed else emptyMap()
     }
 
     private val PRIMITIVE_ELEMENT_NAMES = mapOf(

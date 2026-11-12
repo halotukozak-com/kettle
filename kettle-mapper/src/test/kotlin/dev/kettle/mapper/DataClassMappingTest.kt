@@ -18,7 +18,6 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldBeNull
@@ -198,23 +197,7 @@ class DataClassMappingTest {
     }
 
     @Test
-    fun `data class companion already declaring apply keeps the user's apply and reports a diagnostic`() {
-        val userApply = KFunctionDecl(NES("apply"), KTypeRef(PKG, NES("Point")))
-        val companion = KClassDecl(
-            packageName = PKG,
-            simpleName = NES("Companion"),
-            shape = KObject(isCompanion = true),
-            functions = listOf(userApply),
-        )
-        val decl = pointDecl().copy(nested = listOf(companion))
-        val result = fileWith(PKG, decl).mapped()
-        val unit = result.units.single().unit
-        unit.objectDef.shouldNotBeNull().methods.count { it.name == NES("apply") } shouldBe 1
-        result.diagnostics.shouldExist { "apply" in it }
-    }
-
-    @Test
-    fun `a data class companion apply collision is reported with the case-class wording`() {
+    fun `data class companion declaring apply with a different signature keeps both applies`() {
         val userApply = KFunctionDecl(NES("apply"), KTypeRef(PKG, NES("Point")))
         val companion = KClassDecl(
             packageName = PKG,
@@ -223,11 +206,35 @@ class DataClassMappingTest {
             functions = [userApply],
         )
         val result = fileWith(PKG, pointDecl().copy(nested = [companion])).mapped()
+        result.unsupported.shouldBeEmpty()
+        val applies = result.units.single().unit.objectDef.shouldNotBeNull().methods.filter { it.name == NES("apply") }
+        applies shouldHaveSize 2
+        applies.map { it.params.size }.toSet() shouldBe setOf(0, 2)
+    }
+
+    @Test
+    fun `a data class companion apply with the synthesized signature is reported with the case-class wording`() {
+        val userApply = KFunctionDecl(
+            NES("apply"),
+            KTypeRef(PKG, NES("Point")),
+            valueParameters = [KValueParam(NES("x"), KTypeRef.INT), KValueParam(NES("y"), KTypeRef.INT)],
+        )
+        val companion = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Companion"),
+            shape = KObject(isCompanion = true),
+            functions = [userApply],
+        )
+        val result = fileWith(PKG, pointDecl().copy(nested = [companion])).mapped()
+        result.units.single().unit.objectDef.shouldNotBeNull().methods.count { it.name == NES("apply") } shouldBe 1
         val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
         collision.declarationKind shouldBe NES("data class")
         collision.declarationName shouldBe NES("kettle.sample.Point")
         collision.reason shouldBe
-            NES("its companion already declares 'apply'; Kettle's synthesized case-class apply was not emitted")
+            NES(
+                "its companion already declares 'apply' with the same erased signature; " +
+                    "Kettle's synthesized case-class apply was not emitted",
+            )
     }
 
     @Test
