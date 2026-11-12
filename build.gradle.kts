@@ -92,12 +92,13 @@ subprojects {
 
 // Warning guard: a Kotlin or Scala compiler warning fails the build. The Kotlin guard is skipped when
 // -PkotlinVersion pins an older compiler line (the version-matrix legs), whose warning set differs from
-// the default line the sources are kept warning-free on.
+// the default line the sources are kept warning-free on. The compileMainKtNN compat compiles are skipped for
+// the same reason: their sources target older compiler APIs that newer lines deprecate.
 subprojects {
     val pinnedKotlinLine = findTypedProperty<String>("kotlinVersion") != null
     if (!pinnedKotlinLine) {
         tasks.withType<KotlinCompilationTask<*>>().configureEach {
-            compilerOptions.allWarningsAsErrors.set(true)
+            if (!name.matches(Regex("compileMainKt\\d+Kotlin"))) compilerOptions.allWarningsAsErrors.set(true)
         }
     }
     tasks.withType<ScalaCompile>().configureEach {
