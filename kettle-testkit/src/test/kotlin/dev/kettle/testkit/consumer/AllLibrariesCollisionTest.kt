@@ -4,7 +4,9 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.testing.shouldCompile
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -94,13 +96,18 @@ class AllLibrariesCollisionTest {
         // real wall-clock time.
 
         val fixtureJar = Path.of(
-            System.getProperty("kettle.reflectiveTargetFixture.jar") ?: error(
+            withClue(
                 "kettle.reflectiveTargetFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
-            ),
+            ) {
+                System.getProperty("kettle.reflectiveTargetFixture.jar").shouldNotBeNull()
+            },
         )
         val koinModuleFixtureJar = Path.of(
-            System.getProperty("kettle.koinModuleFixture.jar")
-                ?: error("kettle.koinModuleFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test"),
+            withClue(
+                "kettle.koinModuleFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+            ) {
+                System.getProperty("kettle.koinModuleFixture.jar").shouldNotBeNull()
+            },
         )
 
         val exposedDerived = DerivedJarAssembler.assemble(

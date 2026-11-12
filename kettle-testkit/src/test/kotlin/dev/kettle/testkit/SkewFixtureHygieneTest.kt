@@ -1,6 +1,6 @@
 package dev.kettle.testkit
 
-import dev.kettle.metadata.METADATA_DESC
+import dev.kettle.testkit.testing.metadataVersion
 import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
 import dev.kettle.testkit.testing.shouldBeSingleReleaseJar
 import dev.kettle.testkit.testing.shouldBeUnsignedJar
@@ -17,7 +17,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.MethodNode
 import java.nio.charset.StandardCharsets
@@ -35,23 +34,35 @@ import java.nio.file.Path
  */
 class SkewFixtureHygieneTest {
     private val kt24JarPath: Path = Path.of(
-        System.getProperty("kettle.skewFixture.kt24.jar")
-            ?: error("kettle.skewFixture.kt24.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test"),
+        withClue(
+            "kettle.skewFixture.kt24.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
+        ) {
+            System.getProperty("kettle.skewFixture.kt24.jar").shouldNotBeNull()
+        },
     )
 
     private val kt21JarPath: Path = Path.of(
-        System.getProperty("kettle.skewFixture.kt21.jar")
-            ?: error("kettle.skewFixture.kt21.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test"),
+        withClue(
+            "kettle.skewFixture.kt21.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
+        ) {
+            System.getProperty("kettle.skewFixture.kt21.jar").shouldNotBeNull()
+        },
     )
 
     private val kt20JarPath: Path = Path.of(
-        System.getProperty("kettle.skewFixture.kt20.jar")
-            ?: error("kettle.skewFixture.kt20.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test"),
+        withClue(
+            "kettle.skewFixture.kt20.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
+        ) {
+            System.getProperty("kettle.skewFixture.kt20.jar").shouldNotBeNull()
+        },
     )
 
     private val kt19JarPath: Path = Path.of(
-        System.getProperty("kettle.skewFixture.kt19.jar")
-            ?: error("kettle.skewFixture.kt19.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test"),
+        withClue(
+            "kettle.skewFixture.kt19.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
+        ) {
+            System.getProperty("kettle.skewFixture.kt19.jar").shouldNotBeNull()
+        },
     )
 
     private val allJars: List<Pair<String, Path>> = [
@@ -73,18 +84,11 @@ class SkewFixtureHygieneTest {
     )
 
     /** The `mv` array off `Pair2`'s `@kotlin.Metadata` annotation, read straight from the ASM node. */
-    @Suppress("UNCHECKED_CAST")
     private fun metadataVersionOf(jar: Path): List<Int> {
         val node = ClassNode().also {
             ClassReader(classBytes(jar, "kettle/skew/Pair2.class")).accept(it, ClassReader.SKIP_CODE)
         }
-        val ann: AnnotationNode = node.visibleAnnotations?.firstOrNull { it.desc == METADATA_DESC }
-            ?: error("kettle/skew/Pair2.class in $jar carries no @kotlin.Metadata annotation")
-        val values = ann.values ?: error("@Metadata on Pair2 has no values in $jar")
-        for (i in 0 until values.size / 2) {
-            if (values[i * 2] == "mv") return (values[i * 2 + 1] as List<Int>)
-        }
-        error("@Metadata on Pair2 in $jar has no 'mv' key")
+        return withClue("kettle/skew/Pair2.class in $jar") { node.metadataVersion() }
     }
 
     @Test
@@ -116,11 +120,12 @@ class SkewFixtureHygieneTest {
             val node = ClassNode().also {
                 ClassReader(classBytes(jar, "kettle/skew/SkewSuspendKt.class")).accept(it, ClassReader.SKIP_CODE)
             }
-            val method: MethodNode = node.methods?.firstOrNull { it.name == "answerLater" } ?: error(
-                "$label jar's SkewSuspendKt.class has no method 'answerLater': ${
-                    node.methods.orEmpty().map { it.name }
-                }",
-            )
+            val methodNames = node.methods.orEmpty().map { it.name }
+            val method: MethodNode = withClue(
+                "$label jar's SkewSuspendKt.class has no method 'answerLater': $methodNames",
+            ) {
+                node.methods?.firstOrNull { it.name == "answerLater" }.shouldNotBeNull()
+            }
             withClue("$label jar's answerLater descriptor must end with the Continuation-param suspend shape") {
                 method.desc shouldEndWith "Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
             }
@@ -132,7 +137,7 @@ class SkewFixtureHygieneTest {
         for ([label, jar] in allJars) {
             ZipFile(jar.toFile()).use { zip ->
                 for (entry in zip.classFiles()) {
-                    val text = zip.getBytes(entry)!!.toString(StandardCharsets.ISO_8859_1)
+                    val text = zip.getBytes(entry).shouldNotBeNull().toString(StandardCharsets.ISO_8859_1)
                     text shouldBeFreeOfKettleMarkers "$label:$entry"
                 }
             }

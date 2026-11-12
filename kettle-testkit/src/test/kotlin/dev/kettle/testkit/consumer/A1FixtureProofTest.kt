@@ -12,6 +12,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.shouldNotBe
@@ -50,8 +51,9 @@ import java.util.concurrent.TimeUnit
  */
 class A1FixtureProofTest {
     private val a1FixtureJar: Path = Path.of(
-        System.getProperty("kettle.a1Fixture.jar")
-            ?: error("kettle.a1Fixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.a1Fixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.a1Fixture.jar").shouldNotBeNull()
+        },
     )
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar

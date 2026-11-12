@@ -2,6 +2,7 @@ package dev.kettle.testkit
 
 import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldExist
@@ -27,17 +28,19 @@ import java.nio.file.Path
 class SignedFixtureHygieneTest {
     private val unsignedJar: Path by lazy {
         Path.of(
-            System.getProperty("kettle.signedFixture.jar")
-                ?: error("kettle.signedFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test"),
+            withClue("kettle.signedFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test") {
+                System.getProperty("kettle.signedFixture.jar").shouldNotBeNull()
+            },
         )
     }
 
     private val signedJar: Path by lazy {
         Path.of(
-            System.getProperty("kettle.signedFixture.signedJar.jar")
-                ?: error(
-                    "kettle.signedFixture.signedJar.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
-                ),
+            withClue(
+                "kettle.signedFixture.signedJar.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+            ) {
+                System.getProperty("kettle.signedFixture.signedJar.jar").shouldNotBeNull()
+            },
         )
     }
 
@@ -46,7 +49,7 @@ class SignedFixtureHygieneTest {
     private val digestRegex = Regex("""[A-Za-z0-9-]+-Digest:""")
 
     private fun manifestText(jar: Path): String =
-        ZipFile(jar.toFile()).getBytes("META-INF/MANIFEST.MF")!!.toString(StandardCharsets.UTF_8)
+        ZipFile(jar.toFile()).getBytes("META-INF/MANIFEST.MF").shouldNotBeNull().toString(StandardCharsets.UTF_8)
 
     @Test
     fun `both fixture jars exist and carry no dev-kettle or TASTY bytes`() {

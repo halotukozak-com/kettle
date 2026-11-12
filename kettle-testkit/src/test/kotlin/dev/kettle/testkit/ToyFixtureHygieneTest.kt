@@ -2,6 +2,7 @@ package dev.kettle.testkit
 
 import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -17,8 +18,9 @@ import java.nio.file.Path
  */
 class ToyFixtureHygieneTest {
     private val toyFixtureJarPath: Path by lazy {
-        val raw = System.getProperty("kettle.toyFixture.jar")
-            ?: error("kettle.toyFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test")
+        val raw = withClue("kettle.toyFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test") {
+            System.getProperty("kettle.toyFixture.jar").shouldNotBeNull()
+        }
         Path.of(raw)
     }
 
@@ -39,7 +41,9 @@ class ToyFixtureHygieneTest {
             val names = zip.names
             names.filter { "dev/kettle" in it }.shouldBeEmpty()
 
-            val pointBytes = zip.getBytes("kettle/sample/Point.class") ?: error("Point.class not found in jar")
+            val pointBytes = withClue("Point.class not found in jar") {
+                zip.getBytes("kettle/sample/Point.class").shouldNotBeNull()
+            }
             val text = pointBytes.toString(StandardCharsets.ISO_8859_1)
             text shouldBeFreeOfKettleMarkers "kettle/sample/Point.class"
         }
@@ -49,9 +53,11 @@ class ToyFixtureHygieneTest {
     fun `the toy fixture source set declares no dev-kettle dependency`() {
         var dir = Path.of(System.getProperty("user.dir")).toAbsolutePath()
         while (!Files.exists(dir.resolve("settings.gradle.kts"))) {
-            dir = dir.parent ?: error(
+            dir = withClue(
                 "could not locate settings.gradle.kts by walking up from ${System.getProperty("user.dir")}",
-            )
+            ) {
+                dir.parent.shouldNotBeNull()
+            }
         }
         val buildFile = dir.resolve("kettle-testkit").resolve("build.gradle.kts")
         buildFile.shouldExist()

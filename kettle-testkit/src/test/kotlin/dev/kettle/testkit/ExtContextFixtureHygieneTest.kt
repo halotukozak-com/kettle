@@ -4,6 +4,7 @@ import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
 import dev.kettle.testkit.testing.shouldBeSingleReleaseJar
 import dev.kettle.testkit.testing.shouldBeUnsignedJar
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -24,9 +25,11 @@ import java.nio.file.Path
  */
 class ExtContextFixtureHygieneTest {
     private val extContextFixtureJarPath: Path by lazy {
-        val raw = System.getProperty("kettle.extContextFixture.jar") ?: error(
+        val raw = withClue(
             "kettle.extContextFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
-        )
+        ) {
+            System.getProperty("kettle.extContextFixture.jar").shouldNotBeNull()
+        }
         Path.of(raw)
     }
 
@@ -47,7 +50,7 @@ class ExtContextFixtureHygieneTest {
             val classEntries = names.filter { it.endsWith(".class") }
             classEntries.shouldNotBeEmpty()
             for (entryName in classEntries) {
-                val bytes = zip.getBytes(entryName)!!
+                val bytes = zip.getBytes(entryName).shouldNotBeNull()
                 val text = bytes.toString(StandardCharsets.ISO_8859_1)
                 text shouldBeFreeOfKettleMarkers entryName
             }

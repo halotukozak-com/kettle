@@ -4,12 +4,14 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -28,14 +30,18 @@ import java.util.concurrent.TimeUnit
  * suspend-shaped signature references `CoroutineSuspended`.
  */
 class ArrowFxCoroutinesRealLibraryConsumerProofTest {
-    private val arrowFxFiles: List<Path> = (
-        System.getProperty("kettle.arrowFxCoroutinesJvm.files")
-            ?: error("kettle.arrowFxCoroutinesJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val arrowFxFiles: List<Path> = withClue(
+        "kettle.arrowFxCoroutinesJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.arrowFxCoroutinesJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val libJar: Path =
-        arrowFxFiles.singleOrNull { it.fileName.toString() == "arrow-fx-coroutines-jvm-2.3.0.jar" }
-            ?: error("expected exactly one arrow-fx-coroutines-jvm-2.3.0.jar (exact filename) in: $arrowFxFiles")
+        withClue("expected exactly one arrow-fx-coroutines-jvm-2.3.0.jar (exact filename) in: $arrowFxFiles") {
+            arrowFxFiles
+                .singleOrNull { it.fileName.toString() == "arrow-fx-coroutines-jvm-2.3.0.jar" }
+                .shouldNotBeNull()
+        }
 
     private val kettleRuntimeJar: Path = Path.of(
         Class
@@ -50,11 +56,13 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
      * The derived kotlin-stdlib jar that `kettle-runtime` itself runs against: its Scala-side module classes
      * (such as `kotlin.coroutines.EmptyCoroutineContext$`) are needed by `Future.fromSuspend` at run time.
      */
-    private val derivedStdlibJar: Path = System.getProperty("java.class.path")
-        .split(File.pathSeparator)
-        .map { Path.of(it) }
-        .singleOrNull { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
-        ?: error("expected exactly one kotlin-stdlib-derived.jar on java.class.path")
+    private val derivedStdlibJar: Path = withClue("expected exactly one kotlin-stdlib-derived.jar on java.class.path") {
+        System.getProperty("java.class.path")
+            .split(File.pathSeparator)
+            .map { Path.of(it) }
+            .singleOrNull { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
+            .shouldNotBeNull()
+    }
 
     private val consumerRuntime: List<Path> = siblings + listOf(kettleRuntimeJar, derivedStdlibJar)
 

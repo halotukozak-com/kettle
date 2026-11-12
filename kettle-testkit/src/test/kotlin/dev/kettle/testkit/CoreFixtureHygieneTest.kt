@@ -2,6 +2,7 @@ package dev.kettle.testkit
 
 import dev.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
@@ -24,8 +25,9 @@ import java.nio.file.Path
  */
 class CoreFixtureHygieneTest {
     private val coreFixtureJarPath: Path by lazy {
-        val raw = System.getProperty("kettle.coreFixture.jar")
-            ?: error("kettle.coreFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test")
+        val raw = withClue("kettle.coreFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test") {
+            System.getProperty("kettle.coreFixture.jar").shouldNotBeNull()
+        }
         Path.of(raw)
     }
 
@@ -46,7 +48,7 @@ class CoreFixtureHygieneTest {
             val classEntries = names.filter { it.endsWith(".class") }
             classEntries.shouldNotBeEmpty()
             for (entryName in classEntries) {
-                val bytes = zip.getBytes(entryName)!!
+                val bytes = zip.getBytes(entryName).shouldNotBeNull()
                 val text = bytes.toString(StandardCharsets.ISO_8859_1)
                 text shouldBeFreeOfKettleMarkers entryName
             }
@@ -78,12 +80,15 @@ class CoreFixtureHygieneTest {
     @Test
     fun `Greeter is an interface and EnglishGreeter is not`() {
         ZipFile(coreFixtureJarPath.toFile()).use { zip ->
-            val greeterBytes = zip.getBytes("kettle/core/Greeter.class") ?: error("Greeter.class not found in jar")
+            val greeterBytes = withClue("Greeter.class not found in jar") {
+                zip.getBytes("kettle/core/Greeter.class").shouldNotBeNull()
+            }
             val greeterAccess = ClassReader(greeterBytes).access
             (greeterAccess and Opcodes.ACC_INTERFACE) shouldNotBe 0
 
-            val implBytes =
-                zip.getBytes("kettle/core/EnglishGreeter.class") ?: error("EnglishGreeter.class not found in jar")
+            val implBytes = withClue("EnglishGreeter.class not found in jar") {
+                zip.getBytes("kettle/core/EnglishGreeter.class").shouldNotBeNull()
+            }
             val implAccess = ClassReader(implBytes).access
             (implAccess and Opcodes.ACC_INTERFACE) shouldBe 0
         }

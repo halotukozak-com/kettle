@@ -6,9 +6,11 @@ import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
 import dev.kettle.testkit.testing.shouldCompile
+import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -27,8 +29,11 @@ import java.util.concurrent.TimeUnit
  */
 class ActualTypeAliasConsumerProofTest {
     private val fixtureJar: Path = Path.of(
-        System.getProperty("kettle.actualTypeAliasFixture.jar")
-            ?: error("kettle.actualTypeAliasFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test"),
+        withClue(
+            "kettle.actualTypeAliasFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+        ) {
+            System.getProperty("kettle.actualTypeAliasFixture.jar").shouldNotBeNull()
+        },
     )
 
     /** Drives the fixture jar through the REAL production assembler, printing a full report BEFORE any

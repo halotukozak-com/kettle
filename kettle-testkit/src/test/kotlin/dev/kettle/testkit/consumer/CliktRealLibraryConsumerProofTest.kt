@@ -8,6 +8,7 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -29,14 +30,16 @@ import java.util.concurrent.TimeUnit
  * a real `KProperty` because Clikt null-checks that parameter.
  */
 class CliktRealLibraryConsumerProofTest {
-    private val cliktFiles: List<Path> = (
-        System.getProperty("kettle.cliktJvm.files")
-            ?: error("kettle.cliktJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val cliktFiles: List<Path> = withClue(
+        "kettle.cliktJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+    ) {
+        System.getProperty("kettle.cliktJvm.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val libJar: Path =
-        cliktFiles.singleOrNull { it.fileName.toString() == "clikt-mordant-jvm.jar" }
-            ?: error("expected exactly one clikt-mordant-jvm.jar (exact filename) in: $cliktFiles")
+        withClue("expected exactly one clikt-mordant-jvm.jar (exact filename) in: $cliktFiles") {
+            cliktFiles.singleOrNull { it.fileName.toString() == "clikt-mordant-jvm.jar" }.shouldNotBeNull()
+        }
     private val siblings: List<Path> = cliktFiles.filterNot { it == libJar }
 
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar {

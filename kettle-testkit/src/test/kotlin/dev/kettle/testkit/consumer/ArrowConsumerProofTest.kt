@@ -14,6 +14,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -126,14 +127,16 @@ class ArrowConsumerProofTest {
      * `arrow-annotations-jvm`, `arrow-exception-utils-jvm`), `kotlin-stdlib-2.4.0.jar`, and
      * `kotlin-stdlib`'s own transitive `org.jetbrains:annotations` jar.
      */
-    private val arrowCoreFiles: List<Path> = (
-        System.getProperty("kettle.arrowCore.files")
-            ?: error("kettle.arrowCore.files is not set -- the test task must inject the resolved Arrow file list")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val arrowCoreFiles: List<Path> = withClue(
+        "kettle.arrowCore.files is not set -- the test task must inject the resolved Arrow file list",
+    ) {
+        System.getProperty("kettle.arrowCore.files").shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val arrowCoreJvmJar: Path =
-        arrowCoreFiles.singleOrNull { it.fileName.toString().startsWith("arrow-core-jvm") }
-            ?: error("expected exactly one arrow-core-jvm-*.jar in the resolved Arrow file list: $arrowCoreFiles")
+        withClue("expected exactly one arrow-core-jvm-*.jar in the resolved Arrow file list: $arrowCoreFiles") {
+            arrowCoreFiles.singleOrNull { it.fileName.toString().startsWith("arrow-core-jvm") }.shouldNotBeNull()
+        }
 
     /** Everything else in [arrowCoreFiles] -- the three Arrow siblings, kotlin-stdlib, and
      *  org.jetbrains:annotations -- resolve-only classpath, never a `plainJar` under test: only
@@ -141,8 +144,9 @@ class ArrowConsumerProofTest {
     private val arrowSiblingJars: List<Path> = arrowCoreFiles.filterNot { it == arrowCoreJvmJar }
 
     private val arrowGlueFixtureJar: Path = Path.of(
-        System.getProperty("kettle.arrowGlueFixture.jar")
-            ?: error("kettle.arrowGlueFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.arrowGlueFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.arrowGlueFixture.jar").shouldNotBeNull()
+        },
     )
 
     /**
@@ -177,14 +181,17 @@ class ArrowConsumerProofTest {
         // See this file's own top-level KDoc: the whole arrow-core-jvm jar is not diagnostic-free, but
         // nothing may touch the required surface.
         val requiredSurfaceDiagnostics = diagnosticsTouchingRequiredSurface(arrowDerived.frontEndDiagnostics)
-        check(requiredSurfaceDiagnostics.isEmpty()) {
-            "front-end diagnostics touching Either.kt/Option.kt/Ior.kt (this file's own required surface): $requiredSurfaceDiagnostics"
+        withClue({
+            "front-end diagnostics touching Either.kt/Option.kt/Ior.kt (this file's own required surface): " +
+                "$requiredSurfaceDiagnostics"
+        }) {
+            requiredSurfaceDiagnostics.shouldBeEmpty()
         }
         // Tightened post-fix: the whole real derivation is runtime-backing-skip-free (measured, see the
         // dedicated "has no runtime-backing skips" test below), so every caller of derived() gets that
         // same guarantee for free, not only the required-surface subset the diagnostics check above keeps.
-        check(arrowDerived.skipped.isEmpty()) {
-            "runtime-backing skips deriving the real arrow-core-jvm jar: ${arrowDerived.skipped}"
+        withClue({ "runtime-backing skips deriving the real arrow-core-jvm jar: ${arrowDerived.skipped}" }) {
+            arrowDerived.skipped.shouldBeEmpty()
         }
         val glueDerived = DerivedJarAssembler.assemble(
             plainJar = arrowGlueFixtureJar,
@@ -192,11 +199,11 @@ class ArrowConsumerProofTest {
             workRoot = tmp.resolve("glue-work"),
             outJar = tmp.resolve("arrow-glue-derived.jar"),
         )
-        check(glueDerived.frontEndDiagnostics.isEmpty()) {
-            "front-end diagnostics deriving the Arrow glue fixture: ${glueDerived.frontEndDiagnostics}"
+        withClue({ "front-end diagnostics deriving the Arrow glue fixture: ${glueDerived.frontEndDiagnostics}" }) {
+            glueDerived.frontEndDiagnostics.shouldBeEmpty()
         }
-        check(glueDerived.skipped.isEmpty()) {
-            "runtime-backing skipped deriving the Arrow glue fixture: ${glueDerived.skipped}"
+        withClue({ "runtime-backing skipped deriving the Arrow glue fixture: ${glueDerived.skipped}" }) {
+            glueDerived.skipped.shouldBeEmpty()
         }
         return DerivedJarResult(
             glueDerived.jar,
