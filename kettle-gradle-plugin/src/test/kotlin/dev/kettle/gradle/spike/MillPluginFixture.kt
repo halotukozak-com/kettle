@@ -1,6 +1,7 @@
 package dev.kettle.gradle.spike
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.support.mavenCentralBase
 import dev.kettle.gradle.support.writeFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -62,7 +63,7 @@ object MillPluginFixture {
             cachedLauncher = dest
             return dest
         }
-        val url = "https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/$MILL_VERSION/mill-dist-$MILL_VERSION-mill.sh"
+        val url = "$mavenCentralBase/com/lihaoyi/mill-dist/$MILL_VERSION/mill-dist-$MILL_VERSION-mill.sh"
         val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build()
         val request = HttpRequest
             .newBuilder(URI.create(url))
