@@ -1,5 +1,6 @@
 package dev.kettle.gradle
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldHaveSize
@@ -33,7 +34,7 @@ class ConsumerTransformSubstitutionControlTest {
         val result = GradleRunner
             .create()
             .withProjectDir(projectDir.toFile())
-            .withArguments("kettleResolveRuntimeClasspath", "--stacktrace")
+            .withArguments(*ciMirrorArgs, "kettleResolveRuntimeClasspath", "--stacktrace")
             .forwardOutput()
             .build()
 

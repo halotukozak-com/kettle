@@ -1,5 +1,6 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import io.kotest.assertions.withClue
 import io.kotest.matchers.paths.shouldBeADirectory
 import io.kotest.matchers.paths.shouldBeAFile
@@ -36,7 +37,7 @@ internal object ConsumerToolClasspathResolver {
         GradleRunner
             .create()
             .withProjectDir(workDir.toFile())
-            .withArguments("writeToolCp")
+            .withArguments(*ciMirrorArgs, "writeToolCp")
             .forwardOutput()
             .build()
 

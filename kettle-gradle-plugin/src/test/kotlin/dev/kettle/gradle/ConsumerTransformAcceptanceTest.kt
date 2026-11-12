@@ -1,5 +1,6 @@
 package dev.kettle.gradle
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.gradle.testing.shouldHaveSucceeded
@@ -64,7 +65,7 @@ class ConsumerTransformAcceptanceTest {
         val result = GradleRunner
             .create()
             .withProjectDir(projectDir.toFile())
-            .withArguments("compileScala", "kettleResolveRuntimeClasspath", "--stacktrace")
+            .withArguments(*ciMirrorArgs, "compileScala", "kettleResolveRuntimeClasspath", "--stacktrace")
             .forwardOutput()
             .build()
 

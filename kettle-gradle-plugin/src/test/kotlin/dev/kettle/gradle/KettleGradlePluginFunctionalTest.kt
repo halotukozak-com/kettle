@@ -1,5 +1,6 @@
 package dev.kettle.gradle
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.support.KettleSampleProject
 import dev.kettle.gradle.testing.shouldBeUpToDate
 import dev.kettle.gradle.testing.shouldHaveSucceeded
@@ -132,7 +133,7 @@ class KettleGradlePluginFunctionalTest {
         GradleRunner
             .create()
             .withProjectDir(projectDir.toFile())
-            .withArguments("build", "--stacktrace")
+            .withArguments(*ciMirrorArgs, "build", "--stacktrace")
             .forwardOutput()
 
     private fun build(projectDir: Path): BuildResult {

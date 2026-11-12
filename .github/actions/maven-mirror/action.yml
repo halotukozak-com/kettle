@@ -20,4 +20,5 @@ runs:
         mkdir -p "$INIT_DIR"
         cp "${{ github.action_path }}/mirror.init.gradle" "$INIT_DIR/kettle-ci-mirror.init.gradle"
         echo "KETTLE_MAVEN_MIRROR_URL=$MIRROR" >> "$GITHUB_ENV"
+        echo "KETTLE_MAVEN_MIRROR_INIT_SCRIPT=$INIT_DIR/kettle-ci-mirror.init.gradle" >> "$GITHUB_ENV"
         echo "Resolving Maven artifacts through $MIRROR first"
