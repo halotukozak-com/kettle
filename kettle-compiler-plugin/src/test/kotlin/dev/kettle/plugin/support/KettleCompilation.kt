@@ -94,7 +94,10 @@ object KettleCompilation {
             }
         }
         return run(
-            files.map { SourceFile.fromPath(it.toFile()) },
+            files.map {
+                @Suppress("DEPRECATION")
+                SourceFile.fromPath(it.toFile())
+            },
             workingDir = workingDir,
             outputDir = outputDir,
             onIrModule = onIrModule,

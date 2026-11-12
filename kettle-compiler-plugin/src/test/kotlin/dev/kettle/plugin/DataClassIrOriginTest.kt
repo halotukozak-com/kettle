@@ -35,7 +35,7 @@ class DataClassIrOriginTest {
     private fun captureIrModule(fileName: String, source: String): IrModuleFragment {
         var captured: IrModuleFragment? = null
         try {
-            KettleCompilation.compile(fileName to source, onIrModule = { captured = it })
+            val _ = KettleCompilation.compile(fileName to source, onIrModule = { captured = it })
         } catch (_: Throwable) {
             // IrModuleExtractor may still throw for ClassKind.ENUM_CLASS; the
             // onIrModule callback above already fired with the raw IR before that throw could happen.
@@ -60,6 +60,7 @@ class DataClassIrOriginTest {
             it.declarations
         }.joinToString("\n") { it.describe() }
 
+    @IgnorableReturnValue
     private fun IrClass.member(simpleName: String): IrSimpleFunction = withClue({
         "no function named $simpleName on ${name.asString()}; declarations were:\n" + describeDeclarations()
     }) {
@@ -94,7 +95,7 @@ class DataClassIrOriginTest {
     ): List<CapturedEnumEntry> {
         var captured: List<CapturedEnumEntry>? = null
         try {
-            KettleCompilation.compile(
+            val _ = KettleCompilation.compile(
                 fileName to source,
                 onIrModule = { module ->
                     val owner = module.findClass(className)

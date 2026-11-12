@@ -21,6 +21,7 @@ import java.nio.file.Path
  * fixture really FAILS `no-kettle-warnings` through the real runner.
  */
 class PluginDeriveEmitChecksTest {
+    @IgnorableReturnValue
     private fun setup(dir: Path, vararg extraLines: String): Path {
         val file = dir.resolve("setup.properties")
         Files.writeString(
@@ -172,6 +173,7 @@ class PluginDeriveEmitChecksTest {
         positive.shouldHavePassed()
     }
 
+    @IgnorableReturnValue
     private fun rawSetup(dir: Path, vararg lines: String): Path {
         val file = dir.resolve("setup.properties")
         Files.writeString(file, (["description=d", "mode=new-plugin-derive"] + lines).joinToString("\n"))
