@@ -25,3 +25,15 @@ A closing plan (a) produces and commits the grep table (`UnsupportedConstruct.<N
 ## 4. Evidence-only plans
 
 No production code change: after the plan, `git diff --stat <base>..HEAD -- '*/src/main/*'` must be empty. Any candidate fix applied to measure must be reverted and proven reverted. Every claim of "impossible" needs a committed measurement (kotlinc `javap`, scalac output or JVM run) on the pinned compiler (CI-confirmed when local kotlinc differs from the pin). Local `kotlinc`/`scalac`/`javap` are for spikes only.
+
+## 5. CI confirmation of (c) proofs (mandatory)
+
+Every ABI or (c) fact measured on the local kotlinc, scalac or javap (which are not the pinned compilers) MUST become a committed `pluginDeriveFixtures` folder or test that runs on the pinned compiler in CI (the fixture asserts the measured descriptor or the expected refusal). A constant may be retained as a (c) only when its CI-confirm line is resolved from a green CI run; an unresolved line keeps the lane PARTIAL and the constant is marked UNCONFIRMED in its KDoc. Lane closing plans and plan 39 carry the rows 'CI-PENDING resolved' and 'CI-confirm resolved' in their grep tables and audit.
+
+## 6. A (b) verdict is never a (c)
+
+If a spike or probe shows a shape is liftable (class b) but the lane plan does not lift it, the executor stops and reports; the orchestrator inserts an additional lift plan before the lane closes. A (b) shape must never be retained as a (c) constant. While such a plan is pending the requirement ends PARTIAL.
+
+## 7. File locks and fixtures
+
+Lift plans only ADD new `pluginDeriveFixtures` folders, always named `unsup151-NN-<shape>` (NN = the plan number; this is the file lock `pluginDeriveFixtures/unsup151-NN-*/`), and flip a pre-existing refusal fixture only by `git mv` into that prefix with its `expected.warnings` removed; they never edit `expected.warnings`, `UnsupportedFeatureTest`, `UnsupportedFeatureMatchersTest`, `ArrowModuleCompileSmokeTest` or `ARROW-COVERAGE-BASELINE.md`. Those belong to the lane closing plan only. Verify steps run targeted `--tests` filters; full module suites and fixture runs happen in CI, heavy modules compile offline only.
