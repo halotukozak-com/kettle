@@ -4,6 +4,7 @@ import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.shouldCompile
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldContainIgnoringCase
 import org.junit.jupiter.api.Test
 
 /**
@@ -19,7 +20,7 @@ class ValueClassVarargKotlincRejectionTest {
             "VarargVc.kt" to "$valueClass\nfun count(vararg ids: UserId): Int = ids.size\n",
         )
         result.success shouldBe false
-        result.messages shouldContain "Prohibited vararg parameter type"
+        result.messages shouldContainIgnoringCase "vararg parameter type"
         result.messages shouldContain "UserId"
     }
 

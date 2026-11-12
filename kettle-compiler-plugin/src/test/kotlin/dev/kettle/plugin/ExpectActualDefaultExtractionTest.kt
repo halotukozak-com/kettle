@@ -14,7 +14,6 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -303,38 +302,25 @@ class ExpectActualDefaultExtractionTest {
             .lines()
             .filter { "Kettle:" in it }
 
-        val cases = [
-            "scale" to "AND has a default-valued parameter",
-            "Conn" to "would produce the JVM signature",
-        ]
-        cases.forAll { [declName, reason] ->
-            val mppHas = mppLines.any { declName in it && reason in it }
-            val plainHas = plainLines.any { declName in it && reason in it }
-            withClue("mpp Kettle lines: $mppLines\nplain Kettle lines: $plainLines") {
-                mppHas shouldBe plainHas
-            }
-            withClue("expected a Kettle refusal for $declName containing '$reason'; mpp lines: $mppLines") {
-                mppHas.shouldBeTrue()
-            }
+        val connReason = "would produce the JVM signature"
+        val mppConnRefused = mppLines.any { "Conn" in it && connReason in it }
+        val plainConnRefused = plainLines.any { "Conn" in it && connReason in it }
+        withClue("mpp Kettle lines: $mppLines\nplain Kettle lines: $plainLines") {
+            mppConnRefused shouldBe plainConnRefused
+        }
+        withClue("expected a Kettle refusal for Conn containing '$connReason'; mpp lines: $mppLines") {
+            mppConnRefused.shouldBeTrue()
         }
 
-        // The suspend function with a default parameter is lifted, so the plain compile never refuses it. Kotlin 2.0.x
-        // hands the plugin the multiplatform IR before expect/actual resolution, so the expect and actual copy of
-        // every function sit in two files with one erased signature and the mapper reports the duplicate as a name
-        // collision; later lines hand over actualized IR and report nothing.
-        val plainFetchRefusals = plainLines.filter { "fetch" in it }
-        withClue("fetch is lifted: expected no Kettle line naming it in the plain compile; got $plainFetchRefusals") {
-            plainFetchRefusals.isEmpty().shouldBeTrue()
+        // A non-suspend value-class function with a default parameter is lifted, so neither compile refuses it.
+        withClue("scale is lifted: expected no Kettle line naming it; mpp: $mppLines\nplain: $plainLines") {
+            (mppLines + plainLines).filter { "scale" in it }.isEmpty().shouldBeTrue()
         }
-        val mppFetchRefusals = mppLines.filter { "fetch" in it }
-        if (System.getProperty("kettle.kotlinLine") == "19") {
-            withClue("Kotlin 2.0.x reports the expect/actual duplicate of fetch as a name collision; got $mppFetchRefusals") {
-                mppFetchRefusals.single() shouldContain "member name collision with a synthesized member"
-            }
-        } else {
-            withClue("fetch is lifted: expected no Kettle line naming it in the multiplatform compile; got $mppFetchRefusals") {
-                mppFetchRefusals.isEmpty().shouldBeTrue()
-            }
+
+        // The suspend function with a default parameter is lifted, so neither compile refuses it, on every Kotlin line.
+        val fetchRefusals = (mppLines + plainLines).filter { "fetch" in it }
+        withClue("fetch is lifted: expected no Kettle line naming it; got $fetchRefusals") {
+            fetchRefusals.isEmpty().shouldBeTrue()
         }
     }
 }
