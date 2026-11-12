@@ -360,7 +360,7 @@ private fun KClassDecl.buildCompanionObjectDef(
     pkg: NonEmptyString?,
     emittableNested: List<KClassDecl>,
 ): ClassWithCompanion {
-    val ownerRef = Scala3TypeRef(pkg, simpleName)
+    val ownerRef = Scala3TypeRef.inPackage(pkg, simpleName)
     val hostedClasses = emittableNested
         .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
         .mapNotNull { it.mapHostedClass(pkg, ownerRef) }

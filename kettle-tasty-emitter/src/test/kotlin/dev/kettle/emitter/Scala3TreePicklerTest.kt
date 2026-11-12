@@ -104,6 +104,35 @@ class Scala3TreePicklerTest {
         names.size shouldBe sizeBefore
     }
 
+    @Test
+    fun `a reference to an empty-package class pickles TYPEREF over TERMREFpkg named empty`() {
+        val base = Scala3TypeRef(null, NES("Base"), inEmptyPackage = true)
+        val cls = Scala3ClassDef(PKG, NES("Derived"), kind = Scala3Trait, traitParents = [base])
+        val [asts, names] = pickled(Scala3SourceUnit(PKG, NES("Derived"), classDef = cls))
+
+        val parent = namedTemplateOf(asts, names).children.first { it.tag == TastyFormat.TYPEREF() }
+        parent shouldHaveName "Base"
+        parent.children.single { it.tag == TastyFormat.TERMREFpkg() } shouldHaveName "<empty>"
+    }
+
+    @Test
+    fun `a same-package alias reference in the empty package qualifies through its package module value`() {
+        val alias = Scala3TypeRef(
+            null,
+            NES("Names"),
+            aliasExpansion = Scala3TypeRef(NES("java.util"), NES("List")),
+            aliasModule = $$"Plain$package",
+            inEmptyPackage = true,
+        )
+        val cls = Scala3ClassDef(PKG, NES("Derived"), kind = Scala3Trait, traitParents = [alias])
+        val [asts, names] = pickled(Scala3SourceUnit(PKG, NES("Derived"), classDef = cls))
+
+        val ref = namedTemplateOf(asts, names).children.first { it.tag == TastyFormat.TYPEREF() }
+        ref shouldHaveName "Names"
+        val module = ref.children.single { it.tag == TastyFormat.TERMREF() }
+        module.children.single { it.tag == TastyFormat.TERMREFpkg() } shouldHaveName "<empty>"
+    }
+
     // ---- golden bytes -------------------------------------------------------------------------
 
     @Test

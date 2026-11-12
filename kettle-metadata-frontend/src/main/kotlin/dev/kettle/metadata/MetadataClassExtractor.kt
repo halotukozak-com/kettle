@@ -516,7 +516,7 @@ class MetadataClassExtractor(
         val packageName = ifOrNull(slash >= 0) { ownerInternalName.substring(0, slash).replace('/', '.') }
         val simpleName =
             (if (slash < 0) ownerInternalName else ownerInternalName.substring(slash + 1)).replace('$', '.')
-        return KTypeRef(packageName = packageName, simpleName = simpleName)
+        return KTypeRef(packageName = packageName, simpleName = simpleName, inEmptyPackage = packageName == null)
     }
 
     /** [KSourceLocation.UNKNOWN] when a class carries no `SourceFile` attribute at all, otherwise the real

@@ -874,7 +874,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             val pairedNestedObjectNames = obj.nestedClasses.map { it.simpleName }.toSet()
             val standaloneNestedObjects = obj.nestedObjects.filterNot { it.simpleName in pairedNestedObjectNames }
             val standaloneOwner = if (objOwner == null) {
-                Scala3TypeRef(obj.packageName, obj.simpleName)
+                Scala3TypeRef.inPackage(obj.packageName, obj.simpleName)
             } else {
                 Scala3TypeRef(null, obj.simpleName, owner = objOwner)
             }
@@ -1340,7 +1340,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                 // TERMREF to its own declaring <Base>$package module value (same-package —
                 // GT-ALIAS-REF-PREFIX: package-module) or, when aliasModule is absent, by a bare TERMREFpkg
                 // (cross-package — GT-ALIAS-REF-PREFIX-CROSS-PACKAGE: package). Never the expansion's own name.
-                is Scala3TypeRef.Alias -> {
+                is Scala3TypeRef.Alias, is Scala3TypeRef.EmptyPackageAlias -> {
                     val aliasModule = ref.aliasModule
                     buffer {
                         writeByte(TastyFormat.TYPEREF())
@@ -1360,7 +1360,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                     }
                 }
 
-                is Scala3TypeRef.TopLevel -> buffer {
+                is Scala3TypeRef.TopLevel, is Scala3TypeRef.EmptyPackageTopLevel -> buffer {
                     writeByte(TastyFormat.TYPEREF())
                     writeNat(names.utf8(ref.simpleName.toString()))
                     writeByte(TastyFormat.TERMREFpkg())
@@ -1395,7 +1395,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      *  when nested, otherwise the flat top-level factory (which [Scala3ClassDef.packageName] being
      *  nullable here still needs, unlike [Scala3TypeRef.TopLevel]'s own non-null field). */
     private fun Scala3ClassDef.selfRef(): Scala3TypeRef =
-        owner?.let { Scala3TypeRef.Nested(it, simpleName) } ?: Scala3TypeRef(packageName, simpleName)
+        owner?.let { Scala3TypeRef.Nested(it, simpleName) } ?: Scala3TypeRef.inPackage(packageName, simpleName)
 
     /**
      * `APPLIEDtpt(tycon, arg*)` / `APPLIEDtype(tycon, arg*)` — an applied generic type such as
@@ -1474,6 +1474,11 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                 is Scala3TypeRef.PackageRooted -> buffer {
                     writeByte(TastyFormat.TERMREFpkg())
                     writeNat(names.qualified(ref.packageName))
+                }
+
+                is Scala3TypeRef.EmptyPackageTopLevel, is Scala3TypeRef.EmptyPackageAlias -> buffer {
+                    writeByte(TastyFormat.TERMREFpkg())
+                    writeNat(names.qualified(null))
                 }
 
                 is Scala3TypeRef.TypeParam ->

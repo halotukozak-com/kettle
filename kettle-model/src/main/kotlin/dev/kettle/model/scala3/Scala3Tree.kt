@@ -27,6 +27,8 @@ private val dottedNameFunction: DeepRecursiveFunction<Scala3TypeRef, NonEmptyStr
         is Scala3TypeRef.Nested -> callRecursive(ref.owner) dot ref.simpleName
         is Scala3TypeRef.TopLevel -> ref.packageName dot ref.simpleName
         is Scala3TypeRef.Alias -> ref.packageName dot ref.simpleName
+        is Scala3TypeRef.EmptyPackageTopLevel -> ref.simpleName
+        is Scala3TypeRef.EmptyPackageAlias -> ref.simpleName
         is Scala3TypeRef.TypeParam -> ref.simpleName
         is Scala3TypeRef.UpperBoundedWildcard -> NES("? <: ") + callRecursive(ref.upperBound)
     }
@@ -42,9 +44,11 @@ enum class Scala3Variance { INVARIANT, COVARIANT, CONTRAVARIANT }
 
 /**
  * A reference to a type by name — the `TYPEREF <simple> -> TERMREFpkg <package>` pair, modeled as one of
- * five variants, each carrying only the fields its own shape needs.
+ * seven variants, each carrying only the fields its own shape needs.
  *
  * - [TopLevel] is a package-rooted reference to an ordinary type.
+ * - [EmptyPackageTopLevel] and [EmptyPackageAlias] are the [TopLevel] and [Alias] of a class declared in the
+ *   empty (default) package, which has no package name to carry.
  * - [TypeParam] marks a reference to an enclosing declaration's type parameter, which pickles as an
  *   `IDENTtpt` naming the parameter rather than a package-rooted `TYPEREF`.
  * - [Nested] marks an owner-qualified nested reference such as `scala.deriving.Mirror.Product` — a member
@@ -118,6 +122,30 @@ sealed class Scala3TypeRef {
         override val owner: Scala3TypeRef? get() = null
     }
 
+    /** A reference to an ordinary type declared in the empty (default) package. */
+    data class EmptyPackageTopLevel(
+        override val simpleName: NonEmptyString,
+        override val typeArguments: List<Scala3TypeRef> = [],
+    ) : Scala3TypeRef() {
+        override val packageName: NonEmptyString? get() = null
+        override val isTypeParamRef: Boolean get() = false
+        override val owner: Scala3TypeRef? get() = null
+        override val aliasExpansion: Scala3TypeRef? get() = null
+        override val aliasModule: String? get() = null
+    }
+
+    /** The [Alias] of a top-level type alias declared in the empty (default) package. */
+    data class EmptyPackageAlias(
+        override val simpleName: NonEmptyString,
+        override val aliasExpansion: Scala3TypeRef,
+        override val aliasModule: String? = null,
+        override val typeArguments: List<Scala3TypeRef> = [],
+    ) : Scala3TypeRef() {
+        override val packageName: NonEmptyString? get() = null
+        override val isTypeParamRef: Boolean get() = false
+        override val owner: Scala3TypeRef? get() = null
+    }
+
     /** A wildcard type argument `? <: upperBound`. It pickles as a `TYPEBOUNDStpt` in argument position, and erases
      *  to its upper bound. */
     data class UpperBoundedWildcard(val upperBound: Scala3TypeRef) : Scala3TypeRef() {
@@ -148,6 +176,8 @@ sealed class Scala3TypeRef {
         is TypeParam -> copy(typeArguments = typeArguments)
         is Nested -> copy(typeArguments = typeArguments)
         is Alias -> copy(typeArguments = typeArguments)
+        is EmptyPackageTopLevel -> copy(typeArguments = typeArguments)
+        is EmptyPackageAlias -> copy(typeArguments = typeArguments)
         is UpperBoundedWildcard -> this
     }
 
@@ -168,11 +198,17 @@ sealed class Scala3TypeRef {
             owner: Scala3TypeRef? = null,
             aliasExpansion: Scala3TypeRef? = null,
             aliasModule: String? = null,
+            inEmptyPackage: Boolean = false,
         ): Scala3TypeRef {
+            require(!(inEmptyPackage && (isTypeParamRef || owner != null || packageName != null))) {
+                "an empty-package type has no package, is not a type-parameter ref and is not owner-qualified; " +
+                    "got $simpleName with packageName='$packageName', isTypeParamRef=$isTypeParamRef, " +
+                    "owner=${owner?.dottedName}"
+            }
             require(!(isTypeParamRef && owner != null)) {
                 "a type-parameter ref cannot be owner-qualified; got $simpleName under ${owner?.dottedName}"
             }
-            require(packageName == null == (isTypeParamRef || owner != null)) {
+            require(packageName == null == (isTypeParamRef || owner != null || inEmptyPackage)) {
                 "a named top-level type needs a package, and a type-parameter ref or an owner-qualified type must " +
                     "have none; got packageName='$packageName', isTypeParamRef=$isTypeParamRef, owner=${owner?.dottedName}"
             }
@@ -185,6 +221,12 @@ sealed class Scala3TypeRef {
             return when {
                 owner != null -> Nested(owner, simpleName, typeArguments)
                 isTypeParamRef -> TypeParam(simpleName, typeArguments)
+                inEmptyPackage -> if (aliasExpansion == null) {
+                    EmptyPackageTopLevel(simpleName, typeArguments)
+                } else {
+                    EmptyPackageAlias(simpleName, aliasExpansion, aliasModule, typeArguments)
+                }
+
                 else -> {
                     val rootPackage = checkNotNull(packageName) {
                         "unreachable: the package require above rejects a package-less $simpleName"
@@ -197,6 +239,13 @@ sealed class Scala3TypeRef {
                 }
             }
         }
+
+        /** A top-level reference in [packageName], or in the empty package when it is null. */
+        fun inPackage(
+            packageName: NonEmptyString?,
+            simpleName: NonEmptyString,
+            typeArguments: List<Scala3TypeRef> = [],
+        ): Scala3TypeRef = invoke(packageName, simpleName, typeArguments, inEmptyPackage = packageName == null)
 
         val NOTHING: Scala3TypeRef = TopLevel(scalaPkg, NES("Nothing"))
         val ANY_REF: Scala3TypeRef = TopLevel(scalaPkg, NES("AnyRef"))
