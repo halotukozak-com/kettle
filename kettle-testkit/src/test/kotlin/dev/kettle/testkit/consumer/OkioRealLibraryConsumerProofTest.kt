@@ -144,13 +144,15 @@ class OkioRealLibraryConsumerProofTest {
             package kettle.consumer.okio
             import okio.Buffer
 
-            object BufferProbe:
-              def run: String =
+            object BufferProbe {
+              def run: String = {
                 val b = new Buffer()
                 b.writeUtf8("hello")
                 val size = b.size
                 val text = b.readUtf8()
                 size.toString + "|" + text
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out-buffer")
         val result = ConsumerJarOracle.compileAgainst(
@@ -185,12 +187,14 @@ class OkioRealLibraryConsumerProofTest {
             package kettle.consumer.okio
             import okio.Buffer
 
-            object ByteProbe:
-              def run: String =
+            object ByteProbe {
+              def run: String = {
                 val b2 = new Buffer()
                 b2.writeByte(65)
                 val v = b2.readByte()
                 v.toInt.toString
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out-byte")
         val result = ConsumerJarOracle.compileAgainst(
@@ -223,10 +227,12 @@ class OkioRealLibraryConsumerProofTest {
             package kettle.consumer.okio
             import okio.ByteString
 
-            object VarargProbe:
-              def run: String =
+            object VarargProbe {
+              def run: String = {
                 val bs = ByteString.of(72, 73)
                 bs.utf8() + "|" + bs.size.toString
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out-vararg")
         val result = ConsumerJarOracle.compileAgainst(
@@ -258,10 +264,12 @@ class OkioRealLibraryConsumerProofTest {
             package kettle.consumer.okio
             import okio.ByteString
 
-            object EncodeProbe:
-              def run: String =
+            object EncodeProbe {
+              def run: String = {
                 val bs2 = ByteString.encodeUtf8("test")
                 bs2.utf8() + "|" + bs2.size.toString
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out-encode")
         val result = ConsumerJarOracle.compileAgainst(
@@ -297,11 +305,13 @@ class OkioRealLibraryConsumerProofTest {
             import okio.Buffer
             import okio.use
 
-            object UseProbe:
-              def run: String =
+            object UseProbe {
+              def run: String = {
                 val b3 = new Buffer()
                 val result = b3.use(b => { b.writeUtf8("x"); "done" })
                 result
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out-use")
         val result = ConsumerJarOracle.compileAgainst(

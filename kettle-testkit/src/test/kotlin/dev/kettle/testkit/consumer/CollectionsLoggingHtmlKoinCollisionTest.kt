@@ -126,42 +126,53 @@ class CollectionsLoggingHtmlKoinCollisionTest {
         val combinedSrc = """
             package kettle.consumer.wave2
 
-            object CollectionsCombinedProbe:
-              def run: String =
+            object CollectionsCombinedProbe {
+              def run: String = {
                 val base = kotlinx.collections.immutable.persistentListOf(1, 2, 3)
                 val grown = base.add(4)
                 base.toString() + "|" + grown.toString()
+              }
+            }
 
-            object LoggingCombinedProbe:
-              def run: String =
+            object LoggingCombinedProbe {
+              def run: String = {
                 System.setProperty("kotlin-logging-to-direct", "true")
                 val log = io.github.oshai.kotlinlogging.KotlinLogging.logger("kettle.wave2.named")
                 log.name + "|" + (!log.name.isBlank).toString + "|" + log.isInfoEnabled(null).toString
+              }
+            }
 
-            object HtmlCombinedProbe:
-              def run: String =
+            object HtmlCombinedProbe {
+              def run: String = {
                 val defaults: String = kotlinx.html.stream.createHTML().finalize()
                 val explicit: String = kotlinx.html.stream.createHTML(true, false).finalize()
                 (defaults == explicit).toString
+              }
+            }
 
-            object KoinCombinedProbe:
-              def run: String =
+            object KoinCombinedProbe {
+              def run: String = {
                 org.koin.core.context.GlobalContext.startKoin((a: org.koin.core.KoinApplication) => {
                   a.modules(kettle.koinglue.KoinGlueKt.buildGreeterModule())
                   ()
                 })
-                try
+                try {
                   val koin = org.koin.core.context.GlobalContext.get()
                   val kClass = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[kettle.koinglue.Greeter])
                   val g: kettle.koinglue.Greeter = koin.get(kClass, null, null)
                   g.getMessage
-                finally
+                } finally {
                   org.koin.core.context.GlobalContext.stopKoin()
+                }
+              }
+            }
 
-            object Combined:
-              def run: String =
+            object Combined {
+              def run: String = {
                 CollectionsCombinedProbe.run + "|" + LoggingCombinedProbe.run + "|" +
                   HtmlCombinedProbe.run + "|" + KoinCombinedProbe.run
+              }
+            }
         """.trimIndent()
 
         val outDir = tmp.resolve("out")
