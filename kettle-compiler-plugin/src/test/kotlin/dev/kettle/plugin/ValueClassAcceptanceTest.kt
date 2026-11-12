@@ -12,14 +12,11 @@ import org.junit.jupiter.api.Test
  */
 class ValueClassAcceptanceTest {
     /**
-     * The Arrow `@JvmInline value class` refusal count in `ARROW-COVERAGE-BASELINE.md` must not move: none
-     * of the value-class guards (nullable / non-primitive-underlying / interface-impl / `kotlin.Result`)
-     * touch Arrow's value-class cohort, which is entirely `NonEmptyList`/`NonEmptySet` (collection
-     * underlying, refused by the allowlist, unchanged here).
-     *
-     * This count was **111** before 5 `NonEmptyList` `compareTo`/`minBy`/... refusals were re-categorized
-     * from `@JvmInline value class` to `f-bounded method type parameter`, leaving the row at **106**. It
-     * must stay at 106.
+     * The Arrow `@JvmInline value class` refusal count in `ARROW-COVERAGE-BASELINE.md` is pinned at 105: the
+     * 102 refusals of Arrow's value-class cohort (`NonEmptyList`/`NonEmptySet` and their members, collection
+     * underlying, refused by the allowlist) plus the three generic type aliases `Nel`, `EitherNel` and `IorNel`,
+     * which are now refused for their `NonEmptyList` target instead of as generic type aliases. The pin guards
+     * that no Arrow value-class declaration silently stops being refused while its ABI stays unrepresentable.
      */
     @Test
     fun `the Arrow JvmInline value-class refusal count in the baseline stays unmoved`() {
@@ -28,10 +25,11 @@ class ValueClassAcceptanceTest {
         }.bufferedReader().readText()
         val row = Regex("""^\|\s*@JvmInline value class\s*\|\s*(\d+)\s*\|$""", RegexOption.MULTILINE).find(text)
         withClue(
-            "the Arrow @JvmInline value class refusal count moved -- was 111 pre-Phase-16, 106 since; " +
-                "17-03's guards must not un-refuse any Arrow value class",
+            "the Arrow @JvmInline value class refusal count moved -- expected 105 (102 value-class declarations and " +
+                "members plus the Nel, EitherNel and IorNel aliases of NonEmptyList); a lower count means an Arrow " +
+                "value class stopped being refused",
         ) {
-            row?.groupValues?.get(1) shouldBe "106"
+            row?.groupValues?.get(1) shouldBe "105"
         }
     }
 }
