@@ -1062,7 +1062,7 @@ dependencies {
     "ktorClientCoreProbe"("io.ktor:ktor-client-core-jvm:3.6.0")
     "ktorClientCoreProbe"(kotlin("stdlib"))
     // The REAL published libraries for the real-library consumer sweep, resolved (never built).
-    "kotlinxSerializationJsonProbe"("org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0")
+    "kotlinxSerializationJsonProbe"("org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0")
     "kotlinxSerializationJsonProbe"(kotlin("stdlib"))
     "jacksonModuleKotlinProbe"("com.fasterxml.jackson.module:jackson-module-kotlin:2.22.4")
     "jacksonModuleKotlinProbe"(kotlin("stdlib"))
