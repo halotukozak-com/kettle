@@ -121,13 +121,7 @@ class PlatformTypeAliasMappingTest {
 
     @Test
     fun `an abbreviation whose own type argument is unrepresentable is refused, never a crash`() {
-        val unrepresentableValueClassArg = KTypeRef(
-            NES("kettle.sample"),
-            NES("Box"),
-            isValueClass = true,
-            typeArguments = [typeParamT],
-            valueClassUnderlying = typeParamT,
-        )
+        val unrepresentableValueClassArg = KTypeRef(NES("kettle.sample"), NES("Box.`weird name`"))
         val ref = KTypeRef(
             NES("java.util.concurrent.atomic"),
             NES("AtomicReference"),

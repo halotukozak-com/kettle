@@ -229,16 +229,25 @@ object Scala3TypeMapping {
      * An ORDINARY dotted nested-class reference (`Either.Left`) is representable too — see
      * [ownerQualified]. Only a dot chain with a non-identifier segment stays refused.
      */
-    fun unrepresentableInfo(ref: KTypeRef): UnrepresentableInfo? = unrepresentableInfoOf(ref)
+    fun unrepresentableInfo(ref: KTypeRef): UnrepresentableInfo? =
+        unrepresentableInfoOf(Position(ref, direct = true))
 
-    private val unrepresentableInfoOf = DeepRecursiveFunction<KTypeRef, UnrepresentableInfo?> { ref ->
+    // `Position.direct` is true for the reference a declaration site itself carries and false for any type
+    // argument nested inside it.
+    private data class Position(val ref: KTypeRef, val direct: Boolean)
+
+    private val unrepresentableInfoOf = DeepRecursiveFunction<Position, UnrepresentableInfo?> { (ref, direct) ->
         when {
-            // Only a value class declaring its own type parameter(s) stays refused; kotlin.Result is exempt.
-            ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME && ref.typeArguments.isNotEmpty() ->
+            // A generic value class (other than kotlin.Result) in a direct declaration position erases to its
+            // own unboxed underlying under a mangled host name; only the boxed type-argument position is
+            // representable.
+            direct && ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME &&
+                ref.typeArguments.isNotEmpty() ->
                 UnrepresentableInfo(
                     UnsupportedConstruct.VALUE_CLASS,
                     "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
-                        "box/unbox ABI is not yet representable",
+                        "direct parameter, return, receiver and property positions are not yet representable " +
+                        "(only construction, member access and use as a type argument are)",
                 )
 
             '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) ->
@@ -250,10 +259,10 @@ object Scala3TypeMapping {
             // A type argument is itself a type reference and is subject to every rule above. Checked after
             // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
             // alias to a generic value class) are checked last.
-            else -> ref.typeArguments.firstNotNullOfOrNull { callRecursive(it) }
+            else -> ref.typeArguments.firstNotNullOfOrNull { callRecursive(Position(it, direct = false)) }
                 ?: ref.abbreviation
                     ?.typeArguments
-                    ?.firstNotNullOfOrNull { callRecursive(it) }
+                    ?.firstNotNullOfOrNull { callRecursive(Position(it, direct = false)) }
         }
     }
 
@@ -330,11 +339,14 @@ object Scala3TypeMapping {
      * (`kotlin.collections.Map.Entry`, ...) are themselves nested classifiers, so a dotted name CAN be a
      * [BUILTINS] key. Anything dotted that misses the table still falls through to [ownerQualified] below.
      */
-    fun KTypeRef.toScala3(): Scala3TypeRef = toScala3(this)
+    fun KTypeRef.toScala3(): Scala3TypeRef {
+        // Checked once for the whole tree: the check itself recurses into every type argument.
+        val reason = unrepresentableReason(this)
+        require(reason == null) { reason.orEmpty() }
+        return toScala3(this)
+    }
 
     private val toScala3 = DeepRecursiveFunction<KTypeRef, Scala3TypeRef> { ref ->
-        val reason = unrepresentableReason(ref)
-        require(reason == null) { reason.orEmpty() }
         // A use site written through a platform-class alias (abbreviation != null) maps to the ALIAS name,
         // carrying the expansion (this ref, minus its own abbreviation) as aliasExpansion -- every erasure
         // function routes through that expansion, never this alias-named ref's own name. Checked first so

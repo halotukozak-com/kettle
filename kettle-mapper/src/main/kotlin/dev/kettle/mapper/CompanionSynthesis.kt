@@ -259,7 +259,13 @@ internal fun mapValueClassCompanion(
     companion: KClassDecl?,
 ): Scala3ObjectDef? = nullable {
     context(decl.location) {
-        val selfType = Scala3TypeRef(pkg, decl.simpleName)
+        // A generic value class's `apply` is generic over the class's own type parameters: kotlinc's box-impl and
+        // constructor-impl erase them uniformly to the bound, so the factory is a plain generic forwarder.
+        val selfType = Scala3TypeRef(
+            pkg,
+            decl.simpleName,
+            typeArguments = classDef.typeParams.map { Scala3TypeRef.typeParam(it.name) },
+        )
         // kotlinc's box-impl takes the nested chain's root type, not the declared value-class param type.
         val underlying = classDef.ctorParams.singleOrNull()?.let { param ->
             decl.primaryConstructorParams
@@ -277,6 +283,7 @@ internal fun mapValueClassCompanion(
                 Scala3DefDef(
                     name = ScalaRuntimeMemberNames.APPLY,
                     returnType = selfType,
+                    typeParams = classDef.typeParams,
                     params = [Scala3Param(underlying.name, underlying.type)],
                     synthesis = Scala3ValueClassConstructor,
                 ),

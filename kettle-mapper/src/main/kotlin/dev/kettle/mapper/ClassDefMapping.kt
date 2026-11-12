@@ -43,8 +43,6 @@ internal fun KClassDecl.mapClassDef(
     hostedHiddenChildren: Map<NonEmptyString, KSealedSubclass> = emptyMap(),
 ): Scala3ClassDef? = nullable {
     context(location) {
-        validateValueClassShape()
-
         val typeParams = typeParameters.map { it.toScala3(fullName, ownerIsClass = true).nn() }
 
         val isTrait = kind == KDeclKind.INTERFACE
@@ -234,22 +232,8 @@ private fun ParentRewrite?.rewrite(ref: Scala3TypeRef): Scala3TypeRef = this?.ap
 // below -- superClass/superInterfaces/methods/properties -- with two adjustments applied
 // further down: it is forced ABSTRACT (no Scala consumer can `new` it; the real <init> is
 // JVM-private) and an own-declared member with no instance-dispatchable twin is refused
-// per-member inside KFunctionDecl.map, not here. A value class declaring its OWN type
-// parameter(s) still stays refused at the class level -- its box/unbox ABI is not yet
-// derivable in general -- except kotlin.Result, whose own measured shape (single type
-// parameter, public box-impl/unbox-impl/constructor-impl) is already fully derivable.
-context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
-private fun KClassDecl.validateValueClassShape() {
-    if (isValueClass && typeParameters.isNotEmpty() && fullName != KOTLIN_RESULT_DOTTED_NAME) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.VALUE_CLASS,
-            "class",
-            fullName,
-            "declares its own type parameter(s); a generic @JvmInline value class's box/unbox ABI " +
-                "is not yet representable",
-        )
-    }
-}
+// per-member inside KFunctionDecl.map, not here. A generic value class carries its type parameters like
+// any generic class; its companion `apply` is generic too (see mapValueClassCompanion).
 
 private class ClassParents(val classParent: Scala3TypeRef?, val traitParents: List<Scala3TypeRef>)
 
