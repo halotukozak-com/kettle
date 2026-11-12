@@ -401,7 +401,6 @@ jobs:
       - name: Publish plugin modules to the test repo
         run: |
           set -euo pipefail
-          export JAVA_HOME="$JDK21_HOME" # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17
           ./gradlew \
             :kettle-model:publishAllPublicationsToKettleTestRepoRepository \
             :kettle-util:publishAllPublicationsToKettleTestRepoRepository \
@@ -416,7 +415,6 @@ jobs:
       - name: Build and run feature-showcase
         run: |
           set -euo pipefail
-          export JAVA_HOME="$JDK21_HOME" # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17
           ( cd examples/feature-showcase/kotlin-lib && ./gradlew publishIvyPublicationToIvyLocalRepository )
           scala-cli run examples/feature-showcase/scala-consumer/Main.scala --scala ${{ matrix.scala3-version }}
 
