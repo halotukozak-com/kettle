@@ -93,6 +93,7 @@ object KettleKmpSampleProject {
         return projectDir
     }
 
+    @IgnorableReturnValue
     fun writePlainJvmControl(
         projectDir: Path,
         testRepo: String = withClue(

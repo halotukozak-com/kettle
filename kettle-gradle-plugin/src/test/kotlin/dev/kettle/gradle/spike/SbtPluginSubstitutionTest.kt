@@ -199,6 +199,7 @@ class SbtPluginSubstitutionTest {
  * <scalaVersion>.jar` by design), `kotlin-stdlib` passed through byte-identically, and zero
  * [TOOL_LEAK_DENYLIST] entries leaked. Returns the identified derived jar [File] for zip-entry evidence.
  */
+@IgnorableReturnValue
 private fun assertSubstitutedClasspath(
     cp: List<String>,
     scopeName: String,

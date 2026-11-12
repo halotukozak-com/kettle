@@ -35,6 +35,7 @@ object MillScratchProject {
      * the following CPU features that are required by the image: [CX8, CMOV, ... AVX2 ...]". The `-jvm`
      * suffix selects Mill's plain JVM distribution instead (same Mill, same API, runs on any JVM).
      */
+    @IgnorableReturnValue
     fun writeRunClasspathOverride(
         projectDir: Path,
         millVersion: String,

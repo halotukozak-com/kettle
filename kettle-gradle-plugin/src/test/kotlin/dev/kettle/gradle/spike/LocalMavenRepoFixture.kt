@@ -27,6 +27,7 @@ object LocalMavenRepoFixture {
      * MISMATCHED writes [checksumSourceJar]'s digests next to [jar]'s bytes -- the exact shape needed
      * for a shadow jar claiming the original's published hash.
      */
+    @IgnorableReturnValue
     fun publishJar(
         repoRoot: Path,
         group: String = "com.example",

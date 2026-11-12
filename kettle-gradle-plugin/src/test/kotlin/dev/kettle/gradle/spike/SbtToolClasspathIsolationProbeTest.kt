@@ -243,6 +243,7 @@ internal fun publishFixture(fixtureRepoDir: Path): Path {
  * literal `file(...)` entries) and retried once. Either route succeeding is acceptable; both failing
  * surfaces the retry's own failure (never swallowed).
  */
+@IgnorableReturnValue
 internal fun resolveToolClasspath(
     projectDir: Path,
     isolation: Path,
