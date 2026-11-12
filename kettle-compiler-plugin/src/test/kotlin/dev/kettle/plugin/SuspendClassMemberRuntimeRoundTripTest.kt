@@ -472,8 +472,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
     ) {
         val out = fixture(tmp, VALUE_CLASS_MEMBER_FIXTURE_SOURCE)
         out.attribution.runtimeBacking.verified
-            .filter { it.startsWith("kettle/sample/Track.lengthPlusOneSuspend-") }
-            .shouldHaveSize(1)
+            .filter { it.startsWith("kettle/sample/Track.lengthPlusOneSuspend-") } shouldHaveSize 1
 
         val trackShape = compiledClasses(out.classesDir)["kettle/sample/Track"]
         val lengthPlusOneEntry = trackShape?.methods?.keys?.singleOrNull { it.startsWith("lengthPlusOne-") }
