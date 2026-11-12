@@ -84,6 +84,13 @@ ktlint = disabled
 [examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/**]
 ktlint = disabled
 
+# Test resources are compiler input, not Kettle source: tests compare their output, so they are never reformatted.
+[kettle-*/src/test/resources/**/*.kt]
+ktlint = disabled
+
+[examples/**/src/test/resources/**/*.kt]
+ktlint = disabled
+
 
 [*.yml]
 indent_size = 2
