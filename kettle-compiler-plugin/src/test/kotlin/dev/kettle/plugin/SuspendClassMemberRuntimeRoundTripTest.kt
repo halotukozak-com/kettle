@@ -365,8 +365,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             import dev.kettle.runtime.fromSuspend
             import scala.concurrent.Future
 
-            object CallSites:
-              def run: String =
+            object CallSites {
+              def run: String = {
                 val gate = new Gate()
                 val c = new Counter(40)
                 Future.fromSuspend(c.answer())
@@ -387,6 +387,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 Future.fromSuspend(r.load("k"))
                 Future.fromSuspend(r.loadLater(gate, "k"))
                 "compiled"
+              }
+            }
         """.trimIndent()
 
         val consumerOut = Files.createDirectories(tmp.resolve("CallSites"))

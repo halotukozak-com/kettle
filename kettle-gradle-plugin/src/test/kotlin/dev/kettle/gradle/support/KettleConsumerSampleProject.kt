@@ -27,11 +27,14 @@ object KettleConsumerSampleProject {
 
         import kettle.dataenum.Money
 
-        object TransformConsumer:
-          def run: Int =
+        object TransformConsumer {
+          def run: Int = {
             val bumped = Money(5, "USD").copy(amount = 8)
-            bumped match
+            bumped match {
               case Money(amount, _) => amount
+            }
+          }
+        }
     """.trimIndent() + "\n"
 
     @IgnorableReturnValue
@@ -169,35 +172,42 @@ object KettleConsumerSampleProject {
         import com.example.arrowglue.{parsePositive, lookupGreeting, noScores, oneScore, bothScores}
         import arrow.core.{Either, Option, Some, None, Ior}
 
-        object ArrowTransformConsumer:
-          private def describeEither(e: Either[String, Int]): String = e match
+        object ArrowTransformConsumer {
+          private def describeEither(e: Either[String, Int]): String = e match {
             case Either.Left(reason) => "Left(" + reason + ")"
             case Either.Right(value) => "Right(" + value + ")"
+          }
 
-          private def describeOption(o: Option[String]): String = o match
+          private def describeOption(o: Option[String]): String = o match {
             case Some(v) => "Some(" + v + ")"
             case None    => "None"
+          }
 
-          private def describeIor(i: Ior[String, Int]): String = i match
+          private def describeIor(i: Ior[String, Int]): String = i match {
             case Ior.Left(note)         => "Left(" + note + ")"
             case Ior.Right(total)       => "Right(" + total + ")"
             case Ior.Both(note, total)  => "Both(" + note + "," + total + ")"
+          }
 
-          def run(): String =
+          def run(): String = {
             val eitherResult = describeEither(parsePositive("42")) + "," + describeEither(parsePositive("-7"))
             val optionResult = describeOption(lookupGreeting("kettle")) + "," + describeOption(lookupGreeting("nope"))
             val iorResult =   describeIor(noScores()) + "," + describeIor(oneScore(5)) + "," + describeIor(bothScores(3, 4))
             val narrow: Either[Nothing, Int] = Either.Right[Int](1)
             val widened: Either[String, Int] = narrow
-            val varianceResult = widened match
+            val varianceResult = widened match {
               case Either.Left(_)  => -1
               case Either.Right(v) => v
+            }
             val swapped: Either[Int, String] = Either.Right[Int](99).swap()
-            val swapResult = swapped match
+            val swapResult = swapped match {
               case Either.Left(v)  => v
               case Either.Right(_) => -1
+            }
             eitherResult + ";" + optionResult + ";" + iorResult + ";" +
               varianceResult.toString + ";" + swapResult.toString
+          }
+        }
     """.trimIndent() + "\n"
 
     private val arrowTransformConsumerSource = ARROW_CONSUMER_SOURCE

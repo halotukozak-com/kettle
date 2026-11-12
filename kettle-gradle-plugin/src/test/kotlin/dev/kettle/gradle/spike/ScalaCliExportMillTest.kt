@@ -143,14 +143,18 @@ class ScalaCliExportMillTest {
 
             import kettle.dataenum.Money
 
-            object TransformConsumer:
-              def run: Int =
+            object TransformConsumer {
+              def run: Int = {
                 val bumped = Money(5, "USD").copy(amount = 8)
-                bumped match
+                bumped match {
                   case Money(amount, _) => amount
+                }
+              }
+            }
 
-            object TransformMain:
+            object TransformMain {
               def main(args: Array[String]): Unit = println("KETTLE-SCALACLI-MILL-RUN=" + TransformConsumer.run)
+            }
         """.trimIndent()
         val transformFile = exportDir.resolve("project/src/kettle/consumer/transform/TransformConsumer.scala")
         Files.createDirectories(transformFile.parent)

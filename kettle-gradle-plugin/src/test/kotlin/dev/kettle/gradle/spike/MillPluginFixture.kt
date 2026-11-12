@@ -301,14 +301,18 @@ object MillPluginFixture {
 
             import kettle.dataenum.Money
 
-            object TransformConsumer:
-              def run: Int =
+            object TransformConsumer {
+              def run: Int = {
                 val bumped = Money(5, "USD").copy(amount = 8)
-                bumped match
+                bumped match {
                   case Money(amount, _) => amount
+                }
+              }
+            }
 
-            object TransformMain:
+            object TransformMain {
               def main(args: Array[String]): Unit = println("KETTLE-MILL-RUN=" + TransformConsumer.run)
+            }
         """.trimIndent()
 
         val moduleBody = buildString {
@@ -363,14 +367,18 @@ object MillPluginFixture {
 
             import kettle.dataenum.Money
 
-            object TransformConsumer:
-              def run: Int =
+            object TransformConsumer {
+              def run: Int = {
                 val bumped = Money(5, "USD").copy(amount = 8)
-                bumped match
+                bumped match {
                   case Money(amount, _) => amount
+                }
+              }
+            }
 
-            object TransformMain:
+            object TransformMain {
               def main(args: Array[String]): Unit = println("KETTLE-MILL-RUN=" + TransformConsumer.run)
+            }
         """.trimIndent()
 
         val moduleBody = buildString {
@@ -407,9 +415,10 @@ object MillPluginFixture {
                 "  // own execution -- i.e. from whichever JVM (daemon or otherwise) is currently evaluating this build.",
             )
             appendLine("  def kettleForkProof: T[String] = Task {")
-            appendLine("    def probeClass(fqn: String): String =")
+            appendLine("    def probeClass(fqn: String): String = {")
             appendLine("""      try { Class.forName(fqn, false, getClass.getClassLoader); "present" }""")
             appendLine("""      catch { case _: Throwable => "absent" }""")
+            appendLine("    }")
             appendLine(
                 """    val line = "KETTLE-MILL-FORK-PROOF: consumerMain=" + probeClass("dev.kettle.consumer.ConsumerMain") +""",
             )
@@ -469,9 +478,11 @@ object MillPluginFixture {
         val arrowMillMainSource = """
             package kettle.consumer.arrow
 
-            object ArrowMillMain:
-              def main(args: Array[String]): Unit =
+            object ArrowMillMain {
+              def main(args: Array[String]): Unit = {
                 println("KETTLE-MILL-ARROW=" + ArrowTransformConsumer.run())
+              }
+            }
         """.trimIndent()
 
         val moduleBody = buildString {

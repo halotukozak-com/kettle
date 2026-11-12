@@ -417,11 +417,13 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.{Await, Future}
             import scala.concurrent.duration.DurationInt
 
-            object Load:
-              def run: String =
+            object Load {
+              def run: String = {
                 val plain = load(7)
                 val f = Future.fromSuspend(load(7, "x"))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+              }
+            }
         """.trimIndent()
         val loadCompiled = compileConsumer(tmp, "Load", loadSource, out.classesDir)
         loadCompiled.shouldCompile()
@@ -438,12 +440,14 @@ class SuspendOverloadRuntimeRoundTripTest {
             import scala.concurrent.{Await, Future}
             import scala.concurrent.duration.DurationInt
 
-            object SvcGet:
-              def run: String =
+            object SvcGet {
+              def run: String = {
                 val s = new Svc(40)
                 val plain = s.get()
                 val f = Future.fromSuspend(s.get(2))
                 s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+              }
+            }
         """.trimIndent()
         val svcGetCompiled = compileConsumer(tmp, "SvcGet", svcGetSource, out.classesDir)
         svcGetCompiled.shouldCompile()

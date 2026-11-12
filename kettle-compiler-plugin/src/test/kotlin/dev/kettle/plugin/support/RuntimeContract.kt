@@ -39,8 +39,8 @@ object RuntimeContract {
         package kettle.consumer
         import kettle.sample.*
 
-        object Consumer:
-          def run: String =
+        object Consumer {
+          def run: String = {
             val p = Point(1, 2)
             val r = p.copy(3, 4)
             val eq = p == Point(1, 2)
@@ -62,6 +62,8 @@ object RuntimeContract {
             val mp = summon[scala.deriving.Mirror.ProductOf[Point]]
             val fp = mp.fromProduct(Tuple2(7, 8))
             s"$r $eq $h $s $a $arity $pe $pen $pp $ce $d $c $cs $cv $co $cf $m $fp"
+          }
+        }
     """.trimIndent()
 
     /**
