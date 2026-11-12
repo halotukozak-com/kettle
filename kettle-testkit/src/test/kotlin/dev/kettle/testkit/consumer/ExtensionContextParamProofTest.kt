@@ -2,7 +2,9 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -32,8 +34,9 @@ import java.nio.file.Path
  */
 class ExtensionContextParamProofTest {
     private val extContextFixtureJar: Path = Path.of(
-        System.getProperty("kettle.extContextFixture.jar")
-            ?: error("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.extContextFixture.jar").shouldNotBeNull()
+        },
     )
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar

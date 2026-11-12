@@ -6,6 +6,9 @@ import dev.kettle.mapper.mapped
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import java.io.BufferedOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -48,7 +51,7 @@ object DerivedJarAssembler {
 
         // 3. Map the hand-built KModule to the emitter's Scala3SourceUnit model.
         val mapped = module.mapped()
-        check(mapped.unsupported.isEmpty()) { mapped.diagnostics.joinToString("\n") }
+        withClue({ mapped.diagnostics.joinToString("\n") }) { mapped.unsupported.shouldBeEmpty() }
 
         // 4. Emit each unit's .tasty (+ carrier class files, + .kettle-backing sidecars) into the SAME
         // work dir the exploded jar lives in.
@@ -63,9 +66,12 @@ object DerivedJarAssembler {
 
         // 5. The emitter must have written at least one runtime-backing sidecar, or RuntimeBackingPass
         // would silently no-op.
-        check(
-            Files.walk(work).use { s -> s.anyMatch { it.toString().endsWith(".kettle-backing") } },
-        ) { "emitter wrote no runtime-backing sidecar into $work — RuntimeBackingPass would silently no-op" }
+        val sidecars = Files.walk(work).use { s -> s.filter { it.toString().endsWith(".kettle-backing") }.toList() }
+        withClue({
+            "emitter wrote no runtime-backing sidecar into $work — RuntimeBackingPass would silently no-op"
+        }) {
+            sidecars.shouldNotBeEmpty()
+        }
 
         // 6. The unchanged attribution pass. Runs RuntimeBackingPass.run(work) first, then attributes
         // every .tasty's sibling .class with the TASTY/Scala attributes.

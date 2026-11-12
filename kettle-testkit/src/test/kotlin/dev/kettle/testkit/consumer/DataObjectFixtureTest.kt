@@ -10,6 +10,7 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
@@ -39,8 +40,9 @@ import java.nio.file.Path
  */
 class DataObjectFixtureTest {
     private val dataObjectFixtureJar: Path = Path.of(
-        System.getProperty("kettle.dataObjectFixture.jar")
-            ?: error("kettle.dataObjectFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.dataObjectFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.dataObjectFixture.jar").shouldNotBeNull()
+        },
     )
 
     /** Drives the fixture jar through the REAL production assembler. */
@@ -63,8 +65,9 @@ class DataObjectFixtureTest {
     @Test
     fun `the dataObjectFixture jar really carries data object bytecode`() {
         val entryName = $$"kettle/dataobj/Body2$Mem.class"
-        val bytes = ZipFile(dataObjectFixtureJar.toFile()).getBytes(entryName)
-            ?: error("no $entryName entry in $dataObjectFixtureJar")
+        val bytes = withClue({ "no $entryName entry in $dataObjectFixtureJar" }) {
+            ZipFile(dataObjectFixtureJar.toFile()).getBytes(entryName).shouldNotBeNull()
+        }
         val node = ClassNode()
         ClassReader(bytes).accept(node, ClassReader.SKIP_CODE)
 

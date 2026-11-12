@@ -38,8 +38,9 @@ import java.nio.file.Path
  */
 class ExtensionOperatorAliasProofTest {
     private val extContextFixtureJar: Path = Path.of(
-        System.getProperty("kettle.extContextFixture.jar")
-            ?: error("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.extContextFixture.jar").shouldNotBeNull()
+        },
     )
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
@@ -52,7 +53,7 @@ class ExtensionOperatorAliasProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("ext-context-operator-derived.jar"),
         )
-        check(d.frontEndDiagnostics.isEmpty()) { "front-end diagnostics: ${d.frontEndDiagnostics}" }
+        withClue({ "front-end diagnostics: ${d.frontEndDiagnostics}" }) { d.frontEndDiagnostics.shouldBeEmpty() }
         return DerivedJarResult(d.jar, d.skipped)
     }
 
@@ -117,10 +118,12 @@ class ExtensionOperatorAliasProofTest {
         val excludedByName = ["kettle/extctx/Point.class", "kettle/extctx/Logger.class"]
 
         for (name in neverPatched) {
-            val before =
-                requireNotNull(entryBytes(extContextFixtureJar, name)) { "$name missing from the original fixture jar" }
-            val after =
-                requireNotNull(entryBytes(derivedResult.derivedJar, name)) { "$name missing from the derived jar" }
+            val before = withClue("$name missing from the original fixture jar") {
+                entryBytes(extContextFixtureJar, name).shouldNotBeNull()
+            }
+            val after = withClue("$name missing from the derived jar") {
+                entryBytes(derivedResult.derivedJar, name).shouldNotBeNull()
+            }
             val beforeDigest = sha256(before)
             val afterDigest = sha256(after)
             withClue(

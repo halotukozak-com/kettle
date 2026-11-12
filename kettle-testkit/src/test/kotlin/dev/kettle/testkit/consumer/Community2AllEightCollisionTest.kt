@@ -4,7 +4,9 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.testing.shouldCompile
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -34,11 +36,13 @@ class Community2AllEightCollisionTest {
             .toURI(),
     )
 
-    private val derivedStdlibJar: Path = System.getProperty("java.class.path")
-        .split(File.pathSeparator)
-        .map { Path.of(it) }
-        .singleOrNull { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
-        ?: error("expected exactly one kotlin-stdlib-derived.jar on java.class.path")
+    private val derivedStdlibJar: Path = withClue("expected exactly one kotlin-stdlib-derived.jar on java.class.path") {
+        System.getProperty("java.class.path")
+            .split(File.pathSeparator)
+            .map { Path.of(it) }
+            .singleOrNull { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
+            .shouldNotBeNull()
+    }
 
     private class Probe(val label: String, val headline: Path, val siblings: List<Path>)
 
@@ -65,8 +69,9 @@ class Community2AllEightCollisionTest {
         val ktorLib = collisionSelectHeadline(ktorCoreFiles, "ktor-server-core-jvm-3.6.1.jar")
         val ktor = Probe("ktor", ktorLib, (ktorCoreFiles + ktorTestHostFiles).distinct().filterNot { it == ktorLib })
         val ktorGlueFixtureJar = Path.of(
-            System.getProperty("kettle.ktorGlueFixture.jar")
-                ?: error("kettle.ktorGlueFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test"),
+            withClue("kettle.ktorGlueFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test") {
+                System.getProperty("kettle.ktorGlueFixture.jar").shouldNotBeNull()
+            },
         )
 
         val probes = [

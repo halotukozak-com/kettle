@@ -2,6 +2,9 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.util.ZipFile
 import dotty.tools.tasty.TastyReader
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 
@@ -65,9 +68,10 @@ internal object DerivedTastyInspector {
      * in this byte value is easy to misparse. Throws if there is no "ASTs" section or it is empty.
      */
     fun astsLastByte(tastyBytes: ByteArray): Int {
-        val asts = sections(tastyBytes).firstOrNull { it.name == "ASTs" }
-            ?: error("no \"ASTs\" section found in this .tasty file")
-        check(asts.bytes.isNotEmpty()) { "the \"ASTs\" section is empty -- cannot read its last byte" }
+        val asts = withClue("no \"ASTs\" section found in this .tasty file") {
+            sections(tastyBytes).firstOrNull { it.name == "ASTs" }.shouldNotBeNull()
+        }
+        withClue("the \"ASTs\" section is empty -- cannot read its last byte") { asts.bytes.shouldNotBeEmpty() }
         return asts.bytes.last().toInt() and 0xFF
     }
 

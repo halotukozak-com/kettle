@@ -1,5 +1,7 @@
 package dev.kettle.testkit.consumer
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import java.io.File
 import java.nio.file.Path
 
@@ -14,15 +16,16 @@ internal fun collisionArtifactKey(fileName: String): String {
 internal fun collisionDedupeByHighestVersion(paths: List<Path>): List<Path> = paths
     .distinct()
     .groupBy { collisionArtifactKey(it.fileName.toString()) }
-    .map { [_, group] -> group.maxByOrNull { it.fileName.toString() }!! }
+    .map { [_, group] -> group.maxByOrNull { it.fileName.toString() }.shouldNotBeNull() }
 
 /** The files named by the Gradle-provided [systemProperty], a path-separator-joined list. */
-internal fun collisionFilesFor(systemProperty: String): List<Path> = (
-    System.getProperty(systemProperty)
-        ?: error("$systemProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+internal fun collisionFilesFor(systemProperty: String): List<Path> =
+    withClue({ "$systemProperty is not set -- run via Gradle: ./gradlew :kettle-testkit:test" }) {
+        System.getProperty(systemProperty).shouldNotBeNull()
+    }.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
 /** The single file in [files] named exactly [exactFileName]. */
 internal fun collisionSelectHeadline(files: List<Path>, exactFileName: String): Path =
-    files.singleOrNull { it.fileName.toString() == exactFileName }
-        ?: error("expected exactly one $exactFileName in the resolved file list: $files")
+    withClue({ "expected exactly one $exactFileName in the resolved file list: $files" }) {
+        files.singleOrNull { it.fileName.toString() == exactFileName }.shouldNotBeNull()
+    }

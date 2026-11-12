@@ -10,6 +10,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -66,7 +68,7 @@ class ConsumerJarProofTest {
         out: Path,
     ) {
         val original = ZipFile(source.toFile()).use { zip ->
-            zip.files().associate { entry -> entry.name to zip.getBytes(entry)!! }
+            zip.files().associate { entry -> entry.name to zip.getBytes(entry).shouldNotBeNull() }
         }
         writeJar(out, original + replacements)
     }
@@ -77,10 +79,12 @@ class ConsumerJarProofTest {
         needle: ByteArray,
         replacement: ByteArray,
     ): ByteArray {
-        require(needle.size == replacement.size)
-        val start = (0..haystack.size - needle.size).firstOrNull { i ->
-            needle.indices.all { j -> haystack[i + j] == needle[j] }
-        } ?: error("needle not found in haystack (${needle.size} bytes)")
+        needle shouldHaveSize replacement.size
+        val start = withClue({ "needle not found in haystack (${needle.size} bytes)" }) {
+            (0..haystack.size - needle.size).firstOrNull { i ->
+                needle.indices.all { j -> haystack[i + j] == needle[j] }
+            }.shouldNotBeNull()
+        }
         return haystack.copyOf().also { out ->
             replacement.copyInto(out, destinationOffset = start)
         }
@@ -176,8 +180,10 @@ class ConsumerJarProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derivedJar(tmp)
-        val pointClassBytes = requireNotNull(ZipFile(derived.derivedJar.toFile()).getBytes("kettle/sample/Point.class"))
-        val pointTastyBytes = requireNotNull(ZipFile(derived.derivedJar.toFile()).getBytes("kettle/sample/Point.tasty"))
+        val pointClassBytes =
+            ZipFile(derived.derivedJar.toFile()).getBytes("kettle/sample/Point.class").shouldNotBeNull()
+        val pointTastyBytes =
+            ZipFile(derived.derivedJar.toFile()).getBytes("kettle/sample/Point.tasty").shouldNotBeNull()
         val realUuid = TastyAttributionPass.uuidOf(pointTastyBytes)
         val corruptedUuid = ByteArray(16) { i -> (realUuid[i].toInt() xor 0xFF).toByte() }
         val corruptedClassBytes = replaceBytesOnce(pointClassBytes, realUuid, corruptedUuid)
@@ -221,9 +227,10 @@ class ConsumerJarProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derivedJar(tmp)
-        val pointTastyBytes = requireNotNull(ZipFile(derived.derivedJar.toFile()).getBytes("kettle/sample/Point.tasty"))
+        val pointTastyBytes =
+            ZipFile(derived.derivedJar.toFile()).getBytes("kettle/sample/Point.tasty").shouldNotBeNull()
         val unpatchedPointClassBytes =
-            requireNotNull(ZipFile(ConsumerJarOracle.toyFixtureJar.toFile()).getBytes("kettle/sample/Point.class"))
+            ZipFile(ConsumerJarOracle.toyFixtureJar.toFile()).getBytes("kettle/sample/Point.class").shouldNotBeNull()
         withClue("test setup bug: the toy fixture's own Point.class should never carry a TASTY attribute") {
             unpatchedPointClassBytes.toString(Charsets.ISO_8859_1) shouldNotContain "TASTY"
         }
@@ -246,8 +253,8 @@ class ConsumerJarProofTest {
             "[CSPIKE-01] bare .tasty (unattributed sibling .class present) COMPILE-time result on " +
                 "${ScalaOracle.scalaVersion}: success=${fieldResult.success}\n${fieldResult.output}",
         )
-        check(ScalaOracle.scalaVersion == "3.9.0") {
-            "unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up"
+        withClue("possible matrix-leg mix-up") {
+            ScalaOracle.scalaVersion shouldBe "3.9.0"
         }
         withClue(
             "MEASURED divergence from the former 3.3.8 leg, RE-CONFIRMED from 3.8.4: expected p.x to " +
@@ -304,8 +311,8 @@ class ConsumerJarProofTest {
             "[CSPIKE-01] bare .tasty Java-interop-shape (getX()) COMPILE-time result on " +
                 "${ScalaOracle.scalaVersion}: success=${javaShapeResult.success}\n${javaShapeResult.output}",
         )
-        check(ScalaOracle.scalaVersion == "3.9.0") {
-            "unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up"
+        withClue("possible matrix-leg mix-up") {
+            ScalaOracle.scalaVersion shouldBe "3.9.0"
         }
         withClue(
             "MEASURED divergence from the former 3.3.8 leg, RE-CONFIRMED from 3.8.4: expected " +

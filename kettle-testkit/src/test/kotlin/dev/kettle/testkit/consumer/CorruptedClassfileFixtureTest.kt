@@ -6,6 +6,7 @@ import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -24,8 +25,9 @@ import java.nio.file.Path
  */
 class CorruptedClassfileFixtureTest {
     private val corruptFixtureJar: Path = Path.of(
-        System.getProperty("kettle.corruptFixture.jar")
-            ?: error("kettle.corruptFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.corruptFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.corruptFixture.jar").shouldNotBeNull()
+        },
     )
 
     private val abstractNoCompanionTastyEntry: String = "kettle/corrupt/AbstractNoCompanion.tasty"
@@ -40,20 +42,22 @@ class CorruptedClassfileFixtureTest {
 
     private fun deriveWellFormed(tmp: Path): DerivedJarAssembler.DerivedJar {
         val d = derive(tmp)
-        check(d.frontEndDiagnostics.isEmpty()) {
-            "front-end diagnostics deriving the corrupt fixture: ${d.frontEndDiagnostics}"
+        withClue({ "front-end diagnostics deriving the corrupt fixture: ${d.frontEndDiagnostics}" }) {
+            d.frontEndDiagnostics.shouldBeEmpty()
         }
-        check(d.skipped.isEmpty()) {
-            "runtime-backing skipped deriving the corrupt fixture: ${d.skipped}"
+        withClue({ "runtime-backing skipped deriving the corrupt fixture: ${d.skipped}" }) {
+            d.skipped.shouldBeEmpty()
         }
         return d
     }
 
     private fun abstractNoCompanionTasty(d: DerivedJarAssembler.DerivedJar): ByteArray {
         val entries = DerivedTastyInspector.tastyEntries(d.jar)
-        return entries[abstractNoCompanionTastyEntry] ?: error(
-            "expected a $abstractNoCompanionTastyEntry entry in the derived jar; found: ${entries.keys}",
-        )
+        return withClue({
+            "expected a $abstractNoCompanionTastyEntry entry in the derived jar; found: ${entries.keys}"
+        }) {
+            entries[abstractNoCompanionTastyEntry].shouldNotBeNull()
+        }
     }
 
     @Test

@@ -4,7 +4,9 @@ import dev.kettle.metadata.MetadataReader
 import dev.kettle.metadata.metadataAnnotation
 import dev.kettle.metadata.toKotlinMetadata
 import dev.kettle.util.classBytesFromJar
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldContainIgnoringCase
@@ -41,8 +43,9 @@ import kotlin.metadata.jvm.KotlinClassMetadata
  */
 class ContextReceiverTypesMeasurementTest {
     private val extContextFixtureJar: Path = Path.of(
-        System.getProperty("kettle.extContextFixture.jar")
-            ?: error("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.extContextFixture.jar").shouldNotBeNull()
+        },
     )
 
     /**
@@ -77,12 +80,16 @@ class ContextReceiverTypesMeasurementTest {
     fun `the real compiled weight function shows contextParameters populated and contextReceiverTypes empty`() {
         val bytes = classBytesFromJar(extContextFixtureJar, "kettle/extctx/WeighingKt.class")
         val node = MetadataReader.classNodeOf(bytes)
-        val metadataAnn = node.metadataAnnotation()?.toKotlinMetadata()
-            ?: error("kettle/extctx/WeighingKt.class carries no @Metadata annotation")
+        val metadataAnn = withClue("kettle/extctx/WeighingKt.class carries no @Metadata annotation") {
+            node.metadataAnnotation()?.toKotlinMetadata().shouldNotBeNull()
+        }
         val metadata = KotlinClassMetadata.readLenient(metadataAnn)
         val kmPackage = metadata.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>().kmPackage
-        val weight = kmPackage.functions.firstOrNull { it.name == "weight" }
-            ?: error("no 'weight' function found in kmPackage.functions: ${kmPackage.functions.map { it.name }}")
+        val weight = withClue({
+            "no 'weight' function found in kmPackage.functions: ${kmPackage.functions.map { it.name }}"
+        }) {
+            kmPackage.functions.firstOrNull { it.name == "weight" }.shouldNotBeNull()
+        }
 
         val contextParamNames = weight.contextParameters.map { it.name }
         println("[ContextReceiverTypesMeasurementTest] MEASURED weight.contextParameters=$contextParamNames")
