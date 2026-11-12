@@ -5,6 +5,8 @@ import dev.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -31,10 +33,10 @@ class SbtToolClasspathIsolationProbeTest {
 
         publishFixture(fixtureRepoDir)
 
-        val kettleTestRepo = Path.of(requireNotNull(System.getProperty("kettle.testRepo")))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
+        val kettleTestRepo = Path.of(System.getProperty("kettle.testRepo").shouldNotBeNull())
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
 
         SbtScratchProject.writeIsolationProbe(
             projectDir = projectDir,
@@ -119,10 +121,10 @@ class SbtToolClasspathIsolationProbeTest {
 
         publishFixture(fixtureRepoDir)
 
-        val kettleTestRepo = Path.of(requireNotNull(System.getProperty("kettle.testRepo")))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
+        val kettleTestRepo = Path.of(System.getProperty("kettle.testRepo").shouldNotBeNull())
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
 
         SbtScratchProject.writeIsolationProbe(
             projectDir = projectDir,
@@ -218,8 +220,10 @@ internal class ToolClasspathResolution(val showOutput: String, val usedFallback:
 @IgnorableReturnValue
 internal fun publishFixture(fixtureRepoDir: Path): Path {
     val fixtureJar = Path.of(
-        requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {
-            "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        withClue(
+            "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull()
         }.substringBefore(File.pathSeparatorChar),
     )
     return LocalMavenRepoFixture.publishJar(
@@ -285,8 +289,10 @@ internal fun resolveToolClasspath(
 internal fun extractClasspathLine(output: String): List<String> {
     val classpathLinePattern = Regex("""^/.*\.jar(${Regex.escape(File.pathSeparator)}/.*\.jar)*$""")
     val matches = output.lines().map { it.trim() }.filter { classpathLinePattern.matches(it) }
-    check(matches.isNotEmpty()) {
-        "no classpath-shaped line (a single ${File.pathSeparator}-joined absolute .jar list) found in sbt output:\n$output"
+    withClue(
+        "no classpath-shaped line (a single ${File.pathSeparator}-joined absolute .jar list) found in sbt output:\n$output",
+    ) {
+        matches.shouldNotBeEmpty()
     }
     return matches.last().split(File.pathSeparatorChar).filter { it.isNotBlank() }
 }

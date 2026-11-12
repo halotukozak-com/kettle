@@ -9,6 +9,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.exist
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
@@ -39,9 +40,9 @@ class ScalaCliExportSbtTest {
 
         val pluginRepo = SbtPluginFixture.publishOnce()
         val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }
-        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
-        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
 
         // Step 3: the real scala-cli project -- Java-interop level ON PURPOSE (getAmount(), no copy/unapply):
         // scala-cli itself has no Kettle, so the pre-export source must be compilable by plain scalac.
@@ -95,12 +96,16 @@ class ScalaCliExportSbtTest {
         }
         val exportedBuildSbtText = Files.readString(exportDir.resolve("build.sbt"))
         val exportedBuildProperties = Files.readString(exportDir.resolve("project/build.properties"))
-        val exportedSbtVersion = exportedBuildProperties
-            .lineSequence()
-            .firstOrNull { it.startsWith("sbt.version=") }
-            ?.substringAfter("sbt.version=")
-            ?.trim()
-            ?: error("no sbt.version= line in exported project/build.properties:\n$exportedBuildProperties")
+        val exportedSbtVersion = withClue(
+            "no sbt.version= line in exported project/build.properties:\n$exportedBuildProperties",
+        ) {
+            exportedBuildProperties
+                .lineSequence()
+                .firstOrNull { it.startsWith("sbt.version=") }
+                ?.substringAfter("sbt.version=")
+                ?.trim()
+                .shouldNotBeNull()
+        }
         withClue(
             "scala-cli now exports sbt $exportedSbtVersion (sbt 1.x) -- the documented sbt-major-mismatch " +
                 "pitfall in docs/USAGE.md no longer applies and must be updated",
@@ -211,7 +216,7 @@ class ScalaCliExportSbtTest {
         val derivedJar = derivedCandidates.single()
 
         val kotlinStdlibProbeJar = Path.of(
-            requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
+            System.getProperty("kettle.kotlinStdlibProbe.jar").shouldNotBeNull()
                 .substringBefore(File.pathSeparatorChar),
         )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)

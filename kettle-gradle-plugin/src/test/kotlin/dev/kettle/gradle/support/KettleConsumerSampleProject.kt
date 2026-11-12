@@ -1,6 +1,8 @@
 package dev.kettle.gradle.support
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject.arrowTransformConsumerSource
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -36,13 +38,15 @@ object KettleConsumerSampleProject {
     fun write(
         projectDir: Path,
         fixtureJar: Path = Path.of(
-            requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {
-                "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            withClue(
+                "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+            ) {
+                System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull()
             },
         ),
-        testRepo: String = requireNotNull(System.getProperty("kettle.testRepo")),
-        kettleVersion: String = requireNotNull(System.getProperty("kettle.version")),
-        scalaVersion: String = requireNotNull(System.getProperty("kettle.scalaOracle.version")),
+        testRepo: String = System.getProperty("kettle.testRepo").shouldNotBeNull(),
+        kettleVersion: String = System.getProperty("kettle.version").shouldNotBeNull(),
+        scalaVersion: String = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull(),
         /** 23-02's negative control: after the plugin applies, re-request `false` on runtimeClasspath --
          *  proves the mechanism is genuinely attribute-driven substitution, not a fluke of ordering. */
         overrideRuntimeClasspathAttribute: Boolean = false,
@@ -215,13 +219,15 @@ object KettleConsumerSampleProject {
     fun writeArrow(
         projectDir: Path,
         arrowGlueFixtureJar: Path = Path.of(
-            requireNotNull(System.getProperty("kettle.arrowGlueFixture.jar")) {
-                "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            withClue(
+                "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+            ) {
+                System.getProperty("kettle.arrowGlueFixture.jar").shouldNotBeNull()
             }.substringBefore(java.io.File.pathSeparatorChar),
         ),
-        testRepo: String = requireNotNull(System.getProperty("kettle.testRepo")),
-        kettleVersion: String = requireNotNull(System.getProperty("kettle.version")),
-        scalaVersion: String = requireNotNull(System.getProperty("kettle.scalaOracle.version")),
+        testRepo: String = System.getProperty("kettle.testRepo").shouldNotBeNull(),
+        kettleVersion: String = System.getProperty("kettle.version").shouldNotBeNull(),
+        scalaVersion: String = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull(),
     ): Path {
         val repoUri = Path.of(testRepo).toUri().toString()
         val libsDir = Files.createDirectories(projectDir.resolve("libs"))

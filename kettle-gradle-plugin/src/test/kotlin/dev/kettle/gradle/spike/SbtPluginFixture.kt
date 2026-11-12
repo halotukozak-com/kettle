@@ -2,6 +2,9 @@ package dev.kettle.gradle.spike
 
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import dev.kettle.gradle.support.writeFile
+import io.kotest.assertions.fail
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.name
@@ -25,8 +28,8 @@ object SbtPluginFixture {
     val publishedCoordinate: String get() = "$ORG:$NAME$CROSS_SUFFIX:$VERSION"
 
     fun pluginDir(): Path = Path.of(
-        requireNotNull(System.getProperty(SBT_PLUGIN_DIR_PROPERTY)) {
-            "$SBT_PLUGIN_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        withClue("$SBT_PLUGIN_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts") {
+            System.getProperty(SBT_PLUGIN_DIR_PROPERTY).shouldNotBeNull()
         },
     )
 
@@ -96,7 +99,7 @@ object SbtPluginFixture {
         } else {
             "(no dev/kettle dir under $repo)"
         }
-        error(
+        fail(
             "no published .pom or ivy-*.xml for $publishedCoordinate under $repo\n--- recursive listing of $devKettle ---\n$listing",
         )
     }

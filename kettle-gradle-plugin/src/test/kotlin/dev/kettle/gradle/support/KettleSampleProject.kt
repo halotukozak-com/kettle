@@ -1,5 +1,8 @@
 package dev.kettle.gradle.support
 
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -29,14 +32,20 @@ object KettleSampleProject {
     @IgnorableReturnValue
     fun write(
         projectDir: Path,
-        testRepo: String = requireNotNull(System.getProperty("kettle.testRepo")) {
-            "kettle.testRepo is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        testRepo: String = withClue(
+            "kettle.testRepo is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.testRepo").shouldNotBeNull()
         },
-        kotlinVersion: String = requireNotNull(System.getProperty("kettle.kotlinVersion")) {
-            "kettle.kotlinVersion is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        kotlinVersion: String = withClue(
+            "kettle.kotlinVersion is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
         },
-        kettleVersion: String = requireNotNull(System.getProperty("kettle.version")) {
-            "kettle.version is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        kettleVersion: String = withClue(
+            "kettle.version is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts",
+        ) {
+            System.getProperty("kettle.version").shouldNotBeNull()
         },
     ): Path {
         val repoUri = Path.of(testRepo).toUri().toString()
@@ -167,8 +176,8 @@ object KettleSampleProject {
         val jars = Files.list(jarDir).use { stream ->
             stream.asSequence().filter { it.exists() && it.name.endsWith(".jar") }.toList()
         }
-        require(jars.size == 1) {
-            "expected exactly one jar under $jarDir, found ${jars.size}: ${jars.map { it.name }}"
+        withClue("expected exactly one jar under $jarDir") {
+            jars shouldHaveSize 1
         }
         return jars.single()
     }
