@@ -1042,7 +1042,7 @@ dependencies {
     // The REAL published Arrow jar, resolved (never built) for the headless Arrow gate.
     "arrowCoreProbe"("io.arrow-kt:arrow-core:2.2.3")
     // The REAL published OkHttp jar, resolved (never built) for the corrupted-classfile gate.
-    "okhttpProbe"("com.squareup.okhttp3:okhttp-jvm:5.5.0")
+    "okhttpProbe"("com.squareup.okhttp3:okhttp-jvm:5.5.1")
     "okhttpProbe"(kotlin("stdlib"))
     // The REAL published http4k-core jar, resolved (never built) for the `data object` gate.
     "http4kProbe"("org.http4k:http4k-core:6.58.0.0")
