@@ -50,6 +50,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
@@ -1357,6 +1358,44 @@ class Scala3TreePicklerTest {
         val [rawAsts, nameTable] = pickle(standaloneNestedUnit())
         rawAsts shouldBeAstBytes GOLDEN_STANDALONE_NESTED_ASTS
         nameTable.size shouldBe 24
+    }
+
+    /** `Outer.Mid` is a nested class; `Deep` is an object in `Mid`'s companion: `Outer.Mid.Deep`. */
+    private fun objectInNestedUnit(): Scala3SourceUnit {
+        val outerRef = Scala3TypeRef(PKG, NES("Outer"))
+        val mid = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = NES("Mid"),
+            classParent = Scala3TypeRef.OBJECT,
+            owner = outerRef,
+        )
+        val deep = Scala3ObjectDef(packageName = PKG, simpleName = NES("Deep"))
+        val midCompanion = Scala3ObjectDef(packageName = PKG, simpleName = NES("Mid"), nestedObjects = [deep])
+        val outerObject = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = NES("Outer"),
+            nestedClasses = [mid],
+            nestedObjects = [midCompanion],
+        )
+        return Scala3SourceUnit(PKG, NES("Outer"), objectDef = outerObject)
+    }
+
+    @Test
+    fun `an object nested in a nested class companion pickles under that companion and qualifies through the full owner chain`() {
+        val [asts, names] = pickled(objectInNestedUnit())
+        val root = AstDecoder.decode(asts, names).single()
+        val outerModule = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "Outer$" }
+        val outerTemplate = outerModule.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
+        val midModule = outerTemplate.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "Mid$" }
+        val midTemplate = midModule.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
+        midTemplate shouldHaveDefinitionOrder
+            listOf(TastyFormat.VALDEF() to "Deep", TastyFormat.TYPEDEF() to "Deep$")
+        val deepModule = midTemplate.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "Deep$" }
+        val template = deepModule.child(TastyFormat.TEMPLATE()).shouldNotBeNull()
+        val selfDef = template.child(TastyFormat.SELFDEF()).shouldNotBeNull()
+        val ownerPattern = Regex("""TYPEREF\(\d+\) name="(\w+\$)"""")
+        val owners = AstDecoder.render(selfDef).lines().mapNotNull { ownerPattern.find(it)?.groupValues?.get(1) }
+        owners shouldContainExactly ["Mid$", "Outer$"]
     }
 
     @Test

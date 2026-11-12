@@ -197,9 +197,10 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
     val hostedClasses = emittableNested
         .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
         .mapNotNull { it.mapHostedClass(pkg, selfRef) }
+    val hostedObjects = hostNestedObjects(emittableNested, pkg, selfRef)
     val hostedEnums = hostNestedEnums(emittableNested, pkg, selfRef)
     val nestedClasses = hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef }
-    val nestedObjects = hostedClasses.mapNotNull { it.companion } + hostedEnums.map { it.objectDef }
+    val nestedObjects = hostedClasses.mapNotNull { it.companion } + hostedObjects + hostedEnums.map { it.objectDef }
     val baseCompanion = when {
         classDef.isCase -> classDef.nestedCaseCompanion(pkg)
         nestedClasses.isNotEmpty() || nestedObjects.isNotEmpty() -> Scala3ObjectDef(pkg, simpleName)
@@ -224,11 +225,11 @@ private fun KClassDecl.hostNestedObjects(
 ): List<Scala3ObjectDef> = emittableNested
     .filter { it.kind == KDeclKind.OBJECT }
     .mapNotNull { objectDecl ->
+        val objectRef = Scala3TypeRef(null, objectDecl.simpleName, owner = ownerRef)
         mapObjectDef(pkg, objectDecl.simpleName, objectDecl, isSynthetic = false)
             ?.copy(
-                jvmFacadeInternalName = JvmErasure.internalNameOf(
-                    Scala3TypeRef(null, objectDecl.simpleName, owner = ownerRef),
-                ),
+                jvmFacadeInternalName = JvmErasure.internalNameOf(objectRef),
+                nestedObjects = objectDecl.hostNestedObjects(objectDecl.emittableNestedDecls(), pkg, objectRef),
             ).also { if (it == null) mapper.refusedNestedTypeNames += fullName dot objectDecl.simpleName }
     }
 

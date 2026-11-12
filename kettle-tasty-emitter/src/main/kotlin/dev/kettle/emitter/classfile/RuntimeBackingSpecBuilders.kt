@@ -32,11 +32,14 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.model.scala3.Scala3ValueClassConstructor
 import dev.kettle.model.scala3.kotlinGetterName
 import dev.kettle.model.scala3.scalaJvmName
+import dev.kettle.util.DeepRecursiveFunction2
 import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.assume
 import dev.kettle.util.assumeNotNull
+import dev.kettle.util.callRecursive
 import dev.kettle.util.catchToNull
+import dev.kettle.util.invoke
 import dev.kettle.util.mapNullable
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
@@ -502,13 +505,18 @@ companion fun RuntimeBackingSpec.of(unit: Scala3SourceUnit): RuntimeBackingSpec?
  * even though the current mapper never nests one two levels deep.
  */
 private fun standaloneNestedModuleSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
-    standaloneNestedModuleSpecsForFunction(objectDef)
+    standaloneNestedModuleSpecsForFunction(objectDef, null)
 
+/**
+ * The second argument is the owner of [Scala3ObjectDef] itself (`null` for a top-level object), so an
+ * object hosted in a nested class companion qualifies its own nested objects by the real chain
+ * (`Outer$Mid$Deep$`), not by a flat `pkg.Mid`.
+ */
 private val standaloneNestedModuleSpecsForFunction:
-    DeepRecursiveFunction<Scala3ObjectDef, List<RuntimeBackingSpec>> =
-    DeepRecursiveFunction { objectDef ->
+    DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, List<RuntimeBackingSpec>> =
+    DeepRecursiveFunction { (objectDef, objectOwner) ->
         val pairedNames = objectDef.nestedClasses.map { it.simpleName }.toSet()
-        val ownerRef = Scala3TypeRef(objectDef.packageName, objectDef.simpleName)
+        val ownerRef = objectDef.ownRef(objectOwner)
         objectDef.nestedObjects.filterNot { it.simpleName in pairedNames || it.isPrivate }.flatMap { nested ->
             val nestedRef = Scala3TypeRef(null, nested.simpleName, owner = ownerRef)
             val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
@@ -523,7 +531,7 @@ private val standaloneNestedModuleSpecsForFunction:
                     ?.let { JvmDescriptors.internalNameOf(it) },
                 interfaceInternalNames = nested.traitParents.map { JvmDescriptors.internalNameOf(it) },
             )
-            [ownSpec] + nestedSpecsForFunction.callRecursive(nested)
+            [ownSpec] + callRecursive(nestedSpecsForFunction, nested, ownerRef)
         }
     }
 
@@ -577,10 +585,14 @@ private fun plainAccessorsSpec(
  * function's own KDoc). Also yields one spec per STANDALONE nested singleton — see
  * [standaloneNestedModuleSpecsFor].
  */
-private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> = nestedSpecsForFunction(objectDef)
+private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
+    nestedSpecsForFunction(objectDef, null)
 
-private val nestedSpecsForFunction: DeepRecursiveFunction<Scala3ObjectDef, List<RuntimeBackingSpec>> =
-    DeepRecursiveFunction { objectDef ->
+private fun Scala3ObjectDef.ownRef(owner: Scala3TypeRef?): Scala3TypeRef =
+    if (owner == null) Scala3TypeRef(packageName, simpleName) else Scala3TypeRef(null, simpleName, owner = owner)
+
+private val nestedSpecsForFunction: DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, List<RuntimeBackingSpec>> =
+    DeepRecursiveFunction { (objectDef, objectOwner) ->
         objectDef.nestedClasses.filterNot { it.isPrivate }.flatMap { cls ->
             val nestedRef = Scala3TypeRef(null, cls.simpleName, owner = requireNotNull(cls.owner))
             val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
@@ -628,8 +640,8 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<Scala3ObjectDef, List<
                     []
                 }
             }
-            ownSpecs + (nestedCompanion?.let { nestedSpecsForFunction.callRecursive(it) }.orEmpty())
-        } + standaloneNestedModuleSpecsForFunction.callRecursive(objectDef)
+            ownSpecs + (nestedCompanion?.let { callRecursive(nestedSpecsForFunction, it, cls.owner) }.orEmpty())
+        } + callRecursive(standaloneNestedModuleSpecsForFunction, objectDef, objectOwner)
     }
 
 /**
