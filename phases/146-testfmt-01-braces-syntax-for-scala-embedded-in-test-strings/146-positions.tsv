@@ -1,0 +1,88 @@
+path	line	pattern	verdict	reason
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	244	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	351	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	414	line	UNRELATED	build-file line builder or runtime marker text
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	425	line	UNRELATED	build-file line builder or runtime marker text
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	426	line	UNRELATED	build-file line builder or runtime marker text
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	148	line	UNRELATED	prose in an assertion message or a name, not an expectation on a position
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	155	line	UNRELATED	prose in an assertion message or a name, not an expectation on a position
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	220	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	222	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	313	line	UNRELATED	prose in an assertion message or a name, not an expectation on a position
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	316	line	UNRELATED	prose in an assertion message or a name, not an expectation on a position
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	347	line	UNRELATED	prose in an assertion message or a name, not an expectation on a position
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillScratchProject.kt	9	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillScratchProject.kt	10	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillScratchProject.kt	14	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillScratchProject.kt	15	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillScratchProject.kt	20	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillScratchProject.kt	25	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillScratchProject.kt	26	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillScratchProject.kt	89	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	112	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	114	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginHostileNeighborTest.kt	82	line	UNRELATED	prose in an assertion message or a name, not an expectation on a position
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginHostileNeighborTest.kt	220	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginHostileNeighborTest.kt	290	line	UNRELATED	build-file line builder or runtime marker text
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginHostileNeighborTest.kt	360	line	UNRELATED	build-file line builder or runtime marker text
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginSubstitutionTest.kt	65	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtZincRecompileSetProbeTest.kt	310	line	UNRELATED	Kotlin source scan of production files / log filtering
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportMillTest.kt	98	line	UNRELATED	prose in an assertion message or a name, not an expectation on a position
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportMillTest.kt	218	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportSbtTest.kt	100	line	UNRELATED	prose in an assertion message or a name, not an expectation on a position
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionGroundTruthTest.kt	113	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionGroundTruthTest.kt	162	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionShapeAcceptanceTest.kt	141	[E0	UNRELATED	KDoc or comment prose, no expectation
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt	94	.scala:7	UNRELATED	KDoc or comment prose, no expectation
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt	114	.scala:3	UNRELATED	KDoc or comment prose, no expectation
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt	115	Position	UNRELATED	KDoc or comment prose, no expectation
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt	121	Position	UNRELATED	TASTY section name list, not a source position
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt	60	Position	UNRELATED	TASTY section name list, not a source position
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt	63	Position	UNRELATED	KDoc or comment prose, no expectation
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt	64	Position	UNRELATED	TASTY section name list, not a source position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Community2AllEightCollisionTest.kt	228	Column	UNRELATED	Scala identifier containing the letters, not a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CorruptedClassfileFixtureTest.kt	96	Position	UNRELATED	TASTY section name list, not a source position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CorruptedClassfileFixtureTest.kt	147	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt	311	at line	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt	184	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestOkioSqldelightKotlinxIoCollisionTest.kt	107	Column	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotestOkioSqldelightKotlinxIoCollisionTest.kt	134	Column	UNRELATED	Scala identifier containing the letters, not a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	162	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	593	:00:00	UNRELATED	ISO timestamp literal
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	595	:00:00	UNRELATED	ISO timestamp literal
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	599	:00:00	UNRELATED	ISO timestamp literal
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	601	:00:00	UNRELATED	ISO timestamp literal
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	709	:00:00	UNRELATED	ISO timestamp literal
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	711	:00:00	UNRELATED	ISO timestamp literal
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt	842	:00:05	UNRELATED	ISO timestamp literal
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KtorServerCoreRealLibraryConsumerProofTest.kt	63	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MirrorFormalValidationTest.kt	197	line	UNRELATED	Kotlin source scan of production files / log filtering
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MirrorFormalValidationTest.kt	198	line	UNRELATED	prose in an assertion message or a name, not an expectation on a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MirrorFormalValidationTest.kt	200	line	UNRELATED	Kotlin source scan of production files / log filtering
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt	186	line	UNRELATED	Kotlin-side jar JVM location of derived members, not Scala source layout
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt	193	line	UNRELATED	Kotlin-side jar JVM location of derived members, not Scala source layout
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt	464	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	31	Column	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	94	Column	UNRELATED	Scala identifier containing the letters, not a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	95	Column	UNRELATED	Scala identifier containing the letters, not a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	96	Column	UNRELATED	Scala identifier containing the letters, not a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	178	Column	UNRELATED	Scala identifier containing the letters, not a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	189	Column	UNRELATED	Scala identifier containing the letters, not a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	191	Column	UNRELATED	Scala identifier containing the letters, not a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	196	Column	UNRELATED	Scala identifier containing the letters, not a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt	198	Column	UNRELATED	Scala identifier containing the letters, not a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt	359	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	47	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	57	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	157	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	227	line	UNRELATED	prose in an assertion message or a name, not an expectation on a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	235	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	237	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	238	line	UNRELATED	KDoc or comment prose, no expectation
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	242	line	UNRELATED	prose in an assertion message or a name, not an expectation on a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	260	line	UNRELATED	prose in an assertion message or a name, not an expectation on a position
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt	280	line	UNRELATED	prose in an assertion message or a name, not an expectation on a position
+# hits read: 83 across 26 census files (grep patterns: lineNumber, column, Position, LineNumberTable, startLine, .scala:N, :N:N, [E0, at line, line)
+# POSITION-SENSITIVE rows: 0. No assertion or expected text depends on a line or column inside an embedded Scala string; every [E0nn] mention is in a comment or an assertion message, none is matched against a number.
+# Indentation-versus-braces dependence (grep: contains("object , "class ", -no-indent, -indent, -rewrite, -source, -new-syntax, -old-syntax, -language:, scalaOptions/options lists): DEPENDS-ON-FORM rows: 0.
+# INDEPENDENT scalac option hits: -Werror in options = [...] lists (compiler-plugin 5, gradle-plugin 2, tasty-emitter about 30), scalaOptions=-deprecation / scalaOptions= in PluginDeriveEmitChecksTest.kt:394-411 (consumer already braced), kotlincArgs in PluginDeriveEmitChecksTest.kt:246 (Kotlin flags). No -no-indent, -indent, -rewrite, -source, -new-syntax, -old-syntax or -language: option exists anywhere in the test tree.
