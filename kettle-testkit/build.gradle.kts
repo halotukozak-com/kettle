@@ -1072,7 +1072,7 @@ dependencies {
     "exposedCoreProbe"(kotlin("stdlib"))
     "kotlinxCollectionsImmutableProbe"("org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm:0.5.2")
     "kotlinxCollectionsImmutableProbe"(kotlin("stdlib"))
-    "kotlinLoggingProbe"("io.github.oshai:kotlin-logging-jvm:8.0.4")
+    "kotlinLoggingProbe"("io.github.oshai:kotlin-logging-jvm:8.0.7")
     "kotlinLoggingProbe"(kotlin("stdlib"))
     "kotlinxHtmlProbe"("org.jetbrains.kotlinx:kotlinx-html-jvm:0.12.0")
     "kotlinxHtmlProbe"(kotlin("stdlib"))
