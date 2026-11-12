@@ -298,6 +298,8 @@ sealed interface RuntimeBackingSpec {
         val isSuspend: Boolean = false,
         /** [HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED] when the real `$default` carries kotlinc's `-<hash>` value-class mangle between [hostName] and `$default`; [DefaultForwarderRuntimeBacking.resolve] finds it in the host class file. */
         val hostNameResolution: HostNameResolution = HostNameResolution.EXACT,
+        /** Set for a `@JvmInline value class`'s own member: the single underlying instance field the body reads after [DefaultReceiverSource.ALOAD_THIS], because kotlinc's static `$default` takes the unboxed underlying value first, never the box. */
+        val underlyingFieldName: NonEmptyString? = null,
     )
 
     /**
@@ -401,6 +403,10 @@ sealed interface RuntimeBackingSpec {
         val hostName: NonEmptyString,
         /** The value class's single underlying instance field, read only when the target is static. */
         val underlyingFieldName: NonEmptyString,
+        /** True when the real host returns a bare `Object` for a direct `kotlin.Result` and the body must `box-impl` it. */
+        val returnBridged: Boolean = false,
+        /** 0-based indices into [descriptor]'s parameter list that hold a direct `kotlin.Result` and need `unbox-impl` before the real call. */
+        val paramBridgedIndices: Set<Int> = [],
     )
 
     /**

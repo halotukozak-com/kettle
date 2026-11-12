@@ -122,7 +122,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
     } else {
         facade?.defaultForwarders.orEmpty()
     }
-    for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName, isSuspend, hostNameResolution) in defaultForwarders) {
+    for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName, isSuspend, hostNameResolution, underlyingFieldName) in defaultForwarders) {
         val receiverText = receiverToken(receiverSource)
         val companionSuffix = if (companionOuterInternalName != null &&
             companionFieldName != null
@@ -144,9 +144,11 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         } else {
             ""
         }
+        val underlyingSuffix = underlyingFieldName?.let { " ${SidecarSuffixTag.UNDERLYING.token} $it" }.orEmpty()
         this += "defaultforward ${name.escapeSidecarName()} $descriptor $hostInternalName " +
             "$defaultMethodDescriptor $mask $receiverText " +
-            droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix + suspendSuffix + mangledSuffix
+            droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix + suspendSuffix + mangledSuffix +
+            underlyingSuffix
     }
     // One line per synthesized partial-`copy` overload, carrying the
     // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an
@@ -213,8 +215,14 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
     }
     // One line per value-class member bridge. Descriptors never contain a space.
     val valueClassMemberBridges = if (spec is ValueClassMemberBridgeRoot) spec.valueClassMemberBridges else []
-    for ((name, descriptor, hostInternalName, hostName, underlyingFieldName) in valueClassMemberBridges) {
-        this += "valueclassmemberbridge $name $descriptor $hostInternalName $hostName $underlyingFieldName"
+    for ((name, descriptor, hostInternalName, hostName, underlyingFieldName, returnBridged, paramBridgedIndices) in valueClassMemberBridges) {
+        val bridgeSuffix = if (returnBridged || paramBridgedIndices.isNotEmpty()) {
+            " ${if (returnBridged) 1 else 0} " +
+                (if (paramBridgedIndices.isEmpty()) "-" else paramBridgedIndices.sorted().joinToString(","))
+        } else {
+            ""
+        }
+        this += "valueclassmemberbridge $name $descriptor $hostInternalName $hostName $underlyingFieldName$bridgeSuffix"
     }
     // One line per value-class erasure forwarder (an ORDINARY class's own member, never a value
     // class's own -- see valueclassmemberbridge above). Descriptors never contain a space.
@@ -355,6 +363,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     } else {
                         HostNameResolution.EXACT
                     },
+                    underlyingFieldName = suffixes[SidecarSuffixTag.UNDERLYING]?.single(),
                 )
             }
 
@@ -436,13 +445,20 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
 
             line.startsWith("valueclassmemberbridge ") -> {
                 val parts = line.removePrefix("valueclassmemberbridge ").split(" ")
-                require(parts.size == 5) { "malformed valueclassmemberbridge line '$line'" }
+                require(parts.size == 5 || parts.size == 7) { "malformed valueclassmemberbridge line '$line'" }
                 valueClassMemberBridges += ValueClassMemberBridge(
                     name = NES(parts[0]),
                     descriptor = NES(parts[1]),
                     hostInternalName = NES(parts[2]),
                     hostName = NES(parts[3]),
                     underlyingFieldName = NES(parts[4]),
+                    returnBridged = parts.getOrNull(5) == "1",
+                    paramBridgedIndices = parts.getOrNull(6)
+                        ?.takeIf { it != "-" }
+                        ?.split(",")
+                        ?.map { it.toInt() }
+                        ?.toSet()
+                        .orEmpty(),
                 )
             }
 
