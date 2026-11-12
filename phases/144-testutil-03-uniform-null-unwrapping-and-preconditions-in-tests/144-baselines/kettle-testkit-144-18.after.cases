@@ -1,0 +1,17 @@
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's EagerEffect toResult overloads execute from a real Scala call(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's Raise DSL either with ensure and raise short-circuits from a real Scala call(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's Raise DSL recover returns the recovered value from a real Scala call(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's Result flatMap bridge is runtime-backed with the correct descriptor(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's context bind on a Result executes from a real Scala call(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's real context-parameter raise executes from a real Scala call through the derived facade(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#Arrow's result builders return a genuine boxed kotlin Result through the derived facade(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#ResultRaise member bind executes on the patched real class(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real Comparison sort bounded-vararg overload is runtime-backed, not skipped(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real MemoizedDeepRecursiveFunction default-argument overload is runtime-backed, not skipped(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real Raise getValue and raise forwarders are runtime-backed, not skipped, for a Nothing-typed position(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real arrow-core-jvm derivation has no runtime-backing skips(Path) PASS
+dev.kettle.testkit.consumer.ArrowConsumerProofTest#the real arrow-core-jvm jar derives with zero front-end diagnostics or runtime-backing skips touching its required surface(Path) PASS
+dev.kettle.testkit.consumer.ContextReceiverTypesMeasurementTest#the -Xcontext-receivers CLI rejection is pinned as a dated, quoted citation of a prior measurement() PASS
+dev.kettle.testkit.consumer.ContextReceiverTypesMeasurementTest#the real compiled weight function shows contextParameters populated and contextReceiverTypes empty() PASS
+dev.kettle.testkit.consumer.KotlinxHtmlRealLibraryConsumerProofTest#the derived jar names package objects like kotlinc and emits each duplicated tag name from one package object(Path) PASS
+dev.kettle.testkit.consumer.KotlinxHtmlRealLibraryConsumerProofTest#the real jar derives and the tag-builder smoke call sites' gate matches the measured report exactly(Path) PASS

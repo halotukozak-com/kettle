@@ -1,0 +1,13 @@
+dev.kettle.metadata.MetadataSurfaceProbeTest#a typealias is carried natively and its expansion is observable() PASS
+dev.kettle.metadata.MetadataSurfaceProbeTest#constructor value parameters carry names and declaresDefaultValue() PASS
+dev.kettle.metadata.MetadataSurfaceProbeTest#data class synthesized members in KmClass functions() PASS
+dev.kettle.metadata.MetadataSurfaceProbeTest#declaration-site variance is carried verbatim() PASS
+dev.kettle.metadata.MetadataSurfaceProbeTest#enum entries are listed and a bodied entry's distinguishability is recorded() PASS
+dev.kettle.metadata.MetadataSurfaceProbeTest#nullability is first-class and per-position() PASS
+dev.kettle.metadata.MetadataSurfaceProbeTest#the JVM signature extension gives the real erased descriptor for free() PASS
+dev.kettle.metadata.MetadataVersionGroundTruthTest#a Java class with no Metadata is indistinguishable from a stripped Kotlin class at this layer() PASS
+dev.kettle.metadata.MetadataVersionGroundTruthTest#a Metadata-stripped class is mechanically detectable() PASS
+dev.kettle.metadata.MetadataVersionGroundTruthTest#a synthetic too-new metadata version reads leniently and never aborts() PASS
+dev.kettle.metadata.MetadataVersionGroundTruthTest#the older-metadata toy reads leniently and cleanly() PASS
+dev.kettle.metadata.MetadataVersionGroundTruthTest#the pinned-metadata toy reads leniently and produces the same declaration surface as the older one() PASS
+dev.kettle.metadata.MetadataVersionGroundTruthTest#the reader ceiling of the pinned kotlin-metadata-jvm is 2,5,0() PASS

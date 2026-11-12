@@ -1,0 +1,8 @@
+dev.kettle.consumer.support.DerivedJarCacheTest#a different jarContentHash is a miss(File) PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#a different kettleVersion is a miss(File) PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#a different scalaVersion is a miss(File) PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#contentHash is a stable 64-char lowercase hex of the file bytes(File) PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#defaultCacheRoot is under user home and not a Gradle location() PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#lookup is a miss before any store(File) PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#store is idempotent for the same key(File) PASS
+dev.kettle.consumer.support.DerivedJarCacheTest#store then lookup returns the same path with identical bytes(File) PASS
