@@ -675,19 +675,24 @@ internal fun KTypeParam.toScala3(
     // `remainingBounds` filter above still refuses a multi-bound with one unrepresentable bound.
     val mapped = remainingBounds.map { it.toScala3() }
 
-    // A single self-referencing class bound (`Sorter<T : Comparable<T>>`) is pickled with address-based
-    // references; several bounds, or a bound naming another type parameter, have no measured TASTY form yet.
-    if (ownerIsClass && mapped.any { it.isApplied }) {
-        val appliedBound = mapped.first { it.isApplied }
-        if (remainingBounds.size > 1 || remainingBounds.any { it.referencesOtherTypeParam(name) }) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND,
-                "type parameter",
-                ownerFullName dot name,
-                "class-level bound '$appliedBound' is one of several bounds or references another type parameter; " +
-                    "Kettle cannot yet emit this shape for a real Scala consumer",
-            )
-        }
+    // A class-level applied bound is pickled with address-based references by the class-level type-parameter
+    // writer, whether it is self-referencing, names a sibling type parameter, or is one of several bounds.
+    //
+    // Several interface-only bounds, one of them applied, stay refused. kotlinc erases such a parameter to
+    // the first bound as declared; dotc's `erasedGlb` picks one of the interfaces by its own order, so for a
+    // Comparable-first `where T : Comparable<T>, T : Serializable` Scala's constructor and member descriptors
+    // name `Serializable` while the host class only has the `Comparable` ones: the derive compiles and a
+    // Scala caller then fails with NoSuchMethodError. Reconciling that needs overloads added to the host
+    // class; a class bound listed first erases the same way on both sides and ships.
+    if (ownerIsClass && remainingBounds.size > 1 && remainingBounds.all { it.isInterface } && mapped.any { it.isApplied }) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND,
+            "type parameter",
+            ownerFullName dot name,
+            "the class type parameter has several interface bounds, one of them applied; kotlinc erases it to the " +
+                "first bound while Scala erases the intersection by its own order, so the host class lacks the " +
+                "constructor and member descriptors a Scala caller links against",
+        )
     }
 
     // A METHOD-level type parameter whose own upper bound transitively references itself
