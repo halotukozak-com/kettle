@@ -64,6 +64,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
     val accessors = when (spec) {
         is CaseClass -> spec.accessors
         is PlainAccessors -> spec.accessors
+        is EnumClass -> spec.accessors
         is ValueClass -> spec.accessors
         else -> []
     }
@@ -514,6 +515,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             entryNames = entries,
+            accessors = accessors,
         )
 
         KIND_FACADE -> ModuleFacade(

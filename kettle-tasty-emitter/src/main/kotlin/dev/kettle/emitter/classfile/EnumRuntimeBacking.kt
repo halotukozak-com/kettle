@@ -160,6 +160,22 @@ internal object EnumRuntimeBacking {
             )
         }
 
+    /** Adds the enum's public property accessors through the plain-class accessor backing; an enum none of
+     *  whose properties resolve keeps [rootBytes] unchanged. */
+    private fun withPropertyAccessors(spec: RuntimeBackingSpec.EnumClass, rootBytes: ByteArray): ByteArray {
+        if (spec.accessors.isEmpty()) return rootBytes
+        val plain = RuntimeBackingSpec.PlainAccessors(
+            rootInternalName = spec.rootInternalName,
+            moduleInternalName = null,
+            simpleName = spec.simpleName,
+            accessors = spec.accessors,
+        )
+        return when (val result = PlainAccessorRuntimeBacking.apply(plain, rootBytes)) {
+            is BackingResult.Backed -> result.value
+            is BackingResult.Skipped -> rootBytes
+        }
+    }
+
     /**
      * Augments [rootClassBytes] (kotlinc's real `Color.class`) with the Scala 3 enum protocol described
      * by [spec], and builds the companion module class alongside it.
@@ -215,7 +231,8 @@ internal object EnumRuntimeBacking {
             }
         }
 
+        val rootBytes = withPropertyAccessors(spec, augmentedRoot)
         val moduleBytes = moduleClass(spec, rootDescriptor)
-        return BackingResult.Backed(Applied(augmentedRoot, moduleBytes))
+        return BackingResult.Backed(Applied(rootBytes, moduleBytes))
     }
 }

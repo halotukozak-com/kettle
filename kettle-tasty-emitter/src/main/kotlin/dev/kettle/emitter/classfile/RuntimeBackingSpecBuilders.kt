@@ -128,6 +128,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                 moduleInternalName = moduleInternalName,
                 simpleName = unit.rootName,
                 entryNames = obj.enumCases.sortedBy { it.ordinal }.map { it.name },
+                accessors = plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values).accessors,
             )
         }
 
@@ -588,6 +589,8 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<Scala3ObjectDef, List<
                                 moduleInternalName = NES("$nestedRootInternalName$"),
                                 simpleName = cls.simpleName,
                                 entryNames = companion.enumCases.sortedBy { it.ordinal }.map { it.name },
+                                accessors = plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values)
+                                    .accessors,
                             )
                         },
                     )
