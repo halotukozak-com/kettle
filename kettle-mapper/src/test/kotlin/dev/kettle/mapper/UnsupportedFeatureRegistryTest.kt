@@ -92,11 +92,10 @@ class UnsupportedFeatureRegistryTest {
         result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.NESTED_TYPE_REFERENCE
     }
 
-    // A nested public non-companion CLASS/INTERFACE is not refused -- it becomes a nestedClasses entry of
-    // the outer's companion (NestedClassMappingTest covers this). Only a nested OBJECT/ENUM_CLASS
-    // is still refused as NESTED_CLASS.
+    // A nested public non-companion class, interface, object or enum class is not refused -- it becomes a
+    // member of the outer's companion object.
     @Test
-    fun `a nested non-companion is refused as NESTED_CLASS`() {
+    fun `a nested object is hosted in the outer's companion, not refused`() {
         val nested = KClassDecl(
             packageName = PKG,
             simpleName = NES("Inner"),
@@ -111,7 +110,7 @@ class UnsupportedFeatureRegistryTest {
             nested = [nested],
         )
         val result = fileWith(PKG, decl).mapped()
-        result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.NESTED_CLASS
+        result.unsupported.shouldBeEmpty()
     }
 
     @Test

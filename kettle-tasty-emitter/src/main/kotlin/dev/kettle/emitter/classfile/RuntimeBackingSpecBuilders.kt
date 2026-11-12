@@ -10,6 +10,7 @@ import dev.kettle.emitter.classfile.RuntimeBackingSpec.CopyOverload
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.CtorDefaultForwarder
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.DefaultForwarder
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.DirectBoxBridge
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.EnumClass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.FacadeForwarders
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolution
@@ -573,7 +574,21 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<Scala3ObjectDef, List<
         objectDef.nestedClasses.flatMap { cls ->
             val nestedRef = Scala3TypeRef(null, cls.simpleName, owner = requireNotNull(cls.owner))
             val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
+            val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
             val ownSpecs = when {
+                cls.isEnum -> {
+                    listOfNotNull(
+                        nestedCompanion?.let { companion ->
+                            EnumClass(
+                                rootInternalName = nestedRootInternalName,
+                                moduleInternalName = NES("$nestedRootInternalName$"),
+                                simpleName = cls.simpleName,
+                                entryNames = companion.enumCases.sortedBy { it.ordinal }.map { it.name },
+                            )
+                        },
+                    )
+                }
+
                 cls.isCase -> {
                     [
                         CaseClass(
@@ -601,7 +616,6 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<Scala3ObjectDef, List<
                     []
                 }
             }
-            val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
             ownSpecs + (nestedCompanion?.let { nestedSpecsForFunction.callRecursive(it) }.orEmpty())
         } + standaloneNestedModuleSpecsForFunction.callRecursive(objectDef)
     }

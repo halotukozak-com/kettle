@@ -8,19 +8,20 @@ import dev.kettle.model.intermediate.KObject
 import dev.kettle.model.intermediate.KPlainClass
 import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.TermOwnerArg
 import dev.kettle.util.NES
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
-import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -28,14 +29,11 @@ import org.junit.jupiter.api.Test
 private val PKG = NES("kettle.dataobj")
 
 /**
- * Mapper-level proof that the "a nested object is not representable" exclusion is narrowed by exactly one
- * case — a nested `object`/`data object` that is a declared sealed-hierarchy child of the class it is
- * declared in — and that every other nested object shape (a non-sealed owner, a sealed owner that does
- * not declare it as a subclass, and a nested `enum class`) keeps the pre-existing `NESTED_CLASS` refusal,
- * unchanged.
+ * Mapper-level proof that nested `object`s (sealed-hierarchy children and plain ones alike) and nested
+ * `enum class`es are hosted in the outer class's companion object, with no refusal.
  *
- * This proves the mapper's own behavior only — `kettle-tasty-emitter`'s `DataObjectFixtureTest` proves the
- * resulting TASTY shape and real-JVM execution.
+ * This proves the mapper's own behavior only; the plugin-derive fixtures prove the resulting TASTY shape
+ * and real-JVM execution.
  */
 class NestedObjectSealedChildTest {
     private fun sealedBody2(memIsData: Boolean = false): KClassDecl {
@@ -127,7 +125,7 @@ class NestedObjectSealedChildTest {
     }
 
     @Test
-    fun `a nested object inside a NON-sealed class is still refused NESTED_CLASS with the existing message`() {
+    fun `a nested object inside a NON-sealed class is hosted in the outer's companion`() {
         val inner = KClassDecl(packageName = PKG, simpleName = NES("Inner"), shape = KObject())
         val outer = KClassDecl(
             packageName = PKG,
@@ -139,27 +137,24 @@ class NestedObjectSealedChildTest {
 
         val result = fileWith(PKG, outer).mapped()
 
-        val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
-        entry.reason.toString() shouldContain "not representable"
-        val objectDef = result.units
+        result.diagnostics.shouldBeEmpty()
+        val hosted = result.units
             .single()
-            .unit.objectDef
-        objectDef
-            ?.nestedObjects
-            .orEmpty()
-            .filter { it.simpleName == NES("Inner") }
-            .shouldBeEmpty()
+            .unit.objectDef.shouldNotBeNull()
+            .nestedObjects
+            .single { it.simpleName == NES("Inner") }
+        hosted.jvmFacadeInternalName shouldBe NES("kettle/dataobj/Outer\$Inner")
     }
 
     @Test
-    fun `a nested object inside a sealed class that is NOT in sealedSubclasses is still refused NESTED_CLASS`() {
+    fun `a nested object inside a sealed class that is NOT in sealedSubclasses is hosted next to the declared child`() {
         val mem = KClassDecl(
             packageName = PKG,
             simpleName = NES("Mem"),
             shape = KObject(),
             superClass = KTypeRef(PKG, NES("Body2")),
         )
-        val notAChild = KClassDecl(packageName = PKG, simpleName = NES("Extra"), shape = KObject())
+        val extra = KClassDecl(packageName = PKG, simpleName = NES("Extra"), shape = KObject())
         val body2 = KClassDecl(
             packageName = PKG,
             simpleName = NES("Body2"),
@@ -170,32 +165,29 @@ class NestedObjectSealedChildTest {
                 ],
             ),
             isAbstract = true,
-            nested = [mem, notAChild],
+            nested = [mem, extra],
         )
 
         val result = fileWith(PKG, body2).mapped()
 
-        val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
-        entry.declarationName.toString() shouldEndWith "Extra"
+        result.diagnostics.shouldBeEmpty()
+        val classDef = result.units
+            .single()
+            .unit.classDef.shouldNotBeNull()
+        classDef.annotations shouldHaveSize 1
         result.units
             .single()
             .unit.objectDef.shouldNotBeNull()
             .nestedObjects
-            .filter { it.simpleName == NES("Extra") }
-            .shouldBeEmpty()
-        result.units
-            .single()
-            .unit.objectDef.shouldNotBeNull()
-            .nestedObjects
-            .shouldExist { it.simpleName == NES("Mem") }
+            .map { it.simpleName } shouldContainExactlyInAnyOrder [NES("Mem"), NES("Extra")]
     }
 
     @Test
-    fun `a nested enum class is still refused NESTED_CLASS`() {
+    fun `a nested enum class is hosted as an enum root and its companion inside the outer's companion`() {
         val suit = KClassDecl(
             packageName = PKG,
             simpleName = NES("Suit"),
-            shape = KEnumClass(entries = [KEnumEntry(NES("HEARTS"))]),
+            shape = KEnumClass(entries = [KEnumEntry(NES("HEARTS")), KEnumEntry(NES("SPADES"))]),
         )
         val card = KClassDecl(
             packageName = PKG,
@@ -207,14 +199,71 @@ class NestedObjectSealedChildTest {
 
         val result = fileWith(PKG, card).mapped()
 
-        result.unsupported.single().construct shouldBe UnsupportedConstruct.NESTED_CLASS
+        result.diagnostics.shouldBeEmpty()
         val objectDef = result.units
             .single()
+            .unit.objectDef.shouldNotBeNull()
+        val root = objectDef.nestedClasses.single { it.simpleName == NES("Suit") }
+        root.isEnum.shouldBeTrue()
+        root.owner shouldBe Scala3TypeRef(PKG, NES("Card"))
+        root.annotations shouldHaveSize 2
+        val companion = objectDef.nestedObjects.single { it.simpleName == NES("Suit") }
+        companion.enumCases.map { it.name } shouldBe [NES("HEARTS"), NES("SPADES")]
+        companion.enumCases.forAll { it.enumType.dottedName shouldBe NES("kettle.dataobj.Card.Suit") }
+    }
+
+    @Test
+    fun `a nested enum class with constructor parameters keeps them on the hosted enum root`() {
+        val level = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Level"),
+            shape = KEnumClass(entries = [KEnumEntry(NES("LOW"))]),
+            primaryConstructorParams = [KValueParam(NES("weight"), KTypeRef.INT)],
+        )
+        val card = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Card"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+            nested = [level],
+        )
+
+        val result = fileWith(PKG, card).mapped()
+
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .nestedClasses
+            .single { it.simpleName == NES("Level") }
+            .ctorParams
+            .map { it.name } shouldBe [NES("weight")]
+    }
+
+    @Test
+    fun `an internal nested object is skipped silently, not hosted and not refused`() {
+        val hidden = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Hidden"),
+            shape = KObject(),
+            visibility = KVisibility.INTERNAL,
+        )
+        val outer = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Outer"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+            nested = [hidden],
+        )
+
+        val result = fileWith(PKG, outer).mapped()
+
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single()
             .unit.objectDef
-        objectDef
             ?.nestedObjects
             .orEmpty()
-            .filter { it.simpleName == NES("Suit") }
             .shouldBeEmpty()
     }
 

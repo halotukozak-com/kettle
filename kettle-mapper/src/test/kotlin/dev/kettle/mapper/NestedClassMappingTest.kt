@@ -11,7 +11,6 @@ import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
-import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.TypeArg
@@ -301,7 +300,7 @@ class NestedClassMappingTest {
     }
 
     @Test
-    fun `a nested ENUM class is still refused with a registry diagnostic`() {
+    fun `a nested ENUM class is hosted in the outer's companion, not emitted as its own unit`() {
         val suit = KClassDecl(
             packageName = PKG,
             simpleName = NES("Suit"),
@@ -318,14 +317,15 @@ class NestedClassMappingTest {
         val result = fileWith(PKG, card).mapped()
 
         result.units shouldHaveSize 1
+        result.unsupported.shouldBeEmpty()
         result.units
             .single()
             .unit.objectDef
-            ?.nestedClasses
-            .orEmpty()
-            .filter { it.simpleName == NES("Suit") }
-            .shouldBeEmpty()
-        result.unsupported.single().construct shouldBe UnsupportedConstruct.NESTED_CLASS
+            .shouldNotBeNull()
+            .nestedClasses
+            .single { it.simpleName == NES("Suit") }
+            .isEnum
+            .shouldBeTrue()
         result.units.singleOrNull { it.unit.rootName == NES("Suit") }.shouldBeNull()
     }
 

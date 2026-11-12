@@ -114,11 +114,10 @@ class KotlinToScala3Mapper {
 
     internal val unsupported: MutableList<UnsupportedFeature> = []
 
-    /** Dot-qualified names (e.g. `"pkg.Outer.E"`) of nested `object`/`enum class` declarations already
-     * refused as structurally unrepresentable, populated as a side effect of that refusal loop below.
-     * Consulted by [refuseAndAbortIfUnrepresentable] so any OTHER declaration referencing an already-refused
-     * nested type is refused too, instead of silently carrying a dangling reference to a type that was never
-     * written anywhere. */
+    /** Dot-qualified names (e.g. `"pkg.Outer.E"`) of nested `object`/`enum class` declarations whose own
+     * mapping failed and so were never hosted. Consulted by [refuseAndAbortIfUnrepresentable] so any OTHER
+     * declaration referencing such a nested type is refused too, instead of silently carrying a dangling
+     * reference to a type that was never written anywhere. */
     internal val refusedNestedTypeNames: MutableSet<NonEmptyString> = []
 
     /** Every top-level class in the module being mapped, keyed by [KClassDecl.fullName] — built once per

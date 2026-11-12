@@ -75,6 +75,24 @@ internal fun Scala3ObjectDef.withCompanionHandle(
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullable {
+    val enumDecls = mapEnumDecls(pkg, owner = null).nn()
+    val unit = Scala3SourceUnit(
+        packageName = pkg,
+        rootName = simpleName,
+        classDef = enumDecls.classDef,
+        objectDef = enumDecls.objectDef,
+    )
+    MappedUnit(unit, kettleMustCreateRootClassFile = false)
+}
+
+internal class EnumDecls(val classDef: Scala3ClassDef, val objectDef: Scala3ObjectDef)
+
+/**
+ * The enum root and its companion. [owner] is the outer class's companion reference when the enum is
+ * declared inside a class body; the entries and member types then name the enum owner-qualified.
+ */
+context(mapper: KotlinToScala3Mapper)
+internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?): EnumDecls? = nullable {
     context(location) {
         val typeParams = typeParameters.map { it.toScala3(fullName, ownerIsClass = true).nn() }
 
@@ -108,7 +126,7 @@ internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullab
             .mapNotNull { it.toScala3(fullName, jvmOwnerIsStatic = false, eraseValueClass = true) }
             .toList()
 
-        val selfType = Scala3TypeRef(pkg, simpleName)
+        val selfType = if (owner == null) Scala3TypeRef(pkg, simpleName) else Scala3TypeRef(null, simpleName, owner = owner)
         // Every entry maps to a plain companion val. An entry body adds nothing Scala can name: members
         // declared only there are unreachable without reflection and overrides dispatch through the real class.
         val entryNames = enumEntries.map { it.name }
@@ -126,6 +144,7 @@ internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullab
             isAbstract = true,
             ctorParams = mappedCtorParams,
             annotations = EnumSynthesis.childAnnotations(selfType, entryNames),
+            owner = owner,
         )
 
         val companion = companion
@@ -151,13 +170,7 @@ internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullab
             typeAliases = [Scala3TypeAlias(NES("MirroredMonoType"), selfType)],
         )
 
-        val unit = Scala3SourceUnit(
-            packageName = pkg,
-            rootName = simpleName,
-            classDef = classDef,
-            objectDef = objectDef,
-        )
-        MappedUnit(unit, kettleMustCreateRootClassFile = false)
+        EnumDecls(classDef, objectDef)
     }
 }
 
