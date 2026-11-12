@@ -142,14 +142,16 @@ class JsonReflectiveLibrariesCollisionTest {
         val combinedSrc = """
             package kettle.consumer.jsonwave
 
-            object ExposedCombinedProbe:
-              def run: String =
+            object ExposedCombinedProbe {
+              def run: String = {
                 val qb = new org.jetbrains.exposed.v1.core.QueryBuilder(false)
                 qb.invoke(b => { b.append("users.id"); kotlin.Unit.INSTANCE })
                 qb.toString
+              }
+            }
 
-            object KxJsonCombinedProbe:
-              def run: String =
+            object KxJsonCombinedProbe {
+              def run: String = {
                 val defaultJson = kotlinx.serialization.json.Json(
                   (jb: kotlinx.serialization.json.JsonBuilder) => kotlin.Unit.INSTANCE,
                 )
@@ -158,16 +160,22 @@ class JsonReflectiveLibrariesCollisionTest {
                 )
                 val listOfInts = kotlinx.serialization.builtins.BuiltinSerializersKt.ListSerializer(ints)
                 defaultJson.encodeToString(listOfInts, java.util.List.of(1, 2, 3))
+              }
+            }
 
-            object JacksonCombinedProbe:
-              def run: String =
+            object JacksonCombinedProbe {
+              def run: String = {
                 val mapper = com.fasterxml.jackson.module.kotlin.jacksonObjectMapper()
                 val w = mapper.readValue("{\"name\":\"widget-a\"}", classOf[kettle.reflectivetarget.Widget])
                 w.getPriority.toString
+              }
+            }
 
-            object Combined:
-              def run: String =
+            object Combined {
+              def run: String = {
                 ExposedCombinedProbe.run + "|" + KxJsonCombinedProbe.run + "|" + JacksonCombinedProbe.run
+              }
+            }
         """.trimIndent()
 
         val outDir = tmp.resolve("out")

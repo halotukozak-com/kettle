@@ -29,8 +29,9 @@ class NativeScalaRuntimeShapeTest {
 
             case class Point(x: Int, y: Int)
 
-            enum Color:
+            enum Color {
               case Red, Green, Blue
+            }
         """.trimIndent() + "\n"
 
         //language=Scala
@@ -38,8 +39,8 @@ class NativeScalaRuntimeShapeTest {
             package kettle.gt.consumer
             import kettle.gt.*
 
-            object Consumer:
-              def run: String =
+            object Consumer {
+              def run: String = {
                 val p = Point(1, 2)
                 val q = p.copy(y = 9)
                 val r = p.copy(3, 4)
@@ -62,6 +63,8 @@ class NativeScalaRuntimeShapeTest {
                 val mp = summon[scala.deriving.Mirror.ProductOf[Point]]
                 val fp = mp.fromProduct(Tuple2(7, 8))
                 s"$q $r $eq $h $s $a $arity $pe $pen $pp $ce $d $c $cs $cv $co $cf $m $fp"
+              }
+            }
 
         """.trimIndent() + "\n"
 

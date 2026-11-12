@@ -96,14 +96,16 @@ class MonomorphicActualTypeAliasConsumerProofTest {
         //language=Scala
         val src = """
             package kettle.consumer.monoalias
-            object MonoAliasProbe:
-              def run: String =
+            object MonoAliasProbe {
+              def run: String = {
                 val c: kettle.monoalias.Clock = kettle.monoalias.newClock()
                 val l: kettle.monoalias.Lock = kettle.monoalias.newLock()
                 l.lock()
                 val held = l.isLocked()
                 l.unlock()
                 kettle.monoalias.stamp(c) + "|" + c.now() + "|" + held + "|" + l.isLocked()
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out")
         val result = ConsumerJarOracle.compileAgainst(mapOf("MonoAliasProbe.scala" to src), outDir, [d.jar])

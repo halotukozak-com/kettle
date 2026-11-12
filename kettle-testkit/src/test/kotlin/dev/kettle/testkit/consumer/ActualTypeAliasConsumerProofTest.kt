@@ -91,13 +91,15 @@ class ActualTypeAliasConsumerProofTest {
         //language=Scala
         val src = """
             package kettle.consumer.aliasfix
-            object AliasProbe:
-              def run: String =
+            object AliasProbe {
+              def run: String = {
                 val r: kettle.aliasfix.AtomicRef[String] = kettle.aliasfix.newRef("a")
                 r.set("b")
                 val j: kettle.aliasfix.AtomicRef[String] = kettle.aliasfix.jvmRef("c")
                 val l: kettle.aliasfix.Lock = kettle.aliasfix.newLock()
                 kettle.aliasfix.readRef(r) + "|" + j.get() + "|" + l.isLocked() + "|" + kettle.aliasfix.labelOf(7) + "|" + kettle.aliasfix.names().size()
+              }
+            }
         """.trimIndent()
         val outDir = tmp.resolve("out")
         val result = ConsumerJarOracle.compileAgainst(mapOf("AliasProbe.scala" to src), outDir, [d.jar])

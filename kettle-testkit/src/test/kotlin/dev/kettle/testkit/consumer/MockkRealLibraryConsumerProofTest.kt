@@ -160,14 +160,17 @@ class MockkRealLibraryConsumerProofTest {
                 import java.util.function.Supplier
                 import io.mockk.{MockK, MockKDsl, MockKMatcherScope, MockKVerificationScope, Ordering}
 
-                object MockkDslConsumer:
-                  private def verifyFails(mock: Supplier[String], exactly: Int): Boolean =
-                    try
+                object MockkDslConsumer {
+                  private def verifyFails(mock: Supplier[String], exactly: Int): Boolean = {
+                    try {
                       MockKDsl.INSTANCE.internalVerify(
                         Ordering.UNORDERED, false, 1, Integer.MAX_VALUE, exactly, 0L,
                         (_: MockKVerificationScope) => { mock.get(); kotlin.Unit.INSTANCE })
                       false
-                    catch case _: AssertionError => true
+                    } catch {
+                      case _: AssertionError => true
+                    }
+                  }
 
                   def run(): String = MockK.useImpl[String](() => {
                     val kClass = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[Supplier[String]])
@@ -179,6 +182,7 @@ class MockkRealLibraryConsumerProofTest {
                     val value = mock.get()
                     value + "|verifyFailed=" + verifyFails(mock, -1) + "|wrongCountFailed=" + verifyFails(mock, 3)
                   })
+                }
             """.trimIndent(),
         )
 
@@ -209,13 +213,16 @@ class MockkRealLibraryConsumerProofTest {
                 import java.util.function.Supplier
                 import io.mockk.{MockK, MockKDsl, MockKMatcherScope, MockKVerificationScope, Ordering, every, verify}
 
-                object MockkHeadlineConsumer:
-                  private def verifyFails(mock: Supplier[String], exactly: Int): Boolean =
-                    try
+                object MockkHeadlineConsumer {
+                  private def verifyFails(mock: Supplier[String], exactly: Int): Boolean = {
+                    try {
                       verify(Ordering.UNORDERED, false, 1, Integer.MAX_VALUE, exactly, 0L,
                         (_: MockKVerificationScope) => { mock.get(); () })
                       false
-                    catch case _: AssertionError => true
+                    } catch {
+                      case _: AssertionError => true
+                    }
+                  }
 
                   def run(): String = MockK.useImpl[String](() => {
                     val kClass = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[Supplier[String]])
@@ -227,6 +234,7 @@ class MockkRealLibraryConsumerProofTest {
                     first + "," + second + "|verifyFailed=" + verifyFails(mock, 2) +
                       "|wrongCountFailed=" + verifyFails(mock, 5)
                   })
+                }
             """.trimIndent(),
         )
 
