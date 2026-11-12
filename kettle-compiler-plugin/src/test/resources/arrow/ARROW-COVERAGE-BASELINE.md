@@ -76,7 +76,7 @@ ENTIRELY NonEmptyList/NonEmptySet-shaped, so their `$package` facade unit is no 
 silently-dropped file, a correctly-empty one.
 
 **Phase 12 / TYPEALIAS-01/02, 2026-08-31 (deliberate rise: 122 → 128, emittedTastyCount 33 → 34, NEITHER a
-regression)**: `type alias` (`UnsupportedConstruct.TYPE_ALIAS`) was in the model since Phase 8 but never
+regression)**: `type alias` was a registry entry since Phase 8 (since removed) but never
 referenced — a top-level `typealias` was silently dropped by `IrModuleExtractor`'s `else -> Unit` arm and
 never reached a point anything could refuse it. Phase 12 (12-02) un-drops it: a public top-level `typealias`
 is now a `KTypeAliasDecl` on its `KFileDecl`, mapped by `KotlinToScala3Mapper.mapTypeAlias` onto the file's

@@ -48,7 +48,7 @@ class UnsupportedFeatureTest {
     @Test
     fun `render starts with the pre-08-04 backward-compatible prefix`() {
         val feature = UnsupportedFeature(
-            construct = UnsupportedConstruct.APPLIED_GENERIC_TYPE,
+            construct = UnsupportedConstruct.NESTED_CLASS,
             declarationKind = NES("function"),
             declarationName = NES("kettle.sample.foo"),
             reason = NES("some reason"),
@@ -59,7 +59,7 @@ class UnsupportedFeatureTest {
     @Test
     fun `render with a real location includes the at-location suffix`() {
         val feature = UnsupportedFeature(
-            construct = UnsupportedConstruct.APPLIED_GENERIC_TYPE,
+            construct = UnsupportedConstruct.NESTED_CLASS,
             declarationKind = NES("function"),
             declarationName = NES("kettle.sample.foo"),
             reason = NES("some reason"),

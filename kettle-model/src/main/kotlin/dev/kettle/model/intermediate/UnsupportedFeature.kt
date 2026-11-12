@@ -32,11 +32,6 @@ data class KSourceLocation(val fileName: NonEmptyString, val line: Int) {
  * allow supporting it.
  */
 enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
-    /**
-     * Raised only for `kotlin.Array` with a type-argument count other than one (a star-projected
-     * `Array<*>` has none), which cannot map to `scala.Array[T]`. Every other applied type is representable.
-     */
-    APPLIED_GENERIC_TYPE("applied generic type", "v1 representability limit"),
     NESTED_CLASS("nested class", "v1 representability limit"),
     NESTED_TYPE_REFERENCE("nested-class type reference", "v1 representability limit"),
 
@@ -52,21 +47,13 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     INNER_CLASS("inner class", "INNER-01"),
 
     /**
-     * A `suspend fun` that ALSO carries a Kotlin default-valued parameter. The trailing synthetic
-     * `Continuation` parameter the suspend mapping appends and kotlinc's own `<name>$default`
-     * mask-based overload synthesis have never been measured together, so this is a named, located
-     * refusal for this exact compounding scenario rather than risking an unverified emitted shape.
-     */
-    SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING("suspend function with a default-valued parameter", "SUSPEND-02"),
-
-    /**
      * A `suspend fun` whose own erased shape is ALSO a value-class-mangled host (a `@JvmInline value class`
      * parameter or return in a direct, non-nullable position). The suspend forwarder lookup is an EXACT
      * host-name/descriptor match only -- unlike the ordinary-forwarder path it never consults
      * `Forwarder.hostNameResolution`/`KOTLIN_VALUE_CLASS_MANGLED` -- so kotlinc's real `<name>-<hash>`
      * mangled method is never found and the forwarder would be silently SKIPPED while the function's TASTY
      * signature is still emitted, leaving a callable-looking Scala member with nothing behind it. Refused
-     * before emission instead, mirroring [SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING].
+     * before emission instead.
      */
     SUSPEND_VALUE_CLASS_COMPOUNDING(
         "suspend function with a @JvmInline value class parameter or return",
@@ -103,12 +90,6 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      */
     DEFAULT_ARGUMENT("default argument", "FIDELITY-01"),
 
-    /**
-     * A type alias Kettle does not emit as an alias: it is expanded at the use site, and the alias
-     * declaration itself is refused when it cannot be expanded to a platform class (the
-     * `expandsToPlatformClass` gate in the mapper). Generic aliases are emitted as `LAMBDAtpt` aliases.
-     */
-    TYPE_ALIAS("type alias", "v1 representability limit"),
     UNNAMED_PACKAGE("declaration in the default (unnamed) package", "v1 representability limit"),
     NON_IDENTIFIER_NAME("name that is not a plain identifier", "v1 representability limit"),
 
