@@ -35,9 +35,9 @@ class ArrowIorAcceptanceTest {
 
         // `public typealias IorNel<A, B> = Ior<Nel<A>, B>` (Ior.kt line 15) is a GENERIC typealias. A
         // top-level typealias IS extracted (KTypeAliasDecl on KFileDecl) and routed through the mapper,
-        // which REFUSES a generic alias with a located, categorized diagnostic -- a Scala 3 generic alias
-        // needs a type lambda (LAMBDAtpt) whose TASTY shape Kettle has not measured. It is never silently
-        // dropped and never emitted: no `.tasty`, one diagnostic that names it.
+        // which maps a generic alias but refuses this one with a located, categorized diagnostic: its target
+        // mentions the generic value class NonEmptyList. It is never silently dropped and never emitted:
+        // no `.tasty`, one diagnostic that names it.
         withClue("IorNel is a typealias and must not have its own .tasty") {
             ArrowEmittedClasspath.emittedTasty("IorNel").shouldBeFalse()
         }
@@ -46,9 +46,9 @@ class ArrowIorAcceptanceTest {
         // value class (NonEmptyList); excluded here by name so the remaining warning is the alias's own.
         val iorNelWarnings = ArrowEmittedClasspath.warningsMentioning("IorNel").filterNot { "toIorNel" in it }
         iorNelWarnings shouldHaveSize 1
-        withClue("expected the IorNel diagnostic to be the located generic-typealias refusal: $iorNelWarnings") {
+        withClue("expected the IorNel diagnostic to be the located refusal naming its value-class target: $iorNelWarnings") {
             iorNelWarnings.single() shouldContain "type alias arrow.core.IorNel"
-            iorNelWarnings.single() shouldContain "type lambda"
+            iorNelWarnings.single() shouldContain "arrow.core.NonEmptyList is a @JvmInline value class"
         }
     }
 }

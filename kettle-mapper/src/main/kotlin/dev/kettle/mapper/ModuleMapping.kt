@@ -480,12 +480,12 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
  * itself produces, frozen by
  * `TypeAliasGroundTruthTest.PACKAGE_LEVEL_ALIAS_LIVES_IN_PACKAGE_MODULE`.
  *
- * Returns null (after refusing, with a located diagnostic) for the cases not supported here:
- * a GENERIC alias whose target does not expand to a platform class (see below), and an
- * alias whose TARGET is itself unrepresentable — in which case the underlying
- * [Scala3TypeMapping.unrepresentableReason] (a value-class target, a non-identifier nested reference,
- * ...) is propagated verbatim rather than replaced by a generic "type alias"
- * message, so the diagnostic still names the real cause.
+ * A generic alias keeps its type parameters and the emitter writes it as a type lambda.
+ *
+ * Returns null (after refusing, with a located diagnostic) for an alias whose TARGET is itself
+ * unrepresentable — in which case the underlying [Scala3TypeMapping.unrepresentableReason] (a
+ * value-class target, a non-identifier nested reference, ...) is propagated verbatim rather than
+ * replaced by a generic "type alias" message, so the diagnostic still names the real cause.
  *
  * Alias CYCLES need no path here: kotlinc's own frontend rejects them before IR
  * (`TypeAliasExtractionTest`).
@@ -499,14 +499,6 @@ context(mapper: KotlinToScala3Mapper)
 internal fun KTypeAliasDecl.toScala3(pkg: NonEmptyString?): Scala3TypeAlias? = nullable {
     context(location) {
         val fullName = pkg dot name
-        if (typeParameterNames.isNotEmpty() && !expandsToPlatformClass) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.TYPE_ALIAS,
-                "type alias",
-                fullName,
-                "a generic type alias needs a Scala 3 type lambda (LAMBDAtpt), whose TASTY shape Kettle has not measured",
-            )
-        }
         mapper.refuseAndAbortIfUnrepresentable(target, "type alias", fullName)
         Scala3TypeAlias(name = name, target = target.toScala3(), typeParams = typeParameterNames)
     }

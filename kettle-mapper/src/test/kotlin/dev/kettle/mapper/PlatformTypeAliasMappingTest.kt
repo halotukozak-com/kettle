@@ -7,14 +7,12 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAbbreviation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeRef
-import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
 /**
@@ -101,7 +99,7 @@ class PlatformTypeAliasMappingTest {
     }
 
     @Test
-    fun `a generic alias whose target does not expand to a platform class is still refused`() {
+    fun `a generic alias whose target does not expand to a platform class maps like any other generic alias`() {
         val result = mapAlias(
             KTypeAliasDecl(
                 NES("Pair2"),
@@ -111,10 +109,14 @@ class PlatformTypeAliasMappingTest {
                 expandsToPlatformClass = false,
             ),
         )
-        result.units.shouldBeEmpty()
-        val refusal = result.unsupported.single()
-        refusal.construct shouldBe UnsupportedConstruct.TYPE_ALIAS
-        refusal.reason.toString() shouldContain "type lambda"
+        result.unsupported.shouldBeEmpty()
+        val alias = result.units
+            .single()
+            .unit.objectDef.shouldNotBeNull()
+            .typeAliases
+            .single()
+        alias.name shouldBe NES("Pair2")
+        alias.typeParams shouldBe listOf("T")
     }
 
     @Test
