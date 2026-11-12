@@ -11,6 +11,7 @@ import dev.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
@@ -37,8 +38,9 @@ import java.nio.file.Path
  */
 class ValueClassConsumerProofTest {
     private val reachFixtureJar: Path = Path.of(
-        System.getProperty("kettle.reachFixture.jar")
-            ?: error("kettle.reachFixture.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.reachFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.reachFixture.jar").shouldNotBeNull()
+        },
     )
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar

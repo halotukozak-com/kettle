@@ -4,9 +4,11 @@ import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.testing.shouldCompile
 import dev.kettle.testkit.testing.shouldContainPath
 import dev.kettle.testkit.testing.shouldNotCompile
+import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -42,7 +44,7 @@ class ContextReuseCanaryTest {
     ) {
         "isolated" -> ContextStrategy.ISOLATED
         "reuse" -> ContextStrategy.REUSE
-        else -> error("Unknown kettle.spike.contextReuse.mode='$raw' (expected 'isolated' or 'reuse')")
+        else -> fail("Unknown kettle.spike.contextReuse.mode='$raw' (expected 'isolated' or 'reuse')")
     }
 
     private val oracle = ContextReuseOracle(classMode)
@@ -231,8 +233,9 @@ class ContextReuseCanaryTest {
         @TempDir tmp: Path,
     ) {
         val reportPath = Path.of(
-            System.getProperty(BENCH_OUT_PROPERTY)
-                ?: error("System property $BENCH_OUT_PROPERTY is not set"),
+            withClue("System property $BENCH_OUT_PROPERTY is not set") {
+                System.getProperty(BENCH_OUT_PROPERTY).shouldNotBeNull()
+            },
         )
 
         val windows: List<BenchWindow>

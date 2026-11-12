@@ -1,6 +1,10 @@
 package dev.kettle.testkit.fixture
 
 import dev.kettle.testkit.FixtureDescription
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.Timeout
@@ -19,12 +23,14 @@ class ConsumerFixtureFactoryTest {
     @TestFactory
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `consumer fixtures`(): List<DynamicTest> {
-        val root = javaClass.classLoader
-            .getResource("consumerFixtures")
-            ?.let { Path.of(it.toURI()) }
-            ?: error("consumerFixtures resource directory not found on the test runtime classpath")
+        val root = withClue("consumerFixtures resource directory not found on the test runtime classpath") {
+            javaClass.classLoader
+                .getResource("consumerFixtures")
+                ?.let { Path.of(it.toURI()) }
+                .shouldNotBeNull()
+        }
         val fixtures = ConsumerFixtureRunner.discover(root)
-        check(fixtures.isNotEmpty()) { "no fixture folders found under $root" }
+        withClue({ "no fixture folders found under $root" }) { fixtures.shouldNotBeEmpty() }
         return fixtures.map { dir ->
             val description = ConsumerFixtureSpec.parse(dir.resolve("setup.properties")).description
             val displayName = FixtureDescription.displayName(dir.name, description)
@@ -33,7 +39,7 @@ class ConsumerFixtureFactoryTest {
                 val result = ConsumerFixtureRunner.run(dir, tmp)
                 // Print BEFORE asserting -- a red run must never destroy its own evidence.
                 println(result.diagnostics)
-                check(result.passed) { result.failureMessage }
+                withClue({ result.failureMessage }) { result.passed.shouldBeTrue() }
             }
         }
     }

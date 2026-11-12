@@ -11,6 +11,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.or
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.should
@@ -218,10 +219,10 @@ class TargetNameSpikeTest {
 
         arm1.shouldCompile()
         arm1.errorCount shouldBe 0
-        requireNotNull(arm1Facts) { $$"Lib$.class not found at $$libFacadeFile" }
-        arm1Facts.shouldHaveMethod($$"pick$vararg$String", "(Lscala/collection/immutable/Seq;)I")
-        arm1Facts.shouldHaveMethod($$"pick$vararg$Integer", "(Lscala/collection/immutable/Seq;)I")
-        arm1Facts.methods.filter { it.name == "pick" }.shouldBeEmpty()
+        val libFacts = withClue({ $$"Lib$.class not found at $$libFacadeFile" }) { arm1Facts.shouldNotBeNull() }
+        libFacts.shouldHaveMethod($$"pick$vararg$String", "(Lscala/collection/immutable/Seq;)I")
+        libFacts.shouldHaveMethod($$"pick$vararg$Integer", "(Lscala/collection/immutable/Seq;)I")
+        libFacts.methods.filter { it.name == "pick" }.shouldBeEmpty()
 
         arm2.shouldCompile()
         arm2.errorCount shouldBe 0
@@ -245,7 +246,8 @@ class TargetNameSpikeTest {
     ) {
         val stage1Dir = tmp.resolve("stage1")
         val arm1 = compileStage1(stage1Dir)
-        require(arm1.success && arm1.errorCount == 0) { "stage1 compile failed:\n${arm1.output}" }
+        arm1.shouldCompile()
+        arm1.errorCount shouldBe 0
 
         val tastyFile = stage1Dir.resolve("kettle/spike/Lib.tasty")
         tastyFile.shouldExist()

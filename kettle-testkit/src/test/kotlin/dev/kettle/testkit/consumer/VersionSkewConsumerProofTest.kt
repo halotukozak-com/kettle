@@ -1,16 +1,19 @@
 package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
-import dev.kettle.metadata.METADATA_DESC
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.testing.metadataVersion
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
+import dev.kettle.util.shouldContainEntry
+import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -19,7 +22,6 @@ import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.objectweb.asm.ClassReader
-import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Path
 
@@ -57,23 +59,27 @@ import java.nio.file.Path
  */
 class VersionSkewConsumerProofTest {
     private val kt24Jar: Path = Path.of(
-        System.getProperty("kettle.skewFixture.kt24.jar")
-            ?: error("kettle.skewFixture.kt24.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.skewFixture.kt24.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.skewFixture.kt24.jar").shouldNotBeNull()
+        },
     )
 
     private val kt21Jar: Path = Path.of(
-        System.getProperty("kettle.skewFixture.kt21.jar")
-            ?: error("kettle.skewFixture.kt21.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.skewFixture.kt21.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.skewFixture.kt21.jar").shouldNotBeNull()
+        },
     )
 
     private val kt20Jar: Path = Path.of(
-        System.getProperty("kettle.skewFixture.kt20.jar")
-            ?: error("kettle.skewFixture.kt20.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.skewFixture.kt20.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.skewFixture.kt20.jar").shouldNotBeNull()
+        },
     )
 
     private val kt19Jar: Path = Path.of(
-        System.getProperty("kettle.skewFixture.kt19.jar")
-            ?: error("kettle.skewFixture.kt19.jar is not set -- the test task must inject the fixture jar"),
+        withClue("kettle.skewFixture.kt19.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.skewFixture.kt19.jar").shouldNotBeNull()
+        },
     )
 
     private fun jarFor(label: String): Path = when (label) {
@@ -81,7 +87,7 @@ class VersionSkewConsumerProofTest {
         "kt21" -> kt21Jar
         "kt20" -> kt20Jar
         "kt19" -> kt19Jar
-        else -> error("unknown skew-jar label: $label")
+        else -> fail("unknown skew-jar label: $label")
     }
 
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
@@ -114,15 +120,10 @@ class VersionSkewConsumerProofTest {
 
     private val expectedRun = "2|2|7|A3|By|6|5|jvm"
 
-    @Suppress("UNCHECKED_CAST")
     private fun pair2MetadataVersion(jar: Path): List<Int> {
-        val bytes = ZipFile(jar.toFile()).getBytes("kettle/skew/Pair2.class") ?: error("no Pair2.class in $jar")
+        val bytes = jar shouldContainEntry "kettle/skew/Pair2.class"
         val node = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
-        val ann: AnnotationNode = node.visibleAnnotations?.firstOrNull { it.desc == METADATA_DESC }
-            ?: error("Pair2.class in $jar carries no @kotlin.Metadata")
-        val values = ann.values ?: error("@Metadata on Pair2 has no values in $jar")
-        repeat(values.size / 2) { i -> if (values[i * 2] == "mv") return values[i * 2 + 1] as List<Int> }
-        error("@Metadata on Pair2 in $jar has no 'mv' key")
+        return node.metadataVersion()
     }
 
     /**

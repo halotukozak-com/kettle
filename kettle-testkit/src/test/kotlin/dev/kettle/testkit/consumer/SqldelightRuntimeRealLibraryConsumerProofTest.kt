@@ -7,12 +7,14 @@ import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.testing.shouldCompile
+import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -33,12 +35,16 @@ import java.util.concurrent.TimeUnit
  */
 class SqldelightRuntimeRealLibraryConsumerProofTest {
     private val files: List<Path> = (
-        System.getProperty("kettle.sqldelightRuntimeJvm.files")
-            ?: error("kettle.sqldelightRuntimeJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
+        withClue("kettle.sqldelightRuntimeJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test") {
+            System.getProperty("kettle.sqldelightRuntimeJvm.files").shouldNotBeNull()
+        }
         ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val libJar: Path = files.singleOrNull { it.fileName.toString() == "runtime-jvm-2.4.1.jar" }
-        ?: error("expected exactly one runtime-jvm-2.4.1.jar in the resolved file list: $files")
+    private val libJar: Path = withClue({
+        "expected exactly one runtime-jvm-2.4.1.jar in the resolved file list: $files"
+    }) {
+        files.singleOrNull { it.fileName.toString() == "runtime-jvm-2.4.1.jar" }.shouldNotBeNull()
+    }
 
     private val siblings: List<Path> = files.filterNot { it == libJar }
 
@@ -353,7 +359,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         val rootCause = generateSequence(outcome.exceptionOrNull()) { it.cause }.lastOrNull()
         println("SQLDELIGHT-RUNTIME-E2E-6: $outcome root cause: $rootCause")
         rootCause.shouldBeInstanceOf<NoSuchMethodError>()
-        rootCause.message!! shouldContain
+        rootCause.message.shouldNotBeNull() shouldContain
             "void app.cash.sqldelight.db.SqlDriver.notifyListeners(scala.collection.immutable.Seq)"
     }
 
@@ -383,7 +389,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         // The derived QueryResult pickles Kotlin's abstract `val value` as a concrete trait val, so dotc
         // makes the Scala implementor call QueryResult.$init$, which a real Kotlin interface never has.
         rootCause.shouldBeInstanceOf<NoSuchMethodError>()
-        rootCause.message!! shouldContain $$"app.cash.sqldelight.db.QueryResult.$init$"
+        rootCause.message.shouldNotBeNull() shouldContain $$"app.cash.sqldelight.db.QueryResult.$init$"
         rootCause.stackTrace.shouldExist { it.className == "kettle.consumer.sqldelight.Canned" }
     }
 
