@@ -396,7 +396,9 @@ jobs:
         uses: VirtusLab/scala-cli-setup@v1.19.0
         with:
           jvm: '' # keep the JDK 21 from setup-java: the default temurin:17 would be fetched through coursier
-          apps: '' # the default sbtn is not used here
+          # scala-cli-setup adds scala-cli to this list itself but installs only when the input is non-empty, so ''
+          # installs nothing at all; the default (sbtn) is not used here.
+          apps: 'scala-cli'
 
       - name: Publish plugin modules to the test repo
         run: |
