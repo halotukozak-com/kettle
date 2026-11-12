@@ -50,6 +50,8 @@ jobs:
   # writer's cache): build, test-plugin and test-rest write on master/main (one writer per distinct task set: each is the
   # sole executor of its test tasks, so only it can save their build-cache entries); lint, showcase, test-kt and
   # collect-reports never write.
+  # Gate: test-kt, test-plugin, test-rest, test-gradle-plugin and showcase wait for build, which compiles everything once and
+  # (on master/main) saves the compile and build-cache entries they then restore instead of recompiling the same modules.
   lint:
     name: lint (Scala 3 ${{ matrix.scala3-version }})
     needs: matrix
@@ -175,7 +177,7 @@ jobs:
 
   test-kt:
     name: test-kt${{ matrix.kt }} (Scala 3 ${{ matrix.scala3-version }})
-    needs: matrix
+    needs: [ matrix, build ]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -213,7 +215,7 @@ jobs:
   # task. Their report uploads are path-disjoint, so collect-reports' merge is lossless.
   test-plugin:
     name: test-plugin (Scala 3 ${{ matrix.scala3-version }})
-    needs: matrix
+    needs: [ matrix, build ]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -250,7 +252,7 @@ jobs:
 
   test-rest:
     name: test-rest (Scala 3 ${{ matrix.scala3-version }})
-    needs: matrix
+    needs: [ matrix, build ]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -287,7 +289,7 @@ jobs:
 
   test-gradle-plugin:
     name: test-gradle-plugin (Scala 3 ${{ matrix.scala3-version }})
-    needs: matrix
+    needs: [ matrix, build ]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -325,7 +327,7 @@ jobs:
   # Showcases need only the published plugin modules, not test results, so they run beside the test jobs (read-only cache: not a writer).
   showcase:
     name: showcase (Scala 3 ${{ matrix.scala3-version }})
-    needs: matrix
+    needs: [ matrix, build ]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

@@ -8,7 +8,7 @@ The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` fr
 
 ## Jobs
 
-All jobs except `matrix` and `collect-reports` start together as soon as `matrix` finishes and run concurrently.
+`lint` and `build` start as soon as `matrix` finishes. `build` compiles every module and test class once; `test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin` and `showcase` wait for it (`needs: build`) and then run concurrently, restoring the compile and build-cache entries that `build` saved on master/main instead of recompiling the same modules. On a pull request `build` does not save the cache, so the gate only orders the jobs there. If `build` fails, the dependent jobs are skipped and `collect-reports` fails on the missing reports.
 
 | job | what it runs | cache role |
 |-----|--------------|------------|
