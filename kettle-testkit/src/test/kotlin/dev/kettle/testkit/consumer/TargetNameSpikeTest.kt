@@ -191,13 +191,12 @@ class TargetNameSpikeTest {
             ScalaOracle.invokeObjectMethod([stage2Dir, stage1Dir], "kettle.spike.consumer.C", "go")
         }
         report.appendLine("=== ARM 3: real JVM execution ===")
-        arm3Outcome.fold(
-            onSuccess = { report.appendLine("returned: $it") },
-            onFailure = { t ->
+        arm3Outcome
+            .onSuccess { report.appendLine("returned: $it") }
+            .onFailure { t ->
                 report.appendLine("threw ${t::class.qualifiedName}: ${t.message}")
                 report.appendLine(t.stackTraceToString())
-            },
-        )
+            }
         report.appendLine()
         if (verdict.startsWith("@targetName WORKS")) {
             val thrown = arm3Outcome.exceptionOrNull()

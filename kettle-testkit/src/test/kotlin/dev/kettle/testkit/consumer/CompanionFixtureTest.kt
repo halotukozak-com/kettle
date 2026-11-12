@@ -190,10 +190,9 @@ class CompanionFixtureTest {
                 appendLine()
                 appendLine("execution outcomes:")
                 for ([method, outcome] in executionOutcomes) {
-                    outcome.fold(
-                        onSuccess = { value -> appendLine("  $method -> SUCCEEDED: $value") },
-                        onFailure = { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") },
-                    )
+                    outcome
+                        .onSuccess { value -> appendLine("  $method -> SUCCEEDED: $value") }
+                        .onFailure { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") }
                 }
             },
         )
@@ -268,10 +267,9 @@ class CompanionFixtureTest {
                 appendLine()
                 appendLine("execution outcomes:")
                 for ([method, outcome] in executionOutcomes) {
-                    outcome.fold(
-                        onSuccess = { value -> appendLine("  $method -> SUCCEEDED: $value") },
-                        onFailure = { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") },
-                    )
+                    outcome
+                        .onSuccess { value -> appendLine("  $method -> SUCCEEDED: $value") }
+                        .onFailure { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") }
                 }
             },
         )
@@ -363,10 +361,9 @@ class CompanionFixtureTest {
                 if (outcome == null) {
                     appendLine("  (not executed -- compile failed)")
                 } else {
-                    outcome.fold(
-                        onSuccess = { value -> appendLine("  SUCCEEDED: $value") },
-                        onFailure = { e -> appendLine("  THREW ${e::class.qualifiedName}: ${e.message}") },
-                    )
+                    outcome
+                        .onSuccess { value -> appendLine("  SUCCEEDED: $value") }
+                        .onFailure { e -> appendLine("  THREW ${e::class.qualifiedName}: ${e.message}") }
                 }
             },
         )
@@ -438,10 +435,9 @@ class CompanionFixtureTest {
                 appendLine()
                 appendLine("execution outcomes:")
                 for ([method, outcome] in executionOutcomes) {
-                    outcome.fold(
-                        onSuccess = { value -> appendLine("  $method -> SUCCEEDED: $value") },
-                        onFailure = { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") },
-                    )
+                    outcome
+                        .onSuccess { value -> appendLine("  $method -> SUCCEEDED: $value") }
+                        .onFailure { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") }
                 }
             },
         )
