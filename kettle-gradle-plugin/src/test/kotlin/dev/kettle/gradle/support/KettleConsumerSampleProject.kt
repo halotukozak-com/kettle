@@ -113,9 +113,13 @@ object KettleConsumerSampleProject {
             // effectively ignoring the repositories you have declared in the settings" -- measured
             // directly: without this maven {} entry, the transform's own detachedConfiguration on
             // dev.kettle:kettle-consumer could not resolve, searching flatDir's libs/ only). The flatDir
-            // repository is needed for the fixture jar itself, so both are declared here.
+            // repository is needed for the fixture jar itself, so both are declared here; it is exclusive for the
+            // fixture group because a flatDir has no metadata, so Gradle would otherwise ask the remote repositories first.
             repositories {
-                flatDir { dirs("libs") }
+                exclusiveContent {
+                    forRepository { flatDir { dirs("libs") } }
+                    filter { includeGroup("$FIXTURE_GROUP") }
+                }
                 maven { url = uri("$repoUri") }
                 mavenCentral()
             }
@@ -274,7 +278,10 @@ object KettleConsumerSampleProject {
             }
 
             repositories {
-                flatDir { dirs("libs") }
+                exclusiveContent {
+                    forRepository { flatDir { dirs("libs") } }
+                    filter { includeGroup("$FIXTURE_GROUP") }
+                }
                 maven { url = uri("$repoUri") }
                 mavenCentral()
             }

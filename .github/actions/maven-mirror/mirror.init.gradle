@@ -14,6 +14,15 @@ if (mirror) {
     }
     allprojects { project ->
         project.buildscript.repositories { maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(dev\\.kettle|com\\.example)(\\..*)?') } } }
-        project.repositories { maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(dev\\.kettle|com\\.example)(\\..*)?') } } } // buildSrc declares its own repositories
+        // A project that declares repositories ignores the settings-level ones, so it needs the mirror itself, ahead of
+        // its own mavenCentral(). One that declares none already resolves through the settings-level mirror, and
+        // adding a project repository to it would hide the local test repository declared in settings.
+        project.afterEvaluate {
+            if (!project.repositories.isEmpty()) {
+                def ciMirror = project.repositories.maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(dev\\.kettle|com\\.example)(\\..*)?') } }
+                project.repositories.remove(ciMirror)
+                project.repositories.add(0, ciMirror)
+            }
+        }
     }
 }
