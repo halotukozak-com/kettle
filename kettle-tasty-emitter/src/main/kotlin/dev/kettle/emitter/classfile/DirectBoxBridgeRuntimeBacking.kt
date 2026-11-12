@@ -75,6 +75,11 @@ internal object DirectBoxBridgeRuntimeBacking {
         visitMethodInsn(Opcode.INVOKEVIRTUAL, RESULT_INTERNAL_NAME, JvmNames.UNBOX_IMPL, UNBOX_IMPL_DESCRIPTOR, false)
     }
 
+    /** `INVOKESTATIC kotlin/Result.box-impl` on the current top-of-stack raw value. */
+    fun MethodVisitor.emitBoxImpl() {
+        visitMethodInsn(Opcode.INVOKESTATIC, RESULT_INTERNAL_NAME, JvmNames.BOX_IMPL, BOX_IMPL_DESCRIPTOR, false)
+    }
+
     /**
      * Emits a suspend forwarder's own synchronous fast-path return sequence -- the exact shape kotlinc's
      * own compiled `invokeSuspend` already uses for a suspend function whose declared return is a direct,

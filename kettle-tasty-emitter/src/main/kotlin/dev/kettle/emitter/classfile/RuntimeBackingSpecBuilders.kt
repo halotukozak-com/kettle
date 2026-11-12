@@ -25,6 +25,7 @@ import dev.kettle.model.scala3.Scala3CopyOverload
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3ObjectDef
+import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3OperatorAlias
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
@@ -182,6 +183,9 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                 def,
                 host = rootInternalName,
                 receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                valueClassUnderlying = classDef.ctorParams.singleOrNull()?.takeIf {
+                    classDef.isValueClass && def.valueClassMemberBridge
+                },
             )
         }?.takeIf { it.isNotEmpty() }
         ?.let { entries ->
@@ -254,7 +258,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             ?.methods
             ?.asSequence()
             // An abstract member has no root-class method body to patch a forwarder onto.
-            ?.filterNot { it.isAbstract }
+            ?.filterNot { it.isAbstract || it.valueClassMemberBridge }
             ?.mapNotNull { def ->
                 buildDirectBoxBridge(
                     def,
@@ -395,7 +399,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
     // real-descriptor verification a concrete one does.
     val suspendMemberSpec = classDef
         ?.methods
-        ?.filter { it.suspendClause != null && it.synthesis == null }
+        ?.filter { it.suspendClause != null && it.synthesis == null && !it.valueClassMemberBridge }
         ?.mapNotNull { def -> classMemberSuspendForwarder(def, host = rootInternalName) }
         ?.takeIf { it.isNotEmpty() }
         ?.let { entries ->
@@ -1037,6 +1041,7 @@ private fun buildDefaultForwarder(
     receiverSource: DefaultReceiverSource,
     companionOuterInternalName: NonEmptyString? = null,
     companionFieldName: NonEmptyString? = null,
+    valueClassUnderlying: Scala3Param? = null,
 ): DefaultForwarder? = nullable {
     val forward = (def.synthesis as? Scala3DefaultForward).nn()
     // kotlinc erases a bounded type parameter to its bound, so the real `$default` host's
@@ -1067,7 +1072,7 @@ private fun buildDefaultForwarder(
             }
 
             else -> {
-                "L$host;"
+                valueClassUnderlying?.let { JvmDescriptors.descriptorOf(it.type, typeParamBounds) } ?: "L$host;"
             }
         }
         val totalCount = def.params.size + forward.droppedParams.size
@@ -1104,11 +1109,12 @@ private fun buildDefaultForwarder(
             companionFieldName = companionFieldName,
             hostName = if (def.valueClassMangledHost) def.name else def.jvmMethodName ?: def.name,
             isSuspend = continuationType != null,
-            hostNameResolution = if (def.valueClassMangledHost) {
+            hostNameResolution = if (def.valueClassMangledHost || valueClassUnderlying != null) {
                 HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
             } else {
                 HostNameResolution.EXACT
             },
+            underlyingFieldName = valueClassUnderlying?.name,
         )
     }
 }
@@ -1188,17 +1194,25 @@ private fun buildValueClassMemberBridge(
     def: Scala3DefDef,
     host: NonEmptyString,
     underlyingFieldName: NonEmptyString,
-): ValueClassMemberBridge? = if (!def.valueClassMemberBridge) {
+): ValueClassMemberBridge? = if (!def.valueClassMemberBridge || def.synthesis != null) {
     null
 } else {
     catchToNull {
-        ValueClassMemberBridge(
-            name = def.name,
-            descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType),
-            hostInternalName = host,
-            hostName = def.name,
-            underlyingFieldName = underlyingFieldName,
-        )
+        val leadingCount = def.contextParams.size + (if (def.receiverParam != null) 1 else 0)
+        val receiverIndex = def.contextParams.size
+        val bridgedParams = def.directBridgeParamIndices.map { it + leadingCount } +
+            listOfNotNull(receiverIndex.takeIf { def.directBridgeReceiver })
+        VarargOverloadDisambiguation.descriptorsOf(def)?.let { descriptors ->
+            ValueClassMemberBridge(
+                name = def.name,
+                descriptor = descriptors.facade,
+                hostInternalName = host,
+                hostName = def.name,
+                underlyingFieldName = underlyingFieldName,
+                returnBridged = def.directBridgeReturn,
+                paramBridgedIndices = bridgedParams.toSet(),
+            )
+        }
     }
 }
 

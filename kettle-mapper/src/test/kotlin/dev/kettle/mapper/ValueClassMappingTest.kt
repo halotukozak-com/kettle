@@ -780,7 +780,7 @@ class ValueClassMappingTest {
     // sibling bridgeable/dispatchable member in the same class is unaffected.
 
     @Test
-    fun `shape-1 residual value-class member shapes stay refused, per-member, with a shape-specific reason -- a sibling bridgeable member still ships marked`() {
+    fun `shape-1 value-class member shapes with an extension receiver, context parameter, suspend, default, vararg or Result all ship bridge-marked`() {
         val meters = KClassDecl(
             packageName = PKG,
             simpleName = NES("Meters"),
@@ -837,31 +837,22 @@ class ValueClassMappingTest {
             ),
         )
         val result = mapModuleWithClass(meters)
-
-        fun reasonFor(memberName: String) = result.diagnostics.single {
-            memberName in it &&
-                "VALCLASS-07" in it
-        }
-
-        reasonFor("scaled") shouldContain "default-valued parameter"
-        reasonFor("sum") shouldContain "vararg parameter"
-        reasonFor("ping") shouldContain "suspend"
-        reasonFor("scaleBy") shouldContain "extension receiver"
-        reasonFor("withContext") shouldContain "context parameter"
-        reasonFor("attempt") shouldContain "kotlin.Result"
+        result.diagnostics.shouldBeEmpty()
 
         val classDef = result.units
             .single()
             .unit.classDef.shouldNotBeNull()
-        listOf("scaled", "sum", "ping", "scaleBy", "withContext", "attempt").forAll { refusedName ->
-            classDef.methods shouldHaveNoMethodNamed NES(refusedName)
+        listOf("plus", "scaled", "sum", "ping", "scaleBy", "withContext", "attempt").forAll { name ->
+            classDef.methods.single { it.name == NES(name) && it.synthesis == null }
+                .valueClassMemberBridge.shouldBeTrue()
         }
-        val plus = classDef.methods.single { it.name == NES("plus") }
-        plus.valueClassMemberBridge.shouldBeTrue()
+        classDef.methods.single { it.name == NES("scaleBy") }.receiverParam.shouldNotBeNull()
+        classDef.methods.single { it.name == NES("withContext") }.contextParams.size shouldBe 1
+        classDef.methods.single { it.name == NES("ping") }.suspendClause.shouldNotBeNull()
     }
 
     @Test
-    fun `shape-2 residual value-class member shapes stay refused, per-member, with a name-mangled reason -- a sibling dispatchable member still ships marked`() {
+    fun `shape-2 value-class member shapes with a vararg or a context parameter ship bridge-marked`() {
         val meters = KClassDecl(
             packageName = PKG,
             simpleName = NES("Meters"),
@@ -897,22 +888,55 @@ class ValueClassMappingTest {
             ),
         )
         val result = mapModuleWithClass(meters)
-
-        val combineDiag = result.diagnostics.single { "combine" in it && "VALCLASS-07" in it }
-        combineDiag shouldContain "name-mangled"
-        combineDiag shouldContain "vararg parameter"
-
-        val rankDiag = result.diagnostics.single { "rank" in it && "VALCLASS-07" in it }
-        rankDiag shouldContain "name-mangled"
-        rankDiag shouldContain "context parameter"
+        result.diagnostics.shouldBeEmpty()
 
         val classDef = result.units
             .single()
             .unit.classDef.shouldNotBeNull()
-        classDef.methods shouldHaveNoMethodNamed NES("combine")
-        classDef.methods shouldHaveNoMethodNamed NES("rank")
-        val compareTo = classDef.methods.single { it.name == NES("compareTo") }
-        compareTo.valueClassMemberBridge.shouldBeTrue()
+        listOf("compareTo", "combine", "rank").forAll { name ->
+            classDef.methods.single { it.name == NES(name) }.valueClassMemberBridge.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `value-class member compounds of suspend with a default parameter or with kotlin Result stay refused per-member`() {
+        val meters = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Meters"),
+            shape = KPlainClass(isValueClass = true),
+            primaryConstructorParams = listOf(KValueParam(NES("v"), KTypeRef.DOUBLE)),
+            functions = listOf(
+                KFunctionDecl(
+                    NES("plus"),
+                    metersRef,
+                    valueParameters = listOf(KValueParam(NES("other"), metersRef)),
+                    hasDispatchableTwin = false,
+                ),
+                KFunctionDecl(
+                    NES("pingDefault"),
+                    KTypeRef.INT,
+                    isSuspend = true,
+                    valueParameters = listOf(KValueParam(NES("n"), KTypeRef.INT, hasDefault = true)),
+                    hasDispatchableTwin = false,
+                ),
+                KFunctionDecl(
+                    NES("pingResult"),
+                    resultRef(KTypeRef.INT),
+                    isSuspend = true,
+                    hasDispatchableTwin = false,
+                ),
+            ),
+        )
+        val result = mapModuleWithClass(meters)
+
+        result.diagnostics.single { "pingDefault" in it && "VALCLASS-07" in it } shouldContain "default-valued parameter"
+        result.diagnostics.single { "pingResult" in it && "VALCLASS-07" in it } shouldContain "kotlin.Result"
+        val classDef = result.units
+            .single()
+            .unit.classDef.shouldNotBeNull()
+        classDef.methods shouldHaveNoMethodNamed NES("pingDefault")
+        classDef.methods shouldHaveNoMethodNamed NES("pingResult")
+        classDef.methods.single { it.name == NES("plus") }.valueClassMemberBridge.shouldBeTrue()
     }
 
     @Test

@@ -107,6 +107,14 @@ internal object DefaultForwarderRuntimeBacking {
 
             DefaultReceiverSource.ALOAD_THIS -> {
                 visitVarInsn(Opcode.ALOAD, 0)
+                if (forwarder.underlyingFieldName != null) {
+                    visitFieldInsn(
+                        Opcode.GETFIELD,
+                        forwarder.hostInternalName,
+                        forwarder.underlyingFieldName,
+                        defaultArgTypes[0].descriptor,
+                    )
+                }
             }
 
             DefaultReceiverSource.GETSTATIC_INSTANCE -> {

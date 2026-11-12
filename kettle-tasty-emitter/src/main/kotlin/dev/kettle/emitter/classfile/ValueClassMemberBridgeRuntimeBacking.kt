@@ -42,6 +42,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      */
     fun resolve(bridge: RuntimeBackingSpec.ValueClassMemberBridge, table: ClassMemberTable): BackingResult<Target> {
         val loc = bridge.hostInternalName dot bridge.name dot bridge.descriptor
+        val hostDescriptor = hostDescriptorOf(bridge)
 
         // table.mangledCandidates returns bare names (its own descriptor suffix already stripped); map
         // back with "+ descriptor" wherever a full "<name><descriptor>" key is printed, so this skip
@@ -49,11 +50,11 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         fun scan(static: Boolean, descriptor: NonEmptyString): List<NonEmptyString> =
             table.mangledCandidates(bridge.hostName, descriptor, static)
 
-        val instance = scan(static = false, bridge.descriptor)
+        val instance = scan(static = false, hostDescriptor)
         return when {
             instance.size == 1 -> {
                 BackingResult.Backed(
-                    Target(instance.single(), bridge.descriptor, null),
+                    Target(instance.single(), hostDescriptor, null),
                 )
             }
 
@@ -79,8 +80,8 @@ internal object ValueClassMemberBridgeRuntimeBacking {
                     else -> {
                         val staticDescriptor = NES(
                             "($fieldDescriptor" +
-                                Type.getArgumentTypes(bridge.descriptor).joinToString("") { it.descriptor } + ")" +
-                                Type.getReturnType(bridge.descriptor).descriptor,
+                                Type.getArgumentTypes(hostDescriptor).joinToString("") { it.descriptor } + ")" +
+                                Type.getReturnType(hostDescriptor).descriptor,
                         )
                         val statics = scan(static = true, staticDescriptor)
                         when {
@@ -101,6 +102,16 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         }
     }
 
+    /** [bridge]'s descriptor with `Object` at every direct `kotlin.Result` position, the form kotlinc compiles. */
+    private fun hostDescriptorOf(bridge: RuntimeBackingSpec.ValueClassMemberBridge): NonEmptyString {
+        val type = Type.getMethodType(bridge.descriptor)
+        val params = type.argumentTypes.mapIndexed { index, argType ->
+            if (index in bridge.paramBridgedIndices) "Ljava/lang/Object;" else argType.descriptor
+        }
+        val returnDescriptor = if (bridge.returnBridged) "Ljava/lang/Object;" else type.returnType.descriptor
+        return NES("(${params.joinToString("")})$returnDescriptor")
+    }
+
     /** Emits [bridge]'s whole body into [this@emitBody]: `ALOAD 0`; `GETFIELD` the underlying value ONLY when
      *  [target] is a static twin (shape 1, [Target.fieldDescriptor] non-null); load every declared
      *  parameter from local slots; `INVOKEVIRTUAL`/`INVOKESTATIC` [target]; return [bridge]'s own return
@@ -119,8 +130,11 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             )
         }
         var slot = 1
-        for (argType in Type.getArgumentTypes(bridge.descriptor)) {
+        for ((index, argType) in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
+            if (index in bridge.paramBridgedIndices) {
+                with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
+            }
             slot += argType.size
         }
         visitMethodInsn(
@@ -130,6 +144,9 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             target.methodDescriptor,
             false,
         )
+        if (bridge.returnBridged) {
+            with(DirectBoxBridgeRuntimeBacking) { emitBoxImpl() }
+        }
         visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
     }
 
