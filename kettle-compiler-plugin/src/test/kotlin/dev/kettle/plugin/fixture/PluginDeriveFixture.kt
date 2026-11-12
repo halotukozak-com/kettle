@@ -178,8 +178,11 @@ class PluginDeriveFixtureSpec(
                 ?.filter { it.isNotBlank() }
                 ?.flatMap { if (it == CONTEXT_PARAMETERS_TOKEN) contextParametersFlagArgs() else listOf(it) } ?: []
             val jvmTarget = props.getProperty("jvmTarget")?.trim()?.ifBlank { null }
-            check((kotlincArgs.isEmpty() && jvmTarget == null) || (mode == PluginDeriveMode.IR_PLUGIN && !arrowCore)) {
-                "$setupFile sets kotlincArgs/jvmTarget, which only apply to a freshly derived new-plugin-derive fixture"
+            check((kotlincArgs.isEmpty() && jvmTarget == null) || !arrowCore) {
+                "$setupFile sets kotlincArgs/jvmTarget, which only apply to a freshly derived fixture"
+            }
+            check(jvmTarget == null || mode == PluginDeriveMode.IR_PLUGIN) {
+                "$setupFile sets jvmTarget, which only applies to new-plugin-derive mode"
             }
             val expectBlank = props.getProperty("expectConsumerOutputBlank")?.trim()?.toBoolean() ?: false
             check(!expectBlank || expect in BLANK_CHECKABLE) {
@@ -493,7 +496,7 @@ object PluginDeriveFixtureRunner {
                     ktFiles shouldHaveSize 1
                 }
                 val ktFile = ktFiles.single()
-                val plainJar = compilePlainFixtureJar(tmp, ktFile.name, ktFile.readText())
+                val plainJar = compilePlainFixtureJar(tmp, ktFile.name, ktFile.readText(), extraArgs = spec.kotlincArgs)
                 val derived = DerivedJarAssembler.assemble(
                     plainJar = plainJar,
                     classpath = [ConsumerJarOracle.kotlinStdlibJar],

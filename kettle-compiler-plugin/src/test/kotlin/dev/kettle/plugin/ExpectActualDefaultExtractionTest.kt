@@ -291,7 +291,7 @@ class ExpectActualDefaultExtractionTest {
     }
 
     @Test
-    fun `refusal parity for fetch, scale, and Conn's secondary constructor matches between the multiplatform and plain compiles`(
+    fun `refusal parity for scale and Conn's secondary constructor, and lifted fetch, matches between the multiplatform and plain compiles`(
         @TempDir tmp: Path,
     ) {
         val compiled = compileBoth(tmp)
@@ -303,7 +303,6 @@ class ExpectActualDefaultExtractionTest {
             .filter { "Kettle:" in it }
 
         val cases = [
-            "fetch" to "is a suspend function AND has a default-valued parameter",
             "scale" to "AND has a default-valued parameter",
             "Conn" to "would produce the JVM signature",
         ]
@@ -316,6 +315,12 @@ class ExpectActualDefaultExtractionTest {
             withClue("expected a Kettle refusal for $declName containing '$reason'; mpp lines: $mppLines") {
                 mppHas.shouldBeTrue()
             }
+        }
+
+        // The suspend function with a default parameter is lifted, so neither compile refuses it.
+        val fetchRefusals = [mppLines, plainLines].map { lines -> lines.filter { "fetch" in it } }
+        withClue("fetch is lifted: expected no Kettle line naming it; got $fetchRefusals") {
+            fetchRefusals.forAll { it.isEmpty().shouldBeTrue() }
         }
     }
 }

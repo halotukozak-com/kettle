@@ -134,10 +134,10 @@ class PluginDeriveEmitChecksTest {
                 """
                 package kettle.sample
 
-                class Labeled(val tag: String, val count: Int) {
-                    constructor(tag: String, count: Int = 7, extra: Boolean) : this(tag, if (extra) count + 1 else count)
+                class Labeled(val tag: String) {
+                    constructor(tag: String, count: Int = 7) : this(tag + ":" + count)
 
-                    fun render(): String = tag + ":" + count
+                    fun render(): String = tag
                 }
                 """.trimIndent(),
             )
@@ -250,14 +250,20 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `kotlincArgs and jvmTarget are rejected in derived-jar and arrowCore modes`(@TempDir dir: Path) {
+    fun `jvmTarget is rejected in derived-jar mode and kotlincArgs and jvmTarget in arrowCore mode`(@TempDir dir: Path) {
         [
             ["mode=new-plugin-derive(derived-jar-mode)", "jvmTarget=17"],
-            ["mode=new-plugin-derive(derived-jar-mode)", "kotlincArgs=-Xfoo"],
             ["arrowCore=true", "jvmTarget=17"],
+            ["arrowCore=true", "kotlincArgs=-Xfoo"],
         ].forAll { extra ->
             shouldThrow<IllegalStateException> { PluginDeriveFixtureSpec.parse(setup(dir, *extra.toTypedArray())) }
         }
+    }
+
+    @Test
+    fun `kotlincArgs are accepted in derived-jar mode`(@TempDir dir: Path) {
+        val spec = PluginDeriveFixtureSpec.parse(setup(dir, "mode=new-plugin-derive(derived-jar-mode)", "kotlincArgs=-Xfoo"))
+        spec.kotlincArgs shouldBe ["-Xfoo"]
     }
 
     @Test

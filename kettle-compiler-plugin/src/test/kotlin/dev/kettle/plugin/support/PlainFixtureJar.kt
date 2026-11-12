@@ -23,6 +23,7 @@ internal fun compilePlainFixtureJar(
     fileName: String,
     source: String,
     jarName: String = "plain-fixture.jar",
+    extraArgs: List<String> = [],
 ): Path {
     val compilation = KotlinCompilation().apply {
         sources = [SourceFile.kotlin(fileName, source.trimIndent())]
@@ -31,6 +32,7 @@ internal fun compilePlainFixtureJar(
         messageOutputStream = ByteArrayOutputStream()
         workingDir = Files.createDirectories(tmp.resolve("kctfork")).toFile()
         jvmTarget = "21"
+        if (extraArgs.isNotEmpty()) kotlincArguments = kotlincArguments + extraArgs
     }
     val result = compilation.compile()
     withClue({ "plain fixture $fileName did not compile: ${result.messages}" }) {

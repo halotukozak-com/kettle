@@ -4,8 +4,8 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.collections.shouldHaveAtLeastSize
 import io.kotest.matchers.collections.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -52,12 +52,16 @@ class EnumClassCaseAcceptanceTest {
     )
 
     @Test
-    fun `an enum with a per-entry body override still emits, and reports a diagnostic`(
+    fun `an enum with a per-entry body override still emits its entries without a diagnostic`(
         @TempDir tmp: Path,
     ) {
         val out = stateFixture(tmp)
         out.files shouldContain "kettle/sample/State.tasty"
-        out.kettleWarnings.filter { "anonymous-class body is dropped" in it } shouldHaveAtLeastSize 2
+        out.kettleWarnings.filter { "State" in it }.shouldBeEmpty()
+        val inspector = TastyInspector.open(listOf(out.classesDir) + ScalaOracle.classpathEntries)
+        val declared = inspector.declaredNames(inspector.moduleClass("kettle.sample.State"))
+        declared shouldContain "WAITING"
+        declared shouldContain "TALKING"
     }
 
     @Test
