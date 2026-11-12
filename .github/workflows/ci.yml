@@ -8,7 +8,8 @@ on:
   pull_request: { }
 
 env:
-  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
+  # workers.max: several self-hosted runners share one machine, so each Gradle build must not claim every core.
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=4"
 
 # One in-flight run per ref: a newer push cancels the older run (self-hosted runners and Actions minutes are scarce).
 concurrency:
@@ -22,6 +23,7 @@ jobs:
   matrix:
     name: resolve Scala 3 matrix
     runs-on: self-hosted
+    timeout-minutes: 10
     outputs:
       scala3-versions: ${{ steps.gen.outputs.scala3-versions }}
     steps:
@@ -56,6 +58,7 @@ jobs:
     name: lint (Scala 3 ${{ matrix.scala3-version }})
     needs: matrix
     runs-on: self-hosted
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -153,6 +156,7 @@ jobs:
     name: build (Scala 3 ${{ matrix.scala3-version }})
     needs: matrix
     runs-on: self-hosted
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -382,8 +386,14 @@ jobs:
         with:
           cache-read-only: true
 
+      # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17, so remember the JDK 21 from setup-java now.
+      # The JAVA_HOME_21_<ARCH> variable setup-java also exports is arch-specific (X64 vs ARM64), so it is not
+      # portable across hosted x64 and self-hosted arm64 runners.
+      - name: Remember the JDK 21 home
+        run: echo "JDK21_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+
       - name: Set up scala-cli
-        uses: VirtusLab/scala-cli-setup@main
+        uses: VirtusLab/scala-cli-setup@v1.19.0
         with:
           jvm: '' # keep the JDK 21 from setup-java: the default temurin:17 would be fetched through coursier
           apps: '' # the default sbtn is not used here
@@ -391,7 +401,7 @@ jobs:
       - name: Publish plugin modules to the test repo
         run: |
           set -euo pipefail
-          export JAVA_HOME="$JAVA_HOME_21_X64" # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17
+          export JAVA_HOME="$JDK21_HOME" # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17
           ./gradlew \
             :kettle-model:publishAllPublicationsToKettleTestRepoRepository \
             :kettle-util:publishAllPublicationsToKettleTestRepoRepository \
@@ -406,7 +416,7 @@ jobs:
       - name: Build and run feature-showcase
         run: |
           set -euo pipefail
-          export JAVA_HOME="$JAVA_HOME_21_X64" # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17
+          export JAVA_HOME="$JDK21_HOME" # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17
           ( cd examples/feature-showcase/kotlin-lib && ./gradlew publishIvyPublicationToIvyLocalRepository )
           scala-cli run examples/feature-showcase/scala-consumer/Main.scala --scala ${{ matrix.scala3-version }}
 
@@ -415,6 +425,7 @@ jobs:
     needs: [ matrix, test-plugin, test-rest, test-gradle-plugin, test-kt ]
     if: ${{ !cancelled() }}
     runs-on: self-hosted
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
