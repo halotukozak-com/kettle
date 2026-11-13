@@ -50,7 +50,9 @@ abstract class DeriveKettleJar
             out.parentFile.mkdirs()
             val buffer = ByteArrayOutputStream()
             exec.javaexec {
-                executable = launcher.get().executablePath.asFile.absolutePath
+                executable = launcher
+                    .get()
+                    .executablePath.asFile.absolutePath
                 classpath(toolClasspath)
                 mainClass.set("dev.kettle.consumer.ConsumerMain")
                 args = listOf(sourceJar.singleFile.absolutePath, out.absolutePath) +
