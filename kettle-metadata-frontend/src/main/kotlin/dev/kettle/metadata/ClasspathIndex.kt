@@ -134,7 +134,8 @@ class ClasspathIndex private constructor(
 
         private fun tocOf(root: Path): List<Pair<NonEmptyString, NonEmptyString>> = if (Files.isDirectory(root)) {
             Files.walk(root).use { stream ->
-                stream.asSequence()
+                stream
+                    .asSequence()
                     .filter { !Files.isDirectory(it) && it.toString().endsWith(".class") }
                     .map { path -> NES(root.relativize(path).toString().replace(File.separatorChar, '/')) }
                     .map { entryName -> entryName.removeSuffix(".class") to entryName }

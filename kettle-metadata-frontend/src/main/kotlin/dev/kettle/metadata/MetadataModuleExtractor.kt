@@ -288,8 +288,9 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 aliases
                     .asSequence()
                     .filter { it.visibility == kotlin.metadata.Visibility.PUBLIC }
-                    .filter { it.typeParameters.isEmpty() || with(throwaway) { it.expandedType.expandsToPlatformClass() } }
-                    .forEach { alias ->
+                    .filter {
+                        it.typeParameters.isEmpty() || with(throwaway) { it.expandedType.expandsToPlatformClass() }
+                    }.forEach { alias ->
                         val key = if (packageSlash.isEmpty()) alias.name else "$packageSlash/${alias.name}"
                         this[key] = facadeBaseName
                     }
