@@ -438,6 +438,7 @@ class IrModuleExtractor {
             // every other function keeps the default `true` unconditionally.
             hasDispatchableTwin = !ownerIsValueClass || function.overriddenSymbols.isNotEmpty(),
             hostHoldsReifiedMarker = function.hostHoldsReifiedMarker,
+            reifiedMarkersAreSimple = function.reifiedMarkersAreSimple,
         )
     }
 
