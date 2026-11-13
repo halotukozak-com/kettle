@@ -56,7 +56,8 @@ class SealedMappingTest {
         result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .first { it.unit.rootName == NES("Shape") }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
         classDef.isTrait.shouldBeTrue()
         classDef.isSealed.shouldBeTrue()
         classDef.traitParents shouldBe listOf(Scala3TypeRef.OBJECT)
@@ -88,7 +89,8 @@ class SealedMappingTest {
         result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .first { it.unit.rootName == NES("Expr") }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
         classDef.isTrait.shouldBeFalse()
         classDef.classParent shouldBe Scala3TypeRef.OBJECT
         classDef.isSealed.shouldBeTrue()
@@ -104,6 +106,8 @@ class SealedMappingTest {
             shape = KObject(),
             superInterfaces = [KTypeRef(PKG, NES("Result"))],
         )
+
+        @Suppress("ktlint:standard:property-naming")
         val result_ = KClassDecl(
             packageName = PKG,
             simpleName = NES("Result"),
@@ -116,7 +120,8 @@ class SealedMappingTest {
         result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .first { it.unit.rootName == NES("Result") }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
         val annotation = classDef.annotations.single()
         annotation.argument shouldBe TermPackageArg(PKG, NES("Loading"))
     }
@@ -150,10 +155,12 @@ class SealedMappingTest {
         result.diagnostics.shouldBeEmpty()
         val rootDef = result.units
             .first { it.unit.rootName == NES("Root") }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
         val nestedDef = result.units
             .first { it.unit.rootName == NES("Nested") }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
         rootDef.isSealed.shouldBeTrue()
         rootDef.annotations shouldBe listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Nested")))))
         nestedDef.isSealed.shouldBeTrue()
@@ -169,8 +176,14 @@ class SealedMappingTest {
         )
         val result = fileWith(PKG, shape).mapped()
         val unit = result.units.single().unit
-        unit.classDef.shouldNotBeNull().isSealed.shouldBeFalse()
-        unit.classDef.shouldNotBeNull().annotations.shouldBeEmpty()
+        unit.classDef
+            .shouldNotBeNull()
+            .isSealed
+            .shouldBeFalse()
+        unit.classDef
+            .shouldNotBeNull()
+            .annotations
+            .shouldBeEmpty()
         result.diagnostics.shouldExist { "no subclasses" in it }
     }
 
@@ -186,8 +199,14 @@ class SealedMappingTest {
         )
         val result = fileWith(PKG, shape).mapped()
         val unit = result.units.single().unit
-        unit.classDef.shouldNotBeNull().isSealed.shouldBeFalse()
-        unit.classDef.shouldNotBeNull().annotations.shouldBeEmpty()
+        unit.classDef
+            .shouldNotBeNull()
+            .isSealed
+            .shouldBeFalse()
+        unit.classDef
+            .shouldNotBeNull()
+            .annotations
+            .shouldBeEmpty()
         result.diagnostics.shouldExist { "exhaustiveness" in it }
     }
 
@@ -195,8 +214,14 @@ class SealedMappingTest {
     fun `a non-sealed class maps exactly as before Phase 5`() {
         val plain = KClassDecl(packageName = PKG, simpleName = NES("Plain"), shape = KPlainClass())
         val unit = mapOne(PKG, plain)
-        unit.classDef.shouldNotBeNull().isSealed.shouldBeFalse()
-        unit.classDef.shouldNotBeNull().annotations.shouldBeEmpty()
+        unit.classDef
+            .shouldNotBeNull()
+            .isSealed
+            .shouldBeFalse()
+        unit.classDef
+            .shouldNotBeNull()
+            .annotations
+            .shouldBeEmpty()
     }
 
     @Test
@@ -208,13 +233,25 @@ class SealedMappingTest {
             isAbstract = true,
         )
         val abstractUnit = mapOne(PKG, abstractThing)
-        abstractUnit.classDef.shouldNotBeNull().isTrait.shouldBeFalse()
-        abstractUnit.classDef.shouldNotBeNull().isAbstract.shouldBeTrue()
+        abstractUnit.classDef
+            .shouldNotBeNull()
+            .isTrait
+            .shouldBeFalse()
+        abstractUnit.classDef
+            .shouldNotBeNull()
+            .isAbstract
+            .shouldBeTrue()
 
         val plainInterface = KClassDecl(packageName = PKG, simpleName = NES("PlainInterface"), shape = KInterface())
         val interfaceUnit = mapOne(PKG, plainInterface)
-        interfaceUnit.classDef.shouldNotBeNull().isTrait.shouldBeTrue()
-        interfaceUnit.classDef.shouldNotBeNull().isAbstract.shouldBeFalse()
+        interfaceUnit.classDef
+            .shouldNotBeNull()
+            .isTrait
+            .shouldBeTrue()
+        interfaceUnit.classDef
+            .shouldNotBeNull()
+            .isAbstract
+            .shouldBeFalse()
     }
 
     @Test
@@ -240,8 +277,14 @@ class SealedMappingTest {
         )
         val result = fileWith(PKG, shape, badChild).mapped()
         val shapeUnit = result.units.first { it.unit.rootName == NES("Shape") }.unit
-        shapeUnit.classDef.shouldNotBeNull().isSealed.shouldBeFalse()
-        shapeUnit.classDef.shouldNotBeNull().annotations.shouldBeEmpty()
+        shapeUnit.classDef
+            .shouldNotBeNull()
+            .isSealed
+            .shouldBeFalse()
+        shapeUnit.classDef
+            .shouldNotBeNull()
+            .annotations
+            .shouldBeEmpty()
         result.diagnostics.shouldExist { "cannot itself be mapped" in it }
     }
 
@@ -257,7 +300,10 @@ class SealedMappingTest {
         )
         val result = fileWith(PKG, shape).mapped()
         val unit = result.units.single().unit
-        unit.classDef.shouldNotBeNull().isSealed.shouldBeFalse()
+        unit.classDef
+            .shouldNotBeNull()
+            .isSealed
+            .shouldBeFalse()
         result.diagnostics.shouldExist { "cannot itself be mapped" in it }
     }
 
@@ -292,7 +338,10 @@ class SealedMappingTest {
         mapped.diagnostics.shouldBeEmpty()
         val zeroUnit = mapped.units.first { it.unit.rootName == NES("Zero") }.unit
         zeroUnit.objectDef.shouldNotBeNull().classParent shouldBe Scala3TypeRef(PKG, NES("Expr"))
-        zeroUnit.objectDef.shouldNotBeNull().traitParents.shouldBeEmpty()
+        zeroUnit.objectDef
+            .shouldNotBeNull()
+            .traitParents
+            .shouldBeEmpty()
     }
 
     @Test

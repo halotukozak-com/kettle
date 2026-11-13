@@ -63,6 +63,7 @@ class SuspendMappingTest {
     private fun mapModule(module: KModule) = module.mapped()
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend function with zero params and a primitive return maps isSuspend and a Continuation completion param`() {
         val fn = KFunctionDecl(NES("answer"), KTypeRef.INT, isSuspend = true)
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
@@ -71,13 +72,17 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.suspendClause.shouldNotBeNull()
         method.returnType shouldBe Scala3TypeRef.INT
         method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.INT)
-        method.suspendClause?.param?.name?.toString() shouldBe $$"$completion"
+        method.suspendClause
+            ?.param
+            ?.name
+            ?.toString() shouldBe $$"$completion"
     }
 
     @Test
@@ -95,7 +100,8 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.typeParams.map { it.name } shouldBe listOf(NES("T"))
@@ -112,7 +118,8 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.UNIT)
@@ -127,7 +134,8 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.suspendClause.shouldBeNull()
@@ -135,6 +143,7 @@ class SuspendMappingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend function with a leading context parameter maps both contextParams and trailingUsingParam together`() {
         val fn = KFunctionDecl(
             NES("described"),
@@ -148,7 +157,8 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
@@ -166,7 +176,8 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.suspendClause.shouldNotBeNull()
@@ -174,6 +185,7 @@ class SuspendMappingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend function with a trailing default-valued parameter gets a reduced-arity overload that keeps the Continuation`() {
         val greet = KFunctionDecl(
             NES("greet"),
@@ -192,7 +204,8 @@ class SuspendMappingTest {
         result.unsupported.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
         val greets = methods.filter { it.name == NES("greet") }
         greets shouldHaveSize 2
@@ -225,7 +238,8 @@ class SuspendMappingTest {
         result.unsupported.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
         methods.forAll { it.suspendClause.shouldNotBeNull() }
         methods
@@ -257,7 +271,8 @@ class SuspendMappingTest {
         result.unsupported.shouldBeEmpty()
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Mailer") }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
         methods shouldHaveSize 2
         methods.forAll { it.suspendClause.shouldNotBeNull() }
@@ -265,6 +280,7 @@ class SuspendMappingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend function taking a value class and a default-valued parameter maps with a mangled default forwarder`() {
         val scale = KFunctionDecl(
             NES("scale"),
@@ -280,7 +296,11 @@ class SuspendMappingTest {
 
         result.diagnostics.shouldBeEmpty()
         result.unsupported.shouldBeEmpty()
-        val methods = result.units.single().unit.objectDef.shouldNotBeNull().methods
+        val methods = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
         methods shouldHaveSize 2
         methods.forAll {
             it.suspendClause.shouldNotBeNull()
@@ -303,7 +323,8 @@ class SuspendMappingTest {
         result.unsupported.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.suspendClause.shouldNotBeNull()
@@ -325,7 +346,8 @@ class SuspendMappingTest {
         result.unsupported.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.suspendClause.shouldNotBeNull()
@@ -334,6 +356,7 @@ class SuspendMappingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a non-suspend function with a default-valued parameter is unaffected -- default-forward synthesis still fires`() {
         val fn = KFunctionDecl(
             NES("greet"),
@@ -346,7 +369,8 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
         methods shouldHaveSize 2
         methods.filter { it.suspendClause != null }.shouldBeEmpty()
@@ -367,7 +391,8 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.suspendClause.shouldNotBeNull()
@@ -375,7 +400,10 @@ class SuspendMappingTest {
         method.receiverParam?.name?.toString() shouldBe "self"
         method.receiverParam?.type shouldBe Scala3TypeRef.INT
         method.params.shouldBeEmpty()
-        method.suspendClause?.param?.name?.toString() shouldBe $$"$completion"
+        method.suspendClause
+            ?.param
+            ?.name
+            ?.toString() shouldBe $$"$completion"
         method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.INT)
         method.returnType shouldBe Scala3TypeRef.INT
     }
@@ -397,7 +425,8 @@ class SuspendMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
@@ -429,7 +458,8 @@ class SuspendMappingTest {
         result.unsupported.shouldBeEmpty()
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Track") }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("lengthSuspend", "ok")
         methods.single { it.name == NES("lengthSuspend") }.valueClassMangledHost.shouldBeTrue()
@@ -462,7 +492,8 @@ class SuspendMappingTest {
         val (suspendDef, plainDef) = pairNamed(
             result.units
                 .single()
-                .unit.objectDef.shouldNotBeNull()
+                .unit.objectDef
+                .shouldNotBeNull()
                 .methods,
             "load",
         )
@@ -474,6 +505,7 @@ class SuspendMappingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend and non-suspend pair whose own params erase identically get distinct overloadKeys and both are kept`() {
         val plain = KFunctionDecl(
             NES("tally"),
@@ -494,7 +526,8 @@ class SuspendMappingTest {
         val (suspendDef, plainDef) = pairNamed(
             result.units
                 .single()
-                .unit.objectDef.shouldNotBeNull()
+                .unit.objectDef
+                .shouldNotBeNull()
                 .methods,
             "tally",
         )
@@ -522,7 +555,8 @@ class SuspendMappingTest {
         val (suspendDef, plainDef) = pairNamed(
             result.units
                 .single()
-                .unit.objectDef.shouldNotBeNull()
+                .unit.objectDef
+                .shouldNotBeNull()
                 .methods,
             "edge",
         )
@@ -557,7 +591,8 @@ class SuspendMappingTest {
         result.unsupported.shouldBeEmpty()
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Svc") }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
         pairNamed(methods, "get")
     }
@@ -585,7 +620,8 @@ class SuspendMappingTest {
         result.unsupported.shouldBeEmpty()
         val methods = result.units
             .single { it.unit.classDef?.simpleName == NES("Svc") }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
         pairNamed(methods, "get")
     }

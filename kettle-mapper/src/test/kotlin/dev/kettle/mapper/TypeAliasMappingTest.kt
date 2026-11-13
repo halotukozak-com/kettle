@@ -47,7 +47,8 @@ class TypeAliasMappingTest {
         result.unsupported.shouldBeEmpty()
         val objectDef = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
         objectDef.simpleName shouldBe NES($$"Tops$package")
         objectDef.isSynthetic.shouldBeTrue()
         val alias = objectDef.typeAliases.single()
@@ -67,7 +68,8 @@ class TypeAliasMappingTest {
         result.units shouldHaveSize 1
         val objectDef = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
         objectDef.methods.shouldBeEmpty()
         objectDef.values.shouldBeEmpty()
         objectDef.typeAliases.map { it.name } shouldBe listOf(NES("Only"))
@@ -81,7 +83,8 @@ class TypeAliasMappingTest {
         result.unsupported.shouldBeEmpty()
         val alias = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .typeAliases
             .single()
         alias.name shouldBe NES("Handler")
@@ -105,7 +108,8 @@ class TypeAliasMappingTest {
         result.unsupported.shouldBeEmpty()
         val alias = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .typeAliases
             .single()
         alias.name shouldBe NES("Table")
@@ -169,7 +173,8 @@ class TypeAliasMappingTest {
         result.unsupported.shouldBeEmpty()
         val alias = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .typeAliases
             .single()
         alias.name shouldBe NES("Handler")

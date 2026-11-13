@@ -26,17 +26,24 @@ class NonIdentifierNameCombinationsTest {
     private fun topLevel(vararg functions: KFunctionDecl) =
         KModule([KFileDecl(PKG, NES("Names.kt"), topLevelFunctions = functions.toList())]).mapped()
 
-    private fun varargParam() =
-        KValueParam(NES("parts"), STRING_ARRAY_REF, varargElementType = KTypeRef.STRING)
+    private fun varargParam() = KValueParam(NES("parts"), STRING_ARRAY_REF, varargElementType = KTypeRef.STRING)
 
     @Test
     fun `a non-identifier name with a last vararg maps with a repeated parameter`() {
         val result = topLevel(KFunctionDecl(NES("join all"), KTypeRef.STRING, valueParameters = [varargParam()]))
 
         result.unsupported.shouldBeEmpty()
-        val method = result.units.single().unit.objectDef.shouldNotBeNull().methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single()
         method.name.toString() shouldBe "join all"
-        method.params.single().isVararg.shouldBeTrue()
+        method.params
+            .single()
+            .isVararg
+            .shouldBeTrue()
     }
 
     @Test
@@ -50,7 +57,13 @@ class NonIdentifierNameCombinationsTest {
         val result = KModule([KFileDecl(PKG, NES("Holder.kt"), classes = [holder])]).mapped()
 
         result.unsupported.shouldBeEmpty()
-        result.units.single().unit.classDef.shouldNotBeNull().methods.map { it.name.toString() } shouldContain "join all"
+        result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .map { it.name.toString() } shouldContain
+            "join all"
     }
 
     @Test
@@ -60,7 +73,12 @@ class NonIdentifierNameCombinationsTest {
         )
 
         result.unsupported.shouldBeEmpty()
-        val method = result.units.single().unit.objectDef.shouldNotBeNull().methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single()
         method.valueClassMangledHost.shouldBeTrue()
         method.params.single().type shouldBe Scala3TypeRef.DOUBLE
     }
@@ -72,7 +90,14 @@ class NonIdentifierNameCombinationsTest {
         )
 
         result.unsupported.shouldBeEmpty()
-        result.units.single().unit.objectDef.shouldNotBeNull().methods.single().valueClassMangledHost.shouldBeTrue()
+        result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single()
+            .valueClassMangledHost
+            .shouldBeTrue()
     }
 
     @Test
@@ -82,7 +107,12 @@ class NonIdentifierNameCombinationsTest {
         )
 
         result.unsupported.shouldBeEmpty()
-        val method = result.units.single().unit.objectDef.shouldNotBeNull().methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single()
         method.directBridgeReturn.shouldBeTrue()
         method.directBridgeParamIndices shouldBe setOf(0)
     }
@@ -92,6 +122,12 @@ class NonIdentifierNameCombinationsTest {
         val result = topLevel(KFunctionDecl(NES("plain name"), KTypeRef.INT))
 
         result.unsupported.shouldBeEmpty()
-        result.units.single().unit.objectDef.shouldNotBeNull().methods.map { it.name.toString() } shouldBe listOf("plain name")
+        result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .map { it.name.toString() } shouldBe
+            listOf("plain name")
     }
 }

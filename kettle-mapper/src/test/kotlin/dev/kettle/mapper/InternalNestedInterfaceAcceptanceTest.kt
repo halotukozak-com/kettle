@@ -54,6 +54,7 @@ class InternalNestedInterfaceAcceptanceTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `an internal-visibility nested interface implemented by a public sibling class is excluded from mapping, leaving the sibling's superinterface reference dangling`() {
         val result = deriveOpModule()
 
@@ -65,7 +66,8 @@ class InternalNestedInterfaceAcceptanceTest {
 
         val comparisonOpClassDef = result.units
             .single { it.unit.rootName == NES("ComparisonOp") }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
         comparisonOpClassDef.traitParents.shouldExist { it.simpleName == NES("OpBoolean") }
     }
 

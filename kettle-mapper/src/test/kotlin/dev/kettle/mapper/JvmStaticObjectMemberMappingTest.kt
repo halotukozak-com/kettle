@@ -46,7 +46,8 @@ class JvmStaticObjectMemberMappingTest {
         result.diagnostics.shouldBeEmpty()
         val value = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .values
             .single { it.name == NES("answer") }
         value.jvmOwnerIsStatic.shouldBeTrue()
@@ -72,7 +73,8 @@ class JvmStaticObjectMemberMappingTest {
         result.diagnostics.shouldBeEmpty()
         val value = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .values
             .single { it.name == NES("plain") }
         value.jvmOwnerIsStatic.shouldBeFalse()
@@ -105,13 +107,15 @@ class JvmStaticObjectMemberMappingTest {
         result.diagnostics.shouldBeEmpty()
         val value = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .values
             .single { it.name == NES("shared") }
         value.jvmOwnerIsStatic.shouldBeFalse()
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a plain object's static-only function with a default-valued parameter maps to static-dispatch methods, not a value-class-member refusal`() {
         val get = KFunctionDecl(
             name = NES("get"),
@@ -130,7 +134,8 @@ class JvmStaticObjectMemberMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .filter { it.name == NES("get") }
         methods.size shouldBeGreaterThanOrEqual 2

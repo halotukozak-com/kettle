@@ -56,13 +56,22 @@ class AbstractPropertyTargetNameTest {
     @Test
     fun `a fresh abstract property of a top-level class carries no targetName`() {
         val unit = mapOne(abstractClass("AbstractBody", abstractProp("kindLike")))
-        unit.classDef.shouldNotBeNull().values.single().targetName.shouldBeNull()
+        unit.classDef
+            .shouldNotBeNull()
+            .values
+            .single()
+            .targetName
+            .shouldBeNull()
     }
 
     @Test
     fun `an abstract override of a top-level class keeps its targetName`() {
         val unit = mapOne(abstractClass("AbstractList", abstractProp("size", isOverride = true)))
-        unit.classDef.shouldNotBeNull().values.single().targetName shouldBe NES("getSize")
+        unit.classDef
+            .shouldNotBeNull()
+            .values
+            .single()
+            .targetName shouldBe NES("getSize")
     }
 
     @Test
@@ -74,7 +83,12 @@ class AbstractPropertyTargetNameTest {
             isAbstract = true,
             properties = [abstractProp("context")],
         )
-        mapOne(decl).classDef.shouldNotBeNull().values.single().targetName shouldBe NES("getContext")
+        mapOne(decl)
+            .classDef
+            .shouldNotBeNull()
+            .values
+            .single()
+            .targetName shouldBe NES("getContext")
     }
 
     @Test
@@ -89,7 +103,14 @@ class AbstractPropertyTargetNameTest {
                 nested = [inner],
             ),
         )
-        val nestedValues = unit.objectDef.shouldNotBeNull().nestedClasses.single { it.simpleName == NES("Inner") }.values
+        val nestedValues = unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .single {
+                it.simpleName == NES(
+                    "Inner",
+                )
+            }.values
         nestedValues.single().targetName shouldBe NES("getLabel")
     }
 }

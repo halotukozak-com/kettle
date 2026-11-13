@@ -57,6 +57,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
     // ---------------------------------------------------------------------------------------------------
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a class method type parameter bounded by the enclosing class's own type parameter is SUPPORTED (LENS-01, Phase 37)`() {
         // class C<IN, OUT> { fun <R : OUT> f(x: R): R }
         val fn = KFunctionDecl(
@@ -76,7 +77,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
         val method = classDef.methods.single { it.name == NES("f") }
         val typeParam = method.typeParams.single()
         typeParam.upperBound.simpleName shouldBe NES("OUT")
@@ -84,6 +88,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `an interface method type parameter bounded by the enclosing interface's own type parameter is SUPPORTED -- the real LensInjector shape`() {
         // interface L<IN, OUT> { fun <R : OUT> invoke(v: R, t: IN): IN }
         val invokeFn = KFunctionDecl(
@@ -103,7 +108,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
         classDef.isTrait.shouldBeTrue()
         val method = classDef.methods.single { it.name == NES("invoke") }
         val typeParam = method.typeParams.single()
@@ -132,7 +140,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
         val method = classDef.methods.single { it.name == NES("f") }
         val typeParam = method.typeParams.single()
         typeParam.upperBound.isApplied.shouldBeTrue()
@@ -165,11 +176,15 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
         classDef.methods shouldDeclareMethodNamed NES("f")
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a method type parameter bounded by a SIBLING method type parameter (Arrow's Atomic update shape) is NOT refused`() {
         // class C<T> { fun <V, U : V, R> update(...): R } -- Arrow's real Atomic.update<V, U : V, R> shape.
         // U's bound is V, ANOTHER METHOD type parameter of the SAME method -- not the enclosing class's T.
@@ -195,7 +210,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         result.unsupported.shouldHaveNoRefusals()
         result.unsupported.shouldHaveRefusals(UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER, 0)
-        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
         classDef.methods shouldDeclareMethodNamed NES("update")
     }
 
@@ -219,7 +237,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
         classDef.methods shouldDeclareMethodNamed NES("f")
     }
 
@@ -237,7 +258,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        result.units.single().unit.classDef.shouldNotBeNull()
+        result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
     }
 
     @Test
@@ -282,11 +306,15 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
         classDef.methods shouldDeclareMethodNamed NES("f")
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a method type parameter that shadows an enclosing class type parameter but ALSO references a DIFFERENT enclosing type parameter is SUPPORTED`() {
         // class C<IN, OUT> { fun <OUT : IN> f(x: OUT): OUT } -- the method's own "OUT" shadows the
         // enclosing class's "OUT", but its bound references the enclosing class's OTHER type parameter,
@@ -308,7 +336,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
         val method = classDef.methods.single { it.name == NES("f") }
         val typeParam = method.typeParams.single()
         typeParam.upperBound.simpleName shouldBe NES("IN")

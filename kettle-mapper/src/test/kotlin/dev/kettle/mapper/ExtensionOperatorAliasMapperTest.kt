@@ -76,7 +76,8 @@ class ExtensionOperatorAliasMapperTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("plus", "+")
 
@@ -91,6 +92,7 @@ class ExtensionOperatorAliasMapperTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `the SAME module's plain doubled extension function is unchanged -- no operatorAlias is synthesized for a non-operator function`() {
         val plus = KFunctionDecl(
             NES("plus"),
@@ -110,7 +112,8 @@ class ExtensionOperatorAliasMapperTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("doubled", "plus", "+")
         val doubledMapped = methods.single { it.name == NES("doubled") }
@@ -118,6 +121,7 @@ class ExtensionOperatorAliasMapperTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `an extension function with BOTH a context parameter and the operator flag is still refused entirely -- the early-return relaxation is scoped exactly to receiver-present, no-context-params`() {
         val contextualOperator = KFunctionDecl(
             NES("plus"),
@@ -133,7 +137,8 @@ class ExtensionOperatorAliasMapperTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
         withClue("no alias -- the early-return still fires whenever a context parameter is present") {
             methods.map { it.name.toString() } shouldBe listOf("plus")
@@ -142,6 +147,7 @@ class ExtensionOperatorAliasMapperTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `an abstract extension-shaped operator (defense in depth, unreachable from a real Kotlin extension) still returns only the primary`() {
         // A real Kotlin extension function can never be `abstract` -- this hand-built fixture exercises
         // the OTHER early-return guard directly, exactly the
@@ -161,7 +167,8 @@ class ExtensionOperatorAliasMapperTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("plus")
     }

@@ -64,8 +64,12 @@ class NestedClassMappingTest {
         val unit = result.units.single().unit
         // The placement assertion: Inner lives in the companion's nestedClasses, never as a
         // class-body-nested member of classDef itself.
-        unit.objectDef.shouldNotBeNull().nestedClasses.shouldExist { it.simpleName == NES("Inner") }
-        unit.classDef.shouldNotBeNull()
+        unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .shouldExist { it.simpleName == NES("Inner") }
+        unit.classDef
+            .shouldNotBeNull()
             .methods
             .filter { it.name.toString().contains("Inner") }
             .shouldBeEmpty()
@@ -95,13 +99,19 @@ class NestedClassMappingTest {
         result.diagnostics.shouldBeEmpty()
 
         val unit = result.units.single().unit
-        val nestedLeft = unit.objectDef.shouldNotBeNull().nestedClasses.single { it.simpleName == NES("Left") }
+        val nestedLeft = unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .single { it.simpleName == NES("Left") }
         nestedLeft.isCase.shouldBeTrue()
         nestedLeft.caseAccessors.shouldNotBeEmpty()
         nestedLeft.methods.shouldExist { it.name == NES("copy") }
         nestedLeft.methods.shouldExist { it.name == NES("productArity") }
 
-        val nestedLeftCompanion = unit.objectDef.shouldNotBeNull().nestedObjects.single { it.simpleName == NES("Left") }
+        val nestedLeftCompanion = unit.objectDef
+            .shouldNotBeNull()
+            .nestedObjects
+            .single { it.simpleName == NES("Left") }
         nestedLeftCompanion.methods.shouldExist { it.name == NES("apply") }
         nestedLeftCompanion.methods.shouldExist { it.name == NES("unapply") }
     }
@@ -126,7 +136,10 @@ class NestedClassMappingTest {
         result.diagnostics.shouldBeEmpty()
 
         val unit = result.units.single().unit
-        val companion = unit.objectDef.shouldNotBeNull().nestedObjects.single { it.simpleName == NES("Left") }
+        val companion = unit.objectDef
+            .shouldNotBeNull()
+            .nestedObjects
+            .single { it.simpleName == NES("Left") }
         // The alias target must be owner-qualified, not a bare top-level `Left`, because the real class
         // is `Either$Left`.
         companion.traitParents shouldBe listOf(Scala3TypeRef.MIRROR_PRODUCT)
@@ -159,7 +172,10 @@ class NestedClassMappingTest {
         unit.objectDef.shouldNotBeNull().simpleName shouldBe NES("Widget")
         // The companion's own members (none here) stay on objectDef itself; nestedClasses carries only the
         // member-less type handle that lets `Widget.Companion` resolve as a type.
-        val handle = unit.objectDef.shouldNotBeNull().nestedClasses.single()
+        val handle = unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .single()
         handle.simpleName shouldBe NES("Companion")
         handle.methods.shouldBeEmpty()
         handle.values.shouldBeEmpty()
@@ -182,7 +198,8 @@ class NestedClassMappingTest {
 
         val method = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .single { it.name == NES("thing") }
         val ref = method.returnType
@@ -226,11 +243,15 @@ class NestedClassMappingTest {
 
         val classDef = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
         classDef.isSealed.shouldBeTrue()
         classDef.annotations shouldHaveSize 2
         classDef.annotations.forAll { annotation ->
-            annotation.argument.shouldBeInstanceOf<TypeArg>().type.isNested.shouldBeTrue()
+            annotation.argument
+                .shouldBeInstanceOf<TypeArg>()
+                .type.isNested
+                .shouldBeTrue()
         }
     }
 
@@ -257,8 +278,14 @@ class NestedClassMappingTest {
         result.diagnostics.shouldBeEmpty()
 
         val unit = result.units.single().unit
-        unit.objectDef.shouldNotBeNull().nestedClasses.shouldExist { it.simpleName == NES("Left") }
-        unit.classDef.shouldNotBeNull().isSealed.shouldBeTrue()
+        unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .shouldExist { it.simpleName == NES("Left") }
+        unit.classDef
+            .shouldNotBeNull()
+            .isSealed
+            .shouldBeTrue()
     }
 
     @Test
@@ -293,7 +320,8 @@ class NestedClassMappingTest {
         val result = fileWith(PKG, either).mapped()
         val classDef = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
         classDef.isSealed.shouldBeFalse()
         classDef.annotations.shouldBeEmpty()
         result.diagnostics.shouldExist { it.contains("Either") }

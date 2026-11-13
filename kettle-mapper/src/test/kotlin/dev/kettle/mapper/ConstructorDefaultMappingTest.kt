@@ -40,7 +40,10 @@ class ConstructorDefaultMappingTest {
         return KModule([file]).mapped()
     }
 
-    private fun MappedModule.classDef(): Scala3ClassDef = units.single().unit.classDef.shouldNotBeNull()
+    private fun MappedModule.classDef(): Scala3ClassDef = units
+        .single()
+        .unit.classDef
+        .shouldNotBeNull()
 
     private fun MappedModule.ctorOverloads(): List<Scala3DefDef> = classDef().methods.filter {
         it.name == NES("<init>")
@@ -179,7 +182,11 @@ class ConstructorDefaultMappingTest {
         )
         val result = mapModule(decl)
         result.diagnostics.shouldBeEmpty()
-        result.classDef().methods.filter { it.name == NES("<init>") }.shouldBeEmpty()
+        result
+            .classDef()
+            .methods
+            .filter { it.name == NES("<init>") }
+            .shouldBeEmpty()
     }
 
     @Test
@@ -253,7 +260,8 @@ class ConstructorDefaultMappingTest {
 
         result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
         val overloads = result.ctorOverloads()
-        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe [["tag", "count", "extra"], ["tag", "extra"]]
+        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe
+            [["tag", "count", "extra"], ["tag", "extra"]]
         overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [null, 2]
     }
 

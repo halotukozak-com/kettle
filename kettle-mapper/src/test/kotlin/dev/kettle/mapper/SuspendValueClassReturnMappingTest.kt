@@ -35,9 +35,16 @@ class SuspendValueClassReturnMappingTest {
         val result = mapModule(KModule([KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])]))
 
         result.unsupported.shouldBeEmpty()
-        val method = result.units.single().unit.objectDef.shouldNotBeNull().methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single()
         method.returnType shouldBe BOXED_METERS
-        method.suspendClause.shouldNotBeNull().param.type shouldBe Scala3TypeRef.continuation(BOXED_METERS)
+        method.suspendClause
+            .shouldNotBeNull()
+            .param.type shouldBe Scala3TypeRef.continuation(BOXED_METERS)
         method.valueClassMangledHost shouldBe false
     }
 
@@ -52,7 +59,12 @@ class SuspendValueClassReturnMappingTest {
         val result = mapModule(KModule([KFileDecl(PKG, NES("Suspend.kt"), classes = [holder])]))
 
         result.unsupported.shouldBeEmpty()
-        val method = result.units.single().unit.classDef.shouldNotBeNull().methods.single()
+        val method = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .single()
         method.returnType shouldBe BOXED_METERS
         method.valueClassMangledHost shouldBe true
     }
@@ -68,7 +80,12 @@ class SuspendValueClassReturnMappingTest {
         val result = mapModule(KModule([KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])]))
 
         result.unsupported.shouldBeEmpty()
-        val method = result.units.single().unit.objectDef.shouldNotBeNull().methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single()
         method.params.single().type shouldBe Scala3TypeRef.DOUBLE
         method.returnType shouldBe BOXED_METERS
         method.valueClassMangledHost shouldBe true
@@ -80,7 +97,12 @@ class SuspendValueClassReturnMappingTest {
         val result = mapModule(KModule([KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [maybe])]))
 
         result.unsupported.shouldBeEmpty()
-        val method = result.units.single().unit.objectDef.shouldNotBeNull().methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single()
         method.returnType shouldBe BOXED_METERS
     }
 
@@ -90,7 +112,12 @@ class SuspendValueClassReturnMappingTest {
         val result = mapModule(KModule([KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [user])]))
 
         result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING
-        result.units.flatMap { it.unit.objectDef?.methods.orEmpty() }.shouldBeEmpty()
+        result.units
+            .flatMap {
+                it.unit.objectDef
+                    ?.methods
+                    .orEmpty()
+            }.shouldBeEmpty()
     }
 
     @Test
@@ -107,13 +134,15 @@ class SuspendValueClassReturnMappingTest {
         result.unsupported.shouldBeEmpty()
         val method = result.units
             .single { it.unit.classDef?.simpleName == NES("Track") }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.returnType shouldBe BOXED_METERS
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend function returning a value class with a default-valued parameter is boxed and gets a reduced-arity overload`() {
         val fn = KFunctionDecl(
             NES("scaled"),
@@ -124,7 +153,11 @@ class SuspendValueClassReturnMappingTest {
         val result = mapModule(KModule([KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])]))
 
         result.unsupported.shouldBeEmpty()
-        val methods = result.units.single().unit.objectDef.shouldNotBeNull().methods
+        val methods = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
         methods shouldHaveSize 2
         methods.forAll { it.returnType shouldBe BOXED_METERS }
     }
@@ -135,6 +168,12 @@ class SuspendValueClassReturnMappingTest {
         val result = mapModule(KModule([KFileDecl(PKG, NES("Mint.kt"), topLevelFunctions = [fn])]))
 
         result.unsupported.shouldBeEmpty()
-        result.units.single().unit.objectDef.shouldNotBeNull().methods.single().returnType shouldBe Scala3TypeRef.DOUBLE
+        result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single()
+            .returnType shouldBe Scala3TypeRef.DOUBLE
     }
 }

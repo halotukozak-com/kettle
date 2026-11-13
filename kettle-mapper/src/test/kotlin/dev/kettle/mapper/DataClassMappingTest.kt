@@ -66,7 +66,10 @@ class DataClassMappingTest {
         // single non-final drop [1] -- whose erased key copy(I) duplicates [0]'s and is SILENTLY DROPPED
         // (both fields are Int; the first-seen-wins rule keeps only the trailing-suffix drop). So `copy`
         // appears three times: full-arity, drop-y ([0]), and zero-arg ([]).
-        unit.classDef.shouldNotBeNull().methods.map { it.name.toString() } shouldBe
+        unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .map { it.name.toString() } shouldBe
             listOf(
                 "copy",
                 "copy",
@@ -125,7 +128,10 @@ class DataClassMappingTest {
             ],
         )
         val unit = mapOne(PKG, personDecl)
-        val copies = unit.classDef.shouldNotBeNull().methods.filter { it.name == NES("copy") }
+        val copies = unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .filter { it.name == NES("copy") }
         copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices } shouldBe
             listOf(null, [0], emptyList<Int>(), [1])
         copies.map { c -> c.params.map { it.name.toString() } } shouldBe
@@ -190,7 +196,10 @@ class DataClassMappingTest {
         )
         val decl = pointDecl().copy(nested = [companion])
         val unit = mapOne(PKG, decl)
-        val names = unit.objectDef.shouldNotBeNull().methods.map { it.name }
+        val names = unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .map { it.name }
         names shouldContain NES("create")
         names shouldContain NES("apply")
         names shouldContain NES("unapply")
@@ -207,7 +216,12 @@ class DataClassMappingTest {
         )
         val result = fileWith(PKG, pointDecl().copy(nested = [companion])).mapped()
         result.unsupported.shouldBeEmpty()
-        val applies = result.units.single().unit.objectDef.shouldNotBeNull().methods.filter { it.name == NES("apply") }
+        val applies = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .filter { it.name == NES("apply") }
         applies shouldHaveSize 2
         applies.map { it.params.size }.toSet() shouldBe setOf(0, 2)
     }
@@ -226,7 +240,12 @@ class DataClassMappingTest {
             functions = [userApply],
         )
         val result = fileWith(PKG, pointDecl().copy(nested = [companion])).mapped()
-        result.units.single().unit.objectDef.shouldNotBeNull().methods.count { it.name == NES("apply") } shouldBe 1
+        result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .count { it.name == NES("apply") } shouldBe 1
         val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
         collision.declarationKind shouldBe NES("data class")
         collision.declarationName shouldBe NES("kettle.sample.Point")
@@ -279,6 +298,7 @@ class DataClassMappingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `data class with an existing companion still gains the Mirror Product parent, MirroredMonoType alias and fromProduct`() {
         val create = KFunctionDecl(NES("create"), KTypeRef.INT)
         val companion = KClassDecl(

@@ -45,8 +45,14 @@ class ExtensionMappingTest {
 
         result.diagnostics.shouldBeEmpty()
         val unit = result.units.single().unit
-        unit.objectDef.shouldNotBeNull().simpleName.toString() shouldEndWith $$"$package"
-        val method = unit.objectDef.shouldNotBeNull().methods.single()
+        unit.objectDef
+            .shouldNotBeNull()
+            .simpleName
+            .toString() shouldEndWith $$"$package"
+        val method = unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single()
         method.receiverParam?.name?.toString() shouldBe "self"
         method.receiverParam?.type shouldBe Scala3TypeRef(PKG, NES("Box"))
         method.params.shouldBeEmpty()
@@ -67,7 +73,8 @@ class ExtensionMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.receiverParam.shouldNotBeNull()
@@ -88,7 +95,8 @@ class ExtensionMappingTest {
         result.diagnostics.shouldBeEmpty()
         val objectDef = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
         objectDef.methods
             .single()
             .receiverParam
@@ -115,7 +123,8 @@ class ExtensionMappingTest {
         result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
         val method = classDef.methods.single()
         method.receiverParam.shouldNotBeNull()
         method.receiverParam?.name?.toString() shouldBe "self"
@@ -123,6 +132,7 @@ class ExtensionMappingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `two extension functions with the same name and different receiver types map to two independent DefDefs with distinct receiver types`() {
         val describeOnBox = KFunctionDecl(
             NES("describe"),
@@ -140,7 +150,8 @@ class ExtensionMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
         methods shouldHaveSize 2
         methods.filterNot { it.name == NES("describe") }.shouldBeEmpty()
@@ -174,6 +185,7 @@ class ExtensionMappingTest {
      * front ends rename a clashing receiver before building the declaration.
      */
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `an extension function whose receiver name collides with its own parameter is refused at construction, never reaching the mapper in a bad state`() {
         shouldNotThrowAny {
             val fn = KFunctionDecl(
@@ -205,7 +217,8 @@ class ExtensionMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.receiverParam.shouldBeNull()
@@ -226,7 +239,8 @@ class ExtensionMappingTest {
         result.diagnostics.shouldBeEmpty()
         val value = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .values
             .single()
         value.name.toString() shouldBe "size"

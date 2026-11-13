@@ -123,7 +123,8 @@ class UnsupportedFeatureRegistryTest {
         result.units shouldHaveSize 1
         val objectDef = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
         objectDef.methods.map { it.name.toString() } shouldBe listOf("ok")
 
         result.unsupported shouldHaveSize 1

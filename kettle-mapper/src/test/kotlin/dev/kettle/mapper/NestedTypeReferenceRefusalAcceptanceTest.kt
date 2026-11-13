@@ -57,7 +57,8 @@ class NestedTypeReferenceRefusalAcceptanceTest {
         val result = fileWith(PKG, outer).mapped()
         val classDef = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
 
         classDef.methods shouldDeclareMethodNamed NES("f")
         classDef.methods shouldDeclareMethodNamed NES("g")
@@ -91,7 +92,8 @@ class NestedTypeReferenceRefusalAcceptanceTest {
         result.diagnostics.shouldBeEmpty()
         result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .shouldExist { it.name == NES("h") }
     }
@@ -126,7 +128,8 @@ class NestedTypeReferenceRefusalAcceptanceTest {
         val result = fileWith(PKG, a, b).mapped()
         val bClassDef = result.units
             .single { it.unit.rootName == NES("B") }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
 
         bClassDef.methods shouldDeclareMethodNamed NES("uses")
         result.unsupported.shouldBeEmpty()

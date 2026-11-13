@@ -81,7 +81,10 @@ class EnumMappingTest {
     @Test
     fun `enum companion carries values valueOf fromOrdinal ordinal scaffolding`() {
         val unit = mapOne(PKG, colorDecl())
-        val methods = unit.objectDef.shouldNotBeNull().methods.associateBy { it.name }
+        val methods = unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .associateBy { it.name }
         methods.keys.shouldContainAll(NES("values"), NES("valueOf"), NES("fromOrdinal"), NES("ordinal"))
         val values = methods.getValue(NES("values"))
         values.hasParamClause.shouldBeFalse()
@@ -119,7 +122,12 @@ class EnumMappingTest {
         val unit = mapOne(
             PKG,
             colorDecl(
-                primaryConstructorParams = [KValueParam(NES("rgb"), KTypeRef.INT), KValueParam(NES("tag"), KTypeRef.INT)],
+                primaryConstructorParams = [
+                    KValueParam(
+                        NES("rgb"),
+                        KTypeRef.INT,
+                    ), KValueParam(NES("tag"), KTypeRef.INT),
+                ],
                 properties = [
                     KPropertyDecl(NES("rgb"), KTypeRef.INT),
                     KPropertyDecl(NES("tag"), KTypeRef.INT, isMutable = true),
@@ -155,7 +163,10 @@ class EnumMappingTest {
         val result = fileWith(PKG, decl).mapped()
         result.diagnostics.shouldBeEmpty()
         val unit = result.units.single().unit
-        unit.objectDef.shouldNotBeNull().enumCases.shouldBeEmpty()
+        unit.objectDef
+            .shouldNotBeNull()
+            .enumCases
+            .shouldBeEmpty()
     }
 
     @Test

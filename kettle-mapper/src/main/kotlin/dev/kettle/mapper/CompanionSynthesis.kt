@@ -126,7 +126,13 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
             .mapNotNull { it.toScala3(fullName, jvmOwnerIsStatic = false, eraseValueClass = true) }
             .toList()
 
-        val selfType = if (owner == null) Scala3TypeRef.inPackage(pkg, simpleName) else Scala3TypeRef(null, simpleName, owner = owner)
+        val selfType = if (owner ==
+            null
+        ) {
+            Scala3TypeRef.inPackage(pkg, simpleName)
+        } else {
+            Scala3TypeRef(null, simpleName, owner = owner)
+        }
         // Every entry maps to a plain companion val. An entry body adds nothing Scala can name: members
         // declared only there are unreachable without reflection and overrides dispatch through the real class.
         val entryNames = enumEntries.map { it.name }

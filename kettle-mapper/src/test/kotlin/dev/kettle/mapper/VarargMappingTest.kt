@@ -48,12 +48,17 @@ class VarargMappingTest {
     private fun mapTopLevel(fn: KFunctionDecl): List<Scala3DefDef> {
         val result = KModule([KFileDecl(PKG, NES("Top.kt"), topLevelFunctions = [fn])]).mapped()
         result.diagnostics.shouldBeEmpty()
-        return result.units.single().unit.objectDef.shouldNotBeNull().methods
+        return result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
     }
 
     private fun MappedModule.methods(): List<Scala3DefDef> = units
         .single()
-        .unit.classDef.shouldNotBeNull()
+        .unit.classDef
+        .shouldNotBeNull()
         .methods
 
     @Test
@@ -78,6 +83,7 @@ class VarargMappingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a trailing vararg of a parametrized element type on a top-level function maps with isVararg true and the applied element preserved`() {
         val fn = KFunctionDecl(
             NES("echoPairs"),
@@ -95,7 +101,9 @@ class VarargMappingTest {
             .params
             .single()
         param.isVararg.shouldBeTrue()
-        param.type.typeArguments.single().simpleName shouldBe NES("Pair")
+        param.type.typeArguments
+            .single()
+            .simpleName shouldBe NES("Pair")
     }
 
     @Test
@@ -146,7 +154,11 @@ class VarargMappingTest {
         )
         val result = mapHolder(fn)
         result.diagnostics.shouldBeEmpty()
-        val param = result.methods().single { it.name == NES("listen") }.params.single()
+        val param = result
+            .methods()
+            .single { it.name == NES("listen") }
+            .params
+            .single()
         param.isVararg.shouldBeFalse()
         param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.STRING)
     }
@@ -191,7 +203,11 @@ class VarargMappingTest {
         }
         val result = KModule([KFileDecl(PKG, NES("Top.kt"), topLevelFunctions = functions)]).mapped()
         result.diagnostics.shouldBeEmpty()
-        val methods = result.units.single().unit.objectDef.shouldNotBeNull().methods
+        val methods = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
         for ((arrayName, element) in primitives) {
             val param = methods.single { it.name == NES("sum$arrayName") }.params.single()
             param.isVararg.shouldBeTrue()
@@ -208,7 +224,11 @@ class VarargMappingTest {
         )
         val result = mapHolder(fn)
         result.diagnostics.shouldBeEmpty()
-        val param = result.methods().single { it.name == NES("sum") }.params.single()
+        val param = result
+            .methods()
+            .single { it.name == NES("sum") }
+            .params
+            .single()
         param.isVararg.shouldBeFalse()
         param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.INT)
     }

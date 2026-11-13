@@ -38,13 +38,21 @@ class ClassMemberVarargMappingTest {
         return KModule([KFileDecl(PKG, NES("Bus.kt"), classes = [host])]).mapped()
     }
 
-    private fun MappedModule.hostMethods(): List<Scala3DefDef> = units.single().unit.classDef.shouldNotBeNull().methods
+    private fun MappedModule.hostMethods(): List<Scala3DefDef> = units
+        .single()
+        .unit.classDef
+        .shouldNotBeNull()
+        .methods
 
     @Test
     fun `a trailing vararg of a concrete class member keeps the host Array type`() {
         val result = mapHost(KPlainClass(), post())
         result.diagnostics.shouldBeEmpty()
-        val param = result.hostMethods().single { it.name == NES("post") }.params.single()
+        val param = result
+            .hostMethods()
+            .single { it.name == NES("post") }
+            .params
+            .single()
         param.isVararg.shouldBeFalse()
         param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.STRING)
     }
@@ -53,7 +61,11 @@ class ClassMemberVarargMappingTest {
     fun `a trailing vararg of a non-abstract interface member keeps the host Array type`() {
         val result = mapHost(KInterface(), post())
         result.diagnostics.shouldBeEmpty()
-        val param = result.hostMethods().single { it.name == NES("post") }.params.single()
+        val param = result
+            .hostMethods()
+            .single { it.name == NES("post") }
+            .params
+            .single()
         param.isVararg.shouldBeFalse()
         param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.STRING)
     }
@@ -65,7 +77,11 @@ class ClassMemberVarargMappingTest {
             KTypeRef.INT,
             valueParameters = [KValueParam(NES("xs"), INT_ARRAY, varargElementType = KTypeRef.INT)],
         )
-        val param = mapHost(KPlainClass(), fn).hostMethods().single { it.name == NES("sum") }.params.single()
+        val param = mapHost(KPlainClass(), fn)
+            .hostMethods()
+            .single { it.name == NES("sum") }
+            .params
+            .single()
         param.isVararg.shouldBeFalse()
         param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.INT)
     }
@@ -73,7 +89,12 @@ class ClassMemberVarargMappingTest {
     @Test
     fun `no companion member is synthesized for a class member vararg`() {
         val result = mapHost(KPlainClass(), post())
-        result.units.single().unit.objectDef?.methods.orEmpty().shouldBeEmpty()
+        result.units
+            .single()
+            .unit.objectDef
+            ?.methods
+            .orEmpty()
+            .shouldBeEmpty()
     }
 
     @Test
@@ -81,8 +102,14 @@ class ClassMemberVarargMappingTest {
         val host = KClassDecl(packageName = PKG, simpleName = NES("Registry"), shape = KObject(), functions = [post()])
         val result = KModule([KFileDecl(PKG, NES("Registry.kt"), classes = [host])]).mapped()
         result.diagnostics.shouldBeEmpty()
-        val param = result.units.single().unit.objectDef.shouldNotBeNull().methods
-            .single { it.name == NES("post") }.params.single()
+        val param = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("post") }
+            .params
+            .single()
         param.isVararg.shouldBeTrue()
     }
 
@@ -94,7 +121,11 @@ class ClassMemberVarargMappingTest {
             KTypeRef.STRING,
             valueParameters = [KValueParam(NES("tags"), listOfString)],
         )
-        val param = mapHost(KPlainClass(), fn).hostMethods().single { it.name == NES("postAll") }.params.single()
+        val param = mapHost(KPlainClass(), fn)
+            .hostMethods()
+            .single { it.name == NES("postAll") }
+            .params
+            .single()
         param.isVararg.shouldBeFalse()
     }
 }
