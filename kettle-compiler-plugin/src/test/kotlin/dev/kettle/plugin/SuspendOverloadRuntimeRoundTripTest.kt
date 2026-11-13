@@ -45,6 +45,7 @@ import java.nio.file.Paths
  * facade, front-end agreement, and the consumer call-site bytecode. The real JVM execution of both members
  * of every pair lives in the `suspendoverload-*` plugin-derive fixture folders.
  */
+
 /** One class's shape, as ASM measured it, without visiting any method bodies. */
 class SuspendOverloadClassShape(
     val superName: String?,
@@ -255,17 +256,18 @@ class SuspendOverloadRuntimeRoundTripTest {
             .mapped()
             .units
             .single { it.unit.objectDef != null }
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
 
         fun mappedClassMethods(module: KModule, simpleName: String): List<Scala3DefDef> = module
             .mapped()
             .units
             .single { it.unit.classDef?.simpleName == NES(simpleName) }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
     }
-
 
     @Test
     fun `kotlinc rejects a suspend and non-suspend pair with identical own params`(
@@ -430,7 +432,8 @@ class SuspendOverloadRuntimeRoundTripTest {
         val loadSites = callSites(loadCompiled.outDir)
         println("Load call sites: $loadSites")
         loadSites shouldHaveEntryEndingWith ".load (I)Ljava/lang/String;"
-        loadSites shouldHaveEntryEndingWith ".load (ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        loadSites shouldHaveEntryEndingWith
+            ".load (ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
 
         //language=Scala
         val svcGetSource = $$"""

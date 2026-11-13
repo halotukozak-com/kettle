@@ -32,12 +32,18 @@ class KReflectTypeAcceptanceTest {
     private fun fixtureSource(folder: String, fileName: String): String {
         val resource = "pluginDeriveFixtures/$folder/$fileName"
         val url = withClue({ "fixture resource $resource not found on the test classpath" }) {
-            KReflectTypeAcceptanceTest::class.java.classLoader.getResource(resource).shouldNotBeNull()
+            KReflectTypeAcceptanceTest::class.java.classLoader
+                .getResource(resource)
+                .shouldNotBeNull()
         }
         return url.readText()
     }
 
-    private fun assertDerivesCleanly(tmp: Path, folder: String, fileName: String) {
+    private fun assertDerivesCleanly(
+        tmp: Path,
+        folder: String,
+        fileName: String
+    ) {
         val plainJar = compilePlainFixtureJar(tmp, fileName, fixtureSource(folder, fileName))
         val derived = DerivedJarAssembler.assemble(
             plainJar = plainJar,

@@ -52,6 +52,7 @@ class DefaultArgumentCollisionAcceptanceTest {
         warning shouldContain "[default argument; tracked as FIDELITY-01]"
         // A refused overload must never be emitted-then-skipped at runtime-backing time; it must never be
         // emitted at all.
-        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
     }
 }

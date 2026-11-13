@@ -164,7 +164,6 @@ class DifferentialEquivalenceTest {
     private fun fileIn(module: KModule, fileName: String): KFileDecl = module.files.single {
         it.fileName == NES(fileName)
     }
-
 }
 
 /**

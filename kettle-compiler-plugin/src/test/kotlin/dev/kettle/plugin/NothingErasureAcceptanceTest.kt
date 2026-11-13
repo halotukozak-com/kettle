@@ -72,13 +72,9 @@ class NothingErasureAcceptanceTest {
         zip.names
     }
 
-    private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray =
-        jar shouldContainEntry entryName
+    private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray = jar shouldContainEntry entryName
 
-    data class NothingErasureFixture(
-        val plainJar: Path,
-        val derived: DerivedJarAssembler.DerivedJar,
-    )
+    data class NothingErasureFixture(val plainJar: Path, val derived: DerivedJarAssembler.DerivedJar,)
 
     /** Derives [fileName]/[fixture] through the real metadata (derived-jar) path and asserts every
      *  skip/diagnostic channel is empty BEFORE returning -- the evidence must be recorded even on a red run,
@@ -131,9 +127,10 @@ class NothingErasureAcceptanceTest {
         val facadeEntry = withClue({
             "no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}"
         }) {
-            jarEntryNames(derived.jar).singleOrNull {
-                it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
-            }.shouldNotBeNull()
+            jarEntryNames(derived.jar)
+                .singleOrNull {
+                    it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
+                }.shouldNotBeNull()
         }
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
         facadeFacts.shouldHaveMethod("boom", "(Ljava/lang/String;)Lscala/runtime/Nothing$;")
@@ -156,9 +153,10 @@ class NothingErasureAcceptanceTest {
         val facadeEntry = withClue({
             "no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}"
         }) {
-            jarEntryNames(derived.jar).singleOrNull {
-                it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
-            }.shouldNotBeNull()
+            jarEntryNames(derived.jar)
+                .singleOrNull {
+                    it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
+                }.shouldNotBeNull()
         }
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
         facadeFacts.shouldHaveMethod("pick", "(Ljava/lang/Object;Lscala/runtime/Nothing$;)Ljava/lang/Object;")
