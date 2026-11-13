@@ -231,8 +231,8 @@ before any batch is migrated.
   a safety rule that anything touching `buildSrc`, `gradle/`, `ci.yml`, version pins or an unmapped path runs
   everything, and a periodic full run that proves the selection never hid a failure (the earlier rejection of
   path-filtering `test-rest` and `test-gradle-plugin`, recorded in Phase 152, is superseded only where the user
-  confirms it when scoping); (3) the Phase 152 slices: one Scala leg and one Kotlin line per push or PR with the full
-  matrix nightly, docs-only changes costing nothing, `CI_RUNNER` override; (4) caching and parallelism: the Gradle
+  confirms it when scoping); (3) the Phase 152 slices: the default Kotlin line per push or PR with all Kotlin lines nightly (the
+  three push Scala legs stay: user decision 2026-11-13, recorded in Phase 152), docs-only changes costing nothing, `CI_RUNNER` override; (4) caching and parallelism: the Gradle
   build cache and the compile entries restored by the `build` gate, test sharding for the longest suites
   (`test-plugin`, `test-gradle-plugin`), JVM and fork settings, and the cost of the Maven mirror; (5) fail-fast
   ordering (cheap lint and compile first, longest suites started as early as possible) and flaky-test handling
