@@ -348,7 +348,7 @@ class CliTest(unittest.TestCase):
             calls.append(argv)
             if argv[1] == "run" and argv[2] == "view":
                 return json.dumps(by_id[argv[3]])
-            run_id = next(part.split("/")[3] for part in argv if "actions/runs/" in part)
+            run_id = next(part.split("/")[5] for part in argv if "actions/runs/" in part)
             return "\n".join(json.dumps(j) for j in jobs[run_id])
 
         out_dump = os.path.join(self.tmp.name, "out.json")
