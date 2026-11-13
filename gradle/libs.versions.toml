@@ -21,7 +21,7 @@
 # minor versions. Scala 3.9.0 (tastyCore unchanged) stamps 28.9-0; nothing Kettle writes needs a tastyCore
 # tag introduced after 28.3. Bumping tastyCore purely for currency would violate this pin's own policy
 # above ("never as a side effect of a CI/test change"). Full evidence: 35-01-tasty-core-decision.txt.
-tastyCore = "3.8.4"
+tastyCore = "3.10.1"
 # Phase 35-02 (2026-09-12) tastyQuery BUMP DECISION: ch.epfl.scala:tasty-query_3 is kettle-tasty-emitter's
 # own real src/main production dependency (StdlibSymbols resolves stdlib references like scala.Any/
 # scala.Product against the real oracle classpath), so tastyQuery must track whatever TASTY the test
