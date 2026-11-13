@@ -101,6 +101,7 @@ before any batch is migrated.
 - 🚧 **v2.12 Community Build Round 2 & v2.11 Residual Cleanup** — Phases 131-150, 152-154 (in progress; Phase 151
   moved to v2.14 on 2026-11-13). Open: 145 (nightly run, `next` leg), 148 (LINT-01 close), 152 (CI wall-clock
   time); then audit, complete and cleanup.
+  <!-- phases: 131-150, 152-154, 999.10 -->
 - 📋 **v2.13 Repository Move, Rename & Tooling (PLANNED, scope not yet approved; drafted 2026-11-13)** — starts only after v2.12 closes
   (audit, complete, cleanup, green CI). Draft scope, in this order, all taken from the Backlog section below and
   all still BACKLOG (nothing is planned, numbered or started): 999.1 transfer to `halotukozak-com`; 999.6 package
@@ -109,6 +110,7 @@ before any batch is migrated.
   history (always last). 999.10 (ktlint 2.0 bump and empty unparseable list) belongs to v2.12 as the close of
   Phase 148, or moves here if v2.12 should not wait for it. The user approves the final scope before
   `/gsd:new-milestone` runs.
+  <!-- phases: 999.1, 999.6, 999.8, 999.9, 999.7 -->
 - 📋 **v2.14 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
   2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v2.12 and becomes the core of its own milestone, where all
   unsupported features are worked on together. Starts after v2.13. Phase 151 keeps its number and its 58 plans:
@@ -116,6 +118,7 @@ before any batch is migrated.
   closings 151-10, 13, 20, 23, 27, 31, 35, 37, 39). Because v2.13 renames the packages (999.6) and moves `.planning`
   (999.7) first, the remaining plans' file paths (`dev/kettle`) and their `.planning` references must be re-pointed
   before they run. The user approves the final scope before `/gsd:new-milestone` runs.
+  <!-- phases: 151 -->
 - 📋 **v2.15 Public-Ready Documentation & Repository (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
   request 2026-11-13: human-readable docs, a proper README, and the repository prepared to become public. Starts
   after v2.14. Measured 2026-11-13 as the starting point: `halotukozak/kettle` is private; `README.md` has 190 lines;
@@ -132,6 +135,7 @@ before any batch is migrated.
   workflow). Flipping the repository to public is the user's own action and happens only after 999.7 (history purge)
   and 999.1 (transfer) from v2.13, so `.planning/` and old hashes are never exposed. The user approves the final
   scope before `/gsd:new-milestone` runs.
+  <!-- phases:  -->
 - 📋 **v2.16 Pins to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: bring the
   number of pinned known gaps down to zero. Starts after v2.15 (the milestone order is the user's; it can be
   swapped). A pin is a test that locks behaviour which is not the target (convention in `docs/TEST_PINS.md`,
@@ -146,6 +150,7 @@ before any batch is migrated.
   (4) a guard that fails the build when a new pin or `@Disabled` appears without a marker, and a counter that
   reaches zero; (5) re-enable or replace the `@Disabled` tests (999.2, 999.4). The user approves the final scope
   before `/gsd:new-milestone` runs.
+  <!-- phases: 999.2, 999.4 -->
 - 📋 **v2.17 Refactor, Cleanup & Idiomatic Kotlin III (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
   request 2026-11-13: a future milestone for refactoring, code cleanup, removing duplicates, IntelliJ IDEA code
   inspection, idiomatic Kotlin, and removing reinvented wheels. Starts after v2.16; the order is the user's and can
@@ -164,7 +169,7 @@ before any batch is migrated.
   optional last slice. Each slice is behaviour-preserving, proven the way 148-03..05 proved the ktlint format
   (javap parity and per-module test counts before and after). The user approves the final scope before
   `/gsd:new-milestone` runs.
-
+  <!-- phases:  -->
 ## Phases
 
 <details>
