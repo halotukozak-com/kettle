@@ -1,8 +1,8 @@
 # Reified route (a) go/no-go decision record (plan 09)
 
-route-a: NO-GO
+route-a: GO
 
-Status: autonomous default adopted 2026-11-12 pending user objection; revisable. This is NOT a user-confirmed decision. The user instructed autonomous continuation and was told the NO-GO recommendation would be adopted unless they object. If the user objects, flip the line above to `route-a: GO` and plan 36 builds the rewrite; nothing else in this record needs to change except the amendments marked "undo on GO".
+Status: flipped to GO on 2026-11-13 (user-directed: plan 36 builds the rewrite). The earlier NO-GO was an autonomous default of 2026-11-12. The user instructed autonomous continuation and was told the NO-GO recommendation would be adopted unless they object. If the user objects, flip the line above to `route-a: GO` and plan 36 builds the rewrite; nothing else in this record needs to change except the amendments marked "undo on GO".
 
 ## Basis (copied from the committed census, `151-REIFIED-CENSUS.md`)
 
