@@ -199,7 +199,21 @@ before any batch is migrated.
   manual approval, and a decision on whether publishing runs on the self-hosted runners or on GitHub-hosted ones
   (credentials must never reach a runner that untrusted pull requests can use); (6) the tag policy: tags stay local
   until v1.0.0 and the first published tag is `v1.0.0`; rehearsals use pre-release or staging versions only. The
-  user approves the final scope before `/gsd:new-milestone` runs.
+  user approves the final scope before `/gsd:new-milestone` runs. Reference, measured 2026-11-13 (user request: follow
+  how the sibling repositories release): `made`, `mcodec`, `alpaca`, `commons`, `mrpc` and `regex` in `halotukozak-com`
+  each carry `.github/workflows/publish.yml` triggered by `push: tags: ['v*']` plus `workflow_dispatch`, running on
+  GitHub-hosted `ubuntu-latest` with `permissions: contents: read`, `actions/checkout` with `fetch-depth: 0` (the
+  version comes from the tag) and a Temurin 21 setup. They publish to the Central Portal with the shared org secrets
+  `SONATYPE_USERNAME`, `SONATYPE_PASSWORD`, `PGP_PRIVATE_KEY` and `PGP_PASSPHRASE` (Mill: `SonatypeCentralPublishModule`
+  with the armoured key base64-encoded at run time and masked; `made`: `scala-cli publish`, plus a hand-made Central
+  Portal bundle upload for Scala.js). The org `.github` repository holds `release.yml` (changelog config), `shared/`
+  templates (`publish-mill.yml`, `ci.yml`, `mima.yml`, `docs.yaml`) and `sync-shared-config.yml`, so a Kettle
+  `publish.yml` should start from `shared/` and be synced, not hand-written; `mima.yml` (binary compatibility) is a
+  candidate companion once there is a published baseline. Kettle differences to settle: it is a Gradle build (the
+  siblings are Mill or scala-cli), so the publishing plugin (the Central Portal-aware Gradle publish plugin, signing)
+  is a Context7-checked choice; and the org secrets show `visibility: all` while the Kettle repo itself has none, so
+  whether org secrets reach a private free-plan repo must be tested, and the publish job must run only on GitHub-hosted
+  runners and only from tag or dispatch, never on a self-hosted runner or a pull request.
   <!-- phases:  -->
 
 - 📋 **v1.0.0 Public Release (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision 2026-11-13: making
