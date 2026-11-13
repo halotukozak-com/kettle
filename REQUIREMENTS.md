@@ -9,7 +9,7 @@ met in v2.12 and moved to later milestones by user decision (2026-11-13). `/gsd:
   `halotukozak-com` organization and everything that names the old owner works on the new one (self-hosted runners,
   `MAVEN_MIRROR_URL`, Renovate and Actions permissions, remotes in the clone and its worktrees), proven by a green CI
   run. The transfer itself runs only on the user's explicit command.
-- [ ] **PKG-RENAME-01** (user decision 2026-11-13): The package root `dev.kettle` becomes `halotukozak.kettle`, the Maven
+- [x] **PKG-RENAME-01** (user decision 2026-11-13): The package root `dev.kettle` becomes `halotukozak.kettle`, the Maven
   group `com.halotukozak`, and the Gradle plugin id `com.halotukozak.kettle`, with no alias or relocation for the old
   names; fixtures and golden files follow, and per-module test counts are unchanged.
 - [ ] **PLANNING-BRANCH-01** (user decision 2026-11-11, restated 2026-11-13): `.planning/` is kept on a dedicated
@@ -26,7 +26,7 @@ met in v2.12 and moved to later milestones by user decision (2026-11-13). `/gsd:
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | REPO-MOVE-01 | 155 | Complete |
-| PKG-RENAME-01 | 156 | Pending |
+| PKG-RENAME-01 | 156 | Complete |
 | PLANNING-BRANCH-01 | 157 | Pending |
 | REPO-SETTINGS-01 | 158 | Pending |
 
