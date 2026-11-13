@@ -16,7 +16,7 @@ The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` fr
 
 | job | what it runs | cache role |
 |-----|--------------|------------|
-| `matrix` | generates the Scala version list | none |
+| `matrix` | runs the unit tests of the helper scripts in `.github/scripts` (`scala_legs.py`, `ci_timing.py`; plain `unittest`, about a second), then generates the Scala version list | none |
 | `lint` | the guard steps: no Kotlin or Scala version literal outside `gradle.properties`, `COMPATIBILITY.md` lists every tested version, the requested Scala 3 version and the requested Kotlin version are actually resolved (Gradle dependency reports); plus `Kotlin style (ktlint)`: `./gradlew ktlintCheck`, Kotlin sources checked against `.editorconfig`, run in the first leg of the lint matrix only, not per leg. No tests. | read-only |
 | `build` | `./gradlew assemble testClasses` plus `testKt19Classes` to `testKt24Classes` of `:kettle-compiler-plugin`, `--continue`. A fast compile signal; no tests run. | writer on `main` (hosted runners only) |
 | `plugin on Kotlin <x.y>` (job id `test-kt`; Gradle task and artifact keep `Kt<N>`) | one leg per frozen Kotlin line (1.9, 2.0 to 2.4; `<N>` = 19 to 24): `./gradlew :kettle-compiler-plugin:testKt<N> --continue`. Runs the compiler-plugin suite against that older Kotlin compiler; CI-only, not part of `check`. Uploads `reports-test-kt<N>-scala-<ver>`. | read-only |
@@ -29,6 +29,28 @@ The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` fr
 Every Gradle test invocation passes `--continue` (one failing module does not hide the others) and `-PscalaTestVersion=<ver>`.
 
 Gradle caching: the self-hosted runners keep a persistent `~/.gradle` with the local build cache, so setup-gradle's Actions cache is switched off there (`cache-disabled: runner.environment == 'self-hosted'`); measured 2026-11-13 it never restored or saved on these runners. Cacheable tasks are served from the local build cache (`:kettle-compiler-plugin:test` is; `:kettle-gradle-plugin:test` and the `testKt<NN>` tasks are not). On a GitHub-hosted runner the Actions cache is on again and the writer jobs are `build`, `test-plugin` and `test-rest` on `main`.
+
+## Measured timings
+
+`.github/scripts/ci_timing.py` turns `gh` run and job data into median and p90 of run wall-clock, runner-minutes per run, per-job duration and queue wait, split by event (`push` to `main`, `pull_request`) with the runner type of every job. Refresh the numbers with an authenticated `gh`:
+
+```
+python3 -I .github/scripts/ci_timing.py --since <ISO instant> --format markdown
+```
+
+Add `--dump <file>` to keep the fetched data and `--input <file>` to recompute from it offline; `--run-id <id>` (repeatable) measures exactly those runs. Wall-clock is a run's `updatedAt - startedAt`, queue wait is a job's `started_at - created_at`. Deltas are not computed by the script; subtract two tables by hand.
+
+Measured 2026-11-13 on the self-hosted runners `ubuntu-1..3`. The after column covers only 2 main runs and no pull request run, so p90 is the larger of two values and nothing here is a trend; re-run the command as more runs land.
+
+| metric | before (24-job layout, N=7 runs: 5 main, 2 PR) | after PR #36 (N=2 main runs, 0 PR runs) | after later CI changes |
+|--------|------------------------------------------------|------------------------------------------|------------------------|
+| median PR wall-clock | 30.2 min (N=2) | unavailable: no completed pull_request run since the change | |
+| median main wall-clock | 20.9 min | 22.8 min | |
+| p90 main wall-clock | 22.3 min | 29.5 min | |
+| median runner-minutes per run (main) | 49.3 | 29.5 | |
+| job queue wait, median / p90 (main) | 0.7 / 13.7 min | 3.9 / 11.5 min | |
+
+The before main runs ran on branch `master`, renamed to `main` the same day; measure them with `--branch master`.
 
 ## Manual Scala nightly run
 

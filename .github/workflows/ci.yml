@@ -41,6 +41,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Python helper tests
+        run: python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'
+
       - id: gen
         name: Read the Scala 3 legs from gradle.properties
         run: |
