@@ -1,0 +1,207 @@
+package halotukozak.kettle.emitter
+
+import halotukozak.kettle.emitter.testing.shouldCompile
+import halotukozak.kettle.emitter.testing.shouldNotCompile
+import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3Param
+import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.model.scala3.Scala3Trait
+import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.testkit.ScalaOracle
+import halotukozak.kettle.util.NES
+import io.kotest.matchers.string.shouldContain
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+
+/**
+ * Proves the TASTY shape `Scala3TreePickler.defDef()` learned for a leading `using`
+ * clause — through a REAL scalac, over hand-built `Scala3SourceUnit`s only. Mirrors
+ * `ExtensionShapeAcceptanceTest`'s exact structure and `ScalaOracle` usage: every unit is emitted once into
+ * one shared `dep` directory, then a real Scala 3 consumer is compiled against it.
+ *
+ * This proves the TASTY shape and `given`-resolution from HAND-BUILT `Scala3SourceUnit`s only; it proves
+ * NOTHING about real Kotlin source and NOTHING about runtime execution (that needs `RuntimeBackingSpec`
+ * to build a forwarder with the right descriptor).
+ *
+ * `Logger` is emitted as an EMPTY marker trait (`Scala3ClassDef(isTrait = true)` with no members): the
+ * context mechanism under test is `using`/`given` resolution, not any of `Logger`'s own members, and an
+ * empty trait sidesteps needing an abstract-member shape this model's `Scala3DefDef` (deliberately
+ * body-less, per its own KDoc) does not distinguish from a concrete one.
+ */
+class ContextClauseShapeAcceptanceTest {
+    @Test
+    fun `a Kettle-emitted contextual method is callable with a given in implicit scope`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeUnits(tmp)
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            object CtxGiven {
+              given kettle.emitted.Logger = new kettle.emitted.Logger {}
+              def use: String = kettle.emitted.Ctx.greet()
+            }
+        """.trimIndent()
+        val ok = ScalaOracle.compile(
+            mapOf("CtxGiven.scala" to consumer),
+            tmp.resolve("out1"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
+        )
+        ok.shouldCompile()
+    }
+
+    @Test
+    fun `a Kettle-emitted contextual method is callable with an explicit using application`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeUnits(tmp)
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            object CtxExplicit {
+              val l: kettle.emitted.Logger = new kettle.emitted.Logger {}
+              def use: String = kettle.emitted.Ctx.greet(using l)()
+            }
+        """.trimIndent()
+        val ok = ScalaOracle.compile(
+            mapOf("CtxExplicit.scala" to consumer),
+            tmp.resolve("out2"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
+        )
+        ok.shouldCompile()
+    }
+
+    @Test
+    fun `a Kettle-emitted contextual method with a mixed clause is callable with the own param supplied and the context implicit`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeUnits(tmp)
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            object CtxMixed {
+              given kettle.emitted.Logger = new kettle.emitted.Logger {}
+              def use: String = kettle.emitted.Ctx.greetMixed("bob")
+            }
+        """.trimIndent()
+        val ok = ScalaOracle.compile(
+            mapOf("CtxMixed.scala" to consumer),
+            tmp.resolve("out3"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
+        )
+        ok.shouldCompile()
+    }
+
+    @Test
+    fun `the SAME method call WITHOUT a given in scope is rejected -- negative control proving GIVEN is load-bearing`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeUnits(tmp)
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            object CtxMissingGiven {
+              def use: String = kettle.emitted.Ctx.greet()
+            }
+        """.trimIndent()
+        val ok = ScalaOracle.compile(
+            mapOf("CtxMissingGiven.scala" to consumer),
+            tmp.resolve("out4"),
+            extraClasspath = [dep],
+        )
+        ok.shouldNotCompile()
+        val lower = ok.output.lowercase()
+        lower shouldContain "logger"
+        lower shouldContain Regex("given|implicit")
+    }
+
+    @Test
+    fun `a Kettle-emitted method with two context parameters is callable with both givens in scope`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeUnits(tmp)
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            object CtxTwo {
+              given kettle.emitted.Logger = new kettle.emitted.Logger {}
+              given String = "extra"
+              def use: String = kettle.emitted.Ctx.greetTwo()
+            }
+        """.trimIndent()
+        val ok = ScalaOracle.compile(
+            mapOf("CtxTwo.scala" to consumer),
+            tmp.resolve("out5"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
+        )
+        ok.shouldCompile()
+    }
+
+    private fun writeUnits(tmp: Path): Path {
+        val outDir = tmp.resolve("dep")
+        [LOGGER_UNIT, CTX_UNIT].forEach {
+            Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true)
+        }
+        return outDir
+    }
+
+    companion {
+        val PKG = NES("kettle.emitted")
+
+        val LOGGER = Scala3TypeRef(PKG, NES("Logger"))
+        val STRING = Scala3TypeRef.STRING
+
+        // ---- Logger: an empty marker trait -- only the `using`/`given` mechanism is under test ----
+
+        val LOGGER_CLASS = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = NES("Logger"),
+            kind = Scala3Trait,
+            classParent = null,
+            // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.
+            traitParents = [Scala3TypeRef.OBJECT],
+        )
+        val LOGGER_UNIT = Scala3SourceUnit(PKG, NES("Logger"), classDef = LOGGER_CLASS)
+
+        // ---- Ctx: the contextual methods this plan proves resolve via given/using -----------------
+
+        val CTX_OBJECT = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = NES("Ctx"),
+            methods = [
+                Scala3DefDef(
+                    NES("greet"),
+                    STRING,
+                    contextParams = [Scala3Param(NES("logger"), LOGGER)],
+                    params = [],
+                    hasParamClause = true,
+                ),
+                Scala3DefDef(
+                    NES("greetMixed"),
+                    STRING,
+                    contextParams = [Scala3Param(NES("logger"), LOGGER)],
+                    params = [Scala3Param(NES("name"), STRING)],
+                ),
+                Scala3DefDef(
+                    NES("greetTwo"),
+                    STRING,
+                    contextParams = [Scala3Param(NES("logger"), LOGGER), Scala3Param(NES("extra"), STRING)],
+                    params = [],
+                ),
+            ],
+        )
+        val CTX_UNIT = Scala3SourceUnit(PKG, NES("Ctx"), objectDef = CTX_OBJECT)
+    }
+}

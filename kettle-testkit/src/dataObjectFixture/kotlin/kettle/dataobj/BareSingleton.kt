@@ -4,7 +4,7 @@ package kettle.dataobj
  * A bare Kotlin `data object`: derives successfully instead of aborting the whole containing jar.
  *
  * This is a PLAIN-KOTLINC fixture (source set `dataObjectFixture`, package `kettle.dataobj`, distinct
- * from every other fixture package). It has NO `dev.kettle` dependency of any kind — it is compiled by
+ * from every other fixture package). It has NO `halotukozak.kettle` dependency of any kind — it is compiled by
  * the project's own pinned kotlinc and its jar is layered onto the consumer path by
  * `DataObjectFixtureTest` exactly as `kettle.corrupt.*` is.
  *

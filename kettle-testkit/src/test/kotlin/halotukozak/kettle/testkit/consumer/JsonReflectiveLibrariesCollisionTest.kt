@@ -1,0 +1,206 @@
+package halotukozak.kettle.testkit.consumer
+
+import halotukozak.kettle.consumer.DerivedJarAssembler
+import halotukozak.kettle.testkit.ConsumerJarOracle
+import halotukozak.kettle.testkit.ScalaOracle
+import halotukozak.kettle.testkit.testing.shouldCompile
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+
+/**
+ * Checks the four wave-1 headline jars together, something no single-library proof test can show on its
+ * own: whether deriving all four into separate jars and loading them on ONE shared classpath ever makes
+ * Scala 3 merge two pickled `$package` facades that each contribute the same top-level name to the same
+ * package (Dotty's own "Toplevel definition ... is defined in ... and also in ..." package-merge limit),
+ * or makes two of the jars ship the very same `.class`/`.tasty` entry path and silently shadow each other.
+ * Flat class, no base class, its own small file-private jar-selection/entry-inspection helpers above.
+ */
+class JsonReflectiveLibrariesCollisionTest {
+    @Test
+    @Timeout(value = 40, unit = TimeUnit.MINUTES)
+    fun `the four derived jars are checked together for namespace collision and a combined consumer compiles`(
+        @TempDir tmp: Path,
+    ) {
+        val exposedFiles = collisionFilesFor("kettle.exposedCoreJvm.files")
+        val exposedLib = collisionSelectHeadline(exposedFiles, "exposed-core-1.6.0.jar")
+        val exposedSiblings = exposedFiles.filterNot { it == exposedLib }
+
+        val kxJsonFiles = collisionFilesFor("kettle.kotlinxSerializationJsonJvm.files")
+        val kxJsonLib = collisionSelectHeadline(kxJsonFiles, "kotlinx-serialization-json-jvm-1.11.0.jar")
+        val kxJsonSiblings = kxJsonFiles.filterNot { it == kxJsonLib }
+
+        val jacksonFiles = collisionFilesFor("kettle.jacksonModuleKotlinJvm.files")
+        val jacksonLib = collisionSelectHeadline(jacksonFiles, "jackson-module-kotlin-2.22.4.jar")
+        val jacksonSiblings = jacksonFiles.filterNot { it == jacksonLib }
+
+        val moshiFiles = collisionFilesFor("kettle.moshiKotlinJvm.files")
+        val moshiLib = collisionSelectHeadline(moshiFiles, "moshi-kotlin-1.15.2.jar")
+        val moshiSiblings = moshiFiles.filterNot { it == moshiLib }
+
+        val fixtureJar = Path.of(
+            withClue(
+                "kettle.reflectiveTargetFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+            ) {
+                System.getProperty("kettle.reflectiveTargetFixture.jar").shouldNotBeNull()
+            },
+        )
+
+        val exposedDerived = DerivedJarAssembler.assemble(
+            plainJar = exposedLib,
+            classpath = exposedSiblings,
+            workRoot = tmp.resolve("exposed-work"),
+            outJar = tmp.resolve("exposed-core-derived.jar"),
+        )
+        val kxJsonDerived = DerivedJarAssembler.assemble(
+            plainJar = kxJsonLib,
+            classpath = kxJsonSiblings,
+            workRoot = tmp.resolve("kxjson-work"),
+            outJar = tmp.resolve("kotlinx-serialization-json-derived.jar"),
+        )
+        val jacksonDerived = DerivedJarAssembler.assemble(
+            plainJar = jacksonLib,
+            classpath = jacksonSiblings,
+            workRoot = tmp.resolve("jackson-work"),
+            outJar = tmp.resolve("jackson-module-kotlin-derived.jar"),
+        )
+
+        // moshi-kotlin: already measured, in isolation, to make DerivedJarAssembler.assemble itself throw
+        // IllegalStateException before it ever returns a report or a derived jar -- every one of this
+        // jar's two classes is a plain class with no constructor property, companion, enum, or
+        // default/operator member, so the whole-jar "at least one runtime-backing sidecar must exist"
+        // guard aborts before any unit-level attribution happens. There is therefore no moshi-kotlin
+        // derived jar this check could even put on a shared classpath; pinning the identical abort here
+        // (rather than silently skipping moshi-kotlin out of this check) confirms the abort is still the
+        // exact same whole-jar guard, not a new, namespace-collision-flavored failure mode.
+        var moshiDerivedJar: Path? = null
+        try {
+            val d = DerivedJarAssembler.assemble(
+                plainJar = moshiLib,
+                classpath = moshiSiblings,
+                workRoot = tmp.resolve("moshi-work"),
+                outJar = tmp.resolve("moshi-kotlin-derived.jar"),
+            )
+            moshiDerivedJar = d.jar
+        } catch (e: IllegalStateException) {
+            println("JSON-WAVE-MOSHI-ABORT: ${e.message}")
+            e.message.orEmpty() shouldContain "RuntimeBackingPass would silently no-op"
+        }
+
+        val derivedJars = listOfNotNull(exposedDerived.jar, kxJsonDerived.jar, jacksonDerived.jar, moshiDerivedJar)
+        println("JSON-WAVE-DERIVED-JARS: $derivedJars")
+
+        val entriesByJar = derivedJars.associateWith(::classAndTastyEntries)
+        val duplicateEntries = entriesByJar.values
+            .flatten()
+            .groupingBy { it }
+            .eachCount()
+            .filterValues { it > 1 }
+            .keys
+            .sorted()
+        println("JSON-WAVE-DUPLICATE-ENTRIES: $duplicateEntries")
+
+        val facadeDirsByJar = derivedJars.associateWith(::packageFacadeDirectories)
+        val sharedFacadePackages = facadeDirsByJar.values
+            .flatten()
+            .groupingBy { it }
+            .eachCount()
+            .filterValues { it > 1 }
+            .keys
+            .sorted()
+        println("JSON-WAVE-SHARED-FACADE-PACKAGES: $sharedFacadePackages")
+
+        duplicateEntries.shouldBeEmpty()
+        sharedFacadePackages.shouldBeEmpty()
+
+        // The union of every library's own resolved siblings, de-duplicated to one jar per artifact at its
+        // highest version -- most concretely, three different kotlin-reflect releases (exposed-core pins
+        // 2.3.20, jackson-module-kotlin pins 2.1.21, moshi-kotlin pins 1.8.21) collapse to the single
+        // highest one. Any runtime failure traceable ONLY to this sibling-version choice (not to a
+        // namespace collision between the four derived jars themselves) is a taxonomy-4 scope note, not a
+        // collision finding -- recorded as such below, never silenced.
+        val allSiblings = exposedSiblings + kxJsonSiblings + jacksonSiblings + moshiSiblings
+        val unionSiblings = collisionDedupeByHighestVersion(allSiblings)
+        val chosenKotlinReflect = unionSiblings.singleOrNull { it.fileName.toString().startsWith("kotlin-reflect-") }
+        println("JSON-WAVE-CHOSEN-KOTLIN-REFLECT: $chosenKotlinReflect")
+
+        // One already-passing call per library whose own evidence shows at least one PASS, taken verbatim
+        // (same call shape) from that library's own proof test -- exposed-core's QueryBuilder receiver
+        // lambda, kotlinx-serialization-json's default-configured Json + ListSerializer(Int) round trip,
+        // jackson-module-kotlin's jacksonObjectMapper() facade applying a Kotlin constructor default.
+        // moshi-kotlin has no derived jar and no passing assertion (see the pinned whole-jar abort above),
+        // so it does not participate in this combined object.
+        //language=Scala
+        val combinedSrc = """
+            package kettle.consumer.jsonwave
+
+            object ExposedCombinedProbe {
+              def run: String = {
+                val qb = new org.jetbrains.exposed.v1.core.QueryBuilder(false)
+                qb.invoke(b => { b.append("users.id"); () })
+                qb.toString
+              }
+            }
+
+            object KxJsonCombinedProbe {
+              def run: String = {
+                val defaultJson = kotlinx.serialization.json.Json(
+                  (jb: kotlinx.serialization.json.JsonBuilder) => (),
+                )
+                val ints = kotlinx.serialization.builtins.BuiltinSerializersKt.serializer(
+                  kotlin.jvm.internal.IntCompanionObject.INSTANCE,
+                )
+                val listOfInts = kotlinx.serialization.builtins.BuiltinSerializersKt.ListSerializer(ints)
+                defaultJson.encodeToString(listOfInts, java.util.List.of(1, 2, 3))
+              }
+            }
+
+            object JacksonCombinedProbe {
+              def run: String = {
+                val mapper = com.fasterxml.jackson.module.kotlin.jacksonObjectMapper()
+                val w = mapper.readValue("{\"name\":\"widget-a\"}", classOf[kettle.reflectivetarget.Widget])
+                w.getPriority.toString
+              }
+            }
+
+            object Combined {
+              def run: String = {
+                ExposedCombinedProbe.run + "|" + KxJsonCombinedProbe.run + "|" + JacksonCombinedProbe.run
+              }
+            }
+        """.trimIndent()
+
+        val outDir = tmp.resolve("out")
+        val combinedClasspath = listOf(exposedDerived.jar, kxJsonDerived.jar, jacksonDerived.jar) +
+            unionSiblings + listOf(fixtureJar)
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("Combined.scala" to combinedSrc),
+            outDir,
+            combinedClasspath,
+        )
+        println("[JsonReflectiveLibrariesCollisionTest] combined compile result.success=${result.success}")
+        println("[JsonReflectiveLibrariesCollisionTest] combined compiler output:\n${result.output}")
+        result.shouldCompile()
+        // "Toplevel definition" is Dotty's own exact wording for the package-merge collision this check
+        // exists to catch (see kettle-toplevel-name-collisions): its absence from a successful compile is
+        // this check's own positive result, not merely an assumption.
+        result.output shouldNotContain "Toplevel definition"
+
+        val value = ScalaOracle.invokeObjectMethod(
+            listOf(outDir, exposedDerived.jar, kxJsonDerived.jar, jacksonDerived.jar) +
+                unionSiblings + listOf(fixtureJar),
+            "kettle.consumer.jsonwave.Combined",
+            "run",
+        )
+        println("JSON-WAVE-COMBINED-E2E: $value")
+        value shouldBe "users.id" + "|" + "[1,2,3]" + "|" + "5"
+    }
+}

@@ -59,7 +59,7 @@ Done.
 
 ## Why `kettle-runtime` had to be published to make this work
 
-Every derived suspend-function signature's return type references `dev.kettle.runtime.CoroutineSuspended`
+Every derived suspend-function signature's return type references `halotukozak.kettle.runtime.CoroutineSuspended`
 (the `T | CoroutineSuspended` union `Scala3TreePickler.kt` picks for a suspend-derived `DEFDEF`'s return
 type) — not just the convenience helpers (`suspend[T,R]`/`Future.fromSuspend`) this example happens to use.
 Any external consumer calling ANY derived suspend member needs `kettle-runtime` resolvable by Maven

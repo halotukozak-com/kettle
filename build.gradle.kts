@@ -7,7 +7,7 @@ plugins {
 }
 
 allprojects {
-    group = "dev.kettle"
+    group = "com.halotukozak"
     version = "0.1.0-SNAPSHOT"
 }
 
@@ -18,7 +18,7 @@ allprojects {
 // project dependency that would otherwise short-circuit this). Nothing is published remotely yet, so these
 // four modules publish into a build-local file repository the fixture project points at.
 //
-// The -SNAPSHOT suffix is load-bearing here: it makes every dev.kettle coordinate a Gradle "changing
+// The -SNAPSHOT suffix is load-bearing here: it makes every com.halotukozak coordinate a Gradle "changing
 // module", which is what lets the fixture's resolutionStrategy.cacheChangingModulesFor(0, "seconds") pick
 // up a freshly republished jar instead of one cached from an earlier run of this same test.
 val kettleTestRepoDir = layout.buildDirectory.dir("kettle-test-repo")
@@ -34,12 +34,12 @@ val publishableModules = setOf(
     "kettle-tasty-emitter",
     "kettle-compiler-plugin",
     // withPluginClasspath() injection makes KGP's own KotlinCompilerPluginSupportPlugin invisible to
-    // the injected dev.kettle plugin classloader (NoClassDefFoundError, since kotlin-gradle-plugin-api is
-    // compileOnly on kettle-gradle-plugin). The fully published route — resolving id("dev.kettle") by
+    // the injected com.halotukozak.kettle plugin classloader (NoClassDefFoundError, since kotlin-gradle-plugin-api is
+    // compileOnly on kettle-gradle-plugin). The fully published route — resolving id("com.halotukozak.kettle") by
     // Maven coordinate the same way a real consumer would — sidesteps that isolation entirely.
     "kettle-gradle-plugin",
     // kettle-consumer's transform-tool classpath is resolved by Maven coordinate
-    // (a detachedConfiguration on "dev.kettle:kettle-consumer:$KETTLE_VERSION", mirroring
+    // (a detachedConfiguration on "com.halotukozak:kettle-consumer:$KETTLE_VERSION", mirroring
     // registerAttributionTask) — it must be published to kettleTestRepo like every other tool artifact.
     "kettle-consumer",
     // Load-bearing transitive dependency of kettle-consumer's own POM: kettle-consumer's
@@ -53,7 +53,7 @@ val publishableModules = setOf(
     // can depend on it by Maven coordinate the same way kettle-consumer's tool classpath already does.
     "kettle-consumer-support",
     // examples/coroutines-showcase: every derived suspend-function signature's return type references
-    // dev.kettle.runtime.CoroutineSuspended (the T | CoroutineSuspended union), so an external consumer
+    // halotukozak.kettle.runtime.CoroutineSuspended (the T | CoroutineSuspended union), so an external consumer
     // calling ANY derived suspend member (not just Future.fromSuspend/suspend[T,R]) needs kettle-runtime
     // resolvable by Maven coordinate, the same way kettle-coroutines-runtime already depends on it as a
     // project dependency inside this build.
@@ -61,7 +61,7 @@ val publishableModules = setOf(
 )
 
 // kettle-gradle-plugin also applies java-gradle-plugin, which — once maven-publish is present — generates
-// its own "pluginMaven" publication and the dev.kettle marker publication automatically. Creating a second
+// its own "pluginMaven" publication and the com.halotukozak.kettle marker publication automatically. Creating a second
 // "maven" publication at the same coordinate would be a hard error (two publications, one GAV). Checked by
 // name, not `plugins.hasPlugin("java-gradle-plugin")`: within the `plugins { }` block both
 // `kotlin("jvm")` and `java-gradle-plugin` apply in the same pass, and `plugins.withId("org.jetbrains.kotlin.jvm")`

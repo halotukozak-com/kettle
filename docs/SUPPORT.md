@@ -9,12 +9,12 @@ already-published Kotlin jar. Either way, Scala sees real TASTY — not a Java-i
 
 ```kotlin
 // build.gradle.kts, Kotlin side
-plugins { id("dev.kettle") version "..." }
+plugins { id("com.halotukozak.kettle") version "..." }
 ```
 
 ```scala
 // build.sbt / Mill, Scala side — consuming an already-published jar
-addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % "...")
+addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "...")
 ```
 
 One line. No producer-side step needed to consume a plain Maven Central jar.
@@ -164,7 +164,7 @@ idLens.extract(req)      // real http4k Lens, real extraction
 
 ```scala
 import kotlinx.coroutines.flow.FlowKt
-import dev.kettle.runtime.suspend
+import halotukozak.kettle.runtime.suspend
 
 // real suspend-shaped Flow.onEach, driven from a plain Scala function via kettle-runtime's bridge
 val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })

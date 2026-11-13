@@ -1,0 +1,306 @@
+package halotukozak.kettle.gradle.spike
+
+import halotukozak.kettle.gradle.testing.shouldNotLeakToolEntry
+import halotukozak.kettle.util.ZipFile
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.paths.exist
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNot
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotStartWith
+import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+
+/**
+ * Proves the DOCUMENTED scala-cli redirect is real: a real `scala-cli export --sbt` of a real scala-cli
+ * project carrying a plain Kotlin jar dependency, retrofitted with the real published `kettle-sbt-plugin`,
+ * compiles a TASTY-only Scala 3 construct and executes it on a real forked JVM.
+ */
+@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+class ScalaCliExportSbtTest {
+    @Test
+    @Timeout(value = 35, unit = TimeUnit.MINUTES)
+    @Suppress("ktlint:standard:max-line-length")
+    fun `scala-cli export --sbt, retrofitted with kettle-sbt-plugin, compiles a TASTY-only construct and runs on a real forked JVM`(
+        @TempDir temp: Path,
+    ) {
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SCALA_CLI_LAUNCHER_PROPERTY)
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+
+        val pluginRepo = SbtPluginFixture.publishOnce()
+        val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }
+        val scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
+        val kotlinVersion = System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
+        val kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
+
+        // Step 3: the real scala-cli project -- Java-interop level ON PURPOSE (getAmount(), no copy/unapply):
+        // scala-cli itself has no Kettle, so the pre-export source must be compilable by plain scalac.
+        val scalaCliSrc = Files.createDirectories(temp.resolve("scalacli-src"))
+        val baseSource = """
+            //> using scala "$scalaVersion"
+            //> using repository "${fixtureRepo.toUri()}"
+            //> using dep "com.example:kettle-dataenum-fixture:1.0"
+            //> using dep "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"
+
+            import kettle.dataenum.Money
+
+            @main def run(): Unit =
+              val m = Money(5, "USD")
+              println("KETTLE-SCALACLI-EXPORT-BASE=" + m.getAmount())
+        """.trimIndent()
+        Files.writeString(scalaCliSrc.resolve("Main.scala"), baseSource.trimEnd() + "\n")
+
+        // Step 4: one real scala-cli invocation -- exportDir must NOT be pre-created, scala-cli creates it.
+        val exportDir = temp.resolve("exported-sbt")
+        val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
+        val exportResult = ExternalLauncher
+            .runScalaCli(
+                projectDir = scalaCliSrc,
+                isolation = isolation,
+                // --power: scala-cli's own `export` sub-command is gated behind "power mode"; the isolated,
+                // per-run SCALA_CLI_HOME set by runScalaCli does not inherit any global `power` config, so
+                // the flag must be passed explicitly on every invocation (measured directly here -- an
+                // earlier manual run used a warmed, non-isolated SCALA_CLI_HOME and so never surfaced this).
+                args = ["export", "--power", "--sbt", "-o", exportDir.toString(), scalaCliSrc.toString()],
+                timeoutMinutes = 15,
+            ).requireSuccess("scala-cli export --sbt")
+
+        // Step 5: assert + record the measured export shape.
+        exportDir.resolve("build.sbt").shouldExist()
+        exportDir.resolve("project/build.properties").shouldExist()
+        exportDir.resolve("src/main/scala/Main.scala").shouldExist()
+        withClue(
+            "scala-cli export --sbt produced a project/plugins.sbt -- 29-RESEARCH measured it absent; the docs' " +
+                "'create it from scratch' step must be revisited",
+        ) {
+            exportDir.resolve("project/plugins.sbt") shouldNot exist()
+        }
+
+        val exportedTree = Files.walk(exportDir).use { stream ->
+            stream
+                .filter { Files.isRegularFile(it) }
+                .map { exportDir.relativize(it).toString() }
+                .sorted()
+                .toList()
+        }
+        val exportedBuildSbtText = Files.readString(exportDir.resolve("build.sbt"))
+        val exportedBuildProperties = Files.readString(exportDir.resolve("project/build.properties"))
+        val exportedSbtVersion = withClue(
+            "no sbt.version= line in exported project/build.properties:\n$exportedBuildProperties",
+        ) {
+            exportedBuildProperties
+                .lineSequence()
+                .firstOrNull { it.startsWith("sbt.version=") }
+                ?.substringAfter("sbt.version=")
+                ?.trim()
+                .shouldNotBeNull()
+        }
+        withClue(
+            "scala-cli now exports sbt $exportedSbtVersion (sbt 1.x) -- the documented sbt-major-mismatch " +
+                "pitfall in docs/USAGE.md no longer applies and must be updated",
+        ) {
+            exportedSbtVersion shouldNotStartWith "1."
+        }
+
+        // Step 6: rewrite the exported source to the TASTY-only construct (unreachable via Java interop --
+        // a green compile is direct evidence the derived TASTY jar was used).
+        val transformSource = """
+            package kettle.consumer.transform
+
+            import kettle.dataenum.Money
+
+            object TransformConsumer {
+              def run: Int = {
+                val bumped = Money(5, "USD").copy(amount = 8)
+                bumped match {
+                  case Money(amount, _) => amount
+                }
+              }
+            }
+
+            object TransformMain {
+              def main(args: Array[String]): Unit = println("KETTLE-SCALACLI-RUN=" + TransformConsumer.run)
+            }
+        """.trimIndent()
+        Files.writeString(exportDir.resolve("src/main/scala/Main.scala"), transformSource.trimEnd() + "\n")
+
+        // Step 7: patch the sbt major -- required before ANY sbt invocation, so the negative control and
+        // the real run use the SAME sbt.
+        Files.writeString(exportDir.resolve("project/build.properties"), "sbt.version=${SbtPluginFixture.SBT_1X}\n")
+
+        val extraEnv = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
+
+        // Step 8: negative control -- one real sbt invocation, expected to FAIL. A green run here would
+        // mean the whole test proves nothing.
+        val negativeControl = ExternalLauncher.runSbt(
+            exportDir,
+            isolation,
+            ["compile"],
+            timeoutMinutes = 25,
+            extraEnv = extraEnv,
+        )
+        withClue(
+            "the exported project compiled the TASTY-only construct WITHOUT the Kettle plugin -- the whole " +
+                "test would be a no-op; full output: ${negativeControl.output}",
+        ) {
+            negativeControl.succeeded.shouldBeFalse()
+        }
+        ["unapply", "copy"] shouldExist { it in negativeControl.output }
+
+        // Step 9: apply the plugin -- the two documented edits. project/plugins.sbt is EXACTLY the two
+        // lines SbtPluginFixture.writeConsumer itself produces; build.sbt is APPENDED to, never rewritten,
+        // so the export's own scalaVersion/resolvers/libraryDependencies lines survive untouched.
+        val pluginsSbtText = """resolvers += "kettle-plugin-repo" at "${pluginRepo.toUri()}"""" + "\n" +
+            """addSbtPlugin("${SbtPluginFixture.ORG}" % "${SbtPluginFixture.NAME}" % "${SbtPluginFixture.VERSION}")""" +
+            "\n"
+        Files.writeString(exportDir.resolve("project/plugins.sbt"), pluginsSbtText)
+        Files.writeString(
+            exportDir.resolve("build.sbt"),
+            Files.readString(exportDir.resolve("build.sbt")) + "\nCompile / run / fork := true\n",
+        )
+        val finalPluginsSbtText = Files.readString(exportDir.resolve("project/plugins.sbt"))
+        val finalBuildSbtText = Files.readString(exportDir.resolve("build.sbt"))
+
+        // Step 10: three real, SEQUENTIAL sbt invocations against exportDir, same isolation, same extraEnv.
+        val compileResult = ExternalLauncher
+            .runSbt(
+                exportDir,
+                isolation,
+                ["compile"],
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt compile (exported + retrofitted project)")
+        val runtimeCpResult = ExternalLauncher
+            .runSbt(
+                exportDir,
+                isolation,
+                ["export Runtime / fullClasspath"],
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt export Runtime / fullClasspath (exported + retrofitted project)")
+        val runResult = ExternalLauncher
+            .runSbt(
+                exportDir,
+                isolation,
+                ["run"],
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt run (exported + retrofitted project)")
+
+        // Step 11: classpath assertions.
+        val runtimeCp = extractClasspathLine(runtimeCpResult.output)
+        runtimeCp.filter { it.endsWith("kettle-dataenum-fixture-1.0.jar") }.shouldBeEmpty()
+        val derivedCandidates = runtimeCp
+            .filter { it.endsWith(".jar") }
+            .map { File(it) }
+            .filter { f ->
+                f.isFile &&
+                    ZipFile(f).use { zip ->
+                        val names = zip.names
+                        "kettle/dataenum/Money.class" in names && names.any { it.endsWith(".tasty") }
+                    }
+            }
+        withClue(
+            "expected exactly one derived (TASTY-carrying) jar on the Runtime classpath, found " +
+                "${derivedCandidates.size}: ${derivedCandidates.map { it.name }} -- full classpath: $runtimeCp",
+        ) {
+            derivedCandidates shouldHaveSize 1
+        }
+        val derivedJar = derivedCandidates.single()
+
+        val kotlinStdlibProbeJar = Path.of(
+            System
+                .getProperty("kettle.kotlinStdlibProbe.jar")
+                .shouldNotBeNull()
+                .substringBefore(File.pathSeparatorChar),
+        )
+        val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
+        val kotlinStdlibEntries = runtimeCp.filter { "kotlin-stdlib" in it }
+        withClue(
+            "kotlin-stdlib missing from the Runtime classpath: $runtimeCp",
+        ) { kotlinStdlibEntries.shouldNotBeEmpty() }
+        withClue(
+            "kotlin-stdlib entries must be byte-identical to the probe jar -- " +
+                "KotlinJarClassifier.isKotlinRuntimeJar must pass them through unchanged",
+        ) {
+            kotlinStdlibEntries.forAll { LocalMavenRepoFixture.sha256(Path.of(it)) shouldBe kotlinStdlibSha256 }
+        }
+        TOOL_LEAK_DENYLIST.forAll { denied ->
+            runtimeCp.filter { denied in it }.shouldNotLeakToolEntry(denied, "the Runtime classpath")
+        }
+
+        // Step 12: run assertion.
+        runResult.output shouldContain "KETTLE-SCALACLI-RUN=8"
+        val allOutputs = [compileResult.output, runtimeCpResult.output, runResult.output]
+        allOutputs shouldExist { "Kettle: derived " in it }
+
+        // Step 13: three evidence files, each prefixed with the same header.
+        val header = "scala-cli=${exportResult.command.first()} sbt=${SbtPluginFixture.SBT_1X} scala=$scalaVersion " +
+            "kettle=$kettleVersion\n\n"
+
+        ExternalLauncher.recordScalaCliEvidence(
+            "29-01-export-sbt-tree.txt",
+            header +
+                "--- exported tree (sorted relative paths) ---\n" + exportedTree.joinToString("\n") +
+                "\n\n--- exported build.sbt (verbatim) ---\n" + exportedBuildSbtText +
+                "\n--- exported project/build.properties (verbatim, sbt.version=$exportedSbtVersion) ---\n" +
+                exportedBuildProperties +
+                "\nproject/plugins.sbt present after export: no\n" +
+                "\n--- scala-cli export --sbt output ---\n" + exportResult.output,
+        )
+
+        ExternalLauncher.recordScalaCliEvidence(
+            "29-01-export-sbt-negative-control.txt",
+            header +
+                "--- command ---\n" + negativeControl.command.joinToString(" ") +
+                "\n--- exit code ---\n" + negativeControl.exitCode +
+                "\n--- full output ---\n" + negativeControl.output +
+                "\n\nSCALACLI-01 negative control (exported project without the Kettle plugin cannot compile " +
+                "the TASTY-only construct): FAILED-AS-EXPECTED\n",
+        )
+
+        val derivedJarEntries = ZipFile(derivedJar).names
+        val runOutputEvidence = buildString {
+            append(header)
+            appendLine("--- project/plugins.sbt (final) ---")
+            append(finalPluginsSbtText)
+            appendLine("--- build.sbt (final) ---")
+            append(finalBuildSbtText)
+            appendLine()
+            appendLine("--- src/main/scala/Main.scala (rewritten) ---")
+            appendLine(transformSource)
+            appendLine()
+            appendLine("--- derived jar zip entries (sorted) ---")
+            derivedJarEntries.sorted().forEach { appendLine(it) }
+            appendLine()
+            appendLine("--- Runtime / fullClasspath entries ---")
+            runtimeCp.forEach { appendLine(it) }
+            appendLine()
+            appendLine("--- sbt compile output ---")
+            appendLine(compileResult.output)
+            appendLine("--- sbt export Runtime / fullClasspath output ---")
+            appendLine(runtimeCpResult.output)
+            appendLine("--- sbt run output ---")
+            appendLine(runResult.output)
+            appendLine(
+                "SCALACLI-01 sbt redirect (real scala-cli export --sbt -> kettle-sbt-plugin applied -> " +
+                    "real forked-JVM run): PASS",
+            )
+        }
+        ExternalLauncher.recordScalaCliEvidence("29-01-export-sbt-run-output.txt", runOutputEvidence)
+    }
+}

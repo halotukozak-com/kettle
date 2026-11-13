@@ -2,7 +2,7 @@
 
 The pinned, vendored subset of REAL `arrow-core` Kotlin source this project's Arrow-facing tests compile.
 Every `.kt` file under this directory (other than this one) is byte-identical to upstream — do not reformat,
-reflow, or edit them. `ArrowSourceFixture.kt` (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/`)
+reflow, or edit them. `ArrowSourceFixture.kt` (`kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/support/`)
 is the single accessor every test uses to locate this tree.
 
 Arrow tag: 2.2.3

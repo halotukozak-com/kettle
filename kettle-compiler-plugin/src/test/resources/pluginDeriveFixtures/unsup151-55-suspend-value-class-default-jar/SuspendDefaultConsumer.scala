@@ -4,7 +4,7 @@ import kettle.sample.Gate
 import kettle.sample.Scaler
 import kettle.sample.scaled
 import kettle.sample.scaledLater
-import dev.kettle.runtime.fromSuspend
+import halotukozak.kettle.runtime.fromSuspend
 import scala.concurrent.Await
 import scala.concurrent.Future
 import scala.concurrent.duration.DurationInt

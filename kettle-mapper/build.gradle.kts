@@ -18,7 +18,7 @@ kotlin {
 }
 
 dependencies {
-    // `api`, not `implementation`: this module's public surface returns dev.kettle.model.scala3 types.
+    // `api`, not `implementation`: this module's public surface returns halotukozak.kettle.model.scala3 types.
     api(project(":kettle-model"))
     implementation(project(":kettle-util"))
     testFixturesApi(project(":kettle-util"))

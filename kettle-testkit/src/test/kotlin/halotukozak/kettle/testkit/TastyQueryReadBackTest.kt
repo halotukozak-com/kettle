@@ -1,0 +1,69 @@
+package halotukozak.kettle.testkit
+
+import halotukozak.kettle.testkit.testing.shouldCompile
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.paths.shouldExist
+import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import java.nio.file.Files
+import java.nio.file.Path
+
+class TastyQueryReadBackTest {
+    companion {
+        private lateinit var outDir: Path
+        private lateinit var inspector: TastyInspector
+
+        @BeforeAll
+        fun compileFixture() {
+            outDir = Files.createTempDirectory("kettle-readback-out")
+            val result = ScalaOracle.compile(ScalaFixtures.placeholderSources(), outDir)
+            result.shouldCompile()
+            outDir.resolve(ScalaFixtures.PLACEHOLDER_TASTY_PATH).shouldExist()
+            inspector = TastyInspector.open([outDir, ScalaOracle.scala3LibraryJar])
+        }
+    }
+
+    @Test
+    fun `resolves the emitted class symbol`() {
+        val cls = inspector.topLevelClass(ScalaFixtures.PLACEHOLDER_CLASS)
+        cls.name().toString() shouldBe "Placeholder"
+    }
+
+    @Test
+    fun `exposes declared members from the semantic model`() {
+        val names = inspector.declaredNames(inspector.topLevelClass(ScalaFixtures.PLACEHOLDER_CLASS))
+        names shouldContainAll ["label", "count", "describe", "copy"]
+    }
+
+    @Test
+    fun `exposes the case-class flag, which only TASTY carries`() {
+        val cls = inspector.topLevelClass(ScalaFixtures.PLACEHOLDER_CLASS)
+        cls.isCaseClass.shouldBeTrue()
+    }
+
+    @Test
+    fun `exposes companion object members`() {
+        val companion = inspector.moduleClass(ScalaFixtures.PLACEHOLDER_CLASS)
+        val names = inspector.declaredNames(companion)
+        names shouldContain "Default"
+    }
+
+    @Test
+    fun `exposes sealed hierarchy parent linkage`() {
+        val markerA = inspector.topLevelClass(ScalaFixtures.MARKER_A_CLASS)
+        val parents = inspector.parentNames(markerA)
+        parents.shouldExist { it.contains("Marker") }
+    }
+
+    @Test
+    fun `fails loudly for a class that was never emitted`() {
+        shouldThrow<Exception> {
+            inspector.topLevelClass("kettle.fixture.DoesNotExist")
+        }
+    }
+}

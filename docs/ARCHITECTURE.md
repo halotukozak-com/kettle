@@ -31,7 +31,7 @@ written directly against `dotty.tools.tasty`'s format constants (see
   shells out to.
 - **`kettle-consumer-support`** — tool-agnostic jar classification (`KotlinJarClassifier`) and the on-disk
   `DerivedJarCache`.
-- **`kettle-gradle-plugin`** — both Gradle plugins: `dev.kettle` (author-side) and `dev.kettle.consumer`
+- **`kettle-gradle-plugin`** — both Gradle plugins: `com.halotukozak.kettle` (author-side) and `com.halotukozak.kettle.consumer`
   (consumer-side).
 - **`kettle-sbt-plugin`** — the sbt consumer-side delivery layer; built with sbt, not Gradle.
 - **`kettle-mill-plugin`** — the Mill consumer-side delivery layer; built with Mill, not Gradle.
@@ -145,7 +145,7 @@ Two structural facts worth calling out because they explain a lot of the source 
 
 - **Method bodies are never translated.** Kettle emits a body-less `DEFDEF` for ordinary methods — TASTY
   drives the caller's *typechecking*, but real execution dispatches to kotlinc's own already-correct
-  compiled bytecode at runtime (`kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt`'s
+  compiled bytecode at runtime (`kettle-model/src/main/kotlin/halotukozak/kettle/model/scala3/Scala3Tree.kt`'s
   `Scala3DefDef` KDoc). There is no expression/statement IR-to-TASTY translator, and none is planned; this
   is a deliberate scope decision, not a placeholder.
 - **"Runtime backing" is a second, separate pass from TASTY emission.** TASTY only affects what `scalac`
@@ -200,13 +200,13 @@ Before anything is derived, every jar on a substitution-eligible classpath is cl
    through unchanged.
 3. Anything else is sent to `ConsumerMain` for derivation, and the result substitutes the original entry.
 
-### Gradle (`kettle-gradle-plugin`, `dev.kettle.consumer` plugin)
+### Gradle (`kettle-gradle-plugin`, `com.halotukozak.kettle.consumer` plugin)
 
 An **artifact transform** (`KettleDerivedJarTransform`, `@CacheableTransform`), registered against a
-dedicated `dev.kettle.derived` boolean attribute — deliberately not a same-value `jar`→`jar` `artifactType`
+dedicated `halotukozak.kettle.derived` boolean attribute — deliberately not a same-value `jar`→`jar` `artifactType`
 self-transform, which Gradle's variant selection was measured to never fire for (it always prefers the
-zero-length untransformed match when requested/natural attribute values are identical). `dev.kettle.consumer`
-requests `dev.kettle.derived = true` on **both** `compileClasspath` and `runtimeClasspath` independently —
+zero-length untransformed match when requested/natural attribute values are identical). `com.halotukozak.kettle.consumer`
+requests `halotukozak.kettle.derived = true` on **both** `compileClasspath` and `runtimeClasspath` independently —
 each `Configuration` has its own requested-attribute set; one does not propagate to the other, so both must
 be wired explicitly. The transform shells out to `ConsumerMain` via Gradle's `ExecOperations` (`javaexec`),
 never in-process.
@@ -215,7 +215,7 @@ never in-process.
 
 An `AutoPlugin` (`trigger = allRequirements`, so one `addSbtPlugin(...)` line is the entire consumer-side
 setup). Isolation uses a **hidden Ivy configuration** — `config("kettle-tool").hide` — that nothing on
-`Compile`/`Runtime` extends; `dev.kettle:kettle-consumer` resolves only into that hidden scope. Derivation
+`Compile`/`Runtime` extends; `com.halotukozak:kettle-consumer` resolves only into that hidden scope. Derivation
 runs via `sbt.Fork.java`, a genuine subprocess invocation of `ConsumerMain`, never sbt's in-process `run`-task
 sandbox (which shares the sbt session's own JVM and would leak the tool dependencies right back in).
 

@@ -1,6 +1,6 @@
 package kettle.consumer.foosuspend
 
-import dev.kettle.runtime.fromSuspend
+import halotukozak.kettle.runtime.fromSuspend
 import kettle.sample.Foo
 import scala.concurrent.Await
 import scala.concurrent.Future

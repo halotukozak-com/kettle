@@ -20,15 +20,15 @@ evidence behind every claim below.
 
 Use this when *you* are writing the Kotlin library and want it to be natively consumable from Scala 3.
 
-Apply the `dev.kettle` plugin alongside the ordinary Kotlin Gradle plugin
-(`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleSampleProject.kt`, the real fixture
+Apply the `com.halotukozak.kettle` plugin alongside the ordinary Kotlin Gradle plugin
+(`kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleSampleProject.kt`, the real fixture
 `KettleGradlePluginFunctionalTest` builds and runs):
 
 ```kotlin
 // build.gradle.kts
 plugins {
     kotlin("jvm") version "2.4.0"
-    id("dev.kettle") version "<kettle-version>"
+    id("com.halotukozak.kettle") version "<kettle-version>"
 }
 
 kotlin {
@@ -52,16 +52,16 @@ into the jar you publish.
 Use this when you are a Scala 3 project and want to consume an already-published Kotlin library whose author
 never used Kettle — e.g. real published `io.arrow-kt:arrow-core`.
 
-Apply `dev.kettle.consumer` alongside the ordinary `scala` plugin and add the Kotlin library as a completely
+Apply `com.halotukozak.kettle.consumer` alongside the ordinary `scala` plugin and add the Kotlin library as a completely
 normal dependency
-(`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt::writeArrow`,
+(`kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleConsumerSampleProject.kt::writeArrow`,
 the real fixture `ArrowTransformAcceptanceTest` builds and runs against real published Arrow):
 
 ```kotlin
 // build.gradle.kts
 plugins {
     scala
-    id("dev.kettle.consumer") version "<kettle-version>"
+    id("com.halotukozak.kettle.consumer") version "<kettle-version>"
 }
 
 repositories {
@@ -84,14 +84,14 @@ dependencies {
 No `flatDir`/`repositories` block beyond your normal ones is required for a real Maven Central dependency —
 the fixture above adds one only because its own Arrow jar is a locally-built test fixture, not a published
 artifact. Nothing else changes: `implementation(...)` is an ordinary dependency declaration. The
-`dev.kettle.consumer` plugin registers a Gradle artifact transform that intercepts both `compileClasspath` and
+`com.halotukozak.kettle.consumer` plugin registers a Gradle artifact transform that intercepts both `compileClasspath` and
 `runtimeClasspath`, substituting a Kettle-derived (TASTY-carrying) jar in place of the original wherever the
 original jar carries Kotlin `@Metadata` and is not itself a Kotlin runtime jar (`kotlin-stdlib` and friends
 pass through unchanged). The substitution is transparent — `./gradlew compileScala` and normal execution
 just work, with derived jars cached by Gradle's own transform cache keyed on `(jar content, Kettle version,
 Scala version)`.
 
-If your project never applies the `scala` plugin, `dev.kettle.consumer` is inert — safe to have present in a
+If your project never applies the `scala` plugin, `com.halotukozak.kettle.consumer` is inert — safe to have present in a
 multi-module build where only some subprojects are Scala.
 
 ## sbt, consumer-side
@@ -99,12 +99,12 @@ multi-module build where only some subprojects are Scala.
 Use this for the identical consumer-side scenario as above, from an sbt build instead of Gradle.
 
 Add exactly one line to `project/plugins.sbt`
-(`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt`, the real harness every
+(`kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/SbtPluginFixture.kt`, the real harness every
 `SbtPlugin*Test` in that package drives against a real `sbt` launcher):
 
 ```scala
 // project/plugins.sbt
-addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % "<kettle-version>")
+addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "<kettle-version>")
 ```
 
 Then depend on the Kotlin library as an ordinary `libraryDependencies` entry — no other Kettle-specific
@@ -138,7 +138,7 @@ Compile / run / fork := true
 
 | Setting / env var | Purpose | Default |
 |---|---|---|
-| `kettleToolRepo` setting / `KETTLE_TOOL_REPO` env / `-Dkettle.tool.repo` | resolver URL `dev.kettle:kettle-consumer` (the tool artifact) resolves from | the repo the plugin itself was published from |
+| `kettleToolRepo` setting / `KETTLE_TOOL_REPO` env / `-Dkettle.tool.repo` | resolver URL `com.halotukozak:kettle-consumer` (the tool artifact) resolves from | the repo the plugin itself was published from |
 | `kettleCacheRoot` setting / `KETTLE_CACHE_DIR` env / `-Dkettle.cache.dir` | on-disk `DerivedJarCache` root | `<user.home>/.kettle/consumer-cache` |
 
 **Scope note:** targets **sbt 1.x only**. sbt 1.x and sbt 2.x plugin artifacts are mutually incompatible: a real
@@ -158,17 +158,17 @@ Use this for the identical consumer-side scenario as above, from a Mill build in
 Targets **Mill 1.0.6** (`.mill-version` → `1.0.6-jvm`).
 
 Add the plugin as a build-level dependency via two header lines and mix the trait into your module
-(`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt`, the real harness every
+(`kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/MillPluginFixture.kt`, the real harness every
 `MillPlugin*Test` in that package drives against a real self-bootstrapped Mill 1.0.6):
 
 ```scala
 // build.mill
-//| mvnDeps: ["dev.kettle:kettle-mill-plugin_mill1_3:<kettle-version>"]
+//| mvnDeps: ["com.halotukozak:kettle-mill-plugin_mill1_3:<kettle-version>"]
 package build
 
 import mill.*
 import mill.scalalib.*
-import dev.kettle.mill.KettleModule
+import halotukozak.kettle.mill.KettleModule
 
 object myConsumer extends ScalaModule, KettleModule {
   def scalaVersion = "3.9.0"
@@ -201,7 +201,7 @@ materialize your scala-cli project as a real sbt or Mill project, then apply the
 documented above to the exported project.
 
 **This redirect is proven, not theoretical.**
-`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportSbtTest.kt` and
+`kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/ScalaCliExportSbtTest.kt` and
 `ScalaCliExportMillTest.kt` are the real harnesses: on every test run each drives a real `scala-cli export`,
 then a real sbt / Mill compile and a real forked-JVM run of a TASTY-only Kotlin-consuming construct
 (`KETTLE-SCALACLI-RUN=8` / `KETTLE-SCALACLI-MILL-RUN=8`). Note that `scala-cli export` is flagged
@@ -222,7 +222,7 @@ Then three edits:
    incompatible, so the Kettle plugin cannot resolve under sbt 2.x. This is an sbt-major mismatch to fix by
    hand, not a Kettle bug.
 2. create `project/plugins.sbt` (the export does not produce one) containing
-   `addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % "<kettle-version>")`.
+   `addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "<kettle-version>")`.
 3. append `Compile / run / fork := true` to `build.sbt` — required for the classpath substitution to reach
    `run`'s forked JVM, and not something the export carries over.
 
@@ -241,7 +241,7 @@ Then four edits:
 1. `.mill-version` → `1.0.6-jvm` (the export's own default is `1.1.7`, a line `kettle-mill-plugin` does not
    target). The exported `mill` launcher is the generic self-bootstrapping script and picks up whatever
    `.mill-version` names, so no separate launcher download is needed.
-2. add the `//| mvnDeps: [...]` header line, the `import dev.kettle.mill.KettleModule` line and the
+2. add the `//| mvnDeps: [...]` header line, the `import halotukozak.kettle.mill.KettleModule` line and the
    `KettleModule` mixin, per the Mill section above.
 3. rewrite the generated `repositories` override (if the export produced one for a custom
    `//> using repository` directive) to the function-call form with plain URI strings:
@@ -275,13 +275,13 @@ runtime dependency, at the same version as the `kotlin-stdlib` already on your c
 what a Java project consuming a Kotlin library does. Declare it like any other dependency in the sections
 above (`implementation(...)` in Gradle, `libraryDependencies +=` in sbt, `mvnDeps` in Mill). The
 consumer-side plugins treat `kotlin-reflect` as a Kotlin runtime jar and pass it through unchanged
-(`kettle-consumer-support/src/main/kotlin/dev/kettle/consumer/support/KotlinJarClassifier.kt`).
+(`kettle-consumer-support/src/main/kotlin/halotukozak/kettle/consumer/support/KotlinJarClassifier.kt`).
 
 From Scala, Kotlin properties surface as Java-style getters: `simpleName` is `getSimpleName`, `members` is
 `getMembers`, `parameters` is `getParameters`, `returnType` is `getReturnType`, `name` is `getName`. The
 consumer below is run both with and without the jar against a Kettle-derived
 `class Box(val value: Int) { val doubled: Int get() = value * 2; fun triple(): Int = value * 3 }`
-(`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KReflectRichSurfaceAcceptanceTest.kt`):
+(`kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/KReflectRichSurfaceAcceptanceTest.kt`):
 
 ```scala
 import scala.jdk.CollectionConverters.*
@@ -312,7 +312,7 @@ object RichConsumer:
 Kotlin compiler; there is no class file for any of them. A Kotlin member declared as, say,
 `KFunction1<Int, Int>` therefore appears to Scala as the arity-less `kotlin.reflect.KFunction[Int]`, keeping
 only the return type. To call it, cast to the matching function interface
-(`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KReflectTypeAcceptanceTest.kt`):
+(`kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/KReflectTypeAcceptanceTest.kt`):
 
 ```scala
 val f1: kotlin.reflect.KFunction[Int] = FunctionHandles.squareRef
@@ -324,7 +324,7 @@ val r1 = f1.asInstanceOf[kotlin.jvm.functions.Function1[Int, Int]].invoke(7)
 Kotlin builder-style APIs that take a callback typed with declaration-site variance — Arrow's `Raise` DSL
 (`either`, `recover`, `eagerEffect`, ...) is the real-world example — need three things from a Scala 3
 caller that an ordinary method call doesn't, all proven against real published Arrow
-(`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt`):
+(`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/ArrowConsumerProofTest.kt`):
 
 1. **Pass an un-annotated lambda literal.** Kotlin's declaration-site variance makes kotlinc emit a
    doubly-wildcarded signature for the callback parameter, e.g.

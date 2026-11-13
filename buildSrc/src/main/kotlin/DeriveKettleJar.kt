@@ -16,7 +16,7 @@ import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 
 /**
- * Derives TASTY for a WHOLE real jar through the unmodified `dev.kettle.consumer.ConsumerMain`
+ * Derives TASTY for a WHOLE real jar through the unmodified `halotukozak.kettle.consumer.ConsumerMain`
  * (`ConsumerMain <plainJar> <outJar> [<classpathRoot> ...]`) -- shared by `kettle-runtime`'s own
  * `deriveStdlibJar` (the real `kotlin-stdlib` jar) and `kettle-coroutines-runtime`'s own
  * `deriveCoroutinesJar` (the real `kotlinx-coroutines-core-jvm` jar).
@@ -54,7 +54,7 @@ abstract class DeriveKettleJar
                     .get()
                     .executablePath.asFile.absolutePath
                 classpath(toolClasspath)
-                mainClass.set("dev.kettle.consumer.ConsumerMain")
+                mainClass.set("halotukozak.kettle.consumer.ConsumerMain")
                 args = listOf(sourceJar.singleFile.absolutePath, out.absolutePath) +
                     classpathRoots.files.map { f -> f.absolutePath }
                 standardOutput = buffer

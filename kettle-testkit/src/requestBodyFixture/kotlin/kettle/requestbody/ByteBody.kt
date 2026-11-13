@@ -2,7 +2,7 @@ package kettle.requestbody
 
 /**
  * This is a PLAIN-KOTLINC fixture (source set `requestBodyFixture`, package `kettle.requestbody`,
- * distinct from every prior fixture package). It has NO `dev.kettle` dependency of any kind — it is
+ * distinct from every prior fixture package). It has NO `halotukozak.kettle` dependency of any kind — it is
  * compiled by the project's own pinned kotlinc and its jar is layered onto the consumer path by
  * `RequestBodyFixtureTest` exactly as the other fixture packages are.
  *

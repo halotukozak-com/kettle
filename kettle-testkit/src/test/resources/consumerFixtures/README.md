@@ -59,7 +59,7 @@ Each subfolder here is one test, discovered and run by `ConsumerFixtureFactoryTe
 
 Add a new fixture by adding a new folder; no Kotlin test code or Gradle wiring is needed as long as the
 fixture's `library` key is already resolved by `kettle-testkit/build.gradle.kts` (most real-library
-dependencies used across `dev.kettle.testkit.consumer.*ConsumerProofTest` already are).
+dependencies used across `halotukozak.kettle.testkit.consumer.*ConsumerProofTest` already are).
 
 **Scope note:** this covers the "derive a real library jar, compile a Scala consumer against it, run/assert"
 shape only. Tests that inspect compiler-internal structure directly (TASTY AST flags via

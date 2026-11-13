@@ -4,4 +4,4 @@
 resolvers +=
   "kettle-test-repo".at(file(sys.props.getOrElse("kettle.repo.dir", "../../build/kettle-test-repo")).toURI.toString)
 
-addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")
+addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")

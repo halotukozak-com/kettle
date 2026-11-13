@@ -14,7 +14,7 @@ package kettle.dataobj
  *   - a Scala consumer writing `Body2.Mem` gets `-- [E006] Expected a term, but found a type: Body2`.
  * `kettle-mapper`'s nested-sealed-child route is what closes this.
  *
- * This is a PLAIN-KOTLINC fixture with NO `dev.kettle` dependency of any kind. A `data object` has NO
+ * This is a PLAIN-KOTLINC fixture with NO `halotukozak.kettle` dependency of any kind. A `data object` has NO
  * `copy`/`componentN` by Kotlin's own design.
  */
 sealed class Body2 {

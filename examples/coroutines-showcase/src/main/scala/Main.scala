@@ -1,6 +1,6 @@
 package kettle.coroutines.showcase
 
-import dev.kettle.runtime.{fromSuspend, suspend, CoroutineSuspended}
+import halotukozak.kettle.runtime.{fromSuspend, suspend, CoroutineSuspended}
 import kotlin.coroutines.Continuation
 import kotlinx.coroutines.{CompletableDeferredKt, Dispatchers, JobKt}
 import kotlinx.coroutines.flow.{Flow, FlowCollector, FlowKt}
