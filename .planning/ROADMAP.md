@@ -1494,7 +1494,7 @@ Plans:
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
 
-### Phase 999.2: Fix the quadratic cost of 20000-deep nested-object chains in RuntimeBackingSpec.allFor and Scala3TreePickler.ownerReference, then re-enable the two Deep tests (RESOLVED 2026-11-13, depth reduced)
+### Phase 999.2: Fix the quadratic cost of 20000-deep nested-object chains in RuntimeBackingSpec.allFor and Scala3TreePickler.ownerReference, then re-enable the two Deep tests (PARTIAL 2026-11-13: constants cut, Deep tests re-enabled at reduced depth; 20000 deep not reachable)
 
 **Goal:** `DeepRuntimeBackingSpecTest` (kettle-tasty-emitter) builds a 20000-deep nested-object chain on a 256 KiB stack; the first case measured 2764 s locally (the rest of the module runs in seconds) and dominated `test-rest` in CI. The class is `@Disabled` (user decision 2026-11-12) so CI is not bound by it. A second case of the same shape, `DeepTreePicklerTest` "pickles standalone nested objects 20000 deep", ran for over 13 minutes locally and is the call that kept CI `test-rest` silent after `:kettle-testkit:test FAILED`; a thread dump put it in `Scala3TreePickler.ownerReference` -> `ownerModuleTypeRefFunction` (the owner chain is re-walked per nested object); that single test is `@Disabled` too. Both must be re-enabled by this phase. Locate the superlinear step in `RuntimeBackingSpec.allFor` / `RuntimeBackingSpecBuilders` (suspects: Phase 151 commits that added object-in-object and hosted-nested-class backing), fix it, measure scaling at reduced depths, remove `@Disabled`, and confirm the class finishes in seconds.
 **Requirements:** TBD
