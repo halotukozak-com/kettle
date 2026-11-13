@@ -114,7 +114,15 @@ jobs:
         env:
           KIND: ${{ matrix.kind }}
           NIGHTLY_VERSION: ${{ matrix.version }}
+          GRADLE_OUTCOME: ${{ steps.gradle.outcome }}
         run: |
+          # The run never gates, so a build that died before any test ran (for example an unresolved compiler)
+          # would look like a pass; say so loudly instead.
+          ran=$(find . -path '*/build/test-results/*' -name 'TEST-*.xml' | wc -l | tr -d ' ')
+          if [ "$ran" = "0" ]; then
+            echo "::error::$KIND ($NIGHTLY_VERSION): no test ran, Gradle step $GRADLE_OUTCOME; see gradle.log"
+            echo "### $KIND ($NIGHTLY_VERSION): NO TESTS RAN (Gradle step: $GRADLE_OUTCOME)" >> "$GITHUB_STEP_SUMMARY"
+          fi
           {
             echo "### $KIND ($NIGHTLY_VERSION): manual nightly run, informational only, no support claim"
             python3 -I .github/scripts/failing_tests.py . gradle.log | tee failing-tests.txt

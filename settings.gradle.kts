@@ -27,15 +27,24 @@ plugins {
 
 dependencyResolutionManagement {
     repositories {
-        mavenCentral()
-        // Property-gated so default builds never see a third-party repository; only org.scala-lang
-        // NIGHTLY versions can come from it. Nested fixture builds with their own repositories are not covered.
-        if (providers.gradleProperty("kettleScalaNightlyRepo").orNull == "true") {
+        // Property-gated so default builds never see a third-party repository; only org.scala-lang NIGHTLY versions
+        // can come from it. It is declared before Maven Central, and Central is told it has no NIGHTLY versions:
+        // Gradle stops at the first non-404 answer, so a Central rate limit (429) would otherwise fail the lookup
+        // before the nightly repository is asked. Nested fixture builds with their own repositories are not covered.
+        val nightlyRepo = providers.gradleProperty("kettleScalaNightlyRepo").orNull == "true"
+        if (nightlyRepo) {
             maven {
                 name = "scalaNightlies"
                 url = uri("https://repo.scala-lang.org/artifactory/maven-nightlies")
                 content {
                     includeVersionByRegex("org\\.scala-lang", ".*", ".*-NIGHTLY")
+                }
+            }
+        }
+        mavenCentral {
+            if (nightlyRepo) {
+                content {
+                    excludeVersionByRegex("org\\.scala-lang", ".*", ".*-NIGHTLY")
                 }
             }
         }
