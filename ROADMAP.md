@@ -114,6 +114,22 @@ before any batch is migrated.
   closings 151-10, 13, 20, 23, 27, 31, 35, 37, 39). Because v2.13 renames the packages (999.6) and moves `.planning`
   (999.7) first, the remaining plans' file paths (`dev/kettle`) and their `.planning` references must be re-pointed
   before they run. The user approves the final scope before `/gsd:new-milestone` runs.
+- 📋 **v2.15 Public-Ready Documentation & Repository (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
+  request 2026-11-13: human-readable docs, a proper README, and the repository prepared to become public. Starts
+  after v2.14. Measured 2026-11-13 as the starting point: `halotukozak/kettle` is private; `README.md` has 190 lines;
+  `docs/` already holds ARCHITECTURE, MODULES, USAGE, COMPATIBILITY, FEATURE_PARITY, UNSUPPORTED_CONSTRUCTS,
+  version-configuration, tasty-version-target, TEST_PINS, SUPPORT and CI (written for contributors and agents rather
+  than first-time readers); the repository root has no `LICENSE`, `CONTRIBUTING`, `SECURITY` or `CODE_OF_CONDUCT`.
+  Draft scope: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
+  `com.halotukozak` group, supported Kotlin and Scala versions, status and limits); (2) rewrite or split `docs/` into a
+  guide for users versus internals for contributors, with the full Kotlin-feature list and what does not work and why
+  (the earlier full-docs request); (3) licence choice and headers, `CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`,
+  issue and PR templates; (4) public-readiness audit: secrets and personal data in the tree and in history, internal
+  paths and runner names in `ci.yml` and docs, third-party licence compatibility, a clean-clone build from scratch;
+  (5) publishing plan (Maven Central coordinates, Gradle plugin portal id `com.halotukozak.kettle`, release
+  workflow). Flipping the repository to public is the user's own action and happens only after 999.7 (history purge)
+  and 999.1 (transfer) from v2.13, so `.planning/` and old hashes are never exposed. The user approves the final
+  scope before `/gsd:new-milestone` runs.
 
 ## Phases
 
