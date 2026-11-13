@@ -40,12 +40,12 @@ mostly supported feature). The tables say which.
 
 ## Summary
 
-The enum has 14 categories.
+The enum has 12 categories.
 
 | Status today   | Count | Categories                                                                                                                                                                                  |
 |----------------|-------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Refused        | 4     | `REIFIED_TYPE_PARAMETER`, `SUSPEND_VALUE_CLASS_COMPOUNDING`, `VALUE_CLASS_MEMBER_BRIDGE`, `NON_IDENTIFIER_NAME`                |
-| Partly refused | 10    | `NESTED_CLASS`, `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER`, `OTHER` |
+| Refused        | 3     | `REIFIED_TYPE_PARAMETER`, `SUSPEND_VALUE_CLASS_COMPOUNDING`, `VALUE_CLASS_MEMBER_BRIDGE`                |
+| Partly refused | 9     | `NESTED_CLASS`, `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER` |
 
 Categories Kettle never reports are not kept in the registry: a construct that cannot occur in Kotlin
 source, or that now ships, has no entry here.
@@ -128,7 +128,7 @@ inherited static members, tracked at scala/scala3#27176; Kettle does not work ar
 | Construct (`ENUM_NAME`)                         | Kotlin that is refused                                                              | Status today                                                                    | Why                                                                                      | Could we? | Condition                                                                     |
 |-------------------------------------------------|-------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|-----------|-------------------------------------------------------------------------------|
 | Nested class (`NESTED_CLASS`)                   | `class Outer { object Registry; enum class Mode { A, B } }`                         | Partly refused: nested object and nested enum; nested classes, interfaces, data classes and sealed-child objects ship | Nested declarations are hosted in the outer's companion, and that mechanism only handles classes, interfaces and sealed-child objects | Maybe     | Extend companion hosting (and runtime backing) to plain objects and enums (inferred) |
-| Nested-class type reference (`NESTED_TYPE_REFERENCE`) | `fun mode(): Outer.Mode` where `Mode` was refused; a nested class with a backticked name | Partly refused: a reference to a refused nested type, or a path segment that is not a plain identifier; `Outer.Inner` ships | A reference cannot be emitted when its target was never emitted, or when a path segment needs name encoding | Maybe     | Follows `NESTED_CLASS`; name encoding needs the `NON_IDENTIFIER_NAME` work    |
+| Nested-class type reference (`NESTED_TYPE_REFERENCE`) | `fun mode(): Outer.Mode` where `Mode` was refused; a nested class with a backticked name | Partly refused: a reference to a refused nested type, or a path segment that is not a plain identifier; `Outer.Inner` ships | A reference cannot be emitted when its target was never emitted, or when a path segment needs name encoding | Maybe     | Follows `NESTED_CLASS`    |
 | Inner class (`INNER_CLASS`)                     | `inner data class Row(val v: Int)`; `object Registry { inner class Entry }`; `inner class` two levels deep | Partly refused: inner data class, inner class inside an `object`/companion, multi-level; single-level (also of a generic outer) ships | The outer instance is folded into the constructor, which breaks for data classes and has no measured shape for the other two | Maybe     | Measure those shapes, or switch to path-dependent types (needs `SELECTtpt`)  |
 | Sealed hierarchy with an unemittable child (`SEALED_HIERARCHY_NOT_EMITTABLE`) | `sealed interface Sink`, with an `internal class RealSink : Sink` | Partly refused: the hierarchy still ships, as an ordinary open type with no exhaustiveness | A `sealed` Scala type whose `@Child` points at a type Kettle did not emit would compile `match` as exhaustive and fail at run time | Maybe     | Shrinks as the causes close; a non-public child stays a deliberate refusal    |
 
@@ -272,7 +272,6 @@ Diagnostic: `[default argument; tracked as FIDELITY-01]`.
 
 | Construct (`ENUM_NAME`)                           | Kotlin that is refused                                                              | Status today                                                                     | Why                                                                                                | Could we? | Condition                                                                   |
 |---------------------------------------------------|-------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|-----------|-----------------------------------------------------------------------------|
-| Non-identifier name (`NON_IDENTIFIER_NAME`)       | ``fun `parses empty input`()``; `fun größe()`; a context parameter named `9logger`  | Refused: a function (or context parameter) whose name is not `[A-Za-z_][A-Za-z0-9_]*` | scalac re-encodes non-identifier characters in JVM names, so calls miss the real Kotlin method     | Maybe     | A way to carry the real JVM name, such as `@targetName` (inferred, unmeasured) |
 | Member name collision (`MEMBER_NAME_COLLISION`)   | see note                                                                            | Partly refused: the colliding member is skipped, its neighbors ship              | One Scala object or package cannot hold two members with one erased signature                      | Maybe     | Case by case; a better placement scheme per collision kind                  |
 
 ### Default package
@@ -283,16 +282,6 @@ Scala language rule: only Scala code that is itself in the empty package can nam
 package fails with scalac's own error (pinned by the `unsup151-47-named-package-consumer` fixtures); a consumer in
 the empty package constructs the classes, calls members and top-level functions through the facade, and extends
 hierarchies (pinned by the `unsup151-47-empty-package-*` fixtures).
-
-### Non-identifier name
-
-The check is an ASCII regular expression, so besides backticked names (``fun `parses empty input`()``) a
-Unicode identifier such as `größe` is also refused. Only function and context-parameter names go through this check. The
-hazard behind it is measured elsewhere: calling a Kotlin method whose JVM name contains a hyphen (for example
-`kotlin.time.Instant`'s `plus-LRDsOJo`) through a backticked Scala name compiles but throws
-`NoSuchMethodError`, because scalac re-encodes the hyphen to `$minus` when generating bytecode. Pinned by
-`ContextParameterMappingTest` ("a context parameter whose name is not a plain identifier is refused as
-NON_IDENTIFIER_NAME"). Diagnostic: `[name that is not a plain identifier; tracked as v1 representability limit]`.
 
 ### Member name collision
 
@@ -314,29 +303,6 @@ the rest of the declaration ships.
   names that collide with the receiver or each other.
 
 Diagnostic: `[member name collision with a synthesized member; tracked as v1 representability limit]`.
-
-## 7. Catch-all
-
-| Construct (`ENUM_NAME`)             | Kotlin that is refused                                                                  | Status today                                                  | Why                                                                              | Could we? | Condition                                                           |
-|-------------------------------------|-----------------------------------------------------------------------------------------|---------------------------------------------------------------|----------------------------------------------------------------------------------|-----------|---------------------------------------------------------------------|
-| Unsupported construct (`OTHER`)     | `fun f(vararg xs: String, flag: Boolean)`; `fun of(vararg data: Byte)`; `enum class Empty`; enum entry with a body | Partly refused: four unrelated shapes (see note)              | Each has its own reason: a Scala rule, a missing forwarder, or a missing feature | Maybe     | Per shape: a primitive-vararg forwarder is the likeliest (inferred) |
-
-### Unsupported construct
-
-Four unrelated shapes share the label, and the reason text distinguishes them.
-
-1. A `vararg` that is not the last parameter: Scala 3 requires a repeated parameter to be last in its clause.
-   The function is refused. An alternative encoding (a non-repeated `Seq` or array parameter) would change
-   the call shape and has not been tried (inferred). Real hits: Ktor, MockK, SQLDelight, Kotest.
-2. A `vararg` whose element is a JVM primitive (`vararg data: Byte`): it needs an unpacking forwarder from a
-   Scala repeated parameter to the primitive array, which the mapper does not build. Real hits: Okio's
-   `ByteString.of`, 48 Kotest entries.
-3. An `enum class` with no entries: refused outright (a Scala 3 enum needs at least one case, inferred).
-4. An enum entry that declares a body: the entry still ships as a plain value, but its per-entry members are
-   dropped because Scala 3 enum cases carry none. This one is a located warning, not a refusal of the enum.
-
-Pinned by `VarargMappingTest` ("a non-last vararg is refused, ...", "a primitive-element vararg is refused,
-...") in `kettle-mapper`. Diagnostic: `[unsupported construct; tracked as v1 representability limit]`.
 
 ## Related, not refused
 

@@ -3,6 +3,7 @@ package halotukozak.kettle.model.intermediate
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.inspectors.forAll
+import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeBlank
@@ -46,6 +47,11 @@ class UnsupportedFeatureTest {
     }
 
     @Test
+    fun `the retired OTHER and NON_IDENTIFIER_NAME categories are not registered`() {
+        UnsupportedConstruct.entries.map { it.name } shouldNotContainAnyOf listOf("OTHER", "NON_IDENTIFIER_NAME")
+    }
+
+    @Test
     fun `render starts with the pre-08-04 backward-compatible prefix`() {
         val feature = UnsupportedFeature(
             construct = UnsupportedConstruct.NESTED_CLASS,
@@ -71,7 +77,7 @@ class UnsupportedFeatureTest {
     @Test
     fun `render with UNKNOWN location omits the at-location suffix`() {
         val feature = UnsupportedFeature(
-            construct = UnsupportedConstruct.OTHER,
+            construct = UnsupportedConstruct.NESTED_CLASS,
             declarationKind = NES("function"),
             declarationName = NES("kettle.sample.foo"),
             reason = NES("some reason"),
@@ -82,21 +88,21 @@ class UnsupportedFeatureTest {
     @Test
     fun `constructing with a blank declarationKind throws`() {
         shouldThrow<IllegalArgumentException> {
-            UnsupportedFeature(UnsupportedConstruct.OTHER, NES(""), NES("kettle.sample.foo"), NES("reason"))
+            UnsupportedFeature(UnsupportedConstruct.NESTED_CLASS, NES(""), NES("kettle.sample.foo"), NES("reason"))
         }
     }
 
     @Test
     fun `constructing with a blank declarationName throws`() {
         shouldThrow<IllegalArgumentException> {
-            UnsupportedFeature(UnsupportedConstruct.OTHER, NES("function"), NES(""), NES("reason"))
+            UnsupportedFeature(UnsupportedConstruct.NESTED_CLASS, NES("function"), NES(""), NES("reason"))
         }
     }
 
     @Test
     fun `constructing with a blank reason throws`() {
         shouldThrow<IllegalArgumentException> {
-            UnsupportedFeature(UnsupportedConstruct.OTHER, NES("function"), NES("kettle.sample.foo"), NES(""))
+            UnsupportedFeature(UnsupportedConstruct.NESTED_CLASS, NES("function"), NES("kettle.sample.foo"), NES(""))
         }
     }
 }

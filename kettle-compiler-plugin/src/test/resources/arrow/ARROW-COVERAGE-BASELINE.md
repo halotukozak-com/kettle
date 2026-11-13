@@ -11,12 +11,10 @@ unsupportedCount: 116
 | @JvmInline value class                                             | 105   |
 | @JvmInline value class member with no instance-dispatchable form   | 0     |
 | default argument                                                   | 0     |
-| name that is not a plain identifier                                | 0     |
 | sealed hierarchy with an unemittable child                         | 1     |
 | member name collision with a synthesized member                    | 1     |
 | class-level applied type-parameter bound                           | 0     |
 | f-bounded method type parameter                                    | 0     |
-| unsupported construct                                              | 0     |
 
 Measured (not estimated) on 2026-08-28 against the real vendored arrow-core 2.2.3 subset (08-01,
 `ArrowSourceFixture`, 28 `.kt` files), through the real Kettle pipeline, on `-PscalaTestVersion=3.3.8`, AFTER
