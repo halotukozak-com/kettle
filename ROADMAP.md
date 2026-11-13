@@ -130,6 +130,20 @@ before any batch is migrated.
   workflow). Flipping the repository to public is the user's own action and happens only after 999.7 (history purge)
   and 999.1 (transfer) from v2.13, so `.planning/` and old hashes are never exposed. The user approves the final
   scope before `/gsd:new-milestone` runs.
+- 📋 **v2.16 Pins to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: bring the
+  number of pinned known gaps down to zero. Starts after v2.15 (the milestone order is the user's; it can be
+  swapped). A pin is a test that locks behaviour which is not the target (convention in `docs/TEST_PINS.md`,
+  marker `KNOWN-GAP: <reason>; flips when <condition>`). Measured 2026-11-13: 25 `KNOWN-GAP:` markers in Kotlin and
+  Scala test sources plus 35 `knownGapReason=` keys in fixture `setup.properties` (60 greppable pins), and 18
+  `@Disabled` tests (the Deep tests of 999.2, the sbt, Mill and scala-cli spikes of 999.4, and others) that are a
+  second kind of open gap. Draft scope: (1) a fresh census that ties every pin and every `@Disabled` to its flip
+  condition and to the unsupported construct or engine gap behind it; (2) group them by condition, since many flip
+  with the same fix and most overlap with v2.14 (the unsupported constructs), so v2.14 should land first or the
+  overlap be taken out of this milestone; (3) fix or delete each pin one by one, test-first: lift the gap and
+  flip the assertion, or rule the case out as a documented intended negative (then it stops being a pin);
+  (4) a guard that fails the build when a new pin or `@Disabled` appears without a marker, and a counter that
+  reaches zero; (5) re-enable or replace the `@Disabled` tests (999.2, 999.4). The user approves the final scope
+  before `/gsd:new-milestone` runs.
 
 ## Phases
 
