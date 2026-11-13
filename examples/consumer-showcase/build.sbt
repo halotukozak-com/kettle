@@ -5,7 +5,7 @@ version := "0.1.0"
 
 // Four real, independently-published Kotlin/Java-interop libraries, straight from Maven Central --
 // NONE of them built, vendored, or touched by Kettle in any way. The ONE line in project/plugins.sbt
-// (`addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % ...)`) is what substitutes Kettle-derived,
+// (`addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % ...)`) is what substitutes Kettle-derived,
 // TASTY-carrying jars for these on BOTH the Compile and Runtime classpaths -- see README.md for why each
 // one was picked (and, just as importantly, why Ktor is NOT: `suspend fun`/`kotlinx-coroutines` are fully
 // supported since v1.7/v2.0 -- see ../coroutines-showcase/ -- but Ktor itself is built on Kotlin

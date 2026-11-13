@@ -2,7 +2,7 @@
 
 `consumer-showcase/` proves the "consumer-side, one plugin line, real libraries" pitch directly, with no
 producer-side step at all: a single Scala 3 [sbt](https://www.scala-sbt.org/) project, one
-`addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % ...)` line, and real, already-published, unmodified
+`addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % ...)` line, and real, already-published, unmodified
 Kotlin/Java-interop libraries pulled straight from Maven Central. Unlike
 [`feature-showcase`](../feature-showcase/README.md), there
 is no `kotlin-lib` module here, no vendored source, and nothing built with `kotlinc` at all.
@@ -60,7 +60,7 @@ example. `run.sh` does exactly three things:
 1. `./gradlew publishAllPublicationsToKettleTestRepoRepository` at the repo root — publishes Kettle's own
    modules to `build/kettle-test-repo`.
 2. `(cd kettle-sbt-plugin && sbt publish)` — publishes the sbt plugin itself into the same repo, so this
-   project's `project/plugins.sbt` can resolve `addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % ...)`.
+   project's `project/plugins.sbt` can resolve `addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % ...)`.
 3. `sbt run` — resolves Arrow/http4k/kotlinx-datetime/OkHttp from Maven Central, substitutes Kettle-derived
    jars on both the `Compile` and `Runtime` classpaths via the one plugin line, compiles `Main.scala` with a
    real `scalac`, and runs it on a real forked JVM.
@@ -273,7 +273,7 @@ plainly below rather than force-passed. Every proof fragment named here is a lit
   string) -- see the "Fixed" section above for the full detail.
 - **`class Sorter<T : Comparable<T>>`-shaped self-referencing class-level f-bounds** -- RESOLVED via a
   `TYPEREFsymbol`+prefix writer in `Scala3TreePickler`; the dotc `[E046]` Cyclic Error described above no
-  longer reproduces (`kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt`).
+  longer reproduces (`kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt`).
 - **`RoutingHandler<R,F,Self>.invoke(Request): R`'s own class-level generic return type** trips a real,
   separate, still-open `IncompatibleClassChangeError` when a member is chained directly off its raw result.
   `EventApi`'s own call site does NOT trip it -- `router.invoke(req)`'s result is bound to a typed

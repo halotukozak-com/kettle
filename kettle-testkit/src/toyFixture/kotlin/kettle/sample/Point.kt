@@ -2,7 +2,7 @@ package kettle.sample
 
 /**
  * A toy fixture — a PLAIN Kotlin library. This source set is compiled by the ordinary
- * Kotlin Gradle Plugin with NO Kettle compiler plugin and NO dev.kettle dependency of any kind: it stands
+ * Kotlin Gradle Plugin with NO Kettle compiler plugin and NO halotukozak.kettle dependency of any kind: it stands
  * in for an "already-published, plain Kotlin jar" whose author never ran Kettle. Do not add a Kettle
  * dependency here — `ToyFixtureHygieneTest` asserts its absence.
  */

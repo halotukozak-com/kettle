@@ -50,7 +50,7 @@ val kettleKotlinLine21Version: String =
         ?: error("kettleKotlinLine21Version (gradle.properties) is not set")
 
 // The plain-kotlinc toy library the consumer-side spike points Kettle at. Its own
-// source set so that "this build has no dev.kettle dependency" is grep-assertable in one place, and so
+// source set so that "this build has no com.halotukozak dependency" is grep-assertable in one place, and so
 // it is compiled by the ordinary Kotlin Gradle Plugin — no Kettle compiler plugin is applied anywhere.
 val toyFixture: SourceSet = sourceSets.create("toyFixture")
 
@@ -1001,7 +1001,7 @@ dependencies {
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 
-    // The toy fixture is a plain Kotlin library: stdlib and nothing else. NO dev.kettle here, ever.
+    // The toy fixture is a plain Kotlin library: stdlib and nothing else. NO com.halotukozak here, ever.
     "toyFixtureImplementation"(kotlin("stdlib"))
     "toyFixtureOldImplementation"(kotlin("stdlib"))
     "coreFixtureImplementation"(kotlin("stdlib"))
@@ -1098,13 +1098,13 @@ dependencies {
     "kotlinxIoCoreProbe"(kotlin("stdlib"))
     "cliktProbe"("com.github.ajalt.clikt:clikt-jvm:5.1.0")
     "cliktProbe"(kotlin("stdlib"))
-    // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO dev.kettle here.
+    // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO com.halotukozak here.
     "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:2.2.3")
     "arrowGlueFixtureImplementation"(kotlin("stdlib"))
     "koinModuleFixtureImplementation"("io.insert-koin:koin-core-jvm:4.2.2")
     "koinModuleFixtureImplementation"(kotlin("stdlib"))
     // The Ktor glue fixture is a plain Kotlin library over real Ktor: stdlib + the real server/test-host
-    // jars + coroutines-core, NO dev.kettle here.
+    // jars + coroutines-core, NO com.halotukozak here.
     "ktorGlueFixtureImplementation"("io.ktor:ktor-server-core-jvm:3.6.1")
     "ktorGlueFixtureImplementation"("io.ktor:ktor-server-test-host-jvm:3.6.1")
     "ktorGlueFixtureImplementation"("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0")

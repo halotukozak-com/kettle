@@ -4,7 +4,7 @@
 // (`APPLIEDtpt`), only 161 (`APPLIEDtype`); Kettle's pickler always wrote 162 regardless of position).
 // Every other fixture source set is frozen evidence and is NOT edited -- in particular
 // `coreFixture`, `reachFixture`, `corruptFixture`, `dataObjectFixture`, `requestBodyFixture` and
-// `multifileFixture` stay byte-unchanged. This fixture is deliberately plain Kotlin -- ZERO `dev.kettle`
+// `multifileFixture` stay byte-unchanged. This fixture is deliberately plain Kotlin -- ZERO `halotukozak.kettle`
 // involvement, no Kettle plugin, no Kettle library dependency -- and must NOT be edited by any later work;
 // it is a permanent, committed regression fixture: committing it costs nothing and gives a fast,
 // real-library-independent regression guard.

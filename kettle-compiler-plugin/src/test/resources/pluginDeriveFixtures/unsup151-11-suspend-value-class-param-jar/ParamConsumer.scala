@@ -4,7 +4,7 @@ import kettle.sample.Directory
 import kettle.sample.Registry
 import kettle.sample.describe
 import kettle.sample.lengthOf
-import dev.kettle.runtime.fromSuspend
+import halotukozak.kettle.runtime.fromSuspend
 import scala.concurrent.Await
 import scala.concurrent.Future
 import scala.concurrent.duration.Duration

@@ -1,0 +1,294 @@
+package halotukozak.kettle.emitter
+
+import dotty.tools.tasty.TastyFormat
+import halotukozak.kettle.emitter.support.AstAddress
+import halotukozak.kettle.emitter.support.AstDecoder
+import halotukozak.kettle.emitter.support.AstNode
+import halotukozak.kettle.emitter.support.TastyDump
+import halotukozak.kettle.emitter.support.flatTags
+import halotukozak.kettle.emitter.testing.shouldCompile
+import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3Param
+import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.model.scala3.Scala3TypeParam
+import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.testkit.ScalaOracle
+import halotukozak.kettle.util.NES
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+
+/**
+ * Kettle-emitted class-level F-bounded type parameters, read back by real scalac. The self-referencing
+ * bound must match real dotc's own address-based TYPEREFsymbol shape; a by-name reference cycles during
+ * unpickling.
+ */
+class ClassLevelFBoundShapeAcceptanceTest {
+    private fun classLevelTypeParamT(root: AstNode, className: String): AstNode {
+        val cls = descendants(root).first { it.tag == TastyFormat.TYPEDEF() && it.name == className }
+        val template = cls.children.first { it.tag == TastyFormat.TEMPLATE() }
+        return template.children.first { it.tag == TastyFormat.TYPEPARAM() && it.name == "T" }
+    }
+
+    private fun descendants(root: AstNode): List<AstNode> = listOf(root) + root.children.flatMap { descendants(it) }
+
+    private fun render(node: AstNode, depth: Int = 0): String = buildString {
+        append("  ".repeat(depth))
+        append(node.tagName).append('(').append(node.tag).append(')')
+        node.name?.let { append(" name=\"").append(it).append('"') }
+        append('\n')
+        node.children.forEach { append(render(it, depth + 1)) }
+    }
+
+    private fun symbolRefTargets(
+        node: AstNode,
+        asts: ByteArray,
+        names: List<String>,
+    ): List<String> = descendants(node)
+        .filter { it.tag == TastyFormat.TYPEREFsymbol() }
+        .map { AstAddress.definitionAt(asts, names, it.nameRef.shouldNotBeNull()) }
+
+    @Test
+    fun `Sorter's class-level type parameter pickles with the native address-based self-reference shape`() {
+        val bytes = Scala3TastyEmitter().emit(SORTER_UNIT).tastyBytes
+        val layout = TastyDump.parse(bytes)
+        val asts = layout.section("ASTs").shouldNotBeNull().bytes
+        val root = AstDecoder.decode(asts, layout.names).single()
+        val typeParamT = classLevelTypeParamT(root, "Sorter")
+        val tags = flatTags(typeParamT)
+        val targets = symbolRefTargets(typeParamT, asts, layout.names)
+
+        withClue(
+            "Kettle's Sorter class-level TYPEPARAM 'T' preorder tag sequence must match real dotc's own " +
+                "address-based shape:\n" + render(typeParamT),
+        ) {
+            tags shouldBe NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS
+        }
+        withClue(
+            "every TYPEREFsymbol inside Kettle's Sorter class-level TYPEPARAM must resolve to the same " +
+                "definition nodes real dotc's own does. Got: $targets\n" + render(typeParamT),
+        ) {
+            targets shouldBe NATIVE_SORTER_SYMBOL_REF_TARGETS
+        }
+    }
+
+    @Test
+    fun `Builder's CRTP class-level type parameter pickles with the native address-based shape`() {
+        val bytes = Scala3TastyEmitter().emit(BUILDER_UNIT).tastyBytes
+        val layout = TastyDump.parse(bytes)
+        val asts = layout.section("ASTs").shouldNotBeNull().bytes
+        val root = AstDecoder.decode(asts, layout.names).single()
+        val typeParamT = classLevelTypeParamT(root, "Builder")
+        val tags = flatTags(typeParamT)
+        val targets = symbolRefTargets(typeParamT, asts, layout.names)
+
+        // Real dotc's own native render dedups the SECOND reference to Builder (the argument's own THIS
+        // qualifier) into a SHAREDtype(61) back-reference to the head's already-written bytes. Kettle's
+        // pickler never emits SHAREDtype anywhere -- its own established invariant is to write a node out
+        // again rather than cache it -- so this one position is a fresh TYPEREFsymbol(116)+TERMREFpkg(64)
+        // pair instead of a single 61, functionally identical (both address the same not-yet-complete
+        // Builder TYPEDEF; real scalac accepts and reads either form, proven by the compile tests below).
+        withClue(
+            "Kettle's Builder (CRTP) class-level TYPEPARAM 'T' preorder tag sequence must match real dotc's " +
+                "own address-based shape (fresh, not SHAREDtype-deduped):\n" + render(typeParamT),
+        ) {
+            tags shouldBe KETTLE_CRTP_CLASS_FBOUND_TYPEPARAM_TAGS
+        }
+        withClue(
+            "every TYPEREFsymbol inside Kettle's Builder class-level TYPEPARAM must resolve to the same " +
+                "definition nodes real dotc's own does. Got: $targets\n" + render(typeParamT),
+        ) {
+            targets shouldBe KETTLE_CRTP_SYMBOL_REF_TARGETS
+        }
+    }
+
+    @Test
+    fun `real scalac compiles a consumer of Kettle's class-level f-bounded Sorter`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeUnit(tmp, SORTER_UNIT, "dep-sorter")
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            final class NumC extends java.lang.Comparable[NumC] {
+              def compareTo(o: NumC): Int = 0
+            }
+
+            object UseSorter {
+              def widen(s: kettle.fbound.Sorter[NumC]): kettle.fbound.Sorter[NumC] = s
+            }
+        """.trimIndent()
+        val result = ScalaOracle.compile(
+            mapOf("UseSorter.scala" to consumer),
+            tmp.resolve("out"),
+            extraClasspath = listOf(dep),
+        )
+        println("[ClassLevelFBoundShapeAcceptanceTest] Sorter consumer compiler output:\n$result")
+
+        result.shouldCompile()
+        result.output shouldNotContain "Cyclic reference"
+        result.output shouldNotContain "scala.MatchError: 162"
+    }
+
+    @Test
+    fun `real scalac compiles a Scala subclass and consumer of Kettle's CRTP Builder`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeUnit(tmp, BUILDER_UNIT, "dep-builder")
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            final class Leaf extends kettle.fbound.Builder[Leaf](1)
+
+            object UseBuilder {
+              def widen(b: kettle.fbound.Builder[Leaf]): kettle.fbound.Builder[Leaf] = b
+            }
+        """.trimIndent()
+        val result = ScalaOracle.compile(
+            mapOf("UseBuilder.scala" to consumer),
+            tmp.resolve("out"),
+            extraClasspath = listOf(dep),
+        )
+        println("[ClassLevelFBoundShapeAcceptanceTest] Builder consumer compiler output:\n$result")
+
+        result.shouldCompile()
+        result.output shouldNotContain "Cyclic reference"
+        result.output shouldNotContain "scala.MatchError: 162"
+    }
+
+    @Test
+    fun `a non-self-referential class-level applied bound writes no TYPEREFsymbol`() {
+        val bytes = Scala3TastyEmitter().emit(LABELED_UNIT).tastyBytes
+        val layout = TastyDump.parse(bytes)
+        val asts = layout.section("ASTs").shouldNotBeNull().bytes
+        val root = AstDecoder.decode(asts, layout.names).single()
+
+        withClue(
+            "a non-self-referential class-level applied bound must not write any TYPEREFsymbol:\n" + render(root),
+        ) {
+            flatTags(root) shouldNotContain TastyFormat.TYPEREFsymbol()
+        }
+    }
+
+    private fun writeUnit(
+        tmp: Path,
+        unit: Scala3SourceUnit,
+        dirName: String,
+    ): Path {
+        val outDir = tmp.resolve(dirName)
+        Scala3TastyEmitter().writeTo(unit, outDir, createRootClassFile = true)
+        return outDir
+    }
+
+    companion {
+        val PKG = NES("kettle.fbound")
+
+        /** Real scalac's native class-level `TYPEPARAM T` preorder tag sequence for
+         *  `class Sorter[T <: Comparable[T]]`. */
+        // MEASURED (both legs, 2026-09-28)
+        val NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS: List<Int> =
+            listOf(133, 163, 117, 64, 161, 117, 64, 116, 90, 116, 64, 6, 22)
+
+        /** Definition-node targets inside Sorter's native class-level `TYPEPARAM T`. */
+        // MEASURED (both legs, 2026-09-28)
+        val NATIVE_SORTER_SYMBOL_REF_TARGETS: List<String> = listOf("TYPEPARAM T", "TYPEDEF Sorter")
+
+        // class Sorter<T : Comparable<T>>(value: T) -- CLASS_LEVEL_APPLIED_FBOUND's own canonical shape,
+        // matching real scalac's own `class Sorter[T <: Comparable[T]](val value: T)`.
+        private val T_SELF_BOUND = Scala3TypeParam(
+            NES("T"),
+            upperBound = Scala3TypeRef(
+                packageName = NES("java.lang"),
+                simpleName = NES("Comparable"),
+                typeArguments = listOf(Scala3TypeRef.typeParam(NES("T"))),
+            ),
+        )
+
+        val SORTER_UNIT = Scala3SourceUnit(
+            PKG,
+            NES("Sorter"),
+            classDef = Scala3ClassDef(
+                packageName = PKG,
+                simpleName = NES("Sorter"),
+                typeParams = listOf(T_SELF_BOUND),
+                classParent = Scala3TypeRef.OBJECT,
+                ctorParams = listOf(Scala3Param(NES("value"), Scala3TypeRef.typeParam(NES("T")))),
+            ),
+        )
+
+        // Kettle's own measured shape for Builder: identical to real scalac's own native constant except
+        // the argument's THIS-qualifier is a fresh TYPEREFsymbol(116)+TERMREFpkg(64) pair instead of
+        // native's SHAREDtype(61) dedup -- see the test's own comment for why.
+        val KETTLE_CRTP_CLASS_FBOUND_TYPEPARAM_TAGS: List<Int> =
+            listOf(133, 163, 117, 64, 161, 116, 64, 116, 90, 116, 64, 6, 22)
+        val KETTLE_CRTP_SYMBOL_REF_TARGETS: List<String> = listOf("TYPEDEF Builder", "TYPEPARAM T", "TYPEDEF Builder")
+
+        // class Builder<T : Builder<T>>(count: Int) { def total(other: T): Int } -- CRTP: the bound's own
+        // HEAD, not just its argument, self-references the enclosing class.
+        val BUILDER_UNIT = Scala3SourceUnit(
+            PKG,
+            NES("Builder"),
+            classDef = Scala3ClassDef(
+                packageName = PKG,
+                simpleName = NES("Builder"),
+                typeParams = listOf(
+                    Scala3TypeParam(
+                        NES("T"),
+                        upperBound = Scala3TypeRef(
+                            PKG,
+                            NES("Builder"),
+                            typeArguments = listOf(Scala3TypeRef.typeParam(NES("T"))),
+                        ),
+                    ),
+                ),
+                classParent = Scala3TypeRef.OBJECT,
+                ctorParams = listOf(Scala3Param(NES("count"), Scala3TypeRef.INT)),
+                methods = listOf(
+                    Scala3DefDef(
+                        NES("total"),
+                        returnType = Scala3TypeRef.INT,
+                        params = listOf(Scala3Param(NES("other"), Scala3TypeRef.typeParam(NES("T")))),
+                    ),
+                ),
+            ),
+        )
+
+        // class Labeled<T : java.lang.Comparable<String>>(value: T) { def rank(other: T): Int } -- a
+        // scoping control: an applied class-level bound that does NOT self-reference T.
+        val LABELED_UNIT = Scala3SourceUnit(
+            PKG,
+            NES("Labeled"),
+            classDef = Scala3ClassDef(
+                packageName = PKG,
+                simpleName = NES("Labeled"),
+                typeParams = listOf(
+                    Scala3TypeParam(
+                        NES("T"),
+                        upperBound = Scala3TypeRef(
+                            NES("java.lang"),
+                            NES("Comparable"),
+                            typeArguments = listOf(Scala3TypeRef.STRING),
+                        ),
+                    ),
+                ),
+                classParent = Scala3TypeRef.OBJECT,
+                ctorParams = listOf(Scala3Param(NES("value"), Scala3TypeRef.typeParam(NES("T")))),
+                methods = listOf(
+                    Scala3DefDef(
+                        NES("rank"),
+                        returnType = Scala3TypeRef.INT,
+                        params = listOf(Scala3Param(NES("other"), Scala3TypeRef.typeParam(NES("T")))),
+                    ),
+                ),
+            ),
+        )
+    }
+}

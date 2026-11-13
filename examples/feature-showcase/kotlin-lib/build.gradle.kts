@@ -3,7 +3,7 @@
 // (`allprojects { version = "0.1.0-SNAPSHOT" }`).
 plugins {
     kotlin("jvm") version "2.4.0"
-    id("dev.kettle") version "0.1.0-SNAPSHOT"
+    id("com.halotukozak.kettle") version "0.1.0-SNAPSHOT"
     `ivy-publish`
 }
 
@@ -24,7 +24,7 @@ kotlin {
     }
 }
 
-// dev.kettle:* are -SNAPSHOT, i.e. Gradle "changing modules" -- without this, a Gradle user home that has
+// com.halotukozak:* are -SNAPSHOT, i.e. Gradle "changing modules" -- without this, a Gradle user home that has
 // already resolved them once would keep serving a cached copy instead of picking up a freshly
 // `publishAllPublicationsToKettleTestRepoRepository`-ed jar.
 configurations.all {

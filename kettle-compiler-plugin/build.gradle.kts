@@ -352,7 +352,7 @@ fun registerKotlinLineTestTask(
         configureKettlePluginTest()
         filter {
             for (target in runtimeExcluded) {
-                excludeTestsMatching("dev.kettle.plugin." + target.replace('#', '.'))
+                excludeTestsMatching("halotukozak.kettle.plugin." + target.replace('#', '.'))
             }
         }
         systemProperty("kettle.kotlinLine", line)

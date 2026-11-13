@@ -7,7 +7,7 @@ Kettle emits **TASTY 28.3-0**.
 Every `.tasty` file Kettle produces carries `majorVersion = 28`, `minorVersion = 3`,
 `experimentalVersion = 0` in its header, and a tooling string identifying Kettle rather than a Scala release. The
 constants live in
-`kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/TastyVersionTarget.kt`.
+`kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/pickle/TastyVersionTarget.kt`.
 
 ## Why 28.3-0
 
@@ -40,7 +40,7 @@ Raising the floor is a deliberate, breaking decision. To do it:
 
 1. Update `MAJOR` / `MINOR` / `EXPERIMENTAL` and `TOOLING` in `TastyVersionTarget.kt`.
 2. Update the expected values in
-   `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt`.
+   `kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/TastyHeaderVersionTest.kt`.
 3. Update `kettleScalaLtsVersion` in `gradle.properties` (the CI matrix's lower leg is generated from it) to the Scala version that stamps the
    new triple.
 4. Confirm every tag the pickler writes existed at the new minor version — `TastyFormat.scala` in

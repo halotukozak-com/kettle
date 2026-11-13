@@ -73,7 +73,7 @@ Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
 
 ## Not covered
 
-- The published `dev.kettle:kettle-compiler-plugin` artifact is built for the current Kotlin line only — the
+- The published `com.halotukozak:kettle-compiler-plugin` artifact is built for the current Kotlin line only — the
   older-line (1.9–2.4) plugin builds are compiled and tested in this repository but not published, so an
   author-side build on any older line does not get a matching published plugin yet.
 - The excluded compiler-plugin tests on older lines are listed with reasons in

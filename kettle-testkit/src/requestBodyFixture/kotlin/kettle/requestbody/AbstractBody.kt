@@ -3,7 +3,7 @@
 package kettle.requestbody
 
 /**
- * This is a PLAIN-KOTLINC fixture with NO `dev.kettle` dependency of any kind (source set
+ * This is a PLAIN-KOTLINC fixture with NO `halotukozak.kettle` dependency of any kind (source set
  * `requestBodyFixture`, package `kettle.requestbody`).
  *
  * It mirrors `okhttp3.RequestBody`'s own measured `javap -p okhttp3/RequestBody.class` shape

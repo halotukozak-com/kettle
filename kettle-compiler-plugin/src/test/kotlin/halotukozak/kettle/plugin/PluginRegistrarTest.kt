@@ -1,0 +1,70 @@
+package halotukozak.kettle.plugin
+
+import com.tschuchort.compiletesting.KotlinCompilation
+import halotukozak.kettle.model.KettlePluginCoordinates
+import halotukozak.kettle.plugin.support.KettleCompilation
+import halotukozak.kettle.plugin.support.shouldCompile
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import org.junit.jupiter.api.Test
+
+/**
+ * Proves a real kotlinc, driven by kctfork, loads [KettlePluginRegistrar] through service-loader
+ * discovery and calls Kettle's `IrGenerationExtension` exactly once per module.
+ */
+class PluginRegistrarTest {
+    @Test
+    fun `plugin id is the single shared constant`() {
+        KettlePluginRegistrar().pluginId shouldBe KettlePluginCoordinates.PLUGIN_ID
+        KettleCommandLineProcessor().pluginId shouldBe KettlePluginCoordinates.PLUGIN_ID
+    }
+
+    @Test
+    fun `registrar declares K2 support`() {
+        KettlePluginRegistrar().supportsK2.shouldBeTrue()
+    }
+
+    @Test
+    fun `command line processor takes exactly one option, outputDir`() {
+        val options = KettleCommandLineProcessor().pluginOptions
+        options shouldHaveSize 1
+        options.single().optionName shouldBe KettleCommandLineProcessor.OUTPUT_DIR_OPTION
+    }
+
+    @Test
+    fun `compiling a valid source succeeds`() {
+        val result = KettleCompilation.compile("Foo.kt" to "class Foo")
+        result.result.exitCode shouldBe KotlinCompilation.ExitCode.OK
+    }
+
+    @Test
+    fun `the IrGenerationExtension is invoked exactly once per compilation`() {
+        // KettleIrGenerationExtension.generate has a non-nullable IrPluginContext parameter, so the
+        // Kotlin type system itself guarantees the plugin can never be invoked with a null context.
+        val result = KettleCompilation.compile("Foo.kt" to "class Foo")
+        result.shouldCompile()
+        result.extractedModules shouldHaveSize 1
+    }
+
+    @Test
+    fun `a genuine syntax error still fails the compilation`() {
+        val result = KettleCompilation.compile("Bad.kt" to "class Bad {")
+        result.result.exitCode shouldNotBe KotlinCompilation.ExitCode.OK
+    }
+
+    @Test
+    fun `META-INF service files register the registrar and processor by fully-qualified name`() {
+        val registrarService = PluginRegistrarTest::class.java.classLoader
+            .getResource("META-INF/services/org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar")
+            ?.readText()
+            ?.trim()
+        val processorService = PluginRegistrarTest::class.java.classLoader
+            .getResource("META-INF/services/org.jetbrains.kotlin.compiler.plugin.CommandLineProcessor")
+            ?.readText()
+            ?.trim()
+        registrarService shouldBe "halotukozak.kettle.plugin.KettlePluginRegistrar"
+        processorService shouldBe "halotukozak.kettle.plugin.KettleCommandLineProcessor"
+    }
+}

@@ -5,7 +5,7 @@ package kettle.dataobj
  * a `sealed interface` whose `data object` case (`Dot`) and `data class` case (`Line`) are declared as
  * TOP-LEVEL SIBLINGS of the parent, NOT nested in its body.
  *
- * This is a PLAIN-KOTLINC fixture with NO `dev.kettle` dependency of any kind.
+ * This is a PLAIN-KOTLINC fixture with NO `halotukozak.kettle` dependency of any kind.
  *
  * Confirmed (rung-3) that THIS shape (top-level siblings) works
  * with the `kettle-model` `require` relaxation ALONE — an exhaustive Scala 3 `match` over

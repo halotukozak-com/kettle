@@ -1,0 +1,29 @@
+package halotukozak.kettle.metadata
+
+import halotukozak.kettle.model.intermediate.KSourceLocation
+
+/** One thing this front-end refused to read, and why — never a bare string (mirrors `UnsupportedFeature`). */
+class MetadataDiagnostic(
+    val subject: String,
+    val reason: String,
+    val location: KSourceLocation,
+)
+
+/**
+ * The front-end's "skip with warning, never abort" channel.
+ *
+ * Every located refusal in `kettle-metadata-frontend` — an unresolved classifier, a malformed per-class
+ * metadata read ([MetadataReader]), a too-new metadata version — is recorded here instead of thrown.
+ * Declaration order is preserved.
+ */
+class MetadataDiagnostics {
+    private val items = mutableListOf<MetadataDiagnostic>()
+
+    context(location: KSourceLocation)
+    fun skip(subject: String, reason: String): Nothing? {
+        items += MetadataDiagnostic(subject, reason, location)
+        return null
+    }
+
+    val all: List<MetadataDiagnostic> get() = items.toList()
+}

@@ -1,0 +1,34 @@
+package halotukozak.kettle.metadata
+
+import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.toNonEmpty
+import kotlin.metadata.KmFunction
+import kotlin.metadata.KmProperty
+import kotlin.metadata.jvm.fieldSignature
+import kotlin.metadata.jvm.getterSignature
+import kotlin.metadata.jvm.setterSignature
+import kotlin.metadata.jvm.signature
+
+/**
+ * The erased descriptor, the real JVM method name (including a `@JvmName` rename or a value-class mangle)
+ * and the real accessor/field names come off `KmFunction.signature` /
+ * `KmProperty.getterSignature`/`setterSignature`/`fieldSignature` -- do not ASM-scan for these; zero ASM
+ * involvement in this file.
+ */
+val KmFunction.jvmName: NonEmptyString?
+    get() = signature?.name?.toNonEmpty()
+
+val KmFunction.erasedDescriptor: NonEmptyString?
+    get() = signature?.descriptor?.toNonEmpty()
+
+val KmProperty.getterName: NonEmptyString?
+    get() = getterSignature?.name?.toNonEmpty()
+
+val KmProperty.setterName: NonEmptyString?
+    get() = setterSignature?.name?.toNonEmpty()
+
+val KmProperty.fieldName: NonEmptyString?
+    get() = fieldSignature?.name?.toNonEmpty()
+
+val KmProperty.fieldDescriptor: NonEmptyString?
+    get() = fieldSignature?.descriptor?.toNonEmpty()

@@ -1,0 +1,143 @@
+package halotukozak.kettle.metadata
+
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Test
+import kotlin.metadata.KmClass
+import kotlin.metadata.MemberKind
+import kotlin.metadata.jvm.KotlinClassMetadata
+import kotlin.metadata.kind
+
+/**
+ * **MEASUREMENT ONLY.**
+ *
+ * Answers whether `MemberKind.SYNTHESIZED` cleanly distinguishes Kotlin's synthesized data-class/enum
+ * members from user-declared ones on the pinned `kotlin-metadata-jvm 2.4.0`, against the real
+ * `kettle.dataenum.*` fixture. Takes NO position in advance about the answer — every assertion below PINS
+ * a MEASURED value, not an assumption. `MetadataMemberExtractor`/`MetadataClassExtractor` stay
+ * byte-unchanged here; this probe writes zero production code.
+ */
+class SynthesizedMemberKindProbeTest {
+    private fun kmClassOf(entry: String): KmClass {
+        val file = MetadataReader.read(dataEnumEntry(entry))
+        val metadata = withClue({ "$entry has no KotlinClassMetadata.Class" }) {
+            (file.metadata as? KotlinClassMetadata.Class).shouldNotBeNull()
+        }
+        return metadata.kmClass
+    }
+
+    private fun printTable(label: String, kmClass: KmClass) {
+        val functionKinds = kmClass.functions.map { it.name to it.kind }.sortedBy { it.first }
+        val propertyNames = kmClass.properties.map { it.name }.sorted()
+        println("MEASURED $label functions (name -> kind): $functionKinds")
+        println("MEASURED $label properties (name): $propertyNames")
+    }
+
+    @Test
+    fun `Money data class synthesized member kinds`() {
+        val money = kmClassOf("kettle/dataenum/Money.class")
+        printTable("Money", money)
+
+        val functionKinds = money.functions.map { it.name to it.kind }.sortedBy { it.first }
+        // MEASURED (this test, real kotlinc 2.4.0): all six synthesized data-class members appear in
+        // KmClass.functions, every one of them SYNTHESIZED.
+        functionKinds shouldBe
+            listOf(
+                "component1" to MemberKind.SYNTHESIZED,
+                "component2" to MemberKind.SYNTHESIZED,
+                "copy" to MemberKind.SYNTHESIZED,
+                "equals" to MemberKind.SYNTHESIZED,
+                "hashCode" to MemberKind.SYNTHESIZED,
+                "toString" to MemberKind.SYNTHESIZED,
+            )
+    }
+
+    @Test
+    fun `Ratio's user-overridden toString reads DECLARATION, not SYNTHESIZED`() {
+        val ratio = kmClassOf("kettle/dataenum/Ratio.class")
+        printTable("Ratio", ratio)
+
+        val functionKinds = ratio.functions.map { it.name to it.kind }.sortedBy { it.first }
+        // MEASURED: the decisive comparison against Money — copy/componentN/equals/hashCode stay
+        // SYNTHESIZED (Kotlin still generates them), but the user-written toString reads DECLARATION.
+        functionKinds shouldBe
+            listOf(
+                "component1" to MemberKind.SYNTHESIZED,
+                "component2" to MemberKind.SYNTHESIZED,
+                "copy" to MemberKind.SYNTHESIZED,
+                "equals" to MemberKind.SYNTHESIZED,
+                "hashCode" to MemberKind.SYNTHESIZED,
+                "toString" to MemberKind.DECLARATION,
+            )
+    }
+
+    @Test
+    fun `Palette's KmClass surface carries only the user-declared label, never values-valueOf-entries`() {
+        val palette = kmClassOf("kettle/dataenum/Palette.class")
+        printTable("Palette", palette)
+
+        val functionKinds = palette.functions.map { it.name to it.kind }.sortedBy { it.first }
+        val propertyNames = palette.properties.map { it.name }.sorted()
+        // MEASURED (this test, real kotlinc 2.4.0): unlike a data class's copy/componentN, an enum's
+        // compiler-synthesized statics (values/valueOf) and the entries property do NOT appear in
+        // KmClass.functions/.properties AT ALL — only the user-declared `label` does, and it reads
+        // DECLARATION (a kind-only filter must never eat a real member). This means
+        // MetadataMemberExtractor needs NO enum-specific synthesized-member filter: there is nothing
+        // synthesized to filter out on the metadata surface for an enum's own KmClass.
+        functionKinds shouldBe listOf("label" to MemberKind.DECLARATION)
+        propertyNames shouldBe emptyList<String>()
+    }
+
+    @Test
+    fun `Suit (minimal enum, no bodied entry, no declared member) has an EMPTY KmClass functions-properties surface`() {
+        val suit = kmClassOf("kettle/dataenum/Suit.class")
+        printTable("Suit", suit)
+
+        val functionKinds = suit.functions.map { it.name to it.kind }.sortedBy { it.first }
+        val propertyNames = suit.properties.map { it.name }.sorted()
+        // MEASURED: confirms Palette's finding on a minimal enum with zero declared members — values/
+        // valueOf/entries never surface in KmClass at all, so KClassDecl.functions/.properties for an
+        // enum with no declared member is correctly EMPTY, not merely correctly filtered.
+        functionKinds shouldBe emptyList<Pair<String, MemberKind>>()
+        propertyNames shouldBe emptyList<String>()
+    }
+
+    @Test
+    fun `Circle (data class AND sealed subclass) has no interference from the sealed parent`() {
+        val circle = kmClassOf("kettle/dataenum/Circle.class")
+        printTable("Circle", circle)
+
+        val functionKinds = circle.functions.map { it.name to it.kind }.sortedBy { it.first }
+        // MEASURED: identical shape to Money's — being a sealed subclass does not change the synthesized
+        // data-class member kinds.
+        functionKinds shouldBe
+            listOf(
+                "component1" to MemberKind.SYNTHESIZED,
+                "copy" to MemberKind.SYNTHESIZED,
+                "equals" to MemberKind.SYNTHESIZED,
+                "hashCode" to MemberKind.SYNTHESIZED,
+                "toString" to MemberKind.SYNTHESIZED,
+            )
+    }
+
+    /**
+     * FILTER DECISION: kind-based — because every Kotlin-generated data-class member measured above
+     * (copy/componentN/equals/hashCode/toString on Money and Circle) reads SYNTHESIZED, AND Ratio's
+     * user-overridden toString reads DECLARATION — the decisive discriminator. A SECOND measured finding:
+     * an enum's `values`/`valueOf`/`entries` do not appear in `KmClass.functions`/`.properties` AT ALL
+     * (Palette/Suit both measured empty besides the user-declared `label`) — so `MetadataMemberExtractor`
+     * needs NO enum-specific filter, only the data-class one: it filters on
+     * `fn.kind == MemberKind.SYNTHESIZED` / `property.kind == MemberKind.SYNTHESIZED` for data classes,
+     * with no name-heuristic fallback needed.
+     */
+    @Test
+    fun `FILTER DECISION is recorded`() {
+        println(
+            "FILTER DECISION: kind-based — every measured Kotlin-generated data-class member reads " +
+                "SYNTHESIZED (Money/Circle: copy,component1,component2,equals,hashCode,toString) and " +
+                "Ratio's user-overridden toString reads DECLARATION; enums need no filter at all — " +
+                "values/valueOf/entries never appear in KmClass.functions/.properties (Palette/Suit measured)",
+        )
+    }
+}

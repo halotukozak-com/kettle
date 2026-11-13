@@ -1,0 +1,80 @@
+package halotukozak.kettle.gradle.spike
+
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.nulls.shouldNotBeNull
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+
+/**
+ * Covers the tool classpath the sbt probe falls back to when sbt cannot resolve a unique-versioned
+ * snapshot itself: the coordinate must really resolve, transitively, from the build-local Maven repo.
+ */
+class ConsumerToolClasspathResolverTest {
+    @Test
+    fun `every resolved entry is a real file on disk and the closure is not a stub`() {
+        withClue("expected a transitive closure of at least 10 jars, got ${sharedResolution.size}: $sharedResolution") {
+            sharedResolution.size shouldBeGreaterThanOrEqualTo 10
+        }
+        val missing = sharedResolution.filterNot { Files.isRegularFile(it) }
+        missing.shouldBeEmpty()
+    }
+
+    @Test
+    fun `the kettle-consumer artifact itself resolved exactly once`() {
+        val consumerJars = sharedResolution.filter {
+            val name = it.fileName.toString()
+            name.startsWith("kettle-consumer-") && name.endsWith(".jar")
+        }
+        consumerJars shouldHaveSize 1
+    }
+
+    @Test
+    fun `the closure carries the external jars a directory glob would miss`() {
+        val names = sharedResolution.map { it.fileName.toString() }
+        names shouldExist { it.startsWith("asm-") && it.endsWith(".jar") }
+        names shouldExist { it.startsWith("kotlin-metadata-jvm-") && it.endsWith(".jar") }
+    }
+
+    @Test
+    fun `an unresolvable version fails loudly instead of returning an empty list`(
+        @TempDir workDir: Path,
+    ) {
+        shouldThrow<Throwable> {
+            ConsumerToolClasspathResolver.resolve(
+                workDir = workDir,
+                kettleTestRepo = kettleTestRepo,
+                kettleVersion = "0.0.0-does-not-exist",
+            )
+        }
+    }
+
+    companion {
+        private val kettleTestRepo: Path
+            get() = Path.of(
+                withClue("kettle.testRepo is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts") {
+                    System.getProperty("kettle.testRepo").shouldNotBeNull()
+                },
+            )
+
+        private val kettleVersion: String
+            get() = withClue("kettle.version is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts") {
+                System.getProperty("kettle.version").shouldNotBeNull()
+            }
+
+        /** One nested build serves the three assertions about its result; the fourth needs its own. */
+        private val sharedResolution: List<Path> by lazy {
+            ConsumerToolClasspathResolver.resolve(
+                workDir = Files.createTempDirectory("kettle-tool-classpath-probe"),
+                kettleTestRepo = kettleTestRepo,
+                kettleVersion = kettleVersion,
+            )
+        }
+    }
+}

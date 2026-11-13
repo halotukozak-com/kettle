@@ -7,7 +7,7 @@ import arrow.core.raise.Raise
 
 /*
  * A headless-Arrow-gate fixture: a plain-kotlinc glue library over the REAL published
- * `io.arrow-kt:arrow-core:2.2.3` jar -- no `dev.kettle` anywhere in this file or its compiled output
+ * `io.arrow-kt:arrow-core:2.2.3` jar -- no `halotukozak.kettle` anywhere in this file or its compiled output
  * (`ArrowGlueFixtureHygieneTest` grep-asserts it). Mirrors `examples/arrow-showcase/kotlin-lib`'s own
  * `com.example.showcase.ArrowGlue` helper surface exactly, plus one `Raise`-driving helper (same function
  * names, same signatures, same fixed-value `Ior` shape and its documented reason), over the real published

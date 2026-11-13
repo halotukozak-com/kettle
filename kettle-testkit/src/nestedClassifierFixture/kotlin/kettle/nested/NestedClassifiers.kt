@@ -9,7 +9,7 @@ package kettle.nested
  *  2. A nested class (`Node.Impl`) used as a declared supertype of a top-level class (`Wrapper`).
  *  3. A monomorphic `typealias` to a nested type (`Alias = Tree.Leaf`).
  *
- * A plain, un-Kettled kotlinc-built library -- no `dev.kettle` anywhere (`NestedClassifierFixtureHygieneTest`
+ * A plain, un-Kettled kotlinc-built library -- no `halotukozak.kettle` anywhere (`NestedClassifierFixtureHygieneTest`
  * grep-asserts this).
  */
 

@@ -20,8 +20,8 @@ why).
 ## `kettle-util`
 
 **Responsibility:** the shared `Nullable`/`Reason` utility types — the `assume`/`assumeNotNull`/`abort`
-early-return helpers (`src/main/kotlin/dev/kettle/util/Nullable.kt`,
-`src/main/kotlin/dev/kettle/util/Reason.kt`) the rest of the codebase uses to give up on one declaration
+early-return helpers (`src/main/kotlin/halotukozak/kettle/util/Nullable.kt`,
+`src/main/kotlin/halotukozak/kettle/util/Reason.kt`) the rest of the codebase uses to give up on one declaration
 with a reason instead of taking a whole run down.
 
 **Dependency rule:** zero project-internal dependencies. Consumed as
@@ -31,8 +31,8 @@ with a reason instead of taking a whole run down.
 ## `kettle-model`
 
 **Responsibility:** the language-neutral intermediate representation (`KModule`, `KClassDecl`,
-`KFunctionDecl`, etc. — `src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt`) plus the Scala 3 tree
-model both emission and both extraction front-ends target (`src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt`).
+`KFunctionDecl`, etc. — `src/main/kotlin/halotukozak/kettle/model/intermediate/KotlinDecls.kt`) plus the Scala 3 tree
+model both emission and both extraction front-ends target (`src/main/kotlin/halotukozak/kettle/model/scala3/Scala3Tree.kt`).
 Also owns `UnsupportedFeature`/`UnsupportedConstruct` (the shared "skip with a located diagnostic, never
 silently" vocabulary) and `KettlePluginCoordinates` (the Maven coordinates every other module references by
 string rather than project dependency, so a real consumer's own dependency graph never sees a transitive
@@ -55,7 +55,7 @@ become" decision lives, and it is shared unchanged by both front ends — a fide
 benefits the author-side and consumer-side paths simultaneously.
 
 **Dependency rule:** depends only on `kettle-model` (`api`, since its public surface returns
-`dev.kettle.model.scala3` types). No knowledge of how the `KModule` it receives was produced.
+`halotukozak.kettle.model.scala3` types). No knowledge of how the `KModule` it receives was produced.
 
 ## `kettle-tasty-emitter`
 
@@ -83,7 +83,7 @@ Kotlin's `CompilerPluginRegistrar`/`CommandLineProcessor` SPI (both `@Experiment
 before JVM lowering); `IrModuleExtractor` reads the raw Kotlin IR into a `KModule`; `KettleTastyPipeline` is
 the map-and-emit orchestration linking extraction to `kettle-mapper`/`kettle-tasty-emitter` inside the
 running Kotlin compiler process. This module is applied to a Kotlin build via `kettle-gradle-plugin`'s
-`dev.kettle` plugin — it is never a project dependency of a consumer, only a Maven-coordinate SPI artifact
+`com.halotukozak.kettle` plugin — it is never a project dependency of a consumer, only a Maven-coordinate SPI artifact
 Kotlin's own subplugin mechanism loads.
 
 **Dependency rule:** `kotlin-compiler` is `compileOnly` (SPI only — must not leak transitively, enforced the
@@ -147,13 +147,13 @@ promise, not `kettle-model`'s (which forbids Kotlin-compiler/Scala artifacts, a 
 **Responsibility:** all Gradle-specific wiring, for both delivery paths, as **two separate Gradle plugins in
 one module**:
 
-- **`dev.kettle`** (`KettleGradlePlugin`, implements `KotlinCompilerPluginSupportPlugin`) — the author-side
+- **`com.halotukozak.kettle`** (`KettleGradlePlugin`, implements `KotlinCompilerPluginSupportPlugin`) — the author-side
   path. Applies the compiler-plugin SPI artifact to every JVM Kotlin compilation, and registers the
   post-compile `kettleAttachTasty<Compilation>` task that runs `TastyAttributionMain` out-of-process.
-- **`dev.kettle.consumer`** (`KettleConsumerGradlePlugin`) — the consumer-side path. A plain `Plugin<Project>`
+- **`com.halotukozak.kettle.consumer`** (`KettleConsumerGradlePlugin`) — the consumer-side path. A plain `Plugin<Project>`
   (not a Kotlin-compiler-plugin-support plugin — it applies to Scala-only projects with no Kotlin plugin
   present at all), registering `KettleDerivedJarTransform` (a `@CacheableTransform` artifact transform)
-  against a dedicated `dev.kettle.derived` attribute on both `compileClasspath` and `runtimeClasspath`
+  against a dedicated `halotukozak.kettle.derived` attribute on both `compileClasspath` and `runtimeClasspath`
   independently. If no `scala` plugin is ever applied, this plugin is inert by design (the attribute schema
   is registered but nothing ever requests it), not an error.
 
@@ -161,7 +161,7 @@ one module**:
 references `kettle-compiler-plugin`/`kettle-consumer`/`kettle-tasty-emitter`/`kettle-mapper` by
 **Maven coordinate only, never as a project dependency** — the whole point of the split is that a real
 consumer's own build never transitively resolves those internals. `kotlin-gradle-plugin-api` is
-`compileOnly`, for the same reason `dev.kettle.consumer` must stay usable with no Kotlin plugin applied at
+`compileOnly`, for the same reason `com.halotukozak.kettle.consumer` must stay usable with no Kotlin plugin applied at
 all (referencing `KettleGradlePlugin`'s class from `KettleConsumerGradlePlugin` would force-load
 `kotlin-gradle-plugin-api` classes and throw `NoClassDefFoundError` on a Scala-only consumer — this is
 why the two plugin classes read a shared version-properties resource independently rather than one
@@ -205,16 +205,16 @@ applied only to compile the module's own tests.
 ## `kettle-sbt-plugin`
 
 **Responsibility:** the sbt consumer-side delivery layer, the sbt analogue of
-`kettle-gradle-plugin`'s `dev.kettle.consumer`. `KettlePlugin` is an `AutoPlugin`
+`kettle-gradle-plugin`'s `com.halotukozak.kettle.consumer`. `KettlePlugin` is an `AutoPlugin`
 (`trigger = allRequirements` — one `addSbtPlugin(...)` line is the entire setup) that resolves
-`dev.kettle:kettle-consumer` into a **hidden Ivy configuration** (`config("kettle-tool").hide`) nothing on
+`com.halotukozak:kettle-consumer` into a **hidden Ivy configuration** (`config("kettle-tool").hide`) nothing on
 `Compile`/`Runtime` extends, and overrides `Compile`/`Runtime`'s `managedClasspath` (the measured-correct
 override point — see `ARCHITECTURE.md`) via `KettleClasspathOverride`, which classifies (via
 `kettle-consumer-support`'s `KotlinJarClassifier`), checks the cache (`DerivedJarCache`), and on a miss
 derives via a genuine `sbt.Fork.java` subprocess invocation of `ConsumerMain`.
 
 **Dependency rule:** a **real, genuine compile dependency on `kettle-consumer-support`** (its classifier/cache
-calls are in-process — that module is designed to be safe for exactly this). `dev.kettle:kettle-consumer` is
+calls are in-process — that module is designed to be safe for exactly this). `com.halotukozak:kettle-consumer` is
 deliberately **absent** as a build dependency of this plugin itself — it exists only as a `ModuleID` string
 value inside a setting, resolved lazily by the *consumer's own* `update` task into the hidden config, so it
 never reaches this plugin's own meta-build classpath.
@@ -232,7 +232,7 @@ today.
 ## `kettle-mill-plugin`
 
 **Responsibility:** the Mill consumer-side delivery layer, the Mill analogue of `kettle-gradle-plugin`'s
-`dev.kettle.consumer`. `KettleModule` is a `ScalaModule` mixin trait overriding both `compileClasspath` and
+`com.halotukozak.kettle.consumer`. `KettleModule` is a `ScalaModule` mixin trait overriding both `compileClasspath` and
 `runClasspath` — Mill resolves those independently, so both must be wired. `KettleClasspathOverride`
 classifies each resolved entry (via `kettle-consumer-support`'s `KotlinJarClassifier`), checks the
 `DerivedJarCache`, and on a miss derives via an out-of-process invocation of `ConsumerMain` — a genuine
@@ -241,7 +241,7 @@ fork, which holds even across Mill's persistent daemon. Every derived entry is r
 `DerivedJarCache`'s own per-artifact hit.
 
 **Dependency rule:** a real compile dependency on `kettle-consumer-support` (its classifier/cache calls run
-in-process — that module is designed to be safe for exactly this). `dev.kettle:kettle-consumer` is a
+in-process — that module is designed to be safe for exactly this). `com.halotukozak:kettle-consumer` is a
 coordinate resolved at derivation time, never a build dependency of the plugin itself.
 
 **Not in `settings.gradle.kts`.** This repo's Gradle build has no Scala-compilation support, and a Mill

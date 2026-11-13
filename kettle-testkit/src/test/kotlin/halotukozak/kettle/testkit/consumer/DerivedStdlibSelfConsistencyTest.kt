@@ -1,0 +1,135 @@
+package halotukozak.kettle.testkit.consumer
+
+import halotukozak.kettle.testkit.ConsumerJarOracle
+import halotukozak.kettle.testkit.ScalaOracle
+import halotukozak.kettle.testkit.testing.shouldCompile
+import halotukozak.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+import java.util.jar.JarFile
+
+/**
+ * Kettle's whole-jar stdlib derivation must produce a jar whose every class links on a real JVM, and a
+ * real Scala caller must be able to use a derived collection through its supertype, not only through its
+ * own declared type.
+ */
+class DerivedStdlibSelfConsistencyTest {
+    private val derivedStdlibJar: Path = run {
+        val candidates = System
+            .getProperty("java.class.path")
+            .orEmpty()
+            .split(File.pathSeparator)
+            .filter { it.isNotBlank() }
+            .map { Path.of(it) }
+            .filter { it.fileName.toString().startsWith("kotlin-stdlib") }
+        withClue({
+            "expected exactly one kotlin-stdlib-derived.jar on java.class.path, " +
+                "found kotlin-stdlib* entries: $candidates"
+        }) {
+            candidates.singleOrNull { it.fileName.toString() == "kotlin-stdlib-derived.jar" }.shouldNotBeNull()
+        }
+    }
+
+    /** Every `*.class` entry name in [jar], in `Class.forName`-ready dotted form, skipping `META-INF/` and
+     *  `module-info.class`. */
+    private fun classNamesOf(jar: Path): List<String> = JarFile(jar.toFile()).use { jarFile ->
+        jarFile
+            .entries()
+            .asSequence()
+            .map { it.name }
+            .filter { it.endsWith(".class") && !it.startsWith("META-INF/") && it != "module-info.class" }
+            .map { it.removeSuffix(".class").replace('/', '.') }
+            .toList()
+    }
+
+    /** One failed [Class.forName] load: the class name, the exception's own simple name, and its message. */
+    private data class LoadFailure(
+        val className: String,
+        val exceptionType: String,
+        val message: String?,
+    )
+
+    /** Loads (verify-only, `initialize = false`) every class of [jar] in an isolated
+     *  `URLClassLoader([jar] + [ScalaOracle.classpathEntries], platform)` -- the Scala library jars must be
+     *  on the loader too, or Kettle-authored `scala.reflect.Enum`/`scala.deriving.Mirror` references
+     *  surface as unrelated `NoClassDefFoundError`s that would hide the real linkage failures this scan
+     *  looks for. */
+    private fun loadScan(jar: Path): List<LoadFailure> {
+        val classNames = classNamesOf(jar)
+        val loader = urlClassLoaderOf([jar] + ScalaOracle.classpathEntries, ClassLoader.getPlatformClassLoader())
+        val failures = mutableListOf<LoadFailure>()
+        for (className in classNames) {
+            try {
+                Class.forName(className, false, loader)
+            } catch (t: Throwable) {
+                failures += LoadFailure(className, t::class.simpleName ?: t.javaClass.name, t.message)
+            }
+        }
+        println("[DerivedStdlibSelfConsistencyTest] $jar: classes=${classNames.size} failures=${failures.size}")
+        for ((className, exceptionType, message) in failures) {
+            println("  $className: $exceptionType: $message")
+        }
+        return failures
+    }
+
+    @Test
+    fun `every class in the derived stdlib jar loads without a linkage error`() {
+        val failures = loadScan(derivedStdlibJar)
+        failures.shouldBeEmpty()
+    }
+
+    @Test
+    fun `the real stdlib jar loads cleanly under the same scan`() {
+        val failures = loadScan(ConsumerJarOracle.kotlinStdlibJar)
+        failures.shouldBeEmpty()
+    }
+
+    @Test
+    @Timeout(value = 10, unit = TimeUnit.MINUTES)
+    fun `a Scala consumer mutates a derived ArrayDeque through its AbstractMutableList supertype`(
+        @TempDir outDir: Path,
+    ) {
+        val source = mapOf(
+            "ArrayDequeThroughSupertype.scala" to $$"""
+                package kettle.consumer.stdlibpair
+
+                import kotlin.collections.{AbstractMutableList, ArrayDeque}
+
+                object ArrayDequeThroughSupertype {
+                  def run(): String = {
+                    val deque = new ArrayDeque[String]()
+                    val list: AbstractMutableList[String] = deque
+                    list.add("a")
+                    list.add("b")
+                    list.add("c")
+                    list.remove("b")
+                    list.add(0, "z")
+                    val sb = new java.lang.StringBuilder
+                    var i = 0
+                    while (i < list.size) { sb.append(list.get(i)); i += 1 }
+                    s"${list.size}:$sb"
+                  }
+                }
+            """.trimIndent(),
+        )
+
+        val compileResult = ConsumerJarOracle.compileAgainst(source, outDir, [derivedStdlibJar])
+        println("[DerivedStdlibSelfConsistencyTest] S1 compile output:\n${compileResult.output}")
+        compileResult.shouldCompile()
+
+        val result = ScalaOracle.invokeObjectMethod(
+            [outDir, derivedStdlibJar],
+            "kettle.consumer.stdlibpair.ArrayDequeThroughSupertype",
+            "run",
+        )
+        result shouldBe "3:zac"
+    }
+}

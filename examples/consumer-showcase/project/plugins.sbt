@@ -9,8 +9,8 @@ resolvers +=
 // The ONE line this whole example is about: a bare `addSbtPlugin` substitutes Kettle-derived
 // (TASTY-carrying) jars for the real, unmodified, already-published Kotlin libraries `build.sbt` below
 // depends on -- on BOTH the Compile and Runtime classpaths, with no other Kettle line anywhere in this
-// project. See `kettle-sbt-plugin/src/main/scala/dev/kettle/sbt/KettlePlugin.scala` for the mechanism
+// project. See `kettle-sbt-plugin/src/main/scala/halotukozak/kettle/sbt/KettlePlugin.scala` for the mechanism
 // (trigger = allRequirements; its own `kettleToolRepo` default already points at the SAME
 // `build/kettle-test-repo`, baked in at the plugin's own publish time, so nothing further needs wiring
-// here for the plugin's own `dev.kettle:kettle-consumer` tool dependency).
-addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")
+// here for the plugin's own `com.halotukozak:kettle-consumer` tool dependency).
+addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")
