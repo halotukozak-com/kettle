@@ -300,6 +300,7 @@ class VarargOverloadDisambiguationTest {
         reversed shouldBe forward
     }
 
+    // KNOWN-GAP: Colliding vararg overloads decline disambiguation; flips when colliding vararg overloads are disambiguated via @targetName
     @Test
     fun `two colliding overloads whose vararg element simple names are equal decline -- empty map for that group`() {
         val boxA = Scala3TypeRef(NES("a"), NES("Box"))

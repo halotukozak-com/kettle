@@ -490,6 +490,7 @@ class Scala3TypeMappingTest {
         Scala3TypeMapping.unrepresentableConstruct(nestedOverOrdinal).shouldBeNull()
     }
 
+    // KNOWN-GAP: Value class with own type parameter refused; flips when Kettle represents generic value classes
     @Test
     fun `a value class declaring its own type parameter stays refused`() {
         val genericBox = KTypeRef(
@@ -609,6 +610,7 @@ class Scala3TypeMappingTest {
         Scala3TypeMapping.tableStakesValueClassUnderlying(result).shouldBeNull()
     }
 
+    // KNOWN-GAP: Other generic value class refused at reference level (narrow-scope guard); flips when Kettle represents generic value classes
     @Test
     fun `a different generic value class stays refused at the reference level -- narrow-scoping guard`() {
         // Proves the kotlin.Result relaxation is scoped to its own name, not generalized to every value
@@ -769,6 +771,7 @@ class Scala3TypeMappingTest {
         Scala3TypeMapping.unrepresentableReason(ref).shouldNotBeNull()
     }
 
+    // KNOWN-GAP: Direct-position generic value class refused while type-argument position works; flips when Kettle represents generic value classes
     @Test
     fun `a generic value class as a type argument is representable while a direct position stays refused`() {
         val boxOfInt = KTypeRef(

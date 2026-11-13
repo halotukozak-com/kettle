@@ -36,6 +36,7 @@ class FBoundAcceptanceTest {
 
     private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "FBound.kt" to FIXTURE_SOURCE.trimIndent())
 
+    // KNOWN-GAP: End-to-end refusal of Ranked multi-bound class; flips when scala/scala3#27176 is fixed upstream
     @Test
     fun `a class-level applied bound that is one of several bounds is refused with a located diagnostic`(
         @TempDir tmp: Path,

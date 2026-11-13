@@ -899,6 +899,7 @@ class ValueClassMappingTest {
         }
     }
 
+    // KNOWN-GAP: Value-class member compounds (suspend+default, Result) refused per member; flips when the member bridge covers suspend+default and Result compounds
     @Test
     fun `value-class member compounds of suspend with a default parameter or with kotlin Result stay refused per-member`() {
         val meters = KClassDecl(
@@ -1066,6 +1067,7 @@ class ValueClassMappingTest {
         apply.returnType.typeArguments shouldBe listOf(Scala3TypeRef.typeParam(NES("T")))
     }
 
+    // KNOWN-GAP: Generic value class in direct position refused (VALUE_CLASS); flips when Kettle represents generic value classes
     @Test
     fun `a generic value class in a direct parameter position stays refused`() {
         val boxOfString = KTypeRef(

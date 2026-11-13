@@ -130,6 +130,7 @@ class JvmErasureBoundsTest {
         Scala3TypeRef.NULL.descriptor() shouldBe NES("Lscala/runtime/Null$;")
     }
 
+    // KNOWN-GAP: F-bound plus interface bound refused; flips when scala/scala3#27176 is fixed upstream
     @Test
     fun `the mapper still refuses the F-bound-plus-interface shape with FBOUNDED_METHOD_TYPE_PARAMETER`() {
         val comparableOfT = KTypeRef(

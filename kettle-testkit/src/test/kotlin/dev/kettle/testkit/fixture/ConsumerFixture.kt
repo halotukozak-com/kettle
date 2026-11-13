@@ -4,6 +4,7 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.FixtureDescription
+import dev.kettle.testkit.FixtureKnownGap
 import dev.kettle.testkit.SetupProperties
 import dev.kettle.testkit.discoverFixtureDirs
 import io.kotest.assertions.fail
@@ -77,6 +78,8 @@ class ConsumerFixtureSpec(
      *  the KDoc a hand-written `@Test` method used to carry. Printed in diagnostics and the test's own
      *  display name; never parsed or matched against. */
     val description: String,
+    /** `<reason>; flips when <condition>` when this fixture pins non-target behaviour, else null. */
+    val knownGapReason: String?,
 ) {
     companion {
         /** Parses a fixture folder's `setup.properties`. Required keys: `library`, `entryPoint`
@@ -130,6 +133,7 @@ class ConsumerFixtureSpec(
                     ?.split(Regex("\\s+"))
                     ?.filter { it.isNotBlank() } ?: ["-Werror"],
                 description = FixtureDescription.parse(props, setupFile),
+                knownGapReason = FixtureKnownGap.parse(props, setupFile),
             )
         }
     }

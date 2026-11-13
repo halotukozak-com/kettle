@@ -8,6 +8,7 @@ import dev.kettle.plugin.support.compilePlainFixtureJar
 import dev.kettle.plugin.support.contextParametersFlagArgs
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.FixtureDescription
+import dev.kettle.testkit.FixtureKnownGap
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.ScalaVersions
 import dev.kettle.testkit.SetupProperties
@@ -110,6 +111,8 @@ class PluginDeriveFixtureSpec(
     /** Oldest Scala 3 line (`major.minor`) the fixture applies to; on an older oracle it is not generated, because
      *  scalac itself lacks the behaviour the fixture exercises. */
     val minScalaVersion: String? = null,
+    /** `<reason>; flips when <condition>` when this fixture pins non-target behaviour, else null. */
+    val knownGapReason: String? = null,
 ) {
     companion {
         private val KOTLIN_LINE_TOKENS = ["19", "20", "21", "22", "23", "24"]
@@ -118,7 +121,7 @@ class PluginDeriveFixtureSpec(
             "mode", "expect", "entryPoint", "scalaOptions", "arrowCore", "description",
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
             "kotlincArgs", "jvmTarget", "consumerClasspath", "invokeClasspath", "expectFiles",
-            "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "skipKotlinLines", "minScalaVersion",
+            "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "skipKotlinLines", "minScalaVersion", "knownGapReason",
         ]
 
         private const val CONTEXT_PARAMETERS_TOKEN = "@context-parameters"
@@ -214,6 +217,7 @@ class PluginDeriveFixtureSpec(
                 skipKotlinLines = tokens("skipKotlinLines", KOTLIN_LINE_TOKENS),
                 minScalaVersion = props.getProperty("minScalaVersion")?.trim()?.ifBlank { null }
                     ?.also { check(ScalaVersions.parse(it).major == 3) { "$setupFile's minScalaVersion must be a Scala 3 line" } },
+                knownGapReason = FixtureKnownGap.parse(props, setupFile),
             )
         }
 
