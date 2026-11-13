@@ -464,7 +464,7 @@ class FidelityReachProofTest {
     ) {
         // Kettle's shipped constructor default-omission set (see ConstructorDefaultAcceptanceTest): a real
         // reduced-arity `<init>` overload per trailing-suffix drop,
-        // reached through `new` (the companion-`apply` mirror of these overloads is a documented v1.1 gap --
+        // reached through `new` (the companion-`apply` mirror of these overloads is a documented v0.2 gap --
         // `Prefs(fontSize = 20)` stays a located REFUSED case, asserted separately below). `new Prefs()`,
         // `new Prefs("light")`, `new Prefs("light", 20)` are each in scope; every omitted field takes its
         // Kotlin default.
@@ -495,7 +495,7 @@ class FidelityReachProofTest {
 
     /*
      * The companion-`apply` form `Prefs(fontSize = 20)` (no `new`, plus an arbitrary-subset omission) is a
-     * documented v1.1 scoped gap: the reduced-arity overloads land on `<init>` only, `apply` stays
+     * documented v0.2 scoped gap: the reduced-arity overloads land on `<init>` only, `apply` stays
      * full-arity, and arbitrary-subset (non-trailing, multi-drop) omission needs real Scala default-getters
      * (v2+). Expected outcome: REFUSED -- the consumer compile fails loudly, never a silent wrong answer;
      * the plain jar still carries `Prefs` for Java-interop.
@@ -518,7 +518,7 @@ class FidelityReachProofTest {
         val res = ConsumerJarOracle.compile(mapOf("PrefsApplyConsumer.scala" to src), out, DerivedJarResult(d.jar))
         withClue(
             "expected the companion-apply arbitrary-subset form Prefs(fontSize = 20) to FAIL to compile " +
-                "(documented v1.1 gap) on Scala ${ScalaOracle.scalaVersion}, but it succeeded:\n${res.output}",
+                "(documented v0.2 gap) on Scala ${ScalaOracle.scalaVersion}, but it succeeded:\n${res.output}",
         ) {
             res.success.shouldBeFalse()
         }
@@ -587,7 +587,7 @@ class FidelityReachProofTest {
 
     /*
      * A NESTED class with defaulted constructor parameters (`DefaultsOuter.Nested(v: Int = 5, w: Int = 7)`).
-     * This is a v1.1 boundary: the shared mapper deliberately synthesizes NO reduced-arity `<init>` overload
+     * This is a v0.2 boundary: the shared mapper deliberately synthesizes NO reduced-arity `<init>` overload
      * inside a nested class's template (measured scalac patternMatcher crash risk) and emits no diagnostic
      * either. The refusal is therefore proven the same way this class proves the
      * generic-supertype-delegation gap (`IntRepo`): a full-arity call executes, an omitting call FAILS to
@@ -631,7 +631,7 @@ class FidelityReachProofTest {
         val omitRes = ConsumerJarOracle.compile(mapOf("NestedOmitConsumer.scala" to omitSrc), omitOut, derived)
         withClue(
             "expected new DefaultsOuter.Nested(5) (omitting the defaulted w) to FAIL to compile on Scala " +
-                "${ScalaOracle.scalaVersion} -- nested-class default args are the v1.1 boundary, but it succeeded:\n${omitRes.output}",
+                "${ScalaOracle.scalaVersion} -- nested-class default args are the v0.2 boundary, but it succeeded:\n${omitRes.output}",
         ) {
             omitRes.success.shouldBeFalse()
         }

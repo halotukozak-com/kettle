@@ -47,7 +47,7 @@ class SbtPluginSubstitutionTest {
 
         val projectDir = Files.createDirectories(temp.resolve("project"))
 
-        // The TASTY-only discriminator (measured in v1.2, KettleConsumerSampleProject.transformConsumerSource)
+        // The TASTY-only discriminator (measured in v0.3, KettleConsumerSampleProject.transformConsumerSource)
         // plus a `@main`-style entry point that prints a value only reachable by actually running
         // TransformConsumer.run -- rung-3 (real forked JVM) evidence, never .compile().success alone.
         val transformSource = """

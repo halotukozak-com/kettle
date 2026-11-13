@@ -11,10 +11,10 @@ local.properties
 .metals/
 .openidea/
 
-# Mill build tool output (v1.3 Phase 26+ spikes / Phase 28)
+# Mill build tool output (v0.4 Phase 26+ spikes / Phase 28)
 out/
 
-# sbt build output (v1.3 Phase 27 -- kettle-sbt-plugin lives outside the Gradle build)
+# sbt build output (v0.4 Phase 27 -- kettle-sbt-plugin lives outside the Gradle build)
 kettle-sbt-plugin/target/
 kettle-sbt-plugin/project/target/
 kettle-sbt-plugin/project/project/
@@ -40,7 +40,7 @@ examples/coroutines-showcase/project/project/
 # checked in; matches at any directory depth.
 .claude/
 
-# v1.6 Phase 44 (SPEED-02): scripts/blanket-gate.sh creates two ephemeral git worktrees
+# v0.7 Phase 44 (SPEED-02): scripts/blanket-gate.sh creates two ephemeral git worktrees
 # (.gate-worktrees/lts, .gate-worktrees/latest) plus two persistent per-leg GRADLE_USER_HOME
 # directories (.gate-worktrees/gradle-home-lts, .gate-worktrees/gradle-home-latest) and a log
 # directory (.gate-worktrees/logs) under this single gitignored root. Nothing here is ever committed.

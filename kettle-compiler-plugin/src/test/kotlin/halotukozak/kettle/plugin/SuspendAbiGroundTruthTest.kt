@@ -96,7 +96,7 @@ class SuspendAbiGroundTruthTest {
     ) {
         val descriptors = descriptorsOf(tmp, "SuspendAbi.kt" to fixture)
         descriptors["genuinelySuspends"] shouldBe "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"
-        withClue("the suspend ABI must be suspension-point-shape-invariant; v1.7's whole design assumes it") {
+        withClue("the suspend ABI must be suspension-point-shape-invariant; v0.8's whole design assumes it") {
             descriptors["neverSuspends"] shouldBe descriptors["genuinelySuspends"]
         }
     }

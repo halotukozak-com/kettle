@@ -129,7 +129,7 @@ class SbtPluginArrowValidationTest {
 
         withClue(
             "expected 'KETTLE-SBT-ARROW=${KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT}' in the " +
-                "forked run output -- rung-3 real-JVM execution against the v1.2 Gradle precedent's exact " +
+                "forked run output -- rung-3 real-JVM execution against the v0.3 Gradle precedent's exact " +
                 "expected string. output:\n${runResult.output}",
         ) {
             runResult.output shouldContain "KETTLE-SBT-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT
@@ -214,7 +214,7 @@ class SbtPluginArrowValidationTest {
                     if (sbt04MainVerdict) "PASS" else "FAIL",
             )
             appendLine(
-                "SBT-04 executed output matches the v1.2 Gradle precedent byte-for-byte: " +
+                "SBT-04 executed output matches the v0.3 Gradle precedent byte-for-byte: " +
                     if (sbt04OutputVerdict) "PASS" else "FAIL",
             )
         }

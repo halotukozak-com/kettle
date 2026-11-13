@@ -113,7 +113,7 @@ new, count 0)**: real vendored Arrow declares no class-level applied f-bound (e.
 Comparable<T>>`), so this category is present in the table (documenting the registry entry exists) but
 contributes zero to Arrow's own coverage.
 
-**v2.7 Phase 102 cross-file toplevel merge, 2026-10-24 (emittedTastyCount DROP 34 → 33, NOT a regression)**:
+**v0.16 Phase 102 cross-file toplevel merge, 2026-10-24 (emittedTastyCount DROP 34 → 33, NOT a regression)**:
 Phase 102's new `mergeCrossFileToplevelCollisions` mapper pass (fixed to unblock kotlinx-html's own
 cross-file duplicate-toplevel collision, HTMLDSL-01) correctly co-locates every overload of a top-level name
 declared by several files of one package into the one contributing `$package` facade — and Arrow's own
@@ -124,7 +124,7 @@ consolidates them into one `Atomic$package.tasty` instead of emitting two separa
 genuine pre-existing collision, not a lost declaration (`ArrowConsumerProofTest` confirms the merged
 facade's own callable surface, including the `flatMap` bridge, is unchanged). Measured directly against
 this baseline's own `arrow coverage does not regress()` check (`kettle-compiler-plugin`), disclosed in
-`102-GATE-EVIDENCE.md` and `.planning/milestones/v2.7-MILESTONE-AUDIT.md` as the phase's own one piece of
+`102-GATE-EVIDENCE.md` and `.planning/milestones/v0.16-MILESTONE-AUDIT.md` as the phase's own one piece of
 non-blocking tech debt before this baseline bump closed it out.
 
 **Stale-row removal, 2026-10-26 (emittedTastyCount/unsupportedCount UNCHANGED at 33/132, NOT a regression)**:
