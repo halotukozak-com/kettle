@@ -33,11 +33,16 @@ class KReflectRichSurfaceAcceptanceTest {
 
     @Test
     fun `the scalaOracle classpath carries no kotlin-reflect jar of its own`() {
-        val scalaOracleClasspath = System.getProperty("kettle.scalaOracle.classpath")
+        val scalaOracleClasspath = System
+            .getProperty("kettle.scalaOracle.classpath")
             .shouldNotBeNull()
             .split(File.pathSeparator)
         val offendingEntries = scalaOracleClasspath.filter {
-            Path.of(it).fileName.toString().startsWith("kotlin-reflect")
+            Path
+                .of(it)
+                .fileName
+                .toString()
+                .startsWith("kotlin-reflect")
         }
         withClue(
             "the scalaOracle classpath must carry no kotlin-reflect jar of its own, so the absent leg stays " +

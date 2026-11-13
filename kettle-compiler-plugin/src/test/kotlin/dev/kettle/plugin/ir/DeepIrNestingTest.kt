@@ -29,17 +29,27 @@ private val SOURCE = """
 """.trimIndent()
 
 class DeepIrNestingTest {
-    private fun IrModuleFragment.classNamed(name: String): IrClass =
-        files.single().declarations.filterIsInstance<IrClass>().single { it.name.asString() == name }
+    private fun IrModuleFragment.classNamed(name: String): IrClass = files
+        .single()
+        .declarations
+        .filterIsInstance<IrClass>()
+        .single { it.name.asString() == name }
 
     @Test
     fun `an IrType nested through type arguments 20000 deep converts on a 256 KiB stack`() {
         val module = captureIrModule("Deep.kt", SOURCE)
         val box = module.classNamed("Box")
-        val probe = module.classNamed("Holder").declarations.filterIsInstance<IrSimpleFunction>()
+        val probe = module
+            .classNamed("Holder")
+            .declarations
+            .filterIsInstance<IrSimpleFunction>()
             .single { it.name.asString() == "probe" }
         val parameter = probe.regularParameters().single()
-        val innermost = (parameter.type as IrSimpleType).arguments.single().typeOrNull.shouldNotBeNull()
+        val innermost = (parameter.type as IrSimpleType)
+            .arguments
+            .single()
+            .typeOrNull
+            .shouldNotBeNull()
         var deep = innermost
         repeat(TYPE_DEPTH) { deep = box.symbol.typeWith(deep) }
         parameter.type = deep
@@ -47,7 +57,11 @@ class DeepIrNestingTest {
         onSmallStack(STACK_BYTES) {
             val file = IrModuleExtractor().extract(module).files.single()
             val holder = file.classes.single { it.simpleName.toString() == "Holder" }
-            var type: KTypeRef = holder.functions.single().valueParameters.single().type
+            var type: KTypeRef = holder.functions
+                .single()
+                .valueParameters
+                .single()
+                .type
             var depth = 0
             while (type.typeArguments.isNotEmpty()) {
                 type = type.typeArguments.single()

@@ -26,15 +26,17 @@ class ValueClassVarargKotlincRejectionTest {
 
     @Test
     fun `an array of the same value class compiles`() {
-        KettleCompilation.compile(
-            "ArrayVc.kt" to "$valueClass\nfun count(ids: Array<UserId>): Int = ids.size\n",
-        ).shouldCompile()
+        KettleCompilation
+            .compile(
+                "ArrayVc.kt" to "$valueClass\nfun count(ids: Array<UserId>): Int = ids.size\n",
+            ).shouldCompile()
     }
 
     @Test
     fun `a vararg of a non value class element compiles`() {
-        KettleCompilation.compile(
-            "VarargInt.kt" to "package demo\nfun count(vararg ids: Int): Int = ids.size\n",
-        ).shouldCompile()
+        KettleCompilation
+            .compile(
+                "VarargInt.kt" to "package demo\nfun count(vararg ids: Int): Int = ids.size\n",
+            ).shouldCompile()
     }
 }

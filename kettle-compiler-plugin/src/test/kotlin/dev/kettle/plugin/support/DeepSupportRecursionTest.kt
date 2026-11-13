@@ -50,7 +50,12 @@ class DeepSupportRecursionTest {
         val module = chainModule(DEPTH)
         onSmallStack(STACK_BYTES) {
             val normalized = KModuleNormalizer.normalize(module)
-            nestingDepth(normalized.files.single().classes.single()) shouldBe DEPTH
+            nestingDepth(
+                normalized.files
+                    .single()
+                    .classes
+                    .single(),
+            ) shouldBe DEPTH
         }
     }
 

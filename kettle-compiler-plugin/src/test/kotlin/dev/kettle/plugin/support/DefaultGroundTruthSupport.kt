@@ -26,10 +26,7 @@ class ClassMembers(
  * SKIP_FRAMES`), keyed by '/'-separated internal class name. Also returns the output directory so a
  * caller can load the real classes for reflective execution.
  */
-fun compiledMembers(
-    tmp: Path,
-    vararg sources: Pair<String, String>,
-): Pair<Path, Map<String, ClassMembers>> {
+fun compiledMembers(tmp: Path, vararg sources: Pair<String, String>,): Pair<Path, Map<String, ClassMembers>> {
     val out = Files.createDirectories(tmp.resolve("classes"))
     val result = KettleCompilation.compile(
         *sources,

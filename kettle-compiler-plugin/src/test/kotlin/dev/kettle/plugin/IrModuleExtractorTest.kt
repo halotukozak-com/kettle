@@ -25,10 +25,11 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldMatch
 import org.junit.jupiter.api.Test
 
-/**
+/*
  * Drives every assertion through [KettleCompilation.compile] so it runs against IR a **real** kotlinc
  * produced, never a hand-built fragment.
  */
+
 //language=kotlin
 private val STAR_SOURCE = """
     package starfix
@@ -45,6 +46,7 @@ private val STAR_SOURCE = """
     }
 """.trimIndent()
 
+@Suppress("ktlint:standard:property-naming")
 class IrModuleExtractorTest {
     private fun extract(
         fileName: String,
@@ -129,9 +131,21 @@ class IrModuleExtractorTest {
             class Inv<A>
             """.trimIndent(),
         )
-        file.classes.single { it.simpleName == NES("Box") }.typeParameters.single().variance shouldBe KVariance.OUT
-        file.classes.single { it.simpleName == NES("Sink") }.typeParameters.single().variance shouldBe KVariance.IN
-        file.classes.single { it.simpleName == NES("Inv") }.typeParameters.single().variance shouldBe
+        file.classes
+            .single { it.simpleName == NES("Box") }
+            .typeParameters
+            .single()
+            .variance shouldBe KVariance.OUT
+        file.classes
+            .single { it.simpleName == NES("Sink") }
+            .typeParameters
+            .single()
+            .variance shouldBe KVariance.IN
+        file.classes
+            .single { it.simpleName == NES("Inv") }
+            .typeParameters
+            .single()
+            .variance shouldBe
             KVariance.INVARIANT
     }
 
@@ -164,6 +178,7 @@ class IrModuleExtractorTest {
 
     // KNOWN-GAP: Invariant star projection dropped on IR path; flips when invariant star projection gets a safe representation
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a star projection against an invariant parameter is still dropped, no single type is sound for it on the IR path`() {
         val ref = starProbeParamType("shelf")
 
@@ -254,6 +269,7 @@ class IrModuleExtractorTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a member function only sees Regular parameters, and an extension receiver is now populated instead of skipped`() {
         // IrParameterKind.ExtensionReceiver is represented via KFunctionDecl.extensionReceiver -- see the
         // dedicated `extension functions` section below for the full behavior matrix.
@@ -297,8 +313,14 @@ class IrModuleExtractorTest {
         greet.hasParameterClause.shouldBeTrue()
         greet.valueParameters.shouldBeEmpty()
 
-        person.properties.single { it.name == NES("mutableName") }.isMutable.shouldBeTrue()
-        person.properties.single { it.name == NES("fixedName") }.isMutable.shouldBeFalse()
+        person.properties
+            .single { it.name == NES("mutableName") }
+            .isMutable
+            .shouldBeTrue()
+        person.properties
+            .single { it.name == NES("fixedName") }
+            .isMutable
+            .shouldBeFalse()
     }
 
     @Test
@@ -315,7 +337,10 @@ class IrModuleExtractorTest {
         file.classes.filter { it.simpleName == NES("Inner") }.shouldBeEmpty()
         val outer = file.classes.single { it.simpleName == NES("Outer") }
         outer.nested.map { it.simpleName } shouldBe listOf(NES("Inner"))
-        outer.nested.single().isCompanion.shouldBeFalse()
+        outer.nested
+            .single()
+            .isCompanion
+            .shouldBeFalse()
     }
 
     @Test
@@ -352,6 +377,7 @@ class IrModuleExtractorTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a user-authored toString override on a data class is preserved while the other synthesized members are still excluded`() {
         val file = extract(
             "Named.kt",
@@ -378,6 +404,7 @@ class IrModuleExtractorTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a plain enum class extracts ENUM_CLASS with ordinal-ordered entries and no body overrides, and does not throw`() {
         val file = extract("Color.kt", "package kettle.sample\nenum class Color { RED, GREEN, BLUE }")
         val color = file.classes.single()
@@ -404,6 +431,7 @@ class IrModuleExtractorTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `an enum with per-entry anonymous bodies marks hasBodyOverride true and does not surface the entry classes as nested`() {
         val file = extract(
             "State.kt",
@@ -593,6 +621,7 @@ class IrModuleExtractorTest {
     """.trimIndent()
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a zero-arg extension function extracts a populated extensionReceiver with no valueParameters and no skipped kinds`() {
         val file = extract("Ext2.kt", extensionFixture)
         val double = file.topLevelFunctions.single { it.name == NES("double") }
@@ -623,7 +652,10 @@ class IrModuleExtractorTest {
     fun `the receiver's emitted name is always a legal Scala identifier`() {
         val file = extract("Ext2.kt", extensionFixture)
         file.topLevelFunctions.filter { it.isExtension }.forAll { fn ->
-            fn.extensionReceiver.shouldNotBeNull().name.toString() shouldMatch legalIdentifier
+            fn.extensionReceiver
+                .shouldNotBeNull()
+                .name
+                .toString() shouldMatch legalIdentifier
         }
     }
 
@@ -648,6 +680,7 @@ class IrModuleExtractorTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a class-member extension function extracts identically to the top-level case -- the dispatch receiver stays unrepresented`() {
         val file = extract("Ext2.kt", extensionFixture)
         val described = file.classes
@@ -693,7 +726,9 @@ class IrModuleExtractorTest {
         val file = extract("Context1.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
         val greet = file.topLevelFunctions.single { it.name == NES("greet") }
         greet.contextParameters.map { it.name } shouldBe listOf(NES("logger"))
-        greet.contextParameters.single().type.dottedName shouldBe NES("kettle.sample.Logger")
+        greet.contextParameters
+            .single()
+            .type.dottedName shouldBe NES("kettle.sample.Logger")
         greet.valueParameters.map { it.name } shouldBe listOf(NES("name"))
         greet.extensionReceiver.shouldBeNull()
     }
@@ -741,13 +776,14 @@ class IrModuleExtractorTest {
 
     // --- Extraction-layer regression pin ---
 
-    /**
+    /*
      * Pins the extraction-layer half of the extension-receiver wiring so a future silent revert
      * (ExtensionReceiver dropped from the extracted declaration again) fails loudly and locally rather than
      * surfacing three modules downstream. The MAPPER still drops this function with a diagnostic at this
      * point, so `KettleEmittedOutput.kettleWarnings` is deliberately NOT asserted here -- a clean,
      * warning-free real-pipeline run is asserted elsewhere.
      */
+
     // --- jvmFacadeInternalName / jvmOwnerInternalName, verified against frozen facts ---
 
     @Test
@@ -862,10 +898,14 @@ class IrModuleExtractorTest {
         val fn = file.topLevelFunctions.single()
         fn.isExtension.shouldBeTrue()
         fn.extensionReceiver?.type?.dottedName shouldBe NES("kettle.sample.Box")
-        fn.extensionReceiver.shouldNotBeNull().name.toString() shouldMatch legalIdentifier
+        fn.extensionReceiver
+            .shouldNotBeNull()
+            .name
+            .toString() shouldMatch legalIdentifier
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a class in the default package is referenced as an empty-package type from a parameter, return type and parent`() {
         val file = extract(
             "Plain.kt",

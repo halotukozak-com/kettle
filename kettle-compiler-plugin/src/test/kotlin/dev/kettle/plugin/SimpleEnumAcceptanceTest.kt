@@ -25,7 +25,6 @@ import java.nio.file.Path
  * members either. Giving the companion a real runtime backing is separate follow-up work.
  */
 class SimpleEnumAcceptanceTest {
-
     private fun colorFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
         tmp,
         "Color.kt" to
@@ -64,7 +63,8 @@ class SimpleEnumAcceptanceTest {
 
         val module = inspector.moduleClass("kettle.sample.Color")
         val declared = inspector.declaredNames(module)
-        declared shouldContainAll listOf("RED", "GREEN", "BLUE", "values", "valueOf", "fromOrdinal", "ordinal", "MirroredMonoType")
+        declared shouldContainAll
+            listOf("RED", "GREEN", "BLUE", "values", "valueOf", "fromOrdinal", "ordinal", "MirroredMonoType")
     }
 
     @Test

@@ -16,7 +16,7 @@ import java.nio.file.Path
 object RuntimeContract {
     const val PACKAGE_PREFIX: String = "kettle/sample/"
 
-    /** The Kotlin fixture sources every runtime-contract test compiles. */
+    // The Kotlin fixture sources every runtime-contract test compiles.
     //language=kotlin
     val POINT_SOURCE: Pair<String, String> = "Point.kt" to
         """
@@ -33,7 +33,7 @@ object RuntimeContract {
             enum class Color { RED, GREEN, BLUE }
         """.trimIndent()
 
-    /** The Scala 3 consumer whose emitted references DEFINE the contract. */
+    // The Scala 3 consumer whose emitted references DEFINE the contract.
     //language=Scala
     val CONSUMER_SOURCE: String = $$"""
         package kettle.consumer

@@ -35,7 +35,6 @@ import java.nio.file.Path
  * gives the companion a real runtime backing and makes these calls actually runnable.
  */
 class EnumClassCaseAcceptanceTest {
-
     private fun stateFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
         tmp,
         "State.kt" to
