@@ -65,9 +65,11 @@ class VarargFixtureTest {
      */
     private fun facadeClassBytes(jar: Path): Pair<String, ByteArray> = ZipFile(jar.toFile()).use { zip ->
         val entry = withClue({ $$"no kettle/vararg/*$package$.class entry found in $$jar" }) {
-            zip.classFiles().firstOrNull {
-                it.name.startsWith("kettle/vararg/") && it.name.endsWith($$"$package$.class")
-            }.shouldNotBeNull()
+            zip
+                .classFiles()
+                .firstOrNull {
+                    it.name.startsWith("kettle/vararg/") && it.name.endsWith($$"$package$.class")
+                }.shouldNotBeNull()
         }
         entry.name.removeSuffix(".class") to zip.getBytes(entry).shouldNotBeNull()
     }

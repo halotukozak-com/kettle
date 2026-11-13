@@ -13,7 +13,11 @@ class MethodNodeMatchersTest {
     private val finalMethod = method("sha256", "()Ljava/lang/String;", Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL)
     private val openMethod = method("isDuplex", "()Z", Opcodes.ACC_PUBLIC)
 
-    private fun method(name: String, desc: String, access: Int): MethodNode = MethodNode(access, name, desc, null, null)
+    private fun method(
+        name: String,
+        desc: String,
+        access: Int
+    ): MethodNode = MethodNode(access, name, desc, null, null)
 
     @Test
     fun `shouldBeAbstract returns the method when ACC_ABSTRACT is set`() {

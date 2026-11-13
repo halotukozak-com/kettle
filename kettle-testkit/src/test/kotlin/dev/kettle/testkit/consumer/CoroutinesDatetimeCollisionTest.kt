@@ -70,7 +70,8 @@ class CoroutinesDatetimeCollisionTest {
         println("WAVE3-DERIVED-JARS: $derivedJars")
 
         val entriesByJar = derivedJars.associateWith(::classAndTastyEntries)
-        val duplicateEntries = entriesByJar.values.flatten()
+        val duplicateEntries = entriesByJar.values
+            .flatten()
             .groupingBy { it }
             .eachCount()
             .filterValues { it > 1 }
@@ -79,7 +80,8 @@ class CoroutinesDatetimeCollisionTest {
         println("WAVE3-DUPLICATE-ENTRIES: $duplicateEntries")
 
         val facadeDirsByJar = derivedJars.associateWith(::packageFacadeDirectories)
-        val sharedFacadePackages = facadeDirsByJar.values.flatten()
+        val sharedFacadePackages = facadeDirsByJar.values
+            .flatten()
             .groupingBy { it }
             .eachCount()
             .filterValues { it > 1 }
@@ -153,6 +155,6 @@ class CoroutinesDatetimeCollisionTest {
         println("WAVE3-COMBINED-E2E: $value")
         value shouldBe
             "2024-01-01" + "|" + "2024-01-01" + "|" +
-                "true" + "|" + "done"
+            "true" + "|" + "done"
     }
 }

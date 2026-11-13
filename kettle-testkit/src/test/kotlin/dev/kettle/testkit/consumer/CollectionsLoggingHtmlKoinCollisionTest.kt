@@ -198,8 +198,8 @@ class CollectionsLoggingHtmlKoinCollisionTest {
         println("WAVE2-COMBINED-E2E: $value")
         value shouldBe
             "[1, 2, 3]" + "|" + "[1, 2, 3, 4]" + "|" +
-                "kettle.wave2.named" + "|" + "true" + "|" + "true" + "|" +
-                "true" + "|" +
-                "hello from koin"
+            "kettle.wave2.named" + "|" + "true" + "|" + "true" + "|" +
+            "true" + "|" +
+            "hello from koin"
     }
 }

@@ -105,17 +105,20 @@ class KotlinLoggingRealLibraryConsumerProofTest {
         ]
         forbidden.forAll { term ->
             d.skipped.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
-            mapperUnsupportedText.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
+            mapperUnsupportedText
+                .filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }
+                .shouldBeEmpty()
             // frontEndDiagnostics entries are matched by their OWN `subject` field, excluding the
             // out-of-scope SLF4J/Logback bridge classes (per the milestone's locked Scope Decision): those
             // bridge classes' own members can share a bare name with KLogger's accessors (e.g.
             // `Slf4jMarker.getName`), so the location field tells them apart.
-            d.frontEndDiagnostics.filter { diag ->
-                diag.subject == term &&
-                    "Slf4j" !in diag.location.toString() &&
-                    "Logback" !in diag.location.toString() &&
-                    "Jul" !in diag.location.toString()
-            }.shouldBeEmpty()
+            d.frontEndDiagnostics
+                .filter { diag ->
+                    diag.subject == term &&
+                        "Slf4j" !in diag.location.toString() &&
+                        "Logback" !in diag.location.toString() &&
+                        "Jul" !in diag.location.toString()
+                }.shouldBeEmpty()
         }
     }
 

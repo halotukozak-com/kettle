@@ -66,7 +66,9 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
         println(
             buildString {
-                appendLine("[KotestAssertionsCoreRealLibraryConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine(
+                    "[KotestAssertionsCoreRealLibraryConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}",
+                )
                 appendLine("[KotestAssertionsCoreRealLibraryConsumerProofTest] lib jar: $libJar")
                 appendLine("[KotestAssertionsCoreRealLibraryConsumerProofTest] siblings: $siblings")
                 appendLine("[KotestAssertionsCoreRealLibraryConsumerProofTest] derived jar: ${d.jar}")
