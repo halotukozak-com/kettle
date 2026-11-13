@@ -1,6 +1,6 @@
 package kettle.consumer.suspend
 import kettle.sample.edge
-import dev.kettle.runtime.fromSuspend
+import halotukozak.kettle.runtime.fromSuspend
 import kotlin.coroutines.{Continuation, CoroutineContext, EmptyCoroutineContext}
 import scala.concurrent.{Await, Future}
 import scala.concurrent.duration.DurationInt

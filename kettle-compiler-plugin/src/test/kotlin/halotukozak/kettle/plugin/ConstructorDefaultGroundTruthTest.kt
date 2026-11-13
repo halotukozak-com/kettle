@@ -1,0 +1,306 @@
+package halotukozak.kettle.plugin
+
+import halotukozak.kettle.plugin.support.ClassMembers
+import halotukozak.kettle.plugin.support.KettleCompilation
+import halotukozak.kettle.plugin.support.compiledMembers
+import halotukozak.kettle.plugin.support.maskFor
+import halotukozak.kettle.plugin.support.shouldCompile
+import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.urlClassLoaderOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldEndWith
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+
+/**
+ * MEASUREMENT ONLY — this file carries NO requirement ID. It
+ * changes NO production code.
+ *
+ * This is the CONSTRUCTOR-side sibling of `DefaultArgumentGroundTruthTest`, which measures the
+ * `$default` JVM ABI for FUNCTIONS and METHODS ONLY — no fixture in this repository had ever compiled
+ * `class Box(val w: Int, val h: Int = 5)` before this file. Here we record, from real pinned kotlinc
+ * 2.4.0 bytecode (ASM read-back of the real `.class` files kctfork writes):
+ *
+ *  - the full set of `<init>` descriptors kotlinc emits for a class whose PRIMARY constructor has a
+ *    default-valued parameter, whether a `DefaultConstructorMarker` + `int` mask second `<init>` exists,
+ *    and its exact descriptor;
+ *  - the same for a SECONDARY constructor with a defaulted parameter;
+ *  - the same for a `data class`, plus whether a static `copy$default` exists;
+ *  - the same for a NON-trailing defaulted primary-constructor parameter;
+ *  - that a JVM `<init>` is NEVER an `INVOKESTATIC`-able `<init>$default` (structurally different from
+ *    `DefaultForwarderRuntimeBacking`'s `INVOKESTATIC ...$default` shape);
+ *  - the mask-bit convention for a defaulted CONSTRUCTOR parameter, proven by REAL REFLECTIVE EXECUTION
+ *    (construct the marker+mask `<init>` with a garbage dummy + a set mask bit; the object must hold the
+ *    REAL Kotlin default, not the dummy) — exactly as `DefaultArgumentGroundTruthTest` proves it for
+ *    functions.
+ *
+ * It also pins TODAY's extraction reality (a primary-constructor parameter's `KValueParam.hasDefault`
+ * IS already populated; a SECONDARY constructor is ENTIRELY absent from the extracted `KClassDecl` —
+ * `KClassDecl` has no `secondaryConstructors` field at all). `new Sized(3)` (omitting a defaulted
+ * primary-ctor parameter) still fails to compile against Kettle-emitted TASTY;
+ * `Point(1, 2).copy(x = 10)` (partial copy) NOW compiles and executes.
+ *
+ * ASSERT WHAT YOU MEASURE: every test method embeds the raw measured value in its assertion message so
+ * a future kotlinc bump that moves these bytes can be re-measured straight off a failure. If a measured
+ * descriptor differs from a frozen constant here, the constant — never the expectation — is what gets
+ * corrected, loudly.
+ *
+ * The `ClassMembers`/`compiledMembers` ASM read-back idiom is copied verbatim from
+ * `DefaultArgumentGroundTruthTest`.
+ *
+ * NOTE: the `Point(1, 2).copy(x = 10)` assertion was deliberately INVERTED once partial-copy support
+ * landed; the `new Sized(3)` "TODAY this fails to compile" assertion was likewise deliberately INVERTED
+ * once omitted-default-constructor-argument support landed — a red test there was the intended feature
+ * landing, not a regression.
+ */
+class ConstructorDefaultGroundTruthTest {
+    companion {
+        //language=kotlin
+        const val PRIMARY_CTOR_FIXTURE = """
+            package kettle.sample
+
+            class Sized(val w: Int, val h: Int = 5) {
+                fun area(): Int = w * h
+            }
+            """
+
+        //language=kotlin
+        const val SECONDARY_CTOR_FIXTURE = """
+            package kettle.sample
+
+            class Labeled(val tag: String, val count: Int) {
+                constructor(tag: String, count: Int = 7, extra: Boolean) : this(tag, if (extra) count + 1 else count)
+
+                fun render(): String = tag + ":" + count
+            }
+            """
+
+        //language=kotlin
+        const val DATA_CTOR_FIXTURE = """
+            package kettle.sample
+
+            data class Point(val x: Int, val y: Int = 2)
+            """
+
+        //language=kotlin
+        const val NON_TRAILING_CTOR_FIXTURE = """
+            package kettle.sample
+
+            class Middle(val a: Int, val b: Int = 1, val c: Int) {
+                fun total(): Int = a + b + c
+            }
+            """
+
+        /** `kotlin.jvm.internal.DefaultConstructorMarker` — the marker parameter's FQN, asserted literally. */
+        const val MARKER_FQN: String = "kotlin.jvm.internal.DefaultConstructorMarker"
+        const val MARKER_INTERNAL_NAME: String = "kotlin/jvm/internal/DefaultConstructorMarker"
+
+        /**
+         * MEASURED — `kettle/sample/Sized`'s full sorted `<init>` descriptor set: the real `(II)V`
+         * full-arity constructor plus a synthetic overload carrying a trailing `int` mask and a
+         * `kotlin.jvm.internal.DefaultConstructorMarker`.
+         */
+        val SIZED_INIT_DESCRIPTORS: List<String> = [
+            "(II)V",
+            "(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
+        ]
+
+        /**
+         * MEASURED — `kettle/sample/Labeled`'s full sorted `<init>` descriptor set: the real primary
+         * `(Ljava/lang/String;I)V`, the real secondary `(Ljava/lang/String;IZ)V`, and a marker+mask
+         * overload for the SECONDARY constructor (the primary carries no default, so it gets none).
+         */
+        val LABELED_INIT_DESCRIPTORS: List<String> = [
+            "(Ljava/lang/String;I)V",
+            "(Ljava/lang/String;IZ)V",
+            "(Ljava/lang/String;IZILkotlin/jvm/internal/DefaultConstructorMarker;)V",
+        ]
+
+        /** MEASURED — `kettle/sample/Point`'s (a `data class`) full sorted `<init>` descriptor set. */
+        val POINT_INIT_DESCRIPTORS: List<String> = [
+            "(II)V",
+            "(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
+        ]
+
+        /**
+         * MEASURED — kotlinc DOES emit a static `copy$default` for a `data class`. Informational only:
+         * Kettle NEVER forwards `copy` to kotlinc's own `copy`, so this measurement is not a target — it
+         * is the kotlinc-side counterpart of the partial-copy question.
+         */
+        const val POINT_COPY_DEFAULT_MEMBER: String =
+            $$"copy$default (Lkettle/sample/Point;IIILjava/lang/Object;)Lkettle/sample/Point;"
+
+        /** MEASURED — `kettle/sample/Middle`'s full sorted `<init>` descriptor set (non-trailing default `b`). */
+        val MIDDLE_INIT_DESCRIPTORS: List<String> = [
+            "(III)V",
+            "(IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
+        ]
+    }
+
+    // ---------------------------------------------------------------------------------------------------
+    // kotlinc constructor-default JVM ABI
+    // ---------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `a defaulted primary constructor compiles a SECOND marker plus mask init overload`(
+        @TempDir tmp: Path,
+    ) {
+        val [_, members] = compileFour(tmp)
+        val sized = members.getValue("kettle/sample/Sized")
+        sized.initDescriptors shouldBe SIZED_INIT_DESCRIPTORS
+        val markerOverload = sized.initDescriptors.single { "DefaultConstructorMarker" in it }
+        markerOverload shouldEndWith "L$MARKER_INTERNAL_NAME;)V"
+        markerOverload shouldContain "II"
+    }
+
+    @Test
+    fun `no static init dollar-default method exists for a constructor`(
+        @TempDir tmp: Path,
+    ) {
+        val [_, members] = compileFour(tmp)
+        val sized = members.getValue("kettle/sample/Sized")
+        withClue(
+            $$"a JVM <init> can never be INVOKESTATIC'd, so no <init>$default may exist — this is why a " +
+                "constructor's runtime backing is structurally different from DefaultForwarderRuntimeBacking's " +
+                $$"INVOKESTATIC ...$default shape; MEASURED static methods on kettle/sample/Sized",
+        ) {
+            sized.staticMethods
+                .filter { it.startsWith($$"<init>$default") || it.startsWith($$"<init>$default ") }
+                .shouldBeEmpty()
+        }
+        sized.methods.filter { it.startsWith($$"<init>$default") }.shouldBeEmpty()
+    }
+
+    @Test
+    fun `the mask plus marker constructor really computes the Kotlin default — proven by reflective execution`(
+        @TempDir tmp: Path,
+    ) {
+        val [out, _] = compileFour(tmp)
+        urlClassLoaderOf(listOf(out), javaClass.classLoader).use { loader ->
+            val sized = loader.loadClass("kettle.sample.Sized")
+            val marker = loader.loadClass(MARKER_FQN)
+            val ctor = sized.getDeclaredConstructor(
+                Int::class.javaPrimitiveType.shouldNotBeNull(),
+                Int::class.javaPrimitiveType.shouldNotBeNull(),
+                Int::class.javaPrimitiveType.shouldNotBeNull(),
+                marker,
+            )
+            ctor.isAccessible = true
+            // w = 3, deliberate GARBAGE dummy for h (999), mask 2 (bit 1 set — h's 0-based value-param
+            // index), null marker. The object must hold the REAL Kotlin default h = 5, so area() = 3 * 5.
+            val instance = try {
+                ctor.newInstance(3, 999, maskFor(1), null)
+            } catch (t: Throwable) {
+                throw AssertionError(
+                    "reflective construction of the marker+mask <init> threw — that outcome is itself a " +
+                        "measured fact and flips the verdict. Exception: $t",
+                    t,
+                )
+            }
+            val area = sized.getMethod("area").invoke(instance)
+            withClue(
+                "MEASURED: expected 3 * REAL-default 5 = 15 (the garbage dummy 999 must be ignored because " +
+                    "mask bit 1 is set)",
+            ) {
+                area shouldBe 15
+            }
+        }
+    }
+
+    @Test
+    fun `a secondary constructor with a default compiles its own marker plus mask init`(
+        @TempDir tmp: Path,
+    ) {
+        val [_, members] = compileFour(tmp)
+        val labeled = members.getValue("kettle/sample/Labeled")
+        labeled.initDescriptors shouldBe LABELED_INIT_DESCRIPTORS
+    }
+
+    @Test
+    fun `a data class with a defaulted primary-constructor parameter has the same ABI shape`(
+        @TempDir tmp: Path,
+    ) {
+        val [_, members] = compileFour(tmp)
+        val point = members.getValue("kettle/sample/Point")
+        point.initDescriptors shouldBe POINT_INIT_DESCRIPTORS
+        // kotlinc-side counterpart of the partial-copy question — informational, NOT a target (Kettle never
+        // forwards copy() to kotlinc's own copy).
+        point.staticMethods shouldContain POINT_COPY_DEFAULT_MEMBER
+    }
+
+    @Test
+    fun `a NON-trailing defaulted primary-constructor parameter has the same ABI`(
+        @TempDir tmp: Path,
+    ) {
+        val [_, members] = compileFour(tmp)
+        val middle = members.getValue("kettle/sample/Middle")
+        middle.initDescriptors shouldBe MIDDLE_INIT_DESCRIPTORS
+        // b is value-parameter index 1, so its mask bit is 1 shl 1 == 2 — same convention as a function's.
+        maskFor(1) shouldBe 2
+    }
+
+    // ---------------------------------------------------------------------------------------------------
+    // Extraction reality today
+    // ---------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `TODAY a primary-constructor parameter's hasDefault IS already populated at extraction`(
+        @TempDir tmp: Path,
+    ) {
+        val [_, result] = compileFourWithModules(tmp)
+        val sized = result
+            .flatMap { it.files }
+            .flatMap { it.classes }
+            .first { it.fullName == NES("kettle.sample.Sized") }
+        sized.primaryConstructorParams.map { it.name to it.hasDefault } shouldBe
+            listOf(NES("w") to false, NES("h") to true)
+    }
+
+    @Test
+    fun `TODAY a secondary constructor is entirely absent from the extracted model`(
+        @TempDir tmp: Path,
+    ) {
+        // KClassDecl has NO `secondaryConstructors` field at all — this is a STRUCTURAL absence, not a
+        // filtered-out member. IrConstructor is a distinct IR type from IrSimpleFunction and is excluded
+        // by construction from every filterIsInstance<IrSimpleFunction>() walk in IrModuleExtractor. This
+        // is the fact Open Question 3's scope decision rests on.
+        val [_, result] = compileFourWithModules(tmp)
+        val labeled = result
+            .flatMap { it.files }
+            .flatMap { it.classes }
+            .first { it.fullName == NES("kettle.sample.Labeled") }
+        labeled.primaryConstructorParams.map { it.name } shouldBe listOf(NES("tag"), NES("count"))
+        labeled.functions.filter { it.name == NES("<init>") || it.name == NES("constructor") }.shouldBeEmpty()
+    }
+
+    // ---------------------------------------------------------------------------------------------------
+
+    private fun compileFour(tmp: Path) = compiledMembers(
+        tmp,
+        "Sized.kt" to PRIMARY_CTOR_FIXTURE,
+        "Labeled.kt" to SECONDARY_CTOR_FIXTURE,
+        "Point.kt" to DATA_CTOR_FIXTURE,
+        "Middle.kt" to NON_TRAILING_CTOR_FIXTURE,
+    )
+
+    private fun compileFourWithModules(tmp: Path): Pair<Path, List<halotukozak.kettle.model.intermediate.KModule>> {
+        val outDir = Files.createDirectories(tmp.resolve("classes"))
+        val result = KettleCompilation.compile(
+            "Sized.kt" to PRIMARY_CTOR_FIXTURE,
+            "Labeled.kt" to SECONDARY_CTOR_FIXTURE,
+            "Point.kt" to DATA_CTOR_FIXTURE,
+            "Middle.kt" to NON_TRAILING_CTOR_FIXTURE,
+            workingDir = tmp.toFile(),
+            outputDir = outDir.toFile(),
+        )
+        result.shouldCompile()
+        return outDir to result.extractedModules
+    }
+}

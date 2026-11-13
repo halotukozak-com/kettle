@@ -1,0 +1,171 @@
+package halotukozak.kettle.plugin
+
+import halotukozak.kettle.plugin.support.KettleEmittedClasspath
+import halotukozak.kettle.plugin.support.KettleEmittedOutput
+import halotukozak.kettle.plugin.support.contextParametersFlagArgs
+import halotukozak.kettle.plugin.testing.shouldHaveValueFor
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
+import org.intellij.lang.annotations.Language
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+import java.nio.file.Files
+import java.nio.file.Path
+
+/**
+ * Real-pipeline checks that need the derivation but no Scala consumer: the derived facade forwarder descriptor
+ * equals kotlinc's own host descriptor, and the value-class-receiver facade carries `plusOne` but never
+ * `plusOneSuspend`. The consumer round trips of the same fixtures live in the `suspendext-*` plugin-derive
+ * fixture folders.
+ */
+class SuspendExtensionRuntimeRoundTripTest {
+    companion {
+        //language=kotlin
+        const val FIXTURE_SOURCE = """
+            package kettle.sample
+
+            import java.util.concurrent.CountDownLatch
+            import kotlin.coroutines.resume
+            import kotlin.coroutines.suspendCoroutine
+
+            interface Logger { fun log(msg: String) }
+
+            class Gate {
+                private val latch = CountDownLatch(1)
+                fun open() { latch.countDown() }
+                fun awaitOpen() { latch.await() }
+            }
+
+            suspend fun Int.doubledSuspend(): Int = this * 2
+
+            suspend fun String.greetSuspend(greeting: String): String = greeting + ", " + this
+
+            context(logger: Logger)
+            suspend fun String.shoutSuspend(): String {
+                logger.log("shout " + this)
+                return uppercase() + "!"
+            }
+
+            suspend fun Int.doubledLater(gate: Gate): Int = suspendCoroutine { cont ->
+                Thread({ gate.awaitOpen(); cont.resume(this * 2) }, "kettle-resumer").start()
+            }
+
+            suspend fun String.echoLater(gate: Gate, suffix: String): String = suspendCoroutine { cont ->
+                Thread({ gate.awaitOpen(); cont.resume(this + suffix + "@" + Thread.currentThread().name) }, "kettle-resumer").start()
+            }
+        """
+
+        // Separate fixture, NOT merged into FIXTURE_SOURCE above (which must keep asserting zero warnings).
+        // Meters is a table-stakes (non-generic, no interface) value-class receiver: it erases the same
+        // way for the suspend and the ordinary extension.
+        //language=kotlin
+        const val VALUE_CLASS_RECEIVER_FIXTURE_SOURCE = """
+            package kettle.sample
+
+            @JvmInline
+            value class Meters(val value: Double)
+
+            fun Meters.plusOne(): Double = value + 1.0
+
+            suspend fun Meters.plusOneSuspend(): Double = value + 1.0
+
+            fun sanity(x: Int): Int = x
+        """
+
+        fun fixture(
+            tmp: Path,
+            @Language("kotlin") source: String = FIXTURE_SOURCE,
+        ): KettleEmittedOutput = KettleEmittedClasspath.from(
+            tmp,
+            "SuspendExtension.kt" to source.trimIndent(),
+            extraArgs = contextParametersFlagArgs(),
+        )
+
+        /** Reads back every `.class` file under [classesDir], keyed by internal class name -> "name descriptor" entries. */
+        fun compiledMembers(classesDir: Path): Map<String, List<String>> = Files.walk(classesDir).use { paths ->
+            paths
+                .filter { it.toString().endsWith(".class") }
+                .toList()
+                .associate { classFile ->
+                    var internalName = ""
+                    val methods = mutableListOf<String>()
+                    ClassReader(Files.readAllBytes(classFile)).accept(
+                        object : ClassVisitor(Opcodes.ASM9) {
+                            override fun visit(
+                                version: Int,
+                                access: Int,
+                                name: String,
+                                signature: String?,
+                                superName: String?,
+                                interfaces: Array<out String>?,
+                            ) {
+                                internalName = name
+                            }
+
+                            override fun visitMethod(
+                                access: Int,
+                                name: String,
+                                descriptor: String,
+                                signature: String?,
+                                exceptions: Array<out String>?,
+                            ): MethodVisitor? {
+                                methods += "$name $descriptor"
+                                return null
+                            }
+                        },
+                        ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+                    )
+                    internalName to methods
+                }
+        }
+    }
+
+    @Test
+    fun `SC1 -- the Kettle facade forwarder descriptor equals kotlinc's own host descriptor, receiver leading, continuation trailing`(
+        @TempDir tmp: Path,
+    ) {
+        val out = fixture(tmp)
+        out.kettleWarnings.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
+        val members = compiledMembers(out.classesDir)
+
+        val expectedDescriptors = listOf(
+            "doubledSuspend (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "greetSuspend (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "shoutSuspend (Lkettle/sample/Logger;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "doubledLater (ILkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "echoLater (Ljava/lang/String;Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+        )
+
+        val kotlincHost = members shouldHaveValueFor "kettle/sample/SuspendExtensionKt"
+        kotlincHost shouldContainAll expectedDescriptors
+
+        val kettleFacade = members shouldHaveValueFor $$"kettle/sample/SuspendExtension$package$"
+        kettleFacade shouldContainAll expectedDescriptors
+    }
+
+    /**
+     * A table-stakes value-class receiver (Meters, no own type params, no interface) erases the same way for
+     * `plusOne` and `plusOneSuspend`: both ship, the suspend one through kotlinc's mangled
+     * `plusOneSuspend-<hash>` host method. The consumer round trip is the
+     * `unsup151-11-suspend-value-class-receiver*` fixture folders.
+     */
+    @Test
+    fun `value-class receiver -- the suspend extension ships next to its non-suspend twin`(
+        @TempDir tmp: Path,
+    ) {
+        val out = fixture(tmp, VALUE_CLASS_RECEIVER_FIXTURE_SOURCE)
+
+        val facadeMembers = compiledMembers(out.classesDir)[$$"kettle/sample/SuspendExtension$package$"]
+        facadeMembers.shouldNotBeNull()
+        facadeMembers shouldExist { it.startsWith("plusOne ") }
+        facadeMembers shouldExist { it.startsWith("plusOneSuspend ") }
+    }
+}

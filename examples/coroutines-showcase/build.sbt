@@ -36,14 +36,14 @@ libraryDependencies ++= Seq(
   // still satisfies Main.scala's own compile-time references to raw `kotlin.*` types (e.g. `kotlin.Unit.INSTANCE`).
   "org.jetbrains.kotlin" % "kotlin-stdlib" % "2.4.0" % "provided",
   // kettle-runtime is pure hand-written Scala, never derived -- every derived suspend-function signature's
-  // return type references dev.kettle.runtime.CoroutineSuspended, so this is a genuine compile+runtime
+  // return type references halotukozak.kettle.runtime.CoroutineSuspended, so this is a genuine compile+runtime
   // dependency, not something kettle-sbt-plugin substitutes.
-  "dev.kettle" % "kettle-runtime" % "0.1.0-SNAPSHOT",
+  "com.halotukozak" % "kettle-runtime" % "0.1.0-SNAPSHOT",
   // The derived-stdlib classifier artifact itself -- see the "provided" comment above. Runtime-only: it
   // must NOT reach the Compile classpath, or scalac resolves `kotlin.Unit` et al. against ITS
   // Scala-object-shaped view instead of the plain, class-shaped view kotlinx-coroutines-core-jvm's own
   // derivation (and this file's plain Kotlin-interop code, e.g. `kotlin.Unit.INSTANCE`) was built against.
-  ("dev.kettle" % "kettle-runtime" % "0.1.0-SNAPSHOT" % Runtime).classifier("derived-stdlib"),
+  ("com.halotukozak" % "kettle-runtime" % "0.1.0-SNAPSHOT" % Runtime).classifier("derived-stdlib"),
 )
 
 Compile / run / fork := true

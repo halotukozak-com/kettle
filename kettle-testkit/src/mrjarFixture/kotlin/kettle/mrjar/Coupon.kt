@@ -13,7 +13,7 @@ package kettle.mrjar
  * and declares `Multi-Release: true`. On this project's JDK 21 toolchain the versioned copy
  * is the one a real JVM actually loads.
  *
- * Plain-kotlinc, no Kettle plugin, no `dev.kettle` dependency -- `MrjarFixtureHygieneTest` asserts that.
+ * Plain-kotlinc, no Kettle plugin, no `halotukozak.kettle` dependency -- `MrjarFixtureHygieneTest` asserts that.
  */
 class Coupon(val code: String) {
     fun codeLength(): Int = code.length

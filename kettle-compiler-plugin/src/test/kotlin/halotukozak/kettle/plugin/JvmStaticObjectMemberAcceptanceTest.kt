@@ -1,0 +1,138 @@
+package halotukozak.kettle.plugin
+
+import halotukozak.kettle.consumer.DerivedJarAssembler
+import halotukozak.kettle.plugin.support.compilePlainFixtureJar
+import halotukozak.kettle.plugin.support.readMethodStaticness
+import halotukozak.kettle.util.shouldContainEntry
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldExist
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
+
+/**
+ * Real-bytecode proof of which dispatch instruction the derived module class emits for a plain Kotlin
+ * `object`'s `@JvmStatic val`: `INVOKESTATIC`, never a `GETSTATIC INSTANCE` read. The end-to-end forwarding
+ * behaviour of the same fixture through both derivation routes lives in the `jvmstatic-ir-plugin` and
+ * `jvmstatic-derived-jar` plugin-derive fixture folders.
+ */
+class JvmStaticObjectMemberAcceptanceTest {
+    companion {
+        val kotlinStdlibJar: Path by lazy {
+            Paths.get(
+                Class
+                    .forName("kotlin.jvm.internal.Intrinsics")
+                    .protectionDomain.codeSource.location
+                    .toURI(),
+            )
+        }
+
+        //language=kotlin
+        const val FIXTURE = """
+            package kettle.jvmstatic
+
+            object Registry {
+                @JvmStatic val answer: Int = 42
+                @JvmStatic val greeting: String get() = "hello"
+                val plain: Int = 7
+            }
+
+            class Holder {
+                companion object {
+                    @JvmStatic val shared: String = "companion"
+                }
+            }
+            """
+
+    }
+
+    private fun deriveRegistryJar(tmp: Path): DerivedJarAssembler.DerivedJar {
+        val plainJar = compilePlainFixtureJar(tmp, "Registry.kt", FIXTURE, jarName = "jvmstatic-fixture.jar")
+        val derived = DerivedJarAssembler.assemble(
+            plainJar = plainJar,
+            classpath = [kotlinStdlibJar],
+            workRoot = Files.createDirectories(tmp.resolve("derive")),
+            outJar = tmp.resolve("jvmstatic-derived.jar"),
+        )
+        println("[JvmStaticObjectMemberAcceptanceTest] derived.skipped = ${derived.skipped}")
+        println(
+            "[JvmStaticObjectMemberAcceptanceTest] derived.report.runtimeBacking.skipped = ${derived.report.runtimeBacking.skipped}",
+        )
+        return derived
+    }
+
+    private data class Insn(
+        val opcode: Int,
+        val owner: String,
+        val name: String,
+        val descriptor: String,
+    )
+
+    /** Every `visitMethodInsn`/`visitFieldInsn` a real compiled method named [methodName] contains, in
+     *  order -- enough to distinguish an `INVOKESTATIC ... getAnswer` dispatch from a `GETSTATIC ...
+     *  INSTANCE; INVOKEVIRTUAL` one, without needing full bytecode disassembly. */
+    private fun readMethodInstructions(bytes: ByteArray, methodName: String): List<Insn> {
+        val insns = mutableListOf<Insn>()
+        ClassReader(bytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? {
+                    if (name != methodName) return null
+                    return object : MethodVisitor(Opcodes.ASM9) {
+                        override fun visitMethodInsn(
+                            opcode: Int,
+                            owner: String,
+                            name: String,
+                            descriptor: String,
+                            isInterface: Boolean,
+                        ) {
+                            insns += Insn(opcode, owner, name, descriptor)
+                        }
+
+                        override fun visitFieldInsn(
+                            opcode: Int,
+                            owner: String,
+                            name: String,
+                            descriptor: String,
+                        ) {
+                            insns += Insn(opcode, owner, name, descriptor)
+                        }
+                    }
+                }
+            },
+            ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        )
+        return insns
+    }
+
+    private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray =
+        jar shouldContainEntry entryName
+
+    @Test
+    fun `the derived module class's answer forwarder is INVOKESTATIC, never GETSTATIC INSTANCE`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = deriveRegistryJar(tmp)
+        val moduleBytes = readJarEntryBytes(derived.jar, "kettle/jvmstatic/Registry$.class")
+        val moduleMethods = readMethodStaticness(moduleBytes)
+        moduleMethods.keys.shouldExist { it.startsWith("answer(") }
+
+        val insns = readMethodInstructions(moduleBytes, "answer")
+        insns.shouldExist {
+            it.opcode == Opcodes.INVOKESTATIC && it.owner == "kettle/jvmstatic/Registry" &&
+                it.name == "getAnswer"
+        }
+        insns.filter { it.opcode == Opcodes.GETSTATIC && it.name == "INSTANCE" }.shouldBeEmpty()
+    }
+}

@@ -1,7 +1,7 @@
 package kettle.consumer.acceptance
 
 import kettle.sample.warehouse.*
-import dev.kettle.runtime.fromSuspend
+import halotukozak.kettle.runtime.fromSuspend
 import scala.concurrent.{Await, Future}
 import scala.concurrent.duration.DurationInt
 

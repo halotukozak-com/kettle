@@ -1,0 +1,510 @@
+package halotukozak.kettle.emitter
+
+import halotukozak.kettle.emitter.testing.shouldCompile
+import halotukozak.kettle.emitter.testing.shouldNotCompile
+import halotukozak.kettle.emitter.testing.shouldReportNonExhaustiveMatch
+import halotukozak.kettle.model.scala3.Scala3Annotation
+import halotukozak.kettle.model.scala3.Scala3CaseClass
+import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3Param
+import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.model.scala3.Scala3Trait
+import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.Scala3ValDef
+import halotukozak.kettle.model.scala3.TypeArg
+import halotukozak.kettle.testkit.ScalaOracle
+import halotukozak.kettle.util.NES
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.string.shouldBeBlank
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+
+/**
+ * Proves, at the hand-built-fixture rung, that a Scala 3 `match` over a multi-level Kettle-emitted
+ * sealed hierarchy is exhaustiveness-checked correctly at EVERY level, not just the root. Real Kotlin
+ * source driving the mapper/pickler end to end is a separate, real-source acceptance rung's job -- this
+ * proves nothing about real Kotlin, only about the TASTY shape `Scala3TreePickler` already emits once
+ * hand-assembled into a multi-level `Scala3SourceUnit` graph.
+ *
+ * The dangerous failure mode this file is built to rule out is a VACUOUS pass: if an intermediate sealed
+ * node's own `@Child` list were missing, empty, or silently ignored by scalac, a naive test asserting only
+ * that a match *by type* over the intermediate node compiles would still go green -- and a reader could
+ * wrongly conclude "exhaustiveness works at every level." The only assertions that actually discriminate
+ * are matched exhaustive/non-exhaustive PAIRS that force scalac to DESCEND into the intermediate node's own
+ * `@Child` list: a root-level match that expands the intermediate node into its own leaves must compile
+ * clean under `-Werror`, and the same match with one leaf removed must be genuinely diagnosed.
+ *
+ * Sealed-hierarchy exhaustiveness is a TASTY-only mechanism with no JVM-level counterpart
+ * (`javap`-verified) -- unlike enums, no runtime backing is needed for
+ * any of these tests to be meaningful; every assertion here is about real scalac's typechecking/exhaustivity
+ * pass over Kettle-emitted TASTY, never about executing emitted bytecode.
+ */
+class NestedSealedExhaustivenessAcceptanceTest {
+    @Test
+    fun `a root match covering only the intermediate node is exhaustive`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeHierarchy(tmp)
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.Nested): Int = n match {
+                case c: kettle.emitted.NestedChild => 0
+                case o: kettle.emitted.OtherChild  => 1
+              }
+            }
+        """.trimIndent()
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out1"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
+        )
+        ok.shouldCompile()
+        ok.output.shouldBeBlank()
+    }
+
+    @Test
+    fun `a root match that expands the intermediate node into its own leaves is exhaustive`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeHierarchy(tmp)
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.Nested): Int = n match {
+                case a: kettle.emitted.LeafA      => 0
+                case b: kettle.emitted.LeafB      => 1
+                case o: kettle.emitted.OtherChild => 2
+              }
+            }
+        """.trimIndent()
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out2"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
+        )
+        // This is the load-bearing test of the whole plan: it can only pass if scalac read NestedChild's
+        // OWN @Child list (LeafA, LeafB) and descended into it while checking a match typed over Nested, the
+        // ROOT two levels up. Nothing in Nested's own @Child list names LeafA or LeafB -- the only path from
+        // Nested to {LeafA, LeafB} runs through NestedChild's own sealed metadata. If NestedChild were
+        // emitted unsealed, or with an empty/missing @Child list, this exact match would be genuinely
+        // non-exhaustive and -Werror would fail it.
+        ok.shouldCompile()
+        ok.output.shouldBeBlank()
+    }
+
+    @Test
+    fun `a root match that expands the intermediate node but omits one leaf is diagnosed`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeHierarchy(tmp)
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.Nested): Int = n match {
+                case a: kettle.emitted.LeafA      => 0
+                case o: kettle.emitted.OtherChild => 2
+              }
+            }
+        """.trimIndent()
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out3"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
+        )
+        // If this ever measures success == true, that is a REAL FINDING about the emitted @Child metadata
+        // (it would mean the intermediate node's own descent silently didn't fire) -- never a reason to
+        // weaken this assertion.
+        ok.shouldNotCompile()
+        ok.output.shouldReportNonExhaustiveMatch()
+    }
+
+    @Test
+    fun `the multi-level TASTY is really read, not silently ignored`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeHierarchy(tmp)
+        val bad = ScalaOracle.compile(
+            mapOf(
+                "D.scala" to
+                    //language=Scala
+                    """
+                    package kettle.consumer.bad
+
+                    object D {
+                      def f(n: kettle.emitted.Nested): Int = n match {
+                        case x: kettle.emitted.NeverDeclaredLeaf => 0
+                      }
+                    }
+                    """.trimIndent(),
+            ),
+            tmp.resolve("out4"),
+            extraClasspath = [dep],
+        )
+        bad.shouldNotCompile()
+        bad.errorCount shouldBeGreaterThanOrEqualTo 1
+    }
+
+    @Test
+    fun `a match over the intermediate node itself is exhaustive`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeHierarchy(tmp)
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.NestedChild): Int = n match {
+                case a: kettle.emitted.LeafA => 0
+                case b: kettle.emitted.LeafB => 1
+              }
+            }
+        """.trimIndent()
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out5"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
+        )
+        ok.shouldCompile()
+        ok.output.shouldBeBlank()
+    }
+
+    @Test
+    fun `a non-exhaustive match over the intermediate node itself is diagnosed`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeHierarchy(tmp)
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.NestedChild): Int = n match {
+                case a: kettle.emitted.LeafA => 0
+              }
+            }
+        """.trimIndent()
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out6"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
+        )
+        // Tests 5 and 6 are a pair; neither is meaningful alone -- 5 proves NestedChild is
+        // exhaustiveness-checked in its own right, 6 proves that check is genuinely live, not vacuous.
+        ok.shouldNotCompile()
+        ok.output.shouldReportNonExhaustiveMatch()
+    }
+
+    /**
+     * Scala's `sealed` is NOT transitive --
+     * a two-level result must not be assumed to generalize to arbitrary depth. `L1`/`L2`/`L3` below are a
+     * THREE-level hierarchy in their own package (`kettle.emitted.deep`) built purely to verify that claim
+     * recursively rather than inferring it from the two-level `Nested` hierarchy above.
+     */
+    @Test
+    fun `exhaustiveness descends three levels`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeDeepHierarchy(tmp)
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.deep.L1): Int = n match {
+                case x: kettle.emitted.deep.XLeaf => 0
+                case y: kettle.emitted.deep.YLeaf => 1
+                case z: kettle.emitted.deep.ZLeaf => 2
+              }
+            }
+        """.trimIndent()
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out7"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
+        )
+        // Fully expanded, no intermediate-type branches: this can only hold if BOTH L2's and L3's own
+        // @Child lists were read while checking a match typed over L1, two and three levels up
+        // respectively.
+        ok.shouldCompile()
+        ok.output.shouldBeBlank()
+    }
+
+    @Test
+    fun `omitting the deepest leaf three levels down is diagnosed`(
+        @TempDir tmp: Path,
+    ) {
+        val dep = writeDeepHierarchy(tmp)
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.deep.L1): Int = n match {
+                case x: kettle.emitted.deep.XLeaf => 0
+                case y: kettle.emitted.deep.YLeaf => 1
+              }
+            }
+        """.trimIndent()
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out8"),
+            extraClasspath = [dep],
+            options = ["-Werror"],
+        )
+        // If this ever measures success == true, that is a REAL FINDING about the emitted metadata --
+        // never a reason to weaken this assertion.
+        ok.shouldNotCompile()
+        ok.output.shouldReportNonExhaustiveMatch()
+    }
+
+    /**
+     * Writes the two-level hierarchy (`Nested` root / `NestedChild` intermediate / `OtherChild`, `LeafA`,
+     * `LeafB` leaves) into one shared output directory, one `Scala3SourceUnit` per member, and returns that
+     * directory.
+     */
+    private fun writeHierarchy(tmp: Path): Path {
+        val outDir = tmp.resolve("dep")
+        [
+            NESTED_UNIT,
+            NESTED_CHILD_UNIT,
+            OTHER_CHILD_UNIT,
+            LEAF_A_UNIT,
+            LEAF_B_UNIT,
+        ].forEach { Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true) }
+        return outDir
+    }
+
+    /**
+     * Writes the three-level hierarchy (`L1` root / `L2` intermediate / `L3` deepest intermediate /
+     * `XLeaf`, `YLeaf`, `ZLeaf` leaves), all in package `kettle.emitted.deep` so it cannot interfere with
+     * the two-level `kettle.emitted` hierarchy above, into one shared output directory, and returns that
+     * directory.
+     */
+    private fun writeDeepHierarchy(tmp: Path): Path {
+        val outDir = tmp.resolve("deepDep")
+        [
+            L1_UNIT,
+            L2_UNIT,
+            L3_UNIT,
+            X_LEAF_UNIT,
+            Y_LEAF_UNIT,
+            Z_LEAF_UNIT,
+        ].forEach { Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true) }
+        return outDir
+    }
+
+    companion {
+        val PKG = NES("kettle.emitted")
+
+        val NESTED = Scala3TypeRef(PKG, NES("Nested"))
+        val NESTED_CHILD = Scala3TypeRef(PKG, NES("NestedChild"))
+        val OTHER_CHILD = Scala3TypeRef(PKG, NES("OtherChild"))
+        val LEAF_A = Scala3TypeRef(PKG, NES("LeafA"))
+        val LEAF_B = Scala3TypeRef(PKG, NES("LeafB"))
+
+        // ---- Nested (sealed trait root): children NestedChild (itself sealed) and OtherChild --------
+
+        val NESTED_CLASS = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = NES("Nested"),
+            kind = Scala3Trait,
+            traitParents = [Scala3TypeRef.OBJECT],
+            isSealed = true,
+            annotations = [
+                Scala3Annotation(argument = TypeArg(NESTED_CHILD)),
+                Scala3Annotation(argument = TypeArg(OTHER_CHILD)),
+            ],
+        )
+        val NESTED_UNIT = Scala3SourceUnit(PKG, NES("Nested"), classDef = NESTED_CLASS)
+
+        // NestedChild is BOTH a child of Nested AND itself sealed with its own direct-children-only
+        // @Child list (LeafA, LeafB) -- exactly as 05-01 measured on real scalac. Nothing in Nested
+        // mentions LeafA/LeafB; the linkage to the leaves runs entirely through NestedChild's own
+        // annotations.
+        val NESTED_CHILD_CLASS = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = NES("NestedChild"),
+            kind = Scala3Trait,
+            traitParents = [Scala3TypeRef.OBJECT, NESTED],
+            isSealed = true,
+            annotations = [
+                Scala3Annotation(argument = TypeArg(LEAF_A)),
+                Scala3Annotation(argument = TypeArg(LEAF_B)),
+            ],
+        )
+        val NESTED_CHILD_UNIT = Scala3SourceUnit(PKG, NES("NestedChild"), classDef = NESTED_CHILD_CLASS)
+
+        val OTHER_CHILD_CLASS = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = NES("OtherChild"),
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("y"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("y"), Scala3TypeRef.INT)],
+        )
+        val OTHER_CHILD_OBJECT = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = NES("OtherChild"),
+            methods = [
+                Scala3DefDef(NES("apply"), OTHER_CHILD, params = [Scala3Param(NES("y"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), OTHER_CHILD, params = [Scala3Param(NES($$"x$1"), OTHER_CHILD)]),
+            ],
+        )
+        val OTHER_CHILD_UNIT = Scala3SourceUnit(PKG, NES("OtherChild"), OTHER_CHILD_CLASS, OTHER_CHILD_OBJECT)
+
+        val LEAF_A_CLASS = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = NES("LeafA"),
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED_CHILD],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("a"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("a"), Scala3TypeRef.INT)],
+        )
+        val LEAF_A_OBJECT = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = NES("LeafA"),
+            methods = [
+                Scala3DefDef(NES("apply"), LEAF_A, params = [Scala3Param(NES("a"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), LEAF_A, params = [Scala3Param(NES($$"x$1"), LEAF_A)]),
+            ],
+        )
+        val LEAF_A_UNIT = Scala3SourceUnit(PKG, NES("LeafA"), LEAF_A_CLASS, LEAF_A_OBJECT)
+
+        val LEAF_B_CLASS = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = NES("LeafB"),
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, NESTED_CHILD],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("b"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("b"), Scala3TypeRef.INT)],
+        )
+        val LEAF_B_OBJECT = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = NES("LeafB"),
+            methods = [
+                Scala3DefDef(NES("apply"), LEAF_B, params = [Scala3Param(NES("b"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), LEAF_B, params = [Scala3Param(NES($$"x$1"), LEAF_B)]),
+            ],
+        )
+        val LEAF_B_UNIT = Scala3SourceUnit(PKG, NES("LeafB"), LEAF_B_CLASS, LEAF_B_OBJECT)
+
+        // ---- deep hierarchy: L1 (root) / L2 (intermediate) / L3 (deepest intermediate) / XLeaf, -------
+        // ---- YLeaf, ZLeaf (leaves), three levels of sealed nesting -----------------------------------
+
+        val DEEP_PKG = NES("kettle.emitted.deep")
+
+        val L1 = Scala3TypeRef(DEEP_PKG, NES("L1"))
+        val L2 = Scala3TypeRef(DEEP_PKG, NES("L2"))
+        val L3 = Scala3TypeRef(DEEP_PKG, NES("L3"))
+        val X_LEAF = Scala3TypeRef(DEEP_PKG, NES("XLeaf"))
+        val Y_LEAF = Scala3TypeRef(DEEP_PKG, NES("YLeaf"))
+        val Z_LEAF = Scala3TypeRef(DEEP_PKG, NES("ZLeaf"))
+
+        val L1_CLASS = Scala3ClassDef(
+            packageName = DEEP_PKG,
+            simpleName = NES("L1"),
+            kind = Scala3Trait,
+            traitParents = [Scala3TypeRef.OBJECT],
+            isSealed = true,
+            annotations = [
+                Scala3Annotation(argument = TypeArg(L2)),
+                Scala3Annotation(argument = TypeArg(X_LEAF)),
+            ],
+        )
+        val L1_UNIT = Scala3SourceUnit(DEEP_PKG, NES("L1"), classDef = L1_CLASS)
+
+        val L2_CLASS = Scala3ClassDef(
+            packageName = DEEP_PKG,
+            simpleName = NES("L2"),
+            kind = Scala3Trait,
+            traitParents = [Scala3TypeRef.OBJECT, L1],
+            isSealed = true,
+            annotations = [
+                Scala3Annotation(argument = TypeArg(L3)),
+                Scala3Annotation(argument = TypeArg(Y_LEAF)),
+            ],
+        )
+        val L2_UNIT = Scala3SourceUnit(DEEP_PKG, NES("L2"), classDef = L2_CLASS)
+
+        val L3_CLASS = Scala3ClassDef(
+            packageName = DEEP_PKG,
+            simpleName = NES("L3"),
+            kind = Scala3Trait,
+            traitParents = [Scala3TypeRef.OBJECT, L2],
+            isSealed = true,
+            annotations = [Scala3Annotation(argument = TypeArg(Z_LEAF))],
+        )
+        val L3_UNIT = Scala3SourceUnit(DEEP_PKG, NES("L3"), classDef = L3_CLASS)
+
+        val X_LEAF_CLASS = Scala3ClassDef(
+            packageName = DEEP_PKG,
+            simpleName = NES("XLeaf"),
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L1],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("x"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
+        )
+        val X_LEAF_OBJECT = Scala3ObjectDef(
+            packageName = DEEP_PKG,
+            simpleName = NES("XLeaf"),
+            methods = [
+                Scala3DefDef(NES("apply"), X_LEAF, params = [Scala3Param(NES("x"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), X_LEAF, params = [Scala3Param(NES($$"x$1"), X_LEAF)]),
+            ],
+        )
+        val X_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, NES("XLeaf"), X_LEAF_CLASS, X_LEAF_OBJECT)
+
+        val Y_LEAF_CLASS = Scala3ClassDef(
+            packageName = DEEP_PKG,
+            simpleName = NES("YLeaf"),
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L2],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("y"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("y"), Scala3TypeRef.INT)],
+        )
+        val Y_LEAF_OBJECT = Scala3ObjectDef(
+            packageName = DEEP_PKG,
+            simpleName = NES("YLeaf"),
+            methods = [
+                Scala3DefDef(NES("apply"), Y_LEAF, params = [Scala3Param(NES("y"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), Y_LEAF, params = [Scala3Param(NES($$"x$1"), Y_LEAF)]),
+            ],
+        )
+        val Y_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, NES("YLeaf"), Y_LEAF_CLASS, Y_LEAF_OBJECT)
+
+        val Z_LEAF_CLASS = Scala3ClassDef(
+            packageName = DEEP_PKG,
+            simpleName = NES("ZLeaf"),
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = [Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, L3],
+            kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("z"), Scala3TypeRef.INT)]),
+            ctorParams = [Scala3Param(NES("z"), Scala3TypeRef.INT)],
+        )
+        val Z_LEAF_OBJECT = Scala3ObjectDef(
+            packageName = DEEP_PKG,
+            simpleName = NES("ZLeaf"),
+            methods = [
+                Scala3DefDef(NES("apply"), Z_LEAF, params = [Scala3Param(NES("z"), Scala3TypeRef.INT)]),
+                Scala3DefDef(NES("unapply"), Z_LEAF, params = [Scala3Param(NES($$"x$1"), Z_LEAF)]),
+            ],
+        )
+        val Z_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, NES("ZLeaf"), Z_LEAF_CLASS, Z_LEAF_OBJECT)
+    }
+}

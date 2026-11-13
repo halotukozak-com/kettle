@@ -1,0 +1,299 @@
+package halotukozak.kettle.plugin
+
+import halotukozak.kettle.plugin.support.KettleCompilation
+import io.kotest.assertions.withClue
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName
+import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.junit.jupiter.api.Test
+
+/**
+ * `IrDeclarationOrigin` for synthesized vs user-authored data-class members — measured directly against a
+ * real kotlinc, not assumed from training data. [IrModuleExtractor][halotukozak.kettle.plugin.ir.IrModuleExtractor]
+ * reads [SYNTHESIZED_MEMBER_ORIGIN_NAME] back as its own `SYNTHESIZED_MEMBER_ORIGIN` constant — the two must
+ * never drift apart unnoticed.
+ *
+ * This test inspects raw Kotlin IR, not [halotukozak.kettle.model.intermediate.KModule] — the already-converted
+ * model. At this point, [halotukozak.kettle.plugin.ir.IrModuleExtractor] still *throws*
+ * `UnsupportedOperationException` for `ClassKind.ENUM_CLASS`, so a plain [KettleCompilation.compile] call
+ * would crash before ever reaching this test's assertions for the enum fixtures. [captureIrModule] works
+ * around that: [KettlePluginRegistrar]'s `onIrModule` seam fires with the raw, unconverted `IrModuleFragment`
+ * BEFORE `IrModuleExtractor.extract` ever runs, so the capture always succeeds even when the (unrelated,
+ * not-yet-fixed) extraction step later blows up the compilation.
+ */
+class DataClassIrOriginTest {
+    private fun captureIrModule(fileName: String, source: String): IrModuleFragment {
+        var captured: IrModuleFragment? = null
+        try {
+            val _ = KettleCompilation.compile(fileName to source, onIrModule = { captured = it })
+        } catch (_: Throwable) {
+            // IrModuleExtractor may still throw for ClassKind.ENUM_CLASS; the
+            // onIrModule callback above already fired with the raw IR before that throw could happen.
+        }
+        return withClue({
+            "onIrModule never fired for fixture $fileName; the compilation must have failed before IR generation:\n$source"
+        }) { captured.shouldNotBeNull() }
+    }
+
+    private fun IrModuleFragment.findClass(simpleName: String): IrClass =
+        withClue({ "no class named $simpleName in module; top-level declarations were: " + describeDeclarations() }) {
+            files
+                .asSequence()
+                .flatMap { it.declarations.asSequence() }
+                .filterIsInstance<IrClass>()
+                .firstOrNull { it.name.asString() == simpleName }
+                .shouldNotBeNull()
+        }
+
+    private fun IrModuleFragment.describeDeclarations(): String = files
+        .flatMap {
+            it.declarations
+        }.joinToString("\n") { it.describe() }
+
+    @IgnorableReturnValue
+    private fun IrClass.member(simpleName: String): IrSimpleFunction = withClue({
+        "no function named $simpleName on ${name.asString()}; declarations were:\n" + describeDeclarations()
+    }) {
+        declarations
+            .filterIsInstance<IrSimpleFunction>()
+            .firstOrNull { it.name.asString() == simpleName }
+            .shouldNotBeNull()
+    }
+
+    private fun IrClass.describeDeclarations(): String = declarations.joinToString("\n") { it.describe() }
+
+    /**
+     * `IrEnumEntry` nodes are NOT stable across the rest of the compile pipeline the way member functions
+     * are: [KettleCompilation.compile] runs `IrGenerationExtension.generate` and then keeps going through
+     * real backend lowering (enum-class lowering rewrites each `IrEnumEntry` into a static `IrField`,
+     * origin `FIELD_FOR_ENUM_ENTRY`, before code generation). By the time a test method resumes after
+     * `compile()` returns, `IrClass.declarations` no longer contains any `IrEnumEntry` at all — measured
+     * directly (both enum tests failed with an empty entry list before this fix). So entry shape must be
+     * read and captured to a plain data snapshot INSIDE the [onIrModule] callback, synchronously, before
+     * `generate()` returns and lowering gets a chance to run.
+     */
+    private data class CapturedEnumEntry(
+        val name: String,
+        val hasInitializer: Boolean,
+        val hasCorrespondingClass: Boolean,
+    )
+
+    private fun captureEnumEntries(
+        fileName: String,
+        source: String,
+        className: String,
+    ): List<CapturedEnumEntry> {
+        var captured: List<CapturedEnumEntry>? = null
+        try {
+            val _ = KettleCompilation.compile(
+                fileName to source,
+                onIrModule = { module ->
+                    val owner = module.findClass(className)
+                    captured = owner.declarations.filterIsInstance<IrEnumEntry>().map {
+                        CapturedEnumEntry(
+                            name = it.name.asString(),
+                            hasInitializer = it.initializerExpression != null,
+                            hasCorrespondingClass = it.correspondingClass != null,
+                        )
+                    }
+                },
+            )
+        } catch (_: Throwable) {
+            // IrModuleExtractor may still throw for ClassKind.ENUM_CLASS; the
+            // onIrModule callback above already fired and captured the snapshot before that throw could
+            // happen.
+        }
+        return withClue({
+            "onIrModule never fired for fixture $fileName; the compilation must have failed before IR generation:\n$source"
+        }) { captured.shouldNotBeNull() }
+    }
+
+    private fun IrDeclaration.describe(): String {
+        val name = (this as? IrDeclarationWithName)?.name?.asString() ?: this::class.simpleName.orEmpty()
+        return "$name origin=$origin"
+    }
+
+    @Test
+    @Suppress("ktlint:standard:max-line-length")
+    fun `a data class has isData true and real equals, hashCode, toString, copy and componentN declarations before extraction`() {
+        val module = captureIrModule(
+            "Point.kt",
+            //language=kotlin
+            """
+            package kettle.sample
+            data class Point(val x: Int, val y: Int)
+            """.trimIndent(),
+        )
+        val point = module.findClass("Point")
+
+        withClue("Point.isData was false; declarations were:\n" + point.describeDeclarations()) {
+            point.isData.shouldBeTrue()
+        }
+        // Presence alone proves these exist as real IrSimpleFunction declarations, independent of origin.
+        point.member("equals")
+        point.member("hashCode")
+        point.member("toString")
+        point.member("copy")
+        point.member("component1")
+        point.member("component2")
+    }
+
+    @Test
+    fun `synthesized equals, hashCode and toString are tagged with the measured synthesized-member origin`() {
+        val module = captureIrModule(
+            "Point.kt",
+            //language=kotlin
+            """
+            package kettle.sample
+            data class Point(val x: Int, val y: Int)
+            """.trimIndent(),
+        )
+        val point = module.findClass("Point")
+
+        withClue("full declaration list:\n" + point.describeDeclarations()) {
+            listOf("equals", "hashCode", "toString").forAll { name ->
+                point.member(name).origin.toString() shouldBe SYNTHESIZED_MEMBER_ORIGIN_NAME
+            }
+        }
+    }
+
+    @Test
+    fun `a user-authored toString override is tagged with a different, user-defined origin`() {
+        val module = captureIrModule(
+            "Named.kt",
+            //language=kotlin
+            """
+            package kettle.sample
+            data class Named(val n: String) {
+                override fun toString(): String = n
+            }
+            """.trimIndent(),
+        )
+        val named = module.findClass("Named")
+        val toStringOrigin = named.member("toString").origin.toString()
+
+        withClue(
+            "user-overridden toString origin was '$toStringOrigin'; full declaration list:\n" +
+                named.describeDeclarations(),
+        ) {
+            toStringOrigin shouldBe USER_DEFINED_MEMBER_ORIGIN_NAME
+        }
+        toStringOrigin shouldNotBe SYNTHESIZED_MEMBER_ORIGIN_NAME
+    }
+
+    @Test
+    fun `copy and component1 carry the same origin whether or not the class also overrides toString`() {
+        val point = captureIrModule(
+            "Point.kt",
+            //language=kotlin
+            """
+        package kettle.sample
+        data class Point(val x: Int, val y: Int)
+            """.trimIndent(),
+        ).findClass("Point")
+        val named = captureIrModule(
+            "Named.kt",
+            //language=kotlin
+            """
+            package kettle.sample
+            data class Named(val n: String) {
+                override fun toString(): String = n
+            }
+            """.trimIndent(),
+        ).findClass("Named")
+
+        val pointCopyOrigin = point.member("copy").origin.toString()
+        val namedCopyOrigin = named.member("copy").origin.toString()
+        withClue(
+            "Kotlin forbids overriding copy, so its origin must be stable across a toString override",
+        ) {
+            namedCopyOrigin shouldBe pointCopyOrigin
+        }
+
+        val pointComponent1Origin = point.member("component1").origin.toString()
+        val namedComponent1Origin = named.member("component1").origin.toString()
+        withClue(
+            "Kotlin forbids overriding componentN, so its origin must be stable across a toString override",
+        ) {
+            namedComponent1Origin shouldBe pointComponent1Origin
+        }
+    }
+
+    @Test
+    @Suppress("ktlint:standard:max-line-length")
+    fun `an enum class with constructor-arg entries is ENUM_CLASS with two ordered IrEnumEntry declarations, no anonymous body`() {
+        val module = captureIrModule(
+            "Color.kt",
+            //language=kotlin
+            """
+            package kettle.sample
+            enum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }
+            """.trimIndent(),
+        )
+        module.findClass("Color").kind shouldBe ClassKind.ENUM_CLASS
+
+        val entries = captureEnumEntries(
+            "Color.kt",
+            //language=kotlin
+            """
+            package kettle.sample
+            enum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }
+            """.trimIndent(),
+            "Color",
+        )
+        withClue("enum entries were not RED, GREEN in that order; captured entries were:\n$entries") {
+            entries.map { it.name } shouldBe listOf("RED", "GREEN")
+        }
+        entries.forAll { entry ->
+            entry.hasInitializer.shouldBeTrue()
+            entry.hasCorrespondingClass.shouldBeFalse()
+        }
+    }
+
+    @Test
+    fun `enum entries with a per-entry anonymous body have a non-null correspondingClass`() {
+        //language=kotlin
+        val source = """
+            package kettle.sample
+            enum class State {
+                WAITING { override fun signal(): State = TALKING },
+                TALKING { override fun signal(): State = WAITING };
+                abstract fun signal(): State
+            }
+        """.trimIndent()
+        val entries = captureEnumEntries("State.kt", source, "State")
+        entries.map { it.name } shouldBe listOf("WAITING", "TALKING")
+
+        entries.forAll { entry -> entry.hasCorrespondingClass.shouldBeTrue() }
+    }
+
+    @Test
+    @Suppress("ktlint:standard:max-line-length")
+    fun `a data class with no fields at all is not representable -- Kotlin requires at least one primary-constructor parameter`() {
+        // Documentary regression guard, not an IR-origin measurement: confirms the documented
+        // kotlinlang.org rule still holds on this exact toolchain, so KClassDecl's own `isData implies
+        // primaryConstructorParams.isNotEmpty()` invariant (KotlinDecls.kt) can never see a real
+        // zero-field Kotlin data class violate it.
+        //language=kotlin
+        val emptySource = """
+            package kettle.sample
+            data class Empty()
+        """.trimIndent()
+        val result = KettleCompilation.compile("Empty.kt" to emptySource)
+        result.success.shouldBeFalse()
+    }
+}
+
+/** Measured against kotlin-compiler 2.4.0 (see IrDeclarationOrigin.kt: origins are named after their own property). */
+private const val SYNTHESIZED_MEMBER_ORIGIN_NAME = "GENERATED_DATA_CLASS_MEMBER" // measured, not assumed
+private const val USER_DEFINED_MEMBER_ORIGIN_NAME = "DEFINED" // measured, not assumed

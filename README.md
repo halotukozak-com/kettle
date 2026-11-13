@@ -46,7 +46,7 @@ benefits both. Full explanation: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 | `kettle-metadata-frontend` | Consumer-side front end: reads `@Metadata` + raw bytecode (ASM) from an already-compiled jar, no kotlinc dependency.                                   | Depends on `kettle-model`, `kotlin-metadata-jvm`, ASM.                                    |
 | `kettle-consumer`          | Production derived-jar assembler + headless `ConsumerMain` CLI every delivery layer shells out to.                                                     | Depends on `kettle-metadata-frontend`, `kettle-mapper`, `kettle-tasty-emitter`.           |
 | `kettle-consumer-support`  | Tool-agnostic jar classifier + on-disk derived-jar cache, shared by every consumer-side delivery layer.                                                | Zero project-internal or build-tool dependencies (pure JDK).                              |
-| `kettle-gradle-plugin`     | Gradle wiring for both delivery paths (`dev.kettle` author-side, `dev.kettle.consumer` consumer-side).                                                 | References other modules by Maven coordinates only, never as project dependencies.        |
+| `kettle-gradle-plugin`     | Gradle wiring for both delivery paths (`com.halotukozak.kettle` author-side, `com.halotukozak.kettle.consumer` consumer-side).                                                 | References other modules by Maven coordinates only, never as project dependencies.        |
 | `kettle-testkit`           | Three-tier verification harness (structural, semantic, real-compiler round trip).                                                                      | Used by every module's tests; not shipped.                                                |
 | `kettle-sbt-plugin`        | sbt wiring for the consumer-side path — one `addSbtPlugin(...)` line.                                                                                  | Built with the real `sbt` launcher only; not in `settings.gradle.kts`.                    |
 
@@ -159,7 +159,7 @@ Kettle is validated against real, published Arrow on **both** delivery paths:
   [`examples/feature-showcase/`](examples/feature-showcase/README.md) demonstrates every shipped Kotlin
   construct end to end (real kotlinc → real Kettle plugin → real `scalac` → real JVM execution).
 - **Consumer-side**: real published `io.arrow-kt:arrow-core:2.2.3` from Maven Central — zero Kettle anywhere
-  in Arrow's own build — consumed via the Gradle `dev.kettle.consumer` plugin and via the `kettle-sbt-plugin`
+  in Arrow's own build — consumed via the Gradle `com.halotukozak.kettle.consumer` plugin and via the `kettle-sbt-plugin`
   sbt plugin, both compiling `-Werror` and executing `Either`/`Option`/`Ior`/extension-function/variance
   usage correctly on a real JVM on 3.9.0 (LTS), on the 3.3 floor leg (TASTY acceptance) and, non-blockingly, on `next`.
 
@@ -178,7 +178,7 @@ measured, per-construct list specifically for real vendored Arrow (a ratcheted r
 Run it yourself:
 
 ```bash
-./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.Arrow*" -PscalaTestVersion=3.9.0
+./gradlew :kettle-compiler-plugin:test --tests "halotukozak.kettle.plugin.Arrow*" -PscalaTestVersion=3.9.0
 cd examples/feature-showcase && ./run.sh
 ```
 

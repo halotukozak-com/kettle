@@ -213,7 +213,7 @@ No other edit is needed. Run `./gradlew build --continue -PscalaTestVersion=<new
 2. Run `./gradlew build --continue -PscalaTestVersion=<new LTS>` to confirm the whole build is green.
 3. **Consequence worth knowing:** any Scala version `>= 3.4.0` runs `ExtensionAmbiguityAcceptanceTest`'s three
    SIP-54 multi-source-extension assertions; the skip is computed at runtime from the version `ScalaOracle`
-   actually resolved, via `dev.kettle.testkit.ScalaVersions.atLeast`, not from a hardcoded version. Today the three
+   actually resolved, via `halotukozak.kettle.testkit.ScalaVersions.atLeast`, not from a hardcoded version. Today the three
    assertions are skipped on the 3.3 floor leg and run on the 3.9.0 leg.
 4. If the change alters which Scala version stamps the minimum TASTY version Kettle targets, follow
    `docs/tasty-version-target.md`'s own procedure too.

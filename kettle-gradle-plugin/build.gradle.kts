@@ -24,14 +24,14 @@ gradlePlugin {
         create("kettle") {
             // Must equal KettlePluginCoordinates.GRADLE_PLUGIN_ID — a build script cannot read that
             // constant, so KettleGradlePluginTest asserts the generated descriptor matches it.
-            id = "dev.kettle"
-            implementationClass = "dev.kettle.gradle.KettleGradlePlugin"
+            id = "com.halotukozak.kettle"
+            implementationClass = "halotukozak.kettle.gradle.KettleGradlePlugin"
             displayName = "Kettle"
             description = "Emits Scala 3 TASTY alongside the normal Kotlin .class output"
         }
         create("kettleConsumer") {
-            id = "dev.kettle.consumer"
-            implementationClass = "dev.kettle.gradle.KettleConsumerGradlePlugin"
+            id = "com.halotukozak.kettle.consumer"
+            implementationClass = "halotukozak.kettle.gradle.KettleConsumerGradlePlugin"
             displayName = "Kettle Consumer"
             description = "Delivers Kettle-derived TASTY to a Scala 3 project via a Gradle artifact transform"
         }
@@ -45,13 +45,13 @@ val kotlinVersion: String = findTypedProperty<String>("kotlinVersion")
     ?: findTypedProperty<String>("kettleKotlinVersion")
     ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
 
-// The plugin must name a *version* of dev.kettle:kettle-compiler-plugin for kotlinc's
+// The plugin must name a *version* of com.halotukozak:kettle-compiler-plugin for kotlinc's
 // compilerPluginClasspath. Generated from project.version rather than hardcoded so the coordinate can never
 // drift from the version this build actually publishes.
 val kettleVersionResourceDir = layout.buildDirectory.dir("generated/kettle-version-resources")
 
 val kettleVersionResource = tasks.register<WriteProperties>("kettleVersionResource") {
-    destinationFile.set(kettleVersionResourceDir.map { it.file("dev/kettle/gradle/kettle-version.properties") })
+    destinationFile.set(kettleVersionResourceDir.map { it.file("halotukozak/kettle/gradle/kettle-version.properties") })
     property("version", project.version.toString())
     // KettleConsumerGradlePlugin resolves `kotlin-stdlib:<this>` as an always-on classifier-
     // resolution root for KettleDerivedJarTransform (real Arrow's derived package facades reference
@@ -160,12 +160,12 @@ val javaComponent = components["java"] as AdhocComponentWithVariants
 javaComponent.withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
 javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }
 
-// The functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
+// The functional test runs a real Gradle build that resolves com.halotukozak artifacts by coordinate, so
 // they must already be in the build-local repo (configured in the root build file) when the test starts.
 //
 // kettle-gradle-plugin publishes itself too: withPluginClasspath() injection made KGP's own
-// KotlinCompilerPluginSupportPlugin invisible to the injected dev.kettle plugin classloader
-// (NoClassDefFoundError), so the functional test resolves id("dev.kettle") from this build-local repo by
+// KotlinCompilerPluginSupportPlugin invisible to the injected com.halotukozak.kettle plugin classloader
+// (NoClassDefFoundError), so the functional test resolves id("com.halotukozak.kettle") from this build-local repo by
 // Maven coordinate instead, exactly as a real consumer would.
 val kettleTestRepoPublishTasks = listOf(
     ":kettle-model",
@@ -178,7 +178,7 @@ val kettleTestRepoPublishTasks = listOf(
     ":kettle-compiler-plugin",
     ":kettle-gradle-plugin",
     // KettleDerivedJarTransform's tool classpath resolves
-    // "dev.kettle:kettle-consumer:$KETTLE_VERSION" by coordinate — it must be published here too.
+    // "com.halotukozak:kettle-consumer:$KETTLE_VERSION" by coordinate — it must be published here too.
     ":kettle-consumer",
     // kettle-consumer's own POM depends on kettle-metadata-frontend, which ConsumerMain
     // resolves transitively from this same test repo. It MUST be (re)published here so the nested
@@ -186,7 +186,7 @@ val kettleTestRepoPublishTasks = listOf(
     // skip that real Arrow's arrow/core/SequenceKt$zip$1$1 needs), not a stale earlier jar.
     ":kettle-metadata-frontend",
     // kettle-gradle-plugin's published POM references kettle-consumer-support;
-    // the functional tests resolve dev.kettle artifacts by coordinate, so it must be in this repo too.
+    // the functional tests resolve com.halotukozak artifacts by coordinate, so it must be in this repo too.
     ":kettle-consumer-support",
 ).map { "$it:publishAllPublicationsToKettleTestRepoRepository" }
 

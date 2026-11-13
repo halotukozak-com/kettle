@@ -2,7 +2,7 @@ package kettle.consumer.suspend
 
 import kettle.sample.Mailer
 import kettle.sample.mid
-import dev.kettle.runtime.fromSuspend
+import halotukozak.kettle.runtime.fromSuspend
 import scala.concurrent.Await
 import scala.concurrent.Future
 import scala.concurrent.duration.Duration
