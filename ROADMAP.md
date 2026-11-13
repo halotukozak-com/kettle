@@ -885,6 +885,7 @@ Plans:
 - [ ] 151-56-PLAN.md — measure and lift (or prove) the residual companion-apply relocation, getter-less property and value-class companion collision cells (wave 14, after 25, 26, 30, 47)
 - [ ] 151-57-PLAN.md — empty-package type reference in both models, both front ends, erasure and the pickler type-reference writers (wave 15, after 47, 45, 30, 12, 8, 56)
 - [ ] 151-58-PLAN.md — resume plan 47: lift the UNNAMED_PACKAGE mapper refusal, delete the entry, update baseline and docs (wave 16, after 57 and 47)
+- [ ] 151-59-PLAN.md — finish plan 49: lift suspend returning a value class over a reference type via a result-boxing forwarder, then delete SUSPEND_VALUE_CLASS_COMPOUNDING (wave 23, after 49 and 55)
 
 ### Phase 160: CI-SELECT-01 — Selective Test Execution With a Safety Net
 
