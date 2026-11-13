@@ -32,6 +32,38 @@
             "enabled": false
         },
         {
+            "description": "Kotlin line pins in gradle.properties (kettleKotlinLineNNVersion) name the compiler line each matrix leg tests; they must not float to the newest release.",
+            "matchFileNames": [
+                "gradle.properties"
+            ],
+            "enabled": false
+        },
+        {
+            "description": "kotlin-metadata-jvm moves in lockstep with kettleKotlinVersion and the reader fixtures; Kotlin line changes are made by hand.",
+            "matchPackageNames": [
+                "org.jetbrains.kotlin:kotlin-metadata-jvm"
+            ],
+            "enabled": false
+        },
+        {
+            "description": "Kotest 6.2.7 is not served by the runners' Maven mirror; hold until it resolves.",
+            "matchPackageNames": [
+                "io.kotest:kotest-assertions-core"
+            ],
+            "allowedVersions": "!/^6\\.2\\.7$/"
+        },
+        {
+            "description": "setup-gradle 6 requires accepting the Gradle terms of use, a licence decision for the owner.",
+            "matchPackageNames": [
+                "gradle/actions/setup-gradle",
+                "gradle/actions"
+            ],
+            "matchUpdateTypes": [
+                "major"
+            ],
+            "enabled": false
+        },
+        {
             "description": "One PR for all workflow action bumps instead of one CI run each.",
             "matchManagers": [
                 "github-actions"
