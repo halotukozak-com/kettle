@@ -1,0 +1,21 @@
+== compile: :kettle-compiler-plugin:testClasses --rerun-tasks --no-build-cache, before and after ==
+05-before-compile.log:BUILD SUCCESSFUL in 2m 9s
+05-after-compile.log:BUILD SUCCESSFUL in 17s
+e:/w: lines before: 0 after: 0
+
+== javap-parity.py (normalised), kettle-compiler-plugin ==
+STRUCTURAL-DIFF kettle-compiler-plugin/build/classes/kotlin/test/dev/kettle/plugin/fixture/PluginDeriveFixtureKnownGapTest.class public final void every plugin derive fixture whose description claims a gap carries knownGapReason(); before: dup / ifnull @14 / astore L1 | after: astore L1 / aload L1 / ifnull @16
+classes compared=898 normalised-noise=2 differences=1
+exit 1 (one accepted class)
+
+== ACCEPTED-STRUCTURAL (spillcheck: dup/pop/load/store removed, branch targets dropped) ==
+PluginDeriveFixtureKnownGapTest.class: methods 2 spillcheck-all-equal
+class: PluginDeriveFixtureKnownGapTest; methods: 'every plugin derive fixture whose description claims a gap carries knownGapReason()' (and the second method, equal); shape: extra astore/aload pair replacing dup around a safe call; candidate rule multiline-if-else/chain-method-continuation; test-parity compare for the class exited 0.
+
+== test parity: 78 classes (scope-tests.py), cleanTest test --continue --no-daemon --rerun-tasks --no-build-cache ==
+before: BUILD SUCCESSFUL in 8m 48s
+after:  BUILD SUCCESSFUL in 8m 51s
+== test-counts.py compare ==
+before: tests=944 failures=0 errors=0 skipped=0
+after:  tests=944 failures=0 errors=0 skipped=0 (allowed additions: 0)
+exit 0
