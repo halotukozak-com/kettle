@@ -832,10 +832,13 @@ Plans:
 **Method:** (1) back up first (mirror clone and a tag; the rewrite is irreversible on the remote); (2) build the `planning` branch from a `git filter-repo --path .planning` copy of the history so planning keeps its own commit trail; (3) on master run `git filter-repo --path .planning --invert-paths`, add `.planning/` to `.gitignore`, force-push master, check CI; (4) keep `.planning/` in the local working tree (ignored on master, tracked on the `planning` branch via a second worktree or a separate clone) so GSD keeps working.
 **Consequences to handle:** every master hash changes (other clones must re-sync; stale worktrees and branches such as `wip/main-tree-dirty-2026-11-10`, `stash@{0}`, `probe/data-class-strip` and the `refs/backup/worktrees/*` refs need handling); PR and commit references inside docs and the roadmap stop matching; Renovate and CI must be re-verified after the force-push; a repository transferred to `halotukozak-com` (999.1) should be purged after the transfer so the redirect and the rewritten history do not interact.
 **Requirements**: PLANNING-BRANCH-01
-**Plans**: 0 plans (to be planned; the history rewrite is irreversible on the remote)
+**Plans**: 4 plans (the history rewrite is irreversible on the remote; 157-03 runs only on the user's explicit go)
 
 Plans:
-- [ ] TBD (`/gsd:plan-phase 157`)
+- [ ] 157-01-PLAN.md — filter-repo install, verified backup (bundle + mirror outside repo), ref/worktree/PR inventory (wave 1)
+- [ ] 157-02-PLAN.md — rehearsal of the full rewrite on a scratch clone, size/commit counts, GSD layout test (wave 2)
+- [ ] 157-03-PLAN.md — live rewrite + force-push with blocking user checkpoint and written rollback (wave 3, autonomous: false)
+- [ ] 157-04-PLAN.md — re-sync clones/worktrees, mount .planning from branch planning, ci.yml/docs cleanup, bookkeeping (wave 4)
 
 **Success criteria:**
 1. A verified backup exists (mirror clone and tag) before any history rewrite.
