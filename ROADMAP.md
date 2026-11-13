@@ -99,16 +99,16 @@ before any batch is migrated.
   [`.planning/milestones/v2.11-ROADMAP.md`](milestones/v2.11-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
 - 🚧 **v2.12 Community Build Round 2 & v2.11 Residual Cleanup** — Phases 131-150 except 145 and 148, plus 153-154 (in progress;
-  user decisions 2026-11-13: Phase 151 moved to v2.14, Phases 148 and 152 to v2.13, Phases 145, 999.8, 999.9 and 999.10 to v2.15).
+  user decisions 2026-11-13: Phase 151 moved to v2.14, Phases 145, 148, 152, 999.8, 999.9 and 999.10 to v2.15).
   Nothing else is open: next are the milestone audit, complete and cleanup.
   <!-- phases: 131-144, 146-147, 149-150, 153-154 -->
-- 📋 **v2.13 Repository Move, Rename & Tooling (PLANNED, scope not yet approved; drafted 2026-11-13)** — starts only after v2.12 closes
+- 📋 **v2.13 Repository Move & Rename (PLANNED, scope not yet approved; drafted 2026-11-13)** — starts only after v2.12 closes
   (audit, complete, cleanup, green CI). Draft scope, in this order, all taken from the Backlog section below and
-  all still BACKLOG (nothing is planned, numbered or started, except Phase 148, which is planned and mostly executed): 148 LINT-01 closure (plans 148-01..06 done; 148-07 and the CI proof remain; moved from v2.12 by the user 2026-11-13); 152 CI wall-clock time (moved from v2.12 by the user 2026-11-13); 999.1 transfer to `halotukozak-com`; 999.6 package
+  all still BACKLOG (nothing is planned, numbered or started): 999.1 transfer to `halotukozak-com`; 999.6 package
   and group rename to `halotukozak.kettle` / `com.halotukozak`; 999.7 move `.planning` to its own branch and purge it from master's
   history (always last). The user approves the final scope before
   `/gsd:new-milestone` runs.
-  <!-- phases: 148, 152, 999.1, 999.6, 999.7 -->
+  <!-- phases: 999.1, 999.6, 999.7 -->
 - 📋 **v2.14 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
   2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v2.12 and becomes the core of its own milestone, where all
   unsupported features are worked on together. Starts after v2.13. Phase 151 keeps its number and its 58 plans:
@@ -123,7 +123,7 @@ before any batch is migrated.
   `docs/` already holds ARCHITECTURE, MODULES, USAGE, COMPATIBILITY, FEATURE_PARITY, UNSUPPORTED_CONSTRUCTS,
   version-configuration, tasty-version-target, TEST_PINS, SUPPORT and CI (written for contributors and agents rather
   than first-time readers); the repository root has no `LICENSE`, `CONTRIBUTING`, `SECURITY` or `CODE_OF_CONDUCT`.
-  Phase 145 (SCALA-NIGHTLY-01, three push Scala legs and the manual nightlies; moved here from v2.12 by the user 2026-11-13) is finished in this milestone: the nightly run proof and the bookkeeping. Tooling phases moved here from v2.13 by the user 2026-11-13, in this order: 999.8 stop requiring experimental Kotlin compiler flags in published modules; 999.9 scalafmt; 999.10 ktlint 2.0 bump and empty unparseable list (late, so the alpha can settle; they run after the v2.13 rename and `.planning` purge, so the mass format touches the renamed tree once). Draft scope for the docs part: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
+  Phase 145 (SCALA-NIGHTLY-01, three push Scala legs and the manual nightlies; moved here from v2.12 by the user 2026-11-13) is finished in this milestone: the nightly run proof and the bookkeeping. Phases moved here by the user 2026-11-13, in this order: 148 LINT-01 closure (plans 148-01..06 done; 148-07 and the CI proof remain, moved from v2.12); 152 CI wall-clock time (moved from v2.12); then the tooling backlog items 999.8 stop requiring experimental Kotlin compiler flags in published modules; 999.9 scalafmt; 999.10 ktlint 2.0 bump and empty unparseable list (late, so the alpha can settle; they run after the v2.13 rename and `.planning` purge, so the mass format touches the renamed tree once). Draft scope for the docs part: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
   `com.halotukozak` group, supported Kotlin and Scala versions, status and limits); (2) rewrite or split `docs/` into a
   guide for users versus internals for contributors, with the full Kotlin-feature list and what does not work and why
   (the earlier full-docs request); (3) licence choice and headers, `CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`,
@@ -133,7 +133,7 @@ before any batch is migrated.
   workflow). Flipping the repository to public is the user's own action and happens only after 999.7 (history purge)
   and 999.1 (transfer) from v2.13, so `.planning/` and old hashes are never exposed. The user approves the final
   scope before `/gsd:new-milestone` runs.
-  <!-- phases: 145, 999.8, 999.9, 999.10 -->
+  <!-- phases: 145, 148, 152, 999.8, 999.9, 999.10 -->
 - 📋 **v2.16 Pins to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: bring the
   number of pinned known gaps down to zero. Starts after v2.15 (the milestone order is the user's; it can be
   swapped). A pin is a test that locks behaviour which is not the target (convention in `docs/TEST_PINS.md`,
@@ -1333,7 +1333,7 @@ Plans:
 
 ### Phase 148: LINT-01 — Real ktlint in CI
 
-**Milestone**: moved from v2.12 to v2.13 on 2026-11-13 (user decision). Plans 148-01..06 are done; 148-07 (whole-repo parity and closing document) and the green CI run for 148-04/148-06 remain.
+**Milestone**: moved from v2.12 to v2.15 on 2026-11-13 (user decision). Plans 148-01..06 are done; 148-07 (whole-repo parity and closing document) and the green CI run for 148-04/148-06 remain.
 **Goal**: The `lint` CI job runs an actual Kotlin style check (ktlint) instead of only version/doc assertions.
 **Added 2026-11-10** on user request ("tak, dopisz"); no ktlint Gradle task exists today, only `.editorconfig`.
 **Depends on**: Phase 147 (the `lint` job exists after 147-01); run after Phases 140-143 so the test-source churn
@@ -1501,7 +1501,7 @@ Plans:
 
 ### Phase 152: CI-COST-01 — Cut CI Wall-Clock Time: Self-Hosted Runner Variable, Wider paths-ignore (goal revised 2026-11-13)
 
-**Milestone**: moved from v2.12 to v2.13 on 2026-11-13 (user decision).
+**Milestone**: moved from v2.12 to v2.15 on 2026-11-13 (user decision).
 **Goal**: The whole CI workflow finishes faster, measured as wall-clock time of a run (revised 2026-11-13, user:
 the earlier goal of cutting billable job minutes no longer applies, all jobs run on self-hosted runners). The three
 push Scala legs stay (user 2026-11-13, supersedes the "one Scala leg on push" decision), and docs-only commits cost
