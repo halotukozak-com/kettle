@@ -2,6 +2,10 @@
 
 `.github/workflows/ci.yml` runs on every push to `master`/`main` and on every pull request. One run per ref is in flight at a time (a new pull-request push cancels the older run; pushes to `master`/`main` are not cancelled). The Gradle JVM runs with `-Xmx4g` and no daemon (`GRADLE_OPTS`).
 
+Pushes that change only files under `.planning/` do not start a run (`paths-ignore`). The repository lives at
+`halotukozak-com/kettle`; the self-hosted runners `ubuntu-1..3` and the repository variable `MAVEN_MIRROR_URL` are registered
+on it, and a push that changes anything outside `.planning/` is what starts the full run.
+
 ## Scala matrix
 
 The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` from `gradle.properties` and emits the list of Scala 3 versions (a single version when they are equal, two otherwise). Every other job fans out over that list, so each job below exists once per Scala version. Nothing in the workflow hard-codes a Kotlin or Scala version.
