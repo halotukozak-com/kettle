@@ -1,0 +1,43 @@
+path	rule	count	disposition	reason
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Factory.kt	filename	1	SUPPRESSED	File class name is part of the JVM name; a rename is not behaviour-free
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/InnerClasses.kt	filename	1	SUPPRESSED	File class name is part of the JVM name; a rename is not behaviour-free
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Internal.kt	filename	1	SUPPRESSED	File class name is part of the JVM name; a rename is not behaviour-free
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ContextParameterMappingTest.kt	max-line-length	3	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DataClassMappingTest.kt	max-line-length	1	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/EnclosingClassTypeParamBoundRefusalTest.kt	max-line-length	4	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ExtensionMappingTest.kt	max-line-length	2	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ExtensionOperatorAliasMapperTest.kt	max-line-length	3	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/InnerClassMappingTest.kt	max-line-length	1	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/InternalNestedInterfaceAcceptanceTest.kt	max-line-length	1	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmStaticObjectMemberMappingTest.kt	max-line-length	1	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/NestedObjectSealedChildTest.kt	max-line-length	1	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/OperatorAliasMappingTest.kt	max-line-length	2	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/PermittedSubclassesPrecedenceTest.kt	max-line-length	3	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/SealedMappingTest.kt	property-naming	1	SUPPRESSED	Name kept as is; a rename is not needed for behaviour, suppression is source-retention only
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/SuspendMappingTest.kt	max-line-length	6	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/SuspendValueClassReturnMappingTest.kt	max-line-length	1	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/VarargMappingTest.kt	max-line-length	1	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/ClassNames.kt	filename	1	SUPPRESSED	File class name is part of the JVM name; a rename is not behaviour-free
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/ClassifierRefNormalizationTest.kt	max-line-length	2	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/CollectionSupertypeClassifierExtractionTest.kt	max-line-length	3	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/DataEnumSealedExtractionTest.kt	max-line-length	4	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/JvmAbiFactThreadingTest.kt	max-line-length	1	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataMemberExtractionTest.kt	max-line-length	1	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/PermittedSubclassesExtractionTest.kt	max-line-length	1	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/StaticOnlyObjectExtractionTest.kt	max-line-length	2	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-model/src/test/kotlin/dev/kettle/model/intermediate/DataObjectRequireTest.kt	max-line-length	1	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-model/src/test/kotlin/dev/kettle/model/scala3/Scala3TreeTest.kt	max-line-length	4	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ModuleFacadeRuntimeBackingTest.kt	max-line-length	6	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MutableObjectRuntimeBackingTest.kt	max-line-length	1	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt	max-line-length	22	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TypeRefPicklingPinTest.kt	property-naming	1	SUPPRESSED	Name kept as is; a rename is not needed for behaviour, suppression is source-retention only
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SuspendRuntimeBackingTest.kt	max-line-length	9	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/VarargOverloadDisambiguationTest.kt	max-line-length	1	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/DirectBoxBridgeRuntimeBackingSpecTest.kt	max-line-length	4	SUPPRESSED	Backtick test function name cannot be wrapped and renaming it changes the reported test case name
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/SuspendRuntimeBacking.kt	max-line-length	2	FIXED	Wrapped a when-condition and a string concatenation across lines
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ModuleFacadeRuntimeBackingTest.kt	max-line-length	1	FIXED	Enum entries one per line
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/asm/Type.kt	comment-wrapping	1	FIXED	Inline block comment moved to a line comment above
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/CoreFixtureJars.kt	kdoc,no-consecutive-comments	2	FIXED	Dangling top-level KDoc turned into a plain block comment
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataFixtures.kt	kdoc,no-consecutive-comments	2	FIXED	Dangling top-level KDoc turned into a plain block comment
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CtorDefaultForwarderRuntimeBacking.kt	kdoc,no-consecutive-comments	2	FIXED	KDoc not attached to a declaration turned into a plain block comment
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBacking.kt	kdoc,no-consecutive-comments	2	FIXED	KDoc not attached to a declaration turned into a plain block comment
