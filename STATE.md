@@ -1,17 +1,16 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.12
-milestone_name: v2.12 Community Build Round 2 & v2.11 Residual Cleanup
-status: "v2.12 shipped 2026-11-13; next: v2.13 (repository move and rename)"
-stopped_at: "v2.12 archived, tagged v2.12 locally"
-last_updated: "2026-11-13T14:00:00.000Z"
-last_activity: "2026-11-13 - v2.12 audited (tech_debt) and archived; 145/148/152/999.8-10 to v2.15, 151 to v2.14"
+milestone: v2.13
+milestone_name: Repository Move & Rename
+status: planning
+last_updated: "2026-11-13T13:11:32.696Z"
+last_activity: 2026-11-13
 progress:
-  total_phases: 20
-  completed_phases: 20
+  total_phases: 0
+  completed_phases: 0
   total_plans: 0
   completed_plans: 0
-  percent: 100
+  percent: 0
 ---
 
 # Project State
@@ -31,15 +30,17 @@ Phase 151 (v2.14); see `.planning/REQUIREMENTS.md`.
 
 ## Current Position
 
-- v2.12 closed; push CI run 43420717375 for d19f5271 had lint and build green, three jobs died when the self-hosted
-  runners went offline and were re-run (result not yet recorded; it belongs to Phase 148 in v2.15).
-- Nightly Run 2 (43420728744) recorded: tests ran on all three nightly lines.
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-11-13 — Milestone v2.13 started
 
 ## Standing Rules (user decisions)
 
 - No local full test runs: push and read GitHub CI; keep advancing GSD plans meanwhile.
 - Shared git index holds foreign entries: commit only with explicit pathspec / temporary index, never
   `git reset`, `git add -A`, `gsd-tools commit --files`.
+
 - Partial community libraries (COMMUNITY2-05/07/08: Okio, SQLDelight, arrow-fx) must not be ticked.
 - Scala: only the newest Scala LTS (no LTS + nightly matrix).
 - GSD agents pinned to Sonnet, at most 3 in parallel; Gradle in agent worktrees uses `--no-daemon`, never `--stop`.

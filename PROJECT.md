@@ -101,6 +101,19 @@ facade-name sanitization — 12/12 requirements satisfied, milestone audit `tech
 disclosed Arrow ratchet-baseline staleness plus five already-scoped-out kotlinx-html residuals carried
 forward).
 
+## Current Milestone: v2.13 Repository Move & Rename
+
+**Goal:** Move the repository to its permanent home and namespace before anything is published: transfer to
+`halotukozak-com`, rename the package and group to the owner's convention, and move `.planning/` to its own branch,
+purged from master's history. No engine or feature work.
+
+**Target features:**
+- Repository transfer to `halotukozak-com` with runners, variables and Renovate re-attached (Phase 155, REPO-MOVE-01)
+- `dev.kettle` to `halotukozak.kettle` / `com.halotukozak` / plugin id `com.halotukozak.kettle` (Phase 156, PKG-RENAME-01)
+- `.planning/` on a `planning` branch, gitignored and purged from master (Phase 157, PLANNING-BRANCH-01)
+
+The transfer (155) and the history rewrite (157) run only on the user's explicit command.
+
 ## Current State
 
 **v2.12** "Community Build Round 2 & v2.11 Residual Cleanup" shipped 2026-11-13 (audit `tech_debt`; see

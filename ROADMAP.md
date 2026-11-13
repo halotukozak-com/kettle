@@ -103,19 +103,17 @@ before any batch is migrated.
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary. Moved out by user decision: Phase 151 to v2.14;
   Phases 145, 148, 152, 999.8, 999.9 and 999.10 to v2.15.
   <!-- phases: 131-144, 146-147, 149-150, 153-154 -->
-- 📋 **v2.13 Repository Move & Rename (PLANNED, scope not yet approved; drafted 2026-11-13)** — starts only after v2.12 closes
-  (audit, complete, cleanup, green CI). Draft scope, in this order, all taken from the Backlog section below and
-  all still BACKLOG (nothing is planned, numbered or started): 999.1 transfer to `halotukozak-com`; 999.6 package
-  and group rename to `halotukozak.kettle` / `com.halotukozak`; 999.7 move `.planning` to its own branch and purge it from master's
-  history (always last). The user approves the final scope before
-  `/gsd:new-milestone` runs.
-  <!-- phases: 999.1, 999.6, 999.7 -->
+- 🚧 **v2.13 Repository Move & Rename** — Phases 155-157 (in progress, started 2026-11-13): 155 transfer to `halotukozak-com`
+  (REPO-MOVE-01, was backlog 155), 156 package and group rename to `halotukozak.kettle` / `com.halotukozak`
+  (PKG-RENAME-01, was 156), 157 move `.planning` to its own `planning` branch and purge it from master's history
+  (PLANNING-BRANCH-01, was 157, always last). Transfer and purge run only on the user's explicit command.
+  <!-- phases: 155-157 -->
 - 📋 **v2.14 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
   2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v2.12 and becomes the core of its own milestone, where all
   unsupported features are worked on together. Starts after v2.13. Phase 151 keeps its number and its 58 plans:
   46 have a SUMMARY (the lifted features are already on master), 12 remain (151-36, 151-38 optional, 151-50 and the
-  closings 151-10, 13, 20, 23, 27, 31, 35, 37, 39). Because v2.13 renames the packages (999.6) and moves `.planning`
-  (999.7) first, the remaining plans' file paths (`dev/kettle`) and their `.planning` references must be re-pointed
+  closings 151-10, 13, 20, 23, 27, 31, 35, 37, 39). Because v2.13 renames the packages (156) and moves `.planning`
+  (157) first, the remaining plans' file paths (`dev/kettle`) and their `.planning` references must be re-pointed
   before they run. The user approves the final scope before `/gsd:new-milestone` runs.
   <!-- phases: 151 -->
 - 📋 **v2.15 Public-Ready Documentation & Repository (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
@@ -124,17 +122,17 @@ before any batch is migrated.
   `docs/` already holds ARCHITECTURE, MODULES, USAGE, COMPATIBILITY, FEATURE_PARITY, UNSUPPORTED_CONSTRUCTS,
   version-configuration, tasty-version-target, TEST_PINS, SUPPORT and CI (written for contributors and agents rather
   than first-time readers); the repository root has no `LICENSE`, `CONTRIBUTING`, `SECURITY` or `CODE_OF_CONDUCT`.
-  Phase 145 (SCALA-NIGHTLY-01, three push Scala legs and the manual nightlies; moved here from v2.12 by the user 2026-11-13) is finished in this milestone: the nightly run proof and the bookkeeping. Phases moved here by the user 2026-11-13, in this order: 148 LINT-01 closure (plans 148-01..06 done; 148-07 and the CI proof remain, moved from v2.12); 152 CI wall-clock time (moved from v2.12); then the tooling backlog items 999.8 stop requiring experimental Kotlin compiler flags in published modules; 999.9 scalafmt; 999.10 ktlint 2.0 bump and empty unparseable list (late, so the alpha can settle; they run after the v2.13 rename and `.planning` purge, so the mass format touches the renamed tree once). Draft scope for the docs part: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
+  Phase 145 (SCALA-NIGHTLY-01, three push Scala legs and the manual nightlies; moved here from v2.12 by the user 2026-11-13) is finished in this milestone: the nightly run proof and the bookkeeping. Phases moved here by the user 2026-11-13, in this order: 148 LINT-01 closure (plans 148-01..06 done; 148-07 and the CI proof remain, moved from v2.12); 152 CI wall-clock time (moved from v2.12); then the tooling backlog items 999.8 stop requiring experimental Kotlin compiler flags in published modules; 999.9 scalafmt; 1550 ktlint 2.0 bump and empty unparseable list (late, so the alpha can settle; they run after the v2.13 rename and `.planning` purge, so the mass format touches the renamed tree once). Draft scope for the docs part: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
   `com.halotukozak` group, supported Kotlin and Scala versions, status and limits); (2) rewrite or split `docs/` into a
   guide for users versus internals for contributors, with the full Kotlin-feature list and what does not work and why
   (the earlier full-docs request); (3) licence choice and headers, `CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`,
   issue and PR templates; (4) public-readiness audit: secrets and personal data in the tree and in history, internal
   paths and runner names in `ci.yml` and docs, third-party licence compatibility, a clean-clone build from scratch;
   (5) publishing plan (Maven Central coordinates, Gradle plugin portal id `com.halotukozak.kettle`, release
-  workflow). Flipping the repository to public is the user's own action and happens only after 999.7 (history purge)
-  and 999.1 (transfer) from v2.13, so `.planning/` and old hashes are never exposed. The user approves the final
+  workflow). Flipping the repository to public is the user's own action and happens only after 157 (history purge)
+  and 155 (transfer) from v2.13, so `.planning/` and old hashes are never exposed. The user approves the final
   scope before `/gsd:new-milestone` runs.
-  <!-- phases: 145, 148, 152, 999.8, 999.9, 999.10 -->
+  <!-- phases: 145, 148, 152, 999.8, 999.9, 1550 -->
 - 📋 **v2.16 Pins to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: bring the
   number of pinned known gaps down to zero. Starts after v2.15 (the milestone order is the user's; it can be
   swapped). A pin is a test that locks behaviour which is not the target (convention in `docs/TEST_PINS.md`,
@@ -796,20 +794,58 @@ Plans:
 - [ ] 152-04-PLAN.md -- wave 3: audit-proven `paths-ignore` widening with a guard script
 - [ ] 152-05-PLAN.md -- wave 4: before/after job-minute comparison from CI data, final docs
 
-
-## Backlog
-
-### Phase 999.1: Migrate the kettle repository to the halotukozak-com GitHub organization (BACKLOG)
-
+### Phase 155: Migrate the kettle repository to the halotukozak-com GitHub organization
 **Goal:** Transfer `halotukozak/kettle` to the `halotukozak-com` organization (user decision 2026-11-12, after CI is green): repo transfer, then every hard-coded URL and integration that names the old owner (README and docs links and badges, POM `scm`/`url`, `ci.yml`, Renovate config), re-registration of the self-hosted runners at repo or org level, secrets and variables (`MAVEN_MIRROR_URL`, `CI_RUNNER`), branch protection, Actions and Renovate app permissions, and a verification CI run on the new owner.
 **Measured 2026-11-13:** `halotukozak/kettle` is a private user repository (`owner.type=User`); no tracked file outside `.planning/` contains `halotukozak` (no README badge, POM `scm`, `ci.yml` or Renovate reference), so the in-repo change is small (planning docs and the `origin` remote only). `master` has no branch protection (API returns 404). The workflows read one repository variable, `vars.MAVEN_MIRROR_URL`, and nothing else from `vars`/`secrets`. The organization `halotukozak-com` exists. GitHub redirects the old URL after a transfer, but Actions runner registrations, Renovate app access and repository variables must be checked on the new owner.
-**Requirements:** TBD
-**Plans:** 3 plans (all user-gated; the transfer itself runs only on the user's explicit command)
+**Requirements**: REPO-MOVE-01
+**Plans**: 3 plans (all user-gated; the transfer itself runs only on the user's explicit command)
 
 Plans:
-- [ ] 999.1-01: Pre-flight (no changes to the repository): confirm CI green on master; list runner registrations (ubuntu-1..3, repo or user level) and their labels; record repository variables (`MAVEN_MIRROR_URL`), webhooks, deploy keys, the Renovate app installation and Actions settings; check that the user has owner rights in `halotukozak-com`, that the org allows self-hosted runners for this repo, and that a repository named `kettle` does not already exist there; write the checklist and rollback note (transfer back to the user account) into the phase directory
-- [ ] 999.1-02: Transfer (user runs it, or gives an explicit go for `gh api -X POST repos/halotukozak/kettle/transfer -f new_owner=halotukozak-com`): then re-register or re-attach the self-hosted runners at repository or organization level, recreate `MAVEN_MIRROR_URL` (and any other variable) on the new owner, re-grant the Renovate app and Actions permissions, set branch protection if wanted
-- [ ] 999.1-03: Post-transfer repository changes and verification: `git remote set-url origin` in the main clone and every worktree, replace the old owner in `.planning/` docs, push a trivial commit, confirm a full CI run on the new owner is green (including `test-gradle-plugin` and the `next` leg) and that Renovate opens or updates PRs under the new owner
+- [ ] 155-01: Pre-flight (no changes to the repository): confirm CI green on master; list runner registrations (ubuntu-1..3, repo or user level) and their labels; record repository variables (`MAVEN_MIRROR_URL`), webhooks, deploy keys, the Renovate app installation and Actions settings; check that the user has owner rights in `halotukozak-com`, that the org allows self-hosted runners for this repo, and that a repository named `kettle` does not already exist there; write the checklist and rollback note (transfer back to the user account) into the phase directory
+- [ ] 155-02: Transfer (user runs it, or gives an explicit go for `gh api -X POST repos/halotukozak/kettle/transfer -f new_owner=halotukozak-com`): then re-register or re-attach the self-hosted runners at repository or organization level, recreate `MAVEN_MIRROR_URL` (and any other variable) on the new owner, re-grant the Renovate app and Actions permissions, set branch protection if wanted
+- [ ] 155-03: Post-transfer repository changes and verification: `git remote set-url origin` in the main clone and every worktree, replace the old owner in `.planning/` docs, push a trivial commit, confirm a full CI run on the new owner is green (including `test-gradle-plugin` and the `next` leg) and that Renovate opens or updates PRs under the new owner
+
+**Success criteria:**
+1. The repository lives under `halotukozak-com/kettle`; `gh repo view halotukozak-com/kettle` shows it and the old URL redirects.
+2. The self-hosted runners, `MAVEN_MIRROR_URL` and Renovate access work on the new owner; no workflow queues without a runner.
+3. A full CI run on the new owner is green, including `test-gradle-plugin` and the `next` leg.
+4. The transfer ran only on the user's explicit command, with a rollback note written first.
+
+
+### Phase 156: Rename the Kotlin/Scala package and Maven group from dev.kettle to the halotukozak convention
+**Goal:** Align kettle's namespaces with the owner's other projects (user decision 2026-11-13). Measured on the sibling repos `made` and `mcodec` (both under `halotukozak-com`): source packages are `halotukozak.<project>` (`halotukozak.made`, `halotukozak.mcodec`, `halotukozak.mcodec.annotation`) and the published Maven organization is `com.halotukozak`. For kettle that means the package root `dev.kettle` becomes `halotukozak.kettle`, the Maven group `dev.kettle` becomes `com.halotukozak` (artifacts keep their names, e.g. `kettle-consumer-support`), and the Gradle plugin id `dev.kettle` and the sbt `organization` follow. Measured size on 2026-11-13: 2344 tracked files and about 91600 occurrences of `dev.kettle`, 128 `dev/kettle` source directories, plus fixture expectations (`expected.check`, TASTy dump goldens), the `kettle-sbt-plugin` and mill plugin coordinates, `kettle-consumer-support`, docs and README coordinates, and the `examples/` builds. **Decided 2026-11-13 (user): the Scala-library convention** (as in `made`, `mcodec`, `regex`): package root `halotukozak.kettle`, Maven group `com.halotukozak`; the Kotlin-library variant of `sure` (package `sure`, group `io.github.halotukozak`) was considered and not chosen. **Further decisions 2026-11-13 (user):** the Gradle plugin id becomes `com.halotukozak.kettle`; no alias and no relocation POM for `dev.kettle` (the project is still in development, nothing published depends on it). Fixtures decided 2026-11-13 (user approved): the rename covers every reference to Kettle's own `dev.kettle` namespace, including expectations that mention it; sample code inside fixtures that merely uses an unrelated package such as `kettle.sample` stays as is. No decision on 999.6 remains open. Ordering: after Phase 148 (ktlint mass format, so formatting and rename diffs are not mixed), before or after 999.1 (org transfer) as convenient, and always before 999.7 (the `.planning` history purge, which stays last). The `sure` repo exists on GitHub under `halotukozak-com` (not cloned locally) and uses the Kotlin variant noted above.
+**Requirements**: PKG-RENAME-01
+**Plans**: 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd:review-backlog when ready)
+
+**Success criteria:**
+1. No tracked file outside `.planning/` and fixture samples that use an unrelated package still contains `dev.kettle`.
+2. Packages are `halotukozak.kettle`, the Maven group is `com.halotukozak`, and the Gradle plugin id is `com.halotukozak.kettle`.
+3. Fixture expectations and TASTy dump goldens match the renamed names and the per-module test counts equal the pre-rename counts.
+4. A full CI run on master is green after the rename.
+
+
+### Phase 157: Move .planning to its own branch and purge it from master's history
+**Goal:** Keep the GSD planning artefacts tracked, but out of master (user decision 2026-11-11, restated 2026-11-13): `.planning/` lives on a dedicated branch (for example `planning`) that keeps its own commit trail, while on master `.planning/` is listed in `.gitignore` and absent from every commit. Runs as the LAST step of v2.13, after Phases 155 and 156.
+**Method:** (1) back up first (mirror clone and a tag; the rewrite is irreversible on the remote); (2) build the `planning` branch from a `git filter-repo --path .planning` copy of the history so planning keeps its own commit trail; (3) on master run `git filter-repo --path .planning --invert-paths`, add `.planning/` to `.gitignore`, force-push master, check CI; (4) keep `.planning/` in the local working tree (ignored on master, tracked on the `planning` branch via a second worktree or a separate clone) so GSD keeps working.
+**Consequences to handle:** every master hash changes (other clones must re-sync; stale worktrees and branches such as `wip/main-tree-dirty-2026-11-10`, `stash@{0}`, `probe/data-class-strip` and the `refs/backup/worktrees/*` refs need handling); PR and commit references inside docs and the roadmap stop matching; Renovate and CI must be re-verified after the force-push; a repository transferred to `halotukozak-com` (999.1) should be purged after the transfer so the redirect and the rewritten history do not interact.
+**Requirements**: PLANNING-BRANCH-01
+**Plans**: 0 plans (to be planned; the history rewrite is irreversible on the remote)
+
+Plans:
+- [ ] TBD (`/gsd:plan-phase 157`)
+
+**Success criteria:**
+1. A verified backup exists (mirror clone and tag) before any history rewrite.
+2. A `planning` branch keeps the full `.planning/` history; `.planning/` is gitignored on master and absent from every master commit.
+3. GSD still works locally with `.planning/` as an ignored directory (or second worktree), and master CI is green after the force-push.
+4. The rewrite ran only on the user's explicit command, after Phases 155 and 156.
+
+
+
+## Backlog
 
 ### Phase 999.2: Fix the quadratic cost of 20000-deep nested-object chains in RuntimeBackingSpec.allFor and Scala3TreePickler.ownerReference, then re-enable the two Deep tests (PARTIAL 2026-11-13: constants cut; the two Deep tests stay @Disabled at 20000 deep, output is Theta(depth^2))
 
@@ -856,28 +892,6 @@ Plans:
 
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
-
-### Phase 999.6: Rename the Kotlin/Scala package and Maven group from dev.kettle to the halotukozak convention (BACKLOG)
-
-**Goal:** Align kettle's namespaces with the owner's other projects (user decision 2026-11-13). Measured on the sibling repos `made` and `mcodec` (both under `halotukozak-com`): source packages are `halotukozak.<project>` (`halotukozak.made`, `halotukozak.mcodec`, `halotukozak.mcodec.annotation`) and the published Maven organization is `com.halotukozak`. For kettle that means the package root `dev.kettle` becomes `halotukozak.kettle`, the Maven group `dev.kettle` becomes `com.halotukozak` (artifacts keep their names, e.g. `kettle-consumer-support`), and the Gradle plugin id `dev.kettle` and the sbt `organization` follow. Measured size on 2026-11-13: 2344 tracked files and about 91600 occurrences of `dev.kettle`, 128 `dev/kettle` source directories, plus fixture expectations (`expected.check`, TASTy dump goldens), the `kettle-sbt-plugin` and mill plugin coordinates, `kettle-consumer-support`, docs and README coordinates, and the `examples/` builds. **Decided 2026-11-13 (user): the Scala-library convention** (as in `made`, `mcodec`, `regex`): package root `halotukozak.kettle`, Maven group `com.halotukozak`; the Kotlin-library variant of `sure` (package `sure`, group `io.github.halotukozak`) was considered and not chosen. **Further decisions 2026-11-13 (user):** the Gradle plugin id becomes `com.halotukozak.kettle`; no alias and no relocation POM for `dev.kettle` (the project is still in development, nothing published depends on it). Fixtures decided 2026-11-13 (user approved): the rename covers every reference to Kettle's own `dev.kettle` namespace, including expectations that mention it; sample code inside fixtures that merely uses an unrelated package such as `kettle.sample` stays as is. No decision on 999.6 remains open. Ordering: after Phase 148 (ktlint mass format, so formatting and rename diffs are not mixed), before or after 999.1 (org transfer) as convenient, and always before 999.7 (the `.planning` history purge, which stays last). The `sure` repo exists on GitHub under `halotukozak-com` (not cloned locally) and uses the Kotlin variant noted above.
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-- [ ] TBD (promote with /gsd:review-backlog when ready)
-
-### Phase 999.7: Move .planning to its own branch and purge it from master's history (BACKLOG, LAST STEP)
-
-**Goal:** Keep the GSD planning artefacts tracked, but out of master (user decision 2026-11-11, restated 2026-11-13): `.planning/` lives on a dedicated branch (for example `planning`) that keeps its own commit trail, while on master `.planning/` is listed in `.gitignore` and absent from every commit. Runs as the LAST step, after milestone v2.12 fully closes (audit, complete, cleanup, green CI) and after 999.6; it is not part of any phase's execution.
-**Method:** (1) back up first (mirror clone and a tag; the rewrite is irreversible on the remote); (2) build the `planning` branch from a `git filter-repo --path .planning` copy of the history so planning keeps its own commit trail; (3) on master run `git filter-repo --path .planning --invert-paths`, add `.planning/` to `.gitignore`, force-push master, check CI; (4) keep `.planning/` in the local working tree (ignored on master, tracked on the `planning` branch via a second worktree or a separate clone) so GSD keeps working.
-**Consequences to handle:** every master hash changes (other clones must re-sync; stale worktrees and branches such as `wip/main-tree-dirty-2026-11-10`, `stash@{0}`, `probe/data-class-strip` and the `refs/backup/worktrees/*` refs need handling); PR and commit references inside docs and the roadmap stop matching; Renovate and CI must be re-verified after the force-push; a repository transferred to `halotukozak-com` (999.1) should be purged after the transfer so the redirect and the rewritten history do not interact.
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-- [ ] TBD (promote with /gsd:review-backlog when ready)
-
----
 
 ### Phase 999.8: Stop requiring experimental Kotlin compiler flags in the library's published artifacts (BACKLOG)
 
