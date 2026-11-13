@@ -1,8 +1,8 @@
 package dev.kettle.gradle
 
-import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.testing.shouldHaveSucceeded
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile
@@ -90,7 +90,9 @@ class ArrowTransformAcceptanceTest {
 
         // The glue library the consumer imports (com.example.arrowglue.*) must also be TASTY-carrying.
         val derivedGlue = withClue(
-            { "no ${KettleConsumerSampleProject.ARROW_GLUE_NAME}*-kettle-derived.jar on the resolved runtimeClasspath: $names" },
+            {
+                "no ${KettleConsumerSampleProject.ARROW_GLUE_NAME}*-kettle-derived.jar on the resolved runtimeClasspath: $names"
+            },
         ) {
             files
                 .singleOrNull {
