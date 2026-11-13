@@ -20,8 +20,11 @@
             "matchPackageNames": [
                 "dev.zacsweers.kctfork:core"
             ],
-            "matchCurrentVersion": "<0.14.0",
-            "enabled": false
+            "enabled": false,
+            "matchCurrentValue": "/^0\\.(4|6|7|9|12)\\./",
+            "matchFileNames": [
+                "gradle/libs.versions.toml"
+            ]
         },
         {
             "description": "The sbt plugin is built on the Scala 2.12 that sbt 1.10.7 bundles, and the spike tests probe that exact sbt. Revisit with an sbt 2 support milestone.",
