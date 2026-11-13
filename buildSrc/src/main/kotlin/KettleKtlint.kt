@@ -30,7 +30,8 @@ import kotlin.io.path.invariantSeparatorsPathString
 private const val UNPARSEABLE_LIST_PATH = "config/ktlint/unparseable.txt"
 private const val BASELINE_PATH = "config/ktlint/baseline.xml"
 private const val MAX_ARGUMENT_CHARACTERS = 60_000
-private val findingLine = Regex("""^(.+?):\d+:\d+: (.*)$""")
+private val baselineFileEntry = Regex("""[ \t]*<file name="[^"]*">.*?</file>""", RegexOption.DOT_MATCHES_ALL)
+private val findingLine =Regex("""^(.+?):\d+:\d+: (.*)$""")
 private val unparseableFinding = Regex("""^(.+?):\d+:\d+: Not a valid Kotlin file""")
 
 /** One ktlint invocation's combined result over every chunk of the file list. */
@@ -126,7 +127,7 @@ abstract class KtlintTask : DefaultTask() {
         return KtlintRun(stdout.toString(), stderr.toString(), crashed)
     }
 
-    private fun chunked(paths: List<String>): List<List<String>> {
+    protected fun chunked(paths: List<String>): List<List<String>> {
         val chunks = mutableListOf<MutableList<String>>()
         var size = 0
         for (path in paths) {
@@ -225,8 +226,20 @@ abstract class KtlintBaselineTask : KtlintTask() {
         val checked = selectedSourcePaths().filterNot { it in listed }
         requireNonEmpty(checked)
         val baselineFile = File(rootFile(), BASELINE_PATH)
-        baselineFile.delete()
-        runKtlint(checked, "--baseline=${baselineFile.absolutePath}").also(::failIfCrashed)
+        // ktlint overwrites the baseline file on every invocation and the file list is split into chunks, so each
+        // chunk writes its own baseline and the <file> entries are merged afterwards.
+        val entries = chunked(checked).flatMapIndexed { index, chunk ->
+            val part = File(temporaryDir, "baseline-$index.xml").apply { delete() }
+            runKtlint(chunk, "--baseline=${part.absolutePath}").also(::failIfCrashed)
+            if (part.isFile) baselineFileEntry.findAll(part.readText()).map { it.value }.toList() else emptyList()
+        }.sorted()
+        baselineFile.writeText(
+            entries.joinToString(
+                separator = "\n",
+                prefix = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<baseline version=\"1.0\">\n",
+                postfix = "\n</baseline>\n",
+            ) { it.trimEnd() }.replace("\n\n", "\n"),
+        )
         logger.lifecycle("ktlint: baseline for ${checked.size} files written to $BASELINE_PATH")
     }
 }

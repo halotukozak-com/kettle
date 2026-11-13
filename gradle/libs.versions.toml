@@ -47,7 +47,7 @@ kotlinMetadataJvm = "2.5.0-Beta2"
 # kotlinxCoroutinesCoreProbe (confirmed as this catalog accessor's single consumer).
 kotlinxCoroutinesCore = "1.11.0"
 # Pinned ktlint CLI (the `all` jar, resolved by buildSrc KettleKtlint.kt, not through a library alias).
-ktlint = "1.8.0"
+ktlint = "2.0.0-ALPHA-4"
 
 [libraries]
 tasty-core = { module = "org.scala-lang:tasty-core_3", version.ref = "tastyCore" }
