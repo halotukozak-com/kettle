@@ -586,6 +586,7 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `companion-facade gap (found 2026-08-29) -- a companion forwarder reaches its host through the OUTER class's named field, never an INSTANCE field on the companion itself`(
         @TempDir tmp: Path,
     ) {
@@ -1011,6 +1012,7 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a vararg forwarder is SKIPPED with a reason quoting the host array descriptor when the real host declares no such method`(
         @TempDir tmp: Path,
     ) {
@@ -1031,7 +1033,9 @@ class ModuleFacadeRuntimeBackingTest {
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         val reason = withClue("skips were: ${result.value.skippedMembers}") {
-            result.value.skippedMembers.singleOrNull { "echo" in it }.shouldNotBeNull()
+            result.value.skippedMembers
+                .singleOrNull { "echo" in it }
+                .shouldNotBeNull()
         }
         reason shouldContain "[Ljava/lang/String;"
         reason shouldNotContain "Lscala/collection/immutable/Seq;"
@@ -1064,6 +1068,7 @@ class ModuleFacadeRuntimeBackingTest {
         }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a primitive-element vararg forwarder builds the host primitive array with NEWARRAY and verifies for every primitive`() {
         for (arrayDescriptor in ["[Z", "[B", "[C", "[S", "[I", "[J", "[F", "[D"]) {
             val spec = RuntimeBackingSpec.ModuleFacade(
@@ -1179,6 +1184,7 @@ class ModuleFacadeRuntimeBackingTest {
     )
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `two disambiguated vararg forwarders are both emitted under their distinct facade names, both Seq-shaped, both bridging to the real single-named host method`(
         @TempDir tmp: Path,
     ) {
@@ -1240,7 +1246,13 @@ class ModuleFacadeRuntimeBackingTest {
     // real, accessible getter (or `access$get` bridge) reachable on the real host's own superclass chain --
     // never fabricated. Marker/plain precedence and five distinct decline paths are pinned alongside it.
 
-    private enum class ExtraCtor { NONE, MARKER, PLAIN, KOTLIN_DEFAULT_DISPATCH, KOTLIN_DEFAULT_DISPATCH_PLUS_KETTLE_REDUCED_ARITY }
+    private enum class ExtraCtor {
+        NONE,
+        MARKER,
+        PLAIN,
+        KOTLIN_DEFAULT_DISPATCH,
+        KOTLIN_DEFAULT_DISPATCH_PLUS_KETTLE_REDUCED_ARITY,
+    }
 
     /** `kettle/sample/Meta` -- trivial public class, public no-arg ctor. */
     private fun specMetaBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
@@ -1815,6 +1827,7 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `GETTERSOURCED -- a real parent whose only ctor takes args resolves via matching getters and copies real inherited state`(
         @TempDir tmp: Path,
     ) {
@@ -2348,6 +2361,7 @@ class ModuleFacadeRuntimeBackingTest {
     // and two decline paths (ambiguous private fields, primitive parameter) are pinned alongside it.
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `PRIVATEFIELD -- a parent ctor parameter with no getter or bridge resolves via the real private field and copies real inherited state`(
         @TempDir tmp: Path,
     ) {

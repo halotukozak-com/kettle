@@ -13,7 +13,9 @@ import io.kotest.matchers.collections.shouldHaveSize
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 
-@Disabled("each 20000-deep case takes tens of minutes: a superlinear cost in RuntimeBackingSpec.allFor, tracked as backlog 999.2")
+@Disabled(
+    "each 20000-deep case takes tens of minutes: a superlinear cost in RuntimeBackingSpec.allFor, tracked as backlog 999.2",
+)
 class DeepRuntimeBackingSpecTest {
     private val pkg = NES("kettle.sample")
     private val rootName = NES("Root")

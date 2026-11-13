@@ -25,7 +25,7 @@ import dev.kettle.util.reason
  * different final invoke.
  */
 internal object CtorDefaultForwarderRuntimeBacking {
-    /** [apply]'s payload (patches a real root class directly, exactly like [DefaultForwarderRuntimeBacking]).
+    /* [apply]'s payload (patches a real root class directly, exactly like [DefaultForwarderRuntimeBacking]).
      *  `rootBytes` is the augmented root class. */
 
     /** `<init>` descriptor -> true when declared NON-static (an `<init>` is never static; kept for symmetry

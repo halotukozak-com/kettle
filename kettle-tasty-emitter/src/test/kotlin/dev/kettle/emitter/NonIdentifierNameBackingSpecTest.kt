@@ -42,7 +42,8 @@ class NonIdentifierNameBackingSpecTest {
             ),
         )
 
-        val facade = RuntimeBackingSpec.allFor(unit)
+        val facade = RuntimeBackingSpec
+            .allFor(unit)
             .single()
             .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
             .facade
@@ -65,7 +66,8 @@ class NonIdentifierNameBackingSpecTest {
             ),
         )
 
-        val alias = RuntimeBackingSpec.allFor(unit)
+        val alias = RuntimeBackingSpec
+            .allFor(unit)
             .filterIsInstance<RuntimeBackingSpec.OperatorAliasRoot>()
             .single()
             .operatorAliases
@@ -96,7 +98,8 @@ class NonIdentifierNameBackingSpecTest {
             ),
         )
 
-        RuntimeBackingSpec.allFor(unit)
+        RuntimeBackingSpec
+            .allFor(unit)
             .filterIsInstance<RuntimeBackingSpec.OperatorAliasRoot>()
             .single()
             .operatorAliases
@@ -159,9 +162,12 @@ class NonIdentifierNameBackingSpecTest {
             facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [forwarder], defaultForwarders = []),
         )
 
-        val parsed = RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec))
+        val parsed = RuntimeBackingSpec
+            .parse(RuntimeBackingSpec.render(spec))
             .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
 
-        parsed.facade.forwarders.single().hostName shouldBe NES("a b%20c")
+        parsed.facade.forwarders
+            .single()
+            .hostName shouldBe NES("a b%20c")
     }
 }

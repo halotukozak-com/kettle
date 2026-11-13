@@ -28,11 +28,13 @@ class RuntimeBackingSpecMatchersTest {
     @Test
     fun `shouldHaveNames reports expected and actual names, printing a missing module as null`() {
         shouldThrow<AssertionError> { withModule.shouldHaveNames("kettle/sample/Point", null, "Point") }
-            .message.orEmpty() shouldContain
+            .message
+            .orEmpty() shouldContain
             "spec should have root kettle/sample/Point, module null, simple name Point " +
             "but had root kettle/sample/Point, module kettle/sample/Point$, simple name Point"
         shouldThrow<AssertionError> { withoutModule.shouldHaveNames("kettle/sample/Widget", null, "Other") }
-            .message.orEmpty() shouldContain
+            .message
+            .orEmpty() shouldContain
             "spec should have root kettle/sample/Widget, module null, simple name Other " +
             "but had root kettle/sample/Widget, module null, simple name Widget"
     }
@@ -46,11 +48,13 @@ class RuntimeBackingSpecMatchersTest {
     @Test
     fun `shouldHaveRootAndModule reports expected and actual names`() {
         shouldThrow<AssertionError> { withModule.shouldHaveRootAndModule("kettle/sample/Point", null) }
-            .message.orEmpty() shouldContain
+            .message
+            .orEmpty() shouldContain
             "spec should have root kettle/sample/Point and module null " +
             "but had root kettle/sample/Point and module kettle/sample/Point$"
         shouldThrow<AssertionError> { withoutModule.shouldHaveRootAndModule("kettle/sample/Other", null) }
-            .message.orEmpty() shouldContain
+            .message
+            .orEmpty() shouldContain
             "spec should have root kettle/sample/Other and module null " +
             "but had root kettle/sample/Widget and module null"
     }

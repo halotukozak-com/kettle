@@ -7,8 +7,12 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
 class EmitterMatchersTest {
-    private fun result(success: Boolean, output: String) =
-        ScalaCompileResult(success = success, errorCount = if (success) 0 else 2, output = output, outDir = Path.of("out"))
+    private fun result(success: Boolean, output: String) = ScalaCompileResult(
+        success = success,
+        errorCount = if (success) 0 else 2,
+        output = output,
+        outDir = Path.of("out"),
+    )
 
     @Test
     fun `shouldCompile passes on a successful compilation`() {
@@ -17,9 +21,11 @@ class EmitterMatchersTest {
 
     @Test
     fun `shouldCompile fails with the error count and the compiler output`() {
-        val error = shouldThrow<AssertionError> { result(success = false, output = "boom.scala: not found").shouldCompile() }
+        val error =
+            shouldThrow<AssertionError> { result(success = false, output = "boom.scala: not found").shouldCompile() }
 
-        error.message.orEmpty() shouldContain "scalac rejected the sources with 2 error(s), output:\nboom.scala: not found"
+        error.message.orEmpty() shouldContain
+            "scalac rejected the sources with 2 error(s), output:\nboom.scala: not found"
     }
 
     @Test
@@ -31,7 +37,8 @@ class EmitterMatchersTest {
     fun `shouldNotCompile fails with the compiler output of the accepted sources`() {
         val error = shouldThrow<AssertionError> { result(success = true, output = "warn: unused").shouldNotCompile() }
 
-        error.message.orEmpty() shouldContain "scalac should have rejected the sources but they compiled, output:\nwarn: unused"
+        error.message.orEmpty() shouldContain
+            "scalac should have rejected the sources but they compiled, output:\nwarn: unused"
     }
 
     @Test

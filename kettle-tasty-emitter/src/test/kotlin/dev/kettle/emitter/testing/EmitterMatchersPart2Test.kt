@@ -59,14 +59,18 @@ class EmitterMatchersPart2Test {
     }
 
     @Test
-    fun `shouldExistAfterWrite passes on an existing file`(@TempDir tmp: Path) {
+    fun `shouldExistAfterWrite passes on an existing file`(
+        @TempDir tmp: Path
+    ) {
         val file = Files.writeString(tmp.resolve("a.kettle-backing"), "x")
 
         file shouldExistAfterWrite listOf(file)
     }
 
     @Test
-    fun `shouldExistAfterWrite fails with the path and the written list`(@TempDir tmp: Path) {
+    fun `shouldExistAfterWrite fails with the path and the written list`(
+        @TempDir tmp: Path
+    ) {
         val missing = tmp.resolve("missing.kettle-backing")
 
         val error = shouldThrow<AssertionError> { missing shouldExistAfterWrite listOf(tmp.resolve("other")) }

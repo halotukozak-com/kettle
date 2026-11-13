@@ -40,7 +40,12 @@ private fun astBytes(expected: ByteArray, names: List<String>): Matcher<ByteArra
             AstDecoder.render(it, names),
         )
     },
-    negatedFailure = { withTree("expected the AST bytes to differ from the golden bytes", AstDecoder.render(it, names)) },
+    negatedFailure = {
+        withTree(
+            "expected the AST bytes to differ from the golden bytes",
+            AstDecoder.render(it, names),
+        )
+    },
 )
 
 private fun bytesContainTag(tag: Int, names: List<String>): Matcher<ByteArray> = astMatcher(
@@ -83,7 +88,10 @@ private fun haveChildTag(tag: Int): Matcher<AstNode> = astMatcher(
         withTree("expected a ${tagName(tag)} child but children were ${tagNames(childTags(it))}", AstDecoder.render(it))
     },
     negatedFailure = {
-        withTree("expected no ${tagName(tag)} child but children were ${tagNames(childTags(it))}", AstDecoder.render(it))
+        withTree(
+            "expected no ${tagName(tag)} child but children were ${tagNames(childTags(it))}",
+            AstDecoder.render(it),
+        )
     },
 )
 
@@ -143,7 +151,12 @@ private fun haveName(name: String): Matcher<AstNode?> = astMatcher(
         if (it == null) {
             "expected name \"$name\" but the node was null"
         } else {
-            withTree("expected name \"$name\" but was ${it.name?.let { actual -> "\"$actual\"" }}", AstDecoder.render(it))
+            withTree(
+                "expected name \"$name\" but was ${it.name?.let { actual ->
+                    "\"$actual\""
+                }}",
+                AstDecoder.render(it),
+            )
         }
     },
     negatedFailure = { "expected the node's name not to be \"$name\"" },
@@ -157,13 +170,14 @@ private fun haveNames(expected: List<String>): Matcher<Iterable<AstNode>> = astM
             AstDecoder.render(nodes.toList()),
         )
     },
-    negatedFailure = { nodes -> withTree("expected names to differ from $expected", AstDecoder.render(nodes.toList())) },
+    negatedFailure = { nodes ->
+        withTree("expected names to differ from $expected", AstDecoder.render(nodes.toList()))
+    },
 )
 
-private fun definitionPairs(node: AstNode): List<Pair<Int, String?>> =
-    node.children
-        .filter { it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF() }
-        .map { it.tag to it.name }
+private fun definitionPairs(node: AstNode): List<Pair<Int, String?>> = node.children
+    .filter { it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF() }
+    .map { it.tag to it.name }
 
 private fun renderPairs(pairs: List<Pair<Int, String?>>): String =
     pairs.joinToString(prefix = "[", postfix = "]") { (tag, name) -> "${tagName(tag)} $name" }
@@ -207,8 +221,7 @@ fun ByteArray.shouldContainTag(tag: Int, names: List<String>): ByteArray =
 infix fun AstNode.shouldContainTag(tag: Int): AstNode = apply { this should nodeContainsTag(tag) }
 
 @IgnorableReturnValue
-infix fun ByteArray.shouldNotContainTag(tag: Int): ByteArray =
-    apply { this shouldNot (bytesContainTag(tag, [])) }
+infix fun ByteArray.shouldNotContainTag(tag: Int): ByteArray = apply { this shouldNot (bytesContainTag(tag, [])) }
 
 @IgnorableReturnValue
 fun ByteArray.shouldNotContainTag(tag: Int, names: List<String>): ByteArray =
@@ -243,10 +256,14 @@ infix fun AstNode.shouldHaveFlagTags(expected: List<Int>): AstNode =
     apply { this should derivedTags("flag tags", expected, ::flagChildTags) }
 
 @IgnorableReturnValue
-infix fun AstNode.shouldHaveFirstChildTag(tag: Int): AstNode = apply { this should firstOrLastChildTag(tag, last = false) }
+infix fun AstNode.shouldHaveFirstChildTag(tag: Int): AstNode = apply {
+    this should
+        firstOrLastChildTag(tag, last = false)
+}
 
 @IgnorableReturnValue
-infix fun AstNode.shouldHaveLastChildTag(tag: Int): AstNode = apply { this should firstOrLastChildTag(tag, last = true) }
+infix fun AstNode.shouldHaveLastChildTag(tag: Int): AstNode =
+    apply { this should firstOrLastChildTag(tag, last = true) }
 
 @IgnorableReturnValue
 fun AstNode.shouldHaveChildTagAt(index: Int, tag: Int): AstNode = apply { this should haveChildTagAt(index, tag) }

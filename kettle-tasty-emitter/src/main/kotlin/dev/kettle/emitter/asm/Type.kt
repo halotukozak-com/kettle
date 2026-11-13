@@ -142,7 +142,9 @@ value class Type private constructor(val underlying: ASMType) {
             val ARRAY = Sort(ASMType.ARRAY)
             val OBJECT = Sort(ASMType.OBJECT)
             val METHOD = Sort(ASMType.METHOD)
-            val INTERNAL = Sort(12 /* ASMType.INTERNAL */)
+
+            // 12 is ASMType.INTERNAL
+            val INTERNAL = Sort(12)
         }
     }
 }
