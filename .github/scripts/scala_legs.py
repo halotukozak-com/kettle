@@ -8,7 +8,10 @@ import sys
 import time
 import urllib.request
 
-CENTRAL_METADATA = "https://repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/maven-metadata.xml"
+CENTRAL_METADATA = [
+    "https://repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/maven-metadata.xml",
+    "https://maven-central.storage-download.googleapis.com/maven2/org/scala-lang/scala3-compiler_3/maven-metadata.xml",
+]
 NIGHTLY_METADATA = (
     "https://repo.scala-lang.org/artifactory/maven-nightlies/org/scala-lang/scala3-compiler_3/maven-metadata.xml"
 )
@@ -119,6 +122,10 @@ def pick_nightly(xml_text, selector):
     return max(entries, key=lambda e: (e[0], e[1]))[2]
 
 
+class MetadataUnavailable(ValueError):
+    pass
+
+
 def fetch(url):
     last_error = None
     for attempt in range(3):
@@ -132,6 +139,16 @@ def fetch(url):
     raise last_error
 
 
+def fetch_first(urls):
+    errors = []
+    for url in urls:
+        try:
+            return fetch(url)
+        except OSError as error:
+            errors.append(f"{url}: {error}")
+    raise MetadataUnavailable("no metadata source reachable: " + "; ".join(errors))
+
+
 def log(message):
     print(message, file=sys.stderr)
 
@@ -143,11 +160,7 @@ def resolve_next(values, override):
         if not CONCRETE_VERSION.match(override):
             raise ValueError(f"--next-override '{override}' is not a plain or RC version")
         return override
-    try:
-        return pick_next(fetch(CENTRAL_METADATA), values[KEY_LTS])
-    except OSError as error:
-        log(f"next: Maven Central metadata unavailable: {error}")
-        return None
+    return pick_next(fetch_first(CENTRAL_METADATA), values[KEY_LTS])
 
 
 def resolve_nightly(selector, override):
