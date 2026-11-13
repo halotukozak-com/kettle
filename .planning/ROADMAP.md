@@ -1488,11 +1488,14 @@ Plans:
 ### Phase 999.1: Migrate the kettle repository to the halotukozak-com GitHub organization (BACKLOG)
 
 **Goal:** Transfer `halotukozak/kettle` to the `halotukozak-com` organization (user decision 2026-11-12, after CI is green): repo transfer, then every hard-coded URL and integration that names the old owner (README and docs links and badges, POM `scm`/`url`, `ci.yml`, Renovate config), re-registration of the self-hosted runners at repo or org level, secrets and variables (`MAVEN_MIRROR_URL`, `CI_RUNNER`), branch protection, Actions and Renovate app permissions, and a verification CI run on the new owner.
+**Measured 2026-11-13:** `halotukozak/kettle` is a private user repository (`owner.type=User`); no tracked file outside `.planning/` contains `halotukozak` (no README badge, POM `scm`, `ci.yml` or Renovate reference), so the in-repo change is small (planning docs and the `origin` remote only). `master` has no branch protection (API returns 404). The workflows read one repository variable, `vars.MAVEN_MIRROR_URL`, and nothing else from `vars`/`secrets`. The organization `halotukozak-com` exists. GitHub redirects the old URL after a transfer, but Actions runner registrations, Renovate app access and repository variables must be checked on the new owner.
 **Requirements:** TBD
-**Plans:** 0 plans
+**Plans:** 3 plans (all user-gated; the transfer itself runs only on the user's explicit command)
 
 Plans:
-- [ ] TBD (promote with /gsd:review-backlog when ready)
+- [ ] 999.1-01: Pre-flight (no changes to the repository): confirm CI green on master; list runner registrations (ubuntu-1..3, repo or user level) and their labels; record repository variables (`MAVEN_MIRROR_URL`), webhooks, deploy keys, the Renovate app installation and Actions settings; check that the user has owner rights in `halotukozak-com`, that the org allows self-hosted runners for this repo, and that a repository named `kettle` does not already exist there; write the checklist and rollback note (transfer back to the user account) into the phase directory
+- [ ] 999.1-02: Transfer (user runs it, or gives an explicit go for `gh api -X POST repos/halotukozak/kettle/transfer -f new_owner=halotukozak-com`): then re-register or re-attach the self-hosted runners at repository or organization level, recreate `MAVEN_MIRROR_URL` (and any other variable) on the new owner, re-grant the Renovate app and Actions permissions, set branch protection if wanted
+- [ ] 999.1-03: Post-transfer repository changes and verification: `git remote set-url origin` in the main clone and every worktree, replace the old owner in `.planning/` docs, push a trivial commit, confirm a full CI run on the new owner is green (including `test-gradle-plugin` and the `next` leg) and that Renovate opens or updates PRs under the new owner
 
 ### Phase 999.2: Fix the quadratic cost of 20000-deep nested-object chains in RuntimeBackingSpec.allFor and Scala3TreePickler.ownerReference, then re-enable the two Deep tests (PARTIAL 2026-11-13: constants cut; the two Deep tests stay @Disabled at 20000 deep, output is Theta(depth^2))
 
@@ -1554,6 +1557,30 @@ Plans:
 **Goal:** Keep the GSD planning artefacts tracked, but out of master (user decision 2026-11-11, restated 2026-11-13): `.planning/` lives on a dedicated branch (for example `planning`) that keeps its own commit trail, while on master `.planning/` is listed in `.gitignore` and absent from every commit. Runs as the LAST step, after milestone v2.12 fully closes (audit, complete, cleanup, green CI) and after 999.6; it is not part of any phase's execution.
 **Method:** (1) back up first (mirror clone and a tag; the rewrite is irreversible on the remote); (2) build the `planning` branch from a `git filter-repo --path .planning` copy of the history so planning keeps its own commit trail; (3) on master run `git filter-repo --path .planning --invert-paths`, add `.planning/` to `.gitignore`, force-push master, check CI; (4) keep `.planning/` in the local working tree (ignored on master, tracked on the `planning` branch via a second worktree or a separate clone) so GSD keeps working.
 **Consequences to handle:** every master hash changes (other clones must re-sync; stale worktrees and branches such as `wip/main-tree-dirty-2026-11-10`, `stash@{0}`, `probe/data-class-strip` and the `refs/backup/worktrees/*` refs need handling); PR and commit references inside docs and the roadmap stop matching; Renovate and CI must be re-verified after the force-push; a repository transferred to `halotukozak-com` (999.1) should be purged after the transfer so the redirect and the rewritten history do not interact.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd:review-backlog when ready)
+
+---
+
+### Phase 999.8: Stop requiring experimental Kotlin compiler flags in the library's published artifacts (BACKLOG)
+
+**Goal:** Kettle's published modules should not depend on experimental or unstable compiler features (user decision 2026-11-13: having them in the library is probably a bad idea). Measured 2026-11-13: 12 module build files pass `-Xcollection-literals` (the `[...]` literals), `-Xcompanion-blocks-and-extensions` (`companion { }` blocks) and `-Xreturn-value-checker=full`, and the compiler-plugin and consumer modules add opt-in markers (`ExperimentalCompilerApi`, `UnsafeDuringIrConstruction`, compiler-configuration internals). Source built with the first two flags cannot be compiled by a stock Kotlin toolchain, and the language features may change or be removed before they stabilise, so every Kotlin line in the version matrix is exposed to their churn. They also force the ktlint `unparseable.txt` list (190 files: 136 on companion blocks, 56 on collection destructuring).
+**Method (to scope when promoted):** (1) split flags by kind: syntax features (`-Xcollection-literals`, `-Xcompanion-blocks-and-extensions`) versus checker flags (`-Xreturn-value-checker=full`, which changes no emitted API and may stay if confined to Kettle's own build) versus opt-ins for compiler-plugin APIs (unavoidable while the plugin SPI is experimental, kept to the plugin modules); (2) decide per syntax feature whether to revert the affected files (362 collection-literal files, 136 companion-block files) to stable syntax (`listOf`, `companion object`) or to keep the flags only in modules that are not published; (3) a guard that fails the build when a published module's `freeCompilerArgs` contain an `-X` syntax flag; (4) shrink `config/ktlint/unparseable.txt` as a side effect. Ordering: not before Phase 148 closes; relates to the ktlint 2.0.0-ALPHA-4 probe (a newer ktlint removes the formatting cost, but not the toolchain exposure); touches the same files as 999.6, so schedule them apart.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd:review-backlog when ready)
+
+---
+
+### Phase 999.9: Run scalafmt on the hand-written Scala sources and check it in CI (BACKLOG)
+
+**Goal:** Scala sources are not formatted today: `.scalafmt.conf` (scalafmt 3.11.5, dialect scala3, 120 columns, a `scala212` override for `kettle-sbt-plugin`) is run by nothing, and `docs/CI.md` says so (user observation 2026-11-13). Measured 2026-11-13: 888 tracked `.scala` files, of which 813 are `src/test/resources` fixtures and expected outputs whose text tests compare (must be excluded, as for ktlint), 50 sit in `.planning`, and only 25 are hand-written: `kettle-runtime` (12), `kettle-coroutines-runtime` (5), `kettle-sbt-plugin` (2), `kettle-mill-plugin` (2) and `examples` (4).
+**Method (to scope when promoted):** (1) a `scalafmtCheck` / `scalafmtFormat` pair in `buildSrc`, next to `KettleKtlint.kt`, that excludes `src/test/resources` and `.planning` and honours the `fileOverride` for the Scala 2.12 plugin (decide between a Gradle scalafmt plugin and the scalafmt CLI fetched like ktlint); (2) format the 25 files with a no-behaviour-change proof: compile the touched Scala modules with `-Werror` and run their tests before and after, as in 148-03..05; (3) a step in the `lint` job running `scalafmtCheck` once (not per Scala leg); (4) replace the "not formatted" sentence in `docs/CI.md` and update the build-hygiene skill. Ordering: after the ktlint rollout (Phase 148 and the ktlint 2.0.0 bump) lands, so two formatter sweeps are not mixed; independent of 999.6.
 **Requirements:** TBD
 **Plans:** 0 plans
 
