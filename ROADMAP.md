@@ -937,7 +937,7 @@ and added the `.github/actions/maven-mirror` composite action, so plan 01 verifi
 `self-hosted` as the default and makes it overridable by repository variable `CI_RUNNER` (self-hosted jobs are not
 billed; results are not from the clean hosted image); (3) wider `paths-ignore` only after a per-directory audit
 (`examples/feature-showcase` is read by the showcase job and stays unignored); (4) path-filtering of `test-rest` or
-`test-gradle-plugin` was rejected by the user and is not planned.
+`test-gradle-plugin` was rejected by the user and is not planned (superseded by Phase 160 with the run-everything safety rule, user 2026-11-13).
 **Depends on**: Phase 147 (required: both edit `.github/workflows/ci.yml`). Phases 145 (widens the Scala matrix to
 three push legs, which this phase reduces to one on push, superseding 145 criterion 1 on the push path while its
 manual nightlies stay) and 148 also edit ci.yml: run 152 after them, or re-read ci.yml and adapt (plan 03 reads
