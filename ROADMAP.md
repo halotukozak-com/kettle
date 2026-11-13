@@ -128,8 +128,8 @@ before any batch is migrated.
   (the earlier full-docs request); (3) licence choice and headers, `CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`,
   issue and PR templates; (4) public-readiness audit: secrets and personal data in the tree and in history, internal
   paths and runner names in `ci.yml` and docs, third-party licence compatibility, a clean-clone build from scratch;
-  (5) publishing plan (Maven Central coordinates, Gradle plugin portal id `com.halotukozak.kettle`, release
-  workflow). Flipping the repository to public is NOT part of this milestone: it is milestone v1.0.0 (user decision 2026-11-13). It happens only after 157 (history purge)
+  (5) publishing coordinates only (Maven Central group `com.halotukozak`, Gradle plugin portal id
+  `com.halotukozak.kettle`); the publishing CI itself is milestone v0.28 (user decision 2026-11-13). Flipping the repository to public is NOT part of this milestone: it is milestone v1.0.0 (user decision 2026-11-13). It happens only after 157 (history purge)
   and 155 (transfer) from v0.22, so `.planning/` and old hashes are never exposed. The user approves the final
   scope before `/gsd:new-milestone` runs.
   <!-- phases: 145, 148, 152, 999.8, 999.9, 1550 -->
@@ -186,16 +186,31 @@ before any batch is migrated.
   The user approves the final scope before `/gsd:new-milestone` runs.
   <!-- phases:  -->
 
+- 📋 **v0.28 Publishing CI (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: add CI
+  publishing to the repository before v1.0.0, so the first public release is produced by a workflow, not by hand.
+  Starts after v0.27 and ends before v1.0.0. Draft scope: (1) decide what is published and where: Maven Central for
+  the library modules (`com.halotukozak:kettle-*`), the Gradle plugin portal for `com.halotukozak.kettle`, and which
+  modules stay unpublished (consumer, testkit, showcase); (2) POM and plugin metadata (name, description, licence,
+  SCM `halotukozak-com/kettle`, developers), sources and javadoc jars, signing; (3) a release workflow triggered by
+  a `v*` tag (and a manual dispatch): version taken from the tag, full CI gate first, publish, then a GitHub
+  release with notes; (4) a snapshot or dry-run path (`publishToMavenLocal`, staging repository, or a
+  non-publishing rehearsal on a pull request) so the workflow is proven without a real release; (5) secrets and
+  runners: signing key and portal credentials as repository or environment secrets, environment protection with a
+  manual approval, and a decision on whether publishing runs on the self-hosted runners or on GitHub-hosted ones
+  (credentials must never reach a runner that untrusted pull requests can use); (6) the tag policy: tags stay local
+  until v1.0.0 and the first published tag is `v1.0.0`; rehearsals use pre-release or staging versions only. The
+  user approves the final scope before `/gsd:new-milestone` runs.
+  <!-- phases:  -->
+
 - 📋 **v1.0.0 Public Release (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision 2026-11-13: making
   the repository public is its own milestone, and the version 1.0.0 is reserved for it. Starts after v0.24 (public-ready
-  docs and repository) and after v0.27 if the cleanup is kept before it; every 0.x milestone is a pre-public one.
+  docs and repository), v0.27 if the cleanup is kept before it, and v0.28 (publishing CI); every 0.x milestone is a pre-public one.
   Draft scope: (1) the pre-public checklist run one last time (secrets and personal data in the tree and in history,
   `LICENSE` present, `.planning/` absent from every ref, no internal runner names or paths); (2) the user flips
   `halotukozak-com/kettle` to public (the user's own action, never done by an agent); (3) the settings that need a
   public repository, deferred from Phase 158-03: ruleset or branch protection on `main` (required CI, no force-push,
   PR-only), secret scanning and push protection, auto-merge, plus the Actions review (allow-list, SHA pinning of
-  `uses:`, workflow token permissions); (4) publish tag `v1.0.0` and the first release (Maven Central and Gradle
-  plugin portal per the v0.24 publishing plan); (5) post-release checks: clean-clone build from the public URL, CI on
+  `uses:`, workflow token permissions); (4) publish tag `v1.0.0` and the first release through the v0.28 publishing CI; (5) post-release checks: clean-clone build from the public URL, CI on
   a first outside-style PR, Renovate and Dependency Dashboard. Dependabot security updates stay off (user decision
   2026-11-13). The user approves the final scope before `/gsd:new-milestone` runs.
   <!-- phases:  -->
