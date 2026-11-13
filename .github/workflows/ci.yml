@@ -3,7 +3,16 @@ name: CI
 on:
   push:
     branches: [ main ]
-  pull_request: { }
+    paths:
+      # Markdown never reaches a build or a test; docs/COMPATIBILITY.md is the exception, the lint job greps it for the pinned versions.
+      - '**'
+      - '!**.md'
+      - 'docs/COMPATIBILITY.md'
+  pull_request:
+    paths:
+      - '**'
+      - '!**.md'
+      - 'docs/COMPATIBILITY.md'
 
 env:
   # workers.max: several self-hosted runners share one machine, so each Gradle build must not claim every core.
@@ -39,12 +48,12 @@ jobs:
           python3 -I .github/scripts/scala_legs.py --properties gradle.properties matrix | tee -a "$GITHUB_OUTPUT"
 
 
-  # Cache policy (setup-gradle restore keys fall back from job to workflow level, so read-only jobs can restore a
-  # writer's cache): build, test-plugin and test-rest write on main (one writer per distinct task set: each is the
-  # sole executor of its test tasks, so only it can save their build-cache entries); lint, showcase, test-kt and
-  # collect-reports never write.
-  # Gate: test-kt, test-plugin, test-rest, test-gradle-plugin and showcase wait for build, which compiles everything once and
-  # (on main) saves the compile and build-cache entries they then restore instead of recompiling the same modules.
+  # Cache policy: the self-hosted runners keep a persistent ~/.gradle (including the local build cache), so
+  # setup-gradle's Actions cache is disabled there (`cache-disabled`): it found the Gradle User Home already present, never
+  # restored and never saved. On a GitHub-hosted runner it is enabled again, and then build, test-plugin and test-rest
+  # write on main and the other jobs only read.
+  # Gate: test-kt, test-plugin, test-rest, test-gradle-plugin and showcase wait for build, which compiles everything once,
+  # so the build-cache entries it fills are reused instead of recompiling the same modules.
   lint:
     name: lint (Scala ${{ matrix.scala3-version }})
     needs: matrix
@@ -70,6 +79,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
 
       # ktlint does not depend on the Scala version, so it runs in one leg however many the matrix has.
@@ -180,11 +190,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      # Offsets parallel Scala legs so cache-cold jobs don't hit Maven Central with identical requests at once; leg 0 never waits.
-      - name: Stagger Scala legs
-        run: sleep $(( ${{ strategy.job-index }} * 45 ))
 
       # Fast compile signal: assemble plus every test source set, including the frozen Kotlin lines' main/test classes. No tests run.
       - name: Assemble and compile all test classes
@@ -224,6 +231,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
 
       # testKt19..testKt24 run the compiler-plugin suite against each frozen older Kotlin line (test-plugin
@@ -267,11 +275,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      # Offsets parallel Scala legs so cache-cold jobs don't hit Maven Central with identical requests at once; leg 0 never waits.
-      - name: Stagger Scala legs
-        run: sleep $(( ${{ strategy.job-index }} * 45 ))
 
       - name: Test compiler plugin
         run: ./gradlew :kettle-compiler-plugin:test --continue -PscalaTestVersion=${{ matrix.scala3-version }}
@@ -310,11 +315,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      # Offsets parallel Scala legs so cache-cold jobs don't hit Maven Central with identical requests at once; leg 0 never waits.
-      - name: Stagger Scala legs
-        run: sleep $(( ${{ strategy.job-index }} * 45 ))
 
       - name: Build and test everything else
         run: ./gradlew build --continue -x :kettle-compiler-plugin:test -x :kettle-gradle-plugin:test -PscalaTestVersion=${{ matrix.scala3-version }}
@@ -359,11 +361,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      # Offsets parallel Scala legs so cache-cold jobs don't hit Maven Central with identical requests at once; leg 0 never waits.
-      - name: Stagger Scala legs
-        run: sleep $(( ${{ strategy.job-index }} * 45 ))
 
       - name: Test Gradle plugin (sbt/Mill spikes)
         run: >-
@@ -412,6 +411,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
 
       # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17, so remember the JDK 21 from setup-java now.
