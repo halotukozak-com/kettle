@@ -71,6 +71,7 @@ class DataEnumSealedDifferentialTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `per-construct attribution -- data class, both enums (with hasBodyOverride), and the whole sealed hierarchy match independently`() {
         // Data classes (the synthesized-member filter) + the user-toString-override variant.
         assertClassesEqual(oracle, metadata.module, "Money")
@@ -92,6 +93,7 @@ class DataEnumSealedDifferentialTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence`() {
         val perturbed = renameFunction(
             metadata.module,

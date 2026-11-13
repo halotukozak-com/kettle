@@ -13,7 +13,11 @@ class PluginDeriveFixtureMatchersTest {
     @Test
     fun `shouldHavePassed fails with the failure message`() {
         val failure = shouldThrow<AssertionError> {
-            PluginDeriveFixtureResult(passed = false, failureMessage = "scalac exit 1", diagnostics = "").shouldHavePassed()
+            PluginDeriveFixtureResult(
+                passed = false,
+                failureMessage = "scalac exit 1",
+                diagnostics = "",
+            ).shouldHavePassed()
         }
         failure.message shouldBe "fixture run failed:\nscalac exit 1"
     }

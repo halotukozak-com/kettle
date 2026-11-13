@@ -80,5 +80,4 @@ class DataClassAcceptanceTest {
         val moduleDeclared = inspector.declaredNames(module)
         moduleDeclared shouldContainAll listOf("apply", "unapply", "fromProduct", "MirroredMonoType")
     }
-
 }

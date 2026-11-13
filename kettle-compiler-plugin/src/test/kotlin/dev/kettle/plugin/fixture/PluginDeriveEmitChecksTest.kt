@@ -33,7 +33,7 @@ class PluginDeriveEmitChecksTest {
                     "entryPoint=a.B.run",
                     "expect=success",
                 ] + extraLines
-                ).joinToString("\n"),
+            ).joinToString("\n"),
         )
         return file
     }
@@ -46,12 +46,16 @@ class PluginDeriveEmitChecksTest {
     ) = EmitObservation(warnings, skips, files, derivedSkips)
 
     @Test
-    fun `a setup without emit keys has no emit checks`(@TempDir dir: Path) {
+    fun `a setup without emit keys has no emit checks`(
+        @TempDir dir: Path
+    ) {
         PluginDeriveFixtureSpec.parse(setup(dir)).emitChecks shouldBe EmitChecks.NONE
     }
 
     @Test
-    fun `unknown emitChecks tokens, unknown keys and a scope without its check fail fast`(@TempDir dir: Path) {
+    fun `unknown emitChecks tokens, unknown keys and a scope without its check fail fast`(
+        @TempDir dir: Path
+    ) {
         shouldThrow<IllegalStateException> {
             PluginDeriveFixtureSpec.parse(setup(dir, "emitChecks=no-such-check"))
         }
@@ -64,7 +68,9 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `expected warnings cannot be combined with no-kettle-warnings`(@TempDir dir: Path) {
+    fun `expected warnings cannot be combined with no-kettle-warnings`(
+        @TempDir dir: Path
+    ) {
         Files.writeString(dir.resolve("expected.warnings"), "Foo")
         shouldThrow<IllegalStateException> {
             PluginDeriveFixtureSpec.parse(setup(dir, "emitChecks=no-kettle-warnings"))
@@ -72,14 +78,18 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `no-kettle-warnings passes on a clean emit and fails on a warning`(@TempDir dir: Path) {
+    fun `no-kettle-warnings passes on a clean emit and fails on a warning`(
+        @TempDir dir: Path
+    ) {
         val checks = PluginDeriveFixtureSpec.parse(setup(dir, "emitChecks=no-kettle-warnings")).emitChecks
         checks.violations(observation(warnings = [])).shouldBeEmpty()
         checks.violations(observation(warnings = ["Kettle: refused Foo.bar"])).shouldNotBeEmpty()
     }
 
     @Test
-    fun `no-runtime-backing-skips honours its scope`(@TempDir dir: Path) {
+    fun `no-runtime-backing-skips honours its scope`(
+        @TempDir dir: Path
+    ) {
         val unscoped = PluginDeriveFixtureSpec.parse(setup(dir, "emitChecks=no-runtime-backing-skips")).emitChecks
         unscoped.violations(observation(skips = [])).shouldBeEmpty()
         unscoped.violations(observation(skips = ["a/B skipped"])).shouldNotBeEmpty()
@@ -92,14 +102,18 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `noWarningsMentioning flags only a warning that names the symbol`(@TempDir dir: Path) {
+    fun `noWarningsMentioning flags only a warning that names the symbol`(
+        @TempDir dir: Path
+    ) {
         val checks = PluginDeriveFixtureSpec.parse(setup(dir, "noWarningsMentioning=inList, unrelated")).emitChecks
         checks.violations(observation(warnings = ["Kettle: refused other"])).shouldBeEmpty()
         checks.violations(observation(warnings = ["Kettle: refused inList"])).shouldNotBeEmpty()
     }
 
     @Test
-    fun `expectClassWithoutTasty needs the class present and the tasty absent`(@TempDir dir: Path) {
+    fun `expectClassWithoutTasty needs the class present and the tasty absent`(
+        @TempDir dir: Path
+    ) {
         val checks = PluginDeriveFixtureSpec.parse(setup(dir, "expectClassWithoutTasty=p.Anno")).emitChecks
         checks.violations(observation(files = ["p/Anno.class"])).shouldBeEmpty()
         checks.violations(observation(files = ["p/Anno.class", "p/Anno.tasty"])).shouldNotBeEmpty()
@@ -107,13 +121,17 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `a check that needs an unobservable channel fails loudly instead of passing vacuously`(@TempDir dir: Path) {
+    fun `a check that needs an unobservable channel fails loudly instead of passing vacuously`(
+        @TempDir dir: Path
+    ) {
         val checks = PluginDeriveFixtureSpec.parse(setup(dir, "emitChecks=no-kettle-warnings")).emitChecks
         shouldThrow<IllegalStateException> { checks.violations(observation(warnings = null)) }
     }
 
     @Test
-    fun `expected warnings need exact count and one distinct match per paragraph`(@TempDir dir: Path) {
+    fun `expected warnings need exact count and one distinct match per paragraph`(
+        @TempDir dir: Path
+    ) {
         Files.writeString(dir.resolve("expected.warnings"), "Labeled\nLabeled.kt\n[default argument\n\nOther")
         val checks = PluginDeriveFixtureSpec.parse(setup(dir)).emitChecks
         val labeled = "Kettle: Labeled.kt: Labeled refused [default argument; tracked]"
@@ -121,7 +139,10 @@ class PluginDeriveEmitChecksTest {
         checks.violations(observation(warnings = [labeled, other])).shouldBeEmpty()
         checks.violations(observation(warnings = [labeled])).shouldNotBeEmpty()
         checks.violations(observation(warnings = [labeled, other, "Kettle: third"])).shouldNotBeEmpty()
-        checks.violations(observation(warnings = [labeled, "Kettle: Labeled.kt: Labeled [default argument]"])).shouldNotBeEmpty()
+        checks
+            .violations(
+                observation(warnings = [labeled, "Kettle: Labeled.kt: Labeled [default argument]"]),
+            ).shouldNotBeEmpty()
     }
 
     @Test
@@ -208,14 +229,18 @@ class PluginDeriveEmitChecksTest {
     """.trimIndent()
 
     @Test
-    fun `compile-success needs neither an entry point nor an expected check`(@TempDir dir: Path) {
+    fun `compile-success needs neither an entry point nor an expected check`(
+        @TempDir dir: Path
+    ) {
         val spec = PluginDeriveFixtureSpec.parse(rawSetup(dir, "expect=compile-success"))
         spec.expect shouldBe PluginDeriveExpect.COMPILE_SUCCESS
         spec.entryPointFqn.shouldBeNull()
     }
 
     @Test
-    fun `compile-success rejects an entry point and an expected check`(@TempDir dir: Path) {
+    fun `compile-success rejects an entry point and an expected check`(
+        @TempDir dir: Path
+    ) {
         shouldThrow<IllegalStateException> {
             PluginDeriveFixtureSpec.parse(setup(dir, "expect=compile-success"))
         }
@@ -226,7 +251,9 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `the runner passes a compiling consumer under compile-success and fails a non-compiling one`(@TempDir tmp: Path) {
+    fun `the runner passes a compiling consumer under compile-success and fails a non-compiling one`(
+        @TempDir tmp: Path
+    ) {
         val positive = fixtureDir(tmp, "pos", okScala, "expect=compile-success", check = null)
         runFixture(positive, tmp).passed.shouldBeTrue()
         val broken = okScala.replace("new kettle.sample.Fx().v()", "new kettle.sample.Fx().missing()")
@@ -235,7 +262,9 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `no-derived-skips passes on none, fails on a skip and throws without the channel`(@TempDir dir: Path) {
+    fun `no-derived-skips passes on none, fails on a skip and throws without the channel`(
+        @TempDir dir: Path
+    ) {
         val checks = PluginDeriveFixtureSpec.parse(setup(dir, "emitChecks=no-derived-skips")).emitChecks
         checks.violations(observation(derivedSkips = [])).shouldBeEmpty()
         checks.violations(observation(derivedSkips = ["a/B: unsupported"])).shouldNotBeEmpty()
@@ -243,7 +272,9 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `kotlincArgs expands the context-parameters token and jvmTarget is parsed`(@TempDir dir: Path) {
+    fun `kotlincArgs expands the context-parameters token and jvmTarget is parsed`(
+        @TempDir dir: Path
+    ) {
         val spec = PluginDeriveFixtureSpec.parse(setup(dir, "kotlincArgs=-Xfoo @context-parameters", "jvmTarget=1.8"))
         spec.kotlincArgs shouldBe ["-Xfoo"] + contextParametersFlagArgs()
         spec.jvmTarget shouldBe "1.8"
@@ -252,7 +283,9 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `jvmTarget is rejected in derived-jar mode and kotlincArgs and jvmTarget in arrowCore mode`(@TempDir dir: Path) {
+    fun `jvmTarget is rejected in derived-jar mode and kotlincArgs and jvmTarget in arrowCore mode`(
+        @TempDir dir: Path
+    ) {
         [
             ["mode=new-plugin-derive(derived-jar-mode)", "jvmTarget=17"],
             ["arrowCore=true", "jvmTarget=17"],
@@ -263,40 +296,64 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `kotlincArgs are accepted in derived-jar mode`(@TempDir dir: Path) {
-        val spec = PluginDeriveFixtureSpec.parse(setup(dir, "mode=new-plugin-derive(derived-jar-mode)", "kotlincArgs=-Xfoo"))
+    fun `kotlincArgs are accepted in derived-jar mode`(
+        @TempDir dir: Path
+    ) {
+        val spec = PluginDeriveFixtureSpec.parse(
+            setup(dir, "mode=new-plugin-derive(derived-jar-mode)", "kotlincArgs=-Xfoo"),
+        )
         spec.kotlincArgs shouldBe ["-Xfoo"]
     }
 
     @Test
-    fun `the runner rejects kotlincArgs on a multi-file folder`(@TempDir tmp: Path) {
+    fun `the runner rejects kotlincArgs on a multi-file folder`(
+        @TempDir tmp: Path
+    ) {
         val dir = fixtureDir(tmp, "multi", okScala, "expect=compile-success", "jvmTarget=17", check = null)
         Files.writeString(dir.resolve("Other.kt"), "package kettle.sample\n\nclass Other")
         shouldThrow<IllegalStateException> { runFixture(dir, tmp) }
     }
 
     @Test
-    fun `a fixture compiled for jvmTarget 1_8 still derives and runs`(@TempDir tmp: Path) {
-        val dir = fixtureDir(tmp, "jvm8", okScala, "expect=success", "entryPoint=kettle.consumer.checks.Run.run", "jvmTarget=1.8")
+    fun `a fixture compiled for jvmTarget 1_8 still derives and runs`(
+        @TempDir tmp: Path
+    ) {
+        val dir =
+            fixtureDir(
+                tmp,
+                "jvm8",
+                okScala,
+                "expect=success",
+                "entryPoint=kettle.consumer.checks.Run.run",
+                "jvmTarget=1.8",
+            )
         val result = runFixture(dir, tmp)
         result.shouldHavePassed()
     }
 
     @Test
-    fun `consumer and invoke classpath tokens fail fast when unknown`(@TempDir dir: Path) {
+    fun `consumer and invoke classpath tokens fail fast when unknown`(
+        @TempDir dir: Path
+    ) {
         shouldThrow<IllegalStateException> { PluginDeriveFixtureSpec.parse(setup(dir, "consumerClasspath=nope")) }
         shouldThrow<IllegalStateException> {
             PluginDeriveFixtureSpec.parse(setup(dir, "invokeClasspath=kettle-runtime"))
         }
         val spec = PluginDeriveFixtureSpec.parse(
-            setup(dir, "consumerClasspath=kettle-runtime, kettle-runtime-derived-stdlib", "invokeClasspath=kotlin-reflect"),
+            setup(
+                dir,
+                "consumerClasspath=kettle-runtime, kettle-runtime-derived-stdlib",
+                "invokeClasspath=kotlin-reflect",
+            ),
         )
         spec.consumerClasspath shouldBe ["kettle-runtime", "kettle-runtime-derived-stdlib"]
         spec.invokeClasspath shouldBe ["kotlin-reflect"]
     }
 
     @Test
-    fun `consumerClasspath puts the kettle runtime in reach of the consumer`(@TempDir tmp: Path) {
+    fun `consumerClasspath puts the kettle runtime in reach of the consumer`(
+        @TempDir tmp: Path
+    ) {
         val scala = """
             package kettle.consumer.checks
 
@@ -305,19 +362,31 @@ class PluginDeriveEmitChecksTest {
             }
         """.trimIndent()
         val withToken = fixtureDir(
-            tmp, "cp-pos", scala, "expect=success", "entryPoint=kettle.consumer.checks.Run.run",
-            "consumerClasspath=kettle-runtime", check = "FutureContinuation",
+            tmp,
+            "cp-pos",
+            scala,
+            "expect=success",
+            "entryPoint=kettle.consumer.checks.Run.run",
+            "consumerClasspath=kettle-runtime",
+            check = "FutureContinuation",
         )
         val result = runFixture(withToken, tmp)
         result.shouldHavePassed()
         val without = fixtureDir(
-            tmp, "cp-neg", scala, "expect=success", "entryPoint=kettle.consumer.checks.Run.run", check = "FutureContinuation",
+            tmp,
+            "cp-neg",
+            scala,
+            "expect=success",
+            "entryPoint=kettle.consumer.checks.Run.run",
+            check = "FutureContinuation",
         )
         runFixture(without, tmp).passed.shouldBeFalse()
     }
 
     @Test
-    fun `invokeClasspath kotlin-reflect makes kotlin-reflect loadable at run time only`(@TempDir tmp: Path) {
+    fun `invokeClasspath kotlin-reflect makes kotlin-reflect loadable at run time only`(
+        @TempDir tmp: Path
+    ) {
         val scala = """
             package kettle.consumer.checks
 
@@ -326,22 +395,39 @@ class PluginDeriveEmitChecksTest {
             }
         """.trimIndent()
         val withToken = fixtureDir(
-            tmp, "ir-pos", scala, "expect=success", "entryPoint=kettle.consumer.checks.Run.run",
-            "invokeClasspath=kotlin-reflect", check = "KClasses",
+            tmp,
+            "ir-pos",
+            scala,
+            "expect=success",
+            "entryPoint=kettle.consumer.checks.Run.run",
+            "invokeClasspath=kotlin-reflect",
+            check = "KClasses",
         )
         val result = runFixture(withToken, tmp)
         result.shouldHavePassed()
         val without = fixtureDir(
-            tmp, "ir-neg", scala, "expect=success", "entryPoint=kettle.consumer.checks.Run.run", check = "KClasses",
+            tmp,
+            "ir-neg",
+            scala,
+            "expect=success",
+            "entryPoint=kettle.consumer.checks.Run.run",
+            check = "KClasses",
         )
         runCatching { runFixture(without, tmp) }.map { !it.passed }.getOrDefault(true).shouldBeTrue()
     }
 
     @Test
-    fun `expectFiles and expectNoFiles are exact over the observed list`(@TempDir dir: Path) {
+    fun `expectFiles and expectNoFiles are exact over the observed list`(
+        @TempDir dir: Path
+    ) {
         val checks = PluginDeriveFixtureSpec
-            .parse(setup(dir, "expectFiles=kettle/sample/Point.tasty, kettle/sample/Point.class", "expectNoFiles=kettle/sample/Anno.tasty"))
-            .emitChecks
+            .parse(
+                setup(
+                    dir,
+                    "expectFiles=kettle/sample/Point.tasty, kettle/sample/Point.class",
+                    "expectNoFiles=kettle/sample/Anno.tasty",
+                ),
+            ).emitChecks
         val good = ["kettle/sample/Point.class", "kettle/sample/Point.tasty"]
         checks.violations(observation(files = good)).shouldBeEmpty()
         checks.violations(observation(files = ["kettle/sample/Point.class"])).shouldNotBeEmpty()
@@ -350,8 +436,11 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `expectWarningCount enforces min, max and both bounds`(@TempDir dir: Path) {
+    fun `expectWarningCount enforces min, max and both bounds`(
+        @TempDir dir: Path
+    ) {
         fun checks(entry: String) = PluginDeriveFixtureSpec.parse(setup(dir, "expectWarningCount=$entry")).emitChecks
+
         fun warnings(n: Int) = List(n) { "Kettle: anonymous-class body is dropped #$it" } + "Kettle: other"
 
         val min = checks("2..=anonymous-class body is dropped")
@@ -368,7 +457,9 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `a malformed expectWarningCount entry fails fast`(@TempDir dir: Path) {
+    fun `a malformed expectWarningCount entry fails fast`(
+        @TempDir dir: Path
+    ) {
         ["2=text", "a..b=text", "1..2", "3..1=text", "..="].forAll { bad ->
             shouldThrow<IllegalStateException> {
                 PluginDeriveFixtureSpec.parse(setup(dir, "expectWarningCount=$bad"))
@@ -377,7 +468,9 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `re-prefixed expected warning lines match as regular expressions`(@TempDir dir: Path) {
+    fun `re-prefixed expected warning lines match as regular expressions`(
+        @TempDir dir: Path
+    ) {
         Files.writeString(dir.resolve("expected.warnings"), "re:Kettle: Foo\\.kt: bar\\d+ refused\nplain")
         val checks = PluginDeriveFixtureSpec.parse(setup(dir)).emitChecks
         checks.violations(observation(warnings = ["Kettle: Foo.kt: bar12 refused plain"])).shouldBeEmpty()
@@ -386,7 +479,9 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `runtimeBackingSkipScope accepts a comma list and matches any scope`(@TempDir dir: Path) {
+    fun `runtimeBackingSkipScope accepts a comma list and matches any scope`(
+        @TempDir dir: Path
+    ) {
         val checks = PluginDeriveFixtureSpec
             .parse(setup(dir, "emitChecks=no-runtime-backing-skips", "runtimeBackingSkipScope=a/B, c/D"))
             .emitChecks
@@ -396,10 +491,17 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `expectConsumerOutputBlank passes a clean compile and fails one that prints a diagnostic`(@TempDir tmp: Path) {
+    fun `expectConsumerOutputBlank passes a clean compile and fails one that prints a diagnostic`(
+        @TempDir tmp: Path
+    ) {
         val clean = fixtureDir(
-            tmp, "blank-pos", okScala, "expect=success", "entryPoint=kettle.consumer.checks.Run.run",
-            "scalaOptions=", "expectConsumerOutputBlank=true",
+            tmp,
+            "blank-pos",
+            okScala,
+            "expect=success",
+            "entryPoint=kettle.consumer.checks.Run.run",
+            "scalaOptions=",
+            "expectConsumerOutputBlank=true",
         )
         val result = runFixture(clean, tmp)
         result.shouldHavePassed()
@@ -411,18 +513,30 @@ class PluginDeriveEmitChecksTest {
             }
         """.trimIndent()
         val dirty = fixtureDir(
-            tmp, "blank-neg", noisy, "expect=success", "entryPoint=kettle.consumer.checks.Run.run",
-            "scalaOptions=-deprecation", "expectConsumerOutputBlank=true",
+            tmp,
+            "blank-neg",
+            noisy,
+            "expect=success",
+            "entryPoint=kettle.consumer.checks.Run.run",
+            "scalaOptions=-deprecation",
+            "expectConsumerOutputBlank=true",
         )
         runFixture(dirty, tmp).passed.shouldBeFalse()
         val unchecked = fixtureDir(
-            tmp, "blank-off", noisy, "expect=success", "entryPoint=kettle.consumer.checks.Run.run", "scalaOptions=-deprecation",
+            tmp,
+            "blank-off",
+            noisy,
+            "expect=success",
+            "entryPoint=kettle.consumer.checks.Run.run",
+            "scalaOptions=-deprecation",
         )
         runFixture(unchecked, tmp).passed.shouldBeTrue()
     }
 
     @Test
-    fun `expectConsumerOutputBlank is rejected for expectations that do not compile cleanly`(@TempDir dir: Path) {
+    fun `expectConsumerOutputBlank is rejected for expectations that do not compile cleanly`(
+        @TempDir dir: Path
+    ) {
         shouldThrow<IllegalStateException> {
             PluginDeriveFixtureSpec.parse(setup(dir, "expect=compile-error", "expectConsumerOutputBlank=true"))
         }

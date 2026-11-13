@@ -72,7 +72,9 @@ object KettleEmittedClasspath {
     private fun finish(classesDir: Path, result: KettleCompilationResult): KettleEmittedOutput {
         withClue("the Kotlin fixture did not compile — fix the fixture, not the assertion") { result.shouldCompile() }
         val attribution = TastyAttributionPass.run(classesDir)
-        withClue({ "no .tasty was found under $classesDir; the plugin wrote nothing. Compiler said:\n" + result.messages }) {
+        withClue(
+            { "no .tasty was found under $classesDir; the plugin wrote nothing. Compiler said:\n" + result.messages },
+        ) {
             attribution.total shouldBeGreaterThan 0
         }
         return KettleEmittedOutput(classesDir, result.messages, attribution)

@@ -31,7 +31,8 @@ class DataClassRuntimeBackingTest {
     ) {
         val out = pointOutput(tmp)
 
-        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
         out.files.filter { it.endsWith(".kettle-backing") }.shouldBeEmpty()
     }
 

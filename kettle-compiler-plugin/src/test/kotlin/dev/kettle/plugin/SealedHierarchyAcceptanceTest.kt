@@ -47,6 +47,7 @@ class SealedHierarchyAcceptanceTest {
     )
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a Kotlin sealed interface compiles without crashing the build and emits a tasty for the root and each subclass`(
         @TempDir tmp: Path,
     ) {

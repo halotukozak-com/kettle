@@ -12,17 +12,18 @@ import io.kotest.matchers.shouldBe
 import java.nio.file.Files
 import java.nio.file.Path
 
-class DifferentialCompilation(
-    val oracle: KModule,
-    val metadata: MetadataExtractionResult,
-)
+class DifferentialCompilation(val oracle: KModule, val metadata: MetadataExtractionResult,)
 
 /**
  * Compiles every `.kt` under [fixtureSrcDir] once through the shipped IR-plugin path (the oracle) and points the
  * metadata front-end at that same compile's `.class` output directory. Kettle's own `.tasty`/sidecar artifacts
  * go to a separate output directory so the metadata front-end sees a clean, plain `.class` directory.
  */
-fun compileDifferentialFixture(fixtureSrcDir: Path, fixtureLabel: String, tmp: Path): DifferentialCompilation {
+fun compileDifferentialFixture(
+    fixtureSrcDir: Path,
+    fixtureLabel: String,
+    tmp: Path
+): DifferentialCompilation {
     val kotlinStdlibJar = Path.of(
         Unit::class.java.protectionDomain.codeSource.location
             .toURI(),
@@ -38,7 +39,11 @@ fun compileDifferentialFixture(fixtureSrcDir: Path, fixtureLabel: String, tmp: P
     )
 }
 
-fun assertClassesEqual(oracle: KModule, metadataModule: KModule, simpleName: String) {
+fun assertClassesEqual(
+    oracle: KModule,
+    metadataModule: KModule,
+    simpleName: String
+) {
     val expected = normalizeStandaloneClass(classIn(oracle, simpleName))
     val actual = normalizeStandaloneClass(classIn(metadataModule, simpleName))
     withClue("class $simpleName diverges between the IR oracle and the metadata path") { actual shouldBe expected }

@@ -36,7 +36,8 @@ fun List<IrSimpleFunction>.named(simpleName: String): IrSimpleFunction =
  * `private` in production code -- not invented from scratch.
  */
 fun IrType.qualifiedName(): String {
-    val classId = withClue({ "$this: type has no class classifier" }) { classOrNull?.owner?.classIdOrFail.shouldNotBeNull() }
+    val classId =
+        withClue({ "$this: type has no class classifier" }) { classOrNull?.owner?.classIdOrFail.shouldNotBeNull() }
     return "${classId.packageFqName}.${classId.relativeClassName}"
 }
 
