@@ -37,8 +37,8 @@ tastyCore = "3.8.4"
 # resolving stdlib symbols correctly on the newest matrix leg. Full evidence:
 # 35-02-tasty-query-decision.txt.
 tastyQuery = "1.9.0"
-junit = "5.14.4"
-junitPlatform = "1.14.4"
+junit = "6.1.3"
+junitPlatform = "6.1.3"
 # Test-assertion library for the test sources; independent of kettle-testkit's hard-coded kotestAssertionsCoreProbe derivation probe.
 kotestAssertions = "6.2.6"
 kctfork = "0.14.0"
