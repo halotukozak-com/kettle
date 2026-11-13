@@ -4,7 +4,6 @@ v0.22 is archived in `milestones/v0.22-REQUIREMENTS.md`. Research behind this mi
 
 ## v0.29 Requirements
 
-- [ ] **CI-BASE-01**: A measured baseline (per job and per run, from `gh run view`, runner type recorded) exists before any change is claimed, and `docs/CI.md` carries before and after numbers: median PR wall-clock and p90 `main` wall-clock.
 - [ ] **CI-COST-01** (Phase 152, revised 2026-11-13): The default Kotlin line runs per push or pull request and all lines run nightly and on `workflow_dispatch`; the three push Scala legs stay; `runs-on` is overridable by `CI_RUNNER`; `paths-ignore`/path filters contain only audit-proven unread paths, guarded by a unit-tested script.
 - [ ] **CI-SELECT-01**: A pull request runs only the module and test sets its changed paths can affect (module graph plus a hand-written override table for `kettle-testkit`, consumer fixtures, expected.check folders, `docs/COMPATIBILITY.md`); anything touching `buildSrc`, `gradle/`, `ci.yml`, version pins or an unmapped path runs everything; `main`, the nightly and `workflow_dispatch` run everything.
 - [ ] **CI-PROOF-01**: A periodic full run proves selection never hid a failure: a deliberately broken change in each mapped area is caught by its selected subset, recorded in a result file.
@@ -16,7 +15,6 @@ v0.22 is archived in `milestones/v0.22-REQUIREMENTS.md`. Research behind this mi
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CI-BASE-01 | 159 | Pending |
 | CI-COST-01 | 152 | Pending |
 | CI-SELECT-01 | 160 | Pending |
 | CI-PROOF-01 | 160 | Pending |
@@ -29,6 +27,8 @@ v0.22 is archived in `milestones/v0.22-REQUIREMENTS.md`. Research behind this mi
 SCALA-NIGHTLY-01 (145), LINT-01 (148), WARN-ZERO-01 (153) stay with v0.24; UNSUP-ZERO-01 (151) with v0.23. They are re-listed when their milestones start.
 
 ## Out of Scope
+
+- A timing script or a committed baseline (Phase 159 dropped by the user, 2026-11-13): before/after numbers are taken with `gh` when a phase needs them; `research/ci-speedup/A-ci-timing-audit.md` is the before.
 
 - Branch protection, rulesets, secret scanning: blocked on the private free plan, owned by v1.0.0.
 - GitHub-hosted runners for the test jobs: all jobs stay on the self-hosted runners.
