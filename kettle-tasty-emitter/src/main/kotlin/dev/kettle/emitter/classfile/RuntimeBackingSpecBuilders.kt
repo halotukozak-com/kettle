@@ -25,8 +25,8 @@ import dev.kettle.model.scala3.Scala3CopyOverload
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3ObjectDef
-import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3OperatorAlias
+import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
@@ -118,7 +118,8 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                 facade = facade,
                 // One entry per synthesized reduced-arity `copy` overload among the
                 // synthesized case-class members -- patched directly onto the real root class.
-                copyOverloads = classDef.methods.mapNotNull { m -> m.synthesis as? Scala3CopyOverload }
+                copyOverloads = classDef.methods
+                    .mapNotNull { m -> m.synthesis as? Scala3CopyOverload }
                     .map { CopyOverload(it.suppliedIndices) },
             )
         }
@@ -266,7 +267,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                 )
             }.orEmpty() + propertyNameBridges
-        ).toList()
+    ).toList()
         .takeIf { it.isNotEmpty() }
         ?.let { entries ->
             DirectBoxBridgeRoot(
@@ -300,7 +301,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                     .mapNotNull { value ->
                         buildValueClassMemberBridge(value, host = rootInternalName, underlying.name)
                     }
-            ).toList()
+        ).toList()
         assume(entries.isNotEmpty())
         ValueClassMemberBridgeRoot(
             rootInternalName = rootInternalName,
@@ -592,8 +593,13 @@ private fun plainAccessorsSpec(
 private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
     nestedSpecsForFunction(objectDef, null)
 
-private fun Scala3ObjectDef.ownRef(owner: Scala3TypeRef?): Scala3TypeRef =
-    if (owner == null) Scala3TypeRef.inPackage(packageName, simpleName) else Scala3TypeRef(null, simpleName, owner = owner)
+private fun Scala3ObjectDef.ownRef(owner: Scala3TypeRef?): Scala3TypeRef = if (owner ==
+    null
+) {
+    Scala3TypeRef.inPackage(packageName, simpleName)
+} else {
+    Scala3TypeRef(null, simpleName, owner = owner)
+}
 
 private val nestedSpecsForFunction: DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, List<RuntimeBackingSpec>> =
     DeepRecursiveFunction { (objectDef, objectOwner) ->
@@ -630,7 +636,8 @@ private val nestedSpecsForFunction: DeepRecursiveFunction2<Scala3ObjectDef, Scal
                             // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
                             // class never carries a Scala3DefDef whose synthesis is Scala3CopyOverload, so no
                             // entry is produced here.
-                            copyOverloads = cls.methods.mapNotNull { m -> m.synthesis as? Scala3CopyOverload }
+                            copyOverloads = cls.methods
+                                .mapNotNull { m -> m.synthesis as? Scala3CopyOverload }
                                 .map { CopyOverload(it.suppliedIndices) },
                         ),
                     ]
@@ -1142,7 +1149,8 @@ private fun buildOperatorAlias(
     return catchToNull {
         OperatorAlias(
             name = scalaJvmName(def.name),
-            descriptor = encodedMemberDescriptor ?: JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType),
+            descriptor =
+                encodedMemberDescriptor ?: JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType),
             hostInternalName = host,
             // Target the real @JvmName-compiled method name, falling back to the
             // Kotlin operator name (realName) for every non-diverging alias.

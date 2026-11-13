@@ -34,7 +34,9 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     ): BackingResult<NonEmptyString> {
         val candidates = table.mangledCandidates(forwarder.hostName, forwarder.descriptor, static = false)
         return when (candidates.size) {
-            1 -> BackingResult.Backed(candidates.single())
+            1 -> {
+                BackingResult.Backed(candidates.single())
+            }
 
             else -> {
                 val loc = "${forwarder.hostInternalName}.${forwarder.name}${forwarder.descriptor}"

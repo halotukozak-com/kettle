@@ -10,10 +10,8 @@ import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.abort
 import dev.kettle.util.assume
-
 import dev.kettle.util.reason
 import org.objectweb.asm.Label
-
 
 /**
  * Shared body-emission + real-host verification for [RuntimeBackingSpec.DirectBoxBridge]: a
@@ -149,7 +147,6 @@ internal object DirectBoxBridgeRuntimeBacking {
                     found = true
                     abort()
                 }
-
             },
         )
         return found
@@ -305,8 +302,11 @@ internal object DirectBoxBridgeRuntimeBacking {
         )
         if (bridge.returnBridged) {
             visitMethodInsn(
-                Opcode.INVOKEVIRTUAL, RESULT_INTERNAL_NAME,
-                JvmNames.UNBOX_IMPL, UNBOX_IMPL_DESCRIPTOR, false,
+                Opcode.INVOKEVIRTUAL,
+                RESULT_INTERNAL_NAME,
+                JvmNames.UNBOX_IMPL,
+                UNBOX_IMPL_DESCRIPTOR,
+                false,
             )
         }
         visitInsn(Type.getReturnType(bridge.hostDescriptor).getOpcode(Opcode.IRETURN))

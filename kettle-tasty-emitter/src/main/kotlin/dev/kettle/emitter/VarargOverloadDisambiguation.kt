@@ -167,8 +167,14 @@ internal object VarargOverloadDisambiguation {
     }
 
     private val PRIMITIVE_ELEMENT_NAMES = mapOf(
-        'Z' to "Boolean", 'B' to "Byte", 'C' to "Char", 'S' to "Short",
-        'I' to "Int", 'J' to "Long", 'F' to "Float", 'D' to "Double",
+        'Z' to "Boolean",
+        'B' to "Byte",
+        'C' to "Char",
+        'S' to "Short",
+        'I' to "Int",
+        'J' to "Long",
+        'F' to "Float",
+        'D' to "Double",
     )
 
     private fun simpleElementName(internalName: NonEmptyString): NonEmptyString =

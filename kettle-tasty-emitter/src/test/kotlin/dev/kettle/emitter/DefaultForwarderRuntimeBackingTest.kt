@@ -33,7 +33,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 
-
 /**
  * ASM-level proof for [DefaultForwarderRuntimeBacking.emitBody]: every dropped
  * parameter's dummy is interleaved at its ORIGINAL declaration position, driven by

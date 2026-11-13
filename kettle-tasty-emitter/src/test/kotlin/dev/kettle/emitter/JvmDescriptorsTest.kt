@@ -350,7 +350,8 @@ class JvmDescriptorsTest {
         module.unsupported.shouldBeEmpty()
         val def = module.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single { it.name == NES("sortedOf") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
@@ -395,7 +396,8 @@ class JvmDescriptorsTest {
         result.unsupported.shouldBeEmpty()
         val def = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .single { it.name == NES("pick") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)

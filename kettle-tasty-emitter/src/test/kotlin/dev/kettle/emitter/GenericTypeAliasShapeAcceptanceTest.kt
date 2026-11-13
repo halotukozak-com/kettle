@@ -132,7 +132,9 @@ class GenericTypeAliasShapeAcceptanceTest {
         val module = inspector.moduleClass($$"kettle.emitted.Use$package")
         inspector.declaredNames(module) shouldContain "newRef"
 
-        val newRef = module.declarations(inspector.context).toKotlinList()
+        val newRef = module
+            .declarations(inspector.context)
+            .toKotlinList()
             .filterIsInstance<Symbols.TermSymbol>()
             .first { it.name().toString() == "newRef" }
         val declaredType = newRef.declaredType().toString()
