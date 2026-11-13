@@ -10,11 +10,13 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.SuspendBoxedReturn
 import halotukozak.kettle.model.testing.shouldHaveConstruct
 import halotukozak.kettle.util.NES
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -124,9 +126,31 @@ class SuspendValueClassReturnMappingTest {
             .methods
             .single()
         method.returnType shouldBe BOXED_USER_ID
-        method.suspendClause
-            .shouldNotBeNull()
-            .param.type shouldBe Scala3TypeRef.continuation(BOXED_USER_ID)
+        val clause = method.suspendClause.shouldNotBeNull()
+        clause.param.type shouldBe Scala3TypeRef.continuation(BOXED_USER_ID)
+        clause.boxedReturn shouldBe SuspendBoxedReturn(Scala3TypeRef.STRING, nullableReturn = false)
+    }
+
+    @Test
+    fun `the box marker carries the nullable return and the root of a nested chain, and is absent over a primitive`() {
+        fun boxedReturnOf(type: KTypeRef): SuspendBoxedReturn? {
+            val fn = KFunctionDecl(NES("load"), type, isSuspend = true)
+            val result = mapModule(KModule([KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])]))
+            return result.units
+                .single()
+                .unit.objectDef
+                .shouldNotBeNull()
+                .methods
+                .single()
+                .suspendClause
+                .shouldNotBeNull()
+                .boxedReturn
+        }
+
+        boxedReturnOf(USER_ID_REF.copy(isNullable = true)) shouldBe
+            SuspendBoxedReturn(Scala3TypeRef.STRING, nullableReturn = true)
+        boxedReturnOf(ACCOUNT_ID_REF) shouldBe SuspendBoxedReturn(Scala3TypeRef.STRING, nullableReturn = false)
+        boxedReturnOf(METERS_REF).shouldBeNull()
     }
 
     @Test

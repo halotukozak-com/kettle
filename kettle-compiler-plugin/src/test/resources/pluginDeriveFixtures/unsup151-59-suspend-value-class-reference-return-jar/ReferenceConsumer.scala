@@ -26,7 +26,7 @@ object ReferenceConsumer {
     val nullRaw = showRaw(get(Future.fromSuspend(maybeRaw(null))))
     val presentMaybe = showRaw(get(Future.fromSuspend(maybeMaybeRaw("e", false))))
     val absentMaybe = showRaw(get(Future.fromSuspend(maybeMaybeRaw("f", true))))
-    val nested = get(Future.fromSuspend(accountOf("g"))).user.raw
+    val nested = get(Future.fromSuspend(accountOf("g"))).toString
     s"$immediate|$completedOnReturn:$resumed|$some|$none|$nullableRaw|$nullRaw|$presentMaybe|$absentMaybe|$nested"
   }
 }

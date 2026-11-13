@@ -478,7 +478,17 @@ class Scala3CopyOverload(val suppliedIndices: List<Int>) : Scala3DefDefSynthesis
  * `Continuation`). [Scala3DefDef.suspendClause] being non-null IS the suspend signal — there is no
  * separate boolean to keep paired with it.
  */
-class SuspendClause(val param: Scala3Param)
+class SuspendClause(val param: Scala3Param, val boxedReturn: SuspendBoxedReturn? = null)
+
+/**
+ * Marks a suspend function whose return type is a `@JvmInline` value class over a reference type. kotlinc
+ * returns the bare underlying value when the call completes without suspending and the value class box only
+ * after a suspension, so the runtime forwarder must box the bare value itself. The box class is
+ * [Scala3DefDef.returnType]; [rootUnderlying] is the type `box-impl` takes (the root of a nested chain).
+ * [nullableReturn] is true when the declared return is nullable, in which case a `null` result is an absent
+ * value and stays `null` instead of being boxed.
+ */
+data class SuspendBoxedReturn(val rootUnderlying: Scala3TypeRef, val nullableReturn: Boolean)
 
 /** A Scala 3 member whose runtime backing forwards to a member of a real Kotlin JVM class. */
 sealed interface Scala3JvmBackedMember {

@@ -122,7 +122,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
     } else {
         facade?.defaultForwarders.orEmpty()
     }
-    for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName, isSuspend, hostNameResolution, underlyingFieldName) in defaultForwarders) {
+    for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName, isSuspend, hostNameResolution, underlyingFieldName, boxedReturn) in defaultForwarders) {
         val receiverText = receiverToken(receiverSource)
         val companionSuffix = if (companionOuterInternalName != null &&
             companionFieldName != null
@@ -148,7 +148,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         this += "defaultforward ${name.escapeSidecarName()} $descriptor $hostInternalName " +
             "$defaultMethodDescriptor $mask $receiverText " +
             droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix + suspendSuffix + mangledSuffix +
-            underlyingSuffix
+            underlyingSuffix + boxedReturnSuffix(boxedReturn)
     }
     // One line per synthesized partial-`copy` overload, carrying the
     // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an
@@ -228,9 +228,9 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
     // One line per value-class erasure forwarder (an ORDINARY class's own member, never a value
     // class's own -- see valueclassmemberbridge above). Descriptors never contain a space.
     val valueClassErasureForwarders = if (spec is ValueClassErasureBridge) spec.valueClassErasureForwarders else []
-    for ((name, descriptor, hostInternalName, hostName) in valueClassErasureForwarders) {
+    for ((name, descriptor, hostInternalName, hostName, boxedReturn) in valueClassErasureForwarders) {
         this += "valueclasserasureforwarder ${name.escapeSidecarName()} $descriptor $hostInternalName " +
-            hostName.escapeSidecarName()
+            hostName.escapeSidecarName() + boxedReturnSuffix(boxedReturn)
     }
     // The erased-constructor access-widening descriptor, when this class's own primary constructor
     // erased a value-class parameter. Never contains a space.
@@ -366,6 +366,9 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                         HostNameResolution.EXACT
                     },
                     underlyingFieldName = suffixes[SidecarSuffixTag.UNDERLYING]?.single(),
+                    boxedReturn = suffixes[SidecarSuffixTag.BOXED_RETURN]?.let { [box, root, nullable] ->
+                        BoxedReturn(box, root, nullable == NES("1"))
+                    },
                 )
             }
 
@@ -465,13 +468,16 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             }
 
             line.startsWith("valueclasserasureforwarder ") -> {
-                val parts = line.removePrefix("valueclasserasureforwarder ").split(" ")
+                val [boxedReturn, parts] = splitBoxedReturn(
+                    line.removePrefix("valueclasserasureforwarder ").split(" ").map { NES(it) },
+                )
                 require(parts.size == 4) { "malformed valueclasserasureforwarder line '$line'" }
                 valueClassErasureForwarders += ValueClassErasureForwarder(
-                    name = NES(parts[0]).unescapeSidecarName(),
-                    descriptor = NES(parts[1]),
-                    hostInternalName = NES(parts[2]),
-                    hostName = NES(parts[3]).unescapeSidecarName(),
+                    name = parts[0].unescapeSidecarName(),
+                    descriptor = parts[1],
+                    hostInternalName = parts[2],
+                    hostName = parts[3].unescapeSidecarName(),
+                    boxedReturn = boxedReturn,
                 )
             }
 

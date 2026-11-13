@@ -301,6 +301,8 @@ sealed interface RuntimeBackingSpec {
         val hostNameResolution: HostNameResolution = HostNameResolution.EXACT,
         /** Set for a `@JvmInline value class`'s own member: the single underlying instance field the body reads after [DefaultReceiverSource.ALOAD_THIS], because kotlinc's static `$default` takes the unboxed underlying value first, never the box. */
         val underlyingFieldName: NonEmptyString? = null,
+        /** Non-null for a suspend function returning a value class over a reference type; see [BoxedReturn]. */
+        val boxedReturn: BoxedReturn? = null,
     )
 
     /**
@@ -426,6 +428,23 @@ sealed interface RuntimeBackingSpec {
         val hostInternalName: NonEmptyString,
         /** Name prefix of the real, kotlinc-compiled target (`<hostName>-<hash>`). */
         val hostName: NonEmptyString,
+        /** Non-null for a suspend member returning a value class over a reference type; see [BoxedReturn]. */
+        val boxedReturn: BoxedReturn? = null,
+    )
+
+    /**
+     * The box step of a suspend forwarder whose function returns a `@JvmInline` value class over a reference
+     * type. kotlinc returns the bare underlying value when the call completes without suspending and the box
+     * only after a suspension, so after the host call the forwarder returns `COROUTINE_SUSPENDED` and an
+     * already boxed value unchanged and boxes anything else with the value class's own static `box-impl`.
+     */
+    data class BoxedReturn(
+        /** Internal name of the value class, the owner of `box-impl`. */
+        val boxInternalName: NonEmptyString,
+        /** JVM descriptor of the root underlying type, the single parameter of `box-impl`. */
+        val rootDescriptor: NonEmptyString,
+        /** True when the declared return is nullable: a `null` result is an absent value, not a boxed `null`. */
+        val nullableReturn: Boolean,
     )
 
     /** One module-class method that forwards into kotlinc's own real bytecode. */
@@ -502,6 +521,8 @@ sealed interface RuntimeBackingSpec {
          * empty for every non-suspend [Forwarder].
          */
         val directBridgeParamIndices: Set<Int> = [],
+        /** Non-null for a suspend forwarder whose function returns a value class over a reference type. */
+        val boxedReturn: BoxedReturn? = null,
     ) {
         init {
             val directBridged = directBridgeReturn || directBridgeParamIndices.isNotEmpty()
