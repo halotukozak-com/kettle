@@ -167,6 +167,24 @@ before any batch is migrated.
   (javap parity and per-module test counts before and after). The user approves the final scope before
   `/gsd:new-milestone` runs.
   <!-- phases:  -->
+
+- 📋 **v0.27 Repository Cleanup (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: a
+  thorough general cleanup of the repository: files that are not needed, and comments that refer to GSD, milestones,
+  phases or rule IDs. Ordering note: it only pays off if it lands before the repository is made public (v0.24
+  ships the public-ready docs and the user's go-public step), so the user may want to move it ahead of v0.24 or
+  split a pre-public slice out; the order is the user's. Draft scope: (1) a census of tracked files with no
+  consumer (stray `.gitkeep`, scratch and measurement artefacts, generated or duplicated fixtures, dead scripts,
+  unused docs, orphaned resources) and removal one group at a time, each proven by a clean build and equal test
+  counts; (2) GSD and planning residue in code, tests, docs, skills, `.gitignore`, CI and build scripts: phase
+  numbers, requirement and rule IDs, `.planning/` paths, milestone labels (old v1.x/v2.x and new v0.x), "per
+  Phase NN" citations, planning-doc links; the old-label rewrite from 157-04 is the first slice and the comment
+  trimming of the earlier cleanup (item B of the refactor/naming audit) is folded in; (3) comment hygiene: keep
+  only comments that explain a non-obvious why, drop narration and history; (4) repo hygiene: `.gitignore`
+  audit, README/docs links, skills under `.claude/` that cite removed things, leftover branches, tags and
+  worktrees, and a final grep gate that fails CI on `Phase \d+`, `.planning/` and milestone labels outside the
+  allowed places. Behaviour-preserving; proven by javap parity and per-module test counts where code is touched.
+  The user approves the final scope before `/gsd:new-milestone` runs.
+  <!-- phases:  -->
 ## Phases
 
 <details>
