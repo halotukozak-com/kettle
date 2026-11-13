@@ -12,7 +12,7 @@ met in v0.21 and moved to later milestones by user decision (2026-11-13). `/gsd:
 - [x] **PKG-RENAME-01** (user decision 2026-11-13): The package root `dev.kettle` becomes `halotukozak.kettle`, the Maven
   group `com.halotukozak`, and the Gradle plugin id `com.halotukozak.kettle`, with no alias or relocation for the old
   names; fixtures and golden files follow, and per-module test counts are unchanged.
-- [ ] **PLANNING-BRANCH-01** (user decision 2026-11-11, restated 2026-11-13): `.planning/` is kept on a dedicated
+- [x] **PLANNING-BRANCH-01** (user decision 2026-11-11, restated 2026-11-13): `.planning/` is kept on a dedicated
   `planning` branch with its own history, is gitignored on master and absent from every master commit; a backup exists
   before the rewrite. Runs only on the user's explicit command, after REPO-MOVE-01 and PKG-RENAME-01.
 - [ ] **REPO-SETTINGS-01** (user decision 2026-11-13): After Phase 157, the repository settings match the sibling repositories
@@ -27,7 +27,7 @@ met in v0.21 and moved to later milestones by user decision (2026-11-13). `/gsd:
 |-------------|-------|--------|
 | REPO-MOVE-01 | 155 | Complete |
 | PKG-RENAME-01 | 156 | Complete |
-| PLANNING-BRANCH-01 | 157 | Pending |
+| PLANNING-BRANCH-01 | 157 | Complete |
 | REPO-SETTINGS-01 | 158 | Pending |
 
 ## Carried over from v0.21
