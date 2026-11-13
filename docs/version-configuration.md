@@ -155,7 +155,7 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
 
 - The `matrix` job validates the leg keys in `gradle.properties` with `.github/scripts/scala_legs.py` (a malformed
   list fails the whole run), resolves `next` and emits the legs.
-- `lint`, `build` and the six `test-kt` jobs run once, on the LTS leg. `test-plugin`, `test-rest`,
+- `lint`, `build` and the six `plugin on Kotlin <x.y>` jobs (job id `test-kt`) run once, on the LTS leg. `test-plugin`, `test-rest`,
   `test-gradle-plugin`, `showcase` and `collect-reports` run once per leg, each with
   `-PscalaTestVersion=<version>`.
 - Legs listed in `kettleScalaNonBlockingLegs` run with `continue-on-error`: their jobs may fail without failing

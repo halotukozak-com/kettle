@@ -3,8 +3,6 @@ name: CI
 on:
   push:
     branches: [ master, main ]
-    # Planning-only commits change no code; skip the 14-job run (Actions minutes are metered).
-    paths-ignore: [ '.planning/**' ]
   pull_request: { }
 
 env:
@@ -48,7 +46,7 @@ jobs:
   # Gate: test-kt, test-plugin, test-rest, test-gradle-plugin and showcase wait for build, which compiles everything once and
   # (on master/main) saves the compile and build-cache entries they then restore instead of recompiling the same modules.
   lint:
-    name: lint (Scala 3 ${{ matrix.scala3-version }})
+    name: lint (Scala ${{ matrix.scala3-version }})
     needs: matrix
     runs-on: self-hosted
     timeout-minutes: 30
@@ -158,7 +156,7 @@ jobs:
             | grep -q "kotlin-compiler:$KOTLIN"
 
   build:
-    name: build (Scala 3 ${{ matrix.scala3-version }})
+    name: build (Scala ${{ matrix.scala3-version }})
     needs: matrix
     runs-on: self-hosted
     timeout-minutes: 45
@@ -193,7 +191,7 @@ jobs:
         run: ./gradlew assemble testClasses :kettle-compiler-plugin:testKt19Classes :kettle-compiler-plugin:testKt20Classes :kettle-compiler-plugin:testKt21Classes :kettle-compiler-plugin:testKt22Classes :kettle-compiler-plugin:testKt23Classes :kettle-compiler-plugin:testKt24Classes --continue -PscalaTestVersion=${{ matrix.scala3-version }}
 
   test-kt:
-    name: test-kt${{ matrix.kt }} (Scala 3 ${{ matrix.scala3-version }})
+    name: plugin on Kotlin ${{ matrix.kotlin }} (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
     runs-on: self-hosted
     timeout-minutes: 30
@@ -202,6 +200,14 @@ jobs:
       matrix:
         scala3-version: ${{ fromJson(needs.matrix.outputs.primary-versions) }}
         kt: [ 19, 20, 21, 22, 23, 24 ]
+        # Display label for each frozen Kotlin line; `kt` stays the Gradle task and artifact suffix (testKt21).
+        include:
+          - { kt: 19, kotlin: '1.9' }
+          - { kt: 20, kotlin: '2.0' }
+          - { kt: 21, kotlin: '2.1' }
+          - { kt: 22, kotlin: '2.2' }
+          - { kt: 23, kotlin: '2.3' }
+          - { kt: 24, kotlin: '2.4' }
     steps:
       - uses: actions/checkout@v7
 
@@ -236,7 +242,7 @@ jobs:
   # test-plugin owns :kettle-compiler-plugin:test (the longest single task); test-rest runs `build` minus exactly that
   # task. Their report uploads are path-disjoint, so collect-reports' merge is lossless.
   test-plugin:
-    name: test-plugin (Scala 3 ${{ matrix.scala3-version }})
+    name: test-plugin (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
     runs-on: self-hosted
     timeout-minutes: 30
@@ -279,7 +285,7 @@ jobs:
           if-no-files-found: ignore
 
   test-rest:
-    name: test-rest (Scala 3 ${{ matrix.scala3-version }})
+    name: test-rest (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
     runs-on: self-hosted
     timeout-minutes: 45
@@ -322,7 +328,7 @@ jobs:
           if-no-files-found: ignore
 
   test-gradle-plugin:
-    name: test-gradle-plugin (Scala 3 ${{ matrix.scala3-version }})
+    name: test-gradle-plugin (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
     runs-on: self-hosted
     timeout-minutes: 45
@@ -377,7 +383,7 @@ jobs:
 
   # Showcases need only the published plugin modules, not test results, so they run beside the test jobs (read-only cache: not a writer).
   showcase:
-    name: showcase (Scala 3 ${{ matrix.scala3-version }})
+    name: showcase (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
     runs-on: self-hosted
     timeout-minutes: 25
@@ -440,7 +446,7 @@ jobs:
           scala-cli run examples/feature-showcase/scala-consumer/Main.scala --scala ${{ matrix.scala3-version }}
 
   collect-reports:
-    name: collect-reports (Scala 3 ${{ matrix.scala3-version }})
+    name: collect-reports (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, test-plugin, test-rest, test-gradle-plugin, test-kt ]
     if: ${{ !cancelled() }}
     runs-on: self-hosted

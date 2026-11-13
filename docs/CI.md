@@ -2,9 +2,9 @@
 
 `.github/workflows/ci.yml` runs on every push to `master`/`main` and on every pull request. One run per ref is in flight at a time (a new pull-request push cancels the older run; pushes to `master`/`main` are not cancelled). The Gradle JVM runs with `-Xmx4g` and no daemon (`GRADLE_OPTS`).
 
-Pushes that change only files under `.planning/` do not start a run (`paths-ignore`). The repository lives at
-`halotukozak-com/kettle`; the self-hosted runners `ubuntu-1..3` and the repository variable `MAVEN_MIRROR_URL` are registered
-on it, and a push that changes anything outside `.planning/` is what starts the full run.
+The repository lives at `halotukozak-com/kettle`; the self-hosted runners `ubuntu-1..3` and the repository variable
+`MAVEN_MIRROR_URL` are registered on it. The planning documents live on the separate `planning` branch (mounted at
+`.planning/`, ignored on `master`), so every push to `master` starts the full run.
 
 ## Scala matrix
 
@@ -19,7 +19,7 @@ The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` fr
 | `matrix` | generates the Scala version list | none |
 | `lint` | the guard steps: no Kotlin or Scala version literal outside `gradle.properties`, `COMPATIBILITY.md` lists every tested version, the requested Scala 3 version and the requested Kotlin version are actually resolved (Gradle dependency reports); plus `Kotlin style (ktlint)`: `./gradlew ktlintCheck`, Kotlin sources checked against `.editorconfig`, run in the first leg of the lint matrix only, not per leg. No tests. | read-only |
 | `build` | `./gradlew assemble testClasses` plus `testKt19Classes` to `testKt24Classes` of `:kettle-compiler-plugin`, `--continue`. A fast compile signal; no tests run. | writer on `master`/`main` |
-| `test-kt` | one leg per frozen Kotlin line (19 to 24): `./gradlew :kettle-compiler-plugin:testKt<N> --continue`. Runs the compiler-plugin suite against that older Kotlin compiler; CI-only, not part of `check`. Uploads `reports-test-kt<N>-scala-<ver>`. | read-only |
+| `plugin on Kotlin <x.y>` (job id `test-kt`; Gradle task and artifact keep `Kt<N>`) | one leg per frozen Kotlin line (1.9, 2.0 to 2.4; `<N>` = 19 to 24): `./gradlew :kettle-compiler-plugin:testKt<N> --continue`. Runs the compiler-plugin suite against that older Kotlin compiler; CI-only, not part of `check`. Uploads `reports-test-kt<N>-scala-<ver>`. | read-only |
 | `test-plugin` | `./gradlew :kettle-compiler-plugin:test --continue`: the compiler-plugin suite on the default Kotlin line, the longest single task, alone on its runner. Uploads `reports-test-plugin-scala-<ver>`. | writer on `master`/`main` |
 | `test-rest` | `./gradlew build --continue -x :kettle-compiler-plugin:test -x :kettle-gradle-plugin:test`: assemble plus every other module's `test` and `check` on the default Kotlin line. Uploads `reports-test-rest-scala-<ver>`. | writer on `master`/`main` |
 | `test-gradle-plugin` | `./gradlew :kettle-gradle-plugin:test --continue`: the sbt/Mill spike tests, the longest single task on a cold run (about 13 minutes of summed test time). Uploads `reports-test-gradle-plugin-scala-<ver>`. | writer on `master`/`main` |
