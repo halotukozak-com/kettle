@@ -53,7 +53,7 @@ asm = "9.11.1"
 # real-library fixture. A deliberate production-dependency decision, not a side effect of the CI/test-
 # matrix change -- made so the reader keeps reading the newest matrix leg's own output, the same
 # rationale as the tastyQuery bump above.
-kotlinMetadataJvm = "2.5.0-Beta2"
+kotlinMetadataJvm = "2.5.0-RC"
 # kettle-coroutines-runtime's real production dependency (Job/CoroutineScope/Deferred/Dispatchers types it
 # derives against). Bumped to 1.11.0 to match kettle-testkit's own independently-pinned
 # kotlinxCoroutinesCoreProbe (confirmed as this catalog accessor's single consumer).
