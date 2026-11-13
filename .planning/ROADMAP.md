@@ -98,7 +98,9 @@ before any batch is migrated.
 - ✅ **v2.11 Idiomatic-Kotlin & Readability Refactor II** — Phases 123-130 (SHIPPED 2026-11-06) — see
   [`.planning/milestones/v2.11-ROADMAP.md`](milestones/v2.11-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-
+- 🚧 **v2.12 Community Build Round 2 & v2.11 Residual Cleanup** — Phases 131-150, 152-154 (in progress; Phase 151
+  moved to v2.14 on 2026-11-13). Open: 145 (nightly run, `next` leg), 148 (LINT-01 close), 152 (CI wall-clock
+  time); then audit, complete and cleanup.
 - 📋 **v2.13 Repository Move, Rename & Tooling (PLANNED, scope not yet approved; drafted 2026-11-13)** — starts only after v2.12 closes
   (audit, complete, cleanup, green CI). Draft scope, in this order, all taken from the Backlog section below and
   all still BACKLOG (nothing is planned, numbered or started): 999.1 transfer to `halotukozak-com`; 999.6 package
