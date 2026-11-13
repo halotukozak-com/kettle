@@ -101,27 +101,15 @@ facade-name sanitization — 12/12 requirements satisfied, milestone audit `tech
 disclosed Arrow ratchet-baseline staleness plus five already-scoped-out kotlinx-html residuals carried
 forward).
 
-## Current Milestone: v0.22 Repository Move & Rename
-
-**Goal:** Move the repository to its permanent home and namespace before anything is published: transfer to
-`halotukozak-com`, rename the package and group to the owner's convention, and move `.planning/` to its own branch,
-purged from master's history. No engine or feature work.
-
-**Target features:**
-- Repository transfer to `halotukozak-com` with runners, variables and Renovate re-attached (Phase 155, REPO-MOVE-01)
-- `dev.kettle` to `halotukozak.kettle` / `com.halotukozak` / plugin id `com.halotukozak.kettle` (Phase 156, PKG-RENAME-01)
-- `.planning/` on a `planning` branch, gitignored and purged from master (Phase 157, PLANNING-BRANCH-01)
-- Repository settings like `made` and `alpaca`: merge options, `main`, ruleset, protection, secret scanning (Phase 158, REPO-SETTINGS-01, after 157)
-
-The transfer (155) and the history rewrite (157) run only on the user's explicit command.
-
 ## Current State
 
-**v0.21** "Community Build Round 2 & v0.20 Residual Cleanup" shipped 2026-11-13 (audit `tech_debt`; see
-`.planning/MILESTONES.md` and [`.planning/milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)). No milestone is in
-progress. Next: **v0.22** repository move and rename (transfer to `halotukozak-com`, package/group rename, `.planning` to
-its own branch and purged from master history), then v0.23 (unsupported constructs to zero), v0.24 (tooling closure,
-public-ready docs), v0.25 (pins to zero), v0.26 (refactor III). Milestone scopes are sketches in `ROADMAP.md`.
+**v0.22** "Repository Move & Rename" shipped 2026-11-13 (Phase 158 closed PARTIAL: merge settings and `main` rename done;
+ruleset, branch protection, secret scanning and push protection deferred to v1.0.0; see `.planning/MILESTONES.md` and
+[`.planning/milestones/v0.22-ROADMAP.md`](milestones/v0.22-ROADMAP.md)). The repository is `halotukozak-com/kettle`,
+packages are `halotukozak.kettle`, the Maven group is `com.halotukozak`, `.planning/` lives on the `planning` branch.
+No milestone is in progress. Next: **v0.29** CI Speed-Up (CI-COST-01), then **v0.23** (unsupported constructs to zero),
+v0.24 (tooling closure, public-ready docs), v0.25 (pins to zero), v0.26 (refactor III). Milestone scopes are sketches in
+`ROADMAP.md`; carry-over requirements are listed in `milestones/v0.22-ROADMAP.md`.
 
 ## Core Value
 

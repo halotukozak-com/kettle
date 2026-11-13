@@ -103,10 +103,9 @@ before any batch is migrated.
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary. Moved out by user decision: Phase 151 to v0.23;
   Phases 145, 148, 152, 999.8, 999.9 and 999.10 to v0.24.
   <!-- phases: 131-144, 146-147, 149-150, 153-154 -->
-- 🚧 **v0.22 Repository Move & Rename** — Phases 155-158 (in progress, started 2026-11-13): 155 transfer to `halotukozak-com`
-  (REPO-MOVE-01, was backlog 155), 156 package and group rename to `halotukozak.kettle` / `com.halotukozak`
-  (PKG-RENAME-01, was 156), 157 move `.planning` to its own `planning` branch and purge it from master's history
-  (PLANNING-BRANCH-01, was 157, always last of the three), 158 repository settings parity with `made`/`alpaca` (REPO-SETTINGS-01, after 157). Transfer and purge run only on the user's explicit command.
+- ✅ **v0.22 Repository Move & Rename** — Phases 155-158 (SHIPPED 2026-11-13; Phase 158 PARTIAL: ruleset, protection and
+  scanning deferred to v1.0.0) — see [`.planning/milestones/v0.22-ROADMAP.md`](milestones/v0.22-ROADMAP.md) and
+  [`.planning/MILESTONES.md`](MILESTONES.md).
   <!-- phases: 155-158 -->
 - 📋 **v0.23 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
   2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v0.21 and becomes the core of its own milestone, where all
@@ -925,86 +924,6 @@ Plans:
 - [ ] 152-04-PLAN.md -- wave 3: audit-proven `paths-ignore` widening with a guard script
 - [ ] 152-05-PLAN.md -- wave 4: before/after job-minute comparison from CI data, final docs
 
-### Phase 155: Migrate the kettle repository to the halotukozak-com GitHub organization
-**Goal:** Transfer `halotukozak/kettle` to the `halotukozak-com` organization (user decision 2026-11-12, after CI is green): repo transfer, then every hard-coded URL and integration that names the old owner (README and docs links and badges, POM `scm`/`url`, `ci.yml`, Renovate config), re-registration of the self-hosted runners at repo or org level, secrets and variables (`MAVEN_MIRROR_URL`, `CI_RUNNER`), branch protection, Actions and Renovate app permissions, and a verification CI run on the new owner.
-**Measured 2026-11-13:** `halotukozak/kettle` is a private user repository (`owner.type=User`); no tracked file outside `.planning/` contains `halotukozak` (no README badge, POM `scm`, `ci.yml` or Renovate reference), so the in-repo change is small (planning docs and the `origin` remote only). `master` has no branch protection (API returns 404). The workflows read one repository variable, `vars.MAVEN_MIRROR_URL`, and nothing else from `vars`/`secrets`. The organization `halotukozak-com` exists. GitHub redirects the old URL after a transfer, but Actions runner registrations, Renovate app access and repository variables must be checked on the new owner.
-**Requirements**: REPO-MOVE-01
-**Plans**: 3 plans (all user-gated; the transfer itself runs only on the user's explicit command)
-
-Plans:
-- [x] 155-01: Pre-flight (no changes to the repository): confirm CI green on master; list runner registrations (ubuntu-1..3, repo or user level) and their labels; record repository variables (`MAVEN_MIRROR_URL`), webhooks, deploy keys, the Renovate app installation and Actions settings; check that the user has owner rights in `halotukozak-com`, that the org allows self-hosted runners for this repo, and that a repository named `kettle` does not already exist there; write the checklist and rollback note (transfer back to the user account) into the phase directory
-- [x] 155-02: Transfer (user runs it, or gives an explicit go for `gh api -X POST repos/halotukozak/kettle/transfer -f new_owner=halotukozak-com`): then re-register or re-attach the self-hosted runners at repository or organization level, recreate `MAVEN_MIRROR_URL` (and any other variable) on the new owner, re-grant the Renovate app and Actions permissions, set branch protection if wanted
-- [x] 155-03: Post-transfer repository changes and verification: `git remote set-url origin` in the main clone and every worktree, replace the old owner in `.planning/` docs, push a trivial commit, confirm a full CI run on the new owner is green (including `test-gradle-plugin` and the `next` leg) and that Renovate opens or updates PRs under the new owner
-
-**Success criteria:**
-1. The repository lives under `halotukozak-com/kettle`; `gh repo view halotukozak-com/kettle` shows it and the old URL redirects.
-2. The self-hosted runners, `MAVEN_MIRROR_URL` and Renovate access work on the new owner; no workflow queues without a runner.
-3. A full CI run on the new owner is green, including `test-gradle-plugin` and the `next` leg.
-4. The transfer ran only on the user's explicit command, with a rollback note written first.
-
-
-### Phase 156: Rename the Kotlin/Scala package and Maven group from dev.kettle to the halotukozak convention
-**Goal:** Align kettle's namespaces with the owner's other projects (user decision 2026-11-13). Measured on the sibling repos `made` and `mcodec` (both under `halotukozak-com`): source packages are `halotukozak.<project>` (`halotukozak.made`, `halotukozak.mcodec`, `halotukozak.mcodec.annotation`) and the published Maven organization is `com.halotukozak`. For kettle that means the package root `dev.kettle` becomes `halotukozak.kettle`, the Maven group `dev.kettle` becomes `com.halotukozak` (artifacts keep their names, e.g. `kettle-consumer-support`), and the Gradle plugin id `dev.kettle` and the sbt `organization` follow. Measured size on 2026-11-13: 2344 tracked files and about 91600 occurrences of `dev.kettle`, 128 `dev/kettle` source directories, plus fixture expectations (`expected.check`, TASTy dump goldens), the `kettle-sbt-plugin` and mill plugin coordinates, `kettle-consumer-support`, docs and README coordinates, and the `examples/` builds. **Decided 2026-11-13 (user): the Scala-library convention** (as in `made`, `mcodec`, `regex`): package root `halotukozak.kettle`, Maven group `com.halotukozak`; the Kotlin-library variant of `sure` (package `sure`, group `io.github.halotukozak`) was considered and not chosen. **Further decisions 2026-11-13 (user):** the Gradle plugin id becomes `com.halotukozak.kettle`; no alias and no relocation POM for `dev.kettle` (the project is still in development, nothing published depends on it). Fixtures decided 2026-11-13 (user approved): the rename covers every reference to Kettle's own `dev.kettle` namespace, including expectations that mention it; sample code inside fixtures that merely uses an unrelated package such as `kettle.sample` stays as is. No decision on 999.6 remains open. Ordering: after Phase 148 (ktlint mass format, so formatting and rename diffs are not mixed), before or after 999.1 (org transfer) as convenient, and always before 999.7 (the `.planning` history purge, which stays last). The `sure` repo exists on GitHub under `halotukozak-com` (not cloned locally) and uses the Kotlin variant noted above.
-**Requirements**: PKG-RENAME-01
-**Plans**: 4 plans (done 2026-11-13, merged as PR #33; master CI after the merge green, 24/24)
-
-Plans:
-- [x] 156-01: Worktree and branch `rename/halotukozak`, per-module baseline test counts, classifier with positive rules and a reviewed prose-overrides table, census of 4840 occurrences
-- [x] 156-02: `git mv` of the 42 `dev/kettle` roots and the classified rewrite (package, Maven group, plugin id), services files, ktlint baseline paths
-- [x] 156-03: `ktlintFormat` and an import sorter for the 190 unparseable files; goldens needed no regeneration
-- [x] 156-04: PR #33, CI 25/25, per-module test counts identical to baseline, javap parity, final `git grep` gate
-
-**Success criteria:**
-1. No tracked file outside `.planning/` and fixture samples that use an unrelated package still contains `dev.kettle`.
-2. Packages are `halotukozak.kettle`, the Maven group is `com.halotukozak`, and the Gradle plugin id is `com.halotukozak.kettle`.
-3. Fixture expectations and TASTy dump goldens match the renamed names and the per-module test counts equal the pre-rename counts.
-4. A full CI run on master is green after the rename.
-
-
-### Phase 157: Move .planning to its own branch and purge it from master's history
-**Goal:** Keep the GSD planning artefacts tracked, but out of master (user decision 2026-11-11, restated 2026-11-13): `.planning/` lives on a dedicated branch (for example `planning`) that keeps its own commit trail, while on master `.planning/` is listed in `.gitignore` and absent from every commit. Runs as the LAST step of v0.22, after Phases 155 and 156.
-**Method:** (1) back up first (mirror clone and a tag; the rewrite is irreversible on the remote); (2) build the `planning` branch from a `git filter-repo --path .planning` copy of the history so planning keeps its own commit trail; (3) on master run `git filter-repo --path .planning --invert-paths`, add `.planning/` to `.gitignore`, force-push master, check CI; (4) keep `.planning/` in the local working tree (ignored on master, tracked on the `planning` branch via a second worktree or a separate clone) so GSD keeps working.
-**Consequences to handle:** every master hash changes (other clones must re-sync; stale worktrees and branches such as `wip/main-tree-dirty-2026-11-10`, `stash@{0}`, `probe/data-class-strip` and the `refs/backup/worktrees/*` refs need handling); PR and commit references inside docs and the roadmap stop matching; Renovate and CI must be re-verified after the force-push; a repository transferred to `halotukozak-com` (999.1) should be purged after the transfer so the redirect and the rewritten history do not interact.
-**Requirements**: PLANNING-BRANCH-01
-**Plans**: 4 plans (the history rewrite is irreversible on the remote; 157-03 runs only on the user's explicit go)
-
-Plans:
-- [ ] 157-01-PLAN.md — filter-repo install, verified backup (bundle + mirror outside repo), ref/worktree/PR inventory (wave 1)
-- [ ] 157-02-PLAN.md — rehearsal of the full rewrite on a scratch clone, size/commit counts, GSD layout test (wave 2)
-- [ ] 157-03-PLAN.md — live rewrite + force-push with blocking user checkpoint and written rollback (wave 3, autonomous: false)
-- [ ] 157-04-PLAN.md — re-sync clones/worktrees, mount .planning from branch planning, ci.yml/docs cleanup, bookkeeping (wave 4)
-
-**Success criteria:**
-1. A verified backup exists (mirror clone and tag) before any history rewrite.
-2. A `planning` branch keeps the full `.planning/` history; `.planning/` is gitignored on master and absent from every master commit.
-3. GSD still works locally with `.planning/` as an ignored directory (or second worktree), and master CI is green after the force-push.
-4. The rewrite ran only on the user's explicit command, after Phases 155 and 156.
-
-### Phase 158: Repository settings parity with the sibling repositories
-
-**Goal:** After `.planning/` is gone from master (Phase 157), make `halotukozak-com/kettle` match `made`, `alpaca`, `mcodec`, `sure` and `mrpc` (user decision 2026-11-13: "zastosujemy te wszystkie rzeczy, gdy wyczyscimy mastera z .planning"). Measured 2026-11-13 (read-only, `gh api`): the siblings are all public; kettle is private on the free plan.
-**Requirements**: REPO-SETTINGS-01
-**Depends on:** Phase 157
-**Plans:** 3 plans
-
-**Scope (from the 2026-11-13 comparison):**
-1. Merge settings: merge commit only (squash and rebase off), `delete_branch_on_merge`, `allow_auto_merge`, `allow_update_branch` on, Projects off.
-2. Default branch `master` renamed to `main` (touches `ci.yml`, docs, Renovate, local clones and worktrees; do it after 157 so the rewritten history is renamed once).
-3. Ruleset `default` as in `made` (target `~DEFAULT_BRANCH`, rules `deletion`, `non_fast_forward`, `creation`, `pull_request` with 0 required approvals, no bypass actors) plus classic branch protection with the required checks of `ci.yml` (0 approvals, no force-push, no deletions, admins not enforced).
-4. Secret scanning and push protection enabled; Dependabot security updates as in `alpaca`.
-5. A required scalafmt check once 999.9 exists.
-
-**Blocker to resolve first:** items 3 and 4 do not work on a private repository on the free plan (API answers 403 "Upgrade to GitHub Pro or make this repository public"). They need either a paid plan or the repository made public (the user's own action, v0.24). Items 1 and 2 work today. Settings changes run only on the user's go.
-
-**Success criteria:**
-1. `gh api repos/halotukozak-com/kettle` shows the same merge, branch-deletion, auto-merge and update-branch values as `made`.
-2. The default branch is `main` and a full CI run on it is green.
-3. Ruleset, branch protection and secret scanning match `made` (or are recorded as blocked until public, with the reason).
-
-Plans:
-- [ ] 158-01-PLAN.md: read-only measurement of kettle vs `made`, required-check names, rollback values
-- [ ] 158-02-PLAN.md: merge settings and master->main rename (user go, after green CI; not autonomous)
-- [ ] 158-03-PLAN.md: ruleset, protection, secret scanning, pre-public checklist (blocked until public/paid; scalafmt check deferred to 999.9)
 
 ## Backlog
 

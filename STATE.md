@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v0.22
 milestone_name: Repository Move & Rename
-status: planning
-last_updated: "2026-11-13T13:11:32.696Z"
+status: completed
+last_updated: "2026-11-13T18:00:00.000Z"
 last_activity: 2026-11-13
 progress:
   total_phases: 0
@@ -24,16 +24,16 @@ See: `.planning/PROJECT.md`.
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v0.21 is shipped. Next milestone v0.22: repository move (999.1), package and group rename (999.6),
-`.planning` to its own branch with a history purge (999.7). Open items carried out of v0.21: Phase 145, 148, 152 (v0.24),
-Phase 151 (v0.23); see `.planning/REQUIREMENTS.md`.
+**Current focus:** v0.22 is shipped (Phase 158 PARTIAL, ruleset/protection/scanning deferred to v1.0.0). Next milestone
+v0.29 CI Speed-Up, then v0.23. Carry-over requirements (145, 148, 151, 152, 153) are in `.planning/milestones/v0.22-ROADMAP.md`
+and ROADMAP Phase Details; `/gsd:new-milestone` re-creates REQUIREMENTS.md from them.
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: none active (v0.22 complete)
 Plan: —
-Status: Defining requirements
-Last activity: 2026-11-13 — Milestone v0.22 started
+Status: Milestone v0.22 shipped; no milestone in progress
+Last activity: 2026-11-13 — Milestone v0.22 closed
 
 ## Standing Rules (user decisions)
 

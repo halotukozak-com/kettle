@@ -1,5 +1,22 @@
 # Milestones
 
+## v0.22 Repository Move & Rename (Shipped: 2026-11-13)
+
+**Phases completed:** 4 phases (155-158), 14 plans planned, 12 with a SUMMARY. No audit (user decision). Timeline: 2026-11-12 → 2026-11-13.
+
+**Delivered:** The repository moved to `halotukozak-com/kettle` (runners, `MAVEN_MIRROR_URL` survived; CI 24/24 on the new owner);
+the package root became `halotukozak.kettle`, the Maven group `com.halotukozak` and the plugin id `com.halotukozak.kettle`
+with no alias (PR #33, CI 25/25, identical per-module test counts); `.planning/` moved to its own `planning` branch,
+gitignored and purged from master's history after a verified backup; merge settings applied and `master` renamed to `main`.
+
+**Closed PARTIAL (user-approved 2026-11-13):** REPO-SETTINGS-01 points 1-2 are done; point 3 (ruleset, branch protection,
+secret scanning, push protection) is blocked by the 403 on a private free-plan repository and deferred to v1.0.0. Auto-merge
+reads back `false` on the free plan.
+
+**Known debt:** `158-MEASUREMENT.md`/158-01 summary and `158-PREPUBLIC.md` never produced; 155-02/03 have no per-plan
+summaries; `origin/master` still to delete. Carry-over requirements (SCALA-NIGHTLY-01, LINT-01, WARN-ZERO-01 in v0.24,
+CI-COST-01 in v0.29, UNSUP-ZERO-01 in v0.23) stay pending; table in `milestones/v0.22-ROADMAP.md`.
+
 ## v0.21 Community Build Round 2 & v0.20 Residual Cleanup (Shipped: 2026-11-13)
 
 **Phases completed:** 20 phases (131-144, 146-147, 149-150, 153-154), 176 plans with a SUMMARY. Audit: `tech_debt`
