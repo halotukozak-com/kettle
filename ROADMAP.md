@@ -98,18 +98,18 @@ before any batch is migrated.
 - ✅ **v2.11 Idiomatic-Kotlin & Readability Refactor II** — Phases 123-130 (SHIPPED 2026-11-06) — see
   [`.planning/milestones/v2.11-ROADMAP.md`](milestones/v2.11-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 🚧 **v2.12 Community Build Round 2 & v2.11 Residual Cleanup** — Phases 131-150 except 145, plus 153-154 (in progress;
-  user decisions 2026-11-13: Phase 151 moved to v2.14, Phases 152 and 999.10 to v2.13, Phase 145 to v2.15). Open:
-  148 (LINT-01, plan 148-07 and the CI proof of 148-04 and 148-06); then audit, complete and cleanup.
-  <!-- phases: 131-144, 146-150, 153-154 -->
+- 🚧 **v2.12 Community Build Round 2 & v2.11 Residual Cleanup** — Phases 131-150 except 145 and 148, plus 153-154 (in progress;
+  user decisions 2026-11-13: Phase 151 moved to v2.14, Phases 148 and 152 and 999.10 to v2.13, Phase 145 to v2.15).
+  Nothing else is open: next are the milestone audit, complete and cleanup.
+  <!-- phases: 131-144, 146-147, 149-150, 153-154 -->
 - 📋 **v2.13 Repository Move, Rename & Tooling (PLANNED, scope not yet approved; drafted 2026-11-13)** — starts only after v2.12 closes
   (audit, complete, cleanup, green CI). Draft scope, in this order, all taken from the Backlog section below and
-  all still BACKLOG (nothing is planned, numbered or started): 152 CI wall-clock time (moved from v2.12 by the user 2026-11-13); 999.1 transfer to `halotukozak-com`; 999.6 package
+  all still BACKLOG (nothing is planned, numbered or started, except Phase 148, which is planned and mostly executed): 148 LINT-01 closure (plans 148-01..06 done; 148-07 and the CI proof remain; moved from v2.12 by the user 2026-11-13); 152 CI wall-clock time (moved from v2.12 by the user 2026-11-13); 999.1 transfer to `halotukozak-com`; 999.6 package
   and group rename to `halotukozak.kettle` / `com.halotukozak`; 999.8 stop requiring experimental Kotlin compiler
   flags in published modules; 999.9 scalafmt; 999.10 ktlint 2.0 bump and empty unparseable list (placed late by the user 2026-11-13, so the alpha can settle; still before 999.7); 999.7 move `.planning` to its own branch and purge it from master's
   history (always last). The user approves the final scope before
   `/gsd:new-milestone` runs.
-  <!-- phases: 152, 999.1, 999.6, 999.8, 999.9, 999.10, 999.7 -->
+  <!-- phases: 148, 152, 999.1, 999.6, 999.8, 999.9, 999.10, 999.7 -->
 - 📋 **v2.14 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
   2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v2.12 and becomes the core of its own milestone, where all
   unsupported features are worked on together. Starts after v2.13. Phase 151 keeps its number and its 58 plans:
@@ -1334,6 +1334,7 @@ Plans:
 
 ### Phase 148: LINT-01 — Real ktlint in CI
 
+**Milestone**: moved from v2.12 to v2.13 on 2026-11-13 (user decision). Plans 148-01..06 are done; 148-07 (whole-repo parity and closing document) and the green CI run for 148-04/148-06 remain.
 **Goal**: The `lint` CI job runs an actual Kotlin style check (ktlint) instead of only version/doc assertions.
 **Added 2026-11-10** on user request ("tak, dopisz"); no ktlint Gradle task exists today, only `.editorconfig`.
 **Depends on**: Phase 147 (the `lint` job exists after 147-01); run after Phases 140-143 so the test-source churn

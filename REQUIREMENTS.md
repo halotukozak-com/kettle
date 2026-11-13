@@ -376,7 +376,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SCALA-NIGHTLY-01 | 145 | Pending (moved to v2.15, 2026-11-13) |
 | TESTFMT-01 | 146 | Complete |
 | CI-PAR-01 | 147 | Complete |
-| LINT-01 | 148 | Pending |
+| LINT-01 | 148 | Pending (moved to v2.13, 2026-11-13) |
 | DEEPREC-01 | 149 | Complete |
 | TESTUTIL-03 | 150 | Complete |
 | UNSUP-ZERO-01 | 151 | Pending (moved to v2.14, 2026-11-13) |
