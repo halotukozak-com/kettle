@@ -1,7 +1,7 @@
 package dev.kettle.gradle
 
-import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain

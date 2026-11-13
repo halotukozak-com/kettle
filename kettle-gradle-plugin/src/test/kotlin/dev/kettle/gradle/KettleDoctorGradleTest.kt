@@ -1,8 +1,8 @@
 package dev.kettle.gradle
 
-import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.consumer.support.KettleDoctorReport
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll

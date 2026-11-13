@@ -121,10 +121,7 @@ object MillPluginFixture {
             launcher = launcher,
         )
 
-        fun recordRung(
-            rung: String,
-            result: LaunchResult,
-        ) {
+        fun recordRung(rung: String, result: LaunchResult,) {
             log.appendLine("--- rung $rung ---")
             log.appendLine("command: ${result.command.joinToString(" ")}")
             log.appendLine("exit=${result.exitCode} timedOut=${result.timedOut}")

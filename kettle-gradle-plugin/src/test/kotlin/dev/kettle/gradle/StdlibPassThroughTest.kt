@@ -1,10 +1,10 @@
 package dev.kettle.gradle
 
-import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.consumer.support.testing.shouldBeKotlinRuntimeJar
 import dev.kettle.consumer.support.testing.shouldNotBeKotlinRuntimeJar
 import dev.kettle.gradle.consumer.KettleDerivedJarTransform
 import dev.kettle.gradle.support.KettleConsumerSampleProject
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -93,7 +93,7 @@ class StdlibPassThroughTest {
                             "Implementation-Title: kotlin-stdlib\r\n" +
                             "Kotlin-Runtime-Component: Main\r\n" +
                             "Kotlin-Version: 2.4\r\n"
-                        ).toByteArray(Charsets.UTF_8),
+                    ).toByteArray(Charsets.UTF_8),
                 )
                 zip.closeEntry()
             }
