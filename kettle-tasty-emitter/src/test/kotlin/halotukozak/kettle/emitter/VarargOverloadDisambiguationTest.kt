@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter
 
+import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.pickle.NameTableWriter
 import halotukozak.kettle.emitter.pickle.Scala3TreePickler
 import halotukozak.kettle.model.scala3.Scala3DefDef
@@ -9,7 +10,6 @@ import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.NES
-import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize

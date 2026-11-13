@@ -1,6 +1,5 @@
 package halotukozak.kettle.gradle
 
-import halotukozak.kettle.gradle.support.ciMirrorArgs
 import halotukozak.kettle.gradle.support.KettleKmpSampleProject
 import halotukozak.kettle.gradle.support.KettleKmpSampleProject.NonJvmTarget
 import halotukozak.kettle.gradle.support.KmpGroundTruthSupport
@@ -8,6 +7,7 @@ import halotukozak.kettle.gradle.support.KmpGroundTruthSupport.compileKotlinTask
 import halotukozak.kettle.gradle.support.KmpGroundTruthSupport.compilerArgs
 import halotukozak.kettle.gradle.support.KmpGroundTruthSupport.multiplatformFlags
 import halotukozak.kettle.gradle.support.KmpGroundTruthSupport.registeredAttributionTasks
+import halotukozak.kettle.gradle.support.ciMirrorArgs
 import halotukozak.kettle.gradle.testing.shouldHaveSucceeded
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.TastyInspector

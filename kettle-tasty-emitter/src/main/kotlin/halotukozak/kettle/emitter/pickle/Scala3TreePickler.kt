@@ -1,5 +1,7 @@
 package halotukozak.kettle.emitter.pickle
 
+import dotty.tools.tasty.TastyBuffer
+import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.VarargOverloadDisambiguation
 import halotukozak.kettle.model.scala3.Scala3Annotation
 import halotukozak.kettle.model.scala3.Scala3ClassDef
@@ -22,8 +24,6 @@ import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.callRecursive
 import halotukozak.kettle.util.invoke
-import dotty.tools.tasty.TastyBuffer
-import dotty.tools.tasty.TastyFormat
 
 /**
  * Pickles a [Scala3SourceUnit] into the bytes of a TASTY `ASTs` section, matching real scalac 3.3.8/3.8.4

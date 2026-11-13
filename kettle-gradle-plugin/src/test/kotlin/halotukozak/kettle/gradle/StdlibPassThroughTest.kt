@@ -1,10 +1,10 @@
 package halotukozak.kettle.gradle
 
-import halotukozak.kettle.gradle.support.ciMirrorArgs
 import halotukozak.kettle.consumer.support.testing.shouldBeKotlinRuntimeJar
 import halotukozak.kettle.consumer.support.testing.shouldNotBeKotlinRuntimeJar
 import halotukozak.kettle.gradle.consumer.KettleDerivedJarTransform
 import halotukozak.kettle.gradle.support.KettleConsumerSampleProject
+import halotukozak.kettle.gradle.support.ciMirrorArgs
 import halotukozak.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse

@@ -1,7 +1,7 @@
 package halotukozak.kettle.gradle
 
-import halotukozak.kettle.gradle.support.ciMirrorArgs
 import halotukozak.kettle.gradle.support.KettleSampleProject
+import halotukozak.kettle.gradle.support.ciMirrorArgs
 import halotukozak.kettle.gradle.testing.shouldHaveSucceeded
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.ZipFile

@@ -1,8 +1,8 @@
 package halotukozak.kettle.gradle
 
-import halotukozak.kettle.gradle.support.ciMirrorArgs
 import halotukozak.kettle.consumer.support.testing.shouldCarryTastyAttribute
 import halotukozak.kettle.gradle.support.KettleConsumerSampleProject
+import halotukozak.kettle.gradle.support.ciMirrorArgs
 import halotukozak.kettle.gradle.testing.shouldHaveSucceeded
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.ZipFile

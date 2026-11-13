@@ -1,9 +1,9 @@
 package halotukozak.kettle.gradle
 
-import halotukozak.kettle.gradle.support.ciMirrorArgs
 import halotukozak.kettle.gradle.support.KettleKmpSampleProject
 import halotukozak.kettle.gradle.support.KmpGroundTruthSupport.compareStructure
 import halotukozak.kettle.gradle.support.KmpGroundTruthSupport.compilerArgs
+import halotukozak.kettle.gradle.support.ciMirrorArgs
 import halotukozak.kettle.gradle.testing.shouldHaveSucceeded
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.TastyInspector
@@ -11,9 +11,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import io.kotest.matchers.nulls.shouldNotBeNull
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.AfterAll

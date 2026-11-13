@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter
 
+import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.classfile.allFor
 import halotukozak.kettle.mapper.mapped
@@ -10,7 +11,6 @@ import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.util.NES
-import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.shouldBe

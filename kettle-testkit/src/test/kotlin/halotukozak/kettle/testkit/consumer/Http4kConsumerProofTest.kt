@@ -2,6 +2,7 @@
 
 package halotukozak.kettle.testkit.consumer
 
+import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.consumer.DerivedJarAssembler
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.testkit.ClassFileFacts
@@ -13,7 +14,6 @@ import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.ZipFile
 import halotukozak.kettle.util.substringBeforeLast
-import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue

@@ -1,10 +1,10 @@
 package halotukozak.kettle.emitter
 
+import dotty.tools.tasty.TastyFormat
+import dotty.tools.tasty.TastyReader
 import halotukozak.kettle.emitter.pickle.NameTableWriter
 import halotukozak.kettle.emitter.pickle.TastyVersionTarget
 import halotukozak.kettle.util.NES
-import dotty.tools.tasty.TastyFormat
-import dotty.tools.tasty.TastyReader
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe

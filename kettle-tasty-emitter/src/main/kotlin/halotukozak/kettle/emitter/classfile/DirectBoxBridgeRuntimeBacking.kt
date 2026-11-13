@@ -10,7 +10,6 @@ import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
 import halotukozak.kettle.util.assume
-
 import halotukozak.kettle.util.reason
 import org.objectweb.asm.Label
 

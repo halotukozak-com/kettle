@@ -1,8 +1,8 @@
 package halotukozak.kettle.emitter.pickle
 
+import dotty.tools.tasty.TastyBuffer
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
-import dotty.tools.tasty.TastyBuffer
 
 /**
  * Writes the TASTY name table: a flat, sequentially-indexed list of UTF8 / QUALIFIED / SIGNED entries.

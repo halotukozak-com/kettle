@@ -1,9 +1,9 @@
 package halotukozak.kettle.emitter.pickle
 
-import halotukozak.kettle.emitter.model.MinimalClassDef
-import halotukozak.kettle.emitter.stdlib.ResolvedStdlibRef
 import dotty.tools.tasty.TastyBuffer
 import dotty.tools.tasty.TastyFormat
+import halotukozak.kettle.emitter.model.MinimalClassDef
+import halotukozak.kettle.emitter.stdlib.ResolvedStdlibRef
 
 /**
  * Turns a [MinimalClassDef] into the bytes of a TASTY `ASTs` section.

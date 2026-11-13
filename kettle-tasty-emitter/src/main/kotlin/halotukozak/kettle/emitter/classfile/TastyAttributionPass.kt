@@ -1,7 +1,7 @@
 package halotukozak.kettle.emitter.classfile
 
-import halotukozak.kettle.util.toNonEmpty
 import dotty.tools.tasty.TastyReader
+import halotukozak.kettle.util.toNonEmpty
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension

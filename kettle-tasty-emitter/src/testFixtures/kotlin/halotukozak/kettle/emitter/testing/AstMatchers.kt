@@ -1,11 +1,11 @@
 package halotukozak.kettle.emitter.testing
 
+import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.support.AstDecoder
 import halotukozak.kettle.emitter.support.AstNode
 import halotukozak.kettle.emitter.support.clauseTags
 import halotukozak.kettle.emitter.support.hasFlag
 import halotukozak.kettle.emitter.support.paramFlagTags
-import dotty.tools.tasty.TastyFormat
 import io.kotest.matchers.Matcher
 import io.kotest.matchers.MatcherResult
 import io.kotest.matchers.should
