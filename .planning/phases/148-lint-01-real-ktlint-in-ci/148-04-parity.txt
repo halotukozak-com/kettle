@@ -1,0 +1,43 @@
+== compile (--rerun-tasks --no-build-cache), testClasses of kettle-testkit kettle-gradle-plugin kettle-consumer kettle-consumer-support ==
+before: BUILD SUCCESSFUL in 1m 42s e-lines=0 w-lines=0
+after: BUILD SUCCESSFUL in 24s e-lines=0 w-lines=0
+
+== javap-parity.py (normalised), pairs: kettle-testkit kettle-gradle-plugin kettle-consumer kettle-consumer-support (kettle-consumer-support has no changed file; testFixtures classes are not covered by the tool) ==
+-- first run (before the two hand fixes below): differences=5
+STRUCTURAL-DIFF wt-148-04-before/kettle-testkit/build/classes/kotlin/main/dev/kettle/testkit/FixtureDirectoriesKt.class public static final java.util.List<java.nio.file.Path> discoverFixtureDirs(java.nio.file.Path); before: goto @50 / aload L0 / invokestatic # // Method java/nio/file/Files.list:(Ljava/nio/file/Path;)Ljava/util/s
+STRUCTURAL-DIFF wt-148-04-before/kettle-testkit/build/classes/kotlin/test/dev/kettle/testkit/consumer/ConsumerFixtureKnownGapTest.class public final void every consumer fixture whose description claims a gap carries knownGapReason(); before: dup / ifnull @14 / astore L1 | after: astore L1 / aload L1 / ifnull @16
+STRUCTURAL-DIFF wt-148-04-before/kettle-testkit/build/classes/kotlin/test/dev/kettle/testkit/consumer/KotlinxSerializationJsonRealLibraryConsumerProofTest.class member-set/order differs; only before: []; only after: ['private static void getJSON_OBJECT_MAP_ACCESS_SCALA$annotations();']
+STRUCTURAL-DIFF wt-148-04-before/kettle-testkit/build/classes/kotlin/test/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.class private final dev.kettle.testkit.ScalaCompileResult compile(dev.kettle.consumer.DerivedJarAssembler$DerivedJar, java.nio.file.Path, java.util.Map<java.lang.String, java.lang.St
+STRUCTURAL-DIFF wt-148-04-before/kettle-gradle-plugin/build/classes/kotlin/test/dev/kettle/gradle/support/CiMirrorKt.class static {}; before: dup / ifnull @85 / checkcast # // class java/lang/CharSequence | after: astore L5 / aload L5 / ifnull @94
+classes compared=2535 normalised-noise=17 differences=5
+
+-- hand fixes after the first run: KotlinxSerializationJsonRealLibraryConsumerProofTest property-level @Suppress added synthetic getJSON_OBJECT_MAP_ACCESS_SCALA$annotations -> moved to class level; FixtureDirectoriesKt (checkNotNullExpressionValue became checkNotNull) and CiMirrorKt (elvis branch structure) -> original layout restored plus @Suppress / @file:Suppress
+
+-- final run
+STRUCTURAL-DIFF wt-148-04-before/kettle-testkit/build/classes/kotlin/test/dev/kettle/testkit/consumer/ConsumerFixtureKnownGapTest.class public final void every consumer fixture whose description claims a gap carries knownGapReason(); before: dup / ifnull @14 / astore L1 | after: astore L1 / aload L1 / ifnull @16
+STRUCTURAL-DIFF wt-148-04-before/kettle-testkit/build/classes/kotlin/test/dev/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.class private final dev.kettle.testkit.ScalaCompileResult compile(dev.kettle.consumer.DerivedJarAssembler$DerivedJar, java.nio.file.Path, java.util.Map<java.lang.String, java.lang.St
+classes compared=2535 normalised-noise=17 differences=2
+exit 1
+
+== ACCEPTED-STRUCTURAL: differing methods checked with spillcheck (dup/pop/swap/load/store removed, branch operands dropped, pool indices dropped): remaining opcode, operand and member sequences equal ==
+OK-SPILL-ONLY ConsumerFixtureKnownGapTest (every consumer fixture whose description claims a gap carries knownGapReason): members-differ-beyond-spill none, member set equal
+OK-SPILL-ONLY SqldelightRuntimeRealLibraryConsumerProofTest.compile: members-differ-beyond-spill none, member set equal
+Both are spill-shape (extra astore/aload replacing dup, or dup/swap around an inline call); SqldelightRuntimeRealLibraryConsumerProofTest is a 148-01 pre-accepted class, ConsumerFixtureKnownGapTest is NEW. Test-parity compare for both classes exited 0 (below). Not bisected to a rule.
+
+== test-counts.py compare, kettle-testkit (74 classes via scope-tests.py; before and after BUILD SUCCESSFUL in 4m 53s) ==
+before: tests=259 failures=0 errors=0 skipped=0
+after:  tests=259 failures=0 errors=0 skipped=0 (allowed additions: 0)
+compare exit 0
+
+== test-counts.py compare, kettle-gradle-plugin (28 classes; before and after BUILD FAILED in 3m 8s) ==
+Nested Gradle builds in these tests hit Maven Central HTTP 429 (before log: 97 lines, after log: 94 lines); the init script mirror does not reach TestKit builds. 29 of 45 cases fail identically before and after, so parity is proven only for the failing set versus itself.
+before: tests=45 failures=29 errors=0 skipped=11
+after:  tests=45 failures=29 errors=0 skipped=11 (allowed additions: 0)
+compare exit 0
+
+== test-counts.py compare, kettle-consumer (6 classes; before BUILD SUCCESSFUL in 21s, after BUILD SUCCESSFUL in 22s) ==
+before: tests=32 failures=0 errors=0 skipped=0
+after:  tests=32 failures=0 errors=0 skipped=0 (allowed additions: 0)
+compare exit 0
+
+kettle-consumer-support: no file changed (all its parseable files were already clean).
