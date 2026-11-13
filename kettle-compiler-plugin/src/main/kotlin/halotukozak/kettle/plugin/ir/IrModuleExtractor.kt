@@ -437,6 +437,7 @@ class IrModuleExtractor {
             // override or an Any member like equals/hashCode/toString always has a real instance twin) --
             // every other function keeps the default `true` unconditionally.
             hasDispatchableTwin = !ownerIsValueClass || function.overriddenSymbols.isNotEmpty(),
+            hostHoldsReifiedMarker = function.hostHoldsReifiedMarker,
         )
     }
 

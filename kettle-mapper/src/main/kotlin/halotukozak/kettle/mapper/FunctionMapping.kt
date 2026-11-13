@@ -172,14 +172,11 @@ private fun KFunctionDecl.refuseUnsupportedShapes(
     ownerIsValueClass: Boolean,
     forwarderBacked: Boolean,
 ): List<Scala3TypeParam> {
-    // A reified function is refused, never mapped as an ordinary generic method: a `reified` type parameter
-    // is achieved ENTIRELY by kotlinc inlining the function's SOURCE at every call site; its own
-    // separately-compiled fallback method (kept for Java interop) carries no runtime type info a Scala
-    // caller could ever supply, so calling it directly -- unavoidable, since Scala cannot inline Kotlin
-    // source -- throws at runtime (measured: a real InvocationTargetException) rather than doing
-    // anything useful. Refused here, before any other mapping, so the whole function is excluded from
-    // TASTY with a located, categorised warning instead of being silently exposed as a runtime trap.
-    if (typeParameters.any { it.isReified }) {
+    // A reified type parameter is achieved by kotlinc inlining the function at every call site. When the
+    // host body uses it reifiedly the compiled fallback method carries a marker call and throws at runtime,
+    // so it is refused; a host with no marker never uses the parameter reifiedly and is an ordinary method.
+    // An unknown marker state counts as marker-bearing.
+    if (typeParameters.any { it.isReified } && hostHoldsReifiedMarker != false) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.REIFIED_TYPE_PARAMETER,
             "function",

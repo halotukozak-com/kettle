@@ -2,7 +2,12 @@ package halotukozak.kettle.metadata
 
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.MethodInsnNode
+import org.objectweb.asm.tree.MethodNode
+import org.objectweb.asm.tree.TypeInsnNode
 
 /**
  * The one place this module reads a JVM-level fact that `@Metadata` genuinely does not carry: `SourceFile`,
@@ -37,4 +42,34 @@ object AsmClassFacts {
      * Feeds `KClassDecl.permittedSubclasses`, cross-checked against `@Metadata`'s own sealed-subclass list
      * by the mapper. */
     fun permittedSubclassesOf(node: ClassNode): List<String> = node.permittedSubclasses.orEmpty()
+
+    /**
+     * Whether the host method [jvmName]`[descriptor]` (or any of its `$default` variants) in the class [bytes]
+     * calls `Intrinsics.reifiedOperationMarker`, `null` when the method is not in the class. A method that
+     * instantiates one of the class's own nested classes counts too: kotlinc regenerates such a class at each
+     * inlining and its original may carry markers of its own. Reads the code that [MetadataReader] skips.
+     */
+    fun hostHoldsReifiedMarker(
+        bytes: ByteArray,
+        jvmName: String,
+        descriptor: String
+    ): Boolean? {
+        val node = ClassNode().also {
+            ClassReader(bytes).accept(it, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
+        }
+        val host = node.methods.firstOrNull { it.name == jvmName && it.desc == descriptor } ?: return null
+        val variants = node.methods.filter { it.name == "$jvmName\$default" }
+        return (listOf(host) + variants).any { it.callsReifiedMarker(node.name) }
+    }
+
+    private fun MethodNode.callsReifiedMarker(ownerInternalName: String): Boolean = instructions.any { insn ->
+        when (insn) {
+            is MethodInsnNode -> insn.owner == INTRINSICS && insn.name == REIFIED_MARKER
+            is TypeInsnNode -> insn.opcode == Opcodes.NEW && insn.desc.startsWith("$ownerInternalName\$")
+            else -> false
+        }
+    }
+
+    private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
+    private const val REIFIED_MARKER = "reifiedOperationMarker"
 }

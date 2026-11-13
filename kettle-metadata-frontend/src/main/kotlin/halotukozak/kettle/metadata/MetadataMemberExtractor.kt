@@ -10,6 +10,7 @@ import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.holds
 import halotukozak.kettle.util.nn
+import halotukozak.kettle.util.nullable
 import halotukozak.kettle.util.substringAfterLast
 import halotukozak.kettle.util.toNonEmpty
 import kotlin.metadata.KmClassifier
@@ -19,6 +20,7 @@ import kotlin.metadata.KmType
 import kotlin.metadata.MemberKind
 import kotlin.metadata.Modality
 import kotlin.metadata.isNullable
+import kotlin.metadata.isReified
 import kotlin.metadata.isOperator
 import kotlin.metadata.isSuspend
 import kotlin.metadata.isVar
@@ -75,6 +77,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         fn: KmFunction,
         ownerInternalName: NonEmptyString,
         owner: OwnerFacts = OwnerFacts.NONE,
+        hostBytes: () -> ByteArray? = { null },
     ): KFunctionDecl? = when (fn.kind) {
         MemberKind.FAKE_OVERRIDE -> {
             diagnostics.skip(fn.name, "MemberKind.${fn.kind} function, not a declared member")
@@ -127,9 +130,19 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                     isOperator = fn.isOperator,
                     isSuspend = fn.isSuspend,
                     jvmMethodName = fn.jvmName?.takeIf { it.toString() != fn.name },
+                    hostHoldsReifiedMarker = fn.hostHoldsReifiedMarker(hostBytes),
                 )
             }
         }
+    }
+
+    /** Only a function with a `reified` type parameter needs the host bytes; `null` when they cannot be read. */
+    private fun KmFunction.hostHoldsReifiedMarker(hostBytes: () -> ByteArray?): Boolean? = nullable {
+        assume(typeParameters.any { it.isReified })
+        val bytes = hostBytes().nn()
+        val name = jvmName.nn()
+        val descriptor = erasedDescriptor.nn()
+        AsmClassFacts.hostHoldsReifiedMarker(bytes, name.toString(), descriptor.toString()).nn()
     }
 
     /**

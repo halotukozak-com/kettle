@@ -324,6 +324,13 @@ data class KFunctionDecl(
      * an interface override or `Any`-member shape compiles static-only, giving `false` here.
      */
     val hasDispatchableTwin: Boolean = true,
+    /**
+     * Whether the compiled host method calls `Intrinsics.reifiedOperationMarker`. Only meaningful for a
+     * function with a `reified` type parameter: a marker-free host is an ordinary callable method (the
+     * parameter is never used reifiedly), a marker-bearing host throws when called without inlining.
+     * `null` means the front end could not tell and is treated as marker-bearing.
+     */
+    val hostHoldsReifiedMarker: Boolean? = null,
 ) {
     init {
         require(extensionReceiver == null || valueParameters.none { it.name == extensionReceiver.name }) {
