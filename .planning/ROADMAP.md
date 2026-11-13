@@ -107,6 +107,13 @@ before any batch is migrated.
   history (always last). 999.10 (ktlint 2.0 bump and empty unparseable list) belongs to v2.12 as the close of
   Phase 148, or moves here if v2.12 should not wait for it. The user approves the final scope before
   `/gsd:new-milestone` runs.
+- 📋 **v2.14 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
+  2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v2.12 and becomes the core of its own milestone, where all
+  unsupported features are worked on together. Starts after v2.13. Phase 151 keeps its number and its 58 plans:
+  46 have a SUMMARY (the lifted features are already on master), 12 remain (151-36, 151-38 optional, 151-50 and the
+  closings 151-10, 13, 20, 23, 27, 31, 35, 37, 39). Because v2.13 renames the packages (999.6) and moves `.planning`
+  (999.7) first, the remaining plans' file paths (`dev/kettle`) and their `.planning` references must be re-pointed
+  before they run. The user approves the final scope before `/gsd:new-milestone` runs.
 
 ## Phases
 
@@ -625,7 +632,7 @@ milestone's scoping.
   helpers, and prove behavior unchanged.
 - [x] **Phase 150: TESTUTIL-03 — Remaining JUnit Assertions to Kotest Matchers (NEW, added 2026-11-10)** - Every
   remaining `org.junit.jupiter.api` assertion moves to a Kotest matcher, infix where the matcher is `infix`.
-- [ ] **Phase 151: UNSUP-ZERO-01 — Minimize the UnsupportedConstruct Registry to Zero (NEW, added 2026-11-12)** - Census,
+- [ ] **Phase 151 (MOVED to milestone v2.14 by user decision 2026-11-13; not part of the v2.12 close): UNSUP-ZERO-01 — Minimize the UnsupportedConstruct Registry to Zero (NEW, added 2026-11-12)** - Census,
   classify (a)/(b)/(c) and lift every liftable `UnsupportedConstruct` test-first with real-library evidence.
 
 **Grouping rationale:** Thread A (Phases 131-134) mirrors v2.6's own Foundation → sweep-waves → Closing
@@ -1371,6 +1378,7 @@ runner stays.
 ### Phase 151: UNSUP-ZERO-01 — Minimize the UnsupportedConstruct Registry to Zero
 
 **Goal**: Every refusal Kettle declares today (the `UnsupportedConstruct` enum in `kettle-model`, `docs/UNSUPPORTED_CONSTRUCTS.md`, the refusals in `docs/FEATURE_PARITY.md`) is censused and classified as (a) liftable now, (b) liftable with a named mechanism (for example context-function DSL forwarders for `T.() -> R`, reified type parameters via inline-site analysis), or (c) fundamentally impossible with a documented proof; every (a) and (b) entry is then lifted one at a time, test-first, with real-library evidence, until the registry holds only proven (c) entries.
+**Milestone**: moved from v2.12 to v2.14 on 2026-11-13 (user decision); v2.12 closes without it.
 **Added 2026-11-12** (user decision).
 **Requirements**: UNSUP-ZERO-01
 **Depends on**: Phase 150 (test conventions); independent of 144-149 otherwise

@@ -380,7 +380,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LINT-01 | 148 | Pending |
 | DEEPREC-01 | 149 | Complete |
 | TESTUTIL-03 | 150 | Complete |
-| UNSUP-ZERO-01 | 151 | Pending |
+| UNSUP-ZERO-01 | 151 | Pending (moved to v2.14, 2026-11-13) |
 | CI-COST-01 | 152 | Pending |
 | WARN-ZERO-01 | 153 | Pending (153-02 open) |
 | PR-TRIAGE-01 | 154 | Complete |
