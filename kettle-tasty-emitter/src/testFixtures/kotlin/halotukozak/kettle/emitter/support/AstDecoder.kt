@@ -1,12 +1,12 @@
 package halotukozak.kettle.emitter.support
 
+import dotty.tools.tasty.TastyFormat
+import dotty.tools.tasty.TastyReader
 import halotukozak.kettle.emitter.support.AstDecoder.PARAM_PAIR_TAGS
 import halotukozak.kettle.util.DeepRecursiveFunction2
 import halotukozak.kettle.util.DeepRecursiveFunction3
 import halotukozak.kettle.util.callRecursive
 import halotukozak.kettle.util.invoke
-import dotty.tools.tasty.TastyFormat
-import dotty.tools.tasty.TastyReader
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 

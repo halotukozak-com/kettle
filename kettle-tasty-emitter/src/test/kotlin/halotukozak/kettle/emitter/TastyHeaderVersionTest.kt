@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter
 
+import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.model.MinimalClassDef
 import halotukozak.kettle.emitter.pickle.TastyVersionTarget
 import halotukozak.kettle.emitter.support.TastyDump
@@ -7,7 +8,6 @@ import halotukozak.kettle.emitter.support.openEmitter
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.ScalaVersions
 import halotukozak.kettle.util.NES
-import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe

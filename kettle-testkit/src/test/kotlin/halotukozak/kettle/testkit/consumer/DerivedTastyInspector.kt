@@ -1,7 +1,7 @@
 package halotukozak.kettle.testkit.consumer
 
-import halotukozak.kettle.util.ZipFile
 import dotty.tools.tasty.TastyReader
+import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull

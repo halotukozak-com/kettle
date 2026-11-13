@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter
 
+import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.support.AstDecoder
 import halotukozak.kettle.emitter.support.AstNode
 import halotukozak.kettle.emitter.support.TastyDump
@@ -18,7 +19,6 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.NES
-import dotty.tools.tasty.TastyFormat
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize

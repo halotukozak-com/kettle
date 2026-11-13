@@ -1,7 +1,7 @@
 package halotukozak.kettle.emitter
 
-import halotukozak.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
+import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty

@@ -1,8 +1,8 @@
 package halotukozak.kettle.emitter.testing
 
+import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.support.AstDecoder
 import halotukozak.kettle.emitter.support.AstNode
-import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain

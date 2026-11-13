@@ -1,12 +1,12 @@
 package halotukozak.kettle.emitter
 
+import dotty.tools.tasty.TastyHash
 import halotukozak.kettle.emitter.pickle.NameTableWriter
 import halotukozak.kettle.emitter.pickle.TastyFileWriter
 import halotukozak.kettle.emitter.pickle.TastyVersionTarget
 import halotukozak.kettle.emitter.support.TastyDump
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.NES
-import dotty.tools.tasty.TastyHash
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize

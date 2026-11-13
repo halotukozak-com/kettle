@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter
 
+import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.model.MinimalClassDef
 import halotukozak.kettle.emitter.model.QualifiedRef
 import halotukozak.kettle.emitter.pickle.ClassPickler
@@ -9,7 +10,6 @@ import halotukozak.kettle.emitter.support.TastyDump
 import halotukozak.kettle.emitter.support.openStdlib
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.NES
-import dotty.tools.tasty.TastyFormat
 import io.kotest.assertions.fail
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
