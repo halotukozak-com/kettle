@@ -103,11 +103,11 @@ before any batch is migrated.
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary. Moved out by user decision: Phase 151 to v2.14;
   Phases 145, 148, 152, 999.8, 999.9 and 999.10 to v2.15.
   <!-- phases: 131-144, 146-147, 149-150, 153-154 -->
-- 🚧 **v2.13 Repository Move & Rename** — Phases 155-157 (in progress, started 2026-11-13): 155 transfer to `halotukozak-com`
+- 🚧 **v2.13 Repository Move & Rename** — Phases 155-158 (in progress, started 2026-11-13): 155 transfer to `halotukozak-com`
   (REPO-MOVE-01, was backlog 155), 156 package and group rename to `halotukozak.kettle` / `com.halotukozak`
   (PKG-RENAME-01, was 156), 157 move `.planning` to its own `planning` branch and purge it from master's history
-  (PLANNING-BRANCH-01, was 157, always last). Transfer and purge run only on the user's explicit command.
-  <!-- phases: 155-157 -->
+  (PLANNING-BRANCH-01, was 157, always last of the three), 158 repository settings parity with `made`/`alpaca` (REPO-SETTINGS-01, after 157). Transfer and purge run only on the user's explicit command.
+  <!-- phases: 155-158 -->
 - 📋 **v2.14 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
   2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v2.12 and becomes the core of its own milestone, where all
   unsupported features are worked on together. Starts after v2.13. Phase 151 keeps its number and its 58 plans:
@@ -843,7 +843,29 @@ Plans:
 3. GSD still works locally with `.planning/` as an ignored directory (or second worktree), and master CI is green after the force-push.
 4. The rewrite ran only on the user's explicit command, after Phases 155 and 156.
 
+### Phase 158: Repository settings parity with the sibling repositories
 
+**Goal:** After `.planning/` is gone from master (Phase 157), make `halotukozak-com/kettle` match `made`, `alpaca`, `mcodec`, `sure` and `mrpc` (user decision 2026-11-13: "zastosujemy te wszystkie rzeczy, gdy wyczyscimy mastera z .planning"). Measured 2026-11-13 (read-only, `gh api`): the siblings are all public; kettle is private on the free plan.
+**Requirements**: REPO-SETTINGS-01
+**Depends on:** Phase 157
+**Plans:** 0 plans (to be planned)
+
+**Scope (from the 2026-11-13 comparison):**
+1. Merge settings: merge commit only (squash and rebase off), `delete_branch_on_merge`, `allow_auto_merge`, `allow_update_branch` on, Projects off.
+2. Default branch `master` renamed to `main` (touches `ci.yml`, docs, Renovate, local clones and worktrees; do it after 157 so the rewritten history is renamed once).
+3. Ruleset `default` as in `made` (target `~DEFAULT_BRANCH`, rules `deletion`, `non_fast_forward`, `creation`, `pull_request` with 0 required approvals, no bypass actors) plus classic branch protection with the required checks of `ci.yml` (0 approvals, no force-push, no deletions, admins not enforced).
+4. Secret scanning and push protection enabled; Dependabot security updates as in `alpaca`.
+5. A required scalafmt check once 999.9 exists.
+
+**Blocker to resolve first:** items 3 and 4 do not work on a private repository on the free plan (API answers 403 "Upgrade to GitHub Pro or make this repository public"). They need either a paid plan or the repository made public (the user's own action, v2.15). Items 1 and 2 work today. Settings changes run only on the user's go.
+
+**Success criteria:**
+1. `gh api repos/halotukozak-com/kettle` shows the same merge, branch-deletion, auto-merge and update-branch values as `made`.
+2. The default branch is `main` and a full CI run on it is green.
+3. Ruleset, branch protection and secret scanning match `made` (or are recorded as blocked until public, with the reason).
+
+Plans:
+- [ ] TBD (`/gsd:plan-phase 158`)
 
 ## Backlog
 
