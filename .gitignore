@@ -45,3 +45,4 @@ examples/coroutines-showcase/project/project/
 # directories (.gate-worktrees/gradle-home-lts, .gate-worktrees/gradle-home-latest) and a log
 # directory (.gate-worktrees/logs) under this single gitignored root. Nothing here is ever committed.
 .gate-worktrees/
+.planning
