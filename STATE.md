@@ -1,9 +1,9 @@
 ---
 gsd_state_version: 1.0
-milestone: v0.22
-milestone_name: Repository Move & Rename
-status: completed
-last_updated: "2026-11-13T18:00:00.000Z"
+milestone: v0.29
+milestone_name: CI Speed-Up
+status: planning
+last_updated: "2026-11-13T16:46:09.620Z"
 last_activity: 2026-11-13
 progress:
   total_phases: 0
@@ -30,10 +30,10 @@ and ROADMAP Phase Details; `/gsd:new-milestone` re-creates REQUIREMENTS.md from 
 
 ## Current Position
 
-Phase: none active (v0.22 complete)
+Phase: Not started (defining requirements)
 Plan: —
-Status: Milestone v0.22 shipped; no milestone in progress
-Last activity: 2026-11-13 — Milestone v0.22 closed
+Status: Defining requirements
+Last activity: 2026-11-13 — Milestone v0.29 started
 
 ## Standing Rules (user decisions)
 

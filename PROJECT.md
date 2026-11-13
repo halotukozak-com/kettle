@@ -101,6 +101,19 @@ facade-name sanitization — 12/12 requirements satisfied, milestone audit `tech
 disclosed Arrow ratchet-baseline staleness plus five already-scoped-out kotlinx-html residuals carried
 forward).
 
+## Current Milestone: v0.29 CI Speed-Up
+
+**Goal:** Make CI faster and keep its queue short, measured as median pull-request wall-clock and p90 `main` wall-clock, without hiding a failure: only the affected tests run on a pull request, `main` and a nightly run still run everything.
+
+**Target features:**
+- Measured baseline and a CI-time guard in `docs/CI.md` (before and after numbers)
+- Selective test execution on pull requests with a run-everything safety rule and a proof run
+- Queue control: runner labels, `max-parallel`, fail-fast ordering, caching and test sharding
+- Phase 152 slices (default Kotlin line per push or PR, nightly full matrix, `CI_RUNNER`, audited path filters)
+- Phase 999.4: the sbt, Mill, scala-cli spike tests and the Kotlin/Native probe re-enabled as a nightly or labelled-runner job
+
+Cheap wins (Markdown-only skip, no stagger, inert Actions cache off, cancel only non-`main`) are already in PR #36.
+
 ## Current State
 
 **v0.22** "Repository Move & Rename" shipped 2026-11-13 (Phase 158 closed PARTIAL: merge settings and `main` rename done;

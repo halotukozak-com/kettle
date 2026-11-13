@@ -245,7 +245,7 @@ before any batch is migrated.
   before and after numbers. Success is measured as median PR wall-clock and p90 main wall-clock before and after.
   The user approves the final scope before `/gsd:new-milestone` runs.
   Phase 999.4 (re-enable the sbt, Mill and scala-cli spike tests and the Kotlin/Native probe in CI) joins this milestone by user decision 2026-11-13: launchers on the runners, the probe flag, and the slow suites as a nightly or labelled-runner job rather than every pull request.
-  <!-- phases: 999.4, 152 -->
+  <!-- phases: 152, 159-163 -->
 
 - 📋 **v0.30 Idiomatic Kotlin, Inline & Value Classes (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
   request 2026-11-13: analyse and fix idiomatic Kotlin (the user left the definition and the list of fixes to the
@@ -885,6 +885,44 @@ Plans:
 - [ ] 151-56-PLAN.md — measure and lift (or prove) the residual companion-apply relocation, getter-less property and value-class companion collision cells (wave 14, after 25, 26, 30, 47)
 - [ ] 151-57-PLAN.md — empty-package type reference in both models, both front ends, erasure and the pickler type-reference writers (wave 15, after 47, 45, 30, 12, 8, 56)
 - [ ] 151-58-PLAN.md — resume plan 47: lift the UNNAMED_PACKAGE mapper refusal, delete the entry, update baseline and docs (wave 16, after 57 and 47)
+
+### Phase 159: CI-BASE-01 — Measured Baseline and CI-Time Guard
+
+**Milestone**: v0.29. **Goal**: Every later CI claim is measured: a script computes per-job and per-run wall-clock, queue wait and runner-minutes from `gh run view`, a baseline for the current layout is recorded, and `docs/CI.md` gets a before/after table.
+**Requirements**: CI-BASE-01
+**Plans:** 0 plans
+**Success Criteria**: (1) `scripts/ci_timing.py` (unit-tested) prints median and p90 wall-clock, queue wait and runner-minutes for the last N runs; (2) `159-BASELINE.md` holds the numbers with runner type, taken after PR #36 merged; (3) `docs/CI.md` has the table with a "before" column filled.
+
+### Phase 160: CI-SELECT-01 — Selective Test Execution With a Safety Net
+
+**Milestone**: v0.29. **Goal**: Pull requests run only the affected tests; `main`, nightly and dispatch run everything; a proof run shows the selection never hides a failure. Input: `research/ci-speedup/B-test-suite-and-module-graph.md` (module graph root is `kettle-util`, hidden edges, run-everything list).
+**Requirements**: CI-SELECT-01, CI-PROOF-01
+**Depends on**: Phase 159, PR #36 merged
+**Plans:** 0 plans
+**Success Criteria**: (1) a unit-tested selector maps changed paths to jobs and falls back to everything for unmapped paths; (2) ci.yml consumes it on pull requests only; (3) a recorded proof: one broken change per mapped area fails its selected subset.
+
+### Phase 161: CI-QUEUE-01 — Queue Control
+
+**Milestone**: v0.29. **Goal**: Short jobs never wait behind 13-minute suites. Runner labels (`ci-fast`), `max-parallel`, concurrency policy and a scheduler decision, from `research/ci-speedup/A-ci-timing-audit.md` (3 runners, 70 to 89% utilised, queue wait median 3.6 min, p90 16 min).
+**Requirements**: CI-QUEUE-01
+**Depends on**: Phase 159
+**Plans:** 0 plans
+**Success Criteria**: (1) runner registration labels documented and applied (user action on the runners recorded); (2) queue-wait median and p90 before and after in `161-RESULT.md`; (3) docs/CI.md describes the labels.
+
+### Phase 162: CI-SPEED-01 — Ordering, Caches, Sharding, Flakes
+
+**Milestone**: v0.29. **Goal**: Fail-fast ordering, working Gradle build and compile caches on self-hosted runners (config cache never hits today; `test-gradle-plugin` and `testKt<NN>` run with unchanged inputs), test sharding for the longest suites, and a flaky-test retry policy that cannot hide a real failure.
+**Requirements**: CI-SPEED-01
+**Depends on**: Phases 159 and 160
+**Plans:** 0 plans
+**Success Criteria**: each change has a measured wall-clock effect recorded in `162-RESULT.md`; the cache hit rate is shown from a CI run.
+
+### Phase 163: TEST-ENABLE-01 — Re-enable the sbt, Mill and scala-cli Spikes and the Native Probe (was backlog 999.4)
+
+**Milestone**: v0.29. **Goal**: see Phase 999.4 below: install the launchers on the runners, re-enable the 16 test classes and the `kotlin-native` probe, run them as a nightly or labelled-runner job.
+**Requirements**: TEST-ENABLE-01
+**Depends on**: Phase 161 (labelled runners)
+**Plans:** 0 plans
 
 ### Phase 152: CI-COST-01 — Cut CI Wall-Clock Time: Self-Hosted Runner Variable, Wider paths-ignore (goal revised 2026-11-13)
 
