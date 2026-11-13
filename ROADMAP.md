@@ -893,7 +893,7 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 159-01-PLAN.md — ci_timing.py with fixture-based unit tests (TDD)
+- [x] 159-01-PLAN.md — ci_timing.py with fixture-based unit tests (TDD)
 - [ ] 159-02-PLAN.md — baseline run, 159-BASELINE.md, docs/CI.md before/after table, helper-test CI step
 
 **Success Criteria**: (1) `.github/scripts/ci_timing.py` (unit-tested) prints median and p90 wall-clock, queue wait and runner-minutes for the last N runs; (2) `159-BASELINE.md` holds the numbers with runner type, taken after PR #36 merged; (3) `docs/CI.md` has the table with a "before" column filled.
