@@ -15,6 +15,11 @@ met in v2.12 and moved to later milestones by user decision (2026-11-13). `/gsd:
 - [ ] **PLANNING-BRANCH-01** (user decision 2026-11-11, restated 2026-11-13): `.planning/` is kept on a dedicated
   `planning` branch with its own history, is gitignored on master and absent from every master commit; a backup exists
   before the rewrite. Runs only on the user's explicit command, after REPO-MOVE-01 and PKG-RENAME-01.
+- [ ] **REPO-SETTINGS-01** (user decision 2026-11-13): After Phase 157, the repository settings match the sibling repositories
+  (`made`, `alpaca`, `mcodec`, `sure`, `mrpc`): merge-commit-only merging, branch deletion on merge, auto-merge, update
+  branch, default branch `main`, the `default` ruleset and branch protection with the CI checks, secret scanning and push
+  protection. Ruleset, protection and scanning are blocked on a private free-plan repository until it is public or the
+  plan is upgraded; they are then recorded as blocked, not skipped silently.
 
 ### Traceability (v2.13)
 
@@ -23,6 +28,7 @@ met in v2.12 and moved to later milestones by user decision (2026-11-13). `/gsd:
 | REPO-MOVE-01 | 155 | Pending |
 | PKG-RENAME-01 | 156 | Pending |
 | PLANNING-BRANCH-01 | 157 | Pending |
+| REPO-SETTINGS-01 | 158 | Pending |
 
 ## Carried over from v2.12
 

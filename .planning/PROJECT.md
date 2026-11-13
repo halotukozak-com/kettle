@@ -111,6 +111,7 @@ purged from master's history. No engine or feature work.
 - Repository transfer to `halotukozak-com` with runners, variables and Renovate re-attached (Phase 155, REPO-MOVE-01)
 - `dev.kettle` to `halotukozak.kettle` / `com.halotukozak` / plugin id `com.halotukozak.kettle` (Phase 156, PKG-RENAME-01)
 - `.planning/` on a `planning` branch, gitignored and purged from master (Phase 157, PLANNING-BRANCH-01)
+- Repository settings like `made` and `alpaca`: merge options, `main`, ruleset, protection, secret scanning (Phase 158, REPO-SETTINGS-01, after 157)
 
 The transfer (155) and the history rewrite (157) run only on the user's explicit command.
 
