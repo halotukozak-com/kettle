@@ -34,6 +34,7 @@ import java.util.concurrent.TimeUnit
 class ScalaCliExportSbtTest {
     @Test
     @Timeout(value = 35, unit = TimeUnit.MINUTES)
+    @Suppress("ktlint:standard:max-line-length")
     fun `scala-cli export --sbt, retrofitted with kettle-sbt-plugin, compiles a TASTY-only construct and runs on a real forked JVM`(
         @TempDir temp: Path,
     ) {
@@ -222,12 +223,16 @@ class ScalaCliExportSbtTest {
         val derivedJar = derivedCandidates.single()
 
         val kotlinStdlibProbeJar = Path.of(
-            System.getProperty("kettle.kotlinStdlibProbe.jar").shouldNotBeNull()
+            System
+                .getProperty("kettle.kotlinStdlibProbe.jar")
+                .shouldNotBeNull()
                 .substringBefore(File.pathSeparatorChar),
         )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
         val kotlinStdlibEntries = runtimeCp.filter { "kotlin-stdlib" in it }
-        withClue("kotlin-stdlib missing from the Runtime classpath: $runtimeCp") { kotlinStdlibEntries.shouldNotBeEmpty() }
+        withClue(
+            "kotlin-stdlib missing from the Runtime classpath: $runtimeCp",
+        ) { kotlinStdlibEntries.shouldNotBeEmpty() }
         withClue(
             "kotlin-stdlib entries must be byte-identical to the probe jar -- " +
                 "KotlinJarClassifier.isKotlinRuntimeJar must pass them through unchanged",

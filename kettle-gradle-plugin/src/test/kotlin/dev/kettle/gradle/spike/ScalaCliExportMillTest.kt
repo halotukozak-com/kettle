@@ -34,6 +34,7 @@ import java.util.concurrent.TimeUnit
 class ScalaCliExportMillTest {
     @Test
     @Timeout(value = 40, unit = TimeUnit.MINUTES)
+    @Suppress("ktlint:standard:max-line-length")
     fun `scala-cli export --mill, retrofitted with kettle-mill-plugin, compiles a TASTY-only construct and runs on a real JVM`(
         @TempDir temp: Path,
     ) {
@@ -205,7 +206,9 @@ class ScalaCliExportMillTest {
         val derivedJar = derivedCandidates.single()
 
         val kotlinStdlibProbeJar = Path.of(
-            System.getProperty("kettle.kotlinStdlibProbe.jar").shouldNotBeNull()
+            System
+                .getProperty("kettle.kotlinStdlibProbe.jar")
+                .shouldNotBeNull()
                 .substringBefore(File.pathSeparatorChar),
         )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)

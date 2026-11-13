@@ -35,6 +35,7 @@ import kotlin.streams.asSequence
 class SbtZincRecompileSetProbeTest {
     @Test
     @Timeout(value = 45, unit = TimeUnit.MINUTES)
+    @Suppress("ktlint:standard:max-line-length")
     fun `Zinc's own recompile set after a one-class dependency bump is measured on a Kettle leg and a no-Kettle control leg`(
         @TempDir temp: Path,
     ) {
@@ -253,8 +254,10 @@ private val ZINC_INDEPENDENT = """
 """.trimIndent()
 
 private fun zincSourceFiles(kettleLeg: Boolean): Map<String, String> = mapOf(
-    "src/main/scala/kettle/consumer/zinc/DirectUser.scala" to if (kettleLeg) KETTLE_DIRECT_USER else CONTROL_DIRECT_USER,
-    "src/main/scala/kettle/consumer/zinc/LedgerUser.scala" to if (kettleLeg) KETTLE_LEDGER_USER else CONTROL_LEDGER_USER,
+    "src/main/scala/kettle/consumer/zinc/DirectUser.scala" to
+        if (kettleLeg) KETTLE_DIRECT_USER else CONTROL_DIRECT_USER,
+    "src/main/scala/kettle/consumer/zinc/LedgerUser.scala" to
+        if (kettleLeg) KETTLE_LEDGER_USER else CONTROL_LEDGER_USER,
     "src/main/scala/kettle/consumer/zinc/TransitiveUser.scala" to ZINC_TRANSITIVE_USER,
     "src/main/scala/kettle/consumer/zinc/Independent.scala" to ZINC_INDEPENDENT,
 )
