@@ -256,7 +256,8 @@ class InterfaceDelegationProbeTest {
         }
 
         out.kettleWarnings.shouldBeEmpty()
-        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
     }
 
     @Test
@@ -266,7 +267,10 @@ class InterfaceDelegationProbeTest {
         val [classes, modules] = compileFixtures(tmp)
 
         val gstore = classes.getValue("kettle/sample/GStore")
-        gstore.methods.filter { it.name == "pick" }.map { it.nameDescriptor }.sorted() shouldBe GSTORE_PICK_DESCRIPTORS
+        gstore.methods
+            .filter { it.name == "pick" }
+            .map { it.nameDescriptor }
+            .sorted() shouldBe GSTORE_PICK_DESCRIPTORS
 
         val extractedGStore = allClasses(modules).first { it.fullName == NES("kettle.sample.GStore") }
         val pick = extractedGStore.functions.first { it.name == NES("pick") }

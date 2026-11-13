@@ -39,6 +39,7 @@ class CopyPartialApplicationAcceptanceTest {
     ) {
         val out = fixture(tmp)
         out.kettleWarnings.shouldBeEmpty()
-        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
     }
 }

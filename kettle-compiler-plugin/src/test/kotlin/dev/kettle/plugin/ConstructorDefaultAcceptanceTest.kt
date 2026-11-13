@@ -31,7 +31,7 @@ class ConstructorDefaultAcceptanceTest {
         class Middle(val a: Int, val b: Int = 1, val c: Int) {
             fun total(): Int = a + b + c
         }
-        """.trimIndent()
+    """.trimIndent()
 
     private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "Ctors.kt" to fixtureSource)
 

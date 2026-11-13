@@ -233,7 +233,11 @@ class AbstractMemberDefaultGroundTruthTest {
         )
     }
 
-    private fun assertHostAndDescriptor(facts: Map<String, ClassFacts>, host: String, member: String) {
+    private fun assertHostAndDescriptor(
+        facts: Map<String, ClassFacts>,
+        host: String,
+        member: String
+    ) {
         facts shouldContainKey host
         val staticDefaults = facts.getValue(host).staticDefaults
         withClue("expected static '$member' on $host") { staticDefaults shouldContain member }
@@ -243,18 +247,25 @@ class AbstractMemberDefaultGroundTruthTest {
      * Loads the leg's real compiled classes and calls each measured host's static `$default` bridge
      * directly, proving it is the real, callable bridge -- not just a descriptor read back with ASM.
      */
-    private fun proveReflectively(classesDir: Path, barHost: String, twoHost: String, bazHost: String) {
+    private fun proveReflectively(
+        classesDir: Path,
+        barHost: String,
+        twoHost: String,
+        bazHost: String
+    ) {
         urlClassLoaderOf([classesDir], javaClass.classLoader).use { loader ->
             val svcClass = loader.loadClass("kettle.sample.Svc")
             val baseClass = loader.loadClass("kettle.sample.Base")
             val svcImpl = loader.loadClass("kettle.sample.SvcImpl").getConstructor().newInstance()
             val baseImpl = loader.loadClass("kettle.sample.BaseImpl").getConstructor().newInstance()
 
-            val barDefault = loader.loadClass(barHost.replace('/', '.'))
+            val barDefault = loader
+                .loadClass(barHost.replace('/', '.'))
                 .getMethod($$"bar$default", svcClass, Int::class.java, Int::class.java, Any::class.java)
             barDefault.invoke(null, svcImpl, 0, 1, null) shouldBe "impl:5"
 
-            val twoDefault = loader.loadClass(twoHost.replace('/', '.'))
+            val twoDefault = loader
+                .loadClass(twoHost.replace('/', '.'))
                 .getMethod(
                     $$"two$default",
                     svcClass,
@@ -265,7 +276,8 @@ class AbstractMemberDefaultGroundTruthTest {
                 )
             twoDefault.invoke(null, svcImpl, "a", 0, 2, null) shouldBe "a3"
 
-            val bazDefault = loader.loadClass(bazHost.replace('/', '.'))
+            val bazDefault = loader
+                .loadClass(bazHost.replace('/', '.'))
                 .getMethod($$"baz$default", baseClass, Int::class.java, Int::class.java, Any::class.java)
             bazDefault.invoke(null, baseImpl, 0, 1, null) shouldBe 14
         }

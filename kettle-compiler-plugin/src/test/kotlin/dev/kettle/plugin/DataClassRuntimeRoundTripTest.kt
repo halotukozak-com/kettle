@@ -67,7 +67,6 @@ class DataClassRuntimeRoundTripTest {
             ) as String
             return out.classesDir to result
         }
-
     }
 
     @Test
