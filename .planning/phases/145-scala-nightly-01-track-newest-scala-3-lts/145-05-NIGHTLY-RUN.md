@@ -33,3 +33,18 @@ step printed no failing test because none ran.
 
 Criterion 4 of phase 145 (a recorded real dispatch run) is NOT met yet: run 1 recorded a mechanism failure, not a suite
 result. A second dispatch run after the fix is pending; record it here as Run 2.
+
+## Run 2 (2026-11-13, run 43420728744, commit d19f5271, all three lines)
+
+All four jobs concluded success (`continue-on-error`, so this is not a verdict on the suite). Unlike Run 1, tests ran:
+Gradle resolved the nightly compilers and executed the suites; the `NO TESTS RAN` guard did not fire.
+
+| Line | Result (per Gradle `tests completed` lines) |
+|------|---------------------------------------------|
+| nightly-main (3.10.x) | 852 / 13 failed; 474 / 6 failed; 88 / 23 failed; 986 / 3 failed |
+| nightly-3.9 | 852 / 73 failed; 474 / 1 failed; 88 / 19 failed |
+| nightly-3.3 | 88 / 19 failed (other modules not in grep output) |
+
+The failures are real nightly findings, not mechanism faults; triaging them is what the nightly exists for and is
+outside criterion 4. Criterion 4 (a recorded real dispatch run) is met by this run. Still open: the decision on making
+the `next` push leg blocking, after several green runs.
