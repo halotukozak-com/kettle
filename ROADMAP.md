@@ -122,7 +122,7 @@ before any batch is migrated.
   `docs/` already holds ARCHITECTURE, MODULES, USAGE, COMPATIBILITY, FEATURE_PARITY, UNSUPPORTED_CONSTRUCTS,
   version-configuration, tasty-version-target, TEST_PINS, SUPPORT and CI (written for contributors and agents rather
   than first-time readers); the repository root has no `LICENSE`, `CONTRIBUTING`, `SECURITY` or `CODE_OF_CONDUCT`.
-  Phase 145 (SCALA-NIGHTLY-01, three push Scala legs and the manual nightlies; moved here from v0.21 by the user 2026-11-13) is finished in this milestone: the nightly run proof and the bookkeeping. Phases moved here by the user 2026-11-13, in this order: 148 LINT-01 closure (plans 148-01..06 done; 148-07 and the CI proof remain, moved from v0.21); 152 CI wall-clock time (moved from v0.21); then the tooling backlog items 999.8 stop requiring experimental Kotlin compiler flags in published modules; 999.9 scalafmt; 1550 ktlint 2.0 bump and empty unparseable list (late, so the alpha can settle; they run after the v0.22 rename and `.planning` purge, so the mass format touches the renamed tree once). Draft scope for the docs part: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
+  Phase 145 (SCALA-NIGHTLY-01, three push Scala legs and the manual nightlies; moved here from v0.21 by the user 2026-11-13) is finished in this milestone: the nightly run proof and the bookkeeping. Phases moved here by the user 2026-11-13, in this order: 148 LINT-01 closure (plans 148-01..06 done; 148-07 and the CI proof remain, moved from v0.21); (152 CI wall-clock time moved on to milestone v0.29 CI Speed-Up, user decision 2026-11-13); then the tooling backlog items 999.8 stop requiring experimental Kotlin compiler flags in published modules; 999.9 scalafmt; 1550 ktlint 2.0 bump and empty unparseable list (late, so the alpha can settle; they run after the v0.22 rename and `.planning` purge, so the mass format touches the renamed tree once). Draft scope for the docs part: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
   `com.halotukozak` group, supported Kotlin and Scala versions, status and limits); (2) rewrite or split `docs/` into a
   guide for users versus internals for contributors, with the full Kotlin-feature list and what does not work and why
   (the earlier full-docs request); (3) licence choice and headers, `CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`,
@@ -132,7 +132,7 @@ before any batch is migrated.
   `com.halotukozak.kettle`); the publishing CI itself is milestone v0.28 (user decision 2026-11-13). Flipping the repository to public is NOT part of this milestone: it is milestone v1.0.0 (user decision 2026-11-13). It happens only after 157 (history purge)
   and 155 (transfer) from v0.22, so `.planning/` and old hashes are never exposed. The user approves the final
   scope before `/gsd:new-milestone` runs.
-  <!-- phases: 145, 148, 152, 999.8, 999.9, 1550 -->
+  <!-- phases: 145, 148, 999.8, 999.9, 1550 -->
 - 📋 **v0.25 Pins to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: bring the
   number of pinned known gaps down to zero. Starts after v0.24 (the milestone order is the user's; it can be
   swapped). A pin is a test that locks behaviour which is not the target (convention in `docs/TEST_PINS.md`,
@@ -215,6 +215,31 @@ before any batch is migrated.
   whether org secrets reach a private free-plan repo must be tested, and the publish job must run only on GitHub-hosted
   runners and only from tag or dispatch, never on a self-hosted runner or a pull request.
   <!-- phases:  -->
+
+- 📋 **v0.29 CI Speed-Up (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: schedule
+  it early, and make CI faster, possibly by not running every test on every change. Execution order: right after
+  v0.22 and ahead of v0.23 (the number is only a label, assigned last so the 0.x tags and labels stay stable; the
+  order is the user's). Phase 152 CI-COST-01 (self-hosted runner variable, reduced push matrix with a nightly full
+  matrix, audited `paths-ignore`, job-minute tool; 5 plans, none executed) moves here from v0.24 as its first slice.
+  Measured starting point: a full run is about 22 jobs (lint, build, `test-kt` for Kotlin 1.9 to 2.4, `test-plugin`,
+  `test-rest`, `test-gradle-plugin`, `showcase`, three push Scala legs); the full local suite takes 50 to 60 minutes
+  and `test-gradle-plugin` is about 13 minutes of summed test time. Draft scope: (1) wall-clock baseline from `gh run
+  view` data per job and per run, so every later claim is measured; (2) selective test execution: map changed paths
+  to the modules and test sets they can affect (Gradle's module dependency graph or affected-module detection, and a
+  hand-written override table for non-obvious edges such as `kettle-testkit` and consumer fixtures), run the full
+  matrix on `main`, on a nightly schedule and on `workflow_dispatch`, and only the affected subset on a pull request;
+  a safety rule that anything touching `buildSrc`, `gradle/`, `ci.yml`, version pins or an unmapped path runs
+  everything, and a periodic full run that proves the selection never hid a failure (the earlier rejection of
+  path-filtering `test-rest` and `test-gradle-plugin`, recorded in Phase 152, is superseded only where the user
+  confirms it when scoping); (3) the Phase 152 slices: one Scala leg and one Kotlin line per push or PR with the full
+  matrix nightly, docs-only changes costing nothing, `CI_RUNNER` override; (4) caching and parallelism: the Gradle
+  build cache and the compile entries restored by the `build` gate, test sharding for the longest suites
+  (`test-plugin`, `test-gradle-plugin`), JVM and fork settings, and the cost of the Maven mirror; (5) fail-fast
+  ordering (cheap lint and compile first, longest suites started as early as possible) and flaky-test handling
+  (retry policy that does not hide real failures); (6) a CI-time guard in the docs (`docs/CI.md`) with the
+  before and after numbers. Success is measured as median PR wall-clock and p90 main wall-clock before and after.
+  The user approves the final scope before `/gsd:new-milestone` runs.
+  <!-- phases: 152 -->
 
 - 📋 **v1.0.0 Public Release (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision 2026-11-13: making
   the repository public is its own milestone, and the version 1.0.0 is reserved for it. Starts after v0.24 (public-ready
@@ -685,7 +710,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 145: SCALA-NIGHTLY-01** (v0.24) — three push Scala legs and manual nightlies; plans 145-01..05 done except the recorded-run bookkeeping.
 - [ ] **Phase 148: LINT-01** (v0.24) — ktlint in CI; plans 148-01..06 done, 148-07 and the green CI proof remain.
 - [ ] **Phase 151: UNSUP-ZERO-01** (v0.23) — minimize the UnsupportedConstruct registry to zero.
-- [ ] **Phase 152: CI-COST-01** (v0.24) — CI wall-clock time.
+- [ ] **Phase 152: CI-COST-01** (v0.29) — CI wall-clock time.
 
 ## Phase Details
 
@@ -818,7 +843,7 @@ Plans:
 
 ### Phase 152: CI-COST-01 — Cut CI Wall-Clock Time: Self-Hosted Runner Variable, Wider paths-ignore (goal revised 2026-11-13)
 
-**Milestone**: moved from v0.21 to v0.24 on 2026-11-13 (user decision).
+**Milestone**: moved from v0.21 to v0.24 on 2026-11-13, then to v0.29 CI Speed-Up the same day (user decision).
 **Goal**: The whole CI workflow finishes faster, measured as wall-clock time of a run (revised 2026-11-13, user:
 the earlier goal of cutting billable job minutes no longer applies, all jobs run on self-hosted runners). The three
 push Scala legs stay (user 2026-11-13, supersedes the "one Scala leg on push" decision), and docs-only commits cost
