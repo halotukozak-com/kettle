@@ -64,6 +64,32 @@
             "enabled": false
         },
         {
+            "description": "tasty-core stays on the oldest TASTy reader Kettle supports; it is a deliberate pin, never moved for currency.",
+            "matchPackageNames": [
+                "org.scala-lang:tasty-core_3"
+            ],
+            "enabled": false
+        },
+        {
+            "description": "JUnit 6 is a migration of the test stack, not a routine bump.",
+            "matchPackageNames": [
+                "org.junit:junit-bom",
+                "org.junit.platform:**",
+                "org.junit.jupiter:**"
+            ],
+            "matchUpdateTypes": [
+                "major"
+            ],
+            "enabled": false
+        },
+        {
+            "description": "The CI JDK is pinned to the JDK the build is verified on.",
+            "matchDatasources": [
+                "java-version"
+            ],
+            "enabled": false
+        },
+        {
             "description": "One PR for all workflow action bumps instead of one CI run each.",
             "matchManagers": [
                 "github-actions"
