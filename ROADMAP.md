@@ -1492,10 +1492,12 @@ Plans:
 - [ ] 151-57-PLAN.md — empty-package type reference in both models, both front ends, erasure and the pickler type-reference writers (wave 15, after 47, 45, 30, 12, 8, 56)
 - [ ] 151-58-PLAN.md — resume plan 47: lift the UNNAMED_PACKAGE mapper refusal, delete the entry, update baseline and docs (wave 16, after 57 and 47)
 
-### Phase 152: CI-COST-01 — Cut CI Billable Minutes: Reduced Push Matrix, Nightly Full Matrix, Self-Hosted Runner, Wider paths-ignore
+### Phase 152: CI-COST-01 — Cut CI Wall-Clock Time: Self-Hosted Runner Variable, Wider paths-ignore (goal revised 2026-11-13)
 
-**Goal**: A push or pull request costs roughly 29 job minutes instead of 73 (baseline run 43198161861, one Scala leg),
-the full matrix still runs every night and on demand, and docs-only commits cost nothing.
+**Goal**: The whole CI workflow finishes faster, measured as wall-clock time of a run (revised 2026-11-13, user:
+the earlier goal of cutting billable job minutes no longer applies, all jobs run on self-hosted runners). The three
+push Scala legs stay (user 2026-11-13, supersedes the "one Scala leg on push" decision), and docs-only commits cost
+nothing. See `152-DECISIONS.md` for the revised decisions and the one open question.
 **Added 2026-11-12**; decisions approved by the user: (1) push/PR runs one Kotlin leg (the default pin) and one Scala
 leg (the default pin); `test-kt` legs 19 to 24, extra Scala legs and `test-gradle-plugin` (12.6 job minutes) run from a
 nightly `schedule` cron and `workflow_dispatch`, regressions on older lines surface next day, the `build` gate and

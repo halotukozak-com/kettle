@@ -184,11 +184,10 @@ not inline). Already real-library-validated (NOT candidates): `arrow-core`, `htt
   Phase 151 behaviour changes. **Caveat:** the Scala strings in `SqldelightRuntimeRealLibraryConsumerProofTest` and in the
   sbt/Mill/scala-cli spike classes are inside tests that are `@Disabled` (backlog 999.3 and 999.4), so they stay unproven
   by CI until those are re-enabled; IntelliJ reformat survival was argued by script, never run in an IDE.
-- [ ] **CI-COST-01** (added 2026-11-12, user-initiated): Push and pull-request CI runs one Kotlin leg and one Scala
-  leg (the default pins); the full matrix (test-kt 19-24, extra Scala legs, test-gradle-plugin) runs from a nightly
-  schedule and workflow_dispatch; the runner is selectable by a repository variable (default ubuntu-latest, optional
-  self-hosted Mac); `paths-ignore` is widened only for audit-proven unread paths; savings are measured from `gh run
-  view` job minutes against run 43198161861 (73 job minutes).
+- [ ] **CI-COST-01** (added 2026-11-12, user-initiated; revised 2026-11-13): The CI workflow's wall-clock time
+  (run duration, critical path, runner queue time) is measured from `gh run view` data and reduced. The three push
+  Scala legs stay; the runner is selectable by repository variable `CI_RUNNER` (default self-hosted);
+  `paths-ignore` is widened only for audit-proven unread paths. Details in `152-DECISIONS.md`.
 - [ ] **WARN-ZERO-01** (added 2026-11-12, user report): Compiling the repository prints zero compiler warnings,
   fixed at the root (no `-nowarn`, no blanket `@Suppress`), and no code references `org.junit.jupiter.api.Assumptions`
   (tests are not skipped: loud Kotest failures, or not run at all when disabled by property).
