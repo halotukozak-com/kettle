@@ -49,6 +49,9 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
     - `minScalaVersion` (optional, `major.minor`) -- the fixture is not generated when the oracle Scala is older,
       because scalac itself lacks the behaviour it exercises (e.g. `3.4` for SIP-54 multi-source extension
       overloads, never backported to 3.3.x).
+    - `maxScalaVersion` (optional, `major.minor`) -- the fixture is not generated when the oracle Scala is newer,
+      because scalac itself dropped the limitation it pins (e.g. `3.9` for Java statics inherited from a
+      superclass, which Scala 3.10 resolves).
     - `arrowCore` (optional, `true`/`false`, defaults `false`) -- when `true`, the folder's `.kt`-source glob
       is skipped entirely and the classpath comes from `ArrowEmittedClasspath.output.classesDir` (the
       JVM-lifetime-cached real vendored-arrow derivation) instead of deriving fresh. Compiling real
