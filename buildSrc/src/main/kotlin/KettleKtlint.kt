@@ -31,6 +31,7 @@ private const val UNPARSEABLE_LIST_PATH = "config/ktlint/unparseable.txt"
 private const val BASELINE_PATH = "config/ktlint/baseline.xml"
 private const val MAX_ARGUMENT_CHARACTERS = 60_000
 private val findingLine = Regex("""^(.+?):\d+:\d+: (.*)$""")
+private val baselineFileElement = Regex("""(?s)[ \t]*<file name=.*?</file>""")
 private val unparseableFinding = Regex("""^(.+?):\d+:\d+: Not a valid Kotlin file""")
 
 /** One ktlint invocation's combined result over every chunk of the file list. */
@@ -126,7 +127,7 @@ abstract class KtlintTask : DefaultTask() {
         return KtlintRun(stdout.toString(), stderr.toString(), crashed)
     }
 
-    private fun chunked(paths: List<String>): List<List<String>> {
+    protected fun chunked(paths: List<String>): List<List<String>> {
         val chunks = mutableListOf<MutableList<String>>()
         var size = 0
         for (path in paths) {
@@ -225,8 +226,21 @@ abstract class KtlintBaselineTask : KtlintTask() {
         val checked = selectedSourcePaths().filterNot { it in listed }
         requireNonEmpty(checked)
         val baselineFile = File(rootFile(), BASELINE_PATH)
-        baselineFile.delete()
-        runKtlint(checked, "--baseline=${baselineFile.absolutePath}").also(::failIfCrashed)
+        val partFiles = chunked(checked).mapIndexed { index, chunk ->
+            val part = File(temporaryDir, "baseline-$index.xml").also(File::delete)
+            runKtlint(chunk, "--baseline=${part.absolutePath}").also(::failIfCrashed)
+            part
+        }
+        val entries = partFiles
+            .filter(File::isFile)
+            .flatMap { part -> baselineFileElement.findAll(part.readText()).map { it.value }.toList() }
+        baselineFile.writeText(
+            entries.joinToString(
+                separator = "\n",
+                prefix = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<baseline version=\"1.0\">\n",
+                postfix = "\n</baseline>\n",
+            ),
+        )
         logger.lifecycle("ktlint: baseline for ${checked.size} files written to $BASELINE_PATH")
     }
 }
