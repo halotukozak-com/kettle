@@ -39,6 +39,7 @@ class PluginDeriveFixtureFactoryTest {
             .map { dir -> dir to PluginDeriveFixtureSpec.parse(dir.resolve("setup.properties")) }
             .filterNot { (_, spec) -> kotlinLine != null && kotlinLine in spec.skipKotlinLines }
             .filter { (_, spec) -> spec.minScalaVersion?.let { appliesToOracle(it) } ?: true }
+            .filter { (_, spec) -> spec.maxScalaVersion?.let { !exceedsOracle(it) } ?: true }
             .map { (dir, spec) ->
                 val displayName = FixtureDescription.displayName(dir.name, spec.description)
                 DynamicTest.dynamicTest(displayName) {
@@ -49,6 +50,11 @@ class PluginDeriveFixtureFactoryTest {
                     result.shouldHavePassed()
                 }
             }
+    }
+
+    private fun exceedsOracle(maxScalaVersion: String): Boolean {
+        val [major, minor] = ScalaVersions.parse(maxScalaVersion)
+        return ScalaVersions.atLeast(ScalaOracle.scalaVersion, major, minor + 1)
     }
 
     private fun appliesToOracle(minScalaVersion: String): Boolean {

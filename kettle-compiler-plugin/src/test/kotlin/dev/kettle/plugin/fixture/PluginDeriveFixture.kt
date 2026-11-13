@@ -113,6 +113,9 @@ class PluginDeriveFixtureSpec(
     val minScalaVersion: String? = null,
     /** `<reason>; flips when <condition>` when this fixture pins non-target behaviour, else null. */
     val knownGapReason: String? = null,
+    /** Newest Scala 3 line (`major.minor`) the fixture applies to; on a newer oracle it is not generated, because
+     *  scalac itself dropped the limitation the fixture pins. */
+    val maxScalaVersion: String? = null,
 ) {
     companion {
         private val KOTLIN_LINE_TOKENS = ["19", "20", "21", "22", "23", "24"]
@@ -122,6 +125,7 @@ class PluginDeriveFixtureSpec(
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
             "kotlincArgs", "jvmTarget", "consumerClasspath", "invokeClasspath", "expectFiles",
             "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "skipKotlinLines", "minScalaVersion", "knownGapReason",
+            "maxScalaVersion",
         ]
 
         private const val CONTEXT_PARAMETERS_TOKEN = "@context-parameters"
@@ -218,6 +222,8 @@ class PluginDeriveFixtureSpec(
                 minScalaVersion = props.getProperty("minScalaVersion")?.trim()?.ifBlank { null }
                     ?.also { check(ScalaVersions.parse(it).major == 3) { "$setupFile's minScalaVersion must be a Scala 3 line" } },
                 knownGapReason = FixtureKnownGap.parse(props, setupFile),
+                maxScalaVersion = props.getProperty("maxScalaVersion")?.trim()?.ifBlank { null }
+                    ?.also { check(ScalaVersions.parse(it).major == 3) { "$setupFile's maxScalaVersion must be a Scala 3 line" } },
             )
         }
 

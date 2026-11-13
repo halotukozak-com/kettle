@@ -119,6 +119,46 @@ object TastyDumpFixtureRunner {
     private fun normalizeSourcePaths(dump: String): String =
         Regex("""name="[^"]*/([\w.$-]+\.(?:scala|kt))"""").replace(dump) { """name="${it.groupValues[1]}"""" }
 
+    /** Scala 3.10 no longer pickles the `SourceFile` annotation, which shifts every enclosing node's `len`,
+     *  the name-table indexes and the address operands (`SHARED*`, `*REFdirect`, `*REFsymbol`) the decoder
+     *  renders as names. So that one golden serves every leg, a 3.10+ oracle dump and its golden are compared with
+     *  that annotation subtree removed, all `len=` dropped, no name on address-operand nodes and the
+     *  `scala.annotation.internal` prefix, which the next annotation now writes in full instead of sharing, read as shared. */
+    private fun normalizeForOracleLeg(dump: String): String {
+        val lines = dump.lines()
+        val kept = mutableListOf<String>()
+        var index = 0
+        while (index < lines.size) {
+            val line = lines[index]
+            val indent = line.length - line.trimStart().length
+            if (line.trimStart().startsWith("ANNOTATION(")) {
+                val subtreeEnd = (index + 1 until lines.size)
+                    .firstOrNull { lines[it].length - lines[it].trimStart().length <= indent } ?: lines.size
+                val subtree = lines.subList(index, subtreeEnd)
+                if (subtree.any { SOURCE_FILE_CONSTRUCTOR in it }) {
+                    index = subtreeEnd
+                    continue
+                }
+            }
+            kept.add(line)
+            index++
+        }
+        return kept.joinToString("\n") { line ->
+            line
+                .replace("""TERMREFpkg(64) name="scala.annotation.internal"""", "SHAREDtype(61)")
+                .replace(LENGTH_ATTRIBUTE, "")
+                .replace(ADDRESS_OPERAND_NAME, "$1")
+        }
+    }
+
+    private val LENGTH_ATTRIBUTE = Regex(""" len=\d+""")
+    private val ADDRESS_OPERAND_NAME =
+        Regex("""^(\s*(?:SHARED(?:type|term)|(?:TERM|TYPE)REF(?:direct|symbol))\(\d+\)) name=".*"$""")
+    private const val SOURCE_FILE_CONSTRUCTOR = "scala.annotation.internal.SourceFile]"
+
+    private fun normalizesOracleLeg(spec: TastyDumpFixtureSpec): Boolean =
+        spec.sourceKind == SourceKind.SCALA && ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 10)
+
     /** The golden for [dir]: a `scala` fixture records what the oracle scalac itself pickles, which differs
      *  across Scala 3 minor lines, so `expected.scala-<major>.<minor>.check` takes precedence over
      *  `expected.check` when the oracle runs that line. */
@@ -249,7 +289,8 @@ object TastyDumpFixtureRunner {
         log("[${dir.name}] actual dump:\n$actual")
         log("[${dir.name}] expected dump:\n$expectedCheck")
 
-        return if (actual != expectedCheck) {
+        val normalize: (String) -> String = if (normalizesOracleLeg(spec)) ::normalizeForOracleLeg else { it -> it }
+        return if (normalize(actual) != normalize(expectedCheck)) {
             fail(
                 "rendered AST dump did not match ${expectedFile.name} exactly.\n--- expected ---\n$expectedCheck\n" +
                     "--- actual ---\n$actual",
