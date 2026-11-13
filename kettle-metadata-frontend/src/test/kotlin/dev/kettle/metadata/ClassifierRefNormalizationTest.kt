@@ -32,7 +32,7 @@ class ClassifierRefNormalizationTest {
     private fun classNamed(result: MetadataExtractionResult, simpleName: String): KClassDecl {
         val top = result.module.files.flatMap { it.classes }
 
-        fun search(classes: List<KClassDecl>, ): KClassDecl? {
+        fun search(classes: List<KClassDecl>,): KClassDecl? {
             for (c in classes) {
                 if (c.simpleName == NES(simpleName)) return c
                 search(c.nested)?.let { return it }
@@ -55,6 +55,7 @@ class ClassifierRefNormalizationTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `the clean nested-classifier fixture extracts with ZERO diagnostics -- no spurious unresolved-classifier noise`() {
         val result = extract()
 
@@ -115,6 +116,7 @@ class ClassifierRefNormalizationTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `kotlin reflect KFunctionN classifiers never diagnose -- same no-backing-class treatment as kotlin FunctionN`() {
         // kotlin.reflect.KFunction1 has no .class file on any real classpath either (kotlinc erases every
         // arity to the arity-less kotlin.reflect.KFunction); index.resolve would legitimately fail for it,

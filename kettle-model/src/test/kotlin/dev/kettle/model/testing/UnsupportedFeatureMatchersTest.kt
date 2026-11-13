@@ -47,7 +47,8 @@ class UnsupportedFeatureMatchersTest {
             listOf(nested) shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
         }
 
-        error.message.orEmpty() shouldContain "expected exactly one refusal with construct REIFIED_TYPE_PARAMETER but found 0"
+        error.message.orEmpty() shouldContain
+            "expected exactly one refusal with construct REIFIED_TYPE_PARAMETER but found 0"
         error.message.orEmpty() shouldContain "refusals were: [${nested.render()}]"
     }
 

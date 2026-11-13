@@ -136,7 +136,7 @@ class KTypeRefTest {
         }
         error.message shouldBe
             "a type-parameter ref must have an empty package and a named type must have one; got " +
-                "packageName='kotlin', isTypeParameterRef=true"
+            "packageName='kotlin', isTypeParameterRef=true"
     }
 
     @Test
@@ -146,7 +146,7 @@ class KTypeRefTest {
         }
         error.message shouldBe
             "a type-parameter ref must have an empty package and a named type must have one; got " +
-                "packageName='null', isTypeParameterRef=false"
+            "packageName='null', isTypeParameterRef=false"
     }
 
     @Test
@@ -173,7 +173,7 @@ class KTypeRefTest {
         }
         error.message shouldBe
             "a type-parameter reference cannot carry type arguments (Kotlin has no higher-kinded types); got " +
-                "F with 1 type argument(s)"
+            "F with 1 type argument(s)"
         shouldThrow<IllegalArgumentException> {
             KTypeRef.typeParameter(NES("F")).copy(typeArguments = [KTypeRef.INT])
         }

@@ -23,7 +23,11 @@ class Scala3MatchersTest {
         jvmOwnerInternalName = NES("sample/GreetKt"),
     )
 
-    private fun forward(name: String, mask: Int, vararg dropped: String) = Scala3DefDef(
+    private fun forward(
+        name: String,
+        mask: Int,
+        vararg dropped: String
+    ) = Scala3DefDef(
         name = NES(name),
         returnType = Scala3TypeRef.UNIT,
         synthesis = Scala3DefaultForward(

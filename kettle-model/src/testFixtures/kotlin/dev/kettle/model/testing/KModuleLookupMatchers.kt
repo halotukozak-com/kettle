@@ -13,15 +13,27 @@ private fun KClassDecl.withNested(): Sequence<KClassDecl> = sequence {
     for (child in nested) yieldAll(child.withNested())
 }
 
-private fun KModule.allClasses(): Sequence<KClassDecl> = files.asSequence().flatMap { file -> file.classes.asSequence().flatMap { it.withNested() } }
-
-private fun KModule.allFunctions(): Sequence<KFunctionDecl> = files.asSequence().flatMap { file ->
-    file.topLevelFunctions.asSequence() + file.classes.asSequence().flatMap { it.withNested() }.flatMap { it.functions }
+private fun KModule.allClasses(): Sequence<KClassDecl> = files.asSequence().flatMap { file ->
+    file.classes.asSequence().flatMap {
+        it.withNested()
+    }
 }
 
-private fun KModule.findClass(simpleName: String): KClassDecl? = allClasses().firstOrNull { it.simpleName.toString() == simpleName }
+private fun KModule.allFunctions(): Sequence<KFunctionDecl> = files.asSequence().flatMap { file ->
+    file.topLevelFunctions.asSequence() + file.classes
+        .asSequence()
+        .flatMap { it.withNested() }
+        .flatMap { it.functions }
+}
 
-private fun KModule.findFunction(name: String): KFunctionDecl? = allFunctions().firstOrNull { it.name.toString() == name }
+private fun KModule.findClass(simpleName: String): KClassDecl? = allClasses().firstOrNull {
+    it.simpleName.toString() ==
+        simpleName
+}
+
+private fun KModule.findFunction(name: String): KFunctionDecl? = allFunctions().firstOrNull {
+    it.name.toString() == name
+}
 
 /** The module declares a class named [simpleName], top-level or nested. */
 fun containClassNamed(simpleName: String): Matcher<KModule> = Matcher { module ->

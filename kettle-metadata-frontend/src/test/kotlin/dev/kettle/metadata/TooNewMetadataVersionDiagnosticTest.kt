@@ -77,7 +77,8 @@ class TooNewMetadataVersionDiagnosticTest {
         val reason = moduleDiagnostics.single().reason
         reason shouldContain "99.0.0"
         reason shouldContain JvmMetadataVersion.LATEST_STABLE_SUPPORTED.toString()
-        result.diagnostics.filter { it.subject.startsWith("kettle/core/") && "metadata version" in it.reason }
+        result.diagnostics
+            .filter { it.subject.startsWith("kettle/core/") && "metadata version" in it.reason }
             .shouldBeEmpty()
     }
 

@@ -10,7 +10,7 @@ import java.nio.file.Path
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 
-/**
+/*
  * Test-scope `@Metadata` plumbing for measuring the raw metadata-reading path.
  *
  * This is NOT the front-end — no `KotlinClassMetadata`-to-intermediate-model mapping lives here. It only

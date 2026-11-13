@@ -31,7 +31,9 @@ class MetadataModuleExtractionTest {
     fun `extract returns exactly the four fixture file groups, no facade or companion-derived file`() {
         val result = extractCoreFixture()
 
-        result.module.files.map { it.fileName }.toSet() shouldBe
+        result.module.files
+            .map { it.fileName }
+            .toSet() shouldBe
             setOf(
                 NES("Shapes.kt"),
                 NES("Variance.kt"),
@@ -151,6 +153,8 @@ class MetadataModuleExtractionTest {
         val shapes = result.module.files.single { it.fileName == NES("Shapes.kt") }
         shapes.classes.map { it.simpleName.toString() }.toSet() shouldBe setOf("Greeter", "EnglishGreeter")
         result.diagnostics.shouldExist { it.subject == "kettle/core/Point" }
-        result.module.files.single { it.fileName == NES("Variance.kt") }.shouldNotBeNull()
+        result.module.files
+            .single { it.fileName == NES("Variance.kt") }
+            .shouldNotBeNull()
     }
 }

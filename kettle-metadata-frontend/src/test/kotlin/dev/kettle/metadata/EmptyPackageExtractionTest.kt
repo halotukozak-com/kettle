@@ -83,7 +83,9 @@ class EmptyPackageExtractionTest {
     }
 
     @Test
-    fun `a package-less class extracts without a package and with an empty-package parent`(@TempDir directory: Path) {
+    fun `a package-less class extracts without a package and with an empty-package parent`(
+        @TempDir directory: Path
+    ) {
         val index = ClasspathIndex.of([writeJar(directory)])
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)

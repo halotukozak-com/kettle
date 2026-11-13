@@ -81,7 +81,9 @@ class DeepNestedClassExtractionTest {
     }
 
     @Test
-    fun `a nested-class chain 2000 deep extracts on a 256 KiB stack`(@TempDir directory: Path) {
+    fun `a nested-class chain 2000 deep extracts on a 256 KiB stack`(
+        @TempDir directory: Path
+    ) {
         val index = ClasspathIndex.of([writeChainJar(directory)])
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)

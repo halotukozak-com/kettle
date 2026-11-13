@@ -87,8 +87,14 @@ class MetadataVersionGroundTruthTest {
         withClue(
             "primary-constructor parameter names diverged across the skew matrix: older mv=$olderMv, pinned mv=$pinnedMv",
         ) {
-            pinnedClass.constructors.first().valueParameters.map { it.name } shouldBe
-                olderClass.constructors.first().valueParameters.map { it.name }
+            pinnedClass.constructors
+                .first()
+                .valueParameters
+                .map { it.name } shouldBe
+                olderClass.constructors
+                    .first()
+                    .valueParameters
+                    .map { it.name }
         }
         withClue("function names diverged across the skew matrix: older mv=$olderMv, pinned mv=$pinnedMv") {
             pinnedClass.functions.map { it.name }.sorted() shouldBe olderClass.functions.map { it.name }.sorted()
@@ -115,7 +121,10 @@ class MetadataVersionGroundTruthTest {
                     metadata.shouldBeInstanceOf<KotlinClassMetadata.Class>()
                 }.kmClass
                 kmClass.name shouldBe "kettle/sample/Point"
-                kmClass.constructors.first().valueParameters.map { it.name } shouldBe listOf("x", "y")
+                kmClass.constructors
+                    .first()
+                    .valueParameters
+                    .map { it.name } shouldBe listOf("x", "y")
                 Unit
             },
             onFailure = { e ->

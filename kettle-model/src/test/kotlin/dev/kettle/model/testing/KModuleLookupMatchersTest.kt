@@ -20,8 +20,11 @@ class KModuleLookupMatchersTest {
 
     private fun fn(name: String) = KFunctionDecl(NES(name), unit)
 
-    private fun cls(name: String, functions: List<KFunctionDecl> = [], nested: List<KClassDecl> = []) =
-        KClassDecl(pkg, NES(name), KPlainClass(), functions = functions, nested = nested)
+    private fun cls(
+        name: String,
+        functions: List<KFunctionDecl> = [],
+        nested: List<KClassDecl> = []
+    ) = KClassDecl(pkg, NES(name), KPlainClass(), functions = functions, nested = nested)
 
     private val inner = cls("Inner", functions = [fn("deep")])
     private val outer = cls("Outer", functions = [fn("member")], nested = [inner])
@@ -74,7 +77,14 @@ class KModuleLookupMatchersTest {
     @Test
     fun `shouldContainFunctionNamed prefers the top-level function over a member of the same name`() {
         val clash = KModule(
-            files = [KFileDecl(pkg, NES("C.kt"), classes = [cls("K", functions = [fn("dup")])], topLevelFunctions = [top.copy(name = NES("dup"))])],
+            files = [
+                KFileDecl(
+                    pkg,
+                    NES("C.kt"),
+                    classes = [cls("K", functions = [fn("dup")])],
+                    topLevelFunctions = [top.copy(name = NES("dup"))],
+                ),
+            ],
         )
 
         (clash shouldContainFunctionNamed "dup") shouldBe top.copy(name = NES("dup"))

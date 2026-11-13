@@ -5,7 +5,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import java.nio.file.Path
 
-/**
+/*
  * Test-scope fixture plumbing: paths to the core-surface (`kettle.core.*`) and toy (`kettle.sample.*`)
  * fixture jars, plus small `ZipFile`-backed readers over the core fixture. Mirrors `MetadataFixtures.kt`'s
  * `PINNED_TOY_JAR` pattern.
@@ -66,10 +66,9 @@ val kotlinStdlibJar: Path = Path.of(
 )
 
 /** Reads one entry's raw bytes out of [coreFixtureJar], e.g. `"kettle/core/Point.class"`. */
-fun coreEntry(name: String): ByteArray =
-    withClue({ "no entry '$name' in $coreFixtureJar" }) {
-        ZipFile(coreFixtureJar.toFile()).getBytes(name).shouldNotBeNull()
-    }
+fun coreEntry(name: String): ByteArray = withClue({ "no entry '$name' in $coreFixtureJar" }) {
+    ZipFile(coreFixtureJar.toFile()).getBytes(name).shouldNotBeNull()
+}
 
 /** Every `.class` entry name in [coreFixtureJar]. */
 fun coreEntryNames() = ZipFile(coreFixtureJar.toFile()).use { zip ->
@@ -77,10 +76,9 @@ fun coreEntryNames() = ZipFile(coreFixtureJar.toFile()).use { zip ->
 }
 
 /** Reads one entry's raw bytes out of [dataEnumSealedFixtureJar], e.g. `"kettle/dataenum/Money.class"`. */
-fun dataEnumEntry(name: String): ByteArray =
-    withClue({ "no entry '$name' in $dataEnumSealedFixtureJar" }) {
-        ZipFile(dataEnumSealedFixtureJar.toFile()).getBytes(name).shouldNotBeNull()
-    }
+fun dataEnumEntry(name: String): ByteArray = withClue({ "no entry '$name' in $dataEnumSealedFixtureJar" }) {
+    ZipFile(dataEnumSealedFixtureJar.toFile()).getBytes(name).shouldNotBeNull()
+}
 
 /** The companion-surface fixture jar (`kettle.companion.*`), reachable as
  * `-Dkettle.companionFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`). */

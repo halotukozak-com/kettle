@@ -14,5 +14,4 @@ fun kotlinGetterName(propertyName: NonEmptyString): NonEmptyString = if (startsW
     NES("get") + propertyName.replaceFirstChar { it.uppercaseChar() }
 }
 
-fun startsWithIsPrefix(name: NonEmptyString): Boolean =
-    name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
+fun startsWithIsPrefix(name: NonEmptyString): Boolean = name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'

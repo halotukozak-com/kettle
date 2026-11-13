@@ -26,7 +26,9 @@ class JarEntryBytesMatchersTest {
     }
 
     @Test
-    fun `shouldContainEntry returns the entry bytes`(@TempDir dir: Path) {
+    fun `shouldContainEntry returns the entry bytes`(
+        @TempDir dir: Path
+    ) {
         val jar = jarWith(dir, mapOf("a/Foo.class" to byteArrayOf(1, 2, 3), "b/Bar.class" to byteArrayOf()))
 
         (jar shouldContainEntry "a/Foo.class").toList() shouldBe listOf<Byte>(1, 2, 3)
@@ -34,7 +36,9 @@ class JarEntryBytesMatchersTest {
     }
 
     @Test
-    fun `shouldContainEntry fails naming the jar the entry and the entries present`(@TempDir dir: Path) {
+    fun `shouldContainEntry fails naming the jar the entry and the entries present`(
+        @TempDir dir: Path
+    ) {
         val jar = jarWith(dir, mapOf("a/Foo.class" to byteArrayOf(1)))
 
         val error = shouldThrow<AssertionError> { jar shouldContainEntry "a/Missing.class" }
@@ -45,7 +49,9 @@ class JarEntryBytesMatchersTest {
     }
 
     @Test
-    fun `shouldContainEntry lists at most ten entries`(@TempDir dir: Path) {
+    fun `shouldContainEntry lists at most ten entries`(
+        @TempDir dir: Path
+    ) {
         val jar = jarWith(dir, (1..12).associate { "e$it" to byteArrayOf() })
 
         val message = shouldThrow<AssertionError> { jar shouldContainEntry "nope" }.message.orEmpty()
@@ -55,7 +61,9 @@ class JarEntryBytesMatchersTest {
     }
 
     @Test
-    fun `containEntry negated fails when the entry exists`(@TempDir dir: Path) {
+    fun `containEntry negated fails when the entry exists`(
+        @TempDir dir: Path
+    ) {
         val jar = jarWith(dir, mapOf("a/Foo.class" to byteArrayOf(1)))
 
         jar shouldNot containEntry("a/Other.class")
