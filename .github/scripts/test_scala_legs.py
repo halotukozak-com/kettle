@@ -214,6 +214,43 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertTrue(err)
 
+    def with_fetch(self, fake):
+        original = scala_legs.fetch
+        scala_legs.fetch = fake
+        self.addCleanup(setattr, scala_legs, "fetch", original)
+
+    def test_matrix_fails_loudly_when_every_metadata_source_is_unreachable(self):
+        def unreachable(url):
+            raise OSError("HTTP Error 429: Too Many Requests")
+
+        self.with_fetch(unreachable)
+        code, out, err = self.run_cli(["--properties", self.write_props(props()), "matrix"])
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+        self.assertIn("429", err)
+
+    def test_matrix_uses_the_next_metadata_source_when_the_first_is_rate_limited(self):
+        calls = []
+
+        def second_source_works(url):
+            calls.append(url)
+            if len(calls) == 1:
+                raise OSError("HTTP Error 429: Too Many Requests")
+            return metadata("3.9.0", "3.10.1")
+
+        self.with_fetch(second_source_works)
+        code, out, _ = self.run_cli(["--properties", self.write_props(props()), "matrix"])
+        self.assertEqual(code, 0)
+        self.assertIn('scala3-versions=["3.3.9", "3.9.0", "3.10.1"]', out)
+        self.assertEqual(len(set(calls)), 2)
+
+    def test_matrix_omits_next_quietly_only_when_metadata_has_no_newer_release(self):
+        self.with_fetch(lambda url: metadata("3.3.9", "3.9.0"))
+        code, out, err = self.run_cli(["--properties", self.write_props(props()), "matrix"])
+        self.assertEqual(code, 0)
+        self.assertIn('scala3-versions=["3.3.9", "3.9.0"]', out)
+        self.assertIn("leg omitted", err)
+
     def test_compat_versions(self):
         path = self.write_props(props(push="3.3.9,3.9.0,next", lts="3.9.0", latest="3.9.0"))
         code, out, _ = self.run_cli(["--properties", path, "compat-versions"])
