@@ -373,14 +373,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DEDUP-11 | 142 | Complete |
 | TESTUTIL-02 | 143 | Complete |
 | TESTUTIL-03 | 144 | Complete |
-| SCALA-NIGHTLY-01 | 145 | Pending |
+| SCALA-NIGHTLY-01 | 145 | Pending (moved to v2.15, 2026-11-13) |
 | TESTFMT-01 | 146 | Complete |
 | CI-PAR-01 | 147 | Complete |
 | LINT-01 | 148 | Pending |
 | DEEPREC-01 | 149 | Complete |
 | TESTUTIL-03 | 150 | Complete |
 | UNSUP-ZERO-01 | 151 | Pending (moved to v2.14, 2026-11-13) |
-| CI-COST-01 | 152 | Pending |
+| CI-COST-01 | 152 | Pending (moved to v2.13, 2026-11-13) |
 | WARN-ZERO-01 | 153 | Pending (153-02 open) |
 | PR-TRIAGE-01 | 154 | Complete |
 

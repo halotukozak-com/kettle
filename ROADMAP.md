@@ -98,19 +98,18 @@ before any batch is migrated.
 - ✅ **v2.11 Idiomatic-Kotlin & Readability Refactor II** — Phases 123-130 (SHIPPED 2026-11-06) — see
   [`.planning/milestones/v2.11-ROADMAP.md`](milestones/v2.11-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 🚧 **v2.12 Community Build Round 2 & v2.11 Residual Cleanup** — Phases 131-150, 152-154 (in progress; Phase 151
-  moved to v2.14 on 2026-11-13). Open: 145 (nightly run, `next` leg), 148 (LINT-01 close), 152 (CI wall-clock
-  time); then audit, complete and cleanup.
-  <!-- phases: 131-150, 152-154, 999.10 -->
+- 🚧 **v2.12 Community Build Round 2 & v2.11 Residual Cleanup** — Phases 131-150 except 145, plus 153-154 (in progress;
+  user decisions 2026-11-13: Phase 151 moved to v2.14, Phases 152 and 999.10 to v2.13, Phase 145 to v2.15). Open:
+  148 (LINT-01, plan 148-07 and the CI proof of 148-04 and 148-06); then audit, complete and cleanup.
+  <!-- phases: 131-144, 146-150, 153-154 -->
 - 📋 **v2.13 Repository Move, Rename & Tooling (PLANNED, scope not yet approved; drafted 2026-11-13)** — starts only after v2.12 closes
   (audit, complete, cleanup, green CI). Draft scope, in this order, all taken from the Backlog section below and
-  all still BACKLOG (nothing is planned, numbered or started): 999.1 transfer to `halotukozak-com`; 999.6 package
+  all still BACKLOG (nothing is planned, numbered or started): 999.10 ktlint 2.0 bump and empty unparseable list (first, before the rename); 152 CI wall-clock time (moved from v2.12 by the user 2026-11-13); 999.1 transfer to `halotukozak-com`; 999.6 package
   and group rename to `halotukozak.kettle` / `com.halotukozak`; 999.8 stop requiring experimental Kotlin compiler
   flags in published modules; 999.9 scalafmt; 999.7 move `.planning` to its own branch and purge it from master's
-  history (always last). 999.10 (ktlint 2.0 bump and empty unparseable list) belongs to v2.12 as the close of
-  Phase 148, or moves here if v2.12 should not wait for it. The user approves the final scope before
+  history (always last). The user approves the final scope before
   `/gsd:new-milestone` runs.
-  <!-- phases: 999.1, 999.6, 999.8, 999.9, 999.7 -->
+  <!-- phases: 999.10, 152, 999.1, 999.6, 999.8, 999.9, 999.7 -->
 - 📋 **v2.14 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
   2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v2.12 and becomes the core of its own milestone, where all
   unsupported features are worked on together. Starts after v2.13. Phase 151 keeps its number and its 58 plans:
@@ -125,7 +124,7 @@ before any batch is migrated.
   `docs/` already holds ARCHITECTURE, MODULES, USAGE, COMPATIBILITY, FEATURE_PARITY, UNSUPPORTED_CONSTRUCTS,
   version-configuration, tasty-version-target, TEST_PINS, SUPPORT and CI (written for contributors and agents rather
   than first-time readers); the repository root has no `LICENSE`, `CONTRIBUTING`, `SECURITY` or `CODE_OF_CONDUCT`.
-  Draft scope: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
+  Phase 145 (SCALA-NIGHTLY-01, three push Scala legs and the manual nightlies; moved here from v2.12 by the user 2026-11-13) is finished in this milestone: the nightly run proof and the bookkeeping. Draft scope: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
   `com.halotukozak` group, supported Kotlin and Scala versions, status and limits); (2) rewrite or split `docs/` into a
   guide for users versus internals for contributors, with the full Kotlin-feature list and what does not work and why
   (the earlier full-docs request); (3) licence choice and headers, `CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`,
@@ -135,7 +134,7 @@ before any batch is migrated.
   workflow). Flipping the repository to public is the user's own action and happens only after 999.7 (history purge)
   and 999.1 (transfer) from v2.13, so `.planning/` and old hashes are never exposed. The user approves the final
   scope before `/gsd:new-milestone` runs.
-  <!-- phases:  -->
+  <!-- phases: 145 -->
 - 📋 **v2.16 Pins to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: bring the
   number of pinned known gaps down to zero. Starts after v2.15 (the milestone order is the user's; it can be
   swapped). A pin is a test that locks behaviour which is not the target (convention in `docs/TEST_PINS.md`,
@@ -1248,6 +1247,7 @@ Plans:
 
 ### Phase 145: SCALA-NIGHTLY-01 — Scala Test Legs: 3.3 Floor, 3.9 LTS, 3-next, Manual Nightlies
 
+**Milestone**: moved from v2.12 to v2.15 on 2026-11-13 (user decision); plans 145-01..04 are done and proven on master, 145-05 task 3 (recorded nightly run) is open.
 **Goal**: CI exercises Kettle on three Scala legs on every push and pull request, and offers three nightly legs by
 manual trigger only.
 **Added 2026-11-09**; second revision by the user 2026-11-10 (supersedes both the first nightly-matrix idea and the
@@ -1501,6 +1501,7 @@ Plans:
 
 ### Phase 152: CI-COST-01 — Cut CI Wall-Clock Time: Self-Hosted Runner Variable, Wider paths-ignore (goal revised 2026-11-13)
 
+**Milestone**: moved from v2.12 to v2.13 on 2026-11-13 (user decision).
 **Goal**: The whole CI workflow finishes faster, measured as wall-clock time of a run (revised 2026-11-13, user:
 the earlier goal of cutting billable job minutes no longer applies, all jobs run on self-hosted runners). The three
 push Scala legs stay (user 2026-11-13, supersedes the "one Scala leg on push" decision), and docs-only commits cost
