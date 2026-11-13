@@ -74,6 +74,11 @@ jobs:
         with:
           cache-read-only: true
 
+      # ktlint does not depend on the Scala version, so it runs in one leg however many the matrix has.
+      - name: Kotlin style (ktlint)
+        if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
+        run: ./gradlew ktlintCheck --console=plain
+
       # The inverse of the old "assert pinned versions" step. gradle.properties must be the ONLY
       # file carrying a Kotlin or Scala 3 test-matrix version number. Three documented exceptions in
       # gradle/libs.versions.toml: tastyCore (Kettle's own production compile dependency, deliberately pinned

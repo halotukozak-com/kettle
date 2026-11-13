@@ -13,7 +13,7 @@ The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` fr
 | job | what it runs | cache role |
 |-----|--------------|------------|
 | `matrix` | generates the Scala version list | none |
-| `lint` | the guard steps: no Kotlin or Scala version literal outside `gradle.properties`, `COMPATIBILITY.md` lists every tested version, the requested Scala 3 version and the requested Kotlin version are actually resolved (Gradle dependency reports). No tests. | read-only |
+| `lint` | the guard steps: no Kotlin or Scala version literal outside `gradle.properties`, `COMPATIBILITY.md` lists every tested version, the requested Scala 3 version and the requested Kotlin version are actually resolved (Gradle dependency reports); plus `Kotlin style (ktlint)`: `./gradlew ktlintCheck`, Kotlin sources checked against `.editorconfig`, run in the first leg of the lint matrix only, not per leg. No tests. | read-only |
 | `build` | `./gradlew assemble testClasses` plus `testKt19Classes` to `testKt24Classes` of `:kettle-compiler-plugin`, `--continue`. A fast compile signal; no tests run. | writer on `master`/`main` |
 | `test-kt` | one leg per frozen Kotlin line (19 to 24): `./gradlew :kettle-compiler-plugin:testKt<N> --continue`. Runs the compiler-plugin suite against that older Kotlin compiler; CI-only, not part of `check`. Uploads `reports-test-kt<N>-scala-<ver>`. | read-only |
 | `test-plugin` | `./gradlew :kettle-compiler-plugin:test --continue`: the compiler-plugin suite on the default Kotlin line, the longest single task, alone on its runner. Uploads `reports-test-plugin-scala-<ver>`. | writer on `master`/`main` |
@@ -34,4 +34,24 @@ Setup-gradle caching: a job restores the cache through restore keys that fall ba
 
 A Gradle task that runs tests belongs in exactly one job: either `test-rest` (through `build`/`check`), `test-plugin` (the compiler-plugin default-line `test` task) or its own leg like `test-kt`. If it produces test reports, upload them from that job as `reports-<something>-scala-<ver>` so `collect-reports` picks them up; a task that runs in two jobs is paid for twice.
 
-The workflow runs no ktlint: there is no ktlint Gradle task in the build, so `lint` consists only of the guard steps above.
+## Kotlin style (ktlint)
+
+`./gradlew ktlintCheck` checks Kotlin style and `./gradlew ktlintFormat` rewrites sources in place. Neither is part of `check` (that would run ktlint in every Scala leg of `test-rest`); the `lint` job is the only CI caller. Both need only the pinned ktlint jar from Maven Central (version in `gradle/libs.versions.toml`, task classes in `buildSrc/src/main/kotlin/KettleKtlint.kt`). `.editorconfig` is the single rule source.
+
+Scope: tracked `.kt` files under module and `buildSrc` sources and `examples`. Excluded:
+
+- `src/test/resources` fixture sources: they are compiler input, tests compare against `expected.*` files beside them.
+- the vendored arrow trees and `*.gradle.kts`, disabled in `.editorconfig`.
+- the files in `config/ktlint/unparseable.txt`: ktlint cannot parse them because of Kotlin 2.5 experimental syntax (name-based destructuring, collection-literal destructuring, `companion { }` blocks). `ktlintCheck` prints the count on every run and fails when a listed file starts parsing or an unlisted file stops parsing; refresh the list with `./gradlew ktlintUnparseableList`.
+
+Scala sources are not formatted: `.scalafmt.conf` is run by nothing.
+
+Suppression policy: use `@Suppress("ktlint:standard:<rule>")` on the narrowest declaration. Never disable a rule in `.editorconfig` to reduce counts.
+
+### Known baseline
+
+`config/ktlint/baseline.xml` records 17 violations that existed when the check was wired: the `filename` rule on the two `RegistrarCompat.kt` files (one per compat source set, the name is shared on purpose) and 15 findings in `kettle-compiler-plugin/src/testFixtures/.../LookupMatchers.kt`. They are baselined instead of fixed because the files were out of scope for the formatting work. Entries are keyed by file, line, column and rule, so editing a baselined line needs `./gradlew ktlintBaseline`; fixing a file means deleting its entries (or regenerating) in the same change.
+
+### IDE
+
+`.idea` is not tracked, so nothing can be committed there. `.editorconfig` carries `ktlint_official` and the `ij_kotlin_*` keys IntelliJ honours. IntelliJ's own Kotlin formatter with the `Default` code style is a different formatter from ktlint, so turn Kotlin format-on-save and reformat-on-commit off, or format with the ktlint plugin's action or `./gradlew ktlintFormat`. This guidance was not verified in an IDE.
