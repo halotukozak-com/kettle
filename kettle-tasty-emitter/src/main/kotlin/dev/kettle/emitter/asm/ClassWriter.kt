@@ -12,12 +12,13 @@ open class ClassWriter private constructor(override val underlying: ASMClassWrit
         commonSuperClass: ((NonEmptyString, NonEmptyString) -> NonEmptyString)? = null,
     ) : this(
         object : ASMClassWriter(reader?.underlying, flags) {
-            override fun getCommonSuperClass(type1: String, type2: String): String =
-                if (commonSuperClass != null) commonSuperClass(NES(type1), NES(type2)).toString()
-                else super.getCommonSuperClass(type1, type2)
+            override fun getCommonSuperClass(type1: String, type2: String): String = if (commonSuperClass != null) {
+                commonSuperClass(NES(type1), NES(type2)).toString()
+            } else {
+                super.getCommonSuperClass(type1, type2)
+            }
         },
     )
-
 
     open fun newClass(name: NonEmptyString): Int = underlying.newClass(name.toString())
 

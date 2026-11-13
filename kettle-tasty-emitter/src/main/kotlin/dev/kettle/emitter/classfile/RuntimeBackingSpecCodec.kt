@@ -165,7 +165,8 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         spec.operatorAliases
     } else {
         facade
-            ?.operatorAliases.orEmpty()
+            ?.operatorAliases
+            .orEmpty()
     }
     for ((name, descriptor, hostInternalName, realMethodName, receiverSource, companionOuterInternalName, companionFieldName) in operatorAliases) {
         val receiverText = receiverToken(receiverSource)
@@ -174,7 +175,8 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         } else {
             ""
         }
-        this += "operatoralias ${name.escapeSidecarName()} $descriptor $hostInternalName ${realMethodName.escapeSidecarName()} " +
+        this +=
+            "operatoralias ${name.escapeSidecarName()} $descriptor $hostInternalName ${realMethodName.escapeSidecarName()} " +
             receiverText + companionSuffix
     }
     // One line per direct-position kotlin.Result box/unbox bridge. paramBridgedIndices is
@@ -211,7 +213,6 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
     for ((descriptor, defaultCtorDescriptor, mask, droppedParamDescriptors) in ctorDefaultForwarders) {
         this += "ctordefaultforward $descriptor $defaultCtorDescriptor $mask " +
             (if (droppedParamDescriptors.isEmpty()) "-" else droppedParamDescriptors.joinToString(","))
-
     }
     // One line per value-class member bridge. Descriptors never contain a space.
     val valueClassMemberBridges = if (spec is ValueClassMemberBridgeRoot) spec.valueClassMemberBridges else []
@@ -455,7 +456,8 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     hostName = NES(parts[3]).unescapeSidecarName(),
                     underlyingFieldName = NES(parts[4]),
                     returnBridged = parts.getOrNull(5) == "1",
-                    paramBridgedIndices = parts.getOrNull(6)
+                    paramBridgedIndices = parts
+                        .getOrNull(6)
                         ?.takeIf { it != "-" }
                         ?.split(",")
                         ?.map { it.toInt() }
