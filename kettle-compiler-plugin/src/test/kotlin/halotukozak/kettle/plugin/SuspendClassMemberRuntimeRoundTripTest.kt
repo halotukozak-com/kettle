@@ -277,8 +277,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
             println("class $className superName=${shape?.superName} interfaces=${shape?.interfaces}")
             shape
                 ?.methods
-                ?.filter { (nameDesc, _) -> fixtureMemberNames.any { nameDesc.startsWith("$it ") } }
-                ?.forEach { (nameDesc, access) -> println("  $nameDesc flags=${renderFlags(access)}") }
+                ?.filter { [nameDesc, _] -> fixtureMemberNames.any { nameDesc.startsWith("$it ") } }
+                ?.forEach { [nameDesc, access] -> println("  $nameDesc flags=${renderFlags(access)}") }
         }
         val defaultImplsClasses = classes.keys.filter { "DefaultImpls" in it }
         println("DefaultImpls classes: $defaultImplsClasses")
@@ -405,7 +405,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
         val sites = callSites(compiled.outDir)
         println("call sites: $sites")
         sites.forEach { site ->
-            val (_, ownerAndName, descriptor) = site.split(" ", limit = 3)
+            val [_, ownerAndName, descriptor] = site.split(" ", limit = 3)
             val owner = ownerAndName.substringBeforeLast('.')
             val name = ownerAndName.substringAfterLast('.')
             if (name in fixtureMemberNames) {
@@ -429,10 +429,8 @@ class SuspendClassMemberRuntimeRoundTripTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        out.attribution.runtimeBacking.skipped
-            .shouldBeEmpty()
-        val verified = out.attribution.runtimeBacking.verified
-            .toSet()
+        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
+        val verified = out.attribution.runtimeBacking.verified.toSet()
         val expectedKeys = [
             "kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "kettle/sample/Counter.plus(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
