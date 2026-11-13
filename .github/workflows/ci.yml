@@ -17,35 +17,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # VERSCFG-03: the Scala 3 matrix is GENERATED from gradle.properties rather than duplicated as a YAML
-  # literal, so there is nothing left to drift and no "keep in sync" guard step to go stale. gradle.properties
-  # is the single source of truth for every Kotlin/Scala version in this repo.
+  # The Scala 3 legs are generated from gradle.properties (kettleScalaPushLegs) by scala_legs.py, so nothing is
+  # duplicated here. The first leg is the 3.3.x TASTY floor, `next` is resolved at run time to the newest Maven
+  # Central release above the LTS, and a malformed leg list fails this job and with it the whole run.
   matrix:
     name: resolve Scala 3 matrix
     runs-on: self-hosted
     timeout-minutes: 10
     outputs:
       scala3-versions: ${{ steps.gen.outputs.scala3-versions }}
+      primary-versions: ${{ steps.gen.outputs.primary-versions }}
+      nonblocking-versions: ${{ steps.gen.outputs.nonblocking-versions }}
+      floor-version: ${{ steps.gen.outputs.floor-version }}
+      next-version: ${{ steps.gen.outputs.next-version }}
     steps:
       - uses: actions/checkout@v7
 
       - id: gen
-        name: Read the Scala 3 matrix from gradle.properties
+        name: Read the Scala 3 legs from gradle.properties
         run: |
           set -euo pipefail
-          LTS=$(grep -E '^kettleScalaLtsVersion=' gradle.properties | cut -d= -f2)
-          LATEST=$(grep -E '^kettleScalaLatestVersion=' gradle.properties | cut -d= -f2)
-          if [ -z "$LTS" ] || [ -z "$LATEST" ]; then
-            echo "kettleScalaLtsVersion / kettleScalaLatestVersion missing from gradle.properties" >&2
-            exit 1
-          fi
-          if [ "$LTS" = "$LATEST" ]; then
-            VERSIONS="[\"$LTS\"]"
-          else
-            VERSIONS="[\"$LTS\",\"$LATEST\"]"
-          fi
-          echo "Scala 3 matrix: $VERSIONS"
-          echo "scala3-versions=$VERSIONS" >> "$GITHUB_OUTPUT"
+          python3 -I .github/scripts/scala_legs.py --properties gradle.properties validate
+          python3 -I .github/scripts/scala_legs.py --properties gradle.properties matrix | tee -a "$GITHUB_OUTPUT"
 
 
   # Cache policy (setup-gradle restore keys fall back from job to workflow level, so read-only jobs can restore a
@@ -62,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scala3-version: ${{ fromJson(needs.matrix.outputs.scala3-versions) }}
+        scala3-version: ${{ fromJson(needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -101,12 +94,13 @@ jobs:
           KOTLIN22=$(grep -E '^kettleKotlinLine22Version=' gradle.properties | cut -d= -f2)
           KOTLIN23=$(grep -E '^kettleKotlinLine23Version=' gradle.properties | cut -d= -f2)
           KOTLIN24=$(grep -E '^kettleKotlinLine24Version=' gradle.properties | cut -d= -f2)
-          LTS=$(grep -E '^kettleScalaLtsVersion=' gradle.properties | cut -d= -f2)
-          LATEST=$(grep -E '^kettleScalaLatestVersion=' gradle.properties | cut -d= -f2)
-          for v in "$KOTLIN" "$KOTLIN19" "$KOTLIN20" "$KOTLIN21" "$KOTLIN22" "$KOTLIN23" "$KOTLIN24" "$LTS" "$LATEST"; do
+          read -r -a SCALA <<< "$(python3 -I .github/scripts/scala_legs.py --properties gradle.properties compat-versions | tr '\n' ' ')"
+          for v in "$KOTLIN" "$KOTLIN19" "$KOTLIN20" "$KOTLIN21" "$KOTLIN22" "$KOTLIN23" "$KOTLIN24" "${SCALA[@]}"; do
             [ -n "$v" ] || { echo "a version key is missing from gradle.properties" >&2; exit 1; }
           done
-          OFFENDERS=$(grep -rnF -e "$KOTLIN" -e "$KOTLIN19" -e "$KOTLIN20" -e "$KOTLIN21" -e "$KOTLIN22" -e "$KOTLIN23" -e "$KOTLIN24" -e "$LTS" -e "$LATEST" \
+          PATTERNS=(-e "$KOTLIN" -e "$KOTLIN19" -e "$KOTLIN20" -e "$KOTLIN21" -e "$KOTLIN22" -e "$KOTLIN23" -e "$KOTLIN24")
+          for v in "${SCALA[@]}"; do PATTERNS+=(-e "$v"); done
+          OFFENDERS=$(grep -rnF "${PATTERNS[@]}" \
             settings.gradle.kts build.gradle.kts gradle/libs.versions.toml \
             .github/workflows/ci.yml kettle-*/build.gradle.kts \
             | grep -v '^gradle/libs.versions.toml:.*\(tastyCore\|kotlinMetadataJvm\|tastyQuery\)' || true)
@@ -120,10 +114,16 @@ jobs:
       - name: Assert the compatibility table lists every tested version
         run: |
           set -euo pipefail
-          for k in kettleKotlinLine19Version kettleKotlinLine20Version kettleKotlinLine21Version kettleKotlinLine22Version kettleKotlinLine23Version kettleKotlinLine24Version kettleKotlinVersion kettleScalaLtsVersion kettleScalaLatestVersion; do
+          for k in kettleKotlinLine19Version kettleKotlinLine20Version kettleKotlinLine21Version kettleKotlinLine22Version kettleKotlinLine23Version kettleKotlinLine24Version kettleKotlinVersion; do
             v=$(grep -E "^$k=" gradle.properties | cut -d= -f2)
             grep -qF "$v" docs/COMPATIBILITY.md || { echo "docs/COMPATIBILITY.md does not mention $k=$v" >&2; exit 1; }
           done
+          while read -r v; do
+            grep -qF "$v" docs/COMPATIBILITY.md || { echo "docs/COMPATIBILITY.md does not mention Scala leg $v" >&2; exit 1; }
+          done < <(python3 -I .github/scripts/scala_legs.py --properties gradle.properties compat-versions)
+          if grep -qE '^kettleScalaPushLegs=(.*,)?next(,.*)?$' gradle.properties; then
+            grep -qF '3-next' docs/COMPATIBILITY.md || { echo "docs/COMPATIBILITY.md must describe the 3-next leg" >&2; exit 1; }
+          fi
           if grep -qi 'currently maintained' docs/COMPATIBILITY.md; then
             echo "docs/COMPATIBILITY.md must not describe older Kotlin lines as 'currently maintained'" >&2
             exit 1
@@ -160,7 +160,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scala3-version: ${{ fromJson(needs.matrix.outputs.scala3-versions) }}
+        scala3-version: ${{ fromJson(needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -195,7 +195,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scala3-version: ${{ fromJson(needs.matrix.outputs.scala3-versions) }}
+        scala3-version: ${{ fromJson(needs.matrix.outputs.primary-versions) }}
         kt: [ 19, 20, 21, 22, 23, 24 ]
     steps:
       - uses: actions/checkout@v7
@@ -235,6 +235,7 @@ jobs:
     needs: [ matrix, build ]
     runs-on: self-hosted
     timeout-minutes: 30
+    continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     strategy:
       fail-fast: false
       matrix:
@@ -277,6 +278,7 @@ jobs:
     needs: [ matrix, build ]
     runs-on: self-hosted
     timeout-minutes: 45
+    continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     strategy:
       fail-fast: false
       matrix:
@@ -319,6 +321,7 @@ jobs:
     needs: [ matrix, build ]
     runs-on: self-hosted
     timeout-minutes: 45
+    continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     env:
       # The Mill/sbt spike tests resolve with coursier, whose default repositories are ~/.ivy2/local + Maven Central
       # (HTTP 429 on the shared runner IP). This replaces that list; ivy2Local stays first, then the mirror.
@@ -366,6 +369,7 @@ jobs:
     needs: [ matrix, build ]
     runs-on: self-hosted
     timeout-minutes: 25
+    continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     env:
       # ivy2Local first: this variable replaces coursier's default repositories, and the job resolves the jar it
       # just published to ~/.ivy2/local; the mirror alone would make scala-cli look only there and on the mirror.
@@ -429,6 +433,7 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: self-hosted
     timeout-minutes: 15
+    continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     strategy:
       fail-fast: false
       matrix:

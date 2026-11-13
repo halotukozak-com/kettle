@@ -17,8 +17,20 @@ which line it is testing against.
 | `2.4.21` | representative line (2.4.x) | `3.9.0` | not tested (no real-kotlinc fixture for this line) | tested via kctfork `0.14.0` (forced to the exact `2.4.21` patch): 666 run, nothing excluded, 0 files not compiled; not yet published |
 | `2.5.0-Beta2` | current line (Kettle's own build version) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0`: full suite (666), nothing excluded; published (see the in-process compiler note below) |
 
-The Scala 3 LTS floor and latest version are the same release today, so every Kotlin line is tested against
-that one Scala 3 version.
+## Scala 3 legs
+
+CI runs three Scala 3 legs, generated from `kettleScalaPushLegs` in `gradle.properties`:
+
+- **`3.3.9`, the TASTY floor leg** (the newest 3.3.x patch; the leg is not pinned to 3.3.8 itself). It is the only
+  CI check that Kettle's TASTY 28.3-0 output is accepted by the Scala 3.3 compiler line, the oldest one Kettle
+  targets. It runs the plugin, testkit, runtime and Gradle-plugin suites and the consumer showcase, not the six
+  Kotlin-line jobs.
+- **`3.9.0`, the LTS leg.** The full suite plus the six frozen-Kotlin-line jobs; the Kotlin-line table above is
+  measured on this leg.
+- **`3-next`.** The newest Scala 3 release on Maven Central above the LTS, resolved when the run starts. It is
+  non-blocking: a failure there does not fail the run and is not a support statement.
+
+Manually triggered nightly builds (3.3, 3.9, main) make no claim either.
 
 Every cell above is a real test run on every CI build, not a claim read off release notes.
 

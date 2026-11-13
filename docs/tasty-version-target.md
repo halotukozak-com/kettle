@@ -11,16 +11,15 @@ constants live in
 
 ## Why 28.3-0
 
-28.3-0 is the TASTY version stamped by **Scala 3.3.8**, the current Scala 3 LTS floor and the lower leg of Kettle's CI
-matrix. As of Scala 3.9.0's release (2026-09-03, itself an LTS line), the upper leg of that matrix is also an LTS
-release stamping 28.9-0 — so "LTS floor" now means "the older of two LTS lines", not "the only LTS line". TASTY's
+28.3-0 is the TASTY version stamped by **Scala 3.3.8**, the first release of the Scala 3.3 LTS line. Kettle's CI
+checks it on the newest 3.3.x patch (the floor leg), alongside the 3.9.0 LTS leg, which stamps 28.9-0. TASTY's
 minor-version scheme is backward compatible: a compiler reads any file whose minor version is less than or equal to
 its own. Emitting the floor therefore maximises the range of downstream `scalac` versions that can consume Kettle
 output.
 
 Measured, not assumed: a 28.3-0 file produced by Kettle compiles clean under `-Werror` with both scalac 3.3.8 and scalac 3.9.0.
-`TastyHeaderVersionTest` and `MinimalClassRoundTripTest` keep both legs honest on every CI run, measured
-directly against each real oracle — not inherited from one leg's measurement onto the other.
+On every CI run the 3.3.x floor leg runs `TastyHeaderVersionTest` and the consumer showcase against the real 3.3
+compiler, and the 3.9.0 leg does the same against 3.9, so neither result is inherited from the other.
 
 ## The trap this avoids
 

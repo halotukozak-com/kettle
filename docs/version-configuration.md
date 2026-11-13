@@ -21,7 +21,10 @@ satisfies both constraints at once.
 | `kettleKotlinLine23Version` | `2.3.21`       | Same role as `kettleKotlinLine19Version` above, for `testKt23`; no skew fixture exists for this line.          | n/a (edit `gradle.properties`) |
 | `kettleKotlinLine24Version` | `2.4.21`       | Same role as `kettleKotlinLine19Version` above, for `testKt24`; no skew fixture exists for this line.          | n/a (edit `gradle.properties`) |
 | `kettleScalaLatestVersion`  | `3.9.0`        | The default Scala 3 version the `scalaOracle` configuration resolves in `kettle-testkit`/`kettle-tasty-emitter`/`kettle-compiler-plugin`/`kettle-gradle-plugin`                                              | `-PscalaTestVersion=<X>` |
-| `kettleScalaLtsVersion`     | `3.9.0`        | The CI matrix's LTS-floor leg (generated from this value). When it equals `kettleScalaLatestVersion`, CI runs a single Scala leg. | `-PscalaTestVersion=<X>` |
+| `kettleScalaLtsVersion`     | `3.9.0`        | The CI LTS leg: the one leg on which lint, build and the six Kotlin-line jobs run. Must be one of `kettleScalaPushLegs`. | `-PscalaTestVersion=<X>` |
+| `kettleScalaPushLegs`       | `3.3.9,3.9.0,next` | The Scala versions every push builds. The first token must be a 3.3.x patch (the TASTY floor leg); `next` is replaced at run time by the newest Maven Central release above the LTS. | n/a (edit `gradle.properties`) |
+| `kettleScalaNonBlockingLegs` | `next`        | Legs allowed to fail without failing the run; the floor and LTS legs may not be listed. An empty value makes `next` blocking. | n/a (edit `gradle.properties`) |
+| `kettleScalaNightlyRepo`    | unset          | Adds the Scala nightly repository to resolution. Only the manually triggered nightly workflow passes it; push CI never does. | `-PkettleScalaNightlyRepo=true` |
 
 These four consumption sites for `kettleKotlinVersion` are deliberately NOT independently overridable: the Kotlin
 compiler-plugin and Gradle-plugin SPIs are `@ExperimentalCompilerApi` and are not source/binary stable across
@@ -150,10 +153,13 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
 
 ## CI layout and Maven Central rate limits
 
-- The `matrix` job reads the two Scala keys from `gradle.properties` and emits one leg per distinct value.
-- Each `build` job runs
-  `./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 :kettle-compiler-plugin:testKt21 :kettle-compiler-plugin:testKt22 :kettle-compiler-plugin:testKt23 :kettle-compiler-plugin:testKt24 --continue -PscalaTestVersion=<version>` —
-  Kettle's own modules build once per leg; only the Kotlin-line test tasks multiply.
+- The `matrix` job validates the leg keys in `gradle.properties` with `.github/scripts/scala_legs.py` (a malformed
+  list fails the whole run), resolves `next` and emits the legs.
+- `lint`, `build` and the six `test-kt` jobs run once, on the LTS leg. `test-plugin`, `test-rest`,
+  `test-gradle-plugin`, `showcase` and `collect-reports` run once per leg, each with
+  `-PscalaTestVersion=<version>`.
+- Legs listed in `kettleScalaNonBlockingLegs` run with `continue-on-error`: their jobs may fail without failing
+  the run. The artifact `test-reports-scala-<version>` is produced per leg.
 - Maven Central rate-limits heavy consumers with HTTP 429. Two different exposures exist here:
   1. `kettle-gradle-plugin:test` runs nested Gradle TestKit/sbt/Mill/scala-cli builds as subprocesses; those
      subprocesses resolve their own dependencies, ignoring the outer build's cache and `--offline`, so a 429
@@ -164,8 +170,9 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
      `Stagger Scala legs` step delays leg N by `N x 45s` (leg 0 never waits), a workflow `concurrency` group
      keeps one run in flight per branch/PR (superseded PR runs are cancelled), and each leg resolves all of
      its tasks in a single Gradle invocation.
-- GitHub Actions concurrency: at most one job per Scala leg runs at a time per run (two today), far under
-  the lowest plan's limit of 20 concurrent jobs.
+- The stagger step now spaces three legs. `-PkettleScalaNightlyRepo=true` is only for the manual nightly workflow.
+- GitHub Actions concurrency: the per-leg jobs of three legs run beside the single-leg jobs; check that the total
+  stays under the lowest plan's limit of 20 concurrent jobs.
 
 See [`COMPATIBILITY.md`](COMPATIBILITY.md) for the user-facing table of which Kotlin/Scala combinations this
 layout actually tests.
@@ -182,11 +189,10 @@ symbolic `2.nightly`/`3.nightly` version strings in its `using scala` directive,
 pre-resolution layer sitting on top of Coursier, not a Coursier- or Gradle-native capability, and it does not
 extend to `LTS`/`NEXT` at all. Scala 3.9.0 shipped on 2026-09-03 and is now the CURRENT Scala 3 LTS line,
 succeeding 3.3 — Kettle's own "latest" matrix leg (`kettleScalaLatestVersion`) is therefore itself an LTS
-release. The LTS-floor leg (`kettleScalaLtsVersion`) has since moved to that same release too, so both keys
-today name one version and CI runs a single Scala leg; the two keys stay separate on purpose, so the floor
-and the latest version can diverge again with a one-line edit to either one. (The TASTY stamp Kettle emits,
-28.3-0, is a separate decision tracked in `docs/tasty-version-target.md` — it does not move just because
-this floor value does.)
+release. The LTS leg (`kettleScalaLtsVersion`) names the same release today; the two keys stay separate on
+purpose, so they can diverge with a one-line edit to either one. CI itself resolves a concrete version for the
+`next` leg when the run starts. (The TASTY stamp Kettle emits, 28.3-0, is a separate decision tracked in
+`docs/tasty-version-target.md` — it does not move just because the LTS value does.)
 
 Conclusion: tracking a release track forward (e.g. always building against "whatever the current LTS is") is a
 deliberate, one-line `gradle.properties` version bump in this project, not an automatic version-string
@@ -194,20 +200,26 @@ substitution — there is no dependency coordinate to write that would resolve i
 Bumping `kettleScalaLatestVersion` to track a new Scala 3 LTS line forward is a real example of exactly that
 one-line move.
 
-## Bumping the Scala 3 LTS floor
+## Bumping the Scala 3.3 floor patch
 
-1. Edit `kettleScalaLtsVersion` in `gradle.properties` to the new floor version.
-2. Nothing else needs editing: CI's Scala matrix is generated from this value, and this project's anti-hardcode
-   guard fails the build if a Kotlin/Scala test-matrix version literal appears anywhere outside
-   `gradle.properties`.
-3. Run `./gradlew build --continue -PscalaTestVersion=<new floor>` to confirm the whole build is green against
-   the new floor.
-4. **Consequence worth knowing:** any floor `>= 3.4.0` automatically un-skips
-   `ExtensionAmbiguityAcceptanceTest`'s three SIP-54 multi-source-extension assertions. The skip is computed at
-   runtime from the version `ScalaOracle` actually resolved, via `dev.kettle.testkit.ScalaVersions.atLeast`, not
-   from a hardcoded `3.3.8` condition — so this needs zero test-code changes.
-5. If the new floor changes which Scala version stamps the minimum TASTY version Kettle targets, follow
-   `docs/tasty-version-target.md`'s own procedure too — the two are related but independent decisions.
+Edit the first token of `kettleScalaPushLegs` in `gradle.properties` to the newest 3.3.x patch on Maven Central.
+No other edit is needed. Run `./gradlew build --continue -PscalaTestVersion=<new patch>` to confirm.
+
+## Bumping the Scala 3 LTS
+
+1. Edit `kettleScalaLtsVersion`, `kettleScalaLatestVersion` and the matching token of `kettleScalaPushLegs` in
+   `gradle.properties`. CI's matrix is generated from them, and this project's anti-hardcode guard fails the
+   build if a Kotlin/Scala test-matrix version literal appears anywhere outside `gradle.properties`.
+2. Run `./gradlew build --continue -PscalaTestVersion=<new LTS>` to confirm the whole build is green.
+3. **Consequence worth knowing:** any Scala version `>= 3.4.0` runs `ExtensionAmbiguityAcceptanceTest`'s three
+   SIP-54 multi-source-extension assertions; the skip is computed at runtime from the version `ScalaOracle`
+   actually resolved, via `dev.kettle.testkit.ScalaVersions.atLeast`, not from a hardcoded version. Today the three
+   assertions are skipped on the 3.3 floor leg and run on the 3.9.0 leg.
+4. If the change alters which Scala version stamps the minimum TASTY version Kettle targets, follow
+   `docs/tasty-version-target.md`'s own procedure too.
+
+There is no Scala-line exclusion ledger: tests that differ between Scala lines are leg-aware (`ScalaVersions` and
+per-line golden files), unlike the Kotlin lines' `kotlin-line-exclusions/` ledgers.
 
 ## Bumping the Kotlin version
 
