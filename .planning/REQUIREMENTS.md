@@ -381,7 +381,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TESTUTIL-03 | 150 | Complete |
 | UNSUP-ZERO-01 | 151 | Pending (moved to v2.14, 2026-11-13) |
 | CI-COST-01 | 152 | Pending (moved to v2.15, 2026-11-13) |
-| WARN-ZERO-01 | 153 | Pending (153-02 open) |
+| WARN-ZERO-01 | 153 | Pending (moved to v2.15 with 145 and 148, 2026-11-13) |
 | PR-TRIAGE-01 | 154 | Complete |
 
 **Coverage:**
