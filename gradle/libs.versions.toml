@@ -36,7 +36,7 @@ tastyCore = "3.8.4"
 # 3.9.0 and support its TASTy." tastyQuery bumped 1.8.0 -> 1.9.0 accordingly so Kettle's real emitter keeps
 # resolving stdlib symbols correctly on the newest matrix leg. Full evidence:
 # 35-02-tasty-query-decision.txt.
-tastyQuery = "1.9.0"
+tastyQuery = "1.10.0"
 junit = "5.14.4"
 junitPlatform = "1.14.4"
 # Test-assertion library for the test sources; independent of kettle-testkit's hard-coded kotestAssertionsCoreProbe derivation probe.
